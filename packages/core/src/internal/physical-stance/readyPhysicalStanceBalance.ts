@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/AutoMovieCorePhysicalStanceBalance";
+import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/dynamics/AutoMovieCorePhysicalStanceBalance";
 import { PHYSICAL_STANCE_BALANCE_DWELL } from "./PHYSICAL_STANCE_BALANCE_DWELL";
 
 export function readyPhysicalStanceBalance(input: AutoMovieCorePhysicalStanceBalance.IReadyInput): boolean {

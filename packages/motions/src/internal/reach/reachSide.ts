@@ -11,9 +11,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/core";
 import type { IAutoMovieMotionSample } from "@automovie/interface";
 
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { prepareApplyPose } from "./prepareApplyPose";
 import type { prepareApplySceneExpression } from "./prepareApplySceneExpression";
 import type { prepareDeferredMotionSampler } from "./prepareDeferredMotionSampler";

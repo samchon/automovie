@@ -24,8 +24,8 @@ import { prepareReadGroundSample } from "../internal/world-surface-height/prepar
 import { prepareSurfaceContainsPoint } from "../internal/world-surface-height/prepareSurfaceContainsPoint";
 import { prepareWorldHeightfield } from "../internal/world-surface-height/prepareWorldHeightfield";
 import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
-import { AutoMovieCoreMath } from "../math/AutoMovieCoreMath";
-import { AutoMovieCoreTransform } from "../math/AutoMovieCoreTransform";
+import { AutoMovieCoreMath } from "../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreTransform } from "../math/algebra/AutoMovieCoreTransform";
 
 /*
  * Largest vertical gap, in metres, between a block base and its support.

@@ -7,12 +7,12 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

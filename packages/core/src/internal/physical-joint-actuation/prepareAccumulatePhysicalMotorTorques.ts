@@ -7,10 +7,10 @@ import type {
 
 import type {
   AutoMovieCorePhysics,
-} from "../../physics/AutoMovieCorePhysics";
+} from "../../physics/dynamics/AutoMovieCorePhysics";
 import type {
   AutoMovieCoreXpbdBody,
-} from "../../physics/AutoMovieCoreXpbdBody";
+} from "../../physics/solver/AutoMovieCoreXpbdBody";
 import {
   physicalSegmentIndex,
 } from "../physical-geometry/physicalSegmentIndex";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanSegmentScaling } from "../../../generation/AutoMovieHumanSegmentScaling";
+import type { AutoMovieHumanSegmentScaling } from "../../../generation/anatomy/AutoMovieHumanSegmentScaling";
 
 /**
  * The chain with the named joints' offsets edited. Joints absent from `scales`, or whose edit returns their own offset (a ratio of

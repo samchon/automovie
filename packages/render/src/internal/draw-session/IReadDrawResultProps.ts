@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
 import type { IDrawDownsampler } from "./IDrawDownsampler";
 
 /** What reading a drawn picture needs. */

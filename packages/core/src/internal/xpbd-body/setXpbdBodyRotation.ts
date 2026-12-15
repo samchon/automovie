@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 
 /** Turn the body about its frame origin without adding angular velocity. */
 export function setXpbdBodyRotation(

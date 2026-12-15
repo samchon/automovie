@@ -3,7 +3,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /** Keep a nostril's published sphere at its rest size while its display flares. */

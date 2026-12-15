@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import type { AutoMovieRenderTextureLoader } from "../../scene/AutoMovieRenderTextureLoader";
+import type { AutoMovieRenderTextureLoader } from "../../scene/material/AutoMovieRenderTextureLoader";
 import type { ITextureCache } from "./ITextureCache";
 
 /** An empty, live texture cache over one host-owned loader. */

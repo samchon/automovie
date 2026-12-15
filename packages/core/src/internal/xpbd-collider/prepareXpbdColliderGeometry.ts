@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
 import { preparePlaceShapeSupport } from "../physical-shape/support/preparePlaceShapeSupport";
 import { prepareReadShapeSupport } from "../physical-shape/support/prepareReadShapeSupport";
 import type { IPreparedXpbdColliderGeometry } from "./IPreparedXpbdColliderGeometry";

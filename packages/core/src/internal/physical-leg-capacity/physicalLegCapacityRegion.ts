@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalLegCapacity } from "../../physics/AutoMovieCorePhysicalLegCapacity";
+import type { AutoMovieCorePhysicalLegCapacity } from "../../physics/constraint/AutoMovieCorePhysicalLegCapacity";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { physicalLegCapacityIntersect } from "./physicalLegCapacityIntersect";
 

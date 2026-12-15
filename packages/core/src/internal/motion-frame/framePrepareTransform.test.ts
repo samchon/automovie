@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionFrameSample, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { framePrepareTransform } from "./framePrepareTransform";
-import type { AutoMovieCoreMotionFrame } from "../../motion/AutoMovieCoreMotionFrame";
+import type { AutoMovieCoreMotionFrame } from "../../motion/evaluation/AutoMovieCoreMotionFrame";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 

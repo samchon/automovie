@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeNecklace } from "../../props/AutoMovieArchetypeNecklace";
+import type { AutoMovieArchetypeNecklace } from "../../props/equipment/AutoMovieArchetypeNecklace";
 import { NECKLACE_BREADTH_SOURCE } from "../wearable-geometry/NECKLACE_BREADTH_SOURCE";
 import { NECKLACE_CHAIN_MASS_SOURCE } from "../wearable-geometry/NECKLACE_CHAIN_MASS_SOURCE";
 import { NECKLACE_CHAIN_SOURCE } from "../wearable-geometry/NECKLACE_CHAIN_SOURCE";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRamp } from "../../architecture/AutoMovieArchetypeRamp";
+import type { AutoMovieArchetypeRamp } from "../../architecture/structure/AutoMovieArchetypeRamp";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /**

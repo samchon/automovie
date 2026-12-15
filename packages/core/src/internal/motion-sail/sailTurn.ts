@@ -1,9 +1,9 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import { AutoMovieCoreMotionProfile } from "../../motion/AutoMovieCoreMotionProfile";
-import type { AutoMovieCoreMotionSail } from "../../motion/AutoMovieCoreMotionSail";
-import type { IAutoMovieCoreKernelError } from "../../motion/IAutoMovieCoreKernelError";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreMotionProfile } from "../../motion/evaluation/AutoMovieCoreMotionProfile";
+import type { AutoMovieCoreMotionSail } from "../../motion/evaluation/AutoMovieCoreMotionSail";
+import type { IAutoMovieCoreKernelError } from "../../motion/evaluation/IAutoMovieCoreKernelError";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";
 import { refused } from "./refused";

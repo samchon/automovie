@@ -1,7 +1,7 @@
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/domestic/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IEquineObstacleCover } from "./IEquineObstacleCover";
 import type { IEquineObstacleObstacle } from "./IEquineObstacleObstacle";

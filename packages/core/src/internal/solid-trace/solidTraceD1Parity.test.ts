@@ -22,12 +22,12 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidMeshWrite } from "../../geometry/AutoMovieCoreSolidMeshWrite";
-import { AutoMovieCoreViewAxis } from "../../geometry/AutoMovieCoreViewAxis";
-import { AutoMovieCoreViewChain } from "../../geometry/AutoMovieCoreViewChain";
-import { AutoMovieCoreViewLoft } from "../../geometry/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../geometry/AutoMovieCoreViewSection";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
+import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
+import { AutoMovieCoreViewAxis } from "../../geometry/surface/AutoMovieCoreViewAxis";
+import { AutoMovieCoreViewChain } from "../../geometry/surface/AutoMovieCoreViewChain";
+import { AutoMovieCoreViewLoft } from "../../geometry/loft/AutoMovieCoreViewLoft";
+import { AutoMovieCoreViewSection } from "../../geometry/surface/AutoMovieCoreViewSection";
 import type { IChainFieldInput1 } from "../conic/engineViewChain/IChainFieldInput1";
 import { controls } from "../loft/engineLoftSectionNative/controls";
 import { controls0 } from "../loft/engineLoftSectionNative/controls0";

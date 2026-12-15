@@ -4,8 +4,8 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieCoreCameraFramings } from "../../film/AutoMovieCoreCameraFramings";
-import { AutoMovieCoreCameraMoves } from "../../film/AutoMovieCoreCameraMoves";
+import { AutoMovieCoreCameraFramings } from "../../film/camera/AutoMovieCoreCameraFramings";
+import { AutoMovieCoreCameraMoves } from "../../film/camera/AutoMovieCoreCameraMoves";
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 
 /**

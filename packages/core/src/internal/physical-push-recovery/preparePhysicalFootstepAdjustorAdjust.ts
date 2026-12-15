@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalFootstepAdjustor } from "../../physics/AutoMovieCorePhysicalFootstepAdjustor";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalFootstepAdjustor } from "../../physics/dynamics/AutoMovieCorePhysicalFootstepAdjustor";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { preparePlanarPolygonIntersect } from "../planar-polygon/preparePlanarPolygonIntersect";

@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
-import type { AutoMovieCorePhysicalSupportSpanContacts } from "../../physics/AutoMovieCorePhysicalSupportSpanContacts";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalSupportSpanContacts } from "../../physics/contact/AutoMovieCorePhysicalSupportSpanContacts";
 import { PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS } from "../physical-push-recovery/PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS";
 import { preparePhysicalCaptureRegionRawAt } from "../physical-push-recovery/preparePhysicalCaptureRegionRawAt";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";

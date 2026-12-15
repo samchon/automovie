@@ -7,8 +7,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
-import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain";
+import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
 import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
 import { CONTINUITY } from "./CONTINUITY";
 import { create } from "./create";

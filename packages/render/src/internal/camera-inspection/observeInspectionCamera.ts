@@ -1,6 +1,6 @@
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { observeCameraSubject } from "./observeCameraSubject";
 
 /** Observes required-subject framing from the original delivered projection. */

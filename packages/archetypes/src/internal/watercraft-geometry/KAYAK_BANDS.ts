@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeKayak } from "../../vehicles/AutoMovieArchetypeKayak";
+import type { AutoMovieArchetypeKayak } from "../../vehicles/water/AutoMovieArchetypeKayak";
 import { KAYAK_SOURCE } from "./KAYAK_SOURCE";
 
 /** Fixed Pungo 120 envelope, cockpit opening and bare hull mass. */

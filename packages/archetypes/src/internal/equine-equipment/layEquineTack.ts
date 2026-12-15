@@ -1,4 +1,4 @@
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { EquineMane } from "../equine-body-placement/EquineMane";
 import { EQUINE_SADDLE_WEIGHT } from "./EQUINE_SADDLE_WEIGHT";

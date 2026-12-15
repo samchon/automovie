@@ -6,8 +6,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
 import type { IHumanNeckLoopCourse } from "./IHumanNeckLoopCourse";

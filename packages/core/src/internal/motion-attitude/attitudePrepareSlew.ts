@@ -5,11 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionAttitude } from "../../motion/AutoMovieCoreMotionAttitude";
-import { AutoMovieCoreMotionProfile } from "../../motion/AutoMovieCoreMotionProfile";
-import type { IAutoMovieCoreKernelError } from "../../motion/IAutoMovieCoreKernelError";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionAttitude } from "../../motion/evaluation/AutoMovieCoreMotionAttitude";
+import { AutoMovieCoreMotionProfile } from "../../motion/evaluation/AutoMovieCoreMotionProfile";
+import type { IAutoMovieCoreKernelError } from "../../motion/evaluation/IAutoMovieCoreKernelError";
 
 /**
  * Turns a body between two attitudes about one fixed axis, from rest to rest

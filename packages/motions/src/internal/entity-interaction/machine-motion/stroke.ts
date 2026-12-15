@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionProp } from "@automovie/interface";
 
-import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
+import type { AutoMovieMotionMachine } from "../../../primitives/entity/machine/AutoMovieMotionMachine";
 import { articulate } from "../prop-motion/articulate";
 import { announceStroke } from "./announceStroke";
 

@@ -8,11 +8,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import type { AutoMovieMotionHumanBalanceWalk } from "../../exercise/AutoMovieMotionHumanBalanceWalk";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import type { AutoMovieMotionHumanBalanceWalk } from "../../templates/activity/exercise/AutoMovieMotionHumanBalanceWalk";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /** Place local footwork and keyed contacts on the named beam. */

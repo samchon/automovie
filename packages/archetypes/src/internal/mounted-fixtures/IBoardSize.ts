@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoard } from "../../architecture/AutoMovieArchetypeBoard";
+import type { AutoMovieArchetypeBoard } from "../../architecture/structure/AutoMovieArchetypeBoard";
 
 /** A drawn board size and the dimensions it fixes. */
 export interface IBoardSize {

@@ -7,8 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreConstructionSkinCut } from "../../geometry/AutoMovieCoreConstructionSkinCut";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { AutoMovieCoreConstructionSkinCut } from "../../geometry/construction/AutoMovieCoreConstructionSkinCut";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";

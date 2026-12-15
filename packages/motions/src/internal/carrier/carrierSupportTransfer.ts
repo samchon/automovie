@@ -6,7 +6,7 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanStep,
-} from "../../authoring/index";
+} from "../../primitives/human/authoring/index";
 import { DOCK_CUTS } from "./DOCK_CUTS";
 
 /**

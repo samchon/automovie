@@ -9,8 +9,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareAuthoredHumanHeadPlacement } from "./prepareAuthoredHumanHeadPlacement";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 

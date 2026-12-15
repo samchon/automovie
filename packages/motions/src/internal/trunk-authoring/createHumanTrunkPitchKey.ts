@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import type { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 
 /** Read an entry-relative pitch key for a support fit. */
 export function createHumanTrunkPitchKey(

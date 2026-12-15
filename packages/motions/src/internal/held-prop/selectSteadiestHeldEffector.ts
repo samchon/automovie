@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanDrinkingArmRead } from "../touch-placement/drinking/prepareHumanDrinkingArmRead";
 import { prepareHumanTouchLaidBend } from "../touch-placement/prepareHumanTouchLaidBend";

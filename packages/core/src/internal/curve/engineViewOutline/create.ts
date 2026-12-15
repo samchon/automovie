@@ -8,10 +8,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConstructionRelativeTolerance } from "../../../geometry/AutoMovieCoreConstructionRelativeTolerance";
-import { AutoMovieCoreLoftContract } from "../../../geometry/AutoMovieCoreLoftContract";
-import { AutoMovieCoreNaturalSpline } from "../../../geometry/AutoMovieCoreNaturalSpline";
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieCoreConstructionRelativeTolerance";
+import { AutoMovieCoreLoftContract } from "../../../geometry/loft/AutoMovieCoreLoftContract";
+import { AutoMovieCoreNaturalSpline } from "../../../geometry/curve/AutoMovieCoreNaturalSpline";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { create as createViewHermite } from "../engineViewHermite/create";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { contains as containsViewParameter } from "../engineViewParameter/contains";

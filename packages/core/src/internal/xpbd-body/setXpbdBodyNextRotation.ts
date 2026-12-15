@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 
 /** Set the pending kinematic rotation and preserve its position. */
 export function setXpbdBodyNextRotation(

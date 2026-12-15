@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeLighter } from "../../props/AutoMovieArchetypeLighter";
+import { AutoMovieArchetypeLighter } from "../../props/household/AutoMovieArchetypeLighter";
 import { prepareSmokingPropDraw } from "./prepareSmokingPropDraw";
 
 /** Digital pocket lighter with a grip, wheel, button and effect locator. */

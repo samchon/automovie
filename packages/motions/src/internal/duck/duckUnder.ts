@@ -11,8 +11,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { BOWED } from "./BOWED";

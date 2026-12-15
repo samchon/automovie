@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStageFencingProp } from "../../props/AutoMovieArchetypeStageFencingProp";
+import { AutoMovieArchetypeStageFencingProp } from "../../props/equipment/AutoMovieArchetypeStageFencingProp";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 import { STAGE_FENCING_PROP_KINDS } from "./STAGE_FENCING_PROP_KINDS";

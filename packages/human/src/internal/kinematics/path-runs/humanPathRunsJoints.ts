@@ -1,7 +1,7 @@
 import { AutoMovieCoreViewJointedPath } from "@automovie/core";
 import type { IAutoMovieViewJointedPath } from "@automovie/interface";
 
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**

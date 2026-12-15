@@ -9,13 +9,13 @@ import type {
 
 import type {
   AutoMovieCorePhysics,
-} from "../../physics/AutoMovieCorePhysics";
+} from "../../physics/dynamics/AutoMovieCorePhysics";
 import type {
   AutoMovieCorePhysicsTrackingTypes,
-} from "../../physics/AutoMovieCorePhysicsTrackingTypes";
+} from "../../physics/solver/AutoMovieCorePhysicsTrackingTypes";
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import type {
   IPhysicalContactTargetSeed,
 } from "../physical-contact-targets/IPhysicalContactTargetSeed";

@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewSection } from "../../../geometry/AutoMovieCoreViewSection";
+import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
 import type { CapReading } from "./CapReading";
 import { blend } from "./blend";
 import { jet } from "./jet";

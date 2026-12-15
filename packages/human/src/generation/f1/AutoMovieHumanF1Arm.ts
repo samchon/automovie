@@ -2,9 +2,9 @@ import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
 import type { IHumanCurvatureMatchParams } from "../../internal/limbs/curvature-match/IHumanCurvatureMatchParams";
 import { humanCurvatureMatchSpec } from "../../internal/limbs/curvature-match/humanCurvatureMatchSpec";
-import { AutoMovieHumanConicSection } from "../AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Joints } from "../AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
+import { AutoMovieHumanConicSection } from "../body/surface/AutoMovieHumanConicSection";
+import { AutoMovieHumanF1Joints } from "./AutoMovieHumanF1Joints";
+import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 
 /**
  * Pure F1 proximal-arm conic shoulder-curvature matching preset.

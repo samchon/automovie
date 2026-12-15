@@ -1,5 +1,5 @@
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { SETTLED_COLLISION_LIMITS } from "./SETTLED_COLLISION_LIMITS";
 
 /**

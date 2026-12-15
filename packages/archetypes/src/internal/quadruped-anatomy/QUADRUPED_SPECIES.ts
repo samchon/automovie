@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { EquineHeaded } from "../equine-body-placement/EquineHeaded";
 import { EquineNodding } from "../equine-body-placement/EquineNodding";

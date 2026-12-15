@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysics } from "../../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysics } from "../../../physics/dynamics/AutoMovieCorePhysics";
 import type { PhysicalShapeQueryWidening } from "./PhysicalShapeQueryWidening";
 
 /** The proximity readings of one placed shape. */

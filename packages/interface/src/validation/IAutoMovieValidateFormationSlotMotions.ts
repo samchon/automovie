@@ -1,5 +1,5 @@
-import type { IAutoMovieCompiledFormation } from "../production/IAutoMovieCompiledFormation";
-import type { IAutoMovieFormationSlotMotion } from "../production/IAutoMovieFormationSlotMotion";
+import type { IAutoMovieCompiledFormation } from "../production/formation/IAutoMovieCompiledFormation";
+import type { IAutoMovieFormationSlotMotion } from "../production/formation/IAutoMovieFormationSlotMotion";
 
 /**
  * Compiled slot identities and authored sparse cues inspected by formation

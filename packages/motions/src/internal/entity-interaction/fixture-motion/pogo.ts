@@ -4,7 +4,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionFixture } from "../../../entity/AutoMovieMotionFixture";
+import type { AutoMovieMotionFixture } from "../../../primitives/entity/fixture/AutoMovieMotionFixture";
 import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
 import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";

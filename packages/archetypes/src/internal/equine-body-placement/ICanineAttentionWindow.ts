@@ -1,7 +1,7 @@
 import type { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCanineAttention } from "../../animals/AutoMovieArchetypeCanineAttention";
+import type { AutoMovieArchetypeCanineAttention } from "../../animals/domestic/AutoMovieArchetypeCanineAttention";
 
 /**
  * An attention cue's window on the film clock, with its aim's reader.

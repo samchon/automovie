@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import type { IQuadrupedBarrelAnimal } from "./IQuadrupedBarrelAnimal";
 import { posedQuadrupedBarrel } from "./posedQuadrupedBarrel";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

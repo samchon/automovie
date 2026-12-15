@@ -6,8 +6,8 @@ import {
   type IAutoMovieSolvePreparedChainPlantProps,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
 
 /**

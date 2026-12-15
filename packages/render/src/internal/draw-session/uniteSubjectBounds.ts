@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 
 /** The smallest box holding two boxes, either of which may be absent. */
 export function uniteSubjectBounds(

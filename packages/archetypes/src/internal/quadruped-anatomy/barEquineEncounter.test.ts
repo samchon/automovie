@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
 import { barEquineEncounter } from "./barEquineEncounter";
 import { findQuadrupedBarrel } from "./findQuadrupedBarrel";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

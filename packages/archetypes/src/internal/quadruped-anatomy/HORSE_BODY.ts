@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { horseEquineEarProfiles } from "../equine-animation-data/horseEquineEarProfiles";
 import { HORSE_BACK } from "./HORSE_BACK";
 import { HORSE_BUTTOCK } from "./HORSE_BUTTOCK";

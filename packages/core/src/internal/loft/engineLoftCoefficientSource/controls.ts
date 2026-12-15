@@ -4,7 +4,7 @@ import type {
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStationHermite } from "../../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
 import { at } from "../../curve/engineViewParameter/at";
 import { sameParameter } from "../../curve/engineViewParameter/sameParameter";
 import { closed } from "../engineLoftChain/closed";

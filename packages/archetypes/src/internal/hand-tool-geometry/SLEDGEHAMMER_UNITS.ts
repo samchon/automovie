@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeSledgehammer } from "../../props/AutoMovieArchetypeSledgehammer";
+import type { AutoMovieArchetypeSledgehammer } from "../../props/equipment/AutoMovieArchetypeSledgehammer";
 
 /** Each sledgehammer dimension's unit. */
 export const SLEDGEHAMMER_UNITS: Readonly<

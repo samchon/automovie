@@ -9,11 +9,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
-import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import type { AutoMovieMotionHumanExchange } from "../../templates/interaction/handling/AutoMovieMotionHumanExchange";
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";

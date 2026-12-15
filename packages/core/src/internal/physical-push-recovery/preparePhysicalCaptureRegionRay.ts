@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 
 export function preparePhysicalCaptureRegionRay(
   a: AutoMovieCorePhysicalPlanarPolygon.IPoint,

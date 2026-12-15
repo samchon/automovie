@@ -8,7 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareHumanElbowPath } from "./prepareHumanElbowPath";

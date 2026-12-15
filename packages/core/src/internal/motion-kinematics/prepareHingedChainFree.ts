@@ -1,7 +1,7 @@
 import type { IAutoMovieFitChainToTargetProps } from "@automovie/interface";
 
-import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/AutoMovieCoreHingedArmSwivel";
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
 import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
 import type { IFreeEffector } from "./IFreeEffector";

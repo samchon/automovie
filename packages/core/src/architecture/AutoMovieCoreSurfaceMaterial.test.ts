@@ -9,7 +9,7 @@ import { patternFixtureRectangle as rectangle } from "../internal/test/architect
 import { patternFixtureStackBond as stackBond } from "../internal/test/architecture/patternFixtureStackBond";
 import { patternFixtureZone as zone } from "../internal/test/architecture/patternFixtureZone";
 import { test12ValuesClose } from "../internal/test/engine/test12ValuesClose";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreText } from "../text/AutoMovieCoreText";
 import { AutoMovieCoreArchitecture } from "./AutoMovieCoreArchitecture";
 import { AutoMovieCoreSurfaceMaterial } from "./AutoMovieCoreSurfaceMaterial";

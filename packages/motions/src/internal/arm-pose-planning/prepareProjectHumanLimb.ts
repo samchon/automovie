@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
+import type { AutoMovieMotionHumanContactFreedom } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanContactFreedom";
 import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";

@@ -1,6 +1,6 @@
 import type { IHumanArmRootChordsResult } from "../../internal/limbs/arm-root-chords/IHumanArmRootChordsResult";
 import { buildHumanArmRootChords } from "../../internal/limbs/arm-root-chords/buildHumanArmRootChords";
-import type { AutoMovieHumanRootMerge } from "../AutoMovieHumanRootMerge";
+import type { AutoMovieHumanRootMerge } from "../anatomy/AutoMovieHumanRootMerge";
 import { HUMAN_F1_ARM_ROOT_CHORDS_PARAMS } from "./HUMAN_F1_ARM_ROOT_CHORDS_PARAMS";
 
 const REALIZED_CHORDS: IHumanArmRootChordsResult = buildHumanArmRootChords(

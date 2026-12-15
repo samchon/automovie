@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdSupportRows } from "../../physics/AutoMovieCoreXpbdSupportRows";
+import type { AutoMovieCoreXpbdSupportRows } from "../../physics/contact/AutoMovieCoreXpbdSupportRows";
 import { readXpbdSupportImpulse } from "./readXpbdSupportImpulse";
 import { readXpbdSupportTwistCapacity } from "./readXpbdSupportTwistCapacity";
 import { readXpbdSupportVelocity } from "./readXpbdSupportVelocity";

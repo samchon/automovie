@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 import { createSpacecraftArchetype } from "./createSpacecraftArchetype";
-import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/AutoMovieArchetypeSpacecraft";
+import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/air/AutoMovieArchetypeSpacecraft";
 import { AutoMovieCoreModelValidation, AutoMovieCoreQuaternion } from "@automovie/core";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

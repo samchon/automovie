@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetypeMobilityAid } from "../../props/equipment/AutoMovieArchetypeMobilityAid";
 
 /**
  * The model-space construction for the selected contact IDs.

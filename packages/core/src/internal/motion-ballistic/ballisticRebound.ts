@@ -6,8 +6,8 @@ import type {
   IAutoMovieProjectileState,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
-import { AutoMovieCorePhysicalProjectile } from "../../physics/AutoMovieCorePhysicalProjectile";
+import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
+import { AutoMovieCorePhysicalProjectile } from "../../physics/dynamics/AutoMovieCorePhysicalProjectile";
 import type { ISceneHitData } from "./ISceneHitData";
 import { SCENE_HIT } from "./SCENE_HIT";
 import { SCENE_REBOUND } from "./SCENE_REBOUND";

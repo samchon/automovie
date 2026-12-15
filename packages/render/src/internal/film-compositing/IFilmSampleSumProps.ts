@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
+import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
 
 /** The `props` argument of `addFilmSample`. */
 export interface IFilmSampleSumProps {

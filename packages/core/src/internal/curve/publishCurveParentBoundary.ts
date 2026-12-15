@@ -3,7 +3,7 @@ import type {
   IAutoMovieCurveBoundaryEdge64,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreCurveParentContext } from "../../geometry/AutoMovieCoreCurveParentContext";
+import type { AutoMovieCoreCurveParentContext } from "../../geometry/curve/AutoMovieCoreCurveParentContext";
 import { assertCurveBoundary64 } from "./engineCurve/assertCurveBoundary64";
 import { freezeCurveBoundary } from "./freezeCurveBoundary";
 

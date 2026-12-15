@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { UP } from "../world-axes/UP";
 import { BOAT_HULL_PAINT } from "./BOAT_HULL_PAINT";

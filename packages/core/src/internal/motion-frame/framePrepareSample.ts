@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionFrameTarget,
 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionFrame } from "../../motion/AutoMovieCoreMotionFrame";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionFrame } from "../../motion/evaluation/AutoMovieCoreMotionFrame";
 import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
 import type { IAt } from "./IAt";
 import { STILL } from "./STILL";

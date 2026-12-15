@@ -1,4 +1,4 @@
-import type { AutoMovieHumanKnotRule } from "../../../generation/AutoMovieHumanKnotRule";
+import type { AutoMovieHumanKnotRule } from "../../../generation/body/surface/AutoMovieHumanKnotRule";
 
 /**
  * The knots of a family: its run ends, its sites and its outlines' extrema, thinned so no two stand closer than the form's scale.

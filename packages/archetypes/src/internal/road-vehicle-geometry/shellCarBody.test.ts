@@ -5,7 +5,7 @@ import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } fro
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
 import { layoutCarBody } from "./layoutCarBody";
 import { shellCarBody } from "./shellCarBody";

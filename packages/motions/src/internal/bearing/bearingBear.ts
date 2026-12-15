@@ -13,7 +13,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";

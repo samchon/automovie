@@ -4,7 +4,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { plantingPrepareChainPlant } from "../motion-planting/plantingPrepareChainPlant";
 import { chainFitLimbRequest } from "./chainFitLimbRequest";
 import { chainFitReference } from "./chainFitReference";

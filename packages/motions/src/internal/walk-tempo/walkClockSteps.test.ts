@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { m1 } from "../../executable/population/human-parameters/internal/m1";
 import { humanGaitDoubleTime } from "../locomotion/humanGaitDoubleTime";
 import { humanGaitMarch } from "../locomotion/humanGaitMarch";

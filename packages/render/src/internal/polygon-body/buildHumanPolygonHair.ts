@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
 
 /**
  * Draw a faceted cap around the upper quarter of the head, with an optional

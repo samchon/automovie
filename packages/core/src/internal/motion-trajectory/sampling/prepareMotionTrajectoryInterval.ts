@@ -1,4 +1,4 @@
-import { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { IMotionTrajectoryDenseStep } from "./IMotionTrajectoryDenseStep";
 import type { IMotionTrajectoryIntervalResult } from "./IMotionTrajectoryIntervalResult";
 

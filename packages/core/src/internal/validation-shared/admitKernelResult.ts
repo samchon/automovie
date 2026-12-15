@@ -1,6 +1,6 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import type { IAutoMovieCoreKernelError } from "../../motion/IAutoMovieCoreKernelError";
+import type { IAutoMovieCoreKernelError } from "../../motion/evaluation/IAutoMovieCoreKernelError";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { describeKernelRefusal } from "./describeKernelRefusal";
 

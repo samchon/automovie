@@ -4,7 +4,7 @@ import type {
   IAutoMovieWind,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreWind } from "../../physics/AutoMovieCoreWind";
+import type { AutoMovieCoreWind } from "../../physics/dynamics/AutoMovieCoreWind";
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { drawSpectralWaves } from "../spectral-field/drawSpectralWaves";

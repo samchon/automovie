@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 

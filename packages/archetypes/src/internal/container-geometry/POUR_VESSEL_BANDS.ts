@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypePourVessel } from "../../props/AutoMovieArchetypePourVessel";
+import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
 import { POUR_VESSEL_CUP } from "./POUR_VESSEL_CUP";
 import { POUR_VESSEL_JUG } from "./POUR_VESSEL_JUG";
 import type { PourVesselDimension } from "./PourVesselDimension";

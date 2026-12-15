@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCellFront } from "../../architecture/AutoMovieArchetypeCellFront";
+import type { AutoMovieArchetypeCellFront } from "../../architecture/building/AutoMovieArchetypeCellFront";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";

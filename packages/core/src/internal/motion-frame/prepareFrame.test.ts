@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { prepareFrame } from "./prepareFrame";
-import type { AutoMovieCoreMotionFrame } from "../../motion/AutoMovieCoreMotionFrame";
+import type { AutoMovieCoreMotionFrame } from "../../motion/evaluation/AutoMovieCoreMotionFrame";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 

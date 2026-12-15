@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** A wind sea drawn from the Phillips spectrum by a seed. */
 export interface IAutoMovieWaterSurfaceSea {

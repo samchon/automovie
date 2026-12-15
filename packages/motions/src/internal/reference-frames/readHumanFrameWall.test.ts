@@ -16,7 +16,7 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { readHumanFrameWall } from "./readHumanFrameWall";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";

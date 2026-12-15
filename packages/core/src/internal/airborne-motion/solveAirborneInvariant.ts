@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedPhysicalInertiaFactor } from "../../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionTrajectory } from "../../motion/AutoMovieCoreMotionTrajectory";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreMotionTrajectory } from "../../motion/trajectory/AutoMovieCoreMotionTrajectory";
 import { prepareAirborneMomentumDefect } from "./airborne-momentum-defect/prepareAirborneMomentumDefect";
 import { constantAirborneFactor } from "./constantAirborneFactor";
 import { prepareAirborneInvariantFlight } from "./prepareAirborneInvariantFlight";

@@ -3,8 +3,8 @@ import { nclose, vclose } from "@automovie/config";
 import type { IAutoMovieFramingGoal, IAutoMoviePhysicalSegment, IAutoMovieResolveRelationalGoal, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { PhysicalModelFixtures } from "../internal/test/engine/PhysicalModelFixtures";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../math/AutoMovieCoreVector3";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../math/algebra/AutoMovieCoreVector3";
 import { AutoMovieCoreCompositionPose } from "./AutoMovieCoreCompositionPose";
 
 describe("AutoMovieCoreCompositionPose.prepareResolveFraming", (): void => {

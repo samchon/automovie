@@ -1,8 +1,8 @@
 import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/AutoMovieCorePhysicalBalance";
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalStanceSeat } from "../../physics/AutoMovieCorePhysicalStanceSeat";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalStanceSeat } from "../../physics/dynamics/AutoMovieCorePhysicalStanceSeat";
 import { preparePhysicalStanceSeatAdvance } from "../physical-stance/preparePhysicalStanceSeatAdvance";
 
 export function preparePhysicalBalanceRamp(

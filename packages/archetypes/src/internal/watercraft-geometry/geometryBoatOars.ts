@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import { BOAT_OARS_CLEAR } from "./BOAT_OARS_CLEAR";
 import { BOAT_OARS_INBOARD } from "./BOAT_OARS_INBOARD";
 import { BOAT_OARS_RATIO } from "./BOAT_OARS_RATIO";

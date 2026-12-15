@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieEnvironmentModule, IAutoMovieTrack } from "@automovie/interface";
 
-import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { buildLiftEnvironment } from "./buildLiftEnvironment";
 import { liftObjectMotion } from "./liftObjectMotion";

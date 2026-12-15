@@ -12,7 +12,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";

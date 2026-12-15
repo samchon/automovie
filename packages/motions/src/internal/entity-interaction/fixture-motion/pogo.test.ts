@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreEntity } from "@automovie/core";
 import type { IAutoMovieEntity, IAutoMovieJoint, IAutoMovieMotionEntityPlan, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieMotionFixture } from "../../../entity/AutoMovieMotionFixture";
+import type { AutoMovieMotionFixture } from "../../../primitives/entity/fixture/AutoMovieMotionFixture";
 import { pogo } from "./pogo";
 
 describe("pogo", () => {

@@ -10,10 +10,10 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanHousehold,
-} from "../../daily/AutoMovieMotionHumanHousehold";
+} from "../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HOUSEHOLD_END_CUT } from "./HOUSEHOLD_END_CUT";
 

@@ -1,7 +1,7 @@
 import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 
 /**
  * The car's running gear as a vehicle law reads it

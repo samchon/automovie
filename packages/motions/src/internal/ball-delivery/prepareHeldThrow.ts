@@ -10,7 +10,7 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanVariation,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";

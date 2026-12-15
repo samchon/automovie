@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 
 /**
  * The distance one crawl cycle covers for this swimmer, metres.

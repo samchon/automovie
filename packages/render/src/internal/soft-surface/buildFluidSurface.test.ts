@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieFluidSurface } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/IAutoMovieRenderFluidSurfaceObject";
+import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/geometry/IAutoMovieRenderFluidSurfaceObject";
 import { buildFluidSurface } from "./buildFluidSurface";
 
 function surface(step: number, bounds: IAutoMovieFluidSurface["bounds"]): IAutoMovieFluidSurface {

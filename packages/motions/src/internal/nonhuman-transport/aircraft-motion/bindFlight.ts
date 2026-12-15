@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionPose,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAircraft";
+import type { AutoMovieMotionAircraft } from "../../../primitives/entity/aircraft/AutoMovieMotionAircraft";
 import { bindEntityRootMotion } from "../bindEntityRootMotion";
 import { readPropeller } from "./readPropeller";
 

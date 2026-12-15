@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeLungeWhip } from "../../animals/AutoMovieArchetypeLungeWhip";
+import { AutoMovieArchetypeLungeWhip } from "../../animals/equine/AutoMovieArchetypeLungeWhip";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createLungeWhip } from "./createLungeWhip";
 

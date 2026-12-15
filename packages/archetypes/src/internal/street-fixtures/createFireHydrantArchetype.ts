@@ -1,6 +1,6 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import type { AutoMovieArchetypeFireHydrant } from "../../architecture/AutoMovieArchetypeFireHydrant";
+import type { AutoMovieArchetypeFireHydrant } from "../../architecture/structure/AutoMovieArchetypeFireHydrant";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";

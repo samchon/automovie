@@ -6,7 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { UP } from "../world-axes/UP";
 import { CAR_RECIPE_BACK_DEPTH } from "./CAR_RECIPE_BACK_DEPTH";
 import { CAR_RECIPE_BACK_HEIGHT } from "./CAR_RECIPE_BACK_HEIGHT";

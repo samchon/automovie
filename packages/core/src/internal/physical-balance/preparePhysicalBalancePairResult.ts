@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalSupportPatch,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 import type { IPhysicalBalanceStepPair } from "./IPhysicalBalanceStepPair";
 
 /** Attach both planned feet to the recovery result. */

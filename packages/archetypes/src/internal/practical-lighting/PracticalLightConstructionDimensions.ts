@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
 
 /**
  * Model dimensions in the legacy family's recorded units.

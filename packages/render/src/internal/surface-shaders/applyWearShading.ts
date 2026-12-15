@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import { expandSparseMorphLayout } from "../scene-assembly/expandSparseMorphLayout";

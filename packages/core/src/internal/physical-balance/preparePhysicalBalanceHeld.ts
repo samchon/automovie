@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 import { preparePhysicalStanceSupportShrink } from "../physical-stance/preparePhysicalStanceSupportShrink";
 
 export function preparePhysicalBalanceHeld(

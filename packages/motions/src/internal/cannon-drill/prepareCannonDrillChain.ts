@@ -4,9 +4,9 @@ import type {
   IAutoMovieComposition,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanCannon } from "../../cannon/AutoMovieMotionHumanCannon";
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import type { AutoMovieMotionHumanCannon } from "../../templates/cannon/AutoMovieMotionHumanCannon";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { prepareCannonLanyardPull } from "./prepareCannonLanyardPull";
 import { prepareCannonLoad } from "./prepareCannonLoad";
 import { prepareCannonPoint } from "./prepareCannonPoint";

@@ -12,15 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../../kinematics/AutoMovieCoreDefaultJointAxes";
-import { AutoMovieCoreHingedArmSwivel } from "../../../kinematics/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreChainContinuationObserver } from "../../../motion/AutoMovieCoreChainContinuationObserver";
-import type { AutoMovieCoreMotionKinematics } from "../../../motion/AutoMovieCoreMotionKinematics";
-import { AutoMovieCorePlantResidualEpsilon } from "../../../motion/AutoMovieCorePlantResidualEpsilon";
+import { AutoMovieCoreDefaultJointAxes } from "../../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
+import { AutoMovieCoreHingedArmSwivel } from "../../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
+import { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreChainContinuationObserver } from "../../../motion/evaluation/AutoMovieCoreChainContinuationObserver";
+import type { AutoMovieCoreMotionKinematics } from "../../../motion/evaluation/AutoMovieCoreMotionKinematics";
+import { AutoMovieCorePlantResidualEpsilon } from "../../../motion/retarget/AutoMovieCorePlantResidualEpsilon";
 import { AutoMovieCoreRomTolerance } from "../../../rom/AutoMovieCoreRomTolerance";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../../motion-chain/prepare-chain-fit/IWorkspace";
 import type { IFrames as IPrepareResolvePreparedChainFramesFrames } from "../../motion-chain/prepare-resolve-prepared-chain-frames/IFrames";

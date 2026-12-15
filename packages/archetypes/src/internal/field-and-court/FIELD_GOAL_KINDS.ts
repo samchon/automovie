@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFieldGoal } from "../../sport/AutoMovieArchetypeFieldGoal";
+import type { AutoMovieArchetypeFieldGoal } from "../../sport/field/AutoMovieArchetypeFieldGoal";
 
 /** Goals of the same rectangular frame family, in catalogue order. */
 export const FIELD_GOAL_KINDS: readonly AutoMovieArchetypeFieldGoal.Kind[] = [

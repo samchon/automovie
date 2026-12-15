@@ -1,7 +1,7 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 
 /** Seats the full root cross-section of an appendage inside the head. */
 export function attachQuadrupedHeadAttachmentArchetype(

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSki } from "../../sport/AutoMovieArchetypeSki";
+import type { AutoMovieArchetypeSki } from "../../sport/equipment/AutoMovieArchetypeSki";
 
 export interface ISkiLength {
   name: AutoMovieArchetypeSki.Length;

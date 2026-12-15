@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePlanarSupport } from "../../kinematics/AutoMovieCorePlanarSupport";
+import type { AutoMovieCorePlanarSupport } from "../../kinematics/inverse/AutoMovieCorePlanarSupport";
 import { PLANAR_SUPPORT_LINKS } from "./PLANAR_SUPPORT_LINKS";
 import { readPlanarSupportRadialExtent } from "./readPlanarSupportRadialExtent";
 

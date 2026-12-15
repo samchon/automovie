@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { MATERIAL_SHADER_PATCHES } from "./MATERIAL_SHADER_PATCHES";
 import { SHADER_BINDINGS } from "./SHADER_BINDINGS";
 import { bindShaderUniforms } from "./bindShaderUniforms";

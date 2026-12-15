@@ -7,7 +7,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createCarArchetype } from "./createCarArchetype";

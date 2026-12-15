@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import type { AutoMovieCoreMotionOrbit } from "../../motion/AutoMovieCoreMotionOrbit";
-import { AutoMovieCoreMotionTrajectory } from "../../motion/AutoMovieCoreMotionTrajectory";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import type { AutoMovieCoreMotionOrbit } from "../../motion/trajectory/AutoMovieCoreMotionOrbit";
+import { AutoMovieCoreMotionTrajectory } from "../../motion/trajectory/AutoMovieCoreMotionTrajectory";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";

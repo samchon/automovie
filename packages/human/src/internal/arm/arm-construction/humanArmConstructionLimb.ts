@@ -11,9 +11,9 @@ import type {
   IAutoMovieHumanHandScales,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHandConstruction } from "../../../generation/AutoMovieHumanHandConstruction";
-import "../../../generation/AutoMovieHumanHandEvents";
-import "../../../generation/AutoMovieHumanHandSide";
+import { AutoMovieHumanHandConstruction } from "../../../generation/hand/palm/AutoMovieHumanHandConstruction";
+import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
+import "../../../generation/hand/palm/AutoMovieHumanHandSide";
 import { humanHandSideSided } from "../../hand/hand-side/humanHandSideSided";
 import { HUMAN_ARM_BONES_ACROMION } from "../arm-bones/HUMAN_ARM_BONES_ACROMION";
 import { humanArmLawCentreOf } from "../arm-law/humanArmLawCentreOf";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import { AutoMovieArchetypeEquineBank } from "../../animals/equine/AutoMovieArchetypeEquineBank";
 import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 import { prepareStepEquineBankArchetype } from "./prepareStepEquineBankArchetype";
 

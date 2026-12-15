@@ -7,7 +7,7 @@ import type {
 
 import {
   AutoMovieMotionHumanDefaults,
-} from "../../authoring/AutoMovieMotionHumanDefaults";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { climbStairsStepTiming } from "./climbStairsStepTiming";
 

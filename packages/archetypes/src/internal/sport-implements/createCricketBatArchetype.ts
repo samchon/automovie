@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCricketBat } from "../../sport/AutoMovieArchetypeCricketBat";
+import { AutoMovieArchetypeCricketBat } from "../../sport/equipment/AutoMovieArchetypeCricketBat";
 import { CRICKET_BAT_HANDLE } from "./CRICKET_BAT_HANDLE";
 import { contactsStickBuild } from "./contactsStickBuild";
 import { drawStickBuild } from "./drawStickBuild";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { RIFLE_DRILL_POSES } from "./RIFLE_DRILL_POSES";

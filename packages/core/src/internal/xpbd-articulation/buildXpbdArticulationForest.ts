@@ -1,6 +1,6 @@
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import { prepareBuildXpbdArticulationTree } from "./prepareBuildXpbdArticulationTree";
 import { rootXpbdArticulationForest } from "./rootXpbdArticulationForest";
 

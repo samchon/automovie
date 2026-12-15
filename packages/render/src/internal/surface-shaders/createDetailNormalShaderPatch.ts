@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import type { IDetailNormalShaderPatch } from "./IDetailNormalShaderPatch";
 import { detailNormalFragment } from "./detailNormalFragment";
 import { detailNormalVertex } from "./detailNormalVertex";

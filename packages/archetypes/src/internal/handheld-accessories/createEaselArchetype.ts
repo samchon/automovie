@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeEasel } from "../../props/AutoMovieArchetypeEasel";
+import { AutoMovieArchetypeEasel } from "../../props/equipment/AutoMovieArchetypeEasel";
 import { EASEL_SIZE } from "./EASEL_SIZE";
 
 /** An easel standing on the floor with a canvas upright on it. */

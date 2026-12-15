@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanLadderTreeClimb } from "../../climbing/AutoMovieMotionHumanLadderTreeClimb";
+import type { AutoMovieMotionHumanLadderTreeClimb } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLadderTreeClimb";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";

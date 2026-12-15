@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/domestic/AutoMovieArchetypeQuadrupedFooting";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { planArchetypeTrajectoryTimed } from "../trajectory/planArchetypeTrajectoryTimed";
 import type { IQuadrupedHoofTrackStraightAnchor } from "./IQuadrupedHoofTrackStraightAnchor";

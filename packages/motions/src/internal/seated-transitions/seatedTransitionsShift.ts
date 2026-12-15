@@ -9,8 +9,8 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SHIFT_CUTS } from "./SHIFT_CUTS";

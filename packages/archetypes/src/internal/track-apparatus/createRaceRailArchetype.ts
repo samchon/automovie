@@ -9,7 +9,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeOval } from "../../core/AutoMovieArchetypeOval";
-import { AutoMovieArchetypeRaceRail } from "../../sport/AutoMovieArchetypeRaceRail";
+import { AutoMovieArchetypeRaceRail } from "../../sport/field/AutoMovieArchetypeRaceRail";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**

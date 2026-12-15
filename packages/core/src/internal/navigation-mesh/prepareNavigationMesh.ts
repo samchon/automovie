@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import type { AutoMovieCoreNavigationMesh } from "../../space/AutoMovieCoreNavigationMesh";
 import type { IBinaryMinHeap } from "../priority-queue/IBinaryMinHeap";
 import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";

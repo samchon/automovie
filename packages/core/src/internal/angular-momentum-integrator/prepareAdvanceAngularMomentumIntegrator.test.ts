@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/AutoMovieCorePhysicalAngularMomentumIntegrator";
+import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/dynamics/AutoMovieCorePhysicalAngularMomentumIntegrator";
 
 import { prepareAdvanceAngularMomentumIntegrator } from "./prepareAdvanceAngularMomentumIntegrator";
 

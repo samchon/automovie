@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/AutoMovieCorePhysicsGjkTypes";
+import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/AutoMovieCorePhysicsGjkTypes";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { GjkEnclosure } from "./GjkEnclosure";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";

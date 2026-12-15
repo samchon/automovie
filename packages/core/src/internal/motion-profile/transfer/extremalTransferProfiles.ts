@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionProfile as Profile } from "../../../motion/AutoMovieCoreMotionProfile";
+import type { AutoMovieCoreMotionProfile as Profile } from "../../../motion/evaluation/AutoMovieCoreMotionProfile";
 import type { IMotionTransferSolution } from "./IMotionTransferSolution";
 import type { MotionTransferControl } from "./MotionTransferControl";
 import type { MotionTransferLimits } from "./MotionTransferLimits";

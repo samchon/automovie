@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 
 /**
  * A reader of the bend-plane normal around the reach axis, by the angle's cosine

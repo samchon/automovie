@@ -5,9 +5,9 @@ import type { IAutoMovieModelPart, IAutoMoviePhysicalShape, IAutoMovieVector3 } 
 import { AutoMovieRenderSceneLayout, AutoMovieRenderThreeKind } from "@automovie/render";
 import * as THREE from "three";
 
-import { AutoMovieArchetypeEquineBreathing } from "../../animals/AutoMovieArchetypeEquineBreathing";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeEquineBreathing } from "../../animals/equine/AutoMovieArchetypeEquineBreathing";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";

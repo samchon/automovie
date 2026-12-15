@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from "three";
 import { test } from "vitest";
 
-import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
 /** A focus reader can use world transforms and the output clock before any ray runs. */
 test("settles actor and camera parents before resolving focus on and between delivery frames", async (): Promise<void> => {

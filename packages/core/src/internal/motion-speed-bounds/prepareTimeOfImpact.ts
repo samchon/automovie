@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionBound } from "../../geometry/AutoMovieCoreMotionBound";
+import type { AutoMovieCoreMotionBound } from "../../geometry/intersection/AutoMovieCoreMotionBound";
 import { prepareRoundImpact } from "../motion-bounds/prepareRoundImpact";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 

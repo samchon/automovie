@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { powBinary64 } from "../internal/binary64/binary64Operations";
-import { AutoMovieCoreMath } from "../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../math/algebra/AutoMovieCoreMath";
 import { AutoMovieCoreRec709Xyz } from "./AutoMovieCoreRec709Xyz";
 
 /** Public operations for Auto Movie Engine Film Response. */

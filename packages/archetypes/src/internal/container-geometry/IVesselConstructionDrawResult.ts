@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
+import type { AutoMovieArchetypeVessel } from "../../props/container/AutoMovieArchetypeVessel";
 import type { VesselConstructionBuilder } from "./VesselConstructionBuilder";
 import type { VesselConstructionDrawContact } from "./VesselConstructionDrawContact";
 

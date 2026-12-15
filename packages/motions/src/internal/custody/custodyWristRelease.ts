@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";

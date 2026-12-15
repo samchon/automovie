@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionError } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
+import type { AutoMovieMotionHumanPerformance } from "../../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 
 /**
  * Check the located refusal retained during synchronous performance construction.

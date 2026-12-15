@@ -4,8 +4,8 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import { measureInspectionPaths } from "../displayed-geometry/measureInspectionPaths";
 import { INSPECTION_FOCUS_MATCHER } from "./INSPECTION_FOCUS_MATCHER";
 import { prepareInspectionPathMatcher } from "./prepareInspectionPathMatcher";

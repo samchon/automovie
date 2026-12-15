@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanNailLoop } from "../../../generation/AutoMovieHumanNailLoop";
+import type { AutoMovieHumanNailLoop } from "../../../generation/hand/nail/AutoMovieHumanNailLoop";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 

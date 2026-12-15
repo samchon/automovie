@@ -9,7 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongueSection";
 import { humanTongueSections } from "../head/mouth-construction/humanTongueSections";
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";

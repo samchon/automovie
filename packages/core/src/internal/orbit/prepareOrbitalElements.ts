@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { IOrbitalElements } from "./IOrbitalElements";
 import { prepareTrueAnomalyOfEccentric } from "./prepareTrueAnomalyOfEccentric";
 import { prepareTrueAnomalyOfHyperbolic } from "./prepareTrueAnomalyOfHyperbolic";

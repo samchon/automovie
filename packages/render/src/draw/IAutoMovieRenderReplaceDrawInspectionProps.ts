@@ -1,7 +1,7 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 
-import type { IAutoMovieRenderApplyInspectionProps } from "../scene/IAutoMovieRenderApplyInspectionProps";
-import type { IAutoMovieRenderInspectionHandle } from "../scene/IAutoMovieRenderInspectionHandle";
+import type { IAutoMovieRenderApplyInspectionProps } from "../scene/inspection/IAutoMovieRenderApplyInspectionProps";
+import type { IAutoMovieRenderInspectionHandle } from "../scene/inspection/IAutoMovieRenderInspectionHandle";
 
 /** Inputs for replacing a draw inspection after placement. */
 export interface IAutoMovieRenderReplaceDrawInspectionProps {

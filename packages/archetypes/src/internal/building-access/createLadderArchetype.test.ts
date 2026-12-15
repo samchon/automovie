@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLadder } from "../../architecture/AutoMovieArchetypeLadder";
+import type { AutoMovieArchetypeLadder } from "../../architecture/structure/AutoMovieArchetypeLadder";
 import { createLadderArchetype } from "./createLadderArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";

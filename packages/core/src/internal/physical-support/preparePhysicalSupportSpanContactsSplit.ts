@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import { solveXpbdDualActiveSet } from "../active-set-solver/solveXpbdDualActiveSet";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { preparePlanarPolygonInside } from "../planar-polygon/preparePlanarPolygonInside";

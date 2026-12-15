@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { Box3, BufferAttribute, Vector3 } from "three";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";

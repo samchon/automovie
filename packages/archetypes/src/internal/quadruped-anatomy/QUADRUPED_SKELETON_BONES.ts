@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 
 /**
  * Every bone of the quadruped's rigid skeleton, parent first: the places its

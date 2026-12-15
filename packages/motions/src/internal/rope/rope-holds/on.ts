@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import type { IOn } from "./IOn";
 import { prepareTurnUp } from "./prepareTurnUp";
 

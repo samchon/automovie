@@ -6,7 +6,7 @@ import type {
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
+import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { placeDrawPlacementSecond } from "./placeDrawPlacementSecond";

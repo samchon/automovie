@@ -8,7 +8,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeAircraft } from "../../vehicles/AutoMovieArchetypeAircraft";
+import type { AutoMovieArchetypeAircraft } from "../../vehicles/air/AutoMovieArchetypeAircraft";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { AIRCRAFT_BANDS } from "./AIRCRAFT_BANDS";

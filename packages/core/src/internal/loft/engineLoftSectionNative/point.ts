@@ -8,7 +8,7 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain";
+import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
 import { CHAIN_RAY_HIT } from "../../conic/engineViewChain/CHAIN_RAY_HIT";
 import type { ICompiledChainSection } from "../../conic/engineViewChain/ICompiledChainSection";
 import { compileChainSection } from "../../conic/engineViewChain/compileChainSection";

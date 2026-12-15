@@ -8,8 +8,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
 import type { ISolidTraceTrialWarning } from "../solid-construction/ISolidTraceTrialWarning";

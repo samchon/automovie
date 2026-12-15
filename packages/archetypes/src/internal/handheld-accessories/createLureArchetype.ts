@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeLure } from "../../props/AutoMovieArchetypeLure";
+import type { AutoMovieArchetypeLure } from "../../props/equipment/AutoMovieArchetypeLure";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { LURE_BANDS } from "./LURE_BANDS";
 import { LURE_UNITS } from "./LURE_UNITS";

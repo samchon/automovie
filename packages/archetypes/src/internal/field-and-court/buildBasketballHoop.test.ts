@@ -6,7 +6,7 @@ import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVecto
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
 import { buildBasketballHoop } from "./buildBasketballHoop";
 

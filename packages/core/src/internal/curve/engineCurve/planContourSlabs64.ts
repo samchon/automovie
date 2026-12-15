@@ -8,8 +8,8 @@ import {
   type IAutoMoviePreparedContourEvent64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreContourLoftCurves64 } from "../../../geometry/AutoMovieCoreContourLoftCurves64";
-import { AutoMovieCoreContourSlit64 } from "../../../geometry/AutoMovieCoreContourSlit64";
+import { AutoMovieCoreContourLoftCurves64 } from "../../../geometry/loft/AutoMovieCoreContourLoftCurves64";
+import { AutoMovieCoreContourSlit64 } from "../../../geometry/surface/AutoMovieCoreContourSlit64";
 import type { IPlanContourSlabs64Candidate } from "./IPlanContourSlabs64Candidate";
 import type { IPlanContourSlabs64CandidatesCandidate } from "./IPlanContourSlabs64CandidatesCandidate";
 import type { IPlanContourSlabs64Incident } from "./IPlanContourSlabs64Incident";

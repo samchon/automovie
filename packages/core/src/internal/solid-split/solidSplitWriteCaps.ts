@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCorePlanarArea } from "../../geometry/AutoMovieCorePlanarArea";
+import { AutoMovieCorePlanarArea } from "../../geometry/primitive/AutoMovieCorePlanarArea";
 import { MOTION_KEY_ZERO } from "../exact-polynomials/motionKeyFraction";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";

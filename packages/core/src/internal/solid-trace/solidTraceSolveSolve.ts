@@ -6,7 +6,7 @@ import type {
   IAutoMovieSolidTraceLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
 import type { ISolidTraceSolveSolveBudget } from "./ISolidTraceSolveSolveBudget";
 import { SOLID_TRACE_SOLVE_SWITCHES } from "./SOLID_TRACE_SOLVE_SWITCHES";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";

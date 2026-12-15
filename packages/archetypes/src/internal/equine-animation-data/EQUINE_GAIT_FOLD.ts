@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import type { AutoMovieArchetypeEquineGait } from "../../animals/equine/AutoMovieArchetypeEquineGait";
 
 /**
  * The peak fold of the carpus and of the hock in the swing, degrees, at the

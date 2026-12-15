@@ -1,6 +1,6 @@
 import type {
   AutoMovieCoreMotionSampling,
-} from "../../../motion/AutoMovieCoreMotionSampling";
+} from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { prepareMinimumJerk } from "./prepareMinimumJerk";
 

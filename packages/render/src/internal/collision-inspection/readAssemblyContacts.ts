@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
 import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";

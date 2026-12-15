@@ -35,7 +35,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";

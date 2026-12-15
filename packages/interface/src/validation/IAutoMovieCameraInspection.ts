@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieCameraInspectionMeasuredOcclusion } from "./IAutoMovieCameraInspectionMeasuredOcclusion";
 import type { IAutoMovieCameraInspectionUngradedOcclusion } from "./IAutoMovieCameraInspectionUngradedOcclusion";
 import type { IAutoMovieCameraInspectionWitnessedOcclusion } from "./IAutoMovieCameraInspectionWitnessedOcclusion";

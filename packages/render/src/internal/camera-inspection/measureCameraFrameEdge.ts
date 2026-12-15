@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { Box3, Frustum, Matrix4, Plane, Vector3 } from "three";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { FRAME_EDGE_SIDES } from "./FRAME_EDGE_SIDES";
 import { boundCameraSubject } from "./boundCameraSubject";
 import { clipBox } from "./clipBox";

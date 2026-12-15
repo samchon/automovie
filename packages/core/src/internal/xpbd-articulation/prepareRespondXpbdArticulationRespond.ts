@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import type { IRespondXpbdArticulationMove } from "./IRespondXpbdArticulationMove";

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCane } from "../../props/AutoMovieArchetypeCane";
+import type { AutoMovieArchetypeCane } from "../../props/equipment/AutoMovieArchetypeCane";
 import { caneMobilityAidConstruction } from "./caneMobilityAidConstruction";
 
 /** An offset walking cane with a handle over its shaft and a downward floor tip. */

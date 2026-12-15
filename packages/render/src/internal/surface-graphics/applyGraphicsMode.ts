@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
+import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import { isMaterial } from "../three-kinds/isMaterial";

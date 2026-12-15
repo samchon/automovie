@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalSwingReference } from "../../physics/AutoMovieCorePhysicalSwingReference";
+import type { AutoMovieCorePhysicalSwingReference } from "../../physics/dynamics/AutoMovieCorePhysicalSwingReference";
 import { PHYSICAL_STANCE_BALANCE_FADE } from "../physical-stance/PHYSICAL_STANCE_BALANCE_FADE";
 import { add, scale } from "../vectors/vector3";
 

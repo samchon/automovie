@@ -1,8 +1,8 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreMotionKeyCurve as Curve } from "../../../motion/AutoMovieCoreMotionKeyCurve";
-import type { IAutoMovieCoreKernelError } from "../../../motion/IAutoMovieCoreKernelError";
+import { AutoMovieCoreMotionKeyCurve as Curve } from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
+import type { IAutoMovieCoreKernelError } from "../../../motion/evaluation/IAutoMovieCoreKernelError";
 import type { IMotionKeyLocation } from "../key-clock/IMotionKeyLocation";
 import type { ICompiledMotionKeyChannel } from "../key-segments/ICompiledMotionKeyChannel";
 import { bindKeyChannelReads } from "./bindKeyChannelReads";

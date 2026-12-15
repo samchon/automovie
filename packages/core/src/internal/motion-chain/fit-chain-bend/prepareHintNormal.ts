@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 
 /**
  * A reader of the bend-plane normal that displaces the mid joint toward a hint: the hint's

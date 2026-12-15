@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionChain } from "../../motion/AutoMovieCoreMotionChain";
+import type { AutoMovieCoreMotionChain } from "../../motion/evaluation/AutoMovieCoreMotionChain";
 import { chainPrepareReach } from "./chainPrepareReach";
 import { chainPrepareReachAttitude } from "./chainPrepareReachAttitude";
 

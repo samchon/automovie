@@ -22,8 +22,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { mapPreparedHumanPlan } from "../../action-preparation/mapPreparedHumanPlan";
 import { humanArmPhraseStroke } from "../../arm-motion-phrases/humanArmPhraseStroke";
 import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";

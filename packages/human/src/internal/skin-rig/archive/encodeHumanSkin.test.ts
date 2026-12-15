@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";

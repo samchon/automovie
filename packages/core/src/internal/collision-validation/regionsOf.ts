@@ -1,6 +1,6 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
-import { AutoMovieCoreFraming } from "../../film/AutoMovieCoreFraming";
+import { AutoMovieCoreFraming } from "../../film/camera/AutoMovieCoreFraming";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { ICollisionRegion } from "./ICollisionRegion";
 import type { IPreparedPart } from "./IPreparedPart";

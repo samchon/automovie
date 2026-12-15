@@ -14,7 +14,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { humanMotionDrives } from "../held-stroke/humanMotionDrives";
 import { prepareEnteredBase } from "./prepareEnteredBase";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("prepareEnteredBase", async () => {

@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalTracking } from "../../physics/AutoMovieCorePhysicalTracking";
+import type { AutoMovieCorePhysicalTracking } from "../../physics/solver/AutoMovieCorePhysicalTracking";
 import { preparePhysicalContactRelease } from "./preparePhysicalContactRelease";
 import { releasePhysicalTrackingTarget } from "./releasePhysicalTrackingTarget";
 

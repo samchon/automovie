@@ -5,8 +5,8 @@ import { describe, test } from "vitest";
 import { PhysicalFixtures } from "../internal/test/engine/PhysicalFixtures";
 import { PhysicalModelFixtures } from "../internal/test/engine/PhysicalModelFixtures";
 import { PhysicalSupportFixtures } from "../internal/test/engine/PhysicalSupportFixtures";
-import { AutoMovieCorePhysicalGeometry as Geometry } from "../physics/AutoMovieCorePhysicalGeometry";
-import { AutoMovieCoreStepPlanner as Planner } from "../physics/AutoMovieCoreStepPlanner";
+import { AutoMovieCorePhysicalGeometry as Geometry } from "../physics/collision/AutoMovieCorePhysicalGeometry";
+import { AutoMovieCoreStepPlanner as Planner } from "../physics/solver/AutoMovieCoreStepPlanner";
 import { AutoMovieCoreCompositionContact } from "./AutoMovieCoreCompositionContact";
 import { AutoMovieCoreCompositionOutcome } from "./AutoMovieCoreCompositionOutcome";
 

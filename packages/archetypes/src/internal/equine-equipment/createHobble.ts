@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHobble } from "../../animals/AutoMovieArchetypeHobble";
+import type { AutoMovieArchetypeHobble } from "../../animals/equine/AutoMovieArchetypeHobble";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";

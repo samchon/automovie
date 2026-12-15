@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderFormationCadence } from "../../scene/IAutoMovieRenderFormationCadence";
+import type { IAutoMovieRenderFormationCadence } from "../../scene/formation/IAutoMovieRenderFormationCadence";
 
 /**
  * Where one member stands in its cycle, in `[0, 1)`.

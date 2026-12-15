@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreCompositionContact } from "../../composition/AutoMovieCoreCompositionContact";
-import type { AutoMovieCoreMotionBound } from "../../geometry/AutoMovieCoreMotionBound";
-import type { IAutoMovieCoreKernelError } from "../../motion/IAutoMovieCoreKernelError";
+import type { AutoMovieCoreMotionBound } from "../../geometry/intersection/AutoMovieCoreMotionBound";
+import type { IAutoMovieCoreKernelError } from "../../motion/evaluation/IAutoMovieCoreKernelError";
 import { prepareTimeOfImpact } from "../motion-speed-bounds/prepareTimeOfImpact";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";

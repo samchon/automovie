@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";

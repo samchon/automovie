@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeStagePoleBladeProp } from "../../props/AutoMovieArchetypeStagePoleBladeProp";
+import { AutoMovieArchetypeStagePoleBladeProp } from "../../props/equipment/AutoMovieArchetypeStagePoleBladeProp";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";

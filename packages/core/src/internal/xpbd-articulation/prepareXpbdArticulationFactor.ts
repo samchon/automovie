@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
 import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
 import { dotXpbdSupportRows } from "../xpbd-support/dotXpbdSupportRows";
 import type { IXpbdArticulationFactor } from "./IXpbdArticulationFactor";

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeCloth } from "../../props/AutoMovieArchetypeCloth";
+import type { AutoMovieArchetypeCloth } from "../../props/household/AutoMovieArchetypeCloth";
 
 /** Each cloth dimension's unit. */
 export const CLOTH_UNITS: Readonly<

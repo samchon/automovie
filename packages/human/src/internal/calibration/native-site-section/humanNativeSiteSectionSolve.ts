@@ -3,9 +3,9 @@ import type {
   IAutoMovieHumanConicSection,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeGirthClosure } from "../../../generation/AutoMovieHumanNativeGirthClosure";
-import type { AutoMovieHumanNativeSiteReaches } from "../../../generation/AutoMovieHumanNativeSiteReaches";
-import type { AutoMovieHumanNativeSiteSection } from "../../../generation/AutoMovieHumanNativeSiteSection";
+import type { AutoMovieHumanNativeGirthClosure } from "../../../generation/body/measurement/AutoMovieHumanNativeGirthClosure";
+import type { AutoMovieHumanNativeSiteReaches } from "../../../generation/body/surface/AutoMovieHumanNativeSiteReaches";
+import type { AutoMovieHumanNativeSiteSection } from "../../../generation/body/surface/AutoMovieHumanNativeSiteSection";
 import { humanConicSectionOffsets } from "../../conic/conic-section/humanConicSectionOffsets";
 import { humanNativeGirthClosureSolve } from "../native-girth-closure/humanNativeGirthClosureSolve";
 import { humanNativeSiteReachesExtreme } from "../native-site-reaches/humanNativeSiteReachesExtreme";

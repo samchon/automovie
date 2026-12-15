@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
+import type { AutoMovieArchetypeSeesaw } from "../../architecture/structure/AutoMovieArchetypeSeesaw";
 import type { SeesawBeamEnd } from "./SeesawBeamEnd";
 import type { SeesawHandSide } from "./SeesawHandSide";
 

@@ -5,7 +5,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
 import type { IStagedProp } from "./IStagedProp";
 import { PLACEMENT_EPSILON } from "./PLACEMENT_EPSILON";
 

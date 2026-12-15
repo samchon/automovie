@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import { humanF1PlacementFrames } from "../../native-body/f1-placement/humanF1PlacementFrames";
 import { humanF1PlacementPoint } from "../../native-body/f1-placement/humanF1PlacementPoint";

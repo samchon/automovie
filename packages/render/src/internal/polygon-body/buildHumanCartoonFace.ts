@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 import { bindCollisionIntangible } from "../collision-inspection/bindCollisionIntangible";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import { CARTOON_ACTION_UNIT_SET } from "./CARTOON_ACTION_UNIT_SET";

@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypePoolEdge } from "../../sport/AutoMovieArchetypePoolEdge";
+import type { AutoMovieArchetypePoolEdge } from "../../sport/field/AutoMovieArchetypePoolEdge";
 import { POOL_EDGE_FR_SOURCE } from "./POOL_EDGE_FR_SOURCE";
 import { POOL_EDGE_WALL } from "./POOL_EDGE_WALL";
 

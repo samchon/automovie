@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** The `kind: "node"` variant of `IAutoMovieSoftAnchorBinding`. */
 export interface IAutoMovieSoftAnchorBindingNode {

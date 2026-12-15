@@ -5,7 +5,7 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { partEquineModel } from "../equine-body-placement/partEquineModel";

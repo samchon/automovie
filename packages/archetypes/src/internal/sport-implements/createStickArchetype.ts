@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
+import type { AutoMovieArchetypeStick } from "../../sport/equipment/AutoMovieArchetypeStick";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { STICK_PRODUCERS } from "./STICK_PRODUCERS";
 

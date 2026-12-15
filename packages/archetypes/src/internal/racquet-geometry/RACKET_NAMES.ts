@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRacket } from "../../sport/AutoMovieArchetypeRacket";
+import type { AutoMovieArchetypeRacket } from "../../sport/equipment/AutoMovieArchetypeRacket";
 
 /** The readable name of each racket kind. */
 export const RACKET_NAMES: Readonly<Record<AutoMovieArchetypeRacket.Kind, string>> =

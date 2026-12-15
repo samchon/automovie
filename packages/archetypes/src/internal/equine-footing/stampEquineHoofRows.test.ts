@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
+import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/equine/AutoMovieArchetypeEquineComfortCue";
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanTipDome } from "../../../generation/AutoMovieHumanTipDome";
+import type { AutoMovieHumanTipDome } from "../../../generation/digit/AutoMovieHumanTipDome";
 
 /**
  * The station `from` with `pole - from = share x reach(from)`, between `least` and the pole.

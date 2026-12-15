@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { readXpbdColliderRotation } from "./readXpbdColliderRotation";
 
 describe("readXpbdColliderRotation", () => {

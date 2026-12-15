@@ -7,7 +7,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { prepareComposer } from "../resolve-prepared-chain-lower/prepareComposer";
 import type { IProps } from "./IProps";
 

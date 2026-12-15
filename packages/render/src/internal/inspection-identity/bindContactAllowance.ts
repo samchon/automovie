@@ -1,7 +1,7 @@
 import type { Object3D } from "three";
 
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
-import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "../../scene/IAutoMovieRenderSelectPlacedChecksSupportPhase";
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksSupportPhase";
 import { bindContactAllowances } from "./bindContactAllowances";
 
 /** Bind shallow contact to the role's exact drawn parts and active film range. */

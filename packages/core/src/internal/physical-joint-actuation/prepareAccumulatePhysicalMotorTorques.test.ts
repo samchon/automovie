@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { PhysicalPointFixtures } from "../test/engine/PhysicalPointFixtures";
 import { prepareAccumulatePhysicalMotorTorques } from "./prepareAccumulatePhysicalMotorTorques";
 

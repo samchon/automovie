@@ -1,7 +1,7 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieMotionInvertebrate } from "../../../legged/AutoMovieMotionInvertebrate";
+import type { AutoMovieMotionInvertebrate } from "../../../primitives/legged/invertebrate/AutoMovieMotionInvertebrate";
 import { prepareStride } from "./prepareStride";
 
 /** Two strides a second from 2 to 3.25 s: two and a half turns. */

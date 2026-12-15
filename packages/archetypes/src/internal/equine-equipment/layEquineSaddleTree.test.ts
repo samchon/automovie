@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";

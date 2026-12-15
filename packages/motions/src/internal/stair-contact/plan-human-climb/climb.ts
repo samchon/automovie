@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
 import { on as humanSupportCarryOn } from "../../carrier-support/human-support-carry/on";

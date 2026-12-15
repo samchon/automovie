@@ -2,8 +2,8 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import type {
   AutoMovieCoreMotionKeyChannels,
-} from "../../../motion/AutoMovieCoreMotionKeyChannels";
-import type { IAutoMovieCoreKernelError } from "../../../motion/IAutoMovieCoreKernelError";
+} from "../../../motion/interpolation/AutoMovieCoreMotionKeyChannels";
+import type { IAutoMovieCoreKernelError } from "../../../motion/evaluation/IAutoMovieCoreKernelError";
 import { describeKernelRefusal } from "../../validation-shared/describeKernelRefusal";
 import type { IMotionKeyClock } from "../key-clock/IMotionKeyClock";
 import type { IMotionKeyLocation } from "../key-clock/IMotionKeyLocation";

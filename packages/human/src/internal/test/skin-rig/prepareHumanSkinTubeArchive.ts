@@ -1,7 +1,7 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
-import { AutoMovieHumanPreparedSkin } from "../../../skeleton/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanSkinPreparationSpec } from "../../skin-rig/archive/IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "../../skin-rig/archive/digestHumanSkinSpec";
 import { createHumanSkinTubeFace } from "./createHumanSkinTubeFace";

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderRollHelper } from "../../scene/IAutoMovieRenderRollHelper";
+import type { IAutoMovieRenderRollHelper } from "../../scene/animation/IAutoMovieRenderRollHelper";
 
 /**
  * The rig-side inputs one instance's rest-shape update needs: its live bones,

@@ -9,7 +9,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSnowboard } from "../../sport/AutoMovieArchetypeSnowboard";
+import { AutoMovieArchetypeSnowboard } from "../../sport/equipment/AutoMovieArchetypeSnowboard";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SNOWBOARD_FORM } from "./SNOWBOARD_FORM";
 import { SNOWBOARD_SIZE } from "./SNOWBOARD_SIZE";

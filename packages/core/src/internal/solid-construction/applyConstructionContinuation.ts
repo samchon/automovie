@@ -5,10 +5,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftChain } from "../../geometry/AutoMovieCoreLoftChain";
-import { AutoMovieCoreLoftSection } from "../../geometry/AutoMovieCoreLoftSection";
-import { AutoMovieCoreLoftSectionConnect } from "../../geometry/AutoMovieCoreLoftSectionConnect";
-import { AutoMovieCoreLoftSectionSource } from "../../geometry/AutoMovieCoreLoftSectionSource";
+import { AutoMovieCoreLoftChain } from "../../geometry/loft/AutoMovieCoreLoftChain";
+import { AutoMovieCoreLoftSection } from "../../geometry/loft/AutoMovieCoreLoftSection";
+import { AutoMovieCoreLoftSectionConnect } from "../../geometry/loft/AutoMovieCoreLoftSectionConnect";
+import { AutoMovieCoreLoftSectionSource } from "../../geometry/loft/AutoMovieCoreLoftSectionSource";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { controls } from "../loft/engineLoftCoefficientSource/controls";
 import { validate } from "../surface-frame/engineLoftFrameSource/validate";

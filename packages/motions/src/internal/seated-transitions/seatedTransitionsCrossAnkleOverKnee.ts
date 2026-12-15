@@ -8,13 +8,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
-} from "../../authoring/index";
+} from "../../primitives/human/authoring/index";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { ANKLE_CROSS_ACCEPTS } from "./ANKLE_CROSS_ACCEPTS";

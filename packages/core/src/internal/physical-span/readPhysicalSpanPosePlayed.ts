@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 
 export function readPhysicalSpanPosePlayed(
   bound: Pick<IAutoMovieCorePhysicalBinding, "spans">,

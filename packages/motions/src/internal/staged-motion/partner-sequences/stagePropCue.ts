@@ -15,7 +15,7 @@ import {
   AutoMovieMotionHumanDominance,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
-} from "../../../authoring/index";
+} from "../../../primitives/human/authoring/index";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";

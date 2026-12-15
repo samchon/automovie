@@ -2,7 +2,7 @@ import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interfa
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 test("admits an endpoint without preparing any later posture", (): void => {

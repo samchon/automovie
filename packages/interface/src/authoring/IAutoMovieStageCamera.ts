@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieNodeTarget } from "../harness/IAutoMovieNodeTarget";
 import type { IAutoMoviePointTarget } from "../harness/IAutoMoviePointTarget";
 import type { IAutoMovieCameraClearanceEnvelope } from "../scene/IAutoMovieCameraClearanceEnvelope";

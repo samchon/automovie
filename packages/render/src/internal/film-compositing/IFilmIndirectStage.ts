@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
 import type { IFilmProbeBake } from "./IFilmProbeBake";
 

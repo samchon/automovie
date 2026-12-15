@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1BreastProjection } from "../../../generation/AutoMovieHumanF1BreastProjection";
+import type { AutoMovieHumanF1BreastProjection } from "../../../generation/f1/AutoMovieHumanF1BreastProjection";
 import { buildHumanBreastProjectionReliefs } from "../../trunk-connections/breast-projection/buildHumanBreastProjectionReliefs";
 
 /** Delegate F1 breast projection relief scaling to `buildHumanBreastProjectionReliefs`. */

@@ -12,9 +12,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanLimits } from "../../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanLimits } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { STANDING_WORKOUT_BOTH_FEET } from "../standing-workout/STANDING_WORKOUT_BOTH_FEET";
 import { standingWorkoutArms } from "../standing-workout/standingWorkoutArms";

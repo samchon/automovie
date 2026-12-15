@@ -1,6 +1,6 @@
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
-import type { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import type { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { foldRootSearch } from "./foldRootSearch";
 
 /**

@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalIcpController } from "../../physics/AutoMovieCorePhysicalIcpController";
+import type { AutoMovieCorePhysicalIcpController } from "../../physics/solver/AutoMovieCorePhysicalIcpController";
 
 export const PHYSICAL_ICP_CONTROLLER_ZULU: Readonly<AutoMovieCorePhysicalIcpController.IParameters> = {
   forwardWeight: 0.5,

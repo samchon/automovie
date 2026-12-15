@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionPath } from "../../motion/AutoMovieCoreMotionPath";
+import type { AutoMovieCoreMotionPath } from "../../motion/trajectory/AutoMovieCoreMotionPath";
 import type { IStop } from "./IStop";
 import { prepareRefine } from "./prepareRefine";
 import { prepareStop } from "./prepareStop";

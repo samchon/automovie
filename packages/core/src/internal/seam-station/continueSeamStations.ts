@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStationHermite } from "../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreStationHermite } from "../../geometry/curve/AutoMovieCoreStationHermite";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { FINITE } from "../loft/engineLoftContract/FINITE";
 import { jet } from "../loft/engineLoftContract/jet";

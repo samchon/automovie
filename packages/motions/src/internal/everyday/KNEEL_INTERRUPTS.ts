@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 
 /** Kneeling releases into a standing, low or handling action once settled. */
 export const KNEEL_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeStairs";
+import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
 
 /**
  * Flight widths in metres by occupancy class.

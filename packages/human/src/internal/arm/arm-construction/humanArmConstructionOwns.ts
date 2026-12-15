@@ -1,5 +1,5 @@
-import "../../../generation/AutoMovieHumanHandEvents";
-import "../../../generation/AutoMovieHumanHandSide";
+import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
+import "../../../generation/hand/palm/AutoMovieHumanHandSide";
 
 /**
  * Whether a chain belongs to an arm.

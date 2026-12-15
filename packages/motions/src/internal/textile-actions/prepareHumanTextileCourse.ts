@@ -18,8 +18,8 @@ import {
   AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
-} from "../../authoring";
-import type { AutoMovieMotionHumanTextile } from "../../everyday/AutoMovieMotionHumanTextile";
+} from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanTextile } from "../../templates/everyday/tasks/AutoMovieMotionHumanTextile";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";

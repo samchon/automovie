@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareReferenceBoardBindings } from "./prepareReferenceBoardBindings";

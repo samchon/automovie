@@ -5,8 +5,8 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConicFieldJet } from "../../../geometry/AutoMovieCoreConicFieldJet";
-import { AutoMovieCoreConicPreparation } from "../../../geometry/AutoMovieCoreConicPreparation";
+import { AutoMovieCoreConicFieldJet } from "../../../geometry/curve/AutoMovieCoreConicFieldJet";
+import { AutoMovieCoreConicPreparation } from "../../../geometry/curve/AutoMovieCoreConicPreparation";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**

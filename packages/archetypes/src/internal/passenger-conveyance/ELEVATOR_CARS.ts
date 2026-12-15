@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
 
 /**
  * The car heights inside the car, the MonoSpace 4 DX Pro's, metres, the least

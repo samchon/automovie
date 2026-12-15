@@ -2,8 +2,8 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeCamera } from "../../props/AutoMovieArchetypeCamera";
-import type { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
+import { AutoMovieArchetypeCamera } from "../../props/instrument/AutoMovieArchetypeCamera";
+import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 import { drawHandheldDevice } from "./drawHandheldDevice";
 

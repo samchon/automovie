@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
 import { equidEquineArchetype } from "./equidEquineArchetype";

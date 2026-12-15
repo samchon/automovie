@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionPick } from "@automovie/interface";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { pickInspection } from "../diagnostic-overlays/pickInspection";
 
 /**

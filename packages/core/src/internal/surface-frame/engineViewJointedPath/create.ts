@@ -7,8 +7,8 @@ import type {
   IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
-import { AutoMovieCoreViewAxisJet } from "../../../geometry/AutoMovieCoreViewAxisJet";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreViewAxisJet } from "../../../geometry/surface/AutoMovieCoreViewAxisJet";
 import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
 import type { ISample } from "./ISample";
 import { integrate } from "./integrate";

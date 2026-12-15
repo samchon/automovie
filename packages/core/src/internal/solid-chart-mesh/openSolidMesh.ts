@@ -8,8 +8,8 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/AutoMovieCoreSolidMeshConstraints";
-import { AutoMovieCoreSolidMeshIncidence } from "../../geometry/AutoMovieCoreSolidMeshIncidence";
+import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
+import { AutoMovieCoreSolidMeshIncidence } from "../../geometry/solid/AutoMovieCoreSolidMeshIncidence";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IOpenSolidMeshEdge } from "./IOpenSolidMeshEdge";
 

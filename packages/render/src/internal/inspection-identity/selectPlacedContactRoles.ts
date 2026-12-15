@@ -1,7 +1,7 @@
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
-import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/IAutoMovieRenderSelectPlacedChecksGripWindow";
-import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/IAutoMovieRenderSelectPlacedChecksProps";
-import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "../../scene/IAutoMovieRenderSelectPlacedChecksSupportPhase";
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksGripWindow";
+import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksProps";
+import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksSupportPhase";
 import { bindContactAllowances } from "./bindContactAllowances";
 import { windowContains } from "./windowContains";
 

@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/IAutoMovieRenderFilmIndirectRenderer";
-import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
+import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { SPARSE_MORPH_SHADER_KEY } from "../skeletal-pose/SPARSE_MORPH_SHADER_KEY";

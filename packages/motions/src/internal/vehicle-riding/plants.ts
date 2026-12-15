@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFoot } from "../../authoring/index";
+import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/index";
 
 /** Fit both feet to their own live material sites for the full action. */
 export function plants<Instant extends string>(

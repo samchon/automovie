@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionSampling } from "../../motion/AutoMovieCoreMotionSampling";
+import type { AutoMovieCoreMotionSampling } from "../../motion/interpolation/AutoMovieCoreMotionSampling";
 import { prepareMinimumJerk } from "../keyframes/motion-sampling/prepareMinimumJerk";
 
 /**

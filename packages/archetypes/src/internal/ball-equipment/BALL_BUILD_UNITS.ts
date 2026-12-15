@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
+import type { AutoMovieArchetypeBall } from "../../sport/equipment/AutoMovieArchetypeBall";
 
 /**
  * The recorded units of each dimension.

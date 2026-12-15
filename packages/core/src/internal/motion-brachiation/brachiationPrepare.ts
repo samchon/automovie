@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import type { AutoMovieCoreMotionBrachiation } from "../../motion/AutoMovieCoreMotionBrachiation";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import type { AutoMovieCoreMotionBrachiation } from "../../motion/evaluation/AutoMovieCoreMotionBrachiation";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";

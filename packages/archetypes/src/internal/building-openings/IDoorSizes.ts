@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
 import type { DoorSizesDataFigures } from "./DoorSizesDataFigures";
 
 /** The door sizes read, metres, keyed by each standard's or maker's choice. */

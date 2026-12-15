@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMeshCrossingQuery } from "../../geometry/AutoMovieCoreMeshCrossingQuery";
+import { AutoMovieCoreMeshCrossingQuery } from "../../geometry/intersection/AutoMovieCoreMeshCrossingQuery";
 import { AutoMovieCoreModel } from "../../model/AutoMovieCoreModel";
 import { measureMeshGap } from "../mesh-separation/measureMeshGap";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";

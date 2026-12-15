@@ -1,6 +1,6 @@
 import type { IAutoMovieGeometryError } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
 
 /**
  * Retain one rejected host trial and return the guard's unchanged null.

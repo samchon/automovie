@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { prepareHingedChainSource } from "../hinged-arm-fit/prepareHingedChainSource";
 import { prepareHingedChainPlace } from "./prepareHingedChainPlace";
 

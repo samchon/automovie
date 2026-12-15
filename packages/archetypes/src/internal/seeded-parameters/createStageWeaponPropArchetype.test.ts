@@ -5,7 +5,7 @@ import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeStageWeaponProp } from "../../props/AutoMovieArchetypeStageWeaponProp";
+import { AutoMovieArchetypeStageWeaponProp } from "../../props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";

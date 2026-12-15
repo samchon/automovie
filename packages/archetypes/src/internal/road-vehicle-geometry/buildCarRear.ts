@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { bedCarRear } from "./bedCarRear";
 import { bootCarRear } from "./bootCarRear";

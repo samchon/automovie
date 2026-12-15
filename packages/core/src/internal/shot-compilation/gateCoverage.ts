@@ -6,7 +6,7 @@ import {
   type IAutoMoviePerformShotCoverageJob,
 } from "@automovie/interface";
 
-import { AutoMovieCoreShot } from "../../film/AutoMovieCoreShot";
+import { AutoMovieCoreShot } from "../../film/grammar/AutoMovieCoreShot";
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 import type { ICoverageUse } from "./ICoverageUse";
 import { validatePerformShotFraming } from "./validatePerformShotFraming";

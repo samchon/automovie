@@ -13,15 +13,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanNavigation,
-} from "../../authoring/AutoMovieMotionHumanNavigation";
-import { AutoMovieMotionHumanMeasure } from "../../body/AutoMovieMotionHumanMeasure";
+} from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanNavigation";
+import { AutoMovieMotionHumanMeasure } from "../../primitives/human/body/AutoMovieMotionHumanMeasure";
 import type {
   AutoMovieMotionHumanLocomotion,
-} from "../../locomotion/AutoMovieMotionHumanLocomotion";
+} from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { DISPLAY_ON_REFUSAL } from "../performance-cues/DISPLAY_ON_REFUSAL";
 import { ZERO } from "../reference-frames/ZERO";

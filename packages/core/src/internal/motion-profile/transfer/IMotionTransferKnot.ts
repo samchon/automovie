@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionProfile as Profile } from "../../../motion/AutoMovieCoreMotionProfile";
+import type { AutoMovieCoreMotionProfile as Profile } from "../../../motion/evaluation/AutoMovieCoreMotionProfile";
 
 /** One constant-jerk section of a transfer, with the state at its start. */
 export interface IMotionTransferKnot {

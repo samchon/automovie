@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
+import type { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
 
 /** The realized inputs an in-page preparation fallback constructs once. */
 export interface IHumanCaptureSkinFallback {

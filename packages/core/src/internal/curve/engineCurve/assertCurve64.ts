@@ -5,7 +5,7 @@ import {
   type IAutoMovieCurvePrimitive64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { assertCurve64Count } from "./assertCurve64Count";
 
 /**

@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";

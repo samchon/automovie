@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { physicalHullFlat } from "../../convex-hull/physical-hull/physicalHullFlat";
 import { prepareDeepestHullSegment } from "../../convex-hull/physical-hull/prepareDeepestHullSegment";
 import { prepareReadPhysicalHullFacesPoint } from "../../convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint";

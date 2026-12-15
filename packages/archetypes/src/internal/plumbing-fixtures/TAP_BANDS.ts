@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTap } from "../../architecture/AutoMovieArchetypeTap";
+import type { AutoMovieArchetypeTap } from "../../architecture/interior/AutoMovieArchetypeTap";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { TAP_GROHE } from "./TAP_GROHE";

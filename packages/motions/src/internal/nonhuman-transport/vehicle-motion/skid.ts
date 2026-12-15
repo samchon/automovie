@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionVehicleDrive } from "@automovie/interface";
 
-import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
+import type { AutoMovieMotionVehicle } from "../../../primitives/entity/vehicle/AutoMovieMotionVehicle";
 import { drive } from "./drive";
 
 /** Lock the rear wheels on the specified stretch with the chassis aligned to the course. */

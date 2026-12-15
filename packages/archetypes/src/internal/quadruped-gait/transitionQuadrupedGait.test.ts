@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { requireArchetypeFinding } from "../test/archetypes/requireArchetypeFinding";
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 import { transitionQuadrupedGait } from "./transitionQuadrupedGait";
 
 const SLOWER: AutoMovieArchetypeQuadrupedGait.IGait = {

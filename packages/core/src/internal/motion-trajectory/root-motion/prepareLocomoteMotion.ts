@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import { refuseTrajectory } from "../../motion-path/timing/refuseTrajectory";
 import { MOTION_ROOT_WORLD_UP } from "./MOTION_ROOT_WORLD_UP";
 import { prepareTravelMotion } from "./prepareTravelMotion";

@@ -1,6 +1,6 @@
 import { type AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { add } from "../engineCurveMath64/add";
 import { scale } from "../engineCurveMath64/scale";
 import { sub } from "../engineCurveMath64/sub";

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCoreMotionSail } from "../../motion/AutoMovieCoreMotionSail";
+import type { AutoMovieCoreMotionSail } from "../../motion/evaluation/AutoMovieCoreMotionSail";
 import { sailPlane } from "./sailPlane";
 
 describe("sailPlane", () => {

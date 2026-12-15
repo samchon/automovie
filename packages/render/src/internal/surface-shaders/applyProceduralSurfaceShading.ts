@@ -2,7 +2,7 @@ import { AutoMovieCoreMaterial } from "@automovie/core";
 import type { IAutoMovieProceduralSurface } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import { proceduralPatternGlsl } from "./proceduralPatternGlsl";

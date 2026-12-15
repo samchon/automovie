@@ -11,8 +11,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConstruction } from "../../geometry/AutoMovieCoreConstruction";
-import { AutoMovieCoreViewLoft } from "../../geometry/AutoMovieCoreViewLoft";
+import { AutoMovieCoreConstruction } from "../../geometry/construction/AutoMovieCoreConstruction";
+import { AutoMovieCoreViewLoft } from "../../geometry/loft/AutoMovieCoreViewLoft";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 import type { IRealizationProfiler } from "./IRealizationProfiler";
 import { createRealizationProfiler } from "./createRealizationProfiler";

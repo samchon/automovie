@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionProfilePendulum,
 } from "@automovie/interface";
 
-import { AutoMovieCoreEllipticFunctions } from "../../../math/AutoMovieCoreEllipticFunctions";
+import { AutoMovieCoreEllipticFunctions } from "../../../math/calculus/AutoMovieCoreEllipticFunctions";
 import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 import { motionPendulumFrequency } from "./motionPendulumFrequency";
 

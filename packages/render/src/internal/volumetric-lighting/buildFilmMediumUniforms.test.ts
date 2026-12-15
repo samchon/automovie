@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMedium } from "@automovie/interface";
-import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
+import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
 import * as THREE from "three";
 
 import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";

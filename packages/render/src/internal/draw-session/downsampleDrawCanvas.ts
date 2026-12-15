@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
+import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/viewer/IAutoMovieRenderFramebufferRenderer";
 import { copyDisplayToTexture } from "../film-compositing/copyDisplayToTexture";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";

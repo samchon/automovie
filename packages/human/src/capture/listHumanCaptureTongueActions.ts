@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
-import { AutoMovieHumanTonguePose } from "../skeleton/AutoMovieHumanTonguePose";
+import { AutoMovieHumanTonguePose } from "../skeleton/pose/AutoMovieHumanTonguePose";
 import { HUMAN_CAPTURE_TONGUE_POSES } from "./HUMAN_CAPTURE_TONGUE_POSES";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 

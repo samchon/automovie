@@ -4,7 +4,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionJointProjection } from "../../motion/AutoMovieCoreMotionJointProjection";
+import type { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";

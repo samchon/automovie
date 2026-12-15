@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeWearable } from "../../props/AutoMovieArchetypeWearable";
+import type { AutoMovieArchetypeWearable } from "../../props/equipment/AutoMovieArchetypeWearable";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { WEARABLE_PRODUCERS } from "./WEARABLE_PRODUCERS";
 

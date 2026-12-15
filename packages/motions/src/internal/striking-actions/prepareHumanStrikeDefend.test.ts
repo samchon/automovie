@@ -11,9 +11,9 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanStrike } from "../../templates/activity/striking/AutoMovieMotionHumanStrike";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
 

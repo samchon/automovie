@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1Bind } from "../../../generation/AutoMovieHumanF1Bind";
+import type { AutoMovieHumanF1Bind } from "../../../generation/f1/AutoMovieHumanF1Bind";
 
 /**
  * The glenohumeral joint: the arm's chain against the trunk's axis and both

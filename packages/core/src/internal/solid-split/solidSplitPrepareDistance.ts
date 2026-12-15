@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidSplit } from "../../geometry/AutoMovieCoreSolidSplit";
+import type { AutoMovieCoreSolidSplit } from "../../geometry/solid/AutoMovieCoreSolidSplit";
 import {
   addMotionKeyFractions,
   multiplyMotionKeyFractions,

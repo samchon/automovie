@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
+import type { AutoMovieArchetypeBall } from "../../sport/equipment/AutoMovieArchetypeBall";
 import { drawBallBuild } from "./drawBallBuild";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";

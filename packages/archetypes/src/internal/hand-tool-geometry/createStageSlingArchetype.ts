@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStageSling } from "../../props/AutoMovieArchetypeStageSling";
+import { AutoMovieArchetypeStageSling } from "../../props/equipment/AutoMovieArchetypeStageSling";
 import { slingThrowers } from "../handheld-accessories/slingThrowers";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";

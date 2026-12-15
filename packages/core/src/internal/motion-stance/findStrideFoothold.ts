@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionFoothold } from "../../motion/AutoMovieCoreMotionFoothold";
+import type { AutoMovieCoreMotionFoothold } from "../../motion/evaluation/AutoMovieCoreMotionFoothold";
 import { readStrideError } from "../motion-stride/readStrideError";
 import { admitKernelResult } from "../validation-shared/admitKernelResult";
 import type { IContact } from "./IContact";

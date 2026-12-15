@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
-import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/IAutoMovieRenderSelectPlacedChecksGripWindow";
+import { AutoMovieRenderSkinnedMesh } from "../../scene/skeletal/AutoMovieRenderSkinnedMesh";
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksGripWindow";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { select } from "../diagnostic-overlays/select";
 import { FILM_COLLISION_CACHES } from "./FILM_COLLISION_CACHES";

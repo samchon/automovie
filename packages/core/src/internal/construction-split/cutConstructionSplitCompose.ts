@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreConstructionSkinCut } from "../../geometry/AutoMovieCoreConstructionSkinCut";
+import type { AutoMovieCoreConstructionSkinCut } from "../../geometry/construction/AutoMovieCoreConstructionSkinCut";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";

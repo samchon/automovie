@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanHandToFaceTask,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";

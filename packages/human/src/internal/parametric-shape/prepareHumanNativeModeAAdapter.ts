@@ -13,10 +13,10 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1Centres } from "../../generation/AutoMovieHumanF1Centres";
-import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Placement";
-import type { AutoMovieHumanNativeScaleProfile } from "../../generation/AutoMovieHumanNativeScaleProfile";
-import type { AutoMovieHumanPathRuns } from "../../generation/AutoMovieHumanPathRuns";
+import { AutoMovieHumanF1Centres } from "../../generation/f1/AutoMovieHumanF1Centres";
+import { AutoMovieHumanF1Placement } from "../../generation/f1/AutoMovieHumanF1Placement";
+import type { AutoMovieHumanNativeScaleProfile } from "../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
+import type { AutoMovieHumanPathRuns } from "../../generation/body/surface/AutoMovieHumanPathRuns";
 import { HUMAN_F1_ARM_END_MM } from "../arm/f1-arm-end/HUMAN_F1_ARM_END_MM";
 import { HUMAN_F1_NATIVE_CALIBRATION_ARM } from "../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_ARM";
 import { HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES } from "../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES";

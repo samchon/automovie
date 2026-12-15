@@ -15,8 +15,8 @@ import {
   type IAutoMovieNode,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../../kinematics/AutoMovieCoreBoneIndex";
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreBoneIndex } from "../../../kinematics/skeleton/AutoMovieCoreBoneIndex";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import {
   AutoMovieCoreMotionRootNodeId,
 } from "../../../resolve/AutoMovieCoreMotionRootNodeId";

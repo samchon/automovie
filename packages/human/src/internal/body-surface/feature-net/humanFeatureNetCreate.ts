@@ -4,7 +4,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanFeatureNet } from "../../../generation/AutoMovieHumanFeatureNet";
+import type { AutoMovieHumanFeatureNet } from "../../../generation/head/face/AutoMovieHumanFeatureNet";
 import { humanFeatureTemplateUnion } from "../feature-template/humanFeatureTemplateUnion";
 
 /**

@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { ORIGIN } from "../../reference-frames/ORIGIN";

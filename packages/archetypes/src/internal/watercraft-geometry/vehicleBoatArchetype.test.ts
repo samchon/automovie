@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVehicleHull } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import { createCanoeArchetype } from "./createCanoeArchetype";
 import { createRowboatArchetype } from "./createRowboatArchetype";
 import { vehicleBoatArchetype } from "./vehicleBoatArchetype";

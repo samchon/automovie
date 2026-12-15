@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { of } from "./of";
 
 /** Create a transform with zero translation, identity rotation and unit scale. */

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 
 /**
  * The hull measurements each fixed-seat boat reads while fitting its supports,

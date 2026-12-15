@@ -3,7 +3,7 @@ import type {
   IAutoMovieArchetypeError,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
+import type { AutoMovieArchetypeObstacle } from "../../architecture/structure/AutoMovieArchetypeObstacle";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";

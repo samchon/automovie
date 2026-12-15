@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
-import type { AutoMovieCorePhysicalSupportSpanContacts } from "../../physics/AutoMovieCorePhysicalSupportSpanContacts";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalSupportSpanContacts } from "../../physics/contact/AutoMovieCorePhysicalSupportSpanContacts";
 import { preparePhysicalSupportSpanContactsCaptureRegionAt } from "./preparePhysicalSupportSpanContactsCaptureRegionAt";
 
 export function preparePhysicalSupportSpanContactsCaptureRegion(

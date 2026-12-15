@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 
 /**
  * Read the cycle bound by the Viewer formation owner, or null when absent.

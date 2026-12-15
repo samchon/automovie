@@ -9,8 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { balance as operateBalance } from "../arm-targeting/operate/balance";
 import { interrupts as operateInterrupts } from "../arm-targeting/operate/interrupts";
 import { overlay as operateOverlay } from "../arm-targeting/operate/overlay";

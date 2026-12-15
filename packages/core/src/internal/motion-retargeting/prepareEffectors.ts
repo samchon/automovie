@@ -8,7 +8,7 @@ import {
   type IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/AutoMovieCoreBoneIndex";
+import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import type { IContactPoint } from "./IContactPoint";
 

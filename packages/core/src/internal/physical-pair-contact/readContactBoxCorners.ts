@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
   AutoMovieCorePhysicsPairDistanceTypes,
-} from "../../physics/AutoMovieCorePhysicsPairDistanceTypes";
+} from "../../physics/collision/AutoMovieCorePhysicsPairDistanceTypes";
 import { physicalBoxEdges } from "../physical-shape/pair/physicalBoxEdges";
 
 /* Bind the private wire endpoints only when their signed corners agree. */

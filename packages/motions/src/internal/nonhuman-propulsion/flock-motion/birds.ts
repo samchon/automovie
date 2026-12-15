@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieMotionFlock } from "../../../entity/AutoMovieMotionFlock";
+import type { AutoMovieMotionFlock } from "../../../primitives/entity/animal/AutoMovieMotionFlock";
 import { plan } from "./plan";
 
 /**

@@ -5,7 +5,7 @@ import type {
 
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { isPhysicalProfilePairExcluded } from "./isPhysicalProfilePairExcluded";
 
 export function prepareIsPhysicalPairExcluded(

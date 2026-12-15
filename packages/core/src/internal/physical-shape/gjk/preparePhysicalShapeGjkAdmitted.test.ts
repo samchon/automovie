@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/AutoMovieCorePhysicsGjkTypes";
+import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/AutoMovieCorePhysicsGjkTypes";
 import { admitsGjkPoints } from "./admitsGjkPoints";
 import { admitsGjkRadius } from "./admitsGjkRadius";
 import { certifyGjkDistance } from "./certifyGjkDistance";

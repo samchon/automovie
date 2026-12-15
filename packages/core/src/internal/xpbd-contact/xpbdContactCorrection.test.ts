@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { groupXpbdContactManifolds } from "./groupXpbdContactManifolds";
 import { prepareCorrectXpbdContactRow } from "./prepareCorrectXpbdContactRow";

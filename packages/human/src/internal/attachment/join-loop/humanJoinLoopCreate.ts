@@ -7,7 +7,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanJoinLoop } from "../../../generation/AutoMovieHumanJoinLoop";
+import type { AutoMovieHumanJoinLoop } from "../../../generation/attachment/AutoMovieHumanJoinLoop";
 import { humanSkinCutLoopShares } from "../../body-surface/skin-cut-loop/humanSkinCutLoopShares";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { humanResultReason } from "../../result/humanResultReason";

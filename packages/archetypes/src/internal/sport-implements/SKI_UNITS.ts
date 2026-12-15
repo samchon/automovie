@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeSki } from "../../sport/AutoMovieArchetypeSki";
+import type { AutoMovieArchetypeSki } from "../../sport/equipment/AutoMovieArchetypeSki";
 
 /** Each ski dimension's unit, which its band and any model's figure share. */
 export const SKI_UNITS: Readonly<

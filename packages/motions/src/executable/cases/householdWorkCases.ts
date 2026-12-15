@@ -18,15 +18,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanStandingTransitions } from "../../everyday/AutoMovieMotionHumanStandingTransitions";
-import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
-import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanStandingTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
+import { AutoMovieMotionHumanFloor } from "../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
+import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
-import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { AutoMovieMotionHumanGait } from "../../templates/locomotion/walking/AutoMovieMotionHumanGait";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";

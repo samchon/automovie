@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetypeEscalator } from "../../architecture/building/AutoMovieArchetypeEscalator";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Units recorded in the model's draw provenance. */

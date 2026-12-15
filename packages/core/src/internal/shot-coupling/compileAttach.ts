@@ -9,7 +9,7 @@ import {
   type IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreFilmTypes } from "../../film/AutoMovieCoreFilmTypes";
+import type { AutoMovieCoreFilmTypes } from "../../film/composition/AutoMovieCoreFilmTypes";
 import { prepareSamplePose } from "../keyframes/motionSampling";
 import { prepareResolveAttachment } from "../kinematics/attachment/prepareResolveAttachment";
 import { of } from "../rigid-transforms/transform";

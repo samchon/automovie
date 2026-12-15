@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
 import { prepareHumanMountRiderWrist } from "./prepareHumanMountRiderWrist";

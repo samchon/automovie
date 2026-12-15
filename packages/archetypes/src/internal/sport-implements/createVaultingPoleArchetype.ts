@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeVaultingPole } from "../../sport/AutoMovieArchetypeVaultingPole";
+import type { AutoMovieArchetypeVaultingPole } from "../../sport/equipment/AutoMovieArchetypeVaultingPole";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IVaultingPoleSeries } from "./IVaultingPoleSeries";
 import { VAULTING_POLE_BANDS } from "./VAULTING_POLE_BANDS";

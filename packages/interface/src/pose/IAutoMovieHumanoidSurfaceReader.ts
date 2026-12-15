@@ -1,5 +1,5 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieSubjectBox } from "../production/IAutoMovieSubjectBox";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieSubjectBox } from "../production/subject/IAutoMovieSubjectBox";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieHumanoidSurfaceRays } from "./IAutoMovieHumanoidSurfaceRays";
 import type { IAutoMovieHumanoidSurfaceRegionsStation } from "./IAutoMovieHumanoidSurfaceRegionsStation";

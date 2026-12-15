@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1Bind } from "../../../generation/AutoMovieHumanF1Bind";
+import type { AutoMovieHumanF1Bind } from "../../../generation/f1/AutoMovieHumanF1Bind";
 import { applyHumanCapsuleBind } from "../capsule-bind/applyHumanCapsuleBind";
 import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
 import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";

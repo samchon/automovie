@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { alongRideArchetype } from "./alongRideArchetype";

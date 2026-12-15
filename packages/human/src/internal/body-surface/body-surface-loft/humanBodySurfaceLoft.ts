@@ -10,7 +10,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/AutoMovieHumanBodySurfacePoles";
+import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/body/surface/AutoMovieHumanBodySurfacePoles";
 import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
 import { humanBodyAperturesDetail } from "../../root-attachment/body-apertures/humanBodyAperturesDetail";
 import { humanBodyAperturesRefine } from "../../root-attachment/body-apertures/humanBodyAperturesRefine";

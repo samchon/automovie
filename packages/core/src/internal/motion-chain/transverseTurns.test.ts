@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import type { IAutoMovieCoreMotionChainWave } from "../../motion/IAutoMovieCoreMotionChainWave";
+import type { IAutoMovieCoreMotionChainWave } from "../../motion/evaluation/IAutoMovieCoreMotionChainWave";
 import { chainWave } from "./chainWave";
 
 describe("transverseTurns", () => {

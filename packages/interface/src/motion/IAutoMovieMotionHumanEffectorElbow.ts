@@ -1,9 +1,0 @@
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-
-/** An elbow's point. */
-export interface IAutoMovieMotionHumanEffectorElbow {
-  /** The variant's tag. */
-  type: "elbow";
-  /** The elbow. */
-  side: AutoMovieHumanSide;
-}

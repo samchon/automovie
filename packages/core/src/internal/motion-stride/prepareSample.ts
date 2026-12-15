@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionStride } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import type { AutoMovieCoreMotionSampling } from "../../motion/AutoMovieCoreMotionSampling";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import type { AutoMovieCoreMotionSampling } from "../../motion/interpolation/AutoMovieCoreMotionSampling";
 import { prepareMinimumJerk } from "../keyframes/motion-sampling/prepareMinimumJerk";
 import type { IFrame } from "./IFrame";
 

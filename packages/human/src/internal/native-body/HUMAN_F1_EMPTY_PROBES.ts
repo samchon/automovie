@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanEmptyProbes } from "../../generation/AutoMovieHumanEmptyProbes";
+import type { AutoMovieHumanEmptyProbes } from "../../generation/anatomy/AutoMovieHumanEmptyProbes";
 import { HUMAN_F1_BODY } from "./f1/HUMAN_F1_BODY";
 import { HUMAN_F1_CUTTERS } from "./f1/HUMAN_F1_CUTTERS";
 import { HUMAN_F1_DIGITS } from "./f1/HUMAN_F1_DIGITS";

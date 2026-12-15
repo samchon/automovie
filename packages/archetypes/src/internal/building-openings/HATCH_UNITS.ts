@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHatch } from "../../architecture/AutoMovieArchetypeHatch";
+import type { AutoMovieArchetypeHatch } from "../../architecture/building/AutoMovieArchetypeHatch";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Kilograms for the hatch's mass. */

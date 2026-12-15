@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { assertArchetypeSurface } from "../test/archetypes/assertArchetypeSurface";
-import { AutoMovieArchetypeBoard } from "../../architecture/AutoMovieArchetypeBoard";
+import { AutoMovieArchetypeBoard } from "../../architecture/structure/AutoMovieArchetypeBoard";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createBoardArchetype } from "./createBoardArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

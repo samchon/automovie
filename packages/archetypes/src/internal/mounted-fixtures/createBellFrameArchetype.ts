@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBellFrame } from "../../architecture/AutoMovieArchetypeBellFrame";
+import type { AutoMovieArchetypeBellFrame } from "../../architecture/structure/AutoMovieArchetypeBellFrame";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";

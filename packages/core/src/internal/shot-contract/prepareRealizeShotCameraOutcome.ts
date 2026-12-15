@@ -10,8 +10,8 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import { AutoMovieCoreCameraClearance } from "../../film/AutoMovieCoreCameraClearance";
-import { AutoMovieCoreProjection } from "../../film/AutoMovieCoreProjection";
+import { AutoMovieCoreCameraClearance } from "../../film/camera/AutoMovieCoreCameraClearance";
+import { AutoMovieCoreProjection } from "../../film/camera/AutoMovieCoreProjection";
 import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
 import { DeliveryCropInputError } from "../camera-projection/DeliveryCropInputError";
 import { projectFrustumBox } from "../camera-projection/projectFrustumBox";

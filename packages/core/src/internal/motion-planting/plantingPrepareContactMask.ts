@@ -1,6 +1,6 @@
 import type { IAutoMovieContactMask } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/AutoMovieCoreBoneIndex";
+import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import type { IContactPoint } from "./IContactPoint";
 import type { ReadContactHeight } from "./ReadContactHeight";
 import { prepareContactHeight } from "./prepareContactHeight";

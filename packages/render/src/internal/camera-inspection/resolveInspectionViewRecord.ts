@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { isOrthographicCamera } from "../three-kinds/isOrthographicCamera";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import { observedProjection } from "./observedProjection";

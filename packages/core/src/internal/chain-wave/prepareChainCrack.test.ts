@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieCoreMotionChainCrack } from "../../motion/IAutoMovieCoreMotionChainCrack";
+import type { IAutoMovieCoreMotionChainCrack } from "../../motion/evaluation/IAutoMovieCoreMotionChainCrack";
 import { prepareChainCrack } from "./prepareChainCrack";
 
 const CORD: IAutoMovieCoreMotionChainCrack = {

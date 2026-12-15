@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalProp } from "../../physics/AutoMovieCorePhysicalProp";
+import type { AutoMovieCorePhysicalProp } from "../../physics/dynamics/AutoMovieCorePhysicalProp";
 
 /** End a slide that holds its release frame. */
 export function slideAtRest(

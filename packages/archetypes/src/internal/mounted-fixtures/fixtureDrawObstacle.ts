@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
+import type { AutoMovieArchetypeObstacle } from "../../architecture/structure/AutoMovieArchetypeObstacle";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /**

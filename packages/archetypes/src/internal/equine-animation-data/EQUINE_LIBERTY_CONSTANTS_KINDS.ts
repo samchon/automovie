@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
+import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/equine/AutoMovieArchetypeEquineLibertyCue";
 
 /**
  * The kinds of the liberty rows.

@@ -4,7 +4,7 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { refuseTrajectory } from "../../motion-path/timing/refuseTrajectory";
 import type { IMotionSpeedMoving } from "./IMotionSpeedMoving";
 import type { IMotionSpeedReaching } from "./IMotionSpeedReaching";

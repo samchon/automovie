@@ -23,8 +23,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareRangeHumanElbow } from "../action-preparation/prepareRangeHumanElbow";
 import { prepareClearedHumanArm } from "../arm-clearance/HumanArmClearance";

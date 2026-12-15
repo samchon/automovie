@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanHandSequencePose } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanPlay } from "../../play/AutoMovieMotionHumanPlay";
+import type { AutoMovieMotionHumanPlay } from "../../templates/performance/play/AutoMovieMotionHumanPlay";
 import { FOLDED } from "./FOLDED";
 import { OPEN } from "./OPEN";
 import { THUMB } from "./THUMB";

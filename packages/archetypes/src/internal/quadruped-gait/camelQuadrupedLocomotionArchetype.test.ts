@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { requireArchetypeFinding } from "../test/archetypes/requireArchetypeFinding";
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 import { camelQuadrupedLocomotionArchetype } from "./camelQuadrupedLocomotionArchetype";
 
 describe("camelQuadrupedLocomotionArchetype", (): void => {

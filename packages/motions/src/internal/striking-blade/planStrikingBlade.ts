@@ -27,7 +27,7 @@ import type {
 
 import {
   AutoMovieMotionHumanBend,
-} from "../../authoring/AutoMovieMotionHumanBend";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { mapPreparedHumanPlan } from "../action-preparation/mapPreparedHumanPlan";
 import {
   prepareMotionClockThrough,

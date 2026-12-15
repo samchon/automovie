@@ -3,7 +3,7 @@ import type {
   IAutoMovieBuiltEnvironment,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMatrix4 } from "../../math/AutoMovieCoreMatrix4";
+import { AutoMovieCoreMatrix4 } from "../../math/algebra/AutoMovieCoreMatrix4";
 
 /**
  * Resolve the rest-pose world matrices of the requested elements, in request

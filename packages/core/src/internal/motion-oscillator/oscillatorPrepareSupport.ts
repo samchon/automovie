@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionOscillator } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionOscillator } from "../../motion/AutoMovieCoreMotionOscillator";
+import type { AutoMovieCoreMotionOscillator } from "../../motion/evaluation/AutoMovieCoreMotionOscillator";
 import { oscillatorPrepareAdvance } from "./oscillatorPrepareAdvance";
 
 /**

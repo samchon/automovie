@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanGesture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanGesture } from "../../authoring/AutoMovieMotionHumanGesture";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanGesture } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
 import { GESTURE_INTERRUPTS } from "../human-gesture/GESTURE_INTERRUPTS";
 import { preparePacedHumanPhases } from "../phase-clock/preparePacedHumanPhases";
 

@@ -10,7 +10,7 @@ import {
   type IAutoMovieLaunchResult,
 } from "@automovie/interface";
 
-import { AutoMovieCorePerformance } from "../../film/AutoMovieCorePerformance";
+import { AutoMovieCorePerformance } from "../../film/composition/AutoMovieCorePerformance";
 import type { IShotSynthesisTable } from "./IShotSynthesisTable";
 import { leadOf } from "./leadOf";
 import { readShotSynthesis } from "./readShotSynthesis";

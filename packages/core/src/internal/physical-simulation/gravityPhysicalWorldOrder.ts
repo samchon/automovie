@@ -1,4 +1,4 @@
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 
 /**
  * Preserve the original leaf sweep: visit ready joints in profile order, and

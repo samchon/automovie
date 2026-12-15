@@ -1,4 +1,4 @@
-import type { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMotionHumanExpression";
+import type { AutoMovieMotionHumanExpression } from "../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
 import type { IHumanVocalEffort as IVocal } from "./IHumanVocalEffort";
 
 /** Each vocal effort's rise and hold, seconds, and its peak pose. */

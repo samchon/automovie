@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 
 /**
  * The trailing foot rocks over its planted ball as the heel rises into a

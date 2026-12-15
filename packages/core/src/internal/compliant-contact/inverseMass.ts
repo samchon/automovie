@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
   AutoMovieCoreXpbdBody,
-} from "../../physics/AutoMovieCoreXpbdBody";
+} from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { cross as crossVector3, dot, subtract } from "../vectors/vector3";
 
 /*

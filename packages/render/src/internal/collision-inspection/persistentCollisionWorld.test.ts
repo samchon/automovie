@@ -5,8 +5,8 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import { AutoMovieRenderMaterial } from "../../scene/material/AutoMovieRenderMaterial";
 import { stockOpaqueDepthMaterial } from "../camera-inspection/stockOpaqueDepthMaterial";
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
 import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeScenicBasket } from "../../props/AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeScenicBasket } from "../../props/container/AutoMovieArchetypeScenicBasket";
 import { basketsScenicContainerConstruction } from "./basketsScenicContainerConstruction";
 
 /** Build a coil or fish basket with its lower face at model Y zero. */

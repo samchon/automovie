@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
 
 /** Common units for the saved practical-light measurement tables. */
 export const LIGHT_UNITS: Readonly<

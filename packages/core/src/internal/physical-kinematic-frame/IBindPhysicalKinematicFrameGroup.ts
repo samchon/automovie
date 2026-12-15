@@ -1,6 +1,6 @@
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import type {
   prepareFitPhysicalCoupledTargetGroup,
 } from "../physical-contact-tracking/prepareFitPhysicalCoupledTargetGroup";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
 import type { IFractureCapture } from "./IFractureCapture";
 import { refusePropMotion } from "./refusePropMotion";
 

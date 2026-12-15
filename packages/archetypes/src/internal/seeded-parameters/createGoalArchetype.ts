@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBasketballHoop } from "../../sport/AutoMovieArchetypeBasketballHoop";
-import { AutoMovieArchetypeFieldGoal } from "../../sport/AutoMovieArchetypeFieldGoal";
-import { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
-import { AutoMovieArchetypeTennisNet } from "../../sport/AutoMovieArchetypeTennisNet";
-import { AutoMovieArchetypeVolleyballNet } from "../../sport/AutoMovieArchetypeVolleyballNet";
+import { AutoMovieArchetypeBasketballHoop } from "../../sport/court/AutoMovieArchetypeBasketballHoop";
+import { AutoMovieArchetypeFieldGoal } from "../../sport/field/AutoMovieArchetypeFieldGoal";
+import { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
+import { AutoMovieArchetypeTennisNet } from "../../sport/court/AutoMovieArchetypeTennisNet";
+import { AutoMovieArchetypeVolleyballNet } from "../../sport/court/AutoMovieArchetypeVolleyballNet";
 import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 import { refuseArchetypeVariant } from "./refuseArchetypeVariant";
 

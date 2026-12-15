@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPerformance } from "@automovie/interface";
 
 import { formatHumanRefusal } from "../../../internal/human-refusal-diagnostics/formatHumanRefusal";
-import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanPerformance } from "../../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 
 /** Require complete choreography before measuring a capture's display. */
 export function requireCapturePerformance(

@@ -11,11 +11,11 @@ import type {
 
 import type {
   AutoMovieCoreSwingTwistRange,
-} from "../../kinematics/AutoMovieCoreSwingTwistRange";
-import type { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+} from "../../kinematics/joint/AutoMovieCoreSwingTwistRange";
+import type { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import type {
   AutoMovieCorePhysicalJointChart,
-} from "../../physics/AutoMovieCorePhysicalJointChart";
+} from "../../physics/constraint/AutoMovieCorePhysicalJointChart";
 import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwingTwist";
 import { prepareSwingTwistRadius } from "../kinematics/swing-twist/prepareSwingTwistRadius";
 import { prepareJointChartCompose } from "../physical-joint-chart/prepareJointChartCompose";

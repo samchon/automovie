@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeShuttlecock } from "../../sport/AutoMovieArchetypeShuttlecock";
+import type { AutoMovieArchetypeShuttlecock } from "../../sport/ball/AutoMovieArchetypeShuttlecock";
 import { SHUTTLECOCK_BWF_SOURCE } from "./SHUTTLECOCK_BWF_SOURCE";
 
 /** BWF Law 2.2's shuttlecock dimensions and mass limits. */

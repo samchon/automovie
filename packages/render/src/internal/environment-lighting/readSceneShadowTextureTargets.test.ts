@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderShadowTextureHost } from "../../scene/IAutoMovieRenderShadowTextureHost";
+import type { IAutoMovieRenderShadowTextureHost } from "../../scene/lighting/IAutoMovieRenderShadowTextureHost";
 import { readSceneShadowTextureTargets } from "./readSceneShadowTextureTargets";
 
 function host(enabled: boolean, type: THREE.ShadowMapType, maxTextureSize: number = 4096): IAutoMovieRenderShadowTextureHost {

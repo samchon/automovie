@@ -3,7 +3,7 @@ import type {
   IAutoMovieBlendColumn,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 
 /**
  * Whether a column with ribbons scaled by `f` advances along its chord.

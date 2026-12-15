@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionVehicleDrive,
 } from "@automovie/interface";
 
-import { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
-import { AutoMovieMotionLegged } from "../../legged/AutoMovieMotionLegged";
+import { AutoMovieMotionVehicle } from "../../primitives/entity/vehicle/AutoMovieMotionVehicle";
+import { AutoMovieMotionLegged } from "../../primitives/legged/quadruped/AutoMovieMotionLegged";
 import { refuseVehicleDrive } from "../nonhuman-transport/refuseVehicleDrive";
 import type { VehicleDriveRefusal } from "../nonhuman-transport/VehicleDriveRefusal";
 

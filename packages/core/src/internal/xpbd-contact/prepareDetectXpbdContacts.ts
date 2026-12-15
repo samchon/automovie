@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
-import type { AutoMovieCorePhysicsContactTypes } from "../../physics/AutoMovieCorePhysicsContactTypes";
-import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysicsContactTypes } from "../../physics/contact/AutoMovieCorePhysicsContactTypes";
+import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { readShapePairContact } from "../physical-pair-contact/readShapePairContact";
 import { preparePhysicalShapeContactFeature } from "../physical-shape-manifold/preparePhysicalShapeContactFeature";
 import { readPhysicalShapeContactManifold } from "../physical-shape-manifold/readPhysicalShapeContactManifold";

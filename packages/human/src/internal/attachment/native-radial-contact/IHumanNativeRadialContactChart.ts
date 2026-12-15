@@ -1,4 +1,4 @@
-import type { AutoMovieHumanNativeRadialContact } from "../../../generation/AutoMovieHumanNativeRadialContact";
+import type { AutoMovieHumanNativeRadialContact } from "../../../generation/body/surface/AutoMovieHumanNativeRadialContact";
 
 export interface IHumanNativeRadialContactChart {
   station: number;

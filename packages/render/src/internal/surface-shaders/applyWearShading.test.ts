@@ -4,7 +4,7 @@ import type { IAutoMovieMaterialWear } from "@automovie/interface";
 import * as THREE from "three";
 
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import { buildGeometry } from "../scene-assembly/buildGeometry";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";

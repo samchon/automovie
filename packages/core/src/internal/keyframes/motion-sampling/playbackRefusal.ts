@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionSampling } from "../../../motion/AutoMovieCoreMotionSampling";
+import type { AutoMovieCoreMotionSampling } from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 
 /** A finding about a named playback clock input. */
 export function playbackRefusal(

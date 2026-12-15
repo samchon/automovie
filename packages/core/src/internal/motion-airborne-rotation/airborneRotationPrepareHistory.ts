@@ -1,6 +1,6 @@
 import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
 
-import { AutoMovieCoreMotionAirborneRotation } from "../../motion/AutoMovieCoreMotionAirborneRotation";
+import { AutoMovieCoreMotionAirborneRotation } from "../../motion/trajectory/AutoMovieCoreMotionAirborneRotation";
 import { prepareAirborneShapeHistory } from "../airborne-motion/airborne-shape-history/prepareAirborneShapeHistory";
 
 /**

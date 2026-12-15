@@ -8,7 +8,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeZipperPouch } from "../../props/AutoMovieArchetypeZipperPouch";
+import { AutoMovieArchetypeZipperPouch } from "../../props/container/AutoMovieArchetypeZipperPouch";
 
 /** A stationary accessory pouch whose straight zipper opens a hollow interior. */
 export function createZipperPouchArchetype(

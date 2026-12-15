@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBowViolinParams } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInstrumentStroke } from "../../authoring";
+import { AutoMovieMotionHumanInstrumentStroke } from "../../primitives/human/authoring";
 
 /** Provisional frog-to-tip shares for both stroke directions. */
 export const HUMAN_BOW_TRAVEL: Readonly<

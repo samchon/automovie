@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import type { AutoMovieArchetypeLongTool } from "../../props/tool/AutoMovieArchetypeLongTool";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
 import { createBroomArchetype } from "./createBroomArchetype";

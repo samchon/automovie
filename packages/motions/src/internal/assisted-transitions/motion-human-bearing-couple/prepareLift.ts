@@ -18,7 +18,7 @@ import type {
 
 import {
   AutoMovieMotionHumanDefaults,
-} from "../../../authoring/AutoMovieMotionHumanDefaults";
+} from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import {
   prepareHumanSettle,
 } from "../../posture-curves/quintic/prepareHumanSettle";

@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareGroundedBalance } from "../../balance-reading/prepareGroundedBalance";

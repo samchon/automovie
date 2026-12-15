@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";

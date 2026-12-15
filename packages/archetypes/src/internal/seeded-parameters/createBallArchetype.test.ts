@@ -6,7 +6,7 @@ import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
+import type { AutoMovieArchetypeBall } from "../../sport/equipment/AutoMovieArchetypeBall";
 import { createBallArchetype } from "./createBallArchetype";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 

@@ -1,0 +1,12 @@
+export type * from "./IAutoMovieConstructionBandEdge";
+export type * from "./IAutoMovieConstructionBandProfile";
+export type * from "./IAutoMovieConstructionBandProfile64";
+export type * from "./IAutoMovieConstructionKnownPort";
+export type * from "./IAutoMovieConstructionKnownPortSide";
+export type * from "./IAutoMovieConstructionKnownPortSource";
+export type * from "./IAutoMovieConstructionPort";
+export type * from "./IAutoMovieConstructionPortBand";
+export type * from "./IAutoMovieConstructionPortCurve";
+export type * from "./IAutoMovieConstructionPortField";
+export type * from "./IAutoMovieConstructionPortLoop";
+export type * from "./IAutoMoviePreparedConstructionKnownPort";

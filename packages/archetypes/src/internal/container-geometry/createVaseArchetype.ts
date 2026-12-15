@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeVase } from "../../props/AutoMovieArchetypeVase";
+import { AutoMovieArchetypeVase } from "../../props/container/AutoMovieArchetypeVase";
 import { vaseVesselConstruction } from "./vaseVesselConstruction";
 
 /** Build an open glass vase with its bottom at model Y zero. */

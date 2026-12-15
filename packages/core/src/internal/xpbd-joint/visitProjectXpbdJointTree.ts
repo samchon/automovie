@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
 import type { IProjectXpbdJointTreeVisit } from "./IProjectXpbdJointTreeVisit";
 import type { IProjectXpbdJointTreeWaiting } from "./IProjectXpbdJointTreeWaiting";
 

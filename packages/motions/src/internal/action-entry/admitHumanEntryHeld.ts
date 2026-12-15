@@ -7,7 +7,7 @@ import type {
 
 import type {
   AutoMovieMotionHumanEntry,
-} from "../../authoring/AutoMovieMotionHumanEntry";
+} from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Read the hand that owns the requested prop at entry. */

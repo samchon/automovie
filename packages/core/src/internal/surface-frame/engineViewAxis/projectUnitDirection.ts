@@ -3,7 +3,7 @@ import type {
   IAutoMovieAxisDirection,
 } from "@automovie/interface";
 
-import { AutoMovieCoreAxisDirection } from "../../../geometry/AutoMovieCoreAxisDirection";
+import { AutoMovieCoreAxisDirection } from "../../../geometry/primitive/AutoMovieCoreAxisDirection";
 
 /** Project a direction to a unit in a tangent's normal plane, scale-safely. */
 export function projectUnitDirection(

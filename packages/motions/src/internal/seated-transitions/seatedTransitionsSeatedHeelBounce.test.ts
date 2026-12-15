@@ -6,7 +6,7 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { seatedTransitionsSit } from "./seatedTransitionsSit";
 import { seatedTransitionsSeatedHeelBounce } from "./seatedTransitionsSeatedHeelBounce";
 import { requireMotionValue } from "../test/motions/requireMotionValue";

@@ -7,7 +7,7 @@ import type {
 
 import {
   AutoMovieMotionHumanFrame,
-} from "../../../authoring/AutoMovieMotionHumanFrame";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { CHEST_PASS_FRAME } from "./CHEST_PASS_FRAME";
 import { CHEST_PASS_KEYS } from "./CHEST_PASS_KEYS";
 import { CHEST_PASS_PALMS } from "./CHEST_PASS_PALMS";

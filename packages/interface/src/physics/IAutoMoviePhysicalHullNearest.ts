@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** Signed nearest-surface readings in a convex hull's local coordinate frame. */
 export namespace IAutoMoviePhysicalHullNearest {

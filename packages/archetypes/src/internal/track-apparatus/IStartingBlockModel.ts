@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStartingBlock } from "../../sport/AutoMovieArchetypeStartingBlock";
+import type { AutoMovieArchetypeStartingBlock } from "../../sport/field/AutoMovieArchetypeStartingBlock";
 
 export interface IStartingBlockModel {
   name: AutoMovieArchetypeStartingBlock.Model;

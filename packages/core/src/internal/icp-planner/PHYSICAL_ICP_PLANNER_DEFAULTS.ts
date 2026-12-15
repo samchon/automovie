@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalIcpPlanner } from "../../physics/AutoMovieCorePhysicalIcpPlanner";
+import type { AutoMovieCorePhysicalIcpPlanner } from "../../physics/solver/AutoMovieCorePhysicalIcpPlanner";
 
 export const PHYSICAL_ICP_PLANNER_DEFAULTS: Readonly<AutoMovieCorePhysicalIcpPlanner.IParameters> = {
   entryOffset: { x: 0.0, y: -0.005 },

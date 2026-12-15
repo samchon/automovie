@@ -6,9 +6,9 @@ import {
   type IAutoMoviePlanLocalHermite64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinAlgebra64 } from "../../../geometry/AutoMovieCoreBernsteinAlgebra64";
-import { AutoMovieCoreBernsteinGrid64 } from "../../../geometry/AutoMovieCoreBernsteinGrid64";
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieCoreBernsteinAlgebra64";
+import { AutoMovieCoreBernsteinGrid64 } from "../../../geometry/curve/AutoMovieCoreBernsteinGrid64";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { addLineStation } from "../addLineStation";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { scale as scale64 } from "../engineCurveMath64/scale";

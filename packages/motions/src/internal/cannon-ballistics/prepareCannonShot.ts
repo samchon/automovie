@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionCannon } from "../../cannon/AutoMovieMotionCannon";
+import type { AutoMovieMotionCannon } from "../../templates/cannon/AutoMovieMotionCannon";
 import { refusePropMotion } from "../entity-interaction/prop-motion/refusePropMotion";
 import { SOLID_SPHERE_GYRATION } from "./SOLID_SPHERE_GYRATION";
 import { readShotCentreOffset } from "./readShotCentreOffset";

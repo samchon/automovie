@@ -44,7 +44,7 @@ import { HUMAN_CAPTURE_TONGUE_POSES } from "../../../capture/HUMAN_CAPTURE_TONGU
 import { HUMAN_CAPTURE_VISEMES } from "../../../capture/viseme/HUMAN_CAPTURE_VISEMES";
 import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
 import { prepareHumanVisemeInspection } from "../../../capture/viseme/prepareHumanVisemeInspection";
-import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IPreparedMeshBuffers } from "../../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_VISEME_TONGUE_CONTACTS } from "../../skin-rig/HUMAN_VISEME_TONGUE_CONTACTS";

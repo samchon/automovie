@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCoreMotionRotorcraft } from "../../motion/AutoMovieCoreMotionRotorcraft";
+import type { AutoMovieCoreMotionRotorcraft } from "../../motion/evaluation/AutoMovieCoreMotionRotorcraft";
 import { rotorcraftAutorotate } from "./rotorcraftAutorotate";
 
 const key = (time: number): AutoMovieCoreMotionRotorcraft.IAutorotationKey => ({

@@ -1,4 +1,4 @@
-import type { IAutoMovieSubjectBox } from "../production/IAutoMovieSubjectBox";
+import type { IAutoMovieSubjectBox } from "../production/subject/IAutoMovieSubjectBox";
 import type { IAutoMovieBuiltEnvironment } from "./IAutoMovieBuiltEnvironment";
 import type { IAutoMovieBuiltPlacementBodyLocator } from "./IAutoMovieBuiltPlacementBodyLocator";
 

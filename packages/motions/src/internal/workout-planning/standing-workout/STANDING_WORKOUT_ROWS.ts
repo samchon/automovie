@@ -1,4 +1,4 @@
-import type { AutoMovieMotionHumanWorkout } from "../../../exercise/AutoMovieMotionHumanWorkout";
+import type { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import type { IStandingWorkoutRow } from "./IStandingWorkoutRow";
 import { STANDING_WORKOUT_ARABESQUE } from "./STANDING_WORKOUT_ARABESQUE";
 import { STANDING_WORKOUT_BENT_ROW } from "./STANDING_WORKOUT_BENT_ROW";

@@ -5,9 +5,9 @@ import { AutoMovieCoreNavigationMesh } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVerdictInspection } from "../../audit/AutoMovieMotionHumanVerdictInspection";
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanLocomotion } from "../../locomotion/AutoMovieMotionHumanLocomotion";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanLocomotion } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
+import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { readHumanWalkPath } from "./readHumanWalkPath";
 

@@ -5,8 +5,8 @@ import type { IAutoMovieArchetypeError, IAutoMovieModelPart, IAutoMovieVector3 }
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import { DOG_RECIPE_UNITS } from "../quadruped-anatomy/DOG_RECIPE_UNITS";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
 import { planQuadrupedEquipmentPack } from "./planQuadrupedEquipmentPack";

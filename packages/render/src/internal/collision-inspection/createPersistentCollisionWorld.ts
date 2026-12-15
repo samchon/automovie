@@ -1,7 +1,7 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import { segmentOf } from "../inspection-identity/segmentOf";
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";

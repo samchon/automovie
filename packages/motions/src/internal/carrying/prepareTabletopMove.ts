@@ -13,8 +13,8 @@ import {
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
-import type { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
+} from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanCarrying } from "../../templates/interaction/carrying/AutoMovieMotionHumanCarrying";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { INTERRUPTS } from "./INTERRUPTS";

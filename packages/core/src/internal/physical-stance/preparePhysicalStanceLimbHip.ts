@@ -6,7 +6,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
 import { multiply, rotateVector } from "../rotation/quaternion";
 import { add } from "../vectors/vector3";

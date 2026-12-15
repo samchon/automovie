@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalStanceHip } from "../../physics/AutoMovieCorePhysicalStanceHip";
+import type { AutoMovieCorePhysicalStanceHip } from "../../physics/dynamics/AutoMovieCorePhysicalStanceHip";
 import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 
 export function preparePhysicalStanceHipExceeds(

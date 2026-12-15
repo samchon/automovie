@@ -1,5 +1,5 @@
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { prepareXpbdArticulationMotors } from "../xpbd-articulation/prepareXpbdArticulationMotors";
 import { prepareXpbdLoopMotorClamp } from "./prepareXpbdLoopMotorClamp";
 import type { prepareXpbdLoopMotors } from "./prepareXpbdLoopMotors";

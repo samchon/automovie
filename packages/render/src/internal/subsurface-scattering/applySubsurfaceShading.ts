@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import type { IApplySubsurfaceShadingImplementationRadius } from "./IApplySubsurfaceShadingImplementationRadius";
 import { getSubsurfaceTexture } from "./getSubsurfaceTexture";

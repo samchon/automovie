@@ -1,7 +1,7 @@
 import type { IAutoMovieSectionPlane } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderApplySectionPlanesProps } from "../../scene/IAutoMovieRenderApplySectionPlanesProps";
+import type { IAutoMovieRenderApplySectionPlanesProps } from "../../scene/inspection/IAutoMovieRenderApplySectionPlanesProps";
 import { isDrawn } from "../three-kinds/isDrawn";
 
 /**

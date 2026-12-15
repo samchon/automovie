@@ -1,6 +1,6 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import type { AutoMovieArchetypeCrosstie } from "../../architecture/AutoMovieArchetypeCrosstie";
+import type { AutoMovieArchetypeCrosstie } from "../../architecture/structure/AutoMovieArchetypeCrosstie";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { beginObstacleDraw } from "./beginObstacleDraw";
 import { ledgeObstacleDraw } from "./ledgeObstacleDraw";

@@ -1,6 +1,6 @@
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { IPhase as IMotionCycleDistancePhase } from "./IPhase";
 import type { IPrepared as IMotionCycleDistancePrepared } from "./IPrepared";
 

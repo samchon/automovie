@@ -10,7 +10,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { projectHumanTracks } from "../evaluator/projectHumanTracks";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { orderHumanTracks } from "../part-composition/orderHumanTracks";

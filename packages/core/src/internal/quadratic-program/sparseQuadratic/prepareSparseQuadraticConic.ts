@@ -1,4 +1,4 @@
-import type { AutoMovieCoreSparseQuadratic } from "../../../math/AutoMovieCoreSparseQuadratic";
+import type { AutoMovieCoreSparseQuadratic } from "../../../math/optimization/AutoMovieCoreSparseQuadratic";
 import type { IQuadraticData } from "../IQuadraticData";
 import type { IQuadraticEdge } from "../IQuadraticEdge";
 import { prepareKktFactor } from "../prepareKktFactor";

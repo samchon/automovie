@@ -1,14 +1,14 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
-import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
-import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
-import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/AutoMovieArchetypeQuadrupedLocomotion";
+import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
+import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLocomotion";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { buildCamelBody } from "../../internal/quadruped-anatomy/buildCamelBody";
 import { buildDeerBody } from "../../internal/quadruped-anatomy/buildDeerBody";

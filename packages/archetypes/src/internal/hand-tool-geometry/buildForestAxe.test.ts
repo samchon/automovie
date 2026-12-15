@@ -4,7 +4,7 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import type { AutoMovieArchetypeLongTool } from "../../props/tool/AutoMovieArchetypeLongTool";
 import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
 import { buildForestAxe } from "./buildForestAxe";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";

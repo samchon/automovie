@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanComposed,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
+import type { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 
 /**
  * Evaluates a motion at a film second.

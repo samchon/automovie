@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";

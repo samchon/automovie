@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftSectionConnect } from "../../geometry/AutoMovieCoreLoftSectionConnect";
+import { AutoMovieCoreLoftSectionConnect } from "../../geometry/loft/AutoMovieCoreLoftSectionConnect";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import { constructionBoundaryClose } from "./constructionBoundaryClose";

@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypePaper } from "../../props/AutoMovieArchetypePaper";
+import { AutoMovieArchetypePaper } from "../../props/equipment/AutoMovieArchetypePaper";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { addPanelContactsStationeryDraw } from "./addPanelContactsStationeryDraw";
 import { prepareStationeryDraw } from "./prepareStationeryDraw";

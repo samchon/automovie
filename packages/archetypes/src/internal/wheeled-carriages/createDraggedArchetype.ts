@@ -7,7 +7,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
+import type { AutoMovieArchetypeDragged } from "../../vehicles/land/AutoMovieArchetypeDragged";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";

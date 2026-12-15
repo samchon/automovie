@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { powBinary64 } from "../binary64/binary64Operations";
 
 /**

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
+import type { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const DRINKWARE_UNITS: Readonly<

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/IAutoMovieRenderFilmGlareKernel";
+import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAutoMovieRenderFilmGlareKernel";
 
 /**
  * The blur targets of one glare kernel at its level.

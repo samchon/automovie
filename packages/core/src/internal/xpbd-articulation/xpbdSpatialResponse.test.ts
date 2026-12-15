@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { prepareXpbdArticulationFactor } from "./prepareXpbdArticulationFactor";
 import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";

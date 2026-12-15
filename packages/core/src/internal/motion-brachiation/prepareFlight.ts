@@ -1,4 +1,4 @@
-import { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
+import { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import type { ICoursePhase } from "./ICoursePhase";

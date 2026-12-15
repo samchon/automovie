@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/AutoMovieCorePhysicsGjkTypes";
+import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/AutoMovieCorePhysicsGjkTypes";
 
 /**
  * Convex solid a shape sweeps between two placements.

@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { standingExercisePivot } from "./standingExercisePivot";
 
 /**

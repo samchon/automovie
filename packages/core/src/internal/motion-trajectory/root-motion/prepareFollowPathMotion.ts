@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { refuseTrajectory } from "../../motion-path/timing/refuseTrajectory";
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { FOLLOW_PATH_TURN_WINDOW } from "./FOLLOW_PATH_TURN_WINDOW";

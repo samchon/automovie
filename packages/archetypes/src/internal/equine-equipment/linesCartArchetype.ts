@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
-import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";

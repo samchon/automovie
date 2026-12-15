@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftSectionJet } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 import type { IControls } from "./IControls";
 import type { SectionJetRow } from "./SectionJetRow";
 

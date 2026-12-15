@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageFittedCarrier } from "../../props/AutoMovieArchetypeStageFittedCarrier";
+import type { AutoMovieArchetypeStageFittedCarrier } from "../../props/equipment/AutoMovieArchetypeStageFittedCarrier";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createStageTwoHandedSwordPropArchetype } from "./createStageTwoHandedSwordPropArchetype";
 

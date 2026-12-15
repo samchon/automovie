@@ -1,8 +1,8 @@
 import type { IAutoMovieFilmShading } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/IAutoMovieRenderFilmIndirectRenderer";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";

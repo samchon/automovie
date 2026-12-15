@@ -1,6 +1,6 @@
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import type { AutoMovieCoreMotionPath } from "../../motion/AutoMovieCoreMotionPath";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import type { AutoMovieCoreMotionPath } from "../../motion/trajectory/AutoMovieCoreMotionPath";
 import type { IPlacedLeaf } from "./IPlacedLeaf";
 import { prepareRunOn } from "./prepareRunOn";
 

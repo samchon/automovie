@@ -31,7 +31,7 @@ import { humanCaptureSphereDistance } from "../capture/humanCaptureSphereDistanc
 import type { IHumanCaptureSkinFallback } from "../capture/IHumanCaptureSkinFallback";
 import { loadHumanCaptureSkin } from "../capture/loadHumanCaptureSkin";
 import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
-import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
+import { AutoMovieHumanF1 } from "../generation/f1/AutoMovieHumanF1";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";

@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeHandSaw } from "../../props/AutoMovieArchetypeHandSaw";
+import { AutoMovieArchetypeHandSaw } from "../../props/tool/AutoMovieArchetypeHandSaw";
 import { HAND_TOOL_DRAW_BLADE_DEPTH } from "./HAND_TOOL_DRAW_BLADE_DEPTH";
 import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";

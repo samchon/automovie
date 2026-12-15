@@ -10,7 +10,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanRootMerge } from "../../../generation/AutoMovieHumanRootMerge";
+import { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import type { IHumanMouthAssembly } from "./IHumanMouthAssembly";
 import type { IHumanMouthPiece } from "./IHumanMouthPiece";

@@ -4,14 +4,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBipedPressure } from "../../physics/AutoMovieCorePhysicalBipedPressure";
-import type { AutoMovieCorePhysicalLegCapacity } from "../../physics/AutoMovieCorePhysicalLegCapacity";
-import type { AutoMovieCorePhysicalStanceAllocation } from "../../physics/AutoMovieCorePhysicalStanceAllocation";
-import type { AutoMovieCorePhysicalStanceDemand } from "../../physics/AutoMovieCorePhysicalStanceDemand";
-import type { AutoMovieCorePhysicalStanceHip } from "../../physics/AutoMovieCorePhysicalStanceHip";
-import type { AutoMovieCorePhysicalStancePressure } from "../../physics/AutoMovieCorePhysicalStancePressure";
-import type { AutoMovieCorePhysicalStanceSupport } from "../../physics/AutoMovieCorePhysicalStanceSupport";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCorePhysicalBipedPressure } from "../../physics/contact/AutoMovieCorePhysicalBipedPressure";
+import type { AutoMovieCorePhysicalLegCapacity } from "../../physics/constraint/AutoMovieCorePhysicalLegCapacity";
+import type { AutoMovieCorePhysicalStanceAllocation } from "../../physics/solver/AutoMovieCorePhysicalStanceAllocation";
+import type { AutoMovieCorePhysicalStanceDemand } from "../../physics/dynamics/AutoMovieCorePhysicalStanceDemand";
+import type { AutoMovieCorePhysicalStanceHip } from "../../physics/dynamics/AutoMovieCorePhysicalStanceHip";
+import type { AutoMovieCorePhysicalStancePressure } from "../../physics/contact/AutoMovieCorePhysicalStancePressure";
+import type { AutoMovieCorePhysicalStanceSupport } from "../../physics/contact/AutoMovieCorePhysicalStanceSupport";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 import { preparePhysicalSupportFootprint } from "../physical-balance/preparePhysicalSupportFootprint";

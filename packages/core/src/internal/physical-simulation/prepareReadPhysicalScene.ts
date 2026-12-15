@@ -2,7 +2,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 
 /**
  * Prepare a bound world's scenes: one simultaneous native scene per controller

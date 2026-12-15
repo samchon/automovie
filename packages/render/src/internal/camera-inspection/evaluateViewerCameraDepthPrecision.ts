@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/IAutoMovieRenderViewerCameraDepthPrecisionReport";
+import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/camera/IAutoMovieRenderViewerCameraDepthPrecisionReport";
 import type { IEvaluateViewerCameraDepthPrecisionBase } from "./IEvaluateViewerCameraDepthPrecisionBase";
 import type { IEvaluateViewerCameraDepthPrecisionProps } from "./IEvaluateViewerCameraDepthPrecisionProps";
 

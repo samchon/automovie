@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionTraffic as Traffic } from "../../../motion/AutoMovieCoreMotionTraffic";
+import type { AutoMovieCoreMotionTraffic as Traffic } from "../../../motion/schedule/AutoMovieCoreMotionTraffic";
 
 export interface ITrafficVehicle {
   readonly source: Traffic.IVehicle;

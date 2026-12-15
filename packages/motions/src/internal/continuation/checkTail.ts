@@ -3,7 +3,7 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import type { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import { refuse } from "./refuse";
 
 /**

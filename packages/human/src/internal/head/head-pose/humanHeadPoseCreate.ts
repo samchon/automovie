@@ -8,7 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadLayout } from "../../../generation/AutoMovieHumanHeadLayout";
+import { AutoMovieHumanHeadLayout } from "../../../generation/head/face/AutoMovieHumanHeadLayout";
 import { humanEarPlaceAboveTragion } from "../ear-place/humanEarPlaceAboveTragion";
 import { humanFacePlanExponent } from "../face-plan/humanFacePlanExponent";
 import { humanHeadArcsTragionDrop } from "../head-arcs/humanHeadArcsTragionDrop";

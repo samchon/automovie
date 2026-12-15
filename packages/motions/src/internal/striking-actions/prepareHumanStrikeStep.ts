@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanGuard } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 

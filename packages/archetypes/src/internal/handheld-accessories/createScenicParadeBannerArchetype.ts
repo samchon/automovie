@@ -5,7 +5,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeScenicParadeBanner } from "../../props/AutoMovieArchetypeScenicParadeBanner";
+import { AutoMovieArchetypeScenicParadeBanner } from "../../props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SCENIC_PARADE_BANNER_BANDS } from "./SCENIC_PARADE_BANNER_BANDS";
 import { SCENIC_PARADE_BANNER_UNITS } from "./SCENIC_PARADE_BANNER_UNITS";

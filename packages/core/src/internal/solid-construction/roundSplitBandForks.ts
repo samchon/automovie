@@ -5,8 +5,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidBlend as Blend } from "../../geometry/AutoMovieCoreSolidBlend";
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidBlend as Blend } from "../../geometry/solid/AutoMovieCoreSolidBlend";
+import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";

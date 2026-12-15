@@ -6,7 +6,7 @@ import type {
 
 import type {
   AutoMovieMotionHumanEntry,
-} from "../../authoring/AutoMovieMotionHumanEntry";
+} from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Require a named performer other than the acting subject. */

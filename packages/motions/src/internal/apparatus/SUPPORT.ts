@@ -1,4 +1,4 @@
-import type { AutoMovieMotionHumanApparatus } from "../../exercise/AutoMovieMotionHumanApparatus";
+import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import type { ISupport } from "./ISupport";
 import { SUSPENDED } from "./SUSPENDED";
 

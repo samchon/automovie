@@ -1,7 +1,7 @@
 import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionPose } from "@automovie/interface";
 
-import type { AutoMovieMotionCloth } from "../../../entity/AutoMovieMotionCloth";
+import type { AutoMovieMotionCloth } from "../../../primitives/entity/prop/AutoMovieMotionCloth";
 import { prepareClothCapsuleExchange } from "../prepareClothCapsuleExchange";
 
 /** Prepare a frictionless exchange between one pinned patch and one capsule. */

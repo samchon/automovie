@@ -1,4 +1,4 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 
 /**
  * Per-vertex binding to the owning model's own rigid parts: which parts

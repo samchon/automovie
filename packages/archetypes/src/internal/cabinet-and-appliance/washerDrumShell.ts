@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
+import type { AutoMovieArchetypeAppliance } from "../../architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { IWasherDrumSection } from "./IWasherDrumSection";
 import type { IWasherDrumStation } from "./IWasherDrumStation";

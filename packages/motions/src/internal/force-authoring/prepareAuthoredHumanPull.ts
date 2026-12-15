@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
+import { AutoMovieMotionHumanBalance } from "../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanForceExchangeStance } from "../force-exchange/IHumanForceExchangeStance";
 import { humanForceExchangeSustained } from "../force-exchange/humanForceExchangeSustained";

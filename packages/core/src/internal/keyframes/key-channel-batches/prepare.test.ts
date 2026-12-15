@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKeyChannels as Channels } from "../../../motion/AutoMovieCoreMotionKeyChannels";
-import type { IAutoMovieCoreKernelError } from "../../../motion/IAutoMovieCoreKernelError";
+import type { AutoMovieCoreMotionKeyChannels as Channels } from "../../../motion/interpolation/AutoMovieCoreMotionKeyChannels";
+import type { IAutoMovieCoreKernelError } from "../../../motion/evaluation/IAutoMovieCoreKernelError";
 import { prepare } from "./prepare";
 
 describe("prepare", () => {

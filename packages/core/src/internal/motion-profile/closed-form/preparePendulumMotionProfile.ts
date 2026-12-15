@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionProfilePendulum,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionProfile } from "../../../motion/AutoMovieCoreMotionProfile";
+import type { AutoMovieCoreMotionProfile } from "../../../motion/evaluation/AutoMovieCoreMotionProfile";
 import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 import { createStationaryMotionProfileState } from "./createStationaryMotionProfileState";

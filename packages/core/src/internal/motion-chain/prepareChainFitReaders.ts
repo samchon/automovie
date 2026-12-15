@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { IRig as IHingedChainRig } from "../hinged-arm-fit/prepare-hinged-chain-source/IRig";
 import { prepareHingedChainRig } from "../hinged-arm-fit/prepareHingedChainRig";
 import { kinematicsPrepareHingedChainAt } from "../motion-kinematics/kinematicsPrepareHingedChainAt";

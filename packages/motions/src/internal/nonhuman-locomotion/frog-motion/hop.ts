@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionHop } from "@automovie/core";
 
-import type { AutoMovieMotionFrog } from "../../../legged/AutoMovieMotionFrog";
+import type { AutoMovieMotionFrog } from "../../../primitives/legged/amphibian/AutoMovieMotionFrog";
 
 /**
  * Stage repeated vertical hops at one ground point.

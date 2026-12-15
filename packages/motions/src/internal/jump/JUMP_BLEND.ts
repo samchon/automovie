@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 
 /**
  * Offset decay time of a cut out of the settled jump, seconds (a deliberate

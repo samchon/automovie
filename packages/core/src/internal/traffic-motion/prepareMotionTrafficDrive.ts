@@ -5,13 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion as Q } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 as V } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionPath as Path } from "../../motion/AutoMovieCoreMotionPath";
-import { AutoMovieCoreMotionSampling } from "../../motion/AutoMovieCoreMotionSampling";
-import type { AutoMovieCoreMotionTraffic as Traffic } from "../../motion/AutoMovieCoreMotionTraffic";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion as Q } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionPath as Path } from "../../motion/trajectory/AutoMovieCoreMotionPath";
+import { AutoMovieCoreMotionSampling } from "../../motion/interpolation/AutoMovieCoreMotionSampling";
+import type { AutoMovieCoreMotionTraffic as Traffic } from "../../motion/schedule/AutoMovieCoreMotionTraffic";
 import type { ITrafficChange as IPrepareMotionTrafficDriveTrafficChange } from "./prepare-motion-traffic-drive/ITrafficChange";
 import type { ITrafficKey as IPrepareMotionTrafficDriveTrafficKey } from "./prepare-motion-traffic-drive/ITrafficKey";
 

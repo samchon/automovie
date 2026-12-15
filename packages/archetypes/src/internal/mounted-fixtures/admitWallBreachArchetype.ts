@@ -1,6 +1,6 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
+import type { AutoMovieArchetypeWall } from "../../architecture/building/AutoMovieArchetypeWall";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IWallBreaking } from "./IWallBreaking";
 

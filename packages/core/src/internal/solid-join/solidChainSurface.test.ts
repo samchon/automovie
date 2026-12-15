@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain, IAutoMovieLoftRelief, IAutoMovieViewAxis } from "@automovie/interface";
 
-import { AutoMovieCoreLoftJet } from "../../geometry/AutoMovieCoreLoftJet";
-import { AutoMovieCoreLoftPoint } from "../../geometry/AutoMovieCoreLoftPoint";
-import { AutoMovieCoreViewAxis } from "../../geometry/AutoMovieCoreViewAxis";
+import { AutoMovieCoreLoftJet } from "../../geometry/loft/AutoMovieCoreLoftJet";
+import { AutoMovieCoreLoftPoint } from "../../geometry/loft/AutoMovieCoreLoftPoint";
+import { AutoMovieCoreViewAxis } from "../../geometry/surface/AutoMovieCoreViewAxis";
 import { retain } from "../surface-frame/engineLoftFrameSource/retain";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";

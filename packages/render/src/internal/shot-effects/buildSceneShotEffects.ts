@@ -2,7 +2,7 @@ import type { IAutoMovieWaterFeatureFrame } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import type { IAutoMovieRenderEffectViewerObject } from "../../scene/IAutoMovieRenderEffectViewerObject";
+import type { IAutoMovieRenderEffectViewerObject } from "../../scene/viewer/IAutoMovieRenderEffectViewerObject";
 import { bindCollisionIntangible } from "../collision-inspection/bindCollisionIntangible";
 import { buildInstancedEffect } from "../formation-instancing/buildInstancedEffect";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";

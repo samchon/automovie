@@ -17,8 +17,8 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
-import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+} from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanUtensilTasks } from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";

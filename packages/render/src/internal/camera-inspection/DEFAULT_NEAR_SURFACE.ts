@@ -1,4 +1,4 @@
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
 /**
  * The near-surface limit a frame takes when the source authors none.

@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import type { AutoMovieHumanF1SourceScope } from "../../../generation/AutoMovieHumanF1SourceScope";
+import type { AutoMovieHumanF1SourceScope } from "../../../generation/f1/AutoMovieHumanF1SourceScope";
 
 /**
  * Resolve a conic family's kept wall station interval and cap/angular-sampling

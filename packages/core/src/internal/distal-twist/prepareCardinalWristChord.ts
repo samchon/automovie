@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionWristChord } from "../../motion/AutoMovieCoreMotionWristChord";
+import type { AutoMovieCoreMotionWristChord } from "../../motion/evaluation/AutoMovieCoreMotionWristChord";
 import { CARDINAL_COMPONENTS } from "./CARDINAL_COMPONENTS";
 import { DOT_ROUNDOFF } from "./DOT_ROUNDOFF";
 import { cardinalCoordinate } from "./cardinalCoordinate";

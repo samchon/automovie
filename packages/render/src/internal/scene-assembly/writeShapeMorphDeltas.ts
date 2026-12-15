@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
+import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
 import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
 import type { IPieceMorphDeltaCache } from "./IPieceMorphDeltaCache";
 import type { IPreparedShapePart } from "./IPreparedShapePart";

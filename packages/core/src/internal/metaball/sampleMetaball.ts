@@ -3,7 +3,7 @@ import type {
   IAutoMovieMeshQueryHierarchy,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMetaball } from "../../geometry/AutoMovieCoreMetaball";
+import type { AutoMovieCoreMetaball } from "../../geometry/surface/AutoMovieCoreMetaball";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { evaluateMetaball } from "./evaluateMetaball";
 

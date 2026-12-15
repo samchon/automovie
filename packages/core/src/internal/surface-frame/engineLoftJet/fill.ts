@@ -1,4 +1,4 @@
-import { AutoMovieCoreStationHermite } from "../../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
 import type { IControls } from "./IControls";
 import type { ILift } from "./ILift";
 import type { IStation } from "./IStation";

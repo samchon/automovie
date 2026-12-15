@@ -6,7 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
-import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
+import type { AutoMovieMotionHumanWorkout } from "../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareStandingWorkout } from "./prepareStandingWorkout";

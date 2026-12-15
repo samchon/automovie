@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
+import type { AutoMovieArchetypeWall } from "../../architecture/building/AutoMovieArchetypeWall";
 
 /** A breaking wall's admitted breach and its fracture calibration. */
 export interface IWallBreaking {

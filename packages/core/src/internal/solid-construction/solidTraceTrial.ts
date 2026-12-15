@@ -4,7 +4,7 @@ import type {
   IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
 import { rejectSolidTraceTrial } from "../solid-trace/rejectSolidTraceTrial";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";

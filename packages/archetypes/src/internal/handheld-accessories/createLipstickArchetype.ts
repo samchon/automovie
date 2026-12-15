@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeLipstick } from "../../props/AutoMovieArchetypeLipstick";
+import { AutoMovieArchetypeLipstick } from "../../props/equipment/AutoMovieArchetypeLipstick";
 import { GROOMING_PROP_DRAW_BULLET } from "./GROOMING_PROP_DRAW_BULLET";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";

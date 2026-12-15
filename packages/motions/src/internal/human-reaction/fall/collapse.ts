@@ -8,19 +8,19 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../../authoring/AutoMovieMotionHumanAuthoring";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanBase,
-} from "../../../authoring/AutoMovieMotionHumanBase";
+} from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanPhases,
-} from "../../../authoring/AutoMovieMotionHumanPhases";
+} from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanTrunk,
-} from "../../../authoring/AutoMovieMotionHumanTrunk";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import {
   AutoMovieMotionHumanVariation,
-} from "../../../authoring/AutoMovieMotionHumanVariation";
+} from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";

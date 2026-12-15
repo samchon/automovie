@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
+import { AutoMovieMotionHumanCarrying } from "../../templates/interaction/carrying/AutoMovieMotionHumanCarrying";
 
 /**
  * Walk with a rigid box whose attitude follows the authored course.

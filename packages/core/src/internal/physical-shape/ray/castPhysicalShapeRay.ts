@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalShapeRay } from "../../../physics/AutoMovieCorePhysicalShapeRay";
+import type { AutoMovieCorePhysicalShapeRay } from "../../../physics/collision/AutoMovieCorePhysicalShapeRay";
 import { add } from "../../vectors/vector3/add";
 import { addScaled } from "../../vectors/vector3/addScaled";
 import { normalize } from "../../vectors/vector3/normalize";

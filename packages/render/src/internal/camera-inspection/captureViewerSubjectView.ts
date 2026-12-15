@@ -1,5 +1,5 @@
-import type { IAutoMovieRenderViewerSubjectView } from "../../scene/IAutoMovieRenderViewerSubjectView";
-import type { IAutoMovieRenderViewerSubjectViewRequest } from "../../scene/IAutoMovieRenderViewerSubjectViewRequest";
+import type { IAutoMovieRenderViewerSubjectView } from "../../scene/viewer/IAutoMovieRenderViewerSubjectView";
+import type { IAutoMovieRenderViewerSubjectViewRequest } from "../../scene/viewer/IAutoMovieRenderViewerSubjectViewRequest";
 import { applyViewerSubjectPose } from "./applyViewerSubjectPose";
 import { captureSnapshot } from "./captureSnapshot";
 

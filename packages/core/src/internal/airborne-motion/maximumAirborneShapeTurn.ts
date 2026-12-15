@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import type { IPosedBody } from "../body-momentum/IPosedBody";
 
 /**

@@ -3,7 +3,7 @@ import type {
   IAutoMovieFitChainToTargetProps,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import type { IHingedEnd } from "./IHingedEnd";
 

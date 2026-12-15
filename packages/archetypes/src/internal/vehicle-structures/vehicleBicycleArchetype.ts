@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
+import type { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
 import { BICYCLE_LEAN } from "./BICYCLE_LEAN";
 
 /**

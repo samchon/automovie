@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArchetypeQuadrupedEars";
+import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEars";
 
 /**
  * Ten-to-one planar proxy and the neutral splay are authored geometry, never

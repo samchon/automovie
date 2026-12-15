@@ -1,5 +1,5 @@
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
-import type { IAutoMovieRenderSelectPlacedChecksRule } from "../../scene/IAutoMovieRenderSelectPlacedChecksRule";
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderSelectPlacedChecksRule } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksRule";
 import type { IEnvelope } from "./IEnvelope";
 
 /**

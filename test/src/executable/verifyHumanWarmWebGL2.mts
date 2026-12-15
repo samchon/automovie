@@ -173,8 +173,8 @@ async function loadSpecBridge(
   workDir: string,
 ): Promise<INodeSpecBridge> {
   const bridgeSource: string = [
-    `export { AutoMovieHumanF1 } from "../packages/human/src/generation/AutoMovieHumanF1";`,
-    `export { AutoMovieHumanPreparedSkin } from "../packages/human/src/skeleton/AutoMovieHumanPreparedSkin";`,
+    `export { AutoMovieHumanF1 } from "../packages/human/src/generation/f1/AutoMovieHumanF1";`,
+    `export { AutoMovieHumanPreparedSkin } from "../packages/human/src/skeleton/skin/AutoMovieHumanPreparedSkin";`,
     `export { f1SpecimenDigest } from "../packages/human/src/executable/f1SpecimenDigest";`,
     `export { humanCaptureSkinOptions } from "../packages/human/src/capture/humanCaptureSkinOptions";`,
     `export { serializeHumanMasterLodProfile } from "../packages/human/src/executable/serializeHumanMasterLodProfile";`,
@@ -318,8 +318,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1 } from "../packages/human/src/generation/AutoMovieHumanF1";
-import { AutoMovieHumanF1NativeCalibration } from "../packages/human/src/generation/AutoMovieHumanF1NativeCalibration";
+import { AutoMovieHumanF1 } from "../packages/human/src/generation/f1/AutoMovieHumanF1";
+import { AutoMovieHumanF1NativeCalibration } from "../packages/human/src/generation/f1/AutoMovieHumanF1NativeCalibration";
 import { humanConicLoftPart } from "../packages/human/src/internal/conic/conic-loft/humanConicLoftPart";
 import type { IHumanJawRig } from "../packages/human/src/internal/skin-rig/IHumanJawRig";
 import { deriveHumanJawRig } from "../packages/human/src/internal/skin-rig/deriveHumanJawRig";

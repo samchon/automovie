@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeInfant } from "../../props/AutoMovieArchetypeInfant";
+import type { AutoMovieArchetypeInfant } from "../../props/equipment/AutoMovieArchetypeInfant";
 import { INFANT_STAGED_SOURCE } from "./INFANT_STAGED_SOURCE";
 
 /** Staged bands. */

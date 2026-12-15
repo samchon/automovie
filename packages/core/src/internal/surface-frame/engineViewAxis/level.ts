@@ -6,8 +6,8 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreNaturalSpline } from "../../../geometry/AutoMovieCoreNaturalSpline";
-import { AutoMovieCoreViewAxisJet } from "../../../geometry/AutoMovieCoreViewAxisJet";
+import { AutoMovieCoreNaturalSpline } from "../../../geometry/curve/AutoMovieCoreNaturalSpline";
+import { AutoMovieCoreViewAxisJet } from "../../../geometry/surface/AutoMovieCoreViewAxisJet";
 
 /**
  * Level plane at each world height, its origin on a horizontal path.

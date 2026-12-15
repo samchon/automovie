@@ -5,7 +5,7 @@ import type {
   IAutoMovieInspectionLegendEntry,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
+import type { IAutoMovieRenderInspectionPath } from "../../scene/inspection/IAutoMovieRenderInspectionPath";
 import { resolveCapturePatterns } from "../capture-layout/resolveCapturePatterns";
 import { viewFocusPatterns } from "../capture-layout/viewFocusPatterns";
 import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";

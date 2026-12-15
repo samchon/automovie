@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionDistalTwist } from "../../motion/AutoMovieCoreMotionDistalTwist";
+import type { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 
 /**
  * A twist's effector miss, radians, and in paired mode the projection it shows.

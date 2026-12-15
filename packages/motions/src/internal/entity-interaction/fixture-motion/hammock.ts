@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
 
-import type { AutoMovieMotionFixture } from "../../../entity/AutoMovieMotionFixture";
+import type { AutoMovieMotionFixture } from "../../../primitives/entity/fixture/AutoMovieMotionFixture";
 import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
 import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";

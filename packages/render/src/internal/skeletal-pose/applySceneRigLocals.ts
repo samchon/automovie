@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigLocalTransform,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { validateRigLocal } from "./validateRigLocal";
 import { writeRigLocal } from "./writeRigLocal";

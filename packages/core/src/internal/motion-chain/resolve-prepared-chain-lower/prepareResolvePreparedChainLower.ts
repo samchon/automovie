@@ -4,7 +4,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/AutoMovieCoreKinematicsJointRotation";
+import type { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import type { IResolvePreparedChainLowerSource } from "./IResolvePreparedChainLowerSource";
 import { prepareComposer } from "./prepareComposer";
 import { prepareFromRotations } from "./prepareFromRotations";

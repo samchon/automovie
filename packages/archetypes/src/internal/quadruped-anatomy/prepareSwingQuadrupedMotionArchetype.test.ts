@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieArchetypeQuadrupedMotion } from "../../animals/AutoMovieArchetypeQuadrupedMotion";
+import type { AutoMovieArchetypeQuadrupedMotion } from "../../animals/domestic/AutoMovieArchetypeQuadrupedMotion";
 import { prepareSwingQuadrupedMotionArchetype } from "./prepareSwingQuadrupedMotionArchetype";
 
 /** The rest-to-rest quintic 10u³ - 15u⁴ + 6u⁵, exact at dyadic u. */

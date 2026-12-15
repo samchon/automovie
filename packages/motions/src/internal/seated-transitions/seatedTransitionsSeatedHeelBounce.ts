@@ -11,7 +11,7 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanPhases,
-} from "../../authoring/index";
+} from "../../primitives/human/authoring/index";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { HEEL_BOUNCE_CUTS } from "./HEEL_BOUNCE_CUTS";

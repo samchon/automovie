@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 
 /**
  * The tyre the draw fitted to the picked model, with that tyre's figures.

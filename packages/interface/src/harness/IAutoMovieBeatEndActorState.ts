@@ -1,5 +1,5 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieBeatEndFootPlant } from "./IAutoMovieBeatEndFootPlant";
 import type { IAutoMovieMountBinding } from "./IAutoMovieMountBinding";

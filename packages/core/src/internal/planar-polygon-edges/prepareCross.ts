@@ -1,7 +1,7 @@
 // Ported from IHMC Robotics, Euclid (Apache-2.0):
 // src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
 // (canObserverSeeEdge's cross product).
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 
 /** Bind `o` and `a` for the z-component of (a - o) x (b - o) at b. */
 export function prepareCross(

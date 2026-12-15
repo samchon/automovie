@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalIcpPlannerCmps } from "../../physics/AutoMovieCorePhysicalIcpPlannerCmps";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalIcpPlannerCmps } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerCmps";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
 import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
 import { shrinkPlanarPolygon } from "../planar-polygon/shrinkPlanarPolygon";

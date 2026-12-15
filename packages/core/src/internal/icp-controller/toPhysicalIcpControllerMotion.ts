@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
 import type { IPhysicalIcpControllerMotionAxesResult } from "./IPhysicalIcpControllerMotionAxesResult";
 import { PHYSICAL_ICP_CONTROLLER_IDENTITY } from "./PHYSICAL_ICP_CONTROLLER_IDENTITY";
 

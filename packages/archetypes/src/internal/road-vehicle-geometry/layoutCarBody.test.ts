@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieArchetypeCar as Car } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovieArchetypeCar";
 
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { layoutCarBody } from "./layoutCarBody";

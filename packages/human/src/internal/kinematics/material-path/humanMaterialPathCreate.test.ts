@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
 
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanMaterialPathCreate } from "./humanMaterialPathCreate";
 
 /** A path whose origin runs along x as the station's square, with fixed axes. */

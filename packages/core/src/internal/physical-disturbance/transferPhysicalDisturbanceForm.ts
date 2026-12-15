@@ -1,6 +1,6 @@
-import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/AutoMovieCorePhysicalDisturbanceForm";
-import type { AutoMovieCorePhysicalIcpPlanner } from "../../physics/AutoMovieCorePhysicalIcpPlanner";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceForm";
+import type { AutoMovieCorePhysicalIcpPlanner } from "../../physics/solver/AutoMovieCorePhysicalIcpPlanner";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { midPhysicalIcpPlannerToolsFeet } from "../icp-planner/midPhysicalIcpPlannerToolsFeet";
 import { preparePhysicalIcpPlannerToolsDetach } from "../icp-planner/preparePhysicalIcpPlannerToolsDetach";
 import { attachedPhysicalDisturbanceForm } from "./attachedPhysicalDisturbanceForm";

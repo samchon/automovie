@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";

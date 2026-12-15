@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeScrewdriver } from "../../props/AutoMovieArchetypeScrewdriver";
+import { AutoMovieArchetypeScrewdriver } from "../../props/tool/AutoMovieArchetypeScrewdriver";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { handleHandToolDraw } from "./handleHandToolDraw";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";

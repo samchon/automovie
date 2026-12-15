@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanCut } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 
 export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
   stand: [

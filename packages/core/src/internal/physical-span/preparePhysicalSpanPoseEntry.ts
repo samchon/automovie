@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
 
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { preparePhysicalBalanceDisturbanceSpan } from "../physical-balance/preparePhysicalBalanceDisturbanceSpan";
 
 export function preparePhysicalSpanPoseEntry(

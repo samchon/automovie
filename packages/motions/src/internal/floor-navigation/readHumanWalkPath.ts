@@ -4,7 +4,7 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanNavigation } from "../../authoring/AutoMovieMotionHumanNavigation";
+import type { AutoMovieMotionHumanNavigation } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanNavigation";
 
 /** Bind the walkable prefix and stop before any separately authored crossing. */
 export function readHumanWalkPath(

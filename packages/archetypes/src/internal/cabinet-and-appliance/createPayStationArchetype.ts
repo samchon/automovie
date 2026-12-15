@@ -1,6 +1,6 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import type { AutoMovieArchetypePayStation } from "../../architecture/AutoMovieArchetypePayStation";
+import type { AutoMovieArchetypePayStation } from "../../architecture/structure/AutoMovieArchetypePayStation";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IServiceCabinetCabinet } from "./IServiceCabinetCabinet";
 import { PAY_STATION_HEAD as HEAD } from "./PAY_STATION_HEAD";

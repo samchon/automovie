@@ -11,7 +11,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidSharedCurve } from "../../geometry/AutoMovieCoreSolidSharedCurve";
+import { AutoMovieCoreSolidSharedCurve } from "../../geometry/solid/AutoMovieCoreSolidSharedCurve";
 import { curveConstructionPortCurve } from "../construction-port/curveConstructionPortCurve";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPickUp } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import type { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 
 /**
  * Play the public pick up template after a chain's acts.

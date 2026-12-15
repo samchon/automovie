@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanWebSurface } from "../../../generation/AutoMovieHumanWebSurface";
+import type { AutoMovieHumanWebSurface } from "../../../generation/digit/AutoMovieHumanWebSurface";
 import { humanWebColumnsOf } from "../../attachment/web-columns/humanWebColumnsOf";
 import { humanWebMeshOf } from "../../attachment/web-mesh/humanWebMeshOf";
 import { humanWebSurfaceOf } from "../../attachment/web-surface/humanWebSurfaceOf";

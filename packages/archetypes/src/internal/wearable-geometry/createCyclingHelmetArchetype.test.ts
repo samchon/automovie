@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import type { AutoMovieArchetypeCyclingHelmet } from "../../props/AutoMovieArchetypeCyclingHelmet";
+import type { AutoMovieArchetypeCyclingHelmet } from "../../props/equipment/AutoMovieArchetypeCyclingHelmet";
 import { UP } from "../world-axes/UP";
 import { createCyclingHelmetArchetype } from "./createCyclingHelmetArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

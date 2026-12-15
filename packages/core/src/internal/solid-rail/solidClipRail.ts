@@ -7,7 +7,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidClip } from "../../geometry/AutoMovieCoreSolidClip";
+import type { AutoMovieCoreSolidClip } from "../../geometry/solid/AutoMovieCoreSolidClip";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";

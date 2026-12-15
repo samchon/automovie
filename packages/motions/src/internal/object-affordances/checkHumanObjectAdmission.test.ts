@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 

@@ -2,7 +2,7 @@ import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieCoreConstruction } from "../../geometry/AutoMovieCoreConstruction";
+import { AutoMovieCoreConstruction } from "../../geometry/construction/AutoMovieCoreConstruction";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { constructionPortRadialRange } from "./constructionPortRadialRange";
 

@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftCoefficientSource,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStationHermite } from "../../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { controls } from "../engineLoftCoefficientSource/controls";
 import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";

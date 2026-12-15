@@ -14,7 +14,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { standQuietKey } from "../../locomotion/standQuietKey";

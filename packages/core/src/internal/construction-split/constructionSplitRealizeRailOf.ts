@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftChain } from "../../geometry/AutoMovieCoreLoftChain";
+import { AutoMovieCoreLoftChain } from "../../geometry/loft/AutoMovieCoreLoftChain";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";

@@ -11,8 +11,8 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
-import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+} from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";

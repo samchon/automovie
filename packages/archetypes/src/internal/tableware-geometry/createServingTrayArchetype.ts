@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeServingTray } from "../../props/AutoMovieArchetypeServingTray";
+import { AutoMovieArchetypeServingTray } from "../../props/household/AutoMovieArchetypeServingTray";
 import { servingTrayTrayConstruction } from "./servingTrayTrayConstruction";
 
 /**

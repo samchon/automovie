@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanCaptureSkinFallback } from "../capture/IHumanCaptureSkinFallback";
-import type { IHumanConstructionProfile } from "../generation/IHumanConstructionProfile";
-import { createHumanConstructionProfile } from "../generation/createHumanConstructionProfile";
+import type { IHumanConstructionProfile } from "../generation/body/surface/IHumanConstructionProfile";
+import { createHumanConstructionProfile } from "../generation/body/surface/createHumanConstructionProfile";
 import type { IHumanContactWorkerDispatch } from "../internal/self-contact/IHumanContactWorkerDispatch";
 import { createHumanContactWorkerDispatch as createContactWorkerDispatchOwner } from "../internal/self-contact/createHumanContactWorkerDispatch";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
-import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanPieceTask } from "./IHumanPieceTask";
 import { realizeHumanPiece } from "./realizeHumanPiece";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";

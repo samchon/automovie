@@ -3,7 +3,7 @@ import {
   AutoMovieCoreMotionTraffic,
 } from "@automovie/core";
 
-import type { AutoMovieMotionTraffic } from "../../../entity/AutoMovieMotionTraffic";
+import type { AutoMovieMotionTraffic } from "../../../primitives/entity/vehicle/AutoMovieMotionTraffic";
 
 /**
  * Stage traffic on the routes of existing lane trajectories.

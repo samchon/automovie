@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeBaseballBat } from "../../sport/AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypeBaseballBat } from "../../sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";

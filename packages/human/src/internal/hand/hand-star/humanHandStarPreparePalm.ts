@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanHandStarField,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanHandStar } from "../../../generation/AutoMovieHumanHandStar";
+import type { AutoMovieHumanHandStar } from "../../../generation/hand/palm/AutoMovieHumanHandStar";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone-cubic/humanMonotoneCubicPrepareInterpolate";
 import { humanHandStarStarPoint } from "./humanHandStarStarPoint";

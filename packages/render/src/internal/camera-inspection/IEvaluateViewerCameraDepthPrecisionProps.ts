@@ -1,7 +1,7 @@
 import type { IAutoMovieCamera } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderDepthPrecisionRenderer } from "../../scene/IAutoMovieRenderDepthPrecisionRenderer";
+import type { IAutoMovieRenderDepthPrecisionRenderer } from "../../scene/camera/IAutoMovieRenderDepthPrecisionRenderer";
 
 export interface IEvaluateViewerCameraDepthPrecisionProps {
   /**

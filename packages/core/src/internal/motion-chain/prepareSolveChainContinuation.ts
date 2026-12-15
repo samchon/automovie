@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreChainContinuationObserver } from "../../motion/AutoMovieCoreChainContinuationObserver";
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreChainContinuationObserver } from "../../motion/evaluation/AutoMovieCoreChainContinuationObserver";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareContinueHingedOrientation } from "../hinged-arm-fit/continue-hinged-orientation/prepareContinueHingedOrientation";
 import type { IFitHingedChainBendResult as IPrepareFitHingedChainBendFitHingedChainBendResult } from "../hinged-arm-fit/prepare-fit-hinged-chain-bend/IFitHingedChainBendResult";
 import { prepareFitHingedChainBend } from "../hinged-arm-fit/prepareFitHingedChainBend";

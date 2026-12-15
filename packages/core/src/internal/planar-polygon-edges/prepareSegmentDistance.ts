@@ -1,8 +1,8 @@
 // Ported from IHMC Robotics, Euclid (Apache-2.0):
 // src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
 // (orthogonal projection onto an edge).
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
-import type { AutoMovieCorePhysicalPlanarPolygonEdges } from "../../physics/AutoMovieCorePhysicalPlanarPolygonEdges";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygonEdges } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygonEdges";
 import { prepareNearestOnSegment } from "./prepareNearestOnSegment";
 
 /** Bind a polygon of one or two vertices for a point's distance to it, metres. */

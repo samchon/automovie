@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedMotion } from "../../animals/AutoMovieArchetypeQuadrupedMotion";
+import type { AutoMovieArchetypeQuadrupedMotion } from "../../animals/domestic/AutoMovieArchetypeQuadrupedMotion";
 
 /**
  * One fixed share of a swing read for its pole crossings, with its eased

@@ -3,7 +3,7 @@ import type {
   IAutoMovieContourLoftCurves64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 
 /** Index a closed polyline by cumulative arc length. */
 export function curve(

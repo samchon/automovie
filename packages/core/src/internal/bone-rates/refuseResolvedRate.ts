@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/AutoMovieCoreKinematicsTypes";
+import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/forward/AutoMovieCoreKinematicsTypes";
 
 /** Preserve the cause when a resolved-rate system cannot be solved. */
 export function refuseResolvedRate(

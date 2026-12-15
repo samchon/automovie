@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
+import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/equine/AutoMovieArchetypeEquineExpressionCue";
 
 /**
  * Each tail carriage's raise, degrees: authored. A swish keeps the hang and

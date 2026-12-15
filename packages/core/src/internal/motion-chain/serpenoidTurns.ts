@@ -1,4 +1,4 @@
-import type { IAutoMovieCoreMotionChainWave } from "../../motion/IAutoMovieCoreMotionChainWave";
+import type { IAutoMovieCoreMotionChainWave } from "../../motion/evaluation/IAutoMovieCoreMotionChainWave";
 import type { ISerpenoidLink } from "./ISerpenoidLink";
 import type { IWaveClock } from "./IWaveClock";
 

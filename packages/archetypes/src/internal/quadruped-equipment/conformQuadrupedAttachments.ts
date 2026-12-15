@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedAttachmentsBarrel } from "./IQuadrupedAttachmentsBarrel";
 import type { QuadrupedAttachmentsParent } from "./QuadrupedAttachmentsParent";
 import { connectQuadrupedAttachments } from "./connectQuadrupedAttachments";

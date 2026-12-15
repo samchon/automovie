@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionAirborneTakeoff } from "../../motion/AutoMovieCoreMotionAirborneTakeoff";
-import { AutoMovieCoreMotionTrajectory } from "../../motion/AutoMovieCoreMotionTrajectory";
-import { AutoMovieCorePhysicalInertiaTensor } from "../../physics/AutoMovieCorePhysicalInertiaTensor";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreMotionAirborneTakeoff } from "../../motion/trajectory/AutoMovieCoreMotionAirborneTakeoff";
+import { AutoMovieCoreMotionTrajectory } from "../../motion/trajectory/AutoMovieCoreMotionTrajectory";
+import { AutoMovieCorePhysicalInertiaTensor } from "../../physics/dynamics/AutoMovieCorePhysicalInertiaTensor";
 import { prepareApplyMomentumTensor } from "../body-momentum/prepareApplyMomentumTensor";
 import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
 import type { IAirborneTakeoffLinearRequest } from "./IAirborneTakeoffLinearRequest";

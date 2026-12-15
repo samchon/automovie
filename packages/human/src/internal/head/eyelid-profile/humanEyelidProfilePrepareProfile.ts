@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanEyelidProfile,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanEyelidProfile } from "../../../generation/AutoMovieHumanEyelidProfile";
+import type { AutoMovieHumanEyelidProfile } from "../../../generation/head/eye/AutoMovieHumanEyelidProfile";
 import { humanEyeGlobeAnterior } from "../eye-globe/humanEyeGlobeAnterior";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
 import { humanEyelidNormalize } from "../eyelid/humanEyelidNormalize";

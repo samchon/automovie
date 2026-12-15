@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetypeEscalator } from "../../architecture/building/AutoMovieArchetypeEscalator";
 import { ESCALATOR_LANDING } from "./ESCALATOR_LANDING";
 import { createEscalatorArchetype } from "./createEscalatorArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

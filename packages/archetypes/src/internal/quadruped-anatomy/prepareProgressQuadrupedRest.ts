@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
-import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
+import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/domestic/AutoMovieArchetypeQuadrupedRestPlan";
 
 /**
  * A window holds either endpoint outside its movement and follows minimum jerk

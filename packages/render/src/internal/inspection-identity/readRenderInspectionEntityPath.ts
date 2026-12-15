@@ -1,4 +1,4 @@
-import type { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
+import type { AutoMovieRenderInspectionPath } from "../../scene/inspection/AutoMovieRenderInspectionPath";
 import { inspectionEntityPathOfImplementation } from "./inspectionEntityPathOfImplementation";
 
 /**

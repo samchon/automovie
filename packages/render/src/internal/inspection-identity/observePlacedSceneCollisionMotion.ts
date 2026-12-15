@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollisionGeometryReadings } from "../collision-inspection/ICollisionGeometryReadings";
 import { RIGID_SURFACE_SNAPSHOTS } from "../collision-inspection/RIGID_SURFACE_SNAPSHOTS";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";

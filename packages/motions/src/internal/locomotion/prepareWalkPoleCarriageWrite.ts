@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { walkPoleFrameWrite } from "../pole-vault/walkPoleFrameWrite";
 import type { IPrepareWalkPoleCarriageWriteCarried as ICarried } from "./IPrepareWalkPoleCarriageWriteCarried";
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";

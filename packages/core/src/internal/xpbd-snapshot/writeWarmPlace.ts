@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdSupportRows } from "../../physics/AutoMovieCoreXpbdSupportRows";
+import type { AutoMovieCoreXpbdSupportRows } from "../../physics/contact/AutoMovieCoreXpbdSupportRows";
 
 /** Encode a warm row with the snapshot's existing key grammar. */
 export function writeWarmPlace(

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { MARGIN } from "../../../internal/body-kinematics/step-over/MARGIN";
 import { TRAIL } from "../../../internal/body-kinematics/step-over/TRAIL";
 import { prepareHumanFootSockets } from "../../../internal/foot-support/prepareHumanFootSockets";

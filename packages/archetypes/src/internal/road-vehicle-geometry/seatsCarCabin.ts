@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { CAR_RECIPE_ROW_PITCH } from "./CAR_RECIPE_ROW_PITCH";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { addCarCabinSeat } from "./addCarCabinSeat";

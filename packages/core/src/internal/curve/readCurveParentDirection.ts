@@ -3,7 +3,7 @@ import type {
   IAutoMovieCurveHierarchyFrame64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 
 /**
  * Rotate a bone-frame direction into the world.

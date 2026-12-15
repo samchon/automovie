@@ -8,13 +8,13 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanIntercept,
-} from "../../authoring/AutoMovieMotionHumanIntercept";
+} from "../../primitives/human/authoring/reach/AutoMovieMotionHumanIntercept";
 import type {
   AutoMovieMotionHumanCourt,
-} from "../../sport/AutoMovieMotionHumanCourt";
+} from "../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { CATCH_ACCEPTS } from "./prepare-court-stage-catch/CATCH_ACCEPTS";

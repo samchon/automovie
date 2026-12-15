@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 
 /**
  * Declare both post contacts at the drawn height and original lateral

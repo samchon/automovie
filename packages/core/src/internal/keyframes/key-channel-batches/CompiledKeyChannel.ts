@@ -5,7 +5,7 @@ import type {
 
 import type {
   AutoMovieCoreMotionKeyCurve as Curve,
-} from "../../../motion/AutoMovieCoreMotionKeyCurve";
+} from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
 import type { ICompiledMotionKeyChannel } from "../key-segments/ICompiledMotionKeyChannel";
 
 /** A compiled scalar, vector or rotation channel of a shared clock. */

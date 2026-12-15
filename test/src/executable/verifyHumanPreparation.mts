@@ -650,11 +650,11 @@ async function loadWorkspaceBridge(
     `export { humanCaptureSkinOptions } from "./packages/human/src/capture/humanCaptureSkinOptions";`,
     `export { f1SpecimenDigest } from "./packages/human/src/executable/f1SpecimenDigest";`,
     `export { serializeHumanMasterLodProfile } from "./packages/human/src/executable/serializeHumanMasterLodProfile";`,
-    `export { extractHumanPreparationProfiles } from "./packages/human/src/generation/extractHumanPreparationProfiles";`,
-    `export { inspectHumanPreparationProfiles } from "./packages/human/src/generation/inspectHumanPreparationProfiles";`,
-    `export { AutoMovieHumanF1 } from "./packages/human/src/generation/AutoMovieHumanF1";`,
+    `export { extractHumanPreparationProfiles } from "./packages/human/src/generation/body/surface/extractHumanPreparationProfiles";`,
+    `export { inspectHumanPreparationProfiles } from "./packages/human/src/generation/body/surface/inspectHumanPreparationProfiles";`,
+    `export { AutoMovieHumanF1 } from "./packages/human/src/generation/f1/AutoMovieHumanF1";`,
     `export { readPreparedMeshBuffers } from "./packages/human/src/internal/skin-rig/archive/readPreparedMeshBuffers";`,
-    `export { AutoMovieHumanPreparedSkin } from "./packages/human/src/skeleton/AutoMovieHumanPreparedSkin";`,
+    `export { AutoMovieHumanPreparedSkin } from "./packages/human/src/skeleton/skin/AutoMovieHumanPreparedSkin";`,
     ``,
   ].join("\n");
   const built: IEsbuildBuildResult = await testEsbuild.build({

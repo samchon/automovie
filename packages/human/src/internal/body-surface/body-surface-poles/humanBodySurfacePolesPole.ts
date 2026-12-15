@@ -4,7 +4,7 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/AutoMovieHumanBodySurfacePoles";
+import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/body/surface/AutoMovieHumanBodySurfacePoles";
 import { humanLoftMeshBand } from "../../loft-sampling/loft-mesh/humanLoftMeshBand";
 import { humanLoftMeshCap } from "../../loft-sampling/loft-mesh/humanLoftMeshCap";
 import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";

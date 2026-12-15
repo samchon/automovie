@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalRootDemand } from "../../physics/AutoMovieCorePhysicalRootDemand";
-import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/AutoMovieCorePhysicalStanceBalance";
+import type { AutoMovieCorePhysicalRootDemand } from "../../physics/dynamics/AutoMovieCorePhysicalRootDemand";
+import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/dynamics/AutoMovieCorePhysicalStanceBalance";
 import { preparePhysicalStanceBalanceIntegrate } from "../physical-stance/preparePhysicalStanceBalanceIntegrate";
 import { add, scale } from "../vectors/vector3";
 

@@ -3,7 +3,7 @@ import type {
   IAutoMovieSolidJoin,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../geometry/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";

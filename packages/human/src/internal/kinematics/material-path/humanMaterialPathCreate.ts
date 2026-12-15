@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanPathRunsIdentity } from "../path-runs/humanPathRunsIdentity";
 
 /**

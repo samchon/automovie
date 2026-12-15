@@ -6,7 +6,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidBlendChain } from "../../geometry/AutoMovieCoreSolidBlendChain";
+import { AutoMovieCoreSolidBlendChain } from "../../geometry/solid/AutoMovieCoreSolidBlendChain";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import type { IProfiledConstructionSplitBandMade } from "./IProfiledConstructionSplitBandMade";

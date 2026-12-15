@@ -4,7 +4,7 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewParameter } from "../../../geometry/AutoMovieCoreViewParameter";
+import { AutoMovieCoreViewParameter } from "../../../geometry/surface/AutoMovieCoreViewParameter";
 
 /** Carry a station-frame jet into a selected root or angle coordinate. */
 export function parameter(

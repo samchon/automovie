@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import { prepareHumanHeadTargetPoint } from "../head-placement/prepareHumanHeadTargetPoint";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";

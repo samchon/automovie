@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** Tetrahedra over the input points, positively oriented after joggling. */
 export interface IAutoMovieTetrahedralizedMesh {

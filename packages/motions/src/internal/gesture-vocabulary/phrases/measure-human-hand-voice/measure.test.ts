@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../../../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanHand } from "../../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { ORIGIN } from "../../../reference-frames/ORIGIN";
 import { humanFixtureBody } from "../../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../test/motions/motionActionContext";

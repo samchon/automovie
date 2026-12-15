@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { planarPolygonRows } from "../planar-polygon/planarPolygonRows";
 import { shrinkPlanarPolygon } from "../planar-polygon/shrinkPlanarPolygon";

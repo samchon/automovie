@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/AutoMovieCorePhysicalIcpPlannerTools";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 import { PHYSICAL_ICP_PLANNER_TOOLS_EPSILON } from "./PHYSICAL_ICP_PLANNER_TOOLS_EPSILON";
 import { interpolatePhysicalIcpPlannerTools } from "./interpolatePhysicalIcpPlannerTools";
 

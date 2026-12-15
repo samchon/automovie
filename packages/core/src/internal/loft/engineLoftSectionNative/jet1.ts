@@ -7,10 +7,10 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConicFieldJet } from "../../../geometry/AutoMovieCoreConicFieldJet";
-import { AutoMovieCoreConicPreparation } from "../../../geometry/AutoMovieCoreConicPreparation";
-import { AutoMovieCoreViewSectionField } from "../../../geometry/AutoMovieCoreViewSectionField";
-import { AutoMovieCoreViewSectionReading } from "../../../geometry/AutoMovieCoreViewSectionReading";
+import { AutoMovieCoreConicFieldJet } from "../../../geometry/curve/AutoMovieCoreConicFieldJet";
+import { AutoMovieCoreConicPreparation } from "../../../geometry/curve/AutoMovieCoreConicPreparation";
+import { AutoMovieCoreViewSectionField } from "../../../geometry/surface/AutoMovieCoreViewSectionField";
+import { AutoMovieCoreViewSectionReading } from "../../../geometry/surface/AutoMovieCoreViewSectionReading";
 import type { IChainFieldInput1 } from "../../conic/engineViewChain/IChainFieldInput1";
 import { jet1Into as chainJet1Into } from "../../conic/engineViewChain/jet1Into";
 import type { IPreparedConicJet1 } from "../../conic/engineViewSectionReading/IPreparedConicJet1";

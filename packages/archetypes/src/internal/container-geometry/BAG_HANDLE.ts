@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
 
 /**
  * The Revised NIOSH Lifting Equation's optimal handle's length and clearance,

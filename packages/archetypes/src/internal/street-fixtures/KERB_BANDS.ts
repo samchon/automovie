@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKerb } from "../../architecture/AutoMovieArchetypeKerb";
+import type { AutoMovieArchetypeKerb } from "../../architecture/structure/AutoMovieArchetypeKerb";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { KERB_HB2 } from "./KERB_HB2";

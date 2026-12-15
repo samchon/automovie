@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 
 /**
  * Find a closed polygon's first sample whose edge crosses a later one.

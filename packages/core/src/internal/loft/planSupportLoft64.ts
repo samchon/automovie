@@ -7,7 +7,7 @@ import type {
   IAutoMovieSupportSectionVertex,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinAlgebra64 } from "../../geometry/AutoMovieCoreBernsteinAlgebra64";
+import { AutoMovieCoreBernsteinAlgebra64 } from "../../geometry/curve/AutoMovieCoreBernsteinAlgebra64";
 import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";

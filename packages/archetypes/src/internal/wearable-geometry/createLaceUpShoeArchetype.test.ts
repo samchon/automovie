@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeLaceUpShoe } from "../../props/AutoMovieArchetypeLaceUpShoe";
+import { AutoMovieArchetypeLaceUpShoe } from "../../props/equipment/AutoMovieArchetypeLaceUpShoe";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 

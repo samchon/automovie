@@ -1,6 +1,6 @@
 import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
 
-import type { AutoMovieHumanLandmarkSurface } from "../../../generation/AutoMovieHumanLandmarkSurface";
+import type { AutoMovieHumanLandmarkSurface } from "../../../generation/body/measurement/AutoMovieHumanLandmarkSurface";
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 import type { HumanLandmarkSurfaceV } from "./HumanLandmarkSurfaceV";
 import type { IHumanLandmarkSurfacePolar } from "./IHumanLandmarkSurfacePolar";

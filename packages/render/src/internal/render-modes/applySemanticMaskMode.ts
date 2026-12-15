@@ -1,8 +1,8 @@
 import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
-import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/IAutoMovieRenderSemanticMaskHandle";
+import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
+import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/viewer/IAutoMovieRenderSemanticMaskHandle";
 import { applySceneSemanticMask } from "../semantic-mask/applySceneSemanticMask";
 
 /**

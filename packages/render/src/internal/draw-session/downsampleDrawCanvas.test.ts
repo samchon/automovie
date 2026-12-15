@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieRenderFramebufferContext } from "../../scene/IAutoMovieRenderFramebufferContext";
+import type { IAutoMovieRenderFramebufferContext } from "../../scene/viewer/IAutoMovieRenderFramebufferContext";
 import type { IDrawDownsampler } from "./IDrawDownsampler";
 import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
 import { createDrawDownsampler } from "./createDrawDownsampler";

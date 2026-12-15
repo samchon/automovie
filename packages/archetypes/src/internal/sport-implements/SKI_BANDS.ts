@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeSki } from "../../sport/AutoMovieArchetypeSki";
+import type { AutoMovieArchetypeSki } from "../../sport/equipment/AutoMovieArchetypeSki";
 import { SKI_LINE_SOURCE } from "../wearable-geometry/SKI_LINE_SOURCE";
 import { SKI_ROSSIGNOL_SOURCE } from "../wearable-geometry/SKI_ROSSIGNOL_SOURCE";
 

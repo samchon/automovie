@@ -1,15 +1,15 @@
 import type {
   AutoMovieCorePhysicalRootBounds,
-} from "../../physics/AutoMovieCorePhysicalRootBounds";
+} from "../../physics/constraint/AutoMovieCorePhysicalRootBounds";
 import type {
   AutoMovieCorePhysicsTrackingTypes,
-} from "../../physics/AutoMovieCorePhysicsTrackingTypes";
+} from "../../physics/solver/AutoMovieCorePhysicsTrackingTypes";
 import type {
   AutoMovieCoreXpbdBody,
-} from "../../physics/AutoMovieCoreXpbdBody";
+} from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type {
   AutoMovieCoreXpbdWorld,
-} from "../../physics/AutoMovieCoreXpbdWorld";
+} from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import {
   physicalSegmentIndex,
 } from "../physical-geometry/physicalSegmentIndex";

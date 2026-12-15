@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalPushRecovery } from "../../physics/AutoMovieCorePhysicalPushRecovery";
+import type { AutoMovieCorePhysicalPushRecovery } from "../../physics/dynamics/AutoMovieCorePhysicalPushRecovery";
 import { setGlitchFilter } from "../glitch-filter/setGlitchFilter";
 
 export function physicalPushRecoveryInitial(): AutoMovieCorePhysicalPushRecovery.IState {

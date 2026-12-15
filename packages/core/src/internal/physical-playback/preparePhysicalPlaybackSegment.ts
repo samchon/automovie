@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import { AutoMovieCorePhysicalRotationVector } from "../../physics/AutoMovieCorePhysicalRotationVector";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCorePhysicalRotationVector } from "../../physics/dynamics/AutoMovieCorePhysicalRotationVector";
 
 /* Position follows the glTF cubic Hermite basis. Rotation follows the
  * cumulative cubic of Kim, Kim and Shin (SIGGRAPH 1995, section 4).

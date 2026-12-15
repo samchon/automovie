@@ -1,6 +1,6 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionJointProjection } from "../../motion/AutoMovieCoreMotionJointProjection";
+import type { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";

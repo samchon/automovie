@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";

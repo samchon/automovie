@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeChoppingBlock } from "../../props/AutoMovieArchetypeChoppingBlock";
+import type { AutoMovieArchetypeChoppingBlock } from "../../props/equipment/AutoMovieArchetypeChoppingBlock";
 import { CHOPPING_BLOCK_STAGED_SOURCE } from "../hand-tool-geometry/CHOPPING_BLOCK_STAGED_SOURCE";
 
 /** Staged bands. */

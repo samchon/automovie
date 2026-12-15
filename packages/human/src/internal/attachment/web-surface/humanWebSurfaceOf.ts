@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanWebColumnPlain,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanWebSurface } from "../../../generation/AutoMovieHumanWebSurface";
+import type { AutoMovieHumanWebSurface } from "../../../generation/digit/AutoMovieHumanWebSurface";
 import { humanSeamAdopt } from "../../seam/seam/humanSeamAdopt";
 import { humanSeamQuintic } from "../../seam/seam/humanSeamQuintic";
 import { humanWebCurveSampled } from "../../shape-curves/web-curve/humanWebCurveSampled";

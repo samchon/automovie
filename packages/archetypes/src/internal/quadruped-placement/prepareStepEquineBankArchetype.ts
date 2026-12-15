@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import { AutoMovieArchetypeEquineBank } from "../../animals/equine/AutoMovieArchetypeEquineBank";
 import { prepareShareEquineBankArchetype } from "../equine-body-placement/prepareShareEquineBankArchetype";
 import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 

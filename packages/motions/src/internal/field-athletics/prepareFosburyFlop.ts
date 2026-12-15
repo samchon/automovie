@@ -5,9 +5,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCrossing } from "../../authoring/AutoMovieMotionHumanCrossing";
-import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
-import type { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
+import { AutoMovieMotionHumanCrossing } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing";
+import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import type { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ISportFlight } from "./ISportFlight";

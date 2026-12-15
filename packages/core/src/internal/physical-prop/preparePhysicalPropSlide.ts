@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalProp } from "../../physics/AutoMovieCorePhysicalProp";
+import type { AutoMovieCorePhysicalProp } from "../../physics/dynamics/AutoMovieCorePhysicalProp";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";

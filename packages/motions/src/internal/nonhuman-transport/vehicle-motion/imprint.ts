@@ -1,6 +1,6 @@
 import type { AutoMovieCoreGroundImprint } from "@automovie/core";
 
-import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
+import type { AutoMovieMotionVehicle } from "../../../primitives/entity/vehicle/AutoMovieMotionVehicle";
 import { prepareVehicleImprint } from "../prepareVehicleImprint";
 
 /**

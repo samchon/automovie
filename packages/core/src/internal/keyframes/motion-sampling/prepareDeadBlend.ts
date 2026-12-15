@@ -2,7 +2,7 @@ import type { IAutoMoviePose } from "@automovie/interface";
 
 import type {
   AutoMovieCoreMotionSampling,
-} from "../../../motion/AutoMovieCoreMotionSampling";
+} from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 import { preparePoseJointCodec } from "../../pose-resolution/preparePoseJointCodec";
 import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";

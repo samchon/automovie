@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeLongCane } from "../../props/AutoMovieArchetypeLongCane";
+import type { AutoMovieArchetypeLongCane } from "../../props/equipment/AutoMovieArchetypeLongCane";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { LONG_CANE_BANDS } from "./LONG_CANE_BANDS";
 import { LONG_CANE_GRIP } from "./LONG_CANE_GRIP";

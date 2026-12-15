@@ -3,9 +3,9 @@ import type {
   IAutoMoviePhysicalRecoveryState,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/AutoMovieCorePhysicalBalance";
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalSupportSole } from "../../physics/AutoMovieCorePhysicalSupportSole";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalSupportSole } from "../../physics/contact/AutoMovieCorePhysicalSupportSole";
 import { preparePhysicalSupportSoleFoot } from "../physical-support/preparePhysicalSupportSoleFoot";
 import { preparePhysicalSupportSoleSide } from "../physical-support/preparePhysicalSupportSoleSide";
 import type { IAuthoredCaptureDesired } from "./IAuthoredCaptureDesired";

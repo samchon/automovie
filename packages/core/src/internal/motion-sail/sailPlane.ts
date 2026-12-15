@@ -1,7 +1,7 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import type { AutoMovieCoreMotionSail } from "../../motion/AutoMovieCoreMotionSail";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import type { AutoMovieCoreMotionSail } from "../../motion/evaluation/AutoMovieCoreMotionSail";
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";

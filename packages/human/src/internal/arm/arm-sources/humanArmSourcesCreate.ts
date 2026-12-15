@@ -13,7 +13,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSiteViewPart } from "../../../generation/AutoMovieHumanSiteViewPart";
+import { AutoMovieHumanSiteViewPart } from "../../../generation/anatomy/AutoMovieHumanSiteViewPart";
 import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
 import { humanDigitInterimFinger } from "../../digit/digit-interim/humanDigitInterimFinger";
 import { humanDigitWalkDefine } from "../../digit/digit-walk/humanDigitWalkDefine";

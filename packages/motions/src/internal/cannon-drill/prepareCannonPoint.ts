@@ -5,9 +5,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
-import type { AutoMovieMotionHumanCannon } from "../../cannon/AutoMovieMotionHumanCannon";
-import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
+import { AutoMovieMotionHumanAffordance } from "../../primitives/affordance/AutoMovieMotionHumanAffordance";
+import type { AutoMovieMotionHumanCannon } from "../../templates/cannon/AutoMovieMotionHumanCannon";
+import { AutoMovieMotionHumanTouch } from "../../templates/interaction/touch/AutoMovieMotionHumanTouch";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";

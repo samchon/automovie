@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCue } from "../../sport/AutoMovieArchetypeCue";
+import type { AutoMovieArchetypeCue } from "../../sport/equipment/AutoMovieArchetypeCue";
 
 export interface ICueButtModel {
   name: AutoMovieArchetypeCue.Butt;

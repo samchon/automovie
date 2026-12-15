@@ -1,4 +1,4 @@
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "../../../generation/f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";
 import { invertHumanTrunkLengthMap } from "../../trunk-connections/trunk-length/invertHumanTrunkLengthMap";
 

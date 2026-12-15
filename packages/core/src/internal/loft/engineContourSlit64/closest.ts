@@ -3,7 +3,7 @@ import type {
   IAutoMovieContourSlit64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { add } from "../../curve/engineCurveMath64/add";
 import { scale } from "../../curve/engineCurveMath64/scale";
 import { sub } from "../../curve/engineCurveMath64/sub";

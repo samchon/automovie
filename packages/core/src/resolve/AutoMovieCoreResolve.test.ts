@@ -12,10 +12,10 @@ import { keyframe } from "../internal/test/engine/keyframe";
 import { makeMotion } from "../internal/test/engine/makeMotion";
 import { makePose } from "../internal/test/engine/makePose";
 import { resolveScene } from "../internal/test/resolve/resolveScene";
-import { AutoMovieCoreKinematics } from "../kinematics/AutoMovieCoreKinematics";
-import { AutoMovieCoreMatrix4 } from "../math/AutoMovieCoreMatrix4";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionClip } from "../motion/AutoMovieCoreMotionClip";
+import { AutoMovieCoreKinematics } from "../kinematics/forward/AutoMovieCoreKinematics";
+import { AutoMovieCoreMatrix4 } from "../math/algebra/AutoMovieCoreMatrix4";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreMotionClip } from "../motion/schedule/AutoMovieCoreMotionClip";
 import { AutoMovieCoreResolve } from "./AutoMovieCoreResolve";
 
 function readShotLighting(

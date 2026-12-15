@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";

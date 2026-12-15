@@ -4,7 +4,7 @@ import type {
 
 import type {
   AutoMovieMotionHumanUtensilTasks,
-} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+} from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import { prepareHumanCleaningStroke } from "./prepareHumanCleaningStroke";
 
 /**

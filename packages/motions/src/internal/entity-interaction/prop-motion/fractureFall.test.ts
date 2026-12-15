@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
 import { fracture } from "./fracture";
 import { fractureFall } from "./fractureFall";
 

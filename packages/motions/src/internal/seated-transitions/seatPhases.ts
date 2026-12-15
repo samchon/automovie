@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../authoring/index";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/index";
 import type { SeatCue } from "./SeatCue";
 
 /** Pin the release, arrival and end on the same authored clock. */

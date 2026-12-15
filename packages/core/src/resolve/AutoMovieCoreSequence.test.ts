@@ -6,10 +6,10 @@ import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { clip } from "../internal/test/engine/clip";
 import { importedNodeMotionTestSkeleton as skeleton } from "../internal/test/engine/importedNodeMotionTestSkeleton";
 import { verifyFiniteClipSampling } from "../internal/test/engine/verifyFiniteClipSampling";
-import { AutoMovieCoreHumanoidJointAxes } from "../kinematics/AutoMovieCoreHumanoidJointAxes";
-import { AutoMovieCoreKinematics } from "../kinematics/AutoMovieCoreKinematics";
-import { AutoMovieCoreMotionClip } from "../motion/AutoMovieCoreMotionClip";
-import { AutoMovieCoreMotionSampling } from "../motion/AutoMovieCoreMotionSampling";
+import { AutoMovieCoreHumanoidJointAxes } from "../kinematics/joint/AutoMovieCoreHumanoidJointAxes";
+import { AutoMovieCoreKinematics } from "../kinematics/forward/AutoMovieCoreKinematics";
+import { AutoMovieCoreMotionClip } from "../motion/schedule/AutoMovieCoreMotionClip";
+import { AutoMovieCoreMotionSampling } from "../motion/interpolation/AutoMovieCoreMotionSampling";
 import { AutoMovieCoreHumanoidRestFrame } from "../rom/AutoMovieCoreHumanoidRestFrame";
 import { AutoMovieCoreSequence, AutoMovieCoreSequence as Sequence } from "./AutoMovieCoreSequence";
 

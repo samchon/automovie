@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeAircraft } from "../../vehicles/AutoMovieArchetypeAircraft";
+import type { AutoMovieArchetypeAircraft } from "../../vehicles/air/AutoMovieArchetypeAircraft";
 
 /** EASA's type-certificate data sheet for the Cessna 172 series. */
 const EASA: string =

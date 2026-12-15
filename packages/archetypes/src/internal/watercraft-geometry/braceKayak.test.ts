@@ -5,7 +5,7 @@ import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } fro
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeKayak } from "../../vehicles/AutoMovieArchetypeKayak";
+import { AutoMovieArchetypeKayak } from "../../vehicles/water/AutoMovieArchetypeKayak";
 import type { KayakBuilder } from "./KayakBuilder";
 import { braceKayak } from "./braceKayak";
 

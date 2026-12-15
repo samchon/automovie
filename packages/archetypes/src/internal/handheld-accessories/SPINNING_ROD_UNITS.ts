@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeSpinningRod } from "../../props/AutoMovieArchetypeSpinningRod";
+import type { AutoMovieArchetypeSpinningRod } from "../../props/tool/AutoMovieArchetypeSpinningRod";
 
 /** Each dimension's unit. */
 export const SPINNING_ROD_UNITS: Readonly<

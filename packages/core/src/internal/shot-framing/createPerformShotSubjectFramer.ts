@@ -15,9 +15,9 @@ import {
   type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultSubjectHeight } from "../../film/AutoMovieCoreDefaultSubjectHeight";
-import type { AutoMovieCoreFilmTypes } from "../../film/AutoMovieCoreFilmTypes";
-import { AutoMovieCoreMinMeasuredSubjectHeight } from "../../film/AutoMovieCoreMinMeasuredSubjectHeight";
+import { AutoMovieCoreDefaultSubjectHeight } from "../../film/composition/AutoMovieCoreDefaultSubjectHeight";
+import type { AutoMovieCoreFilmTypes } from "../../film/composition/AutoMovieCoreFilmTypes";
+import { AutoMovieCoreMinMeasuredSubjectHeight } from "../../film/composition/AutoMovieCoreMinMeasuredSubjectHeight";
 import { AutoMovieCorePopulationFormation } from "../../populationRuntime/AutoMovieCorePopulationFormation";
 import { prepareBakedTransform } from "../film-shared/prepareBakedTransform";
 import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";

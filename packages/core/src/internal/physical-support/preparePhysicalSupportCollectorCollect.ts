@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalSupportCollector } from "../../physics/AutoMovieCorePhysicalSupportCollector";
+import type { AutoMovieCorePhysicalSupportCollector } from "../../physics/contact/AutoMovieCorePhysicalSupportCollector";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { add, scale } from "../vectors/vector3";

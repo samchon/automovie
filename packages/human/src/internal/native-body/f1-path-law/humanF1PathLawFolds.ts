@@ -10,7 +10,7 @@ import type {
   IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1PathLaw } from "../../../generation/AutoMovieHumanF1PathLaw";
+import type { AutoMovieHumanF1PathLaw } from "../../../generation/f1/AutoMovieHumanF1PathLaw";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicSectionChain } from "../../conic/conic-section/humanConicSectionChain";

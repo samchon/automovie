@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { AutoMovieArchetypeBar } from "../../architecture/AutoMovieArchetypeBar";
+import type { AutoMovieArchetypeBar } from "../../architecture/structure/AutoMovieArchetypeBar";
 import { createBarArchetype } from "./createBarArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";

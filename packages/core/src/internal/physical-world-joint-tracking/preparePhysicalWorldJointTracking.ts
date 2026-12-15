@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalStanceJointTarget } from "../../physics/AutoMovieCorePhysicalStanceJointTarget";
-import type { AutoMovieCorePhysicalWorldJointTracking } from "../../physics/AutoMovieCorePhysicalWorldJointTracking";
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCorePhysicalStanceJointTarget } from "../../physics/constraint/AutoMovieCorePhysicalStanceJointTarget";
+import type { AutoMovieCorePhysicalWorldJointTracking } from "../../physics/solver/AutoMovieCorePhysicalWorldJointTracking";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import { physicalJointEffort } from "../physical-joint-actuation/physicalJointEffort";
 import { prepareConfigurePhysicalJointMotor } from "../physical-joint-actuation/prepareConfigurePhysicalJointMotor";
 import { physicalRecoveryLifted } from "../physical-recovery-steps/physicalRecoveryLifted";

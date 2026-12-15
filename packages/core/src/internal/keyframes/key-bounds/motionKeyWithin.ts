@@ -1,6 +1,6 @@
 import type {
   AutoMovieCoreMotionKeyCurve as Curve,
-} from "../../../motion/AutoMovieCoreMotionKeyCurve";
+} from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
 import {
   addMotionKeyFractions,
   compareMotionKeyFractions,

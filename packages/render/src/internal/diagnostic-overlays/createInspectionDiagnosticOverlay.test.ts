@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderInspectionOverlay } from "../../scene/AutoMovieRenderInspectionOverlay";
+import { AutoMovieRenderInspectionOverlay } from "../../scene/inspection/AutoMovieRenderInspectionOverlay";
 import { createInspectionDiagnosticOverlay } from "./createInspectionDiagnosticOverlay";
 
 describe("createInspectionDiagnosticOverlay", (): void => {

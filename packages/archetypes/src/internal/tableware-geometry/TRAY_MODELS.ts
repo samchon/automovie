@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
+import type { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
 
 /**
  * Each kind's models whole, the default first, width x depth x height:

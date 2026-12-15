@@ -1,4 +1,4 @@
-import type { IAutoMovieImplicitRegion } from "../geometry/IAutoMovieImplicitRegion";
+import type { IAutoMovieImplicitRegion } from "../geometry/surface/IAutoMovieImplicitRegion";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**

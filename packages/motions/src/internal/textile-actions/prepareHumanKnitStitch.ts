@@ -18,8 +18,8 @@ import {
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanTrace,
-} from "../../authoring";
-import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+} from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";

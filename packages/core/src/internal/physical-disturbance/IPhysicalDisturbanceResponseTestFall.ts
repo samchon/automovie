@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalPushRecovery } from "../../physics/AutoMovieCorePhysicalPushRecovery";
+import type { AutoMovieCorePhysicalPushRecovery } from "../../physics/dynamics/AutoMovieCorePhysicalPushRecovery";
 
 /** The double-support fall test's outcome. */
 export interface IPhysicalDisturbanceResponseTestFall {

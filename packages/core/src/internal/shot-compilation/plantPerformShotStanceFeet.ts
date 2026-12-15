@@ -17,11 +17,11 @@ import {
   type IAutoMovieTimedGround,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSkeletonPose } from "../../kinematics/AutoMovieCoreSkeletonPose";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreSkeletonPose } from "../../kinematics/forward/AutoMovieCoreSkeletonPose";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import { AutoMovieCoreMotionPlanting } from "../../motion";
-import { AutoMovieCoreMotionSampling } from "../../motion/AutoMovieCoreMotionSampling";
+import { AutoMovieCoreMotionSampling } from "../../motion/interpolation/AutoMovieCoreMotionSampling";
 import { AutoMovieCoreSpace } from "../../space/AutoMovieCoreSpace";
 import { AutoMovieCoreText } from "../../text/AutoMovieCoreText";
 import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../motion-stance/STATIC_SUPPORT_HEIGHT_EPSILON";

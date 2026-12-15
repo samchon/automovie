@@ -1,7 +1,7 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionTraffic as Traffic } from "../../motion/AutoMovieCoreMotionTraffic";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionTraffic as Traffic } from "../../motion/schedule/AutoMovieCoreMotionTraffic";
 import { AutoMovieCoreRandom } from "../../random/AutoMovieCoreRandom";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";

@@ -6,7 +6,7 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
+import { AutoMovieMotionHumanFloor } from "../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 
 /** Read a required event at its action-relative second. */
 function cue(plan: IAutoMovieMotionHumanPrepared, name: string): number {

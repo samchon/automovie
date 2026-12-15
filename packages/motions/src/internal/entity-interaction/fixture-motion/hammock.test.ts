@@ -4,7 +4,7 @@ import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 
 import { fixtureEntities } from "../../test/motions/fixtureEntities";
-import type { AutoMovieMotionFixture } from "../../../entity/AutoMovieMotionFixture";
+import type { AutoMovieMotionFixture } from "../../../primitives/entity/fixture/AutoMovieMotionFixture";
 import { hammock } from "./hammock";
 
 describe("hammock", () => {

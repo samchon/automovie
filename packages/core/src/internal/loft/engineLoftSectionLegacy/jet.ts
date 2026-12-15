@@ -4,7 +4,7 @@ import type {
   IAutoMovieLoftSectionPhase,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 import { phase } from "./phase";
 
 /**

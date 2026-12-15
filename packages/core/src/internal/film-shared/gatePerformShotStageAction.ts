@@ -9,7 +9,7 @@ import {
   type IAutoMovieViolationAppendShotGateSink,
 } from "@automovie/interface";
 
-import { AutoMovieCoreShot } from "../../film/AutoMovieCoreShot";
+import { AutoMovieCoreShot } from "../../film/grammar/AutoMovieCoreShot";
 import { AutoMovieCorePositionalTargetShape } from "../../perform/AutoMovieCorePositionalTargetShape";
 import { classifyMotionLocomoteGroundDisplacement } from "../motion-trajectory/root-motion/classifyMotionLocomoteGroundDisplacement";
 import { refuseUnbendableArm } from "../performance-gates/refuseUnbendableArm";

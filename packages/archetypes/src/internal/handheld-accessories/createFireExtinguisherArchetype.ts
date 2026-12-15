@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeFireExtinguisher } from "../../props/AutoMovieArchetypeFireExtinguisher";
+import { AutoMovieArchetypeFireExtinguisher } from "../../props/equipment/AutoMovieArchetypeFireExtinguisher";
 import { FIRE_EXTINGUISHER_SIZE } from "./FIRE_EXTINGUISHER_SIZE";
 
 /** A stored-pressure fire extinguisher standing on its base. */

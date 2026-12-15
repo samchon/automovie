@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCoreMotionHop } from "../../motion/AutoMovieCoreMotionHop";
+import type { AutoMovieCoreMotionHop } from "../../motion/trajectory/AutoMovieCoreMotionHop";
 import { hopPrepare } from "./hopPrepare";
 
 describe("hopPrepare", () => {

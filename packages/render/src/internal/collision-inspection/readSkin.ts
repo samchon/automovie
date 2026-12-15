@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";

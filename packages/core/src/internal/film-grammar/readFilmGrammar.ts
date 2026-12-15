@@ -7,7 +7,7 @@ import {
   type IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
 
-import { AutoMovieCoreGrammarStyleSuppression } from "../../film/AutoMovieCoreGrammarStyleSuppression";
+import { AutoMovieCoreGrammarStyleSuppression } from "../../film/grammar/AutoMovieCoreGrammarStyleSuppression";
 import { roundToThousandths } from "../scalar-arithmetic/scalarArithmetic";
 import { DEFAULT_MINIMUM_CUT_ANGLE_DEGREES } from "./DEFAULT_MINIMUM_CUT_ANGLE_DEGREES";
 import { DEFAULT_REESTABLISH_DISTANCE } from "./DEFAULT_REESTABLISH_DISTANCE";

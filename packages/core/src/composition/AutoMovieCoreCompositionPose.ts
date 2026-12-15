@@ -11,9 +11,9 @@ import type {
 
 import { powBinary64 } from "../internal/binary64/binary64Operations";
 import { prepareFitPhysicalWholeBodyTarget } from "../internal/physical-contact-tracking/prepareFitPhysicalWholeBodyTarget";
-import { AutoMovieCoreMath } from "../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../math/AutoMovieCoreVector3";
+import { AutoMovieCoreMath } from "../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../math/algebra/AutoMovieCoreVector3";
 
 type MutualGoalReader = (
   from: IAutoMovieVector3,

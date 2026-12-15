@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeChessBoard } from "../../props/AutoMovieArchetypeChessBoard";
+import { AutoMovieArchetypeChessBoard } from "../../props/equipment/AutoMovieArchetypeChessBoard";
 import { CHESS_BOARD } from "./CHESS_BOARD";
 import { CHESS_BOARD_FILES } from "./CHESS_BOARD_FILES";
 import { CHESS_BOARD_RANKS } from "./CHESS_BOARD_RANKS";

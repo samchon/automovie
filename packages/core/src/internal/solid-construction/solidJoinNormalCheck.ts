@@ -6,7 +6,7 @@ import type {
   IAutoMovieSolidRail,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidBlendBasis } from "../solid-join/solidBlendBasis";
 import type { ISolidJoinNormalCheckFailure } from "./ISolidJoinNormalCheckFailure";

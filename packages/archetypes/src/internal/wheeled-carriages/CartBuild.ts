@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 
 /** Adds one carrier form's model-space geometry and contacts to its builder. */
 export type CartBuild = (

@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../part-composition/orderHumanTracks";
 import { prepareReadHumanEntryPosture } from "../../part-composition/prepareReadHumanEntryPosture";

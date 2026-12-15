@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AutoMovieHumanJawPose } from "../skeleton/AutoMovieHumanJawPose";
+import { AutoMovieHumanJawPose } from "../skeleton/pose/AutoMovieHumanJawPose";
 import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
 

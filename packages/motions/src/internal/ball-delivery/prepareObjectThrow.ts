@@ -9,7 +9,7 @@ import type {
 import {
   AutoMovieMotionHumanDominance,
   AutoMovieMotionHumanFrame,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

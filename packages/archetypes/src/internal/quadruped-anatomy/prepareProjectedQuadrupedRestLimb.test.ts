@@ -3,7 +3,7 @@ import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interfac
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { prepareOfQuadrupedSkeletonArchetype } from "./prepareOfQuadrupedSkeletonArchetype";
 import { prepareProjectedQuadrupedRestLimb } from "./prepareProjectedQuadrupedRestLimb";

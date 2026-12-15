@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanScene,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChainCore } from "../../../chain/AutoMovieMotionHumanChainCore";
-import { AutoMovieMotionHumanHandling } from "../../../handling/AutoMovieMotionHumanHandling";
-import { AutoMovieMotionHumanGait } from "../../../locomotion/AutoMovieMotionHumanGait";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import { deposit as deposit2 } from "./deposit";
 
 /**

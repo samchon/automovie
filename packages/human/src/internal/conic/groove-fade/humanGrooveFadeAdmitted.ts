@@ -1,4 +1,4 @@
-import type { AutoMovieHumanGrooveFade } from "../../../generation/AutoMovieHumanGrooveFade";
+import type { AutoMovieHumanGrooveFade } from "../../../generation/body/surface/AutoMovieHumanGrooveFade";
 import { humanGrooveFadeAdmit } from "./humanGrooveFadeAdmit";
 
 /**

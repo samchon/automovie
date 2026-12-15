@@ -7,8 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBearing } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { Instant } from "./Instant";
 import type { Rows } from "./Rows";

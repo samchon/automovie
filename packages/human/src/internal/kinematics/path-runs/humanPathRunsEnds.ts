@@ -1,6 +1,6 @@
 import type { IAutoMovieViewAxis } from "@automovie/interface";
 
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanPathRunsLength } from "./humanPathRunsLength";
 import { humanPathRunsNearest } from "./humanPathRunsNearest";
 

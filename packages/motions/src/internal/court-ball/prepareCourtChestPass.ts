@@ -12,37 +12,37 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanBase,
-} from "../../authoring/AutoMovieMotionHumanBase";
+} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanCustody,
-} from "../../authoring/AutoMovieMotionHumanCustody";
+} from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import {
   AutoMovieMotionHumanEntry,
-} from "../../authoring/AutoMovieMotionHumanEntry";
+} from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
 import {
   AutoMovieMotionHumanFrame,
-} from "../../authoring/AutoMovieMotionHumanFrame";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanHand,
-} from "../../authoring/AutoMovieMotionHumanHand";
+} from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import {
   AutoMovieMotionHumanLook,
-} from "../../authoring/AutoMovieMotionHumanLook";
+} from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import {
   AutoMovieMotionHumanPhases,
-} from "../../authoring/AutoMovieMotionHumanPhases";
+} from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanReach,
-} from "../../authoring/AutoMovieMotionHumanReach";
+} from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import {
   AutoMovieMotionHumanTrunk,
-} from "../../authoring/AutoMovieMotionHumanTrunk";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import type {
   AutoMovieMotionHumanCourt,
-} from "../../sport/AutoMovieMotionHumanCourt";
+} from "../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";

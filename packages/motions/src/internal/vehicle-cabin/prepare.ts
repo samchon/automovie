@@ -15,8 +15,8 @@ import {
   AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanLook,
   AutoMovieMotionHumanPhases,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanVehicleCabin } from "../../carrier/AutoMovieMotionHumanVehicleCabin";
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanVehicleCabin } from "../../templates/carrier/AutoMovieMotionHumanVehicleCabin";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";

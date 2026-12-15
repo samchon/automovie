@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieContextOccluder } from "./IAutoMovieContextOccluder";
 import type { IAutoMovieEnvironmentInstant } from "./IAutoMovieEnvironmentInstant";
 import type { IAutoMovieReferenceGround } from "./IAutoMovieReferenceGround";

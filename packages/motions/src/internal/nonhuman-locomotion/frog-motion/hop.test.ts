@@ -2,7 +2,7 @@ import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionFrameSample, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieMotionFrog } from "../../../legged/AutoMovieMotionFrog";
+import type { AutoMovieMotionFrog } from "../../../primitives/legged/amphibian/AutoMovieMotionFrog";
 import { hop as frogHop } from "./hop";
 
 /** Assert a condition, naming the check. */

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPickUpMoving,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { pickUpIntercept } from "./pickUpIntercept";
 import { planMovingPickUpGrasp } from "./planMovingPickUpGrasp";

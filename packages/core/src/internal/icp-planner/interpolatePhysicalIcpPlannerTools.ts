@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/AutoMovieCorePhysicalIcpPlannerTools";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 
 export function interpolatePhysicalIcpPlannerTools(a: AutoMovieCorePhysicalIcpPlannerTools.IFloor, b: AutoMovieCorePhysicalIcpPlannerTools.IFloor, alpha: number): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
   return {

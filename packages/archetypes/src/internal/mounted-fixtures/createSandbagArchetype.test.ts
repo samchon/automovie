@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { AutoMovieArchetypeSandbag } from "../../architecture/AutoMovieArchetypeSandbag";
+import type { AutoMovieArchetypeSandbag } from "../../architecture/structure/AutoMovieArchetypeSandbag";
 import { createSandbagArchetype } from "./createSandbagArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 

@@ -11,9 +11,9 @@ import type {
   IAutoMovieSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
+import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
 import { QUADRUPED_ENTITY_IDENTITY } from "./QUADRUPED_ENTITY_IDENTITY";
 import { ofQuadrupedEntityArchetype } from "./ofQuadrupedEntityArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

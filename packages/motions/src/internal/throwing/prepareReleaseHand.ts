@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import type { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Publish a launch only when the fingers can release it on the same clock. */

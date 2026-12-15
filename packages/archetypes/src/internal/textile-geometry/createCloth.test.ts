@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeCloth } from "../../props/AutoMovieArchetypeCloth";
+import type { AutoMovieArchetypeCloth } from "../../props/household/AutoMovieArchetypeCloth";
 import { createCloth } from "./createCloth";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 

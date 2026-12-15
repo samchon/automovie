@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalOwnershipEvent } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { prepareSamplePhysicalOwnership } from "./prepareSamplePhysicalOwnership";
 
 /**

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
-import { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { prepareSolvePhysicalCompliantContacts } from "./prepareSolvePhysicalCompliantContacts";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };

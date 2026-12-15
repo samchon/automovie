@@ -1,4 +1,4 @@
-import type { AutoMovieCorePlanarSupport } from "../../kinematics/AutoMovieCorePlanarSupport";
+import type { AutoMovieCorePlanarSupport } from "../../kinematics/inverse/AutoMovieCorePlanarSupport";
 
 /** Critical endpoints of the two overlaid link silhouettes in a full fold. */
 export function readFoldedPlanarSupportAngles(

@@ -6,7 +6,7 @@ import type {
 
 import type {
   AutoMovieCorePhysicsContactTypes,
-} from "../../physics/AutoMovieCorePhysicsContactTypes";
+} from "../../physics/contact/AutoMovieCorePhysicsContactTypes";
 import { scale } from "../vectors/vector3";
 import {
   preparePhysicalShapeContactFeature,

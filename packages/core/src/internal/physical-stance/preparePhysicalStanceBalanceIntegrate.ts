@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/AutoMovieCorePhysicalStanceBalance";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
+import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/dynamics/AutoMovieCorePhysicalStanceBalance";
 import { PHYSICAL_STANCE_BALANCE_INTEGRAL } from "./PHYSICAL_STANCE_BALANCE_INTEGRAL";
 import { PHYSICAL_STANCE_BALANCE_LOAD_SECONDS } from "./PHYSICAL_STANCE_BALANCE_LOAD_SECONDS";
 import { PHYSICAL_STANCE_BALANCE_MARGIN } from "./PHYSICAL_STANCE_BALANCE_MARGIN";

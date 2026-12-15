@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { MathUtils, Quaternion, Vector3 } from "three";
 
-import { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 import type { ICartoonFaceChannels } from "./ICartoonFaceChannels";
 import { cartoonCueFinding } from "./cartoonCueFinding";
 import { prepareCartoonFaceChannels } from "./prepareCartoonFaceChannels";

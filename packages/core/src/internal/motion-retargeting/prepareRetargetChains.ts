@@ -3,11 +3,11 @@ import type {
   IAutoMovieVector3 as Point,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion as Q } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreRigidTransform as R } from "../../math/AutoMovieCoreRigidTransform";
-import { AutoMovieCoreVector3 as V } from "../../math/AutoMovieCoreVector3";
-import { AutoMovieCoreMotionChain } from "../../motion/AutoMovieCoreMotionChain";
-import type { IAutoMovieCoreMotionRetargetChains as Chains } from "../../motion/IAutoMovieCoreMotionRetargetChains";
+import { AutoMovieCoreQuaternion as Q } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreRigidTransform as R } from "../../math/algebra/AutoMovieCoreRigidTransform";
+import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCoreMotionChain } from "../../motion/evaluation/AutoMovieCoreMotionChain";
+import type { IAutoMovieCoreMotionRetargetChains as Chains } from "../../motion/retarget/IAutoMovieCoreMotionRetargetChains";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { IDENTITY_FRAME } from "./IDENTITY_FRAME";
 import type { IRetargetChainSample as Sample } from "./IRetargetChainSample";

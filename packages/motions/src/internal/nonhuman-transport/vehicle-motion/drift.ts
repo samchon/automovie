@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionVehicleDrive } from "@automovie/interface";
 
-import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
+import type { AutoMovieMotionVehicle } from "../../../primitives/entity/vehicle/AutoMovieMotionVehicle";
 import { drive } from "./drive";
 
 /** Countersteer through a slide with the rear wheels rolling. */

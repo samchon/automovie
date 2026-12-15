@@ -23,7 +23,7 @@ import { instanceSlotTestOnRoad as onRoad } from "../internal/test/population/in
 import { instanceSlotTestPlacement as placement } from "../internal/test/population/instanceSlotTestPlacement";
 import { instanceSlotTestScatter as scatter } from "../internal/test/population/instanceSlotTestScatter";
 import { sampleInstanceVariationSlots as slots } from "../internal/test/population/sampleInstanceVariationSlots";
-import { AutoMovieCoreMath } from "../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../math/algebra/AutoMovieCoreMath";
 import { AutoMovieCoreWorld } from "../space/AutoMovieCoreWorld";
 import { AutoMovieCoreCanonicalJson } from "../text/AutoMovieCoreCanonicalJson";
 import { AutoMovieCoreFormationChunkSize } from "./AutoMovieCoreFormationChunkSize";

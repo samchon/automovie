@@ -8,7 +8,7 @@ import type {
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { stepLocomote } from "./stepLocomote";
 import { stepMeasureLocomote } from "./stepMeasureLocomote";
 

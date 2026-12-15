@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
 import { PHYSICAL_STANCE_BALANCE_LIFT } from "../physical-stance/PHYSICAL_STANCE_BALANCE_LIFT";
 import type { IPhysicalSupportFootprintSegmentOutline } from "./IPhysicalSupportFootprintSegmentOutline";
 import { collectPhysicalSupportColliders } from "./collectPhysicalSupportColliders";

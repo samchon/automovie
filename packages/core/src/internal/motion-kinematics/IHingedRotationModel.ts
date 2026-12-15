@@ -7,8 +7,8 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import type { AutoMovieCoreMotionDistalTwist } from "../../motion/AutoMovieCoreMotionDistalTwist";
+import type { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import type { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 import type { ISolution } from "../motion-distal-twist/ISolution";
 
 /** The angle and twist projections shared by one limb's poses. */

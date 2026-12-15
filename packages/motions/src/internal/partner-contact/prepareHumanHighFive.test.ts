@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionMeeting,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { motionActionContext } from "../test/motions/motionActionContext";

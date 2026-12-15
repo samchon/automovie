@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
 
 /**
  * The model-space construction for the selected contact IDs.

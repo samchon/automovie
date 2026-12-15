@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 import { assert, describe, test } from "vitest";
 
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
-import { AutoMovieCoreGeometry } from "../../geometry/AutoMovieCoreGeometry";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
+import { AutoMovieCoreGeometry } from "../../geometry/primitive/AutoMovieCoreGeometry";
 import { AutoMovieCoreSpace } from "../../space/AutoMovieCoreSpace";
 import { table } from "../test/engine/propPlacementFixtures/table";
 

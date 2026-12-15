@@ -16,7 +16,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { HANDS } from "../../apparel/overhead/prepare-human-helmet-approach/HANDS";
 import { STILL_FINGERS } from "../../apparel/overhead/prepare-human-helmet-approach/STILL_FINGERS";
 import { digitKey } from "../../apparel/overhead/prepare-human-helmet-approach/digitKey";

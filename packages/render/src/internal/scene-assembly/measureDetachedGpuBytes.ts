@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/IAutoMovieRenderDetachedGpuBytes";
+import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAutoMovieRenderDetachedGpuBytes";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";

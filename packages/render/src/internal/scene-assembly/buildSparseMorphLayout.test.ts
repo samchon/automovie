@@ -10,9 +10,9 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieRenderMorphUploadStats } from "../../scene/IAutoMovieRenderMorphUploadStats";
-import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
-import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
+import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { hasStockCameraBounds } from "../camera-inspection/hasStockCameraBounds";
 import { hasStockPositions } from "../camera-inspection/hasStockPositions";
 import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";

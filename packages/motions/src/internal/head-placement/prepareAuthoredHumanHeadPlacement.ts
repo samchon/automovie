@@ -31,7 +31,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";

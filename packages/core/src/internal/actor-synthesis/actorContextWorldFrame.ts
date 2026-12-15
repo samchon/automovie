@@ -3,7 +3,7 @@ import type {
   IAutoMovieActorWorldFrame,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 
 /**
  * Read the actor context's staged metre position and +Y heading as a rigid

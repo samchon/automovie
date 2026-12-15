@@ -6,7 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanConicSection } from "../../../generation/AutoMovieHumanConicSection";
+import { AutoMovieHumanConicSection } from "../../../generation/body/surface/AutoMovieHumanConicSection";
 import { humanConicLoftPart } from "./humanConicLoftPart";
 import { humanConicLoftResolver } from "./humanConicLoftResolver";
 import type { IHumanConicLoftResolver } from "./IHumanConicLoftResolver";

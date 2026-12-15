@@ -12,7 +12,7 @@ import type {
   IAutoMovieHumanHandStarField,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanHandStar } from "../../../generation/AutoMovieHumanHandStar";
+import type { AutoMovieHumanHandStar } from "../../../generation/hand/palm/AutoMovieHumanHandStar";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanHandDigitLawDigit } from "../../digit/hand-digit-law/humanHandDigitLawDigit";
 import { humanHandDigitLawLineTangent } from "../../digit/hand-digit-law/humanHandDigitLawLineTangent";

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionBallistic } from "../../../motion/AutoMovieCoreMotionBallistic";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionBallistic } from "../../../motion/trajectory/AutoMovieCoreMotionBallistic";
 import type { IMagnusStep } from "./IMagnusStep";
 
 /** Prepare the position Hermite and its derivative from the same two knots. */

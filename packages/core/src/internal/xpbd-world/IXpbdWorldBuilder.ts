@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 
 /**
  * What a binder reads and calls on a world: its bodies, colliders and joints in

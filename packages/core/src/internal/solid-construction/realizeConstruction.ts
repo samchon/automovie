@@ -28,11 +28,11 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidBody } from "../../geometry/AutoMovieCoreSolidBody";
-import { AutoMovieCoreSolidIntersection } from "../../geometry/AutoMovieCoreSolidIntersection";
-import { AutoMovieCoreSolidMeshWrite } from "../../geometry/AutoMovieCoreSolidMeshWrite";
-import { AutoMovieCoreSolidTrim } from "../../geometry/AutoMovieCoreSolidTrim";
-import { AutoMovieCoreViewLoft } from "../../geometry/AutoMovieCoreViewLoft";
+import { AutoMovieCoreSolidBody } from "../../geometry/solid/AutoMovieCoreSolidBody";
+import { AutoMovieCoreSolidIntersection } from "../../geometry/solid/AutoMovieCoreSolidIntersection";
+import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
+import { AutoMovieCoreSolidTrim } from "../../geometry/solid/AutoMovieCoreSolidTrim";
+import { AutoMovieCoreViewLoft } from "../../geometry/loft/AutoMovieCoreViewLoft";
 import { constructionPortRealize } from "../construction-port/constructionPortRealize";
 import { constructionProfileRealize } from "../construction-profile/constructionProfileRealize";
 import { constructionProfileSkin } from "../construction-profile/constructionProfileSkin";

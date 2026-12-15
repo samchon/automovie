@@ -4,7 +4,7 @@ import type {
 
 import type {
   AutoMovieMotionHumanGait,
-} from "../../locomotion/AutoMovieMotionHumanGait";
+} from "../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import { HUMAN_GAIT_HURRY } from "../locomotion/HUMAN_GAIT_HURRY";
 import { prepareHumanWalkAction } from "./prepareHumanWalkAction";
 import { withHumanGaitPreset } from "./withHumanGaitPreset";

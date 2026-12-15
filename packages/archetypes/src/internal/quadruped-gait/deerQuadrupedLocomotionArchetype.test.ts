@@ -1,8 +1,8 @@
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/AutoMovieArchetypeQuadrupedLocomotion";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLocomotion";
 import { deerQuadrupedLocomotionArchetype } from "./deerQuadrupedLocomotionArchetype";
 
 const TROT: readonly AutoMovieArchetypeQuadrupedLocomotion.IClock[] = [

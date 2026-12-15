@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeInfant } from "../../props/AutoMovieArchetypeInfant";
+import type { AutoMovieArchetypeInfant } from "../../props/equipment/AutoMovieArchetypeInfant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { INFANT_BANDS } from "./INFANT_BANDS";
 import { INFANT_UNITS } from "./INFANT_UNITS";

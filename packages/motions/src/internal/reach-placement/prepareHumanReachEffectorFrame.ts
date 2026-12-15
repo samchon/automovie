@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";

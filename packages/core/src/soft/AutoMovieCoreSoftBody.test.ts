@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { nclose, throwsError } from "@automovie/config";
 import type { IAutoMovieIndexedSoftCloth, IAutoMovieResolvedBone, IAutoMovieSoftAnchor, IAutoMovieSoftBodyBoundarySample, IAutoMovieSoftBodyDomain, IAutoMovieSoftSkin, IAutoMovieConstraintValidation, IAutoMovieVector3, IAutoMovieWearableSoftFrame } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { AutoMovieCoreGeometry } from "../geometry/AutoMovieCoreGeometry";
+import { AutoMovieCoreGeometry } from "../geometry/primitive/AutoMovieCoreGeometry";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { sewnSoftPanel } from "../internal/test/engine/sewnSoftPanel";
 import { softPanel } from "../internal/test/engine/softPanel";

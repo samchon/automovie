@@ -8,7 +8,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/AutoMovieHumanConicReliefRecentre";
+import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/body/surface/AutoMovieHumanConicReliefRecentre";
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { humanConicReliefRecentreAngle } from "./humanConicReliefRecentreAngle";

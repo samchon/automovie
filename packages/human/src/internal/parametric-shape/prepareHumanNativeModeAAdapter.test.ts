@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanParametricShape } from "../../skeleton/AutoMovieHumanParametricShape";
+import { AutoMovieHumanConicSection } from "../../generation/body/surface/AutoMovieHumanConicSection";
+import { AutoMovieHumanParametricShape } from "../../skeleton/body/AutoMovieHumanParametricShape";
 import { humanF1NativeCalibrationRatio } from "../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
 import { humanNativeCalipersRead } from "../calibration/native-calipers/humanNativeCalipersRead";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";

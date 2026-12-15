@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypePotteryWheel } from "../../props/AutoMovieArchetypePotteryWheel";
+import { AutoMovieArchetypePotteryWheel } from "../../props/household/AutoMovieArchetypePotteryWheel";
 import { POTTERY_WHEEL_SIZE } from "./POTTERY_WHEEL_SIZE";
 
 /**

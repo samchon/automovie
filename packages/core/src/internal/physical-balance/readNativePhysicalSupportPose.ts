@@ -1,7 +1,7 @@
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { indexPhysicalSupportSegments } from "./indexPhysicalSupportSegments";
 import { readPhysicalSupportSegmentPose } from "./readPhysicalSupportSegmentPose";
 

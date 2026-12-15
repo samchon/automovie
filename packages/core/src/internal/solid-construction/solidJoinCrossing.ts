@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 
 /**
  * Scan a join's host rail, as an ordered chart polygon, for a strict proper

@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanLook, IAutoMovieMotionHumanPhases, IAutoMovie
 
 import { motionHumanBody } from "../test/human/motionHumanBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { quietLook } from "./quietLook";
 
 type Instant = "opens" | "decisive";

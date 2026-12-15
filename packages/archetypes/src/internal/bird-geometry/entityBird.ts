@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
+import type { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 /**

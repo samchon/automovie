@@ -23,7 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { prepareHumanArmTargetSurfaceGoal } from "../../arm-targeting/prepareHumanArmTargetSurfaceGoal";

@@ -5,8 +5,8 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../../scene/IAutoMovieRenderBuildMaterialLibraryProps";
-import type { IAutoMovieRenderMaterialLibrary } from "../../scene/IAutoMovieRenderMaterialLibrary";
+import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../../scene/material/IAutoMovieRenderBuildMaterialLibraryProps";
+import type { IAutoMovieRenderMaterialLibrary } from "../../scene/material/IAutoMovieRenderMaterialLibrary";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { materialTextureBindings } from "../material-textures/materialTextureBindings";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";

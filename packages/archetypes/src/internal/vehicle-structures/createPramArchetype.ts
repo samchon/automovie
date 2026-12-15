@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypePram } from "../../vehicles/AutoMovieArchetypePram";
+import type { AutoMovieArchetypePram } from "../../vehicles/land/AutoMovieArchetypePram";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_CLEARANCE } from "./PRAM_CLEARANCE";

@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionSampling } from "../../../motion/AutoMovieCoreMotionSampling";
+import type { AutoMovieCoreMotionSampling } from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 import type { ClipReader } from "./ClipReader";
 import type { IMirrorClipTime } from "./IMirrorClipTime";
 import { prepareNativeClipReader } from "./prepareNativeClipReader";

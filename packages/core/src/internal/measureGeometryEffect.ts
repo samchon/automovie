@@ -12,9 +12,9 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieCoreEffect } from "../effectRuntime/AutoMovieCoreEffect";
-import { AutoMovieCoreCamera } from "../film/AutoMovieCoreCamera";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../math/AutoMovieCoreVector3";
+import { AutoMovieCoreCamera } from "../film/camera/AutoMovieCoreCamera";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../math/algebra/AutoMovieCoreVector3";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 import { refuseGeometry } from "./geometry-result/refuseGeometry";
 import { clipAxisAlignedInterval } from "./segment-geometry/clipAxisAlignedInterval";

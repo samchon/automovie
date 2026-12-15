@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
 import { flattenRigidParts } from "./flattenRigidParts";

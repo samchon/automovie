@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../authoring/index";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/index";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Place the approach and retained contact on the action clock. */

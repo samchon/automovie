@@ -1,4 +1,4 @@
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import type { IHumanTrunkLengthDeltas } from "./IHumanTrunkLengthDeltas";
 import type { IHumanTrunkLengthParams } from "./IHumanTrunkLengthParams";

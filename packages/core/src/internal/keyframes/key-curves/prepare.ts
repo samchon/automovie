@@ -2,7 +2,7 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import type {
   AutoMovieCoreMotionKeyCurve,
-} from "../../../motion/AutoMovieCoreMotionKeyCurve";
+} from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { prepareMotionKeyClock } from "../prepareMotionKeyClock";
 import { prepareMotionKeyScalar } from "../prepareMotionKeySegments";

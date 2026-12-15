@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
+import { AutoMovieMotionHumanTerrain } from "../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
 import { HUMAN_SUPPORT_SCRAMBLE } from "../ground-contact/support-transitions/HUMAN_SUPPORT_SCRAMBLE";
 
 /**

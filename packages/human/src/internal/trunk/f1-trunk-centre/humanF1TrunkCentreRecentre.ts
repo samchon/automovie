@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanConicRecentre,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1TrunkCentre } from "../../../generation/AutoMovieHumanF1TrunkCentre";
+import type { AutoMovieHumanF1TrunkCentre } from "../../../generation/f1/AutoMovieHumanF1TrunkCentre";
 import { HUMAN_F1_TRUNK_CENTRE_PARAMS } from "../../../generation/f1/HUMAN_F1_TRUNK_CENTRE_PARAMS";
 import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
 import { recentreHumanTrunkFamily } from "../../trunk-connections/trunk-centre/recentreHumanTrunkFamily";

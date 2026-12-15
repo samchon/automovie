@@ -1,4 +1,4 @@
-import type { AutoMovieCorePlanarSupport } from "../../kinematics/AutoMovieCorePlanarSupport";
+import type { AutoMovieCorePlanarSupport } from "../../kinematics/inverse/AutoMovieCorePlanarSupport";
 
 /** An equivalent angle inside the unwrapped native interval, if there is one. */
 export function liftPlanarSupportAngle(

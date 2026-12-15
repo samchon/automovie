@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
+import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/equine/AutoMovieArchetypeEquineComfortCue";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsPlan";
 import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";

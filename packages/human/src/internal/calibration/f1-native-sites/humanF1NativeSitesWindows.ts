@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanConicSection } from "@automovie/interface";
 
-import type { AutoMovieHumanF1NativeSites } from "../../../generation/AutoMovieHumanF1NativeSites";
-import "../../../generation/AutoMovieHumanF1Placing";
+import type { AutoMovieHumanF1NativeSites } from "../../../generation/f1/AutoMovieHumanF1NativeSites";
+import "../../../generation/f1/AutoMovieHumanF1Placing";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicSectionResolve } from "../../conic/conic-section/humanConicSectionResolve";
 import { humanF1NativeSitesRuns } from "./humanF1NativeSitesRuns";

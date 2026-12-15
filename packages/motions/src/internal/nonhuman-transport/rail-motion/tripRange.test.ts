@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 
-import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
+import type { AutoMovieMotionRail } from "../../../primitives/entity/vehicle/AutoMovieMotionRail";
 import { tripRange } from "./tripRange";
 
 function trip(from: number, to: number, closed: boolean): AutoMovieMotionRail.ITrip {

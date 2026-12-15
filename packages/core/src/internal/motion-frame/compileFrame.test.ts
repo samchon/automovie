@@ -5,7 +5,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import { compileFrame } from "./compileFrame";
 import type { FrameTarget } from "./FrameTarget";
 import type { IEntityBinding } from "./IEntityBinding";
-import type { AutoMovieCoreMotionFrame } from "../../motion/AutoMovieCoreMotionFrame";
+import type { AutoMovieCoreMotionFrame } from "../../motion/evaluation/AutoMovieCoreMotionFrame";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 const quarterY = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };

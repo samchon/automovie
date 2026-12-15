@@ -4,7 +4,7 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import type { IAutoMovieCoreKernelError } from "../../../motion/IAutoMovieCoreKernelError";
+import type { IAutoMovieCoreKernelError } from "../../../motion/evaluation/IAutoMovieCoreKernelError";
 import { refuseCycle } from "../../motion-cycle/refuseCycle";
 import type { IAffine as IMotionCycleDistanceAffine } from "./IAffine";
 import type { IPhase as IMotionCycleDistancePhase } from "./IPhase";

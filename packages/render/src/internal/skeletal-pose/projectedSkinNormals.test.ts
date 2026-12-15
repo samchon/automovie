@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
-import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";

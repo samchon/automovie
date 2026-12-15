@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
 import { isDisplayed } from "../camera-inspection/isDisplayed";
 import { observePlacedInspectionCamera } from "../camera-inspection/observePlacedInspectionCamera";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";

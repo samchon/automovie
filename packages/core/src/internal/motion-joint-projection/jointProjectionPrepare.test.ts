@@ -12,7 +12,7 @@ import { declareOwnedClamp } from "../joint-rom/declareOwnedClamp";
 import { prepareClampJointRomValues } from "../joint-rom/prepareClampJointRomValues";
 import { prepareAdmitPreparedJointInto } from "../kinematics/forward-kinematics/prepareAdmitPreparedJointInto";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
-import type { AutoMovieCoreMotionJointProjection } from "../../motion/AutoMovieCoreMotionJointProjection";
+import type { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import { jointProjectionPrepare } from "./jointProjectionPrepare";
 
 describe("jointProjectionPrepare", (): void => {

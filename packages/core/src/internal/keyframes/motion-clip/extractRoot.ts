@@ -3,10 +3,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreRigidTransform } from "../../../math/AutoMovieCoreRigidTransform";
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionClip } from "../../../motion/AutoMovieCoreMotionClip";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreRigidTransform } from "../../../math/algebra/AutoMovieCoreRigidTransform";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionClip } from "../../../motion/schedule/AutoMovieCoreMotionClip";
 import { AutoMovieCoreSequence } from "../../../resolve/AutoMovieCoreSequence";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import type { ITransformKeys } from "./ITransformKeys";

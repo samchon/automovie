@@ -2,7 +2,7 @@ import "@automovie/core";
 
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
+import type { AutoMovieArchetypeStick } from "../../sport/equipment/AutoMovieArchetypeStick";
 import { STICK_FIH_SOURCE } from "./STICK_FIH_SOURCE";
 import { STICK_IIHF_SOURCE } from "./STICK_IIHF_SOURCE";
 import { STICK_MCC_SOURCE } from "./STICK_MCC_SOURCE";

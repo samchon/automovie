@@ -20,7 +20,7 @@ import type {
 import { prepareContinuousContact } from "../internal/continuous-contact/prepareContinuousContact";
 import { prepareResolveContactEvents } from "../internal/continuous-contact/prepareResolveContactEvents";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
-import type { IAutoMovieCoreKernelError } from "../motion/IAutoMovieCoreKernelError";
+import type { IAutoMovieCoreKernelError } from "../motion/evaluation/IAutoMovieCoreKernelError";
 
 /** Public operations for Auto Movie Engine Composition Contact. */
 export namespace AutoMovieCoreCompositionContact {

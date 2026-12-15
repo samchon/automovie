@@ -28,7 +28,7 @@ import {
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanTrunk,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";

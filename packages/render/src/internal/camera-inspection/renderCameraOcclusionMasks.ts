@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
 import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 import type { IRenderCameraOcclusionMasksProps } from "./IRenderCameraOcclusionMasksProps";

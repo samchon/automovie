@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import type { EquineTackSelection } from "./EquineTackSelection";
 
 /**

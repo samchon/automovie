@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion as Quaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 as Vector } from "../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreQuaternion as Quaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 as Vector } from "../../math/algebra/AutoMovieCoreVector3";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
 import type { IPhysicalPropRollPhase } from "./IPhysicalPropRollPhase";

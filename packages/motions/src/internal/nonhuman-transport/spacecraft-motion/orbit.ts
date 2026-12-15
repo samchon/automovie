@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionOrbit } from "@automovie/core";
 
-import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
+import type { AutoMovieMotionSpacecraft } from "../../../primitives/entity/aircraft/AutoMovieMotionSpacecraft";
 import { bindSpacecraftCourse } from "./bindSpacecraftCourse";
 
 /**

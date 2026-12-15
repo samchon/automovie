@@ -11,7 +11,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftFrame } from "../../../geometry/AutoMovieCoreLoftFrame";
+import { AutoMovieCoreLoftFrame } from "../../../geometry/loft/AutoMovieCoreLoftFrame";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { prepareOriginalViewJet } from "../../solid-construction/prepareOriginalViewJet";
 import { prepareReliefJetStation } from "../engineLoftReliefCompose/prepareReliefJetStation";

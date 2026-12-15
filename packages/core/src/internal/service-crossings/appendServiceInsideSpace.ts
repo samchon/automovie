@@ -1,6 +1,6 @@
 import type { IAutoMovieAppendServiceInsideSpace } from "@automovie/interface";
 
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
 
 /** Append a placement violation where no declared space contains the point. */
 export function appendServiceInsideSpace(

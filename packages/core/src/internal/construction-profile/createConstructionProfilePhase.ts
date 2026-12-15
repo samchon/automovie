@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { CreateConstructionProfilePhaseChart } from "./CreateConstructionProfilePhaseChart";
 

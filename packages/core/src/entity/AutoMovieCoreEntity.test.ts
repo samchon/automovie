@@ -3,8 +3,8 @@ import { qclose, vclose } from "@automovie/config";
 import type { IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJoint, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionEntityReader, IAutoMovieMotionFrameSample, IAutoMovieMotionPose, IAutoMovieMotionSlot, IAutoMoviePhysicalShapeBox, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { createModel } from "../internal/test/engine/createModel";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionFrame } from "../motion/AutoMovieCoreMotionFrame";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreMotionFrame } from "../motion/evaluation/AutoMovieCoreMotionFrame";
 import { AutoMovieCoreEntity } from "./AutoMovieCoreEntity";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

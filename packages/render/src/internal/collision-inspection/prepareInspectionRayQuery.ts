@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionRayError, IAutoMovieResult } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IInspectionRayMaterial } from "./IInspectionRayMaterial";
 import type { IInspectionRaySurface } from "./IInspectionRaySurface";
 import type { IInspectionSurface } from "./IInspectionSurface";

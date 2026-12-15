@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeScissors } from "../../props/AutoMovieArchetypeScissors";
+import { AutoMovieArchetypeScissors } from "../../props/tool/AutoMovieArchetypeScissors";
 import { SCISSORS_SIZE } from "./SCISSORS_SIZE";
 
 /** A pair of scissors lying flat, its two blades on one pivot. */

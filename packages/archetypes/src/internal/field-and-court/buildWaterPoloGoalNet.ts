@@ -1,6 +1,6 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import type { AutoMovieArchetypeWaterPoloGoal } from "../../sport/AutoMovieArchetypeWaterPoloGoal";
+import type { AutoMovieArchetypeWaterPoloGoal } from "../../sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
 import type { WaterPoloGoalBuild } from "./WaterPoloGoalBuild";
 

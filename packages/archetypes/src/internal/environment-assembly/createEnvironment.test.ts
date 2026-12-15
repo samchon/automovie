@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeMirror } from "../../architecture/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeMirror } from "../../architecture/interior/AutoMovieArchetypeMirror";
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";

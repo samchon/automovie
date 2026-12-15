@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionProfile } from "../../../motion/AutoMovieCoreMotionProfile";
+import type { AutoMovieCoreMotionProfile } from "../../../motion/evaluation/AutoMovieCoreMotionProfile";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import type { IMotionProfileTransferBlock } from "./IMotionProfileTransferBlock";
 import { prepareMotionTransferAtDuration } from "./prepareMotionTransferAtDuration";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { DEFAULT_NEAR_SURFACE } from "./DEFAULT_NEAR_SURFACE";
 import type { IReportNearSurfaceProps } from "./IReportNearSurfaceProps";
 import type { IRow } from "./IRow";

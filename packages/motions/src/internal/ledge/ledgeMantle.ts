@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
+import type { AutoMovieMotionHumanLedge } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
 import { ascend } from "./ascend";
 
 /**

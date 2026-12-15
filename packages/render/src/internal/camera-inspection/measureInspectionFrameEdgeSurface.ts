@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
 
 /** Check drawn surfaces against frustum sides under the triangle budget. */

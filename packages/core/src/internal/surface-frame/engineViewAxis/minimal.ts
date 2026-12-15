@@ -7,10 +7,10 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreAxisDirection } from "../../../geometry/AutoMovieCoreAxisDirection";
-import { AutoMovieCoreNaturalSpline } from "../../../geometry/AutoMovieCoreNaturalSpline";
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
-import { AutoMovieCoreViewAxisJet } from "../../../geometry/AutoMovieCoreViewAxisJet";
+import { AutoMovieCoreAxisDirection } from "../../../geometry/primitive/AutoMovieCoreAxisDirection";
+import { AutoMovieCoreNaturalSpline } from "../../../geometry/curve/AutoMovieCoreNaturalSpline";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreViewAxisJet } from "../../../geometry/surface/AutoMovieCoreViewAxisJet";
 import { locateNaturalSplineSpan } from "../../curve-interpolation/locateNaturalSplineSpan";
 import { readNaturalSplineDerivative } from "../../curve-interpolation/readNaturalSplineDerivative";
 import { readNaturalSplineValue } from "../../curve-interpolation/readNaturalSplineValue";

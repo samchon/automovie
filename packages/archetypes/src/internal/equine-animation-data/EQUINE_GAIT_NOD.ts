@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import type { AutoMovieArchetypeEquineGait } from "../../animals/equine/AutoMovieArchetypeEquineGait";
 
 /**
  * The head's pitch range in a stride, degrees, by gait: 9 at walk, 5 at trot

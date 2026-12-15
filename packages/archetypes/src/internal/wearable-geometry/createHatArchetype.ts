@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeHat } from "../../props/AutoMovieArchetypeHat";
+import type { AutoMovieArchetypeHat } from "../../props/equipment/AutoMovieArchetypeHat";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { prepareWornPropDraw } from "./prepareWornPropDraw";

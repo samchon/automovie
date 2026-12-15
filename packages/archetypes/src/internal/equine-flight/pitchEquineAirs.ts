@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
+import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/equine/AutoMovieArchetypeEquineStanceCue";
 
 /*
  * The school airs above the ground, as stance rows: the held pesade and levade,

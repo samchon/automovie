@@ -1,4 +1,4 @@
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 
 /** A fixed parent pose whose shape query is prepared once. */
 export interface IAutoMovieProjectileFirstContactStaticShapePose {

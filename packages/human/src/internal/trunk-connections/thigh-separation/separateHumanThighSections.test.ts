@@ -8,8 +8,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanConicLoft } from "../../../generation/AutoMovieHumanConicLoft";
-import { AutoMovieHumanConicSection } from "../../../generation/AutoMovieHumanConicSection";
+import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
+import { AutoMovieHumanConicSection } from "../../../generation/body/surface/AutoMovieHumanConicSection";
 import { humanConicLoftPartReflect } from "../../conic/conic-loft/humanConicLoftPartReflect";
 import { assertViewPartsEqual } from "../../test/geometry/assertViewPartsEqual";
 import type { IHumanThighSeparationParams } from "./IHumanThighSeparationParams";

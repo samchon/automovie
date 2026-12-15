@@ -1,6 +1,6 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePreparePhysicalGeometry } from "../physics/IAutoMoviePreparePhysicalGeometry";
-import type { IAutoMovieSubjectBox } from "../production/IAutoMovieSubjectBox";
+import type { IAutoMovieSubjectBox } from "../production/subject/IAutoMovieSubjectBox";
 import type { IAutoMovieCollisionComparisonCounts } from "./IAutoMovieCollisionComparisonCounts";
 import type { IAutoMovieUnavailableCollisionPair } from "./IAutoMovieUnavailableCollisionPair";
 

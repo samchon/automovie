@@ -12,10 +12,10 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshAuthorities } from "../../geometry/AutoMovieCoreSolidMeshAuthorities";
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/AutoMovieCoreSolidMeshConstraints";
-import { AutoMovieCoreSolidMeshLoop } from "../../geometry/AutoMovieCoreSolidMeshLoop";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidMeshAuthorities } from "../../geometry/solid/AutoMovieCoreSolidMeshAuthorities";
+import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
+import { AutoMovieCoreSolidMeshLoop } from "../../geometry/solid/AutoMovieCoreSolidMeshLoop";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidCyclePreparePolyline } from "../solid-cycle/solidCyclePreparePolyline";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";

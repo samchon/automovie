@@ -4,7 +4,7 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieViewPart } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeCalipers } from "../../../generation/AutoMovieHumanNativeCalipers";
+import type { AutoMovieHumanNativeCalipers } from "../../../generation/body/surface/AutoMovieHumanNativeCalipers";
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**

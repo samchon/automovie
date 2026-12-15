@@ -3,7 +3,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalJointChart } from "../../physics/AutoMovieCorePhysicalJointChart";
+import type { AutoMovieCorePhysicalJointChart } from "../../physics/constraint/AutoMovieCorePhysicalJointChart";
 import type { IJointChartBound } from "./IJointChartBound";
 import { prepareJointChartAngles } from "./prepareJointChartAngles";
 import { prepareJointChartLed } from "./prepareJointChartLed";

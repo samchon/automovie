@@ -8,10 +8,10 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanUtensilTasks,
-} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+} from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import { prepareCustodyCarry } from "../custody/prepareCustodyCarry";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 

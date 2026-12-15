@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionCatenary } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionCatenary } from "../../motion/AutoMovieCoreMotionCatenary";
+import type { AutoMovieCoreMotionCatenary } from "../../motion/trajectory/AutoMovieCoreMotionCatenary";
 import { catenaryPrepare } from "./catenaryPrepare";
 
 describe("catenaryPrepare", () => {

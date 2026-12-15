@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeJavelin } from "../../sport/AutoMovieArchetypeJavelin";
+import type { AutoMovieArchetypeJavelin } from "../../sport/equipment/AutoMovieArchetypeJavelin";
 
 /** Each javelin dimension's unit. */
 export const JAVELIN_UNITS: Readonly<

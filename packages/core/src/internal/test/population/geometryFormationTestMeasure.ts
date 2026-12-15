@@ -1,5 +1,5 @@
 import { IAutoMovieProductionDesign } from "@automovie/interface";
-import { AutoMovieCoreGeometryObservation } from "../../../geometry/AutoMovieCoreGeometryObservation";
+import { AutoMovieCoreGeometryObservation } from "../../../geometry/primitive/AutoMovieCoreGeometryObservation";
 import { GEOMETRY_FORMATION_TEST_WORLD as WORLD } from "./GEOMETRY_FORMATION_TEST_WORLD";
 import { geometryFormationTestContract as contract } from "./geometryFormationTestContract";
 import { geometryFormationTestUnit as unit } from "./geometryFormationTestUnit";

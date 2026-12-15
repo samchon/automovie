@@ -1,4 +1,4 @@
-import type { IAutoMoviePoses } from "../geometry/IAutoMoviePoses";
+import type { IAutoMoviePoses } from "../geometry/primitive/IAutoMoviePoses";
 import type { IAutoMovieLinearizePhysicalTargetRows } from "./IAutoMovieLinearizePhysicalTargetRows";
 import type { IAutoMoviePhysicalContactBinding } from "./IAutoMoviePhysicalContactBinding";
 import type { IAutoMoviePhysicalProfile } from "./IAutoMoviePhysicalProfile";

@@ -4,7 +4,7 @@ import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interfa
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeDinghy } from "../../vehicles/AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeDinghy } from "../../vehicles/water/AutoMovieArchetypeDinghy";
 import type { DinghyBuilder } from "./DinghyBuilder";
 import { helmDinghy } from "./helmDinghy";
 

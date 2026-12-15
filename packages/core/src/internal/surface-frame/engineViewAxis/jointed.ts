@@ -7,8 +7,8 @@ import type {
   IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
-import { AutoMovieCoreAxisDirection } from "../../../geometry/AutoMovieCoreAxisDirection";
-import { AutoMovieCoreViewJointedPath } from "../../../geometry/AutoMovieCoreViewJointedPath";
+import { AutoMovieCoreAxisDirection } from "../../../geometry/primitive/AutoMovieCoreAxisDirection";
+import { AutoMovieCoreViewJointedPath } from "../../../geometry/surface/AutoMovieCoreViewJointedPath";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**

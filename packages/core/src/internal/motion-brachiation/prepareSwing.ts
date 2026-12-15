@@ -1,4 +1,4 @@
-import { AutoMovieCoreEllipticFunctions } from "../../math/AutoMovieCoreEllipticFunctions";
+import { AutoMovieCoreEllipticFunctions } from "../../math/calculus/AutoMovieCoreEllipticFunctions";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import type { ICoursePhase } from "./ICoursePhase";
 import type { ICourseSample } from "./ICourseSample";

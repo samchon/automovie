@@ -3,7 +3,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { solidMeshLoopDistance } from "./solidMeshLoopDistance";
 
 /** Read the live metric minimum after kept-side acceptance. */

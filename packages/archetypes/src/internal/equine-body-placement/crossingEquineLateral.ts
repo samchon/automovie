@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedHoofTrackCross } from "../quadruped-gait/IQuadrupedHoofTrackCross";
 import type { QuadrupedHoofTrackCrossing } from "../quadruped-gait/QuadrupedHoofTrackCrossing";
 import { DEGREES_PER_RADIAN } from "./DEGREES_PER_RADIAN";

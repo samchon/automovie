@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion as Quaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 as Vector } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCorePhysicalProp } from "../../physics/AutoMovieCorePhysicalProp";
+import { AutoMovieCoreQuaternion as Quaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 as Vector } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCorePhysicalProp } from "../../physics/dynamics/AutoMovieCorePhysicalProp";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";

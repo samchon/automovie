@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeControl } from "../../architecture/AutoMovieArchetypeControl";
+import type { AutoMovieArchetypeControl } from "../../architecture/interior/AutoMovieArchetypeControl";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /**

@@ -4,7 +4,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypePadelCourt } from "../../sport/AutoMovieArchetypePadelCourt";
+import type { AutoMovieArchetypePadelCourt } from "../../sport/court/AutoMovieArchetypePadelCourt";
 import { PADEL_COURT_LENGTH } from "./PADEL_COURT_LENGTH";
 import { PADEL_COURT_NET } from "./PADEL_COURT_NET";
 import { PADEL_COURT_STEP } from "./PADEL_COURT_STEP";

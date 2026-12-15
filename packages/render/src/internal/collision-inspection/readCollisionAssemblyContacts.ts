@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import { ASSEMBLY } from "./ASSEMBLY";
 import { ASSEMBLY_CONTACTS } from "./ASSEMBLY_CONTACTS";
 import type { IAssemblyRecord } from "./IAssemblyRecord";

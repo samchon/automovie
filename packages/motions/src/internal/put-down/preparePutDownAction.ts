@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPutDown,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { custodyPreparePutDown } from "../custody/custodyPreparePutDown";
 import { PUT_DOWN_CUTS } from "./PUT_DOWN_CUTS";
 

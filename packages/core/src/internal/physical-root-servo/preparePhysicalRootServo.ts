@@ -3,8 +3,8 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalRootServo } from "../../physics/AutoMovieCorePhysicalRootServo";
-import type { AutoMovieCorePhysicalTracking } from "../../physics/AutoMovieCorePhysicalTracking";
+import type { AutoMovieCorePhysicalRootServo } from "../../physics/solver/AutoMovieCorePhysicalRootServo";
+import type { AutoMovieCorePhysicalTracking } from "../../physics/solver/AutoMovieCorePhysicalTracking";
 import { preparePhysicalJointInertia } from "../physical-mass-properties/preparePhysicalJointInertia";
 import { PHYSICAL_STANCE_BALANCE_TORSO_ERROR } from "../physical-stance/PHYSICAL_STANCE_BALANCE_TORSO_ERROR";
 import { saturatePhysicalStanceBalance } from "../physical-stance/saturatePhysicalStanceBalance";

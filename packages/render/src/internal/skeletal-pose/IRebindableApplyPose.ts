@@ -4,7 +4,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 
 /**
  * Bound pose writer whose rest-dependent FK/helper readers can be rebound in

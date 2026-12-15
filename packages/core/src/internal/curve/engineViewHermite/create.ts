@@ -7,7 +7,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConstructionRelativeTolerance } from "../../../geometry/AutoMovieCoreConstructionRelativeTolerance";
+import { AutoMovieCoreConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieCoreConstructionRelativeTolerance";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { lowerFactor } from "./lowerFactor";
 

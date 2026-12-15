@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readHumanHeldPoint } from "../held-prop/readHumanHeldPoint";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";

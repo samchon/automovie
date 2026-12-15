@@ -1,4 +1,4 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieEnvironmentItemAbsolutePlacement } from "./IAutoMovieEnvironmentItemAbsolutePlacement";
 import type { IAutoMovieEnvironmentItemAnchorPlacement } from "./IAutoMovieEnvironmentItemAnchorPlacement";
 import type { IAutoMovieEnvironmentModule } from "./IAutoMovieEnvironmentModule";

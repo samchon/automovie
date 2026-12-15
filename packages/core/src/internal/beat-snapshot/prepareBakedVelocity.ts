@@ -3,7 +3,7 @@ import {
   type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
-import { AutoMovieCoreVelocityDt } from "../../film/AutoMovieCoreVelocityDt";
+import { AutoMovieCoreVelocityDt } from "../../film/composition/AutoMovieCoreVelocityDt";
 import { channelKey } from "../scene-graph/resolve/channelKey";
 import { scale, subtract } from "../vectors/vector3";
 import { ZERO } from "../vectors/vector3/ZERO";

@@ -1,6 +1,6 @@
 import type { AutoMovieCoreWind } from "@automovie/core";
 
-import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
 import { prepareVegetationPose } from "../prepareVegetationPose";
 
 /**

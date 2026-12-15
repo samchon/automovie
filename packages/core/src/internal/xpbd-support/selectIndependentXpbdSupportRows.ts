@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdSupportRows } from "../../physics/AutoMovieCoreXpbdSupportRows";
+import type { AutoMovieCoreXpbdSupportRows } from "../../physics/contact/AutoMovieCoreXpbdSupportRows";
 import { dotXpbdSupportRows } from "./dotXpbdSupportRows";
 import { readXpbdSupportImpulse } from "./readXpbdSupportImpulse";
 import { xpbdSupportRegularization } from "./xpbdSupportRegularization";

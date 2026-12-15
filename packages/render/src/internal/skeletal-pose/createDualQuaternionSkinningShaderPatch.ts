@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { IVertexShaderSource } from "./IVertexShaderSource";
 import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
 

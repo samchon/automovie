@@ -5,8 +5,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
 
 /**

@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
 import { bend as operateHandBend } from "../../object-affordances/operation/operate-hand-2/bend";

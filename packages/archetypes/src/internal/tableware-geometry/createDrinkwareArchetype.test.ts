@@ -4,7 +4,7 @@ import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";

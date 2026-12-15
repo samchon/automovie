@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePendantLamp } from "../../props/AutoMovieArchetypePendantLamp";
+import type { AutoMovieArchetypePendantLamp } from "../../props/household/AutoMovieArchetypePendantLamp";
 import { pendantPracticalLightConstruction } from "./pendantPracticalLightConstruction";
 
 /** Build a pendant suspended from a ceiling hook at the model origin. */

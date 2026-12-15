@@ -1,5 +1,5 @@
-import type { AutoMovieCoreMotionBallistic } from "../../../motion/AutoMovieCoreMotionBallistic";
-import { AutoMovieCoreAir } from "../../../physics/AutoMovieCoreAir";
+import type { AutoMovieCoreMotionBallistic } from "../../../motion/trajectory/AutoMovieCoreMotionBallistic";
+import { AutoMovieCoreAir } from "../../../physics/dynamics/AutoMovieCoreAir";
 import { powBinary64 } from "../../binary64/binary64Operations";
 
 /** Prepare the sphere's Magnus force per unit mass and cross product. */

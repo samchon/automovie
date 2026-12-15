@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeMedal } from "../../props/AutoMovieArchetypeMedal";
+import type { AutoMovieArchetypeMedal } from "../../props/equipment/AutoMovieArchetypeMedal";
 import { MEDAL_MEDAL_SOURCE } from "./MEDAL_MEDAL_SOURCE";
 import { MEDAL_RIBBON_SOURCE } from "./MEDAL_RIBBON_SOURCE";
 

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/IAutoMovieRenderPrepareSurfaceGraphicsProps";
+import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/material/IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import { decodeImage } from "../material-textures/decodeImage";
 
 /**

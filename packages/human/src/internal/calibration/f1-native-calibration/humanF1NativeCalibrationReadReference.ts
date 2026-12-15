@@ -6,8 +6,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1NativeCalibration } from "../../../generation/AutoMovieHumanF1NativeCalibration";
-import "../../../generation/AutoMovieHumanF1NativeSites";
+import type { AutoMovieHumanF1NativeCalibration } from "../../../generation/f1/AutoMovieHumanF1NativeCalibration";
+import "../../../generation/f1/AutoMovieHumanF1NativeSites";
 import { humanNativeProjectionPathPrepare } from "../../attachment/native-projection-path/humanNativeProjectionPathPrepare";
 import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { HUMAN_F1_CALIBRATION_SITES } from "../f1-native-calibration-data/HUMAN_F1_CALIBRATION_SITES";
@@ -75,7 +75,7 @@ export function humanF1NativeCalibrationReadReference(
     kind: "finger" | "toe",
     family: IAutoMovieHumanF1.IDigit["family"],
   ): number {
-    const site: import("../../../generation/AutoMovieHumanF1NativeSites").AutoMovieHumanF1NativeSites.IDigitSite =
+    const site: import("../../../generation/f1/AutoMovieHumanF1NativeSites").AutoMovieHumanF1NativeSites.IDigitSite =
       HUMAN_F1_CALIBRATION_SITES.digits[kind];
     if (site.family !== family.name)
       throw new Error(

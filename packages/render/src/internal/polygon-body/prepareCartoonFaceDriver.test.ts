@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieMotionError, IAutoMovieRigidTransform } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 
 const HEAD: IAutoMovieRigidTransform = {
   position: { x: 1, y: 2, z: 3 },

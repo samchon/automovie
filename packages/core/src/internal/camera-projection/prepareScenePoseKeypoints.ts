@@ -4,7 +4,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreProjection } from "../../film/AutoMovieCoreProjection";
+import type { AutoMovieCoreProjection } from "../../film/camera/AutoMovieCoreProjection";
 import { compose } from "../matrix/matrix4";
 import { prepareKeypointProjection } from "./prepareKeypointProjection";
 

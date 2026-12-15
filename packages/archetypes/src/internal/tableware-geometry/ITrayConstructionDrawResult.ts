@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
+import type { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
 import type { TrayConstructionBuilder } from "./TrayConstructionBuilder";
 
 /**

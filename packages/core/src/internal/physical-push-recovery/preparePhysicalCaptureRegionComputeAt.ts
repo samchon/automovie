@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalOneStepCaptureRegion } from "../../physics/AutoMovieCorePhysicalOneStepCaptureRegion";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalOneStepCaptureRegion } from "../../physics/dynamics/AutoMovieCorePhysicalOneStepCaptureRegion";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { preparePlanarPolygonIntersect } from "../planar-polygon/preparePlanarPolygonIntersect";
 import { physicalCaptureRegionReachable } from "./physicalCaptureRegionReachable";
 import { preparePhysicalCaptureRegionRawAt } from "./preparePhysicalCaptureRegionRawAt";

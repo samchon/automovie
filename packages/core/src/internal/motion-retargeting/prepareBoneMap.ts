@@ -9,8 +9,8 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/AutoMovieCoreBoneIndex";
-import { AutoMovieCoreBoneNames } from "../../kinematics/AutoMovieCoreBoneNames";
+import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
+import { AutoMovieCoreBoneNames } from "../../kinematics/skeleton/AutoMovieCoreBoneNames";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 

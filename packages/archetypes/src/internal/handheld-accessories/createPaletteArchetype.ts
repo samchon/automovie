@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypePalette } from "../../props/AutoMovieArchetypePalette";
+import type { AutoMovieArchetypePalette } from "../../props/equipment/AutoMovieArchetypePalette";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { PALETTE_SIZES } from "./PALETTE_SIZES";
 

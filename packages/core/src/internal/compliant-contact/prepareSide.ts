@@ -5,10 +5,10 @@ import type {
 
 import type {
   AutoMovieCorePhysics,
-} from "../../physics/AutoMovieCorePhysics";
+} from "../../physics/dynamics/AutoMovieCorePhysics";
 import type {
   AutoMovieCorePhysicsContactTypes,
-} from "../../physics/AutoMovieCorePhysicsContactTypes";
+} from "../../physics/contact/AutoMovieCorePhysicsContactTypes";
 import {
   readPhysicalShapeContactManifold,
 } from "../physical-shape-manifold/readPhysicalShapeContactManifold";

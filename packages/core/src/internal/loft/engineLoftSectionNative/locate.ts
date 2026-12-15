@@ -4,7 +4,7 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewConic } from "../../../geometry/AutoMovieCoreViewConic";
+import { AutoMovieCoreViewConic } from "../../../geometry/curve/AutoMovieCoreViewConic";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /** Read the ray of a conic curve at a raw phase. */

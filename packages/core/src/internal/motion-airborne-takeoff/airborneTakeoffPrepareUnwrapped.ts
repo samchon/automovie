@@ -5,8 +5,8 @@ import type {
   IAutoMovieSolveAirborneTakeoff,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMotionAirborneTakeoff } from "../../motion/AutoMovieCoreMotionAirborneTakeoff";
-import { AutoMovieCoreMotionTrajectory } from "../../motion/AutoMovieCoreMotionTrajectory";
+import { AutoMovieCoreMotionAirborneTakeoff } from "../../motion/trajectory/AutoMovieCoreMotionAirborneTakeoff";
+import { AutoMovieCoreMotionTrajectory } from "../../motion/trajectory/AutoMovieCoreMotionTrajectory";
 
 /**
  * Prepare the measurement of whole turns over a flight.

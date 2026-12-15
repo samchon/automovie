@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
   AutoMovieCorePhysicsContactTypes,
-} from "../../physics/AutoMovieCorePhysicsContactTypes";
+} from "../../physics/contact/AutoMovieCorePhysicsContactTypes";
 import type { IFlat } from "./IFlat";
 import { hull } from "./hull";
 import { intersect } from "./intersect";

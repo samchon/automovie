@@ -3,7 +3,7 @@ import type {
   IAutoMovieKeyframe,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { ContactReaderLifetime } from "./ContactReaderLifetime";
 import type { IAutoMovieContactWindow } from "./IAutoMovieContactWindow";
 import type { IContactBoundary } from "./IContactBoundary";

@@ -7,9 +7,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewAxis } from "../../../geometry/AutoMovieCoreViewAxis";
-import { AutoMovieCoreViewLoft } from "../../../geometry/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../../geometry/AutoMovieCoreViewSection";
+import { AutoMovieCoreViewAxis } from "../../../geometry/surface/AutoMovieCoreViewAxis";
+import { AutoMovieCoreViewLoft } from "../../../geometry/loft/AutoMovieCoreViewLoft";
+import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { check } from "./check";
 import { retain } from "./retain";

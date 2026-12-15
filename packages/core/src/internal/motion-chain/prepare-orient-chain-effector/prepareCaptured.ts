@@ -4,10 +4,10 @@ import type {
   IAutoMoviePreparedChainPlant,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionKinematics } from "../../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionKinematics } from "../../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { ICaptured } from "./ICaptured";
 
 /** Hand an oriented effector's rotation and position to a capture. */

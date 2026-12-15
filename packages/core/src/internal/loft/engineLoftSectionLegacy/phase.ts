@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftSectionPhase,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 
 /** Read a prepared basis section's point and phase derivatives at a phase. */
 export function phase(

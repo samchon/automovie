@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
-import type { IAutoMovieRenderSkinReadback } from "../../scene/IAutoMovieRenderSkinReadback";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderSkinReadback } from "../../scene/skeletal/IAutoMovieRenderSkinReadback";
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ISkinReadbackPiece } from "./ISkinReadbackPiece";

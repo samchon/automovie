@@ -4,7 +4,7 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewChain } from "../../../../geometry/AutoMovieCoreViewChain";
+import { AutoMovieCoreViewChain } from "../../../../geometry/surface/AutoMovieCoreViewChain";
 import type { Reader } from "../Reader";
 
 /** Admit the jet reader of field inputs. */

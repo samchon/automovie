@@ -4,7 +4,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeFootballFlag } from "../../sport/AutoMovieArchetypeFootballFlag";
+import type { AutoMovieArchetypeFootballFlag } from "../../sport/equipment/AutoMovieArchetypeFootballFlag";
 import { FOOTBALL_FLAG_LENGTH } from "./FOOTBALL_FLAG_LENGTH";
 import { FOOTBALL_FLAG_THICKNESS } from "./FOOTBALL_FLAG_THICKNESS";
 import { FOOTBALL_FLAG_WIDTH } from "./FOOTBALL_FLAG_WIDTH";

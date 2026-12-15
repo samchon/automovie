@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import type { Object3D } from "three";
 
-import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
 import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
 
 /** A polygon drawing with access to the admitted bone and placement data. */

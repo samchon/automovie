@@ -18,9 +18,9 @@ import type {
 import * as THREE from "three";
 import { test } from "vitest";
 
-import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
-import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";

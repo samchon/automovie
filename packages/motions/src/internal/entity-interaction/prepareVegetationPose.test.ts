@@ -17,7 +17,7 @@ import type {
   IAutoMovieWind,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
+import type { AutoMovieMotionProp } from "../../primitives/entity/prop/AutoMovieMotionProp";
 import { prepareVegetationPose } from "./prepareVegetationPose";
 
 describe("prepareVegetationPose", () => {

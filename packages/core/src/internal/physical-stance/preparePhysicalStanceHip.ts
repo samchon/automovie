@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalStanceHip } from "../../physics/AutoMovieCorePhysicalStanceHip";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCorePhysicalStanceHip } from "../../physics/dynamics/AutoMovieCorePhysicalStanceHip";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { add, dot, scale, subtract } from "../vectors/vector3";

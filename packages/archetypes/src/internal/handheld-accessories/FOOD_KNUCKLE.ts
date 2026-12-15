@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
 
 /**
  * A drumstick's bare knuckle, metres, its length along the drumstick and its

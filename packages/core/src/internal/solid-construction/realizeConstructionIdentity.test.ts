@@ -11,10 +11,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConstruction } from "../../geometry/AutoMovieCoreConstruction";
-import { AutoMovieCoreViewAxis } from "../../geometry/AutoMovieCoreViewAxis";
-import { AutoMovieCoreViewLoft } from "../../geometry/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../geometry/AutoMovieCoreViewSection";
+import { AutoMovieCoreConstruction } from "../../geometry/construction/AutoMovieCoreConstruction";
+import { AutoMovieCoreViewAxis } from "../../geometry/surface/AutoMovieCoreViewAxis";
+import { AutoMovieCoreViewLoft } from "../../geometry/loft/AutoMovieCoreViewLoft";
+import { AutoMovieCoreViewSection } from "../../geometry/surface/AutoMovieCoreViewSection";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 import { ConstructionSplitCompose } from "../test/engine/construction/ConstructionSplitCompose";
 

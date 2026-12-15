@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeInsect } from "../../animals/AutoMovieArchetypeInsect";
+import type { AutoMovieArchetypeInsect } from "../../animals/wildlife/AutoMovieArchetypeInsect";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 

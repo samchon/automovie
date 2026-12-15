@@ -1,6 +1,6 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieIntegrateAirborneRotation } from "../motion/IAutoMovieIntegrateAirborneRotation";
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieIntegrateAirborneRotation } from "../motion/frame/IAutoMovieIntegrateAirborneRotation";
 
 /** Physical snapshots of one unresolved airborne integration. */
 export interface IAutoMovieAirborneIntegrationContext {

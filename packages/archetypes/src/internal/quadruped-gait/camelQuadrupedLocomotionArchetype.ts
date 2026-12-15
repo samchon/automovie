@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/AutoMovieArchetypeQuadrupedLocomotion";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLocomotion";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { CAMEL_GAIT_TABLE } from "./CAMEL_GAIT_TABLE";
 import { CAMEL_PACE_PHASES } from "./CAMEL_PACE_PHASES";

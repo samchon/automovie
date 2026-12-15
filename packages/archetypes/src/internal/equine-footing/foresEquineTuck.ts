@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IEquineTuckFores } from "./IEquineTuckFores";
 import { hindEquineTuck } from "./hindEquineTuck";
 import { prepareEquineTuck } from "./prepareEquineTuck";

@@ -1,5 +1,5 @@
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import type { AutoMovieCoreMotionPlantedSpring } from "../../motion/AutoMovieCoreMotionPlantedSpring";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import type { AutoMovieCoreMotionPlantedSpring } from "../../motion/retarget/AutoMovieCoreMotionPlantedSpring";
 import { advance } from "./advance";
 
 /** Square the quadratic step's radius and solve for the unloaded length. */

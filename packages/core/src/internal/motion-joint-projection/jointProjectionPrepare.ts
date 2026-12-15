@@ -11,10 +11,10 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import type { AutoMovieCoreMotionJointProjection } from "../../motion/AutoMovieCoreMotionJointProjection";
-import type { AutoMovieCoreMotionJointProjectionPairReader } from "../../motion/AutoMovieCoreMotionJointProjectionPairReader";
-import type { AutoMovieCoreMotionWristChord } from "../../motion/AutoMovieCoreMotionWristChord";
+import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import type { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
+import type { AutoMovieCoreMotionJointProjectionPairReader } from "../../motion/retarget/AutoMovieCoreMotionJointProjectionPairReader";
+import type { AutoMovieCoreMotionWristChord } from "../../motion/evaluation/AutoMovieCoreMotionWristChord";
 import { prepareCardinalWristChord } from "../distal-twist/prepareCardinalWristChord";
 import type { IJointClamp } from "../joint-projection/IJointClamp";
 import type { IJointProjectionClamp } from "../joint-projection/IJointProjectionClamp";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCue } from "../../perform/AutoMovieMotionHumanCue";
+import { AutoMovieMotionHumanCue } from "../../primitives/human/perform/AutoMovieMotionHumanCue";
 
 /** Read the claps of one fixed tempo up to the exclusive end. */
 export function clapTimes(

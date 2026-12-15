@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionTracks } from "../../perform/AutoMovieMotionTracks";
+import type { AutoMovieMotionTracks } from "../../primitives/human/perform/AutoMovieMotionTracks";
 import { readHumanVerdictInspection } from "../verdict-inspection/readHumanVerdictInspection";
 
 /** Sample the displayed clock, copying readers that reuse mutable output. */

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieHumanCalibrationBone } from "@automovie/interface";
 
-import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/AutoMovieHumanCanonicalBind";
+import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/rig/AutoMovieHumanCanonicalBind";
 import { F_AVERAGE } from "../../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanCanonicalBindOf } from "./humanCanonicalBindOf";

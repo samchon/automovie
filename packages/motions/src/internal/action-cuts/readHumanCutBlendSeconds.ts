@@ -5,7 +5,7 @@ import type {
 
 import {
   AutoMovieMotionHumanDefaults,
-} from "../../authoring/AutoMovieMotionHumanDefaults";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 
 /** Read the authored blend default in seconds. */
 export function readHumanCutBlendSeconds(name: IAutoMovieMotionHumanCut.Blend): number {

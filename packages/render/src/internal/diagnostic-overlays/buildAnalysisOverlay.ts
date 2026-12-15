@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderAnalysisOverlayObject } from "../../scene/IAutoMovieRenderAnalysisOverlayObject";
+import type { IAutoMovieRenderAnalysisOverlayObject } from "../../scene/inspection/IAutoMovieRenderAnalysisOverlayObject";
 import { analysisRampColor } from "../render-modes/analysisRampColor";
 import type { IBuildAnalysisOverlayObjectColor } from "./IBuildAnalysisOverlayObjectColor";
 import type { IBuildAnalysisOverlayObjectProps } from "./IBuildAnalysisOverlayObjectProps";

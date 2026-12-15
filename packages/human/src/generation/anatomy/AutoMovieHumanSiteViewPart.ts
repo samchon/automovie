@@ -1,0 +1,73 @@
+import type {
+  IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSiteViewPart,
+  IAutoMovieHumanSourceDefinition,
+  IAutoMovieHumanSourceRealization,
+} from "@automovie/interface";
+
+import { humanSiteViewPartCreate } from "../../internal/calibration/site-view-part/humanSiteViewPartCreate";
+import { humanSiteViewPartLazy } from "../../internal/calibration/site-view-part/humanSiteViewPartLazy";
+import { humanSiteViewPartLoft } from "../../internal/calibration/site-view-part/humanSiteViewPartLoft";
+
+/**
+ * A body part lofted from view knots at named sites: the composition every
+ * body part shares between its own laws and the view-to-section operator
+ * (`AutoMovieCoreViewLoft`), so the trunk, the limbs and the digits differ
+ * only in their axis and their knots.
+ *
+ * Knots. Each site stands at a station of the part's axis and gives the four
+ * edges of the box there as signed chart coordinates relative to the axis
+ * (the extremes along `+u`, `+v`, `-u`, `-v`), and what owns the fullness: a
+ * taut-tape girth or a sourced conic shoulder. An outline uses the natural
+ * cubic spline of its knots (the operator's), so each published measure is a
+ * knot and the outline is C2 between. Explicit jets/ranges select the shared
+ * C2 quintic owner instead of the default natural cubic.
+ *
+ * Fullness by ownership. A tape's site gets its common conic shoulder solved
+ * on that site's box by the Illinois rule on the taut-tape girth
+ * (`AutoMovieCoreViewSection.solve`; a tape outside the box's reach keeps the
+ * reach's end with the operator's diagnostic); an untaped site keeps the
+ * caller's sourced shoulder. Both become knots of one shoulder outline
+ * (`kind: "shoulder"`), so one owner kind runs along the whole part; the
+ * caller's sourced quarter departures, if any, ride beside it. A pole's knot
+ * repeats its neighbouring site's shoulder, since no owner speaks there and
+ * the pole's own station carries no section.
+ *
+ * Stations. Every site is a layer, so every measure stands on a section of its
+ * own; each run between two consecutive sites is cut into the fewest equal
+ * intervals no wider than the caller's gap. The caller keeps sites apart:
+ * two sites a millimetre apart leave an interval a fraction of its
+ * neighbours', which the C2 station rule prints as a ring.
+ *
+ * Diagnostics, never a throw: sites not strictly rising, a box that does not
+ * hold its axis (an edge on the wrong side), a tape no section fits; the
+ * operator's own follow.
+ */
+export namespace AutoMovieHumanSiteViewPart {
+  /** Retain one call-owned prepared source until its explicit generating owner changes. No geometry or cache is global; child sources are invalidated when a coupled parent is replaced. */
+  export function lazy<T>(
+    factory: IAutoMovieHumanSiteViewPart.LazyFactory<T>,
+    owner: IAutoMovieHumanSiteViewPart.LazyOwner | undefined = undefined,
+  ): IAutoMovieHumanSiteViewPart.LazyResult<T> {
+    return humanSiteViewPartLazy<T>(factory, owner);
+  }
+
+  /** Loft this exact prepared part once; copy diagnostics so the shared definition remains unchanged. */
+  export function loft(
+    definition: IAutoMovieHumanSourceDefinition,
+  ): IAutoMovieHumanSourceRealization {
+    return humanSiteViewPartLoft(definition);
+  }
+
+  /**
+   * Build and loft a part from its sites.
+   *
+   * @param input The axis, the sites, the pole and the sampling.
+   * @returns The part, its loft and the diagnostics.
+   */
+  export function create(
+    input: IAutoMovieHumanSectionSource,
+  ): IAutoMovieHumanSourceRealization {
+    return humanSiteViewPartCreate(input);
+  }
+}

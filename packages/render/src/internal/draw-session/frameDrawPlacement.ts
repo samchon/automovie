@@ -3,8 +3,8 @@ import type {
   IAutoMovieInspectionViewNamed,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
+import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import type { IDrawFraming } from "./IDrawFraming";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import { inspectDrawPlacement } from "./inspectDrawPlacement";

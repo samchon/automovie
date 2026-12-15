@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanSkeleton } from "@automovie/interface";
 import type { Mesh } from "three";
 
-import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
-import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
+import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
 import { JOINTED } from "../collision-inspection/JOINTED";
 import type { IBuildHumanCartoonFaceResult } from "./IBuildHumanCartoonFaceResult";
 import type { ICartoonFaceInputSnapshot } from "./ICartoonFaceInputSnapshot";

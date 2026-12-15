@@ -9,9 +9,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewAxis } from "../../geometry/AutoMovieCoreViewAxis";
-import { AutoMovieCoreViewLoft } from "../../geometry/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../geometry/AutoMovieCoreViewSection";
+import { AutoMovieCoreViewAxis } from "../../geometry/surface/AutoMovieCoreViewAxis";
+import { AutoMovieCoreViewLoft } from "../../geometry/loft/AutoMovieCoreViewLoft";
+import { AutoMovieCoreViewSection } from "../../geometry/surface/AutoMovieCoreViewSection";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";

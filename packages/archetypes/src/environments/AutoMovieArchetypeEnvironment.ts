@@ -10,8 +10,8 @@ import type {
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../architecture/AutoMovieArchetypeDoor";
-import type { AutoMovieArchetypeElevator } from "../architecture/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeDoor } from "../architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeElevator } from "../architecture/building/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createBuilding } from "../internal/building-construction/createBuilding";
 import { createPassage } from "../internal/building-construction/createPassage";

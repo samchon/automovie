@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLocomoteGroundEpsilon } from "../../../motion/AutoMovieCoreLocomoteGroundEpsilon";
+import { AutoMovieCoreLocomoteGroundEpsilon } from "../../../motion/evaluation/AutoMovieCoreLocomoteGroundEpsilon";
 
 /** Classify travel using the shared ground epsilon. */
 export function classifyMotionLocomoteGroundDisplacement(

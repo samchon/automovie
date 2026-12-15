@@ -3,12 +3,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalIcpController } from "../../physics/AutoMovieCorePhysicalIcpController";
-import type { AutoMovieCorePhysicalRootDemand } from "../../physics/AutoMovieCorePhysicalRootDemand";
-import type { AutoMovieCorePhysicalRootServo } from "../../physics/AutoMovieCorePhysicalRootServo";
-import type { AutoMovieCorePhysicalRootTracking } from "../../physics/AutoMovieCorePhysicalRootTracking";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCorePhysicalIcpController } from "../../physics/solver/AutoMovieCorePhysicalIcpController";
+import type { AutoMovieCorePhysicalRootDemand } from "../../physics/dynamics/AutoMovieCorePhysicalRootDemand";
+import type { AutoMovieCorePhysicalRootServo } from "../../physics/solver/AutoMovieCorePhysicalRootServo";
+import type { AutoMovieCorePhysicalRootTracking } from "../../physics/solver/AutoMovieCorePhysicalRootTracking";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import { initializePhysicalIcpController } from "../icp-controller/initializePhysicalIcpController";
 import { preparePhysicalRootDemand } from "../physical-root-demand/preparePhysicalRootDemand";
 import { preparePhysicalRootServo } from "../physical-root-servo/preparePhysicalRootServo";

@@ -5,13 +5,13 @@ import type {
 
 import type {
   AutoMovieCoreXpbdCollider,
-} from "../../physics/AutoMovieCoreXpbdCollider";
+} from "../../physics/collision/AutoMovieCoreXpbdCollider";
 import type {
   AutoMovieCoreXpbdWorld,
-} from "../../physics/AutoMovieCoreXpbdWorld";
+} from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import {
   prepareIsPhysicalPairExcluded,
 } from "../physical-profile/prepareIsPhysicalPairExcluded";

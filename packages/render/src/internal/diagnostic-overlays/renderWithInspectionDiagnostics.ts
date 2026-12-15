@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 
-import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "../../scene/IAutoMovieRenderInspectionDiagnosticOverlay";
-import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../scene/IAutoMovieRenderInspectionDiagnosticsProps";
+import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "../../scene/inspection/IAutoMovieRenderInspectionDiagnosticOverlay";
+import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../scene/inspection/IAutoMovieRenderInspectionDiagnosticsProps";
 import { createInspectionDiagnosticOverlay } from "./createInspectionDiagnosticOverlay";
 
 /**

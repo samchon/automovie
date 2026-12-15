@@ -13,7 +13,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import type { IEquineStirrupProps } from "./IEquineStirrupProps";
 import { layEquineStirrup } from "./layEquineStirrup";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

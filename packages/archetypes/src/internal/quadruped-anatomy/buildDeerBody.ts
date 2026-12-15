@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { DEER_BODY_CONSTRUCTION } from "./DEER_BODY_CONSTRUCTION";
 import { DEER_COHORTS_DEFAULT } from "./DEER_COHORTS_DEFAULT";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";

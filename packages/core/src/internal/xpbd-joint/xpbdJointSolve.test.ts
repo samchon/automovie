@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
 import { prepareXpbdJointAnchorArm } from "./prepareXpbdJointAnchorArm";

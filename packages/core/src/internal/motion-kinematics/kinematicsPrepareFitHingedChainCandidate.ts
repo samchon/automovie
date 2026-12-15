@@ -13,13 +13,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreDistalTwistSwivelRange } from "../../kinematics/AutoMovieCoreDistalTwistSwivelRange";
-import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreSwivelArcs } from "../../kinematics/AutoMovieCoreSwivelArcs";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieCoreDistalTwistSwivelRange";
+import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
+import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import { AutoMovieCoreSwivelArcs } from "../../kinematics/inverse/AutoMovieCoreSwivelArcs";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { AutoMovieCoreRomTolerance } from "../../rom/AutoMovieCoreRomTolerance";
 import { prepareDistalTwistRange } from "../distal-twist/prepareDistalTwistRange";
 import { prepareHingedArmArticulation } from "../hinged-arm-articulation/prepareHingedArmArticulation";

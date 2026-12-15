@@ -5,7 +5,7 @@ import type {
 
 import {
   AutoMovieMotionHumanDefaults,
-} from "../../authoring/AutoMovieMotionHumanDefaults";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { readHumanDefaultNumber } from "./readHumanDefaultNumber";
 
 export function readHumanNumericDefault(

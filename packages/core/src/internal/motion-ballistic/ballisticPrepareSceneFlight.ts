@@ -1,7 +1,7 @@
 import type { IAutoMovieProjectile } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
-import { AutoMovieCorePhysicalProjectile } from "../../physics/AutoMovieCorePhysicalProjectile";
+import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
+import { AutoMovieCorePhysicalProjectile } from "../../physics/dynamics/AutoMovieCorePhysicalProjectile";
 import type { IStagedRound } from "./IStagedRound";
 import type { IStagedRoundLookup } from "./IStagedRoundLookup";
 import type { IStagedRoundShape } from "./IStagedRoundShape";

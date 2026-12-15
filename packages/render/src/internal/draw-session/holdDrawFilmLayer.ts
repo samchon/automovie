@@ -3,7 +3,7 @@ import type * as THREE from "three";
 
 import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
-import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
+import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { applyRenderMode } from "../render-modes/applyRenderMode";
 import { placeDrawFilmLayer } from "./placeDrawFilmLayer";
 import { renderDrawFilmLayer } from "./renderDrawFilmLayer";

@@ -6,7 +6,7 @@ import type {
   IAutoMovieConstructionRealization,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConstruction } from "../../geometry/AutoMovieCoreConstruction";
+import { AutoMovieCoreConstruction } from "../../geometry/construction/AutoMovieCoreConstruction";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 
 /**

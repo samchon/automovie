@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/IAutoMovieRenderViewerSubjectLens";
+import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/viewer/IAutoMovieRenderViewerSubjectLens";
 import { readSubjectPoseFromHeading } from "./readSubjectPoseFromHeading";
 
 const LENS: IAutoMovieRenderViewerSubjectLens = { fovDeg: 50, aspect: 16 / 9 };

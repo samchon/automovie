@@ -12,7 +12,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionPalette } from "../../scene/AutoMovieRenderInspectionPalette";
+import type { AutoMovieRenderInspectionPalette } from "../../scene/inspection/AutoMovieRenderInspectionPalette";
 import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import type { ICaptureStage } from "./ICaptureStage";

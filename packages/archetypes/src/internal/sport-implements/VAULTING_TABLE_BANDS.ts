@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeVaultingTable } from "../../sport/AutoMovieArchetypeVaultingTable";
+import type { AutoMovieArchetypeVaultingTable } from "../../sport/court/AutoMovieArchetypeVaultingTable";
 import { VAULTING_TABLE_NORMS_SOURCE } from "../track-apparatus/VAULTING_TABLE_NORMS_SOURCE";
 import { VAULTING_TABLE_SHARED } from "../track-apparatus/VAULTING_TABLE_SHARED";
 

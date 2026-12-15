@@ -1,4 +1,4 @@
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 
 /**
  * The polyline length through the path's centres, mm: the last centre's station by this module's definition.

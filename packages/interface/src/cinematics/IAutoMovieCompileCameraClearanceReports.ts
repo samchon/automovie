@@ -1,6 +1,6 @@
 import type { IAutoMovieClip } from "../core/IAutoMovieClip";
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
-import type { IAutoMovieMotion } from "../motion/IAutoMovieMotion";
+import type { IAutoMovieMotion } from "../motion/schedule/IAutoMovieMotion";
 import type { IAutoMovieCamera } from "../scene/IAutoMovieCamera";
 import type { IAutoMovieScene } from "../scene/IAutoMovieScene";
 import type { IAutoMovieViolationAppendItemsSink } from "../validation/IAutoMovieViolationAppendItemsSink";

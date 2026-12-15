@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/AutoMovieCorePhysicalIcpPlannerTools";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 
 export function addPhysicalDisturbanceForm(
   a: AutoMovieCorePhysicalIcpPlannerTools.IFloor,

@@ -9,7 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { ORIGIN } from "../reference-frames/ORIGIN";

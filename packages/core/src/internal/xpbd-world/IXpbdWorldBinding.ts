@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 
 /**
  * What a world's snapshot writes and reads: its settings, its bodies,

@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanCaptureSkinFallback } from "../capture/IHumanCaptureSkinFallback";
-import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
-import type { IHumanConstructionProfile } from "../generation/IHumanConstructionProfile";
+import { AutoMovieHumanF1 } from "../generation/f1/AutoMovieHumanF1";
+import type { IHumanConstructionProfile } from "../generation/body/surface/IHumanConstructionProfile";
 import type { IHumanContactRunner } from "../internal/self-contact/IHumanContactRunner";
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";

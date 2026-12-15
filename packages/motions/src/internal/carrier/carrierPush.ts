@@ -13,8 +13,8 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanStep,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionHumanCarrier";
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanCarrier } from "../../templates/carrier/AutoMovieMotionHumanCarrier";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";

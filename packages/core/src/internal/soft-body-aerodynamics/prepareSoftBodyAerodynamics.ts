@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreWind } from "../../physics/AutoMovieCoreWind";
+import type { AutoMovieCoreWind } from "../../physics/dynamics/AutoMovieCoreWind";
 import { prepareWindField } from "../wind/prepareWindField";
 import { readWindElementForce } from "../wind/readWindElementForce";
 

@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieDeliveryCropNdc } from "./IAutoMovieDeliveryCropNdc";
 
 /** Camera-local inputs to six-plane perspective segment clipping. */

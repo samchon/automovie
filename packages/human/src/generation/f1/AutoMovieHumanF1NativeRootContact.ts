@@ -14,7 +14,7 @@ import type {
 import { humanCalibratedValue } from "../../internal/result/humanCalibratedValue";
 import {
   AutoMovieHumanNativeRadialContact,
-} from "../AutoMovieHumanNativeRadialContact";
+} from "../body/surface/AutoMovieHumanNativeRadialContact";
 
 /*
  * The seeds of the native path's dependent cutters (the nostrils, cut from the nose) once their root or source has changed. A literal

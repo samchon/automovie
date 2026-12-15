@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { kinematicsPrepareReadHingedChainSeed } from "../motion-kinematics/kinematicsPrepareReadHingedChainSeed";
 import { lastChainJoints } from "./lastChainJoints";
 

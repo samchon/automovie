@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
+import type { AutoMovieRenderSemanticMask } from "../../scene/viewer/AutoMovieRenderSemanticMask";
 
 /**
  * Objects whose whole subtree belongs to one entry.

@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeUmbrellaRunner } from "../../props/AutoMovieArchetypeUmbrellaRunner";
+import type { AutoMovieArchetypeUmbrellaRunner } from "../../props/household/AutoMovieArchetypeUmbrellaRunner";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { furlUmbrellaRunnerArchetype } from "./furlUmbrellaRunnerArchetype";
 

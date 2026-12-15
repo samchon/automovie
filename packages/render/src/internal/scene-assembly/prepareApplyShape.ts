@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/IAutoMovieRenderDetachedGpuBytes";
-import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/IAutoMovieRenderShapeDiagnostics";
-import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
-import type { IAutoMovieRenderShapeUpdate } from "../../scene/IAutoMovieRenderShapeUpdate";
+import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAutoMovieRenderDetachedGpuBytes";
+import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
+import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
+import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovieRenderShapeUpdate";
 import type { IRestBoneInversesWorkspace } from "../skeletal-pose/IRestBoneInversesWorkspace";
 import { invalidateSkinnedPose } from "../skeletal-pose/invalidateSkinnedPose";
 import { readHelperSkinBone } from "../skeletal-pose/readHelperSkinBone";

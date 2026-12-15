@@ -5,8 +5,8 @@ import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieTransform, IA
 
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadruped } from "../../../animals/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadruped } from "../../../animals/domestic/AutoMovieArchetypeQuadruped";
 import { readQuadrupedJoints } from "../../quadruped-anatomy/readQuadrupedJoints";
 import type { IQuadrupedRidePoseGoal } from "../../quadruped-placement/IQuadrupedRidePoseGoal";
 import { ofQuadrupedCarriage } from "../../quadruped-placement/ofQuadrupedCarriage";

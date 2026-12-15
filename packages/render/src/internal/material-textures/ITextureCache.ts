@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import type { AutoMovieRenderTextureLoader } from "../../scene/AutoMovieRenderTextureLoader";
+import type { AutoMovieRenderTextureLoader } from "../../scene/material/AutoMovieRenderTextureLoader";
 
 /**
  * One shot's decoded texture assets, the binding wrappers issued over them and

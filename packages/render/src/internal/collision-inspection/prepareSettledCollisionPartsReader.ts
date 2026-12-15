@@ -1,7 +1,7 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ISettledCollisionInstances } from "./ISettledCollisionInstances";
 import { STOCK_GET_MATRIX_AT } from "./STOCK_GET_MATRIX_AT";

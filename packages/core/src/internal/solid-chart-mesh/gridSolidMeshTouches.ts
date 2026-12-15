@@ -3,7 +3,7 @@ import type {
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshAuthorities } from "../../geometry/AutoMovieCoreSolidMeshAuthorities";
+import { AutoMovieCoreSolidMeshAuthorities } from "../../geometry/solid/AutoMovieCoreSolidMeshAuthorities";
 
 /*
  * True cuts retain their conservative bound; exactly consumed domain sides do

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
 import { withReceivedContact } from "./withReceivedContact";
 
 const witness: IAutoMovieInspectionDiagnostics.IWitness = {

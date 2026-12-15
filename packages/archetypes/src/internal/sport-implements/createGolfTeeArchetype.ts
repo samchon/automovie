@@ -10,7 +10,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeGolfTee } from "../../sport/AutoMovieArchetypeGolfTee";
+import type { AutoMovieArchetypeGolfTee } from "../../sport/equipment/AutoMovieArchetypeGolfTee";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 const HEIGHT = AutoMovieArchetypeBand.metres(

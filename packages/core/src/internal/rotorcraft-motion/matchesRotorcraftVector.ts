@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 as V } from "../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
 
 /** Compare cubic states within binary64 evaluation error. */
 export function matchesRotorcraftVector(

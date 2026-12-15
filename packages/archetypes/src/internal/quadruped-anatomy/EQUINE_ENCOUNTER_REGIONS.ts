@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
+import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/equine/AutoMovieArchetypeEquineEncounterCue";
 import type { IEquineEncounterRegion } from "./IEquineEncounterRegion";
 
 /**

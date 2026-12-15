@@ -5,8 +5,8 @@ import type {
   IAutoMoviePreparedChainPlant,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionChainTwist } from "../../motion/AutoMovieCoreMotionChainTwist";
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreMotionChainTwist } from "../../motion/evaluation/AutoMovieCoreMotionChainTwist";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { IFramesReader as IPrepareResolvePreparedChainFramesFramesReader } from "../motion-chain/prepare-resolve-prepared-chain-frames/IFramesReader";
 import { prepareResolvePreparedChainFrames } from "../motion-chain/prepareResolvePreparedChainFrames";
 import type { IPlaced } from "./IPlaced";

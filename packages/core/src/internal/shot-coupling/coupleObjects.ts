@@ -8,7 +8,7 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreFilmTypes } from "../../film/AutoMovieCoreFilmTypes";
+import type { AutoMovieCoreFilmTypes } from "../../film/composition/AutoMovieCoreFilmTypes";
 import { prepareBakedTransformFromClipsAt } from "../beat-snapshot/prepareBakedTransformFromClipsAt";
 import { prepareSamplePose } from "../keyframes/motionSampling";
 import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";

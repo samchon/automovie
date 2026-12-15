@@ -8,7 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieCoreGeometry } from "../../geometry/AutoMovieCoreGeometry";
+import { AutoMovieCoreGeometry } from "../../geometry/primitive/AutoMovieCoreGeometry";
 
 const mesh: IAutoMovieMesh = {
   positions: [0, 0, 1, 1, 0, 1, 0, 1, 1],

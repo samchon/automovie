@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/AutoMovieCorePhysicsGjkTypes";
+import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/AutoMovieCorePhysicsGjkTypes";
 import { GJK_ADMITTED_COORDS } from "./GJK_ADMITTED_COORDS";
 import { GjkEnclosure } from "./GjkEnclosure";
 import { admitsGjkPoints } from "./admitsGjkPoints";

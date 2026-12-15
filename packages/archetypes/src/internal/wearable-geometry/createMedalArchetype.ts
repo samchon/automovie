@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeMedal } from "../../props/AutoMovieArchetypeMedal";
+import type { AutoMovieArchetypeMedal } from "../../props/equipment/AutoMovieArchetypeMedal";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { MEDAL_BANDS } from "./MEDAL_BANDS";
 import { MEDAL_UNITS } from "./MEDAL_UNITS";

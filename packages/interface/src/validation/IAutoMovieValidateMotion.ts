@@ -1,4 +1,4 @@
-import type { IAutoMovieMotion } from "../motion/IAutoMovieMotion";
+import type { IAutoMovieMotion } from "../motion/schedule/IAutoMovieMotion";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 
 /** Data and callback contracts shared by the ValidateMotion operations. */

@@ -1,4 +1,4 @@
-import type { AutoMovieCorePlanarSupport } from "../../kinematics/AutoMovieCorePlanarSupport";
+import type { AutoMovieCorePlanarSupport } from "../../kinematics/inverse/AutoMovieCorePlanarSupport";
 
 /** The extrema of cosine, at the ends or at an integral half-turn. */
 export function boundPlanarSupportCosine(

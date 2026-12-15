@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
 import { liftBoxPart } from "./liftBoxPart";
 import { liftLandingOperation } from "./liftLandingOperation";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

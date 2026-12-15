@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
+import type { AutoMovieMotionSpacecraft } from "../../../primitives/entity/aircraft/AutoMovieMotionSpacecraft";
 import { bindEntityRootMotion } from "../bindEntityRootMotion";
 
 /**

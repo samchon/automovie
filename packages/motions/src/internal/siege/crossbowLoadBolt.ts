@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPutDown,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
-import type { AutoMovieMotionHumanCrossbow } from "../../siege/AutoMovieMotionHumanCrossbow";
+import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import type { AutoMovieMotionHumanCrossbow } from "../../templates/siege/AutoMovieMotionHumanCrossbow";
 
 /**
  * Seat a held crossbow bolt onto the crossbow's `nock` socket by the bolt's

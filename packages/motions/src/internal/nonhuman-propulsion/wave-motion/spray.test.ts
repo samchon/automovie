@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreFluid } from "@automovie/core";
 import type { IAutoMovieFluidDomain, IAutoMovieFluidSpray, IAutoMovieFluidSprayParticle, IAutoMovieFluidSpraySample, IAutoMovieFluidState, IAutoMovieFluidSurface } from "@automovie/interface";
-import type { AutoMovieMotionWave } from "../../../entity/AutoMovieMotionWave";
+import type { AutoMovieMotionWave } from "../../../primitives/entity/aquatic/AutoMovieMotionWave";
 import { fluidDomain } from "../../test/motions/fluidDomain";
 import { spray as waveSpray } from "./spray";
 import { exactArray } from "../../test/motions/exactArray";

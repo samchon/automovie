@@ -1,4 +1,4 @@
-import type { IAutoMovieRetainedWorldRootComparison } from "../render/IAutoMovieRetainedWorldRootComparison";
+import type { IAutoMovieRetainedWorldRootComparison } from "../render/scene/IAutoMovieRetainedWorldRootComparison";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** Two retained root witnesses could not be compared. */

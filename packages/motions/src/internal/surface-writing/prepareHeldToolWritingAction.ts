@@ -13,8 +13,8 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrace,
-} from "../../authoring";
-import type { AutoMovieMotionHumanHeldTool } from "../../handling/AutoMovieMotionHumanHeldTool";
+} from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanHeldTool } from "../../templates/interaction/handling/AutoMovieMotionHumanHeldTool";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import type { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";

@@ -11,7 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
 import { createBird } from "./createBird";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 

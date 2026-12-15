@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { applySectionPlanes } from "../render-modes/applySectionPlanes";
 import { isDrawn } from "../three-kinds/isDrawn";
 import type { IApplyInspectionSectionImplementationClippingEntry } from "./IApplyInspectionSectionImplementationClippingEntry";

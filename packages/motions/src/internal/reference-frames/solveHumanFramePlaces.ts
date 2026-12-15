@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { solveHumanBehindHeadTurn } from "../body-kinematics/solveHumanBehindHeadTurn";
 import { solveHumanCarryAbduction } from "../body-kinematics/solveHumanCarryAbduction";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";

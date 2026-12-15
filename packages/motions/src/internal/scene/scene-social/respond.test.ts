@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanPlaying } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { respond } from "./respond";
 
 describe("respond", () => {

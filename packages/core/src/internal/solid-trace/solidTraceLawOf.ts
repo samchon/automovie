@@ -4,7 +4,7 @@ import type {
   IAutoMovieSolidTraceLaw,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 
 export function solidTraceLawOf(
   parameter: IAutoMovieSolidIntersection.IParameter,

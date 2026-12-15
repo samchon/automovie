@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanSkinCutLoop } from "../../../generation/AutoMovieHumanSkinCutLoop";
+import type { AutoMovieHumanSkinCutLoop } from "../../../generation/body/surface/AutoMovieHumanSkinCutLoop";
 import { humanResultFailure } from "../../result/humanResultFailure";
 import { HUMAN_SKIN_CUT_LOOP_STEPS } from "./HUMAN_SKIN_CUT_LOOP_STEPS";
 

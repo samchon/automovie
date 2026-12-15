@@ -1,4 +1,4 @@
-import type { AutoMovieMotionTracks } from "../../perform/AutoMovieMotionTracks";
+import type { AutoMovieMotionTracks } from "../../primitives/human/perform/AutoMovieMotionTracks";
 
 /** Retain the exact requested clocks even across discontinuities and random seeks. */
 export function hydrateMotionTracks(

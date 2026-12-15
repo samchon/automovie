@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/AutoMovieCorePhysicsGjkTypes";
+import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/AutoMovieCorePhysicsGjkTypes";
 import { add as addVector3 } from "../../vectors/vector3/add";
 import { cross as crossVector3 } from "../../vectors/vector3/cross";
 import { dot as dotVector3 } from "../../vectors/vector3/dot";

@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { assertArchetypeSurface } from "../test/archetypes/assertArchetypeSurface";
-import type { AutoMovieArchetypeSignPost } from "../../architecture/AutoMovieArchetypeSignPost";
+import type { AutoMovieArchetypeSignPost } from "../../architecture/structure/AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createSignPostArchetype } from "./createSignPostArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

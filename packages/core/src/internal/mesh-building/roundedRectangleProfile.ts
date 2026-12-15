@@ -1,7 +1,7 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
 import { AutoMovieCoreMeshWeldGrid } from "../../constants/AutoMovieCoreMeshWeldGrid";
-import type { AutoMovieCoreGeometry } from "../../geometry/AutoMovieCoreGeometry";
+import type { AutoMovieCoreGeometry } from "../../geometry/primitive/AutoMovieCoreGeometry";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { positive } from "../geometry-admission/positive";
 

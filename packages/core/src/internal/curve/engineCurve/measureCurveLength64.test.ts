@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieMeasureCurveLength64 } from "@automovie/interface";
 
-import { AutoMovieCoreCurve } from "../../../geometry/AutoMovieCoreCurve";
+import { AutoMovieCoreCurve } from "../../../geometry/curve/AutoMovieCoreCurve";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";

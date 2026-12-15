@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../scene/IAutoMovieRenderSelectPlacedChecksCustody";
-import type { IAutoMovieRenderSelectPlacedChecksGrip } from "../../scene/IAutoMovieRenderSelectPlacedChecksGrip";
-import type { IAutoMovieRenderSelectPlacedChecksSupport } from "../../scene/IAutoMovieRenderSelectPlacedChecksSupport";
+import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksCustody";
+import type { IAutoMovieRenderSelectPlacedChecksGrip } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksGrip";
+import type { IAutoMovieRenderSelectPlacedChecksSupport } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksSupport";
 import { selectPlacedChecks } from "./selectPlacedChecks";
 
 describe("selectPlacedChecks", (): void => {

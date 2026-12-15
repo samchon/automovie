@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { humanTabletopLay } from "./humanTabletopLay";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 

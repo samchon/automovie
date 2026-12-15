@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionPath } from "../../motion/AutoMovieCoreMotionPath";
+import type { AutoMovieCoreMotionPath } from "../../motion/trajectory/AutoMovieCoreMotionPath";
 import { prepareRouteNearest } from "./prepareRouteNearest";
 import { prepareRouteSample } from "./prepareRouteSample";
 import { route } from "./route";

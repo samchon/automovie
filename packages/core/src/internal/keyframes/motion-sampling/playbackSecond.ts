@@ -1,6 +1,6 @@
 import type { AutoMovieMotionSampleSide } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionSampling } from "../../../motion/AutoMovieCoreMotionSampling";
+import type { AutoMovieCoreMotionSampling } from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 
 /** Project a playback read onto its source second, side and rate. */
 export function playbackSecond(

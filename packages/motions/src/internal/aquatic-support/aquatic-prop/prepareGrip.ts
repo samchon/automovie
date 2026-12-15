@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { IContact as IAquaticPropContact } from "./IContact";
 import type { IGrip as IAquaticPropGrip } from "./IGrip";

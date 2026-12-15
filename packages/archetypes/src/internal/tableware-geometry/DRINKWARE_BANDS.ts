@@ -3,7 +3,7 @@ import "@automovie/core";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
+import type { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 import { DRINKWARE_BORDEAUX_SOURCE } from "./DRINKWARE_BORDEAUX_SOURCE";
 import { DRINKWARE_CUP_SOURCE } from "./DRINKWARE_CUP_SOURCE";
 import { DRINKWARE_GLASS_SOURCE } from "./DRINKWARE_GLASS_SOURCE";

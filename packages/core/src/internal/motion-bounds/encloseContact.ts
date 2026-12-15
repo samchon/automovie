@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionBound } from "../../geometry/AutoMovieCoreMotionBound";
+import type { AutoMovieCoreMotionBound } from "../../geometry/intersection/AutoMovieCoreMotionBound";
 import {
   addMotionKeyFractions,
   compareMotionKeyFractions,

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFluidSprayObject } from "../../scene/IAutoMovieRenderFluidSprayObject";
+import type { IAutoMovieRenderFluidSprayObject } from "../../scene/geometry/IAutoMovieRenderFluidSprayObject";
 import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IBuildFluidSprayObjectProps } from "./IBuildFluidSprayObjectProps";

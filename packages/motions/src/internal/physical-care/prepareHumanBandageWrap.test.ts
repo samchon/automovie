@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { heldToolContext } from "../test/motions/heldToolContext";
 import { prepareHumanBandageWrap } from "./prepareHumanBandageWrap";
 import { requireMotionValue } from "../test/motions/requireMotionValue";

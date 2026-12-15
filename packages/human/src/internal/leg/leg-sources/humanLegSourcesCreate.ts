@@ -13,7 +13,7 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSiteViewPart } from "../../../generation/AutoMovieHumanSiteViewPart";
+import { AutoMovieHumanSiteViewPart } from "../../../generation/anatomy/AutoMovieHumanSiteViewPart";
 import { humanLegSitesAnkle } from "../../calibration/leg-sites/humanLegSitesAnkle";
 import { humanToePartDefine } from "../../digit/toe-part/humanToePartDefine";
 import { humanFootInterimPrepare } from "../../foot/foot-interim/humanFootInterimPrepare";

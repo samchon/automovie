@@ -11,7 +11,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanRootMerge } from "../../../generation/AutoMovieHumanRootMerge";
+import { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 import { humanMouthCreate } from "../mouth/humanMouthCreate";
 import type { IHumanMouthPiece } from "./IHumanMouthPiece";
 import type { IHumanMouthPreparationOptions } from "./IHumanMouthPreparationOptions";

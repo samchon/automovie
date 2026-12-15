@@ -1,6 +1,6 @@
 import { AutoMovieCoreFilmGlareKernels } from "@automovie/core";
 
-import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/IAutoMovieRenderFilmGlareKernel";
+import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAutoMovieRenderFilmGlareKernel";
 
 /**
  * Plan how the final pass blurs a linear frame `height` pixels tall by each

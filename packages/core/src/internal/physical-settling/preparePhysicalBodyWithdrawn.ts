@@ -2,7 +2,7 @@ import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
 import { physicalTrackingWithdrawn } from "../physical-tracking/physicalTrackingWithdrawn";
 

@@ -22,8 +22,8 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanStep,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionHumanCarrier";
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanCarrier } from "../../templates/carrier/AutoMovieMotionHumanCarrier";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";

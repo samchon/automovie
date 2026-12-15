@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { buildInstancedPolygonActors } from "../instanced-polygon/buildInstancedPolygonActors";
 import { evaluateInstancedTrackPose } from "../instanced-polygon/evaluateInstancedTrackPose";
 import type { IInstancedPolygonActorInput } from "../instanced-polygon/IInstancedPolygonActorInput";

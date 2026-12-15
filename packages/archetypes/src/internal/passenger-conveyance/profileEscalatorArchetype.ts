@@ -1,6 +1,6 @@
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 
-import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetypeEscalator } from "../../architecture/building/AutoMovieArchetypeEscalator";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";

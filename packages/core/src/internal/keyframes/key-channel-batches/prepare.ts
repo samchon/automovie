@@ -2,11 +2,11 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import type {
   AutoMovieCoreMotionKeyChannels,
-} from "../../../motion/AutoMovieCoreMotionKeyChannels";
+} from "../../../motion/interpolation/AutoMovieCoreMotionKeyChannels";
 import type {
   AutoMovieCoreMotionKeyCurve as Curve,
-} from "../../../motion/AutoMovieCoreMotionKeyCurve";
-import type { IAutoMovieCoreKernelError } from "../../../motion/IAutoMovieCoreKernelError";
+} from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
+import type { IAutoMovieCoreKernelError } from "../../../motion/evaluation/IAutoMovieCoreKernelError";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { describeKernelRefusal } from "../../validation-shared/describeKernelRefusal";
 import type { IMotionKeyClock } from "../key-clock/IMotionKeyClock";

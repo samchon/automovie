@@ -22,13 +22,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanEvaluator,
-} from "../../../perform/AutoMovieMotionHumanEvaluator";
+} from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import {
   AutoMovieMotionHumanPosture,
-} from "../../../posture/AutoMovieMotionHumanPosture";
+} from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readFloorEntryPosture } from "../readFloorEntryPosture";

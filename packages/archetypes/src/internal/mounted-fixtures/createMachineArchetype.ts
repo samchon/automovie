@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
+import type { AutoMovieArchetypeMachine } from "../../architecture/interior/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { MACHINE_PRODUCERS } from "./MACHINE_PRODUCERS";

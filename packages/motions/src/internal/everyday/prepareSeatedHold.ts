@@ -12,8 +12,8 @@ import {
   AutoMovieMotionHumanLook,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrunk,
-} from "../../authoring";
-import type { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+} from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1FieldModel } from "../../../generation/AutoMovieHumanF1FieldModel";
+import type { AutoMovieHumanF1FieldModel } from "../../../generation/f1/AutoMovieHumanF1FieldModel";
 
 type IUnresolved = AutoMovieHumanF1FieldModel.IUnresolved;
 

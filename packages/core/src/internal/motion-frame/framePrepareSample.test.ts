@@ -5,7 +5,7 @@ import type { IAutoMovieMotionFrameSample, IAutoMovieMotionFrameTarget, IAutoMov
 
 import { MOTION_TRAJECTORY_INTEGRATION_STEP as STEP } from "../motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
 import { framePrepareSample } from "./framePrepareSample";
-import type { AutoMovieCoreMotionFrame } from "../../motion/AutoMovieCoreMotionFrame";
+import type { AutoMovieCoreMotionFrame } from "../../motion/evaluation/AutoMovieCoreMotionFrame";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 

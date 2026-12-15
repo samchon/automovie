@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
+import type { AutoMovieArchetypeObstacle } from "../../architecture/structure/AutoMovieArchetypeObstacle";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { OBSTACLE_PRODUCERS } from "./OBSTACLE_PRODUCERS";

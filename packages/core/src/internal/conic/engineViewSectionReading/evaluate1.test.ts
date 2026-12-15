@@ -15,11 +15,11 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewAxis } from "../../../geometry/AutoMovieCoreViewAxis";
-import { AutoMovieCoreViewConic } from "../../../geometry/AutoMovieCoreViewConic";
-import { AutoMovieCoreViewLoft } from "../../../geometry/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../../geometry/AutoMovieCoreViewSection";
-import { AutoMovieCoreViewSectionField } from "../../../geometry/AutoMovieCoreViewSectionField";
+import { AutoMovieCoreViewAxis } from "../../../geometry/surface/AutoMovieCoreViewAxis";
+import { AutoMovieCoreViewConic } from "../../../geometry/curve/AutoMovieCoreViewConic";
+import { AutoMovieCoreViewLoft } from "../../../geometry/loft/AutoMovieCoreViewLoft";
+import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
+import { AutoMovieCoreViewSectionField } from "../../../geometry/surface/AutoMovieCoreViewSectionField";
 import { phase as nativePhase } from "../../loft/engineLoftSectionNative/phase";
 import { point as nativePoint } from "../../loft/engineLoftSectionNative/point";
 import { solidBodyMergeAtlas } from "../../solid-body/solidBodyMergeAtlas";

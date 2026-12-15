@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSwivelArcs } from "../../../kinematics/AutoMovieCoreSwivelArcs";
-import { AutoMovieCoreSwivelJointReadings } from "../../../kinematics/AutoMovieCoreSwivelJointReadings";
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreSwivelArcs } from "../../../kinematics/inverse/AutoMovieCoreSwivelArcs";
+import { AutoMovieCoreSwivelJointReadings } from "../../../kinematics/inverse/AutoMovieCoreSwivelJointReadings";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import type { IPropsEnd as IFitHingedClosedRootsPropsEnd } from "./IPropsEnd";
 
 /**

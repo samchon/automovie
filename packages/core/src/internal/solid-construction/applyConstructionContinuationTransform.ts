@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftFrame } from "../../geometry/AutoMovieCoreLoftFrame";
+import { AutoMovieCoreLoftFrame } from "../../geometry/loft/AutoMovieCoreLoftFrame";
 
 /** Transform the host's layer into the part's station direction. */
 export function applyConstructionContinuationTransform(

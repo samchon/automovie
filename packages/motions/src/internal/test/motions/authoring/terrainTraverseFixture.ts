@@ -3,7 +3,7 @@ import { qclose, vclose } from "@automovie/config";
 import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanProp, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanTerrain } from "../../../../terrain/AutoMovieMotionHumanTerrain";
+import type { AutoMovieMotionHumanTerrain } from "../../../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
 import { motionActionContext } from "../motionActionContext";
 
 /** Author the same terrain placements for the law and the full-take audit. */

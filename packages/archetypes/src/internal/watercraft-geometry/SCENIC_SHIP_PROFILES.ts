@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicShip } from "../../vehicles/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../../vehicles/water/AutoMovieArchetypeScenicShip";
 import type { IScenicShipProfile } from "./IScenicShipProfile";
 
 /**

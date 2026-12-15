@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanConicSection } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeGirthClosure } from "../../../generation/AutoMovieHumanNativeGirthClosure";
+import type { AutoMovieHumanNativeGirthClosure } from "../../../generation/body/measurement/AutoMovieHumanNativeGirthClosure";
 import { humanConicSectionClamp } from "../../conic/conic-section/humanConicSectionClamp";
 import { humanNativeGirthClosureShift } from "./humanNativeGirthClosureShift";
 import { humanNativeGirthClosureTape } from "./humanNativeGirthClosureTape";

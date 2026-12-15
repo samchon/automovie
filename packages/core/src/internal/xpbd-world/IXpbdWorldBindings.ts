@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 
 export type IXpbdWorldBindings = Pick<
   AutoMovieCoreXpbdWorld,

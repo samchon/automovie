@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPropFracture,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import type { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import {
   findHumanProp,
 } from "../action-placement";

@@ -1,6 +1,6 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
+import type { AutoMovieArchetypeWall } from "../../architecture/building/AutoMovieArchetypeWall";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";

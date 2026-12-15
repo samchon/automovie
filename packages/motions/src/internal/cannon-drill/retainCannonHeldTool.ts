@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 

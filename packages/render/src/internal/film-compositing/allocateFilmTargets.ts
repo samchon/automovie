@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/IAutoMovieRenderFilmGlareKernel";
+import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAutoMovieRenderFilmGlareKernel";
 import type { IFilmKernelTargets } from "./IFilmKernelTargets";
 import type { IFilmTargets } from "./IFilmTargets";
 import { planFilmGlareImplementation } from "./planFilmGlareImplementation";

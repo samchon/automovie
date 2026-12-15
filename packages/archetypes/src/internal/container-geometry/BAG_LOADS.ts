@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
 import { BAG_HSE_CLOSE_LOAD } from "./BAG_HSE_CLOSE_LOAD";
 
 /**

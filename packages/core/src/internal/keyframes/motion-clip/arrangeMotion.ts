@@ -4,7 +4,7 @@ import {
   type IAutoMoviePlacement,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 
 /**
  * Arrange admitted clips on one actor's shot clock in stable start order.

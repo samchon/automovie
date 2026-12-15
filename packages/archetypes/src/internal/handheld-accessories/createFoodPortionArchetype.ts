@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeFoodPortion } from "../../props/AutoMovieArchetypeFoodPortion";
+import type { AutoMovieArchetypeFoodPortion } from "../../props/household/AutoMovieArchetypeFoodPortion";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { FOOD_PORTION_SIZES } from "./FOOD_PORTION_SIZES";
 

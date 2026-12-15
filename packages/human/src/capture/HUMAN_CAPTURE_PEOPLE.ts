@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanF1 } from "@automovie/interface";
 
-import { AutoMovieHumanEmptyProbes } from "../generation/AutoMovieHumanEmptyProbes";
-import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
+import { AutoMovieHumanEmptyProbes } from "../generation/anatomy/AutoMovieHumanEmptyProbes";
+import { AutoMovieHumanF1 } from "../generation/f1/AutoMovieHumanF1";
 import { HUMAN_F1_EMPTY_PROBES } from "../internal/native-body/HUMAN_F1_EMPTY_PROBES";
 
 /**

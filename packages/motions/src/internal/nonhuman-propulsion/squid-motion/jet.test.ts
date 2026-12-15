@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
-import type { AutoMovieMotionSquid } from "../../../entity/AutoMovieMotionSquid";
+import type { AutoMovieMotionSquid } from "../../../primitives/entity/aquatic/AutoMovieMotionSquid";
 import { jet as squidJet } from "./jet";
 
 /** Assert a condition, naming the check. */

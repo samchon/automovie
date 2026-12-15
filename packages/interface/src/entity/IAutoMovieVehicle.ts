@@ -1,5 +1,5 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionSuspension } from "../motion/IAutoMovieMotionSuspension";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionSuspension } from "../motion/schedule/IAutoMovieMotionSuspension";
 import type { IAutoMovieVehicleAckermann } from "./IAutoMovieVehicleAckermann";
 import type { IAutoMovieVehicleDifferential } from "./IAutoMovieVehicleDifferential";
 import type { IAutoMovieVehicleHull } from "./IAutoMovieVehicleHull";

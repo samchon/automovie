@@ -4,11 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionPath } from "../../motion/AutoMovieCoreMotionPath";
-import type { IAutoMovieCoreMotionChainAlong } from "../../motion/IAutoMovieCoreMotionChainAlong";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionPath } from "../../motion/trajectory/AutoMovieCoreMotionPath";
+import type { IAutoMovieCoreMotionChainAlong } from "../../motion/evaluation/IAutoMovieCoreMotionChainAlong";
 import { carry as bakeMotionPathCarry } from "../motion-path/bake-motion-path/carry";
 import type { IChainLinkOffsets as IPrepareChainAlongChainLinkOffsets } from "./prepare-chain-along/IChainLinkOffsets";
 import { prepareChainRoll } from "./prepareChainRoll";

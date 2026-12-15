@@ -1,8 +1,8 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { AutoMovieHumanFeatureLaws } from "../../../generation/AutoMovieHumanFeatureLaws";
-import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
+import type { AutoMovieHumanFeatureLaws } from "../../../generation/head/face/AutoMovieHumanFeatureLaws";
+import type { AutoMovieHumanFeatureTemplate } from "../../../generation/head/face/AutoMovieHumanFeatureTemplate";
 import { humanSegmentFramePerpendicular } from "../../kinematics/segment-frame/humanSegmentFramePerpendicular";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { humanFeatureTemplateBetween } from "../feature-template/humanFeatureTemplateBetween";

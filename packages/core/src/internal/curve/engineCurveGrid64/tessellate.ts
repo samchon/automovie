@@ -10,11 +10,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinAlgebra64 } from "../../../geometry/AutoMovieCoreBernsteinAlgebra64";
-import { AutoMovieCoreBernsteinGrid64 } from "../../../geometry/AutoMovieCoreBernsteinGrid64";
-import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/AutoMovieCoreBernsteinSubdivision64";
-import { AutoMovieCorePchipField64 } from "../../../geometry/AutoMovieCorePchipField64";
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieCoreBernsteinAlgebra64";
+import { AutoMovieCoreBernsteinGrid64 } from "../../../geometry/curve/AutoMovieCoreBernsteinGrid64";
+import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieCoreBernsteinSubdivision64";
+import { AutoMovieCorePchipField64 } from "../../../geometry/curve/AutoMovieCorePchipField64";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { admitNormalizedPhases64 } from "../engineCurve/admitNormalizedPhases64";
 import { clone as clone64 } from "../engineCurveMath64/clone";

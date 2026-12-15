@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFish } from "../../animals/AutoMovieArchetypeFish";
+import type { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** The unit of each fish dimension. */

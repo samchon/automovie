@@ -11,8 +11,8 @@ import type {
   IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeFamily } from "../../../generation/AutoMovieHumanNativeFamily";
-import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
+import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surface/AutoMovieHumanNativeFamily";
+import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import { humanNativeControlLawOutline } from "../../calibration/native-control-law/humanNativeControlLawOutline";
 import { humanNativeControlLawSection } from "../../calibration/native-control-law/humanNativeControlLawSection";
 import { humanResultReason } from "../../result/humanResultReason";

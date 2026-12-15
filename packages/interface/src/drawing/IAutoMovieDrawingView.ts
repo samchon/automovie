@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieDrawingProjection } from "./AutoMovieDrawingProjection";
 import type { IAutoMovieDrawingAnnotationSpec } from "./IAutoMovieDrawingAnnotationSpec";
 import type { IAutoMovieDrawingDimensionSpec } from "./IAutoMovieDrawingDimensionSpec";

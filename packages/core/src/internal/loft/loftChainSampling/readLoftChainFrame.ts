@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftCapSource } from "../../../geometry/AutoMovieCoreLoftCapSource";
+import { AutoMovieCoreLoftCapSource } from "../../../geometry/loft/AutoMovieCoreLoftCapSource";
 import { frame } from "../../surface-frame/engineLoftFrameSource/frame";
 import { admitLayerStation } from "./admitLayerStation";
 import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";

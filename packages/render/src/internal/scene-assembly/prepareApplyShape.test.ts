@@ -8,11 +8,11 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/IAutoMovieRenderDetachedGpuBytes";
-import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
-import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
-import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/IAutoMovieRenderShapeDiagnostics";
-import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
+import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAutoMovieRenderDetachedGpuBytes";
+import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
+import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
 import { applyEdgeMode } from "../render-modes/applyEdgeMode";
 import { EDGE_SHELL_NAME } from "../render-modes/EDGE_SHELL_NAME";
 import { CONTACT_BINDING } from "../skeletal-pose/CONTACT_BINDING";

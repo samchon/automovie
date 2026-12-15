@@ -6,7 +6,7 @@ import type {
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
-import { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 
 /**
  * Restore the complete solver and causal prefix selected by sampled-input

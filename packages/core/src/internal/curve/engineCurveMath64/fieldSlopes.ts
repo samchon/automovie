@@ -1,4 +1,4 @@
-import { AutoMovieCorePchip64 } from "../../../geometry/AutoMovieCorePchip64";
+import { AutoMovieCorePchip64 } from "../../../geometry/curve/AutoMovieCorePchip64";
 
 /** Delegate to `AutoMovieCorePchip64.fieldSlopes`. */
 export function fieldSlopes(

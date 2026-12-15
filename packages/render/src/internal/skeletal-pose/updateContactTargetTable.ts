@@ -1,7 +1,7 @@
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
+import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
 import type { IContactTargetTable } from "./IContactTargetTable";
 
 /**

@@ -3,8 +3,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import type { AutoMovieCoreMotionCycle } from "../../motion/AutoMovieCoreMotionCycle";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import type { AutoMovieCoreMotionCycle } from "../../motion/interpolation/AutoMovieCoreMotionCycle";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 

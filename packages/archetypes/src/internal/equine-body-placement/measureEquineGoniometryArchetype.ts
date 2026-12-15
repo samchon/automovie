@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineGoniometry } from "../../animals/AutoMovieArchetypeEquineGoniometry";
+import type { AutoMovieArchetypeEquineGoniometry } from "../../animals/equine/AutoMovieArchetypeEquineGoniometry";
 import { compareEquineJointLimitsArchetype } from "./compareEquineJointLimitsArchetype";
 import { readEquineJointLimits } from "./readEquineJointLimits";
 

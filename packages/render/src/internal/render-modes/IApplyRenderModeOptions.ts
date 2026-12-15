@@ -3,7 +3,7 @@ import type {
   AutoMovieInspectionPosePreset,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
+import type { AutoMovieRenderSceneRenderMode } from "../../scene/viewer/AutoMovieRenderSceneRenderMode";
 
 /**
  * The render-mode overrides an inspection shade selects: the direct-embedder

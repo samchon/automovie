@@ -6,7 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
 import { humanFrameLimbPlaceJoints } from "./humanFrameLimbPlaceJoints";
 import { prepareHumanPostureSiteFrame } from "./prepareHumanPostureSiteFrame";

@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeStagePrimingWire } from "../../props/AutoMovieArchetypeStagePrimingWire";
+import { AutoMovieArchetypeStagePrimingWire } from "../../props/equipment/AutoMovieArchetypeStagePrimingWire";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/AutoMovieCorePhysicalDisturbanceForm";
+import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceForm";
 import { preparePhysicalDisturbanceFormCapture } from "./preparePhysicalDisturbanceFormCapture";
 
 describe("preparePhysicalDisturbanceFormCapture", () => {

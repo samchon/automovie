@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/AutoMovieCorePhysicalDisturbanceForm";
+import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceForm";
 import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
 
 /** Prepare the index of a reference's form in force at a time. */

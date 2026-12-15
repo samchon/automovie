@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCoreMotionProfile as Profile } from "../../../motion/AutoMovieCoreMotionProfile";
+import type { AutoMovieCoreMotionProfile as Profile } from "../../../motion/evaluation/AutoMovieCoreMotionProfile";
 import { prepareMotionProfileTransfer } from "./prepareMotionProfileTransfer";
 
 function joint(from: number, to: number, extra: Partial<Profile.ITransferJoint> = {}): Profile.ITransferJoint {

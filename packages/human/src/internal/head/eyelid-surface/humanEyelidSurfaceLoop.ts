@@ -8,7 +8,7 @@ import type {
   IAutoMovieHumanLoftMesh,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanEyelidProfile } from "../../../generation/AutoMovieHumanEyelidProfile";
+import type { AutoMovieHumanEyelidProfile } from "../../../generation/head/eye/AutoMovieHumanEyelidProfile";
 import { humanApertureConstructionGenerate } from "../../root-attachment/aperture-construction/humanApertureConstructionGenerate";
 import { humanEyelidProfilePrepareProfile } from "../eyelid-profile/humanEyelidProfilePrepareProfile";
 import { humanEyelidNormalize } from "../eyelid/humanEyelidNormalize";

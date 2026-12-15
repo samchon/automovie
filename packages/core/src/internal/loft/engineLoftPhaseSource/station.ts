@@ -3,7 +3,7 @@ import type {
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStationHermite } from "../../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
 import { finiteWeights } from "./finiteWeights";
 
 /**

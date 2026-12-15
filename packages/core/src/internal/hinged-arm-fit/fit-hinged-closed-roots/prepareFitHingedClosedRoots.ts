@@ -4,10 +4,10 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
-import { AutoMovieCoreHingedArmSwivel } from "../../../kinematics/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreSwivelJointReadings } from "../../../kinematics/AutoMovieCoreSwivelJointReadings";
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreHingedArmSwivel } from "../../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
+import { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import { AutoMovieCoreSwivelJointReadings } from "../../../kinematics/inverse/AutoMovieCoreSwivelJointReadings";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreRomTolerance } from "../../../rom/AutoMovieCoreRomTolerance";
 import type { ICandidate } from "./ICandidate";
 import type { IProps as IFitHingedClosedRootsProps } from "./IProps";

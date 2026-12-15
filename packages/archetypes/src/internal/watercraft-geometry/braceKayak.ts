@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeKayak } from "../../vehicles/AutoMovieArchetypeKayak";
+import type { AutoMovieArchetypeKayak } from "../../vehicles/water/AutoMovieArchetypeKayak";
 import { UP } from "../world-axes/UP";
 import { KAYAK_FLOOR } from "./KAYAK_FLOOR";
 import { KAYAK_POLYMER } from "./KAYAK_POLYMER";

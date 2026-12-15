@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 
 /** The lateral inset of a track built at a construction inset. */

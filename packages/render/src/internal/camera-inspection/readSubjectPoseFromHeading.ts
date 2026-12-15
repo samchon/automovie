@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/IAutoMovieRenderViewerSubjectLens";
-import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/IAutoMovieRenderViewerSubjectPose";
+import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/viewer/IAutoMovieRenderViewerSubjectLens";
+import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/skeletal/IAutoMovieRenderViewerSubjectPose";
 import type { IViewerPoseFromHeadingImplementationClip } from "./IViewerPoseFromHeadingImplementationClip";
 import type { IViewerPoseFromHeadingImplementationHeadingDeg } from "./IViewerPoseFromHeadingImplementationHeadingDeg";
 import type { IViewerPoseFromHeadingImplementationPosition } from "./IViewerPoseFromHeadingImplementationPosition";

@@ -7,7 +7,7 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
 import {
   serviceMaintenanceBounds,
 } from "../service-geometry/serviceMaintenanceBounds";

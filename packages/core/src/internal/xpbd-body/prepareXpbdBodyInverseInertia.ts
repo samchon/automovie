@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { prepareXpbdInertiaApply } from "../xpbd-dynamics/prepareXpbdInertiaApply";
 
 /** Prepare the current inverse principal inertia in world axes. */

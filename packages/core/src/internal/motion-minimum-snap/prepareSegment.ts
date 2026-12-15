@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionMinimumSnap } from "../../motion/AutoMovieCoreMotionMinimumSnap";
+import type { AutoMovieCoreMotionMinimumSnap } from "../../motion/interpolation/AutoMovieCoreMotionMinimumSnap";
 import { vectorOverflows } from "../motion-validation/vectorOverflows";
 import { ZERO } from "../vectors/vector3/ZERO";
 import { BASIS } from "./BASIS";

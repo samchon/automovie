@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieCurveBoundary64, IAutoMovieCurveBoundaryEdge64 } from "@automovie/interface";
 
-import type { AutoMovieCoreCurveParentContext } from "../../geometry/AutoMovieCoreCurveParentContext";
+import type { AutoMovieCoreCurveParentContext } from "../../geometry/curve/AutoMovieCoreCurveParentContext";
 import { bindCurveParentBoundary } from "./bindCurveParentBoundary";
 
 const edge: IAutoMovieCurveBoundaryEdge64 = {

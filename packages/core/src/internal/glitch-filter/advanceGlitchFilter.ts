@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalGlitchFilter } from "../../physics/AutoMovieCorePhysicalGlitchFilter";
+import type { AutoMovieCorePhysicalGlitchFilter } from "../../physics/dynamics/AutoMovieCorePhysicalGlitchFilter";
 
 /**
  * Advance a glitch-filtered boolean by one update.

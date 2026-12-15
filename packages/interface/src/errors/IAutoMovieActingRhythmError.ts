@@ -1,4 +1,4 @@
-import type { IAutoMovieInspectionDiagnostics } from "../render/IAutoMovieInspectionDiagnostics";
+import type { IAutoMovieInspectionDiagnostics } from "../render/inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** An acting continuity finding over an observed span of the film. */

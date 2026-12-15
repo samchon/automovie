@@ -16,7 +16,7 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**

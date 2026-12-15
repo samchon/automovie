@@ -1,6 +1,6 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 
-import type { AutoMovieHumanF1ProjectionConstraint } from "../../../generation/AutoMovieHumanF1ProjectionConstraint";
+import type { AutoMovieHumanF1ProjectionConstraint } from "../../../generation/f1/AutoMovieHumanF1ProjectionConstraint";
 import type { IHumanProjectionConstraintParams } from "./IHumanProjectionConstraintParams";
 
 /**

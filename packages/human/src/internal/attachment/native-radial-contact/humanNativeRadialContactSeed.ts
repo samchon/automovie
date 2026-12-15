@@ -1,6 +1,6 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 
-import type { AutoMovieHumanNativeRadialContact } from "../../../generation/AutoMovieHumanNativeRadialContact";
+import type { AutoMovieHumanNativeRadialContact } from "../../../generation/body/surface/AutoMovieHumanNativeRadialContact";
 import type { IHumanNativeRadialContactChart } from "./IHumanNativeRadialContactChart";
 
 /**

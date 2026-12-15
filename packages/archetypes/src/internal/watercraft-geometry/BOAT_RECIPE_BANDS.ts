@@ -1,5 +1,5 @@
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import { BOAT_BANDS } from "./BOAT_BANDS";
 
 /** The band of each free dimension, by kind. */

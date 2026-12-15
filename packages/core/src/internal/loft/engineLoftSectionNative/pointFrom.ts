@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewConic } from "../../../geometry/AutoMovieCoreViewConic";
+import { AutoMovieCoreViewConic } from "../../../geometry/curve/AutoMovieCoreViewConic";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { cartesian } from "./cartesian";
 

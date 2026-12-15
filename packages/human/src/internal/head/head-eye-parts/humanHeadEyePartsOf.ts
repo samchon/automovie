@@ -10,7 +10,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadSourceAxis } from "../../../generation/AutoMovieHumanHeadSourceAxis";
+import { AutoMovieHumanHeadSourceAxis } from "../../../generation/head/face/AutoMovieHumanHeadSourceAxis";
 import { HUMAN_REFERENCE_OUTLINES_SHIN_UPPER_LID } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_SHIN_UPPER_LID";
 import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";

@@ -4,7 +4,7 @@ import type {
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
 
-import { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import type { IPlacedPhysicalGeometryShape } from "./IPlacedPhysicalGeometryShape";
 import { NativePhysicalGeometryQueries } from "./NativePhysicalGeometryQueries";
 import { admitPhysicalGeometryPrediction } from "./admitPhysicalGeometryPrediction";

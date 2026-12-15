@@ -1,6 +1,6 @@
 import type { IAutoMovieSoftBodySurface } from "@automovie/interface";
 
-import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
 
 /** The drawable tube, its reusable topology and the particles it follows. */

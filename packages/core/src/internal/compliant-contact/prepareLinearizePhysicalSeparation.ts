@@ -6,7 +6,7 @@ import type {
 
 import type {
   AutoMovieCorePhysics,
-} from "../../physics/AutoMovieCorePhysics";
+} from "../../physics/dynamics/AutoMovieCorePhysics";
 import {
   preparePhysicalGeometryContact,
 } from "../physical-geometry/preparePhysicalGeometryContact";

@@ -1,7 +1,7 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultSubjectHeight } from "../../film/AutoMovieCoreDefaultSubjectHeight";
-import { AutoMovieCoreMinMeasuredSubjectHeight } from "../../film/AutoMovieCoreMinMeasuredSubjectHeight";
+import { AutoMovieCoreDefaultSubjectHeight } from "../../film/composition/AutoMovieCoreDefaultSubjectHeight";
+import { AutoMovieCoreMinMeasuredSubjectHeight } from "../../film/composition/AutoMovieCoreMinMeasuredSubjectHeight";
 
 export function nodeSubjectExtent(
   extent: IAutoMovieSubjectBox | null,

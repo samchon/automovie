@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 import { preparePhysicalAuthoredCenter } from "./preparePhysicalAuthoredCenter";
 
 export function preparePhysicalBalancePlanOmega(

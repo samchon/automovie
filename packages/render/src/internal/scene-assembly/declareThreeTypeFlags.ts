@@ -1,6 +1,6 @@
 import type {} from "three";
 
-import type { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import type { AutoMovieRenderThreeKind } from "../../scene/assembly/AutoMovieRenderThreeKind";
 
 /**
  * The literal class flags three.js sets on each instance (`Mesh.isMesh`,

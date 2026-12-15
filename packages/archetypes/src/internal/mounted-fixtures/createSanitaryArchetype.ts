@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
+import type { AutoMovieArchetypeSanitary } from "../../architecture/interior/AutoMovieArchetypeSanitary";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { SANITARY_PRODUCERS } from "./SANITARY_PRODUCERS";

@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** A world-space sphere supplied as an approximate collider for a segment hit. */
 export interface IAutoMovieSphere {

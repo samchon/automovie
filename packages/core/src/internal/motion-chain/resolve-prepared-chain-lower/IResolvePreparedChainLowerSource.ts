@@ -1,6 +1,6 @@
 import type { IAutoMovieSolvePreparedChainPlantProps } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKinematics } from "../../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreMotionKinematics } from "../../../motion/evaluation/AutoMovieCoreMotionKinematics";
 
 /**
  * One unchanged prepared parent frame and its clinical mappings.

@@ -1,8 +1,8 @@
 import type { IAutoMovieMaterial, IAutoMovieLightShadow, IAutoMovieModel, IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieRenderMaterial } from "../../../../packages/render/src/scene/AutoMovieRenderMaterial";
-import { AutoMovieRenderSceneShadow } from "../../../../packages/render/src/scene/AutoMovieRenderSceneShadow";
-import { AutoMovieRenderPreparedModel } from "../../../../packages/render/src/scene/AutoMovieRenderPreparedModel";
-import { AutoMovieRenderFormationCycle } from "../../../../packages/render/src/scene/AutoMovieRenderFormationCycle";
+import { AutoMovieRenderMaterial } from "../../../../packages/render/src/scene/material/AutoMovieRenderMaterial";
+import { AutoMovieRenderSceneShadow } from "../../../../packages/render/src/scene/lighting/AutoMovieRenderSceneShadow";
+import { AutoMovieRenderPreparedModel } from "../../../../packages/render/src/scene/mesh/AutoMovieRenderPreparedModel";
+import { AutoMovieRenderFormationCycle } from "../../../../packages/render/src/scene/formation/AutoMovieRenderFormationCycle";
 import * as THREE from "three";
 
 import { buildLight } from "../../../../packages/render/src/internal/environment-lighting/buildLight";

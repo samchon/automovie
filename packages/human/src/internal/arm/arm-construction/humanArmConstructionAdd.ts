@@ -8,8 +8,8 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import "../../../generation/AutoMovieHumanHandEvents";
-import "../../../generation/AutoMovieHumanHandSide";
+import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
+import "../../../generation/hand/palm/AutoMovieHumanHandSide";
 import { humanHandEvents } from "../../hand/hand-events/humanHandEvents";
 import { humanHandForm } from "../../hand/hand-form/humanHandForm";
 import type { IHumanArmConstructionLimb } from "./IHumanArmConstructionLimb";

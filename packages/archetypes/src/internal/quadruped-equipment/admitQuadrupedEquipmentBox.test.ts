@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import { admitQuadrupedEquipmentBox } from "./admitQuadrupedEquipmentBox";
 
 const SIZE = { x: 2, y: 2, z: 2 };

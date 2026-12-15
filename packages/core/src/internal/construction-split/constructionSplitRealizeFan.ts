@@ -17,13 +17,13 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreConstructionSplitEdge } from "../../geometry/AutoMovieCoreConstructionSplitEdge";
-import type { AutoMovieCoreConstructionSplitSeam } from "../../geometry/AutoMovieCoreConstructionSplitSeam";
-import { AutoMovieCoreLoftChain } from "../../geometry/AutoMovieCoreLoftChain";
-import { AutoMovieCoreLoftFrame } from "../../geometry/AutoMovieCoreLoftFrame";
-import { AutoMovieCoreSolidBody } from "../../geometry/AutoMovieCoreSolidBody";
-import { AutoMovieCoreSolidMeshWrite } from "../../geometry/AutoMovieCoreSolidMeshWrite";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { AutoMovieCoreConstructionSplitEdge } from "../../geometry/construction/AutoMovieCoreConstructionSplitEdge";
+import type { AutoMovieCoreConstructionSplitSeam } from "../../geometry/construction/AutoMovieCoreConstructionSplitSeam";
+import { AutoMovieCoreLoftChain } from "../../geometry/loft/AutoMovieCoreLoftChain";
+import { AutoMovieCoreLoftFrame } from "../../geometry/loft/AutoMovieCoreLoftFrame";
+import { AutoMovieCoreSolidBody } from "../../geometry/solid/AutoMovieCoreSolidBody";
+import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";

@@ -7,9 +7,9 @@ import type {
   IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
 import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
 import { solidTraceTrial1 } from "../solid-construction/solidTraceTrial1";

@@ -12,7 +12,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionBird } from "../../entity/AutoMovieMotionBird";
+import type { AutoMovieMotionBird } from "../../primitives/entity/animal/AutoMovieMotionBird";
 import type { IWingDrive } from "./prepareBirdWingJoints-operations/IWingDrive";
 import type { WingTravels } from "./prepareBirdWingJoints-operations/WingTravels";
 import { refuse } from "./prepareBirdWingJoints-operations/refuse";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
+import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/equine/AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { EquineExpressionAdmissionChannel } from "./EquineExpressionAdmissionChannel";

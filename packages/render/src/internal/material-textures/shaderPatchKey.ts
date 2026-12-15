@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 
 /**
  * Escape UTF-16 code units, including lone surrogates. Three joins parameters

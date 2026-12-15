@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { buildDogBody } from "./buildDogBody";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";

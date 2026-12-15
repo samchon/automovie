@@ -1,6 +1,6 @@
 import type {
   AutoMovieCoreMotionSampling,
-} from "../../../motion/AutoMovieCoreMotionSampling";
+} from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 
 /** Read a playback second at a parent second. */
 export type PlaybackRead = (

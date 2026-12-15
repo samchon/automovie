@@ -7,7 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import type { IHumanTrunkLengthParams } from "./IHumanTrunkLengthParams";
 import { buildHumanNeckLengthReliefs } from "./buildHumanNeckLengthReliefs";

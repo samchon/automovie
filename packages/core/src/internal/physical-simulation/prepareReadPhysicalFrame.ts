@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalSegmentState,
 } from "@automovie/interface";
 
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { readPhysicalFrame } from "./readPhysicalFrame";
 
 /**

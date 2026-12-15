@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
+import type { AutoMovieArchetypeAtm } from "../../architecture/structure/AutoMovieArchetypeAtm";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { atmFascia } from "./atmFascia";
 import { beginServiceCabinet } from "./beginServiceCabinet";

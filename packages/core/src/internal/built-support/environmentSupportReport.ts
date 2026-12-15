@@ -12,8 +12,8 @@ import type {
 import {
   AutoMovieCoreSupportTolerance,
 } from "../../architecture/AutoMovieCoreSupportTolerance";
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
-import { AutoMovieCoreStaging } from "../../film/AutoMovieCoreStaging";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
+import { AutoMovieCoreStaging } from "../../film/composition/AutoMovieCoreStaging";
 import { AutoMovieCoreSpace } from "../../space/AutoMovieCoreSpace";
 import { footprintsOverlap } from "../built-placement/footprintsOverlap";
 import { transformPoint } from "../matrix/matrix4/transformPoint";

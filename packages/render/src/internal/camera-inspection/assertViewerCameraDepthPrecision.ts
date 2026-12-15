@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/IAutoMovieRenderViewerCameraDepthPrecisionReport";
+import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/camera/IAutoMovieRenderViewerCameraDepthPrecisionReport";
 import { evaluateViewerCameraDepthPrecision } from "./evaluateViewerCameraDepthPrecision";
 
 /**

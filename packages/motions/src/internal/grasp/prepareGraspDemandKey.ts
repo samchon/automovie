@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanGrasp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import type { IGraspDemand } from "./IGraspDemand";
 import { prepareGraspDemandFrames } from "./prepareGraspDemandFrames";
 

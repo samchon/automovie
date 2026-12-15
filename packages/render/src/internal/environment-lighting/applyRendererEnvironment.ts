@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRendererEnvironmentHandle } from "../../scene/IAutoMovieRendererEnvironmentHandle";
+import type { IAutoMovieRendererEnvironmentHandle } from "../../scene/assembly/IAutoMovieRendererEnvironmentHandle";
 import type { IRendererEnvironmentPrior } from "./IRendererEnvironmentPrior";
 import { rendererShadowType } from "./rendererShadowType";
 import { rendererToneMapping } from "./rendererToneMapping";

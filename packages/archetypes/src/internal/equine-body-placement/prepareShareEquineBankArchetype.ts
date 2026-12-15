@@ -3,7 +3,7 @@ import {
   AutoMovieCoreMotionSampling,
 } from "@automovie/core";
 
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import { AutoMovieArchetypeEquineBank } from "../../animals/equine/AutoMovieArchetypeEquineBank";
 import type { IEquineBankSpan } from "./IEquineBankSpan";
 
 /** How far the horse is sat back at a film second, from zero to one. */

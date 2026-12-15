@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanBody } from "../../../primitives/human/body/AutoMovieMotionHumanBody";
 import type { ILimited } from "./ILimited";
 import { both } from "./both";
 

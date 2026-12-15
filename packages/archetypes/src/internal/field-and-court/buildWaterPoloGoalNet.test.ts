@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeWaterPoloGoal } from "../../sport/AutoMovieArchetypeWaterPoloGoal";
+import { AutoMovieArchetypeWaterPoloGoal } from "../../sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { buildWaterPoloGoalNet } from "./buildWaterPoloGoalNet";
 
 /** World Aquatics §20.4.2: 3 m wide, 0.90 m high, 0.075 m bars; a 0.55 m film pocket. */

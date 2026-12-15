@@ -8,8 +8,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshTessellate } from "../../geometry/AutoMovieCoreSolidMeshTessellate";
-import { AutoMovieCoreSolidMeshWrite } from "../../geometry/AutoMovieCoreSolidMeshWrite";
+import { AutoMovieCoreSolidMeshTessellate } from "../../geometry/solid/AutoMovieCoreSolidMeshTessellate";
+import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
 import { closeConstructionSkinOwnedPoint } from "./closeConstructionSkinOwnedPoint";
 
 export function closeConstructionSkin(

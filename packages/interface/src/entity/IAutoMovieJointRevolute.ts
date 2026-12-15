@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieJointCoupling } from "./IAutoMovieJointCoupling";
 import type { IAutoMovieJointInterlock } from "./IAutoMovieJointInterlock";
 import type { IAutoMovieJointLimitRange } from "./IAutoMovieJointLimitRange";

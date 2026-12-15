@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";

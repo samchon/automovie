@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStageWorm } from "../../props/AutoMovieArchetypeStageWorm";
+import { AutoMovieArchetypeStageWorm } from "../../props/equipment/AutoMovieArchetypeStageWorm";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import { buildWormFieldImplement } from "./buildWormFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";

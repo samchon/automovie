@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { preparePhysicalSwingReferenceHang } from "../physical-span/preparePhysicalSwingReferenceHang";
 import type { preparePhysicalSupportFootprint } from "./preparePhysicalSupportFootprint";
 import type { preparePhysicalSupportGrounded } from "./preparePhysicalSupportGrounded";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandhold } from "../../architecture/AutoMovieArchetypeHandhold";
+import type { AutoMovieArchetypeHandhold } from "../../architecture/structure/AutoMovieArchetypeHandhold";
 
 /**
  * Each kind's straps, metres and kilograms, the default first; a pole has one

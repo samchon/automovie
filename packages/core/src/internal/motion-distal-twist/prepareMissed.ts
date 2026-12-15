@@ -4,9 +4,9 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import type { AutoMovieCoreMotionJointProjectionReader } from "../../motion/AutoMovieCoreMotionJointProjectionReader";
+import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import type { AutoMovieCoreMotionJointProjectionReader } from "../../motion/retarget/AutoMovieCoreMotionJointProjectionReader";
 import type { IMiss } from "./IMiss";
 import type { PairReader } from "./PairReader";
 

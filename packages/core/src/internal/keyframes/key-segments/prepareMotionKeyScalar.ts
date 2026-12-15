@@ -1,9 +1,9 @@
 import type {
   AutoMovieCoreMotionKeyCurve as Curve,
-} from "../../../motion/AutoMovieCoreMotionKeyCurve";
+} from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
 import type {
   IAutoMovieCoreMotionKeyChannelScalar as Scalar,
-} from "../../../motion/IAutoMovieCoreMotionKeyChannelScalar";
+} from "../../../motion/interpolation/IAutoMovieCoreMotionKeyChannelScalar";
 import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import {
   motionKeyWithin,

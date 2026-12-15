@@ -1,4 +1,4 @@
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
 import { copySolidSurfaceJet } from "./copySolidSurfaceJet";
 
 /**

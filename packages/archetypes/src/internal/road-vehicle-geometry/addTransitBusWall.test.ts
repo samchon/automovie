@@ -4,7 +4,7 @@ import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interfac
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeTransitBus } from "../../vehicles/AutoMovieArchetypeTransitBus";
+import type { AutoMovieArchetypeTransitBus } from "../../vehicles/land/AutoMovieArchetypeTransitBus";
 import type { TransitBusBuilder } from "./TransitBusBuilder";
 import { TRANSIT_BUS_HALF_WIDTH } from "./TRANSIT_BUS_HALF_WIDTH";
 import { addTransitBusWall } from "./addTransitBusWall";

@@ -5,8 +5,8 @@ import type { IAutoMovieMotionError, IAutoMovieMotionHumanBody, IAutoMovieMotion
 
 import { bearingCompress } from "./bearingCompress";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";

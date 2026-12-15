@@ -1,7 +1,7 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
-import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanCaptureSkinFallback } from "./IHumanCaptureSkinFallback";
 
 /**

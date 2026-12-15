@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
 import type { IQuadrupedBarrelAnimal } from "./IQuadrupedBarrelAnimal";
 import type { IQuadrupedBarrelBar } from "./IQuadrupedBarrelBar";

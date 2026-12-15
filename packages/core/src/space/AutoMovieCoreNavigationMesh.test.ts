@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { navigationMeshFixture } from "../internal/test/engine/space/navigationMeshFixture";
-import { AutoMovieCoreMath } from "../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../math/algebra/AutoMovieCoreMath";
 import { AutoMovieCoreNavigationMesh } from "./AutoMovieCoreNavigationMesh";
 import { AutoMovieCoreSpace } from "./AutoMovieCoreSpace";
 

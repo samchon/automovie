@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanLocomotion } from "../../locomotion/AutoMovieMotionHumanLocomotion";
-import type { AutoMovieMotionHumanFencing } from "../../striking/AutoMovieMotionHumanFencing";
+import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanLocomotion } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
+import type { AutoMovieMotionHumanFencing } from "../../templates/activity/striking/AutoMovieMotionHumanFencing";
 
 /** Check the named prop before preparing a route that carries the entry grip. */
 export function prepareHeldTravel(

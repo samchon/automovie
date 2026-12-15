@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { prepareBaseNestle } from "../approach-placement/prepareBaseNestle";
 import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
 

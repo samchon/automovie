@@ -5,7 +5,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 
 /** Compare neighboring analytic normals on the mesh grid and its midpoints. */

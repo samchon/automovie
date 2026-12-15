@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanF1Placement,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanF1PlacementFrame } from "../../native-body/f1-placement/humanF1PlacementFrame";
 import { computeHumanTrunkLag } from "../../trunk-connections/trunk-length/computeHumanTrunkLag";
 import { HUMAN_F1_TRUNK_LENGTH_FLOOR } from "./HUMAN_F1_TRUNK_LENGTH_FLOOR";

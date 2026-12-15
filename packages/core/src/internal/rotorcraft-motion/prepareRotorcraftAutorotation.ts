@@ -6,11 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import { AutoMovieCoreQuaternion as Q } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 as V } from "../../math/AutoMovieCoreVector3";
-import { AutoMovieCoreEnvelope as Envelope } from "../../motion/AutoMovieCoreEnvelope";
-import type { AutoMovieCoreMotionRotorcraft as Rotorcraft } from "../../motion/AutoMovieCoreMotionRotorcraft";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreQuaternion as Q } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCoreEnvelope as Envelope } from "../../motion/evaluation/AutoMovieCoreEnvelope";
+import type { AutoMovieCoreMotionRotorcraft as Rotorcraft } from "../../motion/evaluation/AutoMovieCoreMotionRotorcraft";
 import { prepareMinimumJerk } from "../keyframes/motion-sampling/prepareMinimumJerk";
 import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "../motion-path/bake-motion-path/IPreparedCubic";
 import { prepareCubic as bakeMotionPathPrepareCubic } from "../motion-path/bake-motion-path/prepareCubic";

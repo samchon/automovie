@@ -8,7 +8,7 @@ import type {
 
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import { prepareWaterSurface } from "../internal/water-surface/prepareWaterSurface";
-import type { IAutoMovieCoreKernelError } from "../motion/IAutoMovieCoreKernelError";
+import type { IAutoMovieCoreKernelError } from "../motion/evaluation/IAutoMovieCoreKernelError";
 
 /**
  * Deep-water gravity waves. Use `ground(t)` to bind the surface for a hull

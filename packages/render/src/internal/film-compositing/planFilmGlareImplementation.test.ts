@@ -1,7 +1,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/IAutoMovieRenderFilmGlareKernel";
+import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAutoMovieRenderFilmGlareKernel";
 import { planFilmGlareImplementation } from "./planFilmGlareImplementation";
 
 test("normalizes symmetric taps and keeps the footprint bounded for taller frames", () => {

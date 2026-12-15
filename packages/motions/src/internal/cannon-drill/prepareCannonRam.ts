@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanCannon } from "../../cannon/AutoMovieMotionHumanCannon";
+import type { AutoMovieMotionHumanCannon } from "../../templates/cannon/AutoMovieMotionHumanCannon";
 import { prepareCannonBoreInsert } from "./prepareCannonBoreInsert";
 
 /** Prepare No. 1 ramming the charge home down the field gun's bore. */

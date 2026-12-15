@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
 
-import { AutoMovieCoreMotionTrajectory } from "../../motion/AutoMovieCoreMotionTrajectory";
+import { AutoMovieCoreMotionTrajectory } from "../../motion/trajectory/AutoMovieCoreMotionTrajectory";
 import { prepareAirborneRotationFlight } from "./prepareAirborneRotationFlight";
 
 describe("prepareAirborneRotationFlight", (): void => {

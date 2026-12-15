@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanParametricShape } from "../../skeleton/AutoMovieHumanParametricShape";
+import { AutoMovieHumanParametricShape } from "../../skeleton/body/AutoMovieHumanParametricShape";
 import { humanNativeScaleProfileCreate } from "../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";

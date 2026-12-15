@@ -1,4 +1,4 @@
-import type { AutoMovieCoreSparseQuadratic } from "../../../math/AutoMovieCoreSparseQuadratic";
+import type { AutoMovieCoreSparseQuadratic } from "../../../math/optimization/AutoMovieCoreSparseQuadratic";
 
 /**
  * Test whether a CSC matrix keeps a bound pattern.

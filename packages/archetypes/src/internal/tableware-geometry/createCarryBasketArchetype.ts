@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCarryBasket } from "../../props/AutoMovieArchetypeCarryBasket";
+import { AutoMovieArchetypeCarryBasket } from "../../props/container/AutoMovieArchetypeCarryBasket";
 import { basketTrayConstruction } from "./basketTrayConstruction";
 
 /** Build the selected carry basket with its base at model Y zero. */

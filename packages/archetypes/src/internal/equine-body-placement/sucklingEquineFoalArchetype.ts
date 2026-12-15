@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
+import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/equine/AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { udderEquineFoalArchetype } from "./udderEquineFoalArchetype";
 

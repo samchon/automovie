@@ -1,4 +1,4 @@
-import type { AutoMovieHumanNativeScaleCentre } from "../../../generation/AutoMovieHumanNativeScaleCentre";
+import type { AutoMovieHumanNativeScaleCentre } from "../../../generation/body/surface/AutoMovieHumanNativeScaleCentre";
 
 /**
  * The jet of `c + a (f - c)` from the jets of the ratio `a`, the coordinate `f` and the centre `c` at one station.

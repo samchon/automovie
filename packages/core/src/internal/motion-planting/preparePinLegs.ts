@@ -3,8 +3,8 @@ import type {
   IAutoMoviePinStanceTargets,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/AutoMovieCoreBoneIndex";
-import type { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
+import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
+import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import type { IPinLeg } from "./IPinLeg";
 import type { IStaticPinLeg } from "./IStaticPinLeg";
 import { prepareContactHeight } from "./prepareContactHeight";

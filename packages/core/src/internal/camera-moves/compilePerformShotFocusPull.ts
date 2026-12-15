@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreShot } from "../../film/AutoMovieCoreShot";
+import { AutoMovieCoreShot } from "../../film/grammar/AutoMovieCoreShot";
 import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
 import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 import type { ICompilePerformShotFocusPullResult } from "./ICompilePerformShotFocusPullResult";

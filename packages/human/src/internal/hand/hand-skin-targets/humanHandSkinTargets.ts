@@ -14,12 +14,12 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
-import "../../../generation/AutoMovieHumanHandDigitChain";
-import "../../../generation/AutoMovieHumanHandEvents";
-import "../../../generation/AutoMovieHumanHandFingers";
-import "../../../generation/AutoMovieHumanHandMap";
-import "../../../generation/AutoMovieHumanHandPalm";
-import "../../../generation/AutoMovieHumanHandSolve";
+import "../../../generation/hand/palm/AutoMovieHumanHandDigitChain";
+import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
+import "../../../generation/hand/finger/AutoMovieHumanHandFingers";
+import "../../../generation/hand/palm/AutoMovieHumanHandMap";
+import "../../../generation/hand/palm/AutoMovieHumanHandPalm";
+import "../../../generation/hand/palm/AutoMovieHumanHandSolve";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanBodySurfaceMesh } from "../../body-surface/body-surface/humanBodySurfaceMesh";
 import { humanHandDigitChainFingerOf } from "../../digit/hand-digit-chain/humanHandDigitChainFingerOf";

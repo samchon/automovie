@@ -2,7 +2,7 @@ import { AutoMovieCoreProductionValidation } from "@automovie/core";
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 import { Box3, Frustum, Matrix4, Mesh, Plane } from "three";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import { boundCameraSubject } from "./boundCameraSubject";
 import { copyCameraSubjectBox } from "./copyCameraSubjectBox";

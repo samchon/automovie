@@ -1,7 +1,7 @@
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderSceneTexture } from "../../scene/AutoMovieRenderSceneTexture";
+import type { AutoMovieRenderSceneTexture } from "../../scene/material/AutoMovieRenderSceneTexture";
 
 /**
  * Bound the r186 scene/camera transmission target from the current host state.

@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/AutoMovieCorePhysicalDisturbanceForm";
+import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceForm";
 
 export const PHYSICAL_DISTURBANCE_FORM_ZULU: Readonly<AutoMovieCorePhysicalDisturbanceForm.IZulu> = {
   swingTime: 0.6,

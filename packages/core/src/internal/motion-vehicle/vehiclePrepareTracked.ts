@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionVehicle } from "../../motion/AutoMovieCoreMotionVehicle";
+import type { AutoMovieCoreMotionVehicle } from "../../motion/evaluation/AutoMovieCoreMotionVehicle";
 import { DEG2RAD as DEGREE } from "../rotation/quaternion/DEG2RAD";
 
 /**

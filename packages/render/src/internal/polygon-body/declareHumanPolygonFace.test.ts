@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import { declareHumanPolygonFace } from "./declareHumanPolygonFace";

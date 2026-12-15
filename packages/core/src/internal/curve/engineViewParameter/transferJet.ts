@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { at } from "./at";
 import { contains } from "./contains";
 import { dividesBinary64 } from "./dividesBinary64";

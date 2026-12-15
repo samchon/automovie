@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieSampleProceduralSurface } from "./IAutoMovieSampleProceduralSurface";
 
 /** A sample of a surface that has no `piece`. */

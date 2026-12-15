@@ -18,7 +18,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmSetup } from "../arm-trajectory/kinematics/prepareHumanArmSetup";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";

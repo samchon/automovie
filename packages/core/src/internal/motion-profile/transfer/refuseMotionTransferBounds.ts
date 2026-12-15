@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionProfile } from "../../../motion/AutoMovieCoreMotionProfile";
+import type { AutoMovieCoreMotionProfile } from "../../../motion/evaluation/AutoMovieCoreMotionProfile";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 
 /** Refuse a transfer whose travel leaves the joint's range, naming the first side crossed. */

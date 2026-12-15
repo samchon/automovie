@@ -12,10 +12,10 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IHumanConstructionPhaseTimer } from "../../../generation/IHumanConstructionPhaseTimer";
-import type { IHumanConstructionProfile } from "../../../generation/IHumanConstructionProfile";
-import { createHumanConstructionPhaseTimer } from "../../../generation/createHumanConstructionPhaseTimer";
-import { createHumanConstructionProfile } from "../../../generation/createHumanConstructionProfile";
+import type { IHumanConstructionPhaseTimer } from "../../../generation/anatomy/IHumanConstructionPhaseTimer";
+import type { IHumanConstructionProfile } from "../../../generation/body/surface/IHumanConstructionProfile";
+import { createHumanConstructionPhaseTimer } from "../../../generation/anatomy/createHumanConstructionPhaseTimer";
+import { createHumanConstructionProfile } from "../../../generation/body/surface/createHumanConstructionProfile";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import type { IHumanMouthPlacement } from "./IHumanMouthPlacement";
 import type { IHumanMouthValleyRow } from "./IHumanMouthValleyRow";

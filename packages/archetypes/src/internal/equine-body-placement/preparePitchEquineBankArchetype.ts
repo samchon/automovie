@@ -1,6 +1,6 @@
 import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import { AutoMovieArchetypeEquineBank } from "../../animals/equine/AutoMovieArchetypeEquineBank";
 import type { IEquineBankPitchSpan } from "./IEquineBankPitchSpan";
 import { prepareShareEquineBankArchetype } from "./prepareShareEquineBankArchetype";
 

@@ -8,8 +8,8 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
-import { AutoMovieCoreStationHermite } from "../../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
 import { jet as readCapJet } from "../../loft/engineLoftCapRead/jet";
 import { jet1 as readCapJet1 } from "../../loft/engineLoftCapRead/jet1";
 import { controls } from "../../loft/engineLoftCoefficientSource/controls";

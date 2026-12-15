@@ -1,4 +1,4 @@
-import type { AutoMovieHumanRootMerge } from "../../../generation/AutoMovieHumanRootMerge";
+import type { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 
 /**
  * Injectable root-attachment specification for merging one digit family onto

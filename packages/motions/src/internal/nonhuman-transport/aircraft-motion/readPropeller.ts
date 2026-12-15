@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAircraft";
+import type { AutoMovieMotionAircraft } from "../../../primitives/entity/aircraft/AutoMovieMotionAircraft";
 
 /**
  * Read the sign that turns a propeller clockwise as seen from the cockpit.

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFieldGoal } from "../../sport/AutoMovieArchetypeFieldGoal";
+import { AutoMovieArchetypeFieldGoal } from "../../sport/field/AutoMovieArchetypeFieldGoal";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { FIELD_GOAL_KINDS } from "./FIELD_GOAL_KINDS";
 import { buildRectangularGoal } from "./buildRectangularGoal";

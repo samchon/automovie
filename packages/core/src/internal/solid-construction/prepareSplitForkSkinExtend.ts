@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector as V } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector as V } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { PrepareSplitForkSkinJet } from "./PrepareSplitForkSkinJet";
 import type { PrepareSplitForkSkinVec } from "./PrepareSplitForkSkinVec";
 

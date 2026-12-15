@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
-import type { AutoMovieCorePhysicalProjectile } from "../../physics/AutoMovieCorePhysicalProjectile";
+import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
+import type { AutoMovieCorePhysicalProjectile } from "../../physics/dynamics/AutoMovieCorePhysicalProjectile";
 import { ballisticPrepareFlight } from "../motion-ballistic/ballisticPrepareFlight";
 import { createProjectilePlaneCollider } from "./createProjectilePlaneCollider";
 import { findFirstProjectilePlaneContact } from "./findFirstProjectilePlaneContact";

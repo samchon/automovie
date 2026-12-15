@@ -6,8 +6,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftCapSource } from "../../../geometry/AutoMovieCoreLoftCapSource";
-import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreLoftCapSource } from "../../../geometry/loft/AutoMovieCoreLoftCapSource";
+import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { prepareReliefJet1Station } from "../../loft/engineLoftReliefCompose/prepareReliefJet1Station";
 import { loftWorldJet1 } from "../../view-loft-inputs/loftWorldJet1";

@@ -13,20 +13,20 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanConicLoft } from "../AutoMovieHumanConicLoft";
-import { AutoMovieHumanF1BreastProjection } from "../AutoMovieHumanF1BreastProjection";
-import { AutoMovieHumanF1NativeCalibration } from "../AutoMovieHumanF1NativeCalibration";
-import { AutoMovieHumanF1NativePath } from "../AutoMovieHumanF1NativePath";
-import { AutoMovieHumanF1NativeRootLaw } from "../AutoMovieHumanF1NativeRootLaw";
-import { AutoMovieHumanF1RootRails } from "../AutoMovieHumanF1RootRails";
-import { AutoMovieHumanF1TrunkLength } from "../AutoMovieHumanF1TrunkLength";
-import { AutoMovieHumanNativeControlLaw } from "../AutoMovieHumanNativeControlLaw";
-import { AutoMovieHumanNativeFamily } from "../AutoMovieHumanNativeFamily";
-import { AutoMovieHumanNativeFeatureLaw } from "../AutoMovieHumanNativeFeatureLaw";
-import { AutoMovieHumanNativeScaleProfile } from "../AutoMovieHumanNativeScaleProfile";
-import { AutoMovieHumanPathRuns } from "../AutoMovieHumanPathRuns";
-import { AutoMovieHumanPeriodicRailRange } from "../AutoMovieHumanPeriodicRailRange";
-import { AutoMovieHumanSegmentFrame } from "../AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanConicLoft } from "../body/surface/AutoMovieHumanConicLoft";
+import { AutoMovieHumanF1BreastProjection } from "./AutoMovieHumanF1BreastProjection";
+import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
+import { AutoMovieHumanF1NativePath } from "./AutoMovieHumanF1NativePath";
+import { AutoMovieHumanF1NativeRootLaw } from "./AutoMovieHumanF1NativeRootLaw";
+import { AutoMovieHumanF1RootRails } from "./AutoMovieHumanF1RootRails";
+import { AutoMovieHumanF1TrunkLength } from "./AutoMovieHumanF1TrunkLength";
+import { AutoMovieHumanNativeControlLaw } from "../body/surface/AutoMovieHumanNativeControlLaw";
+import { AutoMovieHumanNativeFamily } from "../body/surface/AutoMovieHumanNativeFamily";
+import { AutoMovieHumanNativeFeatureLaw } from "../head/face/AutoMovieHumanNativeFeatureLaw";
+import { AutoMovieHumanNativeScaleProfile } from "../body/surface/AutoMovieHumanNativeScaleProfile";
+import { AutoMovieHumanPathRuns } from "../body/surface/AutoMovieHumanPathRuns";
+import { AutoMovieHumanPeriodicRailRange } from "../anatomy/AutoMovieHumanPeriodicRailRange";
+import { AutoMovieHumanSegmentFrame } from "../anatomy/AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1ArmEnd } from "./AutoMovieHumanF1ArmEnd";
 import type { AutoMovieHumanF1NativeBuild } from "./AutoMovieHumanF1NativeBuild";
 import { AutoMovieHumanF1NativeRootContact } from "./AutoMovieHumanF1NativeRootContact";

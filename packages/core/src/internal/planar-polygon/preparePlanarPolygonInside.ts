@@ -1,7 +1,7 @@
 // Ported from IHMC Robotics, Euclid (Apache-2.0):
 // src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
 // (isPoint2DInsideConvexPolygon2D, no epsilon).
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { prepareOuter } from "../planar-polygon-edges/prepareOuter";
 import { prepareSegmentDistance } from "../planar-polygon-edges/prepareSegmentDistance";
 

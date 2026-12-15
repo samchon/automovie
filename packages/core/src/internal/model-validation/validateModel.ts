@@ -12,7 +12,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieCoreGeometry } from "../../geometry/AutoMovieCoreGeometry";
+import { AutoMovieCoreGeometry } from "../../geometry/primitive/AutoMovieCoreGeometry";
 import { validateAffordance } from "../affordance-admission/validateAffordance";
 import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { validateBody } from "../shape-validation/validateBody";

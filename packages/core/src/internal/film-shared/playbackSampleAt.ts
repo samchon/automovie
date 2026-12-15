@@ -5,7 +5,7 @@ import {
   type IAutoMovieSequence,
 } from "@automovie/interface";
 
-import { AutoMovieCorePlayback } from "../../film/AutoMovieCorePlayback";
+import { AutoMovieCorePlayback } from "../../film/composition/AutoMovieCorePlayback";
 
 /**
  * Turn one live timeline entry into the on-screen sample at an output

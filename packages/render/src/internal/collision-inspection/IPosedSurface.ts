@@ -1,4 +1,4 @@
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { IDrawnEdges } from "./IDrawnEdges";
 import type { ITriangleHierarchy } from "./ITriangleHierarchy";
 import { POSED_COMPONENTS } from "./POSED_COMPONENTS";

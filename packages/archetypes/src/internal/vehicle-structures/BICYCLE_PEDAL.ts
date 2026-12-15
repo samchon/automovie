@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
+import type { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
 
 /** A pedal's platform, metres: typical, not read at a source. */
 export const BICYCLE_PEDAL: Readonly<AutoMovieArchetypeBicycle.IPedal> = {

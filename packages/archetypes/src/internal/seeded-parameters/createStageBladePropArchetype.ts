@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStageBladeProp } from "../../props/AutoMovieArchetypeStageBladeProp";
-import { AutoMovieArchetypeStageFencingProp } from "../../props/AutoMovieArchetypeStageFencingProp";
-import { AutoMovieArchetypeStagePracticeSwordProp } from "../../props/AutoMovieArchetypeStagePracticeSwordProp";
-import { AutoMovieArchetypeStageTwoHandedSwordProp } from "../../props/AutoMovieArchetypeStageTwoHandedSwordProp";
+import { AutoMovieArchetypeStageBladeProp } from "../../props/equipment/AutoMovieArchetypeStageBladeProp";
+import { AutoMovieArchetypeStageFencingProp } from "../../props/equipment/AutoMovieArchetypeStageFencingProp";
+import { AutoMovieArchetypeStagePracticeSwordProp } from "../../props/equipment/AutoMovieArchetypeStagePracticeSwordProp";
+import { AutoMovieArchetypeStageTwoHandedSwordProp } from "../../props/equipment/AutoMovieArchetypeStageTwoHandedSwordProp";
 import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 import { refuseArchetypeVariant } from "./refuseArchetypeVariant";
 

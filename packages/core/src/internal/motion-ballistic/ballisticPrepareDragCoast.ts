@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
+import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 
 /**
  * Prepare a coast against quadratic drag along its own line, `dv/dt = -k

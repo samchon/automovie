@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IGrasp } from "./IGrasp";

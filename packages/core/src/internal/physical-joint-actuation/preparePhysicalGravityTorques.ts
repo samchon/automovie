@@ -7,10 +7,10 @@ import type {
 
 import type {
   AutoMovieCoreXpbdBody,
-} from "../../physics/AutoMovieCoreXpbdBody";
+} from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { add, cross, scale, subtract } from "../vectors/vector3";
 import type {

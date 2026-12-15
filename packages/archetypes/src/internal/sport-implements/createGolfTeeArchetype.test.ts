@@ -2,8 +2,8 @@ import { AutoMovieCoreGeometry } from "@automovie/core";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeGolfTee } from "../../sport/AutoMovieArchetypeGolfTee";
-import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeSphericalBall";
+import { AutoMovieArchetypeGolfTee } from "../../sport/equipment/AutoMovieArchetypeGolfTee";
+import { AutoMovieArchetypeSphericalBall } from "../../sport/equipment/AutoMovieArchetypeSphericalBall";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";

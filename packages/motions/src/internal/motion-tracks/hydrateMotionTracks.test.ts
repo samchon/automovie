@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMovieMotionTracks } from "../../perform/AutoMovieMotionTracks";
+import type { AutoMovieMotionTracks } from "../../primitives/human/perform/AutoMovieMotionTracks";
 import { hydrateMotionTracks } from "./hydrateMotionTracks";
 
 test("indexes exact cuts once and refuses missing or duplicate times without resampling", (): void => {

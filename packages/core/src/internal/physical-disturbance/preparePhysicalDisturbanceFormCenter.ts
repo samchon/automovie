@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/AutoMovieCorePhysicalDisturbanceForm";
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/AutoMovieCorePhysicalIcpPlannerTools";
+import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceForm";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 import type { IPhysicalDisturbanceFormCenterError } from "./IPhysicalDisturbanceFormCenterError";
 import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
 import { preparePhysicalDisturbanceFormParticular } from "./preparePhysicalDisturbanceFormParticular";

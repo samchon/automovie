@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalHull } from "../../../physics/AutoMovieCorePhysicalHull";
+import type { AutoMovieCorePhysicalHull } from "../../../physics/collision/AutoMovieCorePhysicalHull";
 import { PHYSICAL_HULL_SOURCE_POINTS } from "../../convex-hull/physical-hull/PHYSICAL_HULL_SOURCE_POINTS";
 import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { identity } from "../../rotation/quaternion/identity";

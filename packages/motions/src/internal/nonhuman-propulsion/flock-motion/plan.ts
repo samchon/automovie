@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionCrowd } from "@automovie/core";
 
-import type { AutoMovieMotionFlock } from "../../../entity/AutoMovieMotionFlock";
+import type { AutoMovieMotionFlock } from "../../../primitives/entity/animal/AutoMovieMotionFlock";
 
 /**
  * Stage a flock, school or swarm for the specified film interval.

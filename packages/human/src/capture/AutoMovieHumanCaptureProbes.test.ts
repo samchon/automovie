@@ -7,8 +7,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanConicSection } from "../generation/AutoMovieHumanConicSection";
-import type { AutoMovieHumanEmptyProbes } from "../generation/AutoMovieHumanEmptyProbes";
+import { AutoMovieHumanConicSection } from "../generation/body/surface/AutoMovieHumanConicSection";
+import type { AutoMovieHumanEmptyProbes } from "../generation/anatomy/AutoMovieHumanEmptyProbes";
 import { AutoMovieHumanCaptureProbes } from "./AutoMovieHumanCaptureProbes";
 
 /**

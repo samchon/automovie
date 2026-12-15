@@ -4,7 +4,7 @@ import { IAutoMovieFormationDesign, IAutoMovieFormationMotion, type IAutoMovieFo
 import { describe, test } from "vitest";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { test12ValuesClose } from "../internal/test/engine/test12ValuesClose";
-import { AutoMovieCoreTransform } from "../math/AutoMovieCoreTransform";
+import { AutoMovieCoreTransform } from "../math/algebra/AutoMovieCoreTransform";
 import { AutoMovieCoreMotionValidation } from "../validation/AutoMovieCoreMotionValidation";
 import { AutoMovieCorePopulationFormation } from "./AutoMovieCorePopulationFormation";
 

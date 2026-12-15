@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createDeviceArchetype } from "./createDeviceArchetype";
-import type { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 type Kind = "tablet" | "walkieTalkie";

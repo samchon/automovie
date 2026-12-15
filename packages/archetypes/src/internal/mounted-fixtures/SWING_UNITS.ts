@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
+import type { AutoMovieArchetypeSwing } from "../../architecture/structure/AutoMovieArchetypeSwing";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Units recorded in the model's draw provenance. */

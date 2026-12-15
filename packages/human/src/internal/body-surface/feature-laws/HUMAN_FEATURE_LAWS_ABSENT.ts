@@ -1,4 +1,4 @@
-import type { AutoMovieHumanFeatureLaws } from "../../../generation/AutoMovieHumanFeatureLaws";
+import type { AutoMovieHumanFeatureLaws } from "../../../generation/head/face/AutoMovieHumanFeatureLaws";
 
 /** The catalogue's features f1 does not show over its reading's floor and no opened source states a height for. */
 export const HUMAN_FEATURE_LAWS_ABSENT: readonly AutoMovieHumanFeatureLaws.INone[] = [

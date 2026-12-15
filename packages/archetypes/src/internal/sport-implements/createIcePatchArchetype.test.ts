@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeIcePatch } from "../../sport/AutoMovieArchetypeIcePatch";
+import { AutoMovieArchetypeIcePatch } from "../../sport/field/AutoMovieArchetypeIcePatch";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 

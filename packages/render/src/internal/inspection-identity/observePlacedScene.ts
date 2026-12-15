@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import type { Matrix4, Object3D } from "three";
 
-import type { IAutoMovieRenderObservePlacedSceneProps } from "../../scene/IAutoMovieRenderObservePlacedSceneProps";
-import type { IAutoMovieRenderObservePlacedSceneResult } from "../../scene/IAutoMovieRenderObservePlacedSceneResult";
+import type { IAutoMovieRenderObservePlacedSceneProps } from "../../scene/assembly/IAutoMovieRenderObservePlacedSceneProps";
+import type { IAutoMovieRenderObservePlacedSceneResult } from "../../scene/assembly/IAutoMovieRenderObservePlacedSceneResult";
 import type { IPlacedObligation } from "../collision-inspection/IPlacedObligation";
 import { NATIVE_CHECK } from "../collision-inspection/NATIVE_CHECK";
 import { inspectNativePlacement } from "../collision-inspection/inspectNativePlacement";

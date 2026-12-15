@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/AutoMovieArchetypeEquineJointLimits";
+import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/equine/AutoMovieArchetypeEquineJointLimits";
 
 /**
  * The side of the limb each measured joint's flexion closes, where every

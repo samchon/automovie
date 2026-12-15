@@ -1,4 +1,4 @@
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 
 /** Ordered membership accompanying the frame and checkpoint pose storage. */
 export interface IPhysicalSettledMembership {

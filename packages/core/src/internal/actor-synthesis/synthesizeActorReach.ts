@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMotionClip } from "../../motion/AutoMovieCoreMotionClip";
+import { AutoMovieCoreMotionClip } from "../../motion/schedule/AutoMovieCoreMotionClip";
 import { prepareReachPose } from "../two-bone-reach/prepareReachPose";
 import { prepareActorPointInModelSpace } from "./prepareActorPointInModelSpace";
 

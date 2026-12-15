@@ -9,8 +9,8 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftSectionNative } from "../../geometry/AutoMovieCoreLoftSectionNative";
-import { AutoMovieCoreLoftViewRead } from "../../geometry/AutoMovieCoreLoftViewRead";
+import { AutoMovieCoreLoftSectionNative } from "../../geometry/loft/AutoMovieCoreLoftSectionNative";
+import { AutoMovieCoreLoftViewRead } from "../../geometry/loft/AutoMovieCoreLoftViewRead";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";

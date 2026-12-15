@@ -7,7 +7,7 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import { AutoMovieCoreFraming } from "../../film/AutoMovieCoreFraming";
+import { AutoMovieCoreFraming } from "../../film/camera/AutoMovieCoreFraming";
 import { instanceSetPlacementBounds } from "./instanceSetPlacementBounds";
 
 export function resolvePlacementBody(

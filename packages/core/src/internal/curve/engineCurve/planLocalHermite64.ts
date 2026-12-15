@@ -9,8 +9,8 @@ import {
   type IAutoMoviePlanLocalHermite64Plan,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/AutoMovieCoreBernsteinSubdivision64";
-import { AutoMovieCoreLocalHermiteField64 } from "../../../geometry/AutoMovieCoreLocalHermiteField64";
+import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieCoreBernsteinSubdivision64";
+import { AutoMovieCoreLocalHermiteField64 } from "../../../geometry/curve/AutoMovieCoreLocalHermiteField64";
 import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivatives64";
 
 /**

@@ -1,7 +1,7 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
-import { AutoMovieCoreHarmonicCurve } from "../../../geometry/AutoMovieCoreHarmonicCurve";
-import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreHarmonicCurve } from "../../../geometry/curve/AutoMovieCoreHarmonicCurve";
+import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 
 /** Evaluate a section's point and phase derivative, `[x, z, dx, dz]`. */
 export function readLoftChainSection(

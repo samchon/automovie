@@ -10,7 +10,7 @@ import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
 } from "@automovie/interface";
-import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAircraft";
+import type { AutoMovieMotionAircraft } from "../../../primitives/entity/aircraft/AutoMovieMotionAircraft";
 import { flight as aircraftFlight } from "./flight";
 import { along as aircraftAlong } from "./along";
 import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";

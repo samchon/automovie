@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { preparePutDownPlan } from "../put-down/preparePutDownPlan";
 import { custodyPutDownPlan } from "./custodyPutDownPlan";

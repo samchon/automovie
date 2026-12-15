@@ -7,7 +7,7 @@ import type {
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStationHermite } from "../../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
 import { horizontal as horizontalLoftFrame } from "../engineLoftFrame/horizontal";
 import { interpolate as interpolateLoftFrame } from "../engineLoftFrame/interpolate";
 import { rate as rateLoftFrame } from "../engineLoftFrame/rate";

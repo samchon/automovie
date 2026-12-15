@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import { BOAT_OARS_AFT } from "./BOAT_OARS_AFT";
 import { BOAT_OARS_HEIGHT } from "./BOAT_OARS_HEIGHT";
 import { BOAT_RECIPE_ESTIMATES } from "./BOAT_RECIPE_ESTIMATES";

@@ -1,6 +1,6 @@
 import type { IAutoMovieCollisionError } from "../errors/IAutoMovieCollisionError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** A continuous query over two capsules with explicitly supplied motion. */
 export namespace IAutoMovieSweptCapsuleCollision {

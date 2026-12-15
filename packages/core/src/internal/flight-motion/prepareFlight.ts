@@ -2,10 +2,10 @@ import type {
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import { AutoMovieCoreQuaternion as Q } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 as V } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionFlight as Flight } from "../../motion/AutoMovieCoreMotionFlight";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreQuaternion as Q } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionFlight as Flight } from "../../motion/trajectory/AutoMovieCoreMotionFlight";
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";

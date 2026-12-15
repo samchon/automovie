@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanScene } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChainCore } from "../../../chain/AutoMovieMotionHumanChainCore";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { template as riseTemplate } from "../../floor-support/recovery/rise/template";
 import { sledRide as sceneWinterSledRide } from "./sledRide";
 

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
+import type { AutoMovieArchetypeStick } from "../../sport/equipment/AutoMovieArchetypeStick";
 
 /**
  * The readable name of each kind.

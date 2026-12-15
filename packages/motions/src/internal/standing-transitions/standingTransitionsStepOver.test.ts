@@ -15,7 +15,7 @@ import type {
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { standingTransitionsStepOver } from "./standingTransitionsStepOver";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import { requireMotionValue } from "../test/motions/requireMotionValue";

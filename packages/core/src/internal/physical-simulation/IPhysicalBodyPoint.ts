@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 
 export interface IPhysicalBodyPoint {
   bone: string;

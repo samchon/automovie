@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
-import type { AutoMovieMotionJellyfish } from "../../../entity/AutoMovieMotionJellyfish";
-import type { AutoMovieMotionSquid } from "../../../entity/AutoMovieMotionSquid";
+import type { AutoMovieMotionJellyfish } from "../../../primitives/entity/aquatic/AutoMovieMotionJellyfish";
+import type { AutoMovieMotionSquid } from "../../../primitives/entity/aquatic/AutoMovieMotionSquid";
 import { pulse as jellyfishPulse } from "./pulse";
 import { jet as squidJet } from "../squid-motion/jet";
 

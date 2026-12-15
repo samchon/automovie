@@ -4,7 +4,7 @@ import type {
   IAutoMovieSolvePhysicalArticulationTargets,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalFloorChainTarget } from "../../physics/AutoMovieCorePhysicalFloorChainTarget";
+import type { AutoMovieCorePhysicalFloorChainTarget } from "../../physics/constraint/AutoMovieCorePhysicalFloorChainTarget";
 
 export interface IPhysicalFloorChainFit {
   solve(

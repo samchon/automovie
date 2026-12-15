@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
-import type { AutoMovieCorePhysicsFaceContactTypes } from "../../../physics/AutoMovieCorePhysicsFaceContactTypes";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
+import type { AutoMovieCorePhysicsFaceContactTypes } from "../../../physics/contact/AutoMovieCorePhysicsFaceContactTypes";
 import { preparePhysicalShapeFaceContact } from "./preparePhysicalShapeFaceContact";
 
 function admitFace(

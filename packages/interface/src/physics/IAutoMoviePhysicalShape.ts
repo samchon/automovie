@@ -1,4 +1,4 @@
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMoviePhysicalShapeBox } from "./IAutoMoviePhysicalShapeBox";
 import type { IAutoMoviePhysicalShapeCapsule } from "./IAutoMoviePhysicalShapeCapsule";
 import type { IAutoMoviePhysicalShapeHull } from "./IAutoMoviePhysicalShapeHull";

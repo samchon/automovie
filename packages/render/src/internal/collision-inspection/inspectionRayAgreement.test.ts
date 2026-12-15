@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IInspectionRayMaterial } from "./IInspectionRayMaterial";
 import type { IInspectionRaySurface } from "./IInspectionRaySurface";
 import { bindInspectionRayQuery } from "./bindInspectionRayQuery";

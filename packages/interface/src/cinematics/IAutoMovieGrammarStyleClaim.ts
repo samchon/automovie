@@ -1,4 +1,4 @@
-import type { AutoMovieGrammarStyleIntent } from "../production/AutoMovieGrammarStyleIntent";
+import type { AutoMovieGrammarStyleIntent } from "../production/shot/AutoMovieGrammarStyleIntent";
 
 /**
  * One deliberate exception and the shot whose contract declared it.

@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionHumanCarrier";
+import { AutoMovieMotionHumanCarrier } from "../../templates/carrier/AutoMovieMotionHumanCarrier";
 
 /**
  * Push a cart or trolley ahead and stop on its handles.

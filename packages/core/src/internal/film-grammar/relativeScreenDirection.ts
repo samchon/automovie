@@ -4,7 +4,7 @@ import {
   type IAutoMovieProjectToNdc,
 } from "@automovie/interface";
 
-import { AutoMovieCoreGrammarEpsilon } from "../../film/AutoMovieCoreGrammarEpsilon";
+import { AutoMovieCoreGrammarEpsilon } from "../../film/grammar/AutoMovieCoreGrammarEpsilon";
 import { projectToNdc } from "../camera-projection/projectToNdc";
 import type { IScreenRelation } from "./IScreenRelation";
 import { sign } from "./sign";

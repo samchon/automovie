@@ -7,7 +7,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftCapSource } from "../../../geometry/AutoMovieCoreLoftCapSource";
+import { AutoMovieCoreLoftCapSource } from "../../../geometry/loft/AutoMovieCoreLoftCapSource";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { prepareReliefJetStation } from "../../loft/engineLoftReliefCompose/prepareReliefJetStation";
 import { loftWorldJet } from "../../view-loft-inputs/loftWorldJet";

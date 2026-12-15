@@ -5,7 +5,7 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain";
+import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { controls0 } from "./controls0";
 import { declares } from "./declares";

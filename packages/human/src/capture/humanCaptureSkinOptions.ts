@@ -1,4 +1,4 @@
-import type { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
+import type { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
 
 /**
  * Keep the Campaign 5 controls on their original rig. The corrective DQ

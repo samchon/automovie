@@ -12,7 +12,7 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionLegged } from "../../legged/AutoMovieMotionLegged";
+import { AutoMovieMotionLegged } from "../../primitives/legged/quadruped/AutoMovieMotionLegged";
 import { prepareLeggedImprint } from "./prepareLeggedImprint";
 import { move } from "./legged-motion/move";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";

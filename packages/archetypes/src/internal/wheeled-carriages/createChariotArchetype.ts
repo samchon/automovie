@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeChariot } from "../../vehicles/AutoMovieArchetypeChariot";
+import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeChariot } from "../../vehicles/land/AutoMovieArchetypeChariot";
 import { buildCartChariot } from "./buildCartChariot";
 import { buildCartConstruction } from "./buildCartConstruction";
 

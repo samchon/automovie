@@ -4,7 +4,7 @@ import { test } from "vitest";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import type { AutoMovieArchetypeLoadingTower } from "../../architecture/AutoMovieArchetypeLoadingTower";
+import type { AutoMovieArchetypeLoadingTower } from "../../architecture/structure/AutoMovieArchetypeLoadingTower";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createLoadingTowerArchetype } from "./createLoadingTowerArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

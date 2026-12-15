@@ -6,7 +6,7 @@ import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { drive as vehicleDrive } from "./drive";
 import { AutoMovieCoreQuaternion, AutoMovieCoreEntity, AutoMovieCoreFilmTolerance, AutoMovieCoreGravity } from "@automovie/core";
 import { ocean as waveOcean } from "../../nonhuman-propulsion/wave-motion/ocean";
-import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
+import type { AutoMovieMotionVehicle } from "../../../primitives/entity/vehicle/AutoMovieMotionVehicle";
 import { imprint as vehicleImprint } from "./imprint";
 
 /** Assert a condition, naming the check. */

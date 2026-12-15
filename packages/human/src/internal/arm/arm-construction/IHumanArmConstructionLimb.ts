@@ -5,8 +5,8 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import "../../../generation/AutoMovieHumanHandEvents";
-import "../../../generation/AutoMovieHumanHandSide";
+import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
+import "../../../generation/hand/palm/AutoMovieHumanHandSide";
 
 /**
  * One side's chains, poles and bone landmarks.

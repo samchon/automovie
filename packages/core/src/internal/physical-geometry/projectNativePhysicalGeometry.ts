@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 
 /** Project a point onto a collider's shape in its current placement. */
 export function projectNativePhysicalGeometry(

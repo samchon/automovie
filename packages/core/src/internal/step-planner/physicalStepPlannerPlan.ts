@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalStepPlanner } from "../../physics/AutoMovieCorePhysicalStepPlanner";
+import type { AutoMovieCorePhysicalStepPlanner } from "../../physics/solver/AutoMovieCorePhysicalStepPlanner";
 
 export function physicalStepPlannerPlan(
   start: number,

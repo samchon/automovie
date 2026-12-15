@@ -9,9 +9,9 @@ import type {
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinAlgebra64 } from "../../../geometry/AutoMovieCoreBernsteinAlgebra64";
-import { AutoMovieCoreBernsteinGrid64 } from "../../../geometry/AutoMovieCoreBernsteinGrid64";
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieCoreBernsteinAlgebra64";
+import { AutoMovieCoreBernsteinGrid64 } from "../../../geometry/curve/AutoMovieCoreBernsteinGrid64";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { addLineStation } from "../addLineStation";
 import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";

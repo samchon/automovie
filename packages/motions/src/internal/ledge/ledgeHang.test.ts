@@ -11,7 +11,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareLedgeFixtureGrips } from "../test/motions/prepareLedgeFixtureGrips";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
+import type { AutoMovieMotionHumanLedge } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
 import { ledgeHang } from "./ledgeHang";
 
 describe("ledgeHang", async (): Promise<void> => {

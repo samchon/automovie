@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMetaball } from "../../geometry/AutoMovieCoreMetaball";
+import type { AutoMovieCoreMetaball } from "../../geometry/surface/AutoMovieCoreMetaball";
 import type { IMetaballCorner } from "./IMetaballCorner";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { boundMetaball } from "./boundMetaball";

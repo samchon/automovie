@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieCorePhysics } from "../../../physics/AutoMovieCorePhysics";
+import { type AutoMovieCorePhysics } from "../../../physics/dynamics/AutoMovieCorePhysics";
 import { preparePhysicalShapeDistanceRead } from "../../physical-shape/query/preparePhysicalShapeDistanceRead";
 import { rotateVector } from "../../rotation/quaternion";
 import { addScaled, dot, prepareLerp } from "../../vectors/vector3";

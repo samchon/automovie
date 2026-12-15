@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieProjectileContinueOutcomeBounce } from "./IAutoMovieProjectileContinueOutcomeBounce";
 import type { IAutoMovieProjectileContinueOutcomePass } from "./IAutoMovieProjectileContinueOutcomePass";
 import type { IAutoMovieProjectileContinueOutcomeRoll } from "./IAutoMovieProjectileContinueOutcomeRoll";

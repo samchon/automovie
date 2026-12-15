@@ -1,4 +1,4 @@
-import { AutoMovieHumanF1NativeCalibration } from "../generation/AutoMovieHumanF1NativeCalibration";
+import { AutoMovieHumanF1NativeCalibration } from "../generation/f1/AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1ArmEnd } from "../generation/f1/AutoMovieHumanF1ArmEnd";
 import { AutoMovieHumanF1ArmRoot } from "../generation/f1/AutoMovieHumanF1ArmRoot";
 import { AutoMovieHumanF1DigitRoots } from "../generation/f1/AutoMovieHumanF1DigitRoots";

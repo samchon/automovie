@@ -1,5 +1,5 @@
-import { AutoMovieCoreMotionJointProjection } from "../../motion/AutoMovieCoreMotionJointProjection";
-import type { AutoMovieCoreMotionJointProjectionPairReader } from "../../motion/AutoMovieCoreMotionJointProjectionPairReader";
+import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
+import type { AutoMovieCoreMotionJointProjectionPairReader } from "../../motion/retarget/AutoMovieCoreMotionJointProjectionPairReader";
 
 /**
  * A paired effector projection, which may carry its wrist chord bound.

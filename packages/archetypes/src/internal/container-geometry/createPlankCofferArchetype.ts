@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypePlankCoffer } from "../../props/AutoMovieArchetypePlankCoffer";
+import { AutoMovieArchetypePlankCoffer } from "../../props/container/AutoMovieArchetypePlankCoffer";
 import { closedCofferScenicContainerConstruction } from "./closedCofferScenicContainerConstruction";
 
 /** Build a plank coffer with a projecting lid at the drawn overall height. */

@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 
 /** A pattern limb with its prepared recovery swing. */
 export interface IPhysicalWorldJointTrackingLimb {

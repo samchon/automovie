@@ -10,10 +10,10 @@ import type {
   IAutoMovieViewParallelAxis,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewAxisJet } from "../../../geometry/AutoMovieCoreViewAxisJet";
-import { AutoMovieCoreViewOutline } from "../../../geometry/AutoMovieCoreViewOutline";
-import { AutoMovieCoreViewOutlineRead } from "../../../geometry/AutoMovieCoreViewOutlineRead";
-import { AutoMovieCoreViewParameter } from "../../../geometry/AutoMovieCoreViewParameter";
+import { AutoMovieCoreViewAxisJet } from "../../../geometry/surface/AutoMovieCoreViewAxisJet";
+import { AutoMovieCoreViewOutline } from "../../../geometry/surface/AutoMovieCoreViewOutline";
+import { AutoMovieCoreViewOutlineRead } from "../../../geometry/surface/AutoMovieCoreViewOutlineRead";
+import { AutoMovieCoreViewParameter } from "../../../geometry/surface/AutoMovieCoreViewParameter";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";

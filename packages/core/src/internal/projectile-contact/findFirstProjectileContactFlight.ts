@@ -4,7 +4,7 @@ import type {
   IAutoMovieProjectileFirstContact,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalProjectile } from "../../physics/AutoMovieCorePhysicalProjectile";
+import type { AutoMovieCorePhysicalProjectile } from "../../physics/dynamics/AutoMovieCorePhysicalProjectile";
 import { findFirstProjectileContact } from "./findFirstProjectileContact";
 
 /**

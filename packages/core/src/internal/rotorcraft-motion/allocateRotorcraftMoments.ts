@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 as V } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionRotorcraft as Rotorcraft } from "../../motion/AutoMovieCoreMotionRotorcraft";
+import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionRotorcraft as Rotorcraft } from "../../motion/evaluation/AutoMovieCoreMotionRotorcraft";
 import type { IRotorcraftAllocationRow } from "./IRotorcraftAllocationRow";
 
 /** Invert Drake's force and moment allocation for two centred arms. */

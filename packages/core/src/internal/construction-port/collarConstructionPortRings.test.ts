@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieCoreMeshCrossingQuery as Crossing } from "../../geometry/AutoMovieCoreMeshCrossingQuery";
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreMeshCrossingQuery as Crossing } from "../../geometry/intersection/AutoMovieCoreMeshCrossingQuery";
+import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { collarConstructionPortRings } from "./collarConstructionPortRings";
 import { curveConstructionPortCurve } from "./curveConstructionPortCurve";
 

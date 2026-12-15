@@ -2,7 +2,7 @@ import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuilt
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieSubjectContribution } from "../production/IAutoMovieSubjectContribution";
+import type { IAutoMovieSubjectContribution } from "../production/subject/IAutoMovieSubjectContribution";
 import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
 
 /**

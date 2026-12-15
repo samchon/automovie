@@ -9,9 +9,9 @@ import type {
   IAutoMovieViewOutline,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewOutline } from "../../geometry/AutoMovieCoreViewOutline";
-import { AutoMovieCoreViewOutlineRead } from "../../geometry/AutoMovieCoreViewOutlineRead";
-import { AutoMovieCoreViewParameter } from "../../geometry/AutoMovieCoreViewParameter";
+import { AutoMovieCoreViewOutline } from "../../geometry/surface/AutoMovieCoreViewOutline";
+import { AutoMovieCoreViewOutlineRead } from "../../geometry/surface/AutoMovieCoreViewOutlineRead";
+import { AutoMovieCoreViewParameter } from "../../geometry/surface/AutoMovieCoreViewParameter";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL } from "./ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL";

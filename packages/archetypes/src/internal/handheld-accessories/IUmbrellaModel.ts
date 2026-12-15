@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUmbrella } from "../../props/AutoMovieArchetypeUmbrella";
+import type { AutoMovieArchetypeUmbrella } from "../../props/household/AutoMovieArchetypeUmbrella";
 
 export interface IUmbrellaModel {
   name: AutoMovieArchetypeUmbrella.Model;

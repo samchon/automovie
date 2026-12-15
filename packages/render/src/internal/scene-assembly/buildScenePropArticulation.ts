@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderBuildPropArticulationProps } from "../../scene/IAutoMovieRenderBuildPropArticulationProps";
-import type { IAutoMovieRenderBuiltPropArticulation } from "../../scene/IAutoMovieRenderBuiltPropArticulation";
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderBuildPropArticulationProps } from "../../scene/animation/IAutoMovieRenderBuildPropArticulationProps";
+import type { IAutoMovieRenderBuiltPropArticulation } from "../../scene/animation/IAutoMovieRenderBuiltPropArticulation";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import type { IJointRest } from "./IJointRest";
 

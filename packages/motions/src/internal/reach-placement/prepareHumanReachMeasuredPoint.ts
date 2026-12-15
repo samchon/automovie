@@ -10,7 +10,7 @@ import type {
 
 import {
   AutoMovieMotionHumanDefaults,
-} from "../../authoring/AutoMovieMotionHumanDefaults";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   prepareHumanTrunkPoseTip,

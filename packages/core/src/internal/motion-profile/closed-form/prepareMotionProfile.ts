@@ -5,8 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionProfile } from "../../../motion/AutoMovieCoreMotionProfile";
-import type { IAutoMovieCoreKernelError } from "../../../motion/IAutoMovieCoreKernelError";
+import type { AutoMovieCoreMotionProfile } from "../../../motion/evaluation/AutoMovieCoreMotionProfile";
+import type { IAutoMovieCoreKernelError } from "../../../motion/evaluation/IAutoMovieCoreKernelError";
 import { prepareBrakedMotionProfile } from "./prepareBrakedMotionProfile";
 import { prepareDampedMotionProfile } from "./prepareDampedMotionProfile";
 import { prepareMinimumJerkMotionProfile } from "./prepareMinimumJerkMotionProfile";

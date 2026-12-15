@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 
 /**
  * The rows that fix a solution's variables from `from` up to `to`.

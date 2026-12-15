@@ -5,8 +5,8 @@ import {
   type IAutoMovieCorePerformShotGateContext,
 } from "@automovie/interface";
 
-import { AutoMovieCoreGate } from "../../film/AutoMovieCoreGate";
-import { AutoMovieCoreShot } from "../../film/AutoMovieCoreShot";
+import { AutoMovieCoreGate } from "../../film/composition/AutoMovieCoreGate";
+import { AutoMovieCoreShot } from "../../film/grammar/AutoMovieCoreShot";
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 import { gateActors } from "./gateActors";
 import { gateTiming } from "./gateTiming";

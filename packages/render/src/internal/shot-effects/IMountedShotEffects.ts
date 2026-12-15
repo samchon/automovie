@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderEffectViewerObject } from "../../scene/IAutoMovieRenderEffectViewerObject";
+import type { IAutoMovieRenderEffectViewerObject } from "../../scene/viewer/IAutoMovieRenderEffectViewerObject";
 import type { IMountedWaterFeature } from "./IMountedWaterFeature";
 
 /** The drawn effects and water features of one shot. */

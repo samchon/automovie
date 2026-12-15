@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IInspectionRayTraversal } from "../collision-inspection/IInspectionRayTraversal";
 import { inspectionRayOptions } from "../collision-inspection/inspectionRayOptions";
 import { prepareInspectionRayTraversal } from "../collision-inspection/prepareInspectionRayTraversal";

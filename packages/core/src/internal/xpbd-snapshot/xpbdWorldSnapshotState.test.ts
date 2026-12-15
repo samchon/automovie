@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdSnapshot } from "../../physics/AutoMovieCoreXpbdSnapshot";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdSnapshot } from "../../physics/solver/AutoMovieCoreXpbdSnapshot";
 import type { IXpbdWorldBinding } from "../xpbd-world/IXpbdWorldBinding";
 import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { readXpbdWorldSnapshotState } from "./readXpbdWorldSnapshotState";

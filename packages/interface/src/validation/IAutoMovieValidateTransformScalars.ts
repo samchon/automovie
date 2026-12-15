@@ -1,4 +1,4 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieViolationAppendRotationSink } from "./IAutoMovieViolationAppendRotationSink";
 
 /** Transform and reporting sink for shared TRS scalar admission. */

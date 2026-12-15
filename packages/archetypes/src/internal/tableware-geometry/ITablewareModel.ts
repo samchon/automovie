@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTableware } from "../../props/AutoMovieArchetypeTableware";
+import type { AutoMovieArchetypeTableware } from "../../props/household/AutoMovieArchetypeTableware";
 
 export interface ITablewareModel {
   name: AutoMovieArchetypeTableware.Model | undefined;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { nclose, throwsError, vclose } from "@automovie/config";
 import { type AutoMovieQuantityBasis, type AutoMovieQuantitySubject, type AutoMovieQuantityUnit, type IAutoMovieBuiltBoundary, type IAutoMovieBuiltElement, IAutoMovieBuiltEnvironment, type IAutoMovieBuiltOpening, IAutoMovieBuiltSpace, IAutoMovieDrawing, type IAutoMovieDrawingDimension, IAutoMovieDrawingFeature, type IAutoMovieDrawingFeatureResolution, type IAutoMovieDrawingFrame, type IAutoMovieDrawingGap, type IAutoMovieDrawingLine, type IAutoMovieDrawingOpeningMark, type IAutoMovieDrawingPoint, type IAutoMovieDrawingRegion, type IAutoMovieDrawingSchedule, type IAutoMovieDrawingScheduleRow, IAutoMovieDrawingSpacePlace, type IAutoMovieDrawingTriangle, IAutoMovieDrawingView, type IAutoMovieFootprintRing, type IAutoMovieHalfSpacePlane, type IAutoMovieModel, type IAutoMovieModelPart, type IAutoMovieOpeningArc, type IAutoMovieOpeningProfile, type IAutoMoviePlanarPoint, type IAutoMovieQuantityContributor, type IAutoMovieQuantityFinding, type IAutoMovieQuantityReport, type IAutoMovieRegionTriangulation, type IAutoMovieTransform, type IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { AutoMovieCorePlanarRegion } from "../geometry/AutoMovieCorePlanarRegion";
+import { AutoMovieCorePlanarRegion } from "../geometry/primitive/AutoMovieCorePlanarRegion";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { canonicalDrawingCell as drawingCell } from "../internal/test/engine/canonicalDrawingCell";
 import { canonicalDrawingEnvironment as drawingEnvironment } from "../internal/test/engine/canonicalDrawingEnvironment";

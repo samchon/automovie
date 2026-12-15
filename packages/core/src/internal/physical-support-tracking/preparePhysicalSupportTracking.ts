@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalSupportTracking } from "../../physics/AutoMovieCorePhysicalSupportTracking";
-import type { AutoMovieCorePhysicalTracking } from "../../physics/AutoMovieCorePhysicalTracking";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCorePhysicalSupportTracking } from "../../physics/contact/AutoMovieCorePhysicalSupportTracking";
+import type { AutoMovieCorePhysicalTracking } from "../../physics/solver/AutoMovieCorePhysicalTracking";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { preparePhysicalShapeBoundsLowest } from "../physical-bounds/preparePhysicalShapeBoundsLowest";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
 import { prepareAccumulatePhysicalMotorTorques } from "../physical-joint-actuation/prepareAccumulatePhysicalMotorTorques";

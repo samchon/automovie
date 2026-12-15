@@ -1,4 +1,4 @@
-import type { IAutoMovieCoreMotionRetargetChains as Chains } from "../../motion/IAutoMovieCoreMotionRetargetChains";
+import type { IAutoMovieCoreMotionRetargetChains as Chains } from "../../motion/retarget/IAutoMovieCoreMotionRetargetChains";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 
 export function refusal(

@@ -1,5 +1,5 @@
-import type { IAutoMovieSolidCycle } from "../construction/IAutoMovieSolidCycle";
-import type { IAutoMovieSolidMesh } from "../construction/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidCycle } from "../construction/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidMesh } from "../construction/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 
 /**

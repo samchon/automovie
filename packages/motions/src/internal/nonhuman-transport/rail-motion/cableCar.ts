@@ -11,7 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
+import type { AutoMovieMotionRail } from "../../../primitives/entity/vehicle/AutoMovieMotionRail";
 import { preparePose } from "./preparePose";
 import { tripInstants } from "./tripInstants";
 import { tripRange } from "./tripRange";

@@ -12,8 +12,8 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanMovingSupport } from "../../carrier/AutoMovieMotionHumanMovingSupport";
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanMovingSupport } from "../../templates/carrier/AutoMovieMotionHumanMovingSupport";
 import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";

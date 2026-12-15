@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionVehicle } from "../../motion/AutoMovieCoreMotionVehicle";
+import type { AutoMovieCoreMotionVehicle } from "../../motion/evaluation/AutoMovieCoreMotionVehicle";
 
 /** Explain why the trajectory has no turn centre on the rear axle. */
 export function readVehicleRadiusError(

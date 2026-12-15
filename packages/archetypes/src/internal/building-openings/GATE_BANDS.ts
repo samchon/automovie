@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGate } from "../../architecture/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../../architecture/building/AutoMovieArchetypeGate";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GATE_SPEEDLANE } from "./GATE_SPEEDLANE";

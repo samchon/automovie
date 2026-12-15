@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypePen } from "../../props/AutoMovieArchetypePen";
+import { AutoMovieArchetypePen } from "../../props/equipment/AutoMovieArchetypePen";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import { prepareStationeryDraw } from "./prepareStationeryDraw";
 

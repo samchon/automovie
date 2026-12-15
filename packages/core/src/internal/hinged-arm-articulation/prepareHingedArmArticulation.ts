@@ -6,7 +6,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/AutoMovieCoreKinematicsTypes";
+import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/forward/AutoMovieCoreKinematicsTypes";
 import type { IHingedArmBranch } from "../hinged-arm-fit/IHingedArmBranch";
 import type { IHingedArmScored } from "../hinged-arm-fit/IHingedArmScored";
 import type { IHingedArmSweep } from "../hinged-arm-fit/IHingedArmSweep";

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/AutoMovieCorePhysicsGjkTypes";
+import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/AutoMovieCorePhysicsGjkTypes";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { dot as dotVector3 } from "../../vectors/vector3/dot";
 import { GjkEnclosure } from "./GjkEnclosure";

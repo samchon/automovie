@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/domestic/AutoMovieArchetypeQuadrupedSkeleton";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { EquineQuartered } from "../equine-body-placement/EquineQuartered";
 import type { QuadrupedSkeletonRotation } from "../quadruped-anatomy/QuadrupedSkeletonRotation";

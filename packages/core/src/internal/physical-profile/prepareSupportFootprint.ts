@@ -6,7 +6,7 @@ import type {
 
 import type {
   AutoMovieCorePhysicalBalanceTypes,
-} from "../../physics/AutoMovieCorePhysicalBalanceTypes";
+} from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
 import {
   preparePhysicalSupportFootprint,
 } from "../physical-balance/preparePhysicalSupportFootprint";

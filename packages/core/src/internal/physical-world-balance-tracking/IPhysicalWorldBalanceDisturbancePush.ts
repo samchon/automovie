@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
 
 /** A stated push and the substep it is first read on. */
 export interface IPhysicalWorldBalanceDisturbancePush {

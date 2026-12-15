@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeSmoking } from "../../props/AutoMovieArchetypeSmoking";
+import { AutoMovieArchetypeSmoking } from "../../props/equipment/AutoMovieArchetypeSmoking";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { SMOKING_PRODUCERS } from "./SMOKING_PRODUCERS";
 

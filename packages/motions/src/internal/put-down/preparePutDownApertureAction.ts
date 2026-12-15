@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanCustody,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { PUT_DOWN_CUTS } from "./PUT_DOWN_CUTS";
 
 /** Prepare a placement through an opening with the put-down's cuts. */

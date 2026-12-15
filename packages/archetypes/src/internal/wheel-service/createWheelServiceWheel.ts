@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeWheelService } from "../../vehicles/AutoMovieArchetypeWheelService";
+import type { AutoMovieArchetypeWheelService } from "../../vehicles/land/AutoMovieArchetypeWheelService";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
 import { appendWheelServiceRing } from "./appendWheelServiceRing";
 import { newWheelServiceBuilder } from "./newWheelServiceBuilder";

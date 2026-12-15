@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "../../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../../math/algebra/AutoMovieCoreMath";
 import { MOTION_TRANSFER_ROOT_TOLERANCE } from "./MOTION_TRANSFER_ROOT_TOLERANCE";
 import { evaluateMotionTransferPolynomial } from "./evaluateMotionTransferPolynomial";
 

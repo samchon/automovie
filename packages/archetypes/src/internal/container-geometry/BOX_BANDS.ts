@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeBox } from "../../props/AutoMovieArchetypeBox";
+import type { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
 import { BOX_CARTON_SOURCE } from "./BOX_CARTON_SOURCE";
 
 /** The band of each free box dimension. */

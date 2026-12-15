@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalStanceHip } from "../../physics/AutoMovieCorePhysicalStanceHip";
+import type { AutoMovieCorePhysicalStanceHip } from "../../physics/dynamics/AutoMovieCorePhysicalStanceHip";
 import { cross, dot, subtract } from "../vectors/vector3";
 import type { IPhysicalStanceLimbHip } from "./IPhysicalStanceLimbHip";
 import type { IPhysicalStanceLimbHipAxis } from "./IPhysicalStanceLimbHipAxis";

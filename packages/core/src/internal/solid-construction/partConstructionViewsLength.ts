@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewOutline } from "../../geometry/AutoMovieCoreViewOutline";
+import { AutoMovieCoreViewOutline } from "../../geometry/surface/AutoMovieCoreViewOutline";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 
 /**

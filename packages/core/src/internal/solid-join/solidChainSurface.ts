@@ -8,10 +8,10 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftCapSource } from "../../geometry/AutoMovieCoreLoftCapSource";
-import { AutoMovieCoreLoftJet } from "../../geometry/AutoMovieCoreLoftJet";
-import { AutoMovieCoreLoftPoint } from "../../geometry/AutoMovieCoreLoftPoint";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreLoftCapSource } from "../../geometry/loft/AutoMovieCoreLoftCapSource";
+import { AutoMovieCoreLoftJet } from "../../geometry/loft/AutoMovieCoreLoftJet";
+import { AutoMovieCoreLoftPoint } from "../../geometry/loft/AutoMovieCoreLoftPoint";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { center } from "../loft/engineLoftChain/center";
 import { readLoftChainCoefficients } from "../loft/loftChainSampling/readLoftChainCoefficients";

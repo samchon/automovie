@@ -14,7 +14,7 @@ import { prepare } from "./prepare";
 import type { IInstrumentDigit } from "./IInstrumentDigit";
 import type { IInstrumentDigitFits } from "./IInstrumentDigitFits";
 
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";

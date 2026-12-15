@@ -1,6 +1,6 @@
 import "@automovie/core";
 
-import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 
 /**
  * The display names retained from the saved goal dispatcher.

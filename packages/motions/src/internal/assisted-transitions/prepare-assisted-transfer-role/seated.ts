@@ -14,10 +14,10 @@ import type {
 
 import {
   AutoMovieMotionHumanFrame,
-} from "../../../authoring/AutoMovieMotionHumanFrame";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanObject,
-} from "../../../perform/AutoMovieMotionHumanObject";
+} from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { FORWARD } from "../../reference-frames/FORWARD";

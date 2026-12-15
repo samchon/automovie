@@ -10,10 +10,10 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanDarts,
-} from "../../sport/AutoMovieMotionHumanDarts";
+} from "../../templates/activity/sport/AutoMovieMotionHumanDarts";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";

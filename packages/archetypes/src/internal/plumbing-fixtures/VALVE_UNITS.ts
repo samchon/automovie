@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchetypeValve";
+import type { AutoMovieArchetypeValve } from "../../architecture/structure/AutoMovieArchetypeValve";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */

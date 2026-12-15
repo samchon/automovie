@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalSupportSpanContacts } from "../../physics/AutoMovieCorePhysicalSupportSpanContacts";
+import type { AutoMovieCorePhysicalSupportSpanContacts } from "../../physics/contact/AutoMovieCorePhysicalSupportSpanContacts";
 import type { IPhysicalSupportSpanContactsSplitPivot } from "./IPhysicalSupportSpanContactsSplitPivot";
 import { meanPhysicalSupportSpanContacts } from "./meanPhysicalSupportSpanContacts";
 import { preparePhysicalSupportSpanContactsSplit } from "./preparePhysicalSupportSpanContactsSplit";

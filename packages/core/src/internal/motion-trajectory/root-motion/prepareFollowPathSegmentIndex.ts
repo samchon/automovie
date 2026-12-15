@@ -1,4 +1,4 @@
-import { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { IFollowPathSegment } from "./IFollowPathSegment";
 
 /**

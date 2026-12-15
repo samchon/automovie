@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanCannon } from "../../cannon/AutoMovieMotionHumanCannon";
+import type { AutoMovieMotionHumanCannon } from "../../templates/cannon/AutoMovieMotionHumanCannon";
 
 /**
  * Mutual cast mapping a five-station field-gun crew (`n1`, `n2`, `n3`,

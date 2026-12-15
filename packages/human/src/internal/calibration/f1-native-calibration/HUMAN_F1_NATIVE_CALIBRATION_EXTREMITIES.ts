@@ -1,4 +1,4 @@
-import "../../../generation/AutoMovieHumanF1NativeSites";
+import "../../../generation/f1/AutoMovieHumanF1NativeSites";
 import { HUMAN_F1_CALIBRATION_SITES } from "../f1-native-calibration-data/HUMAN_F1_CALIBRATION_SITES";
 
 /**

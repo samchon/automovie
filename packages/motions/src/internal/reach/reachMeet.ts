@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanReachMeet } from "../prepared-tracks/prepareHumanReachMeet";
 import { measureHumanReachMargin as marginReach } from "../reach-placement/measureHumanReachMargin";
 

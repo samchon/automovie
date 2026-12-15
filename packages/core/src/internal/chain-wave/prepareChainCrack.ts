@@ -1,6 +1,6 @@
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IAutoMovieCoreMotionChainCrack } from "../../motion/IAutoMovieCoreMotionChainCrack";
+import type { IAutoMovieCoreMotionChainCrack } from "../../motion/evaluation/IAutoMovieCoreMotionChainCrack";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { ILoopSection } from "./ILoopSection";

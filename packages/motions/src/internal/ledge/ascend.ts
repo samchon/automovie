@@ -8,8 +8,8 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanLedge } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import type { AscentInstant } from "./AscentInstant";
 import { GRIP } from "./GRIP";

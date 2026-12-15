@@ -5,7 +5,7 @@ import type {
   IAutoMovieSolidCycle,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidClip } from "../../geometry/AutoMovieCoreSolidClip";
+import type { AutoMovieCoreSolidClip } from "../../geometry/solid/AutoMovieCoreSolidClip";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidClipSeamBest } from "./ISolidClipSeamBest";

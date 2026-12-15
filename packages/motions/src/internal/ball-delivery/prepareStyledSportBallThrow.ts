@@ -8,7 +8,7 @@ import type {
 import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanDominance,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHeldThrow } from "./IHeldThrow";

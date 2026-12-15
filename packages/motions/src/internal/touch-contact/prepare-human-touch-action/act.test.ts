@@ -17,21 +17,21 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanHandFrame } from "../../../authoring/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanHandFrame } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
+import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { preparePaceHumanMotion } from "../../action-placement/preparePaceHumanMotion";
 import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
 import { ZERO } from "../../reference-frames/ZERO";
 import {
   AutoMovieMotionHumanChain,
-} from "../../../chain/AutoMovieMotionHumanChain";
+} from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import {
   AutoMovieMotionHumanPerformance,
-} from "../../../perform/AutoMovieMotionHumanPerformance";
+} from "../../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import {
   AutoMovieMotionHumanTouch,
-} from "../../../touch/AutoMovieMotionHumanTouch";
+} from "../../../templates/interaction/touch/AutoMovieMotionHumanTouch";
 import {
   humanFixtureBody,
 } from "../../test/motions/humanFixtureBody";

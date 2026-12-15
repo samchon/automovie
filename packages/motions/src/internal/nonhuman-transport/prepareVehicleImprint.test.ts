@@ -10,7 +10,7 @@ import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionGround, IAutoMovieVect
 
 import { vehicleEntities } from "../test/motions/vehicleEntities";
 
-import { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
+import { AutoMovieMotionVehicle } from "../../primitives/entity/vehicle/AutoMovieMotionVehicle";
 import { prepareVehicleImprint } from "./prepareVehicleImprint";
 import { drive } from "./vehicle-motion/drive";
 

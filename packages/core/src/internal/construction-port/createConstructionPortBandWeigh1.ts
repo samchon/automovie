@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { IConstructionPortBandJet1 } from "./IConstructionPortBandJet1";
 import { constructionPortBandScale } from "./constructionPortBandScale";
 import { constructionPortBandSigma } from "./constructionPortBandSigma";

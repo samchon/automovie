@@ -6,7 +6,7 @@ import type {
   IAutoMoviePanelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { LIFT_LEAVES } from "./LIFT_LEAVES";
 import { liftBoxPart } from "./liftBoxPart";

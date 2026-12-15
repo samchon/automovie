@@ -2,7 +2,7 @@ import type { AutoMovieMotionSampleSide } from "@automovie/interface";
 
 import type {
   AutoMovieCoreMotionSampling,
-} from "../../../motion/AutoMovieCoreMotionSampling";
+} from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 import type { IPlaybackBoundary } from "./IPlaybackBoundary";
 import type { IPlaybackClock } from "./IPlaybackClock";
 import type { PlaybackRead } from "./PlaybackRead";

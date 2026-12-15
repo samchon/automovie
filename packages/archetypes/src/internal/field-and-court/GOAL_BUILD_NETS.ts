@@ -1,6 +1,6 @@
 import "@automovie/core";
 
-import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 
 /**
  * The fixed FIVB top heights for the men's and women's volleyball nets.

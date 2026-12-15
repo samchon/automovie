@@ -1,6 +1,6 @@
 import type { IAutoMovieBlockingCoverage } from "../authoring/IAutoMovieBlockingCoverage";
-import type { IAutoMoviePerformShotCoverageJob } from "../production/IAutoMoviePerformShotCoverageJob";
-import type { IAutoMoviePerformShotFrameJob } from "../production/IAutoMoviePerformShotFrameJob";
+import type { IAutoMoviePerformShotCoverageJob } from "../production/shot/IAutoMoviePerformShotCoverageJob";
+import type { IAutoMoviePerformShotFrameJob } from "../production/shot/IAutoMoviePerformShotFrameJob";
 
 /**
  * Camera election inputs and provisional jobs returned by the performShot

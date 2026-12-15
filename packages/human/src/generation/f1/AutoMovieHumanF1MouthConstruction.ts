@@ -13,7 +13,7 @@ import type { IHumanMouthConstructionParams } from "../../internal/head/mouth-co
 import { cutHumanMouth } from "../../internal/head/mouth-construction/cutHumanMouth";
 import { humanMouthParts } from "../../internal/head/mouth-construction/humanMouthParts";
 import type { IHumanTrunkChartPoint } from "../../internal/native-body/port-loop/IHumanTrunkChartPoint";
-import type { IHumanConstructionPhaseTimer } from "../IHumanConstructionPhaseTimer";
+import type { IHumanConstructionPhaseTimer } from "../anatomy/IHumanConstructionPhaseTimer";
 
 /**
  * The oral fissure, the lining and the mouth's parts, delegating to the

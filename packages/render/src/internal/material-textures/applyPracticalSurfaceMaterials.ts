@@ -2,7 +2,7 @@ import { AutoMovieCorePractical } from "@automovie/core";
 import { type IAutoMovieShot } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { applyMaterialCasting } from "../environment-lighting/applyMaterialCasting";
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { isMaterial } from "../three-kinds/isMaterial";

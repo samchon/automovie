@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
-import type { IAutoMovieRenderViewerFrame } from "../../scene/IAutoMovieRenderViewerFrame";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderViewerFrame } from "../../scene/viewer/IAutoMovieRenderViewerFrame";
 import { createPlayer } from "./createPlayer";
 import type { IPlayer } from "./IPlayer";
 import { readPlayerExpression } from "./readPlayerExpression";

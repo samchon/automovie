@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
 
-import type { AutoMovieRenderSceneTexture } from "../../scene/AutoMovieRenderSceneTexture";
+import type { AutoMovieRenderSceneTexture } from "../../scene/material/AutoMovieRenderSceneTexture";
 import { readTransmissionTextureTarget } from "./readTransmissionTextureTarget";
 
 /**

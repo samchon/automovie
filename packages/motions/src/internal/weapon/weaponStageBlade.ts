@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
+import type { AutoMovieMotionHumanWeapon } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { humanSwordCut } from "../staged-motion/partner-sequences/humanSwordCut";
 import { humanSwordGuardGuard } from "../staged-motion/partner-sequences/humanSwordGuardGuard";
 import { humanSwordParryParry } from "../staged-motion/partner-sequences/humanSwordParryParry";

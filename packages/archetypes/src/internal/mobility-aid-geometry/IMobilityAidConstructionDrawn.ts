@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetypeMobilityAid } from "../../props/equipment/AutoMovieArchetypeMobilityAid";
 import type { MobilityAidConstructionBuilder } from "./MobilityAidConstructionBuilder";
 import type { MobilityAidConstructionDimensions } from "./MobilityAidConstructionDimensions";
 

@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 
 /**
  * Pump amplitude about the meeting point, metres; provisional.

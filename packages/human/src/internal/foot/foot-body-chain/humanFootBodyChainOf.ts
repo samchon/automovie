@@ -6,7 +6,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLimbFrame } from "../../../generation/AutoMovieHumanLimbFrame";
+import { AutoMovieHumanLimbFrame } from "../../../generation/anatomy/AutoMovieHumanLimbFrame";
 import { humanLimbFrameControls } from "../../kinematics/limb-frame/humanLimbFrameControls";
 import { HUMAN_FOOT_BODY_ORDER } from "../foot-body/HUMAN_FOOT_BODY_ORDER";
 import { humanFootReflectionSample } from "../foot-reflection/humanFootReflectionSample";

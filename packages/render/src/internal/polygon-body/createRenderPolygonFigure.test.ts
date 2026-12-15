@@ -4,14 +4,14 @@ import type { IAutoMovieRigidTransform, IAutoMovieSceneCollision } from "@automo
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
-import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
+import { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
+import { AutoMovieRenderInspectionPath } from "../../scene/inspection/AutoMovieRenderInspectionPath";
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
 import { readCollisionTopology } from "../collision-inspection/readCollisionTopology";
-import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
 import { SETTLED_COLLISION_LIMITS } from "../production-admission/SETTLED_COLLISION_LIMITS";
 import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
 import { createRenderPolygonFigure } from "./createRenderPolygonFigure";

@@ -6,7 +6,7 @@ import type {
 
 import {
   AutoMovieCoreGeometry,
-} from "../../geometry/AutoMovieCoreGeometry";
+} from "../../geometry/primitive/AutoMovieCoreGeometry";
 
 /**
  * Bind a boundary-inclusive space-shell winding query.

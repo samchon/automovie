@@ -21,12 +21,12 @@ import {
 
 import {
   AutoMovieCoreHumanoidJointAxes,
-} from "../../../kinematics/AutoMovieCoreHumanoidJointAxes";
+} from "../../../kinematics/joint/AutoMovieCoreHumanoidJointAxes";
 import type {
   AutoMovieCoreKinematicsJointRotation,
-} from "../../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreTransform } from "../../../math/AutoMovieCoreTransform";
+} from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreTransform } from "../../../math/algebra/AutoMovieCoreTransform";
 import { AutoMovieCoreResolve } from "../../../resolve/AutoMovieCoreResolve";
 import { AutoMovieCoreSequence } from "../../../resolve/AutoMovieCoreSequence";
 import { AutoMovieCoreHumanoidRestFrame } from "../../../rom/AutoMovieCoreHumanoidRestFrame";

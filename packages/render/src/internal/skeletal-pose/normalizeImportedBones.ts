@@ -1,7 +1,7 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderImportedModelOptions } from "../../scene/IAutoMovieRenderImportedModelOptions";
+import type { IAutoMovieRenderImportedModelOptions } from "../../scene/mesh/IAutoMovieRenderImportedModelOptions";
 import { isHumanoidBoneSlot } from "./isHumanoidBoneSlot";
 
 /** Keep the supplied nodes of supported humanoid slots. */

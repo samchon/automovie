@@ -7,10 +7,10 @@ import type {
 
 import type {
   AutoMovieCoreXpbdWorld,
-} from "../../physics/AutoMovieCoreXpbdWorld";
+} from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { scale } from "../vectors/vector3";
 import { prepareRecordPhysicalContact } from "./prepareRecordPhysicalContact";
 

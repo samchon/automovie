@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { findQuadrupedBarrel } from "../quadruped-anatomy/findQuadrupedBarrel";
 import { obstaclesEquineExpression } from "./obstaclesEquineExpression";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

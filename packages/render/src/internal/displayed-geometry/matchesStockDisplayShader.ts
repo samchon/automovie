@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import { ABSORBING_CHANNEL_PATCH } from "../material-textures/ABSORBING_CHANNEL_PATCH";
 import { READABLE_VERTEX_PATCHES } from "../material-textures/READABLE_VERTEX_PATCHES";
 import { compileRenderShaderPatches } from "../material-textures/compileRenderShaderPatches";

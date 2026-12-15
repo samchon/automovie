@@ -9,8 +9,8 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeTowedCartDriver } from "../../vehicles/AutoMovieArchetypeTowedCartDriver";
+import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeTowedCartDriver } from "../../vehicles/land/AutoMovieArchetypeTowedCartDriver";
 import { prepareArchetypeOperation } from "../seeded-parameters/prepareArchetypeOperation";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { IArchetypeTowedLineTail } from "../towing-geometry/IArchetypeTowedLineTail";

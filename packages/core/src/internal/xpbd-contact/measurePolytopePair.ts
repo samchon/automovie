@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalShapePairContact } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
 import type { IPhysicalShapePenetration } from "../physical-shape/penetration/IPhysicalShapePenetration";
 import { physicalShapePenetration } from "../physical-shape/penetration/physicalShapePenetration";
 

@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieServiceMedium } from "./AutoMovieServiceMedium";
 import type { AutoMovieServicePortDirection } from "./AutoMovieServicePortDirection";
 import type { AutoMovieServiceUnit } from "./AutoMovieServiceUnit";

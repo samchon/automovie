@@ -8,7 +8,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { IHumanConstructionPhaseTimer } from "../../../generation/IHumanConstructionPhaseTimer";
+import type { IHumanConstructionPhaseTimer } from "../../../generation/anatomy/IHumanConstructionPhaseTimer";
 import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
 import { humanMouthCreate } from "../mouth/humanMouthCreate";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";

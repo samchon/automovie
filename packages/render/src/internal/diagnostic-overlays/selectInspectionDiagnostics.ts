@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionMarks } from "../../scene/AutoMovieRenderInspectionMarks";
+import type { AutoMovieRenderInspectionMarks } from "../../scene/inspection/AutoMovieRenderInspectionMarks";
 import { sharesSample } from "./sharesSample";
 
 /**

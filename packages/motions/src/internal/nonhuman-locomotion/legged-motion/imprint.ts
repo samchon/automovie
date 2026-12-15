@@ -1,6 +1,6 @@
 import type { AutoMovieCoreGroundImprint } from "@automovie/core";
 
-import type { AutoMovieMotionLegged } from "../../../legged/AutoMovieMotionLegged";
+import type { AutoMovieMotionLegged } from "../../../primitives/legged/quadruped/AutoMovieMotionLegged";
 import { prepareLeggedImprint } from "../prepareLeggedImprint";
 
 /**

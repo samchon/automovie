@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
 import { requireCapturePerformance } from "./requireCapturePerformance";
 import { createHumanMotionAbort } from "../../../internal/human-refusal-diagnostics/createHumanMotionAbort";

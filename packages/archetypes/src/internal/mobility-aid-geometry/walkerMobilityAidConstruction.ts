@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetypeMobilityAid } from "../../props/equipment/AutoMovieArchetypeMobilityAid";
 import type { MobilityAidConstructionWalkerContact } from "./MobilityAidConstructionWalkerContact";
 import { drawMobilityAidConstruction } from "./drawMobilityAidConstruction";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftChain } from "../../../geometry/AutoMovieCoreLoftChain";
+import { AutoMovieCoreLoftChain } from "../../../geometry/loft/AutoMovieCoreLoftChain";
 import { PROBES } from "./PROBES";
 import type { Ring } from "./Ring";
 

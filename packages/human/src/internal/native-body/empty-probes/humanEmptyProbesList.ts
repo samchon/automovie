@@ -1,4 +1,4 @@
-import type { AutoMovieHumanEmptyProbes } from "../../../generation/AutoMovieHumanEmptyProbes";
+import type { AutoMovieHumanEmptyProbes } from "../../../generation/anatomy/AutoMovieHumanEmptyProbes";
 import type { IHumanProbeWall } from "../../conic/empty-probe-walls/IHumanProbeWall";
 import { prepareHumanProbeWall } from "../../conic/empty-probe-walls/prepareHumanProbeWall";
 import { humanEmptyProbesBetweenWalls } from "./humanEmptyProbesBetweenWalls";

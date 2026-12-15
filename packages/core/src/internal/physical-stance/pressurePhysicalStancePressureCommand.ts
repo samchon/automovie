@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalStancePressure } from "../../physics/AutoMovieCorePhysicalStancePressure";
+import type { AutoMovieCorePhysicalStancePressure } from "../../physics/contact/AutoMovieCorePhysicalStancePressure";
 import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 import type { IPhysicalStancePressureCommandResult } from "./IPhysicalStancePressureCommandResult";
 import type { IPhysicalStancePressureCommandResultShape } from "./IPhysicalStancePressureCommandResultShape";

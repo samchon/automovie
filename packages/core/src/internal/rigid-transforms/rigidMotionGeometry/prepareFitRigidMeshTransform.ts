@@ -1,7 +1,7 @@
 import { type IAutoMovieFitRigidMeshTransform } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { repeats } from "../../numeric-search/repeats";
 
 /**

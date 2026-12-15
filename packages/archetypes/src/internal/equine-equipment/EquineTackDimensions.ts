@@ -1,4 +1,4 @@
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 
 /*
  * Dimensions consumed when assembling tack on the common equid body.

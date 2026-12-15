@@ -6,7 +6,7 @@ import { createHumanSkinTubeFace } from "../internal/test/skin-rig/createHumanSk
 import { createHumanSkinTubeFrames } from "../internal/test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../internal/test/skin-rig/createHumanSkinTubeMesh";
 import { createSyntheticHumanConstructionParams } from "../internal/test/skin-rig/createSyntheticHumanConstructionParams";
-import { AutoMovieHumanPreparedSkin as Skin } from "../skeleton/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin as Skin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { loadHumanCaptureSkin } from "./loadHumanCaptureSkin";
 
 describe("loadHumanCaptureSkin", (): void => {

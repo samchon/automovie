@@ -2,7 +2,7 @@ import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@automovie/interface";
-import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
+import type { AutoMovieMotionSpacecraft } from "../../../primitives/entity/aircraft/AutoMovieMotionSpacecraft";
 import { orbit as spacecraftOrbit } from "./orbit";
 import { dock as spacecraftDock } from "./dock";
 import { orbitFromState as spacecraftOrbitFromState } from "./orbitFromState";

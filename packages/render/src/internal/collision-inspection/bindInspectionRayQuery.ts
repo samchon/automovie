@@ -4,7 +4,7 @@ import type {
   IAutoMovieInspectionRayHit,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IInspectionRaySurface } from "./IInspectionRaySurface";
 import type { IInspectionRayTraversal } from "./IInspectionRayTraversal";
 import { prepareInspectionRayTraversal } from "./prepareInspectionRayTraversal";

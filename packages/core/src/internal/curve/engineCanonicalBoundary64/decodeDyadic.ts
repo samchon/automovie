@@ -1,6 +1,6 @@
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import type { CanonicalDyadic } from "./CanonicalDyadic";
 import { normalizeDyadic } from "./normalizeDyadic";
 

@@ -5,7 +5,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeSquashCourt } from "../../sport/AutoMovieArchetypeSquashCourt";
+import type { AutoMovieArchetypeSquashCourt } from "../../sport/court/AutoMovieArchetypeSquashCourt";
 import { SQUASH_COURT_BACK } from "./SQUASH_COURT_BACK";
 import { SQUASH_COURT_FRONT } from "./SQUASH_COURT_FRONT";
 import { SQUASH_COURT_LENGTH } from "./SQUASH_COURT_LENGTH";

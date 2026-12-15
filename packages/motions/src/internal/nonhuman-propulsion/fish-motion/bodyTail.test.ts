@@ -2,7 +2,7 @@ import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
-import type { AutoMovieMotionFish } from "../../../entity/AutoMovieMotionFish";
+import type { AutoMovieMotionFish } from "../../../primitives/entity/aquatic/AutoMovieMotionFish";
 import { bodyTail as fishBodyTail } from "./bodyTail";
 
 /** Assert a condition, naming the check. */

@@ -5,8 +5,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultKeypointBones } from "../../film/AutoMovieCoreDefaultKeypointBones";
-import type { AutoMovieCoreProjection } from "../../film/AutoMovieCoreProjection";
+import { AutoMovieCoreDefaultKeypointBones } from "../../film/composition/AutoMovieCoreDefaultKeypointBones";
+import type { AutoMovieCoreProjection } from "../../film/camera/AutoMovieCoreProjection";
 import { transformPoint } from "../matrix/matrix4";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import type { IKeypointSlot } from "./IKeypointSlot";

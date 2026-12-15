@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalFloorChainTarget } from "../../physics/AutoMovieCorePhysicalFloorChainTarget";
+import type { AutoMovieCorePhysicalFloorChainTarget } from "../../physics/constraint/AutoMovieCorePhysicalFloorChainTarget";
 import { preparePhysicalShapeBoundsLowest } from "../physical-bounds/preparePhysicalShapeBoundsLowest";
 import { prepareSolvePhysicalArticulationTargets } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";

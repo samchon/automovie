@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { prepareMotionTrajectoryPartitionEnd } from "../partition/prepareMotionTrajectoryPartitionEnd";
 import { prepareMotionTrajectoryPartitionSplit } from "../partition/prepareMotionTrajectoryPartitionSplit";

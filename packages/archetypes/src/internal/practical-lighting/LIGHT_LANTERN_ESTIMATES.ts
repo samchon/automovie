@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
 
 /**
  * Provisionally sets a burner height of 0.09 metres, bail wire diameter

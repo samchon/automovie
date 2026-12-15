@@ -3,7 +3,7 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { IAffine as IMotionCycleDistanceAffine } from "./IAffine";
 import type { IMark as IMotionCycleDistanceMark } from "./IMark";
 import { prepareAffineTurns } from "./prepareAffineTurns";

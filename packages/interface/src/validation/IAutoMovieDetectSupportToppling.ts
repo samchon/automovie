@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** Static support-hull facts supplied to the toppling adviser. */
 export namespace IAutoMovieDetectSupportToppling {

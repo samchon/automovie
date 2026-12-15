@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedLateralRestPlan";
-import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
+import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLateralRestPlan";
+import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/domestic/AutoMovieArchetypeQuadrupedRestPlan";
 
 /**
  * A rest clip, sternal or lateral.

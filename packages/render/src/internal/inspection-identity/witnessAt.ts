@@ -4,7 +4,7 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION_BOUND_BUDGET_REASON";
 import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";

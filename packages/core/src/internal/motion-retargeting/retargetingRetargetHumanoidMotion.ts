@@ -10,8 +10,8 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieCoreHumanoidJointAxes } from "../../kinematics/AutoMovieCoreHumanoidJointAxes";
-import { AutoMovieCoreMotionRetargeting } from "../../motion/AutoMovieCoreMotionRetargeting";
+import { AutoMovieCoreHumanoidJointAxes } from "../../kinematics/joint/AutoMovieCoreHumanoidJointAxes";
+import { AutoMovieCoreMotionRetargeting } from "../../motion/retarget/AutoMovieCoreMotionRetargeting";
 import { AutoMovieCoreHumanoidRestFrame } from "../../rom/AutoMovieCoreHumanoidRestFrame";
 import { AutoMovieCoreMotionValidation } from "../../validation/AutoMovieCoreMotionValidation";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";

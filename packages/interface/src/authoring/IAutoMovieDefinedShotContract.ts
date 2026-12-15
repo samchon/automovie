@@ -1,4 +1,4 @@
-import type { IAutoMovieShotContract } from "../production/IAutoMovieShotContract";
+import type { IAutoMovieShotContract } from "../production/shot/IAutoMovieShotContract";
 
 /**
  * The shot contract as a registration embeds it, without identity or source

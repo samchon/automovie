@@ -9,7 +9,7 @@ import type {
 
 import {
   AutoMovieMotionHumanDefaults,
-} from "../../authoring/AutoMovieMotionHumanDefaults";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import type { IHumanReachMeasuring as IMeasuring } from "./IHumanReachMeasuring";
 import {
   measureHumanReachEffectorExtent as effectorExtent,

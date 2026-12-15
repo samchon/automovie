@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 import { eventsQuadrupedStridePlan } from "./eventsQuadrupedStridePlan";
 import type { IQuadrupedStridePlanEvent } from "./IQuadrupedStridePlanEvent";
 import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";

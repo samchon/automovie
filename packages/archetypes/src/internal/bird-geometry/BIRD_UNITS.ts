@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
+import type { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** The unit of each bird dimension. */

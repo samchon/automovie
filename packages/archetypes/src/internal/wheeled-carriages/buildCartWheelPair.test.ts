@@ -5,7 +5,7 @@ import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/inter
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import { buildCartWheelPair } from "./buildCartWheelPair";
 
 function near(actual: number, expected: number): void {

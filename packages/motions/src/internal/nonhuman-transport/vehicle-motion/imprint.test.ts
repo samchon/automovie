@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreEntity, type AutoMovieCoreGroundImprint } from "@automovie/core";
 import type { IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
+import type { AutoMovieMotionVehicle } from "../../../primitives/entity/vehicle/AutoMovieMotionVehicle";
 import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { drive as vehicleDrive } from "./drive";
 import { imprint as vehicleImprint } from "./imprint";

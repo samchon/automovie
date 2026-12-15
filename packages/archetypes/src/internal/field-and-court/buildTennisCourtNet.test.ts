@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
-import type { AutoMovieArchetypeTennisNet } from "../../sport/AutoMovieArchetypeTennisNet";
+import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeTennisNet } from "../../sport/court/AutoMovieArchetypeTennisNet";
 import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
 import { buildTennisCourtNet } from "./buildTennisCourtNet";
 

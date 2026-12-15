@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import type { IHumanBendCarried as ICarried } from "../bend-search/IHumanBendCarried";
 import { YAW } from "../body-kinematics/human-posture-heading/YAW";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";

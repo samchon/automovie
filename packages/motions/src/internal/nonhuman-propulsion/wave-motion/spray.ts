@@ -14,7 +14,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionWave } from "../../../entity/AutoMovieMotionWave";
+import type { AutoMovieMotionWave } from "../../../primitives/entity/aquatic/AutoMovieMotionWave";
 import { prefixPreparedDomainFinding } from "../../entity-interaction/prefixPreparedDomainFinding";
 
 /**

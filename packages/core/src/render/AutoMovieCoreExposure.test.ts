@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreAnalysis } from "../analysis/AutoMovieCoreAnalysis";
 import { aimedLight } from "../internal/test/engine/aimedLight";
 import { analysisContext } from "../internal/test/engine/analysisContext";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreExposure } from "./AutoMovieCoreExposure";
 
 /**

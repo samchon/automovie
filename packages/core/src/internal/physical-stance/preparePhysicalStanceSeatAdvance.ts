@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalStanceSeat } from "../../physics/AutoMovieCorePhysicalStanceSeat";
+import type { AutoMovieCorePhysicalStanceSeat } from "../../physics/dynamics/AutoMovieCorePhysicalStanceSeat";
 import { PHYSICAL_STANCE_BALANCE_DWELL } from "./PHYSICAL_STANCE_BALANCE_DWELL";
 import { PHYSICAL_STANCE_BALANCE_FADE } from "./PHYSICAL_STANCE_BALANCE_FADE";
 import { PHYSICAL_STANCE_BALANCE_LIFT } from "./PHYSICAL_STANCE_BALANCE_LIFT";

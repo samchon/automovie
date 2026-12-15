@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IPrepareQuadrupedPosePosition } from "./IPrepareQuadrupedPosePosition";
 import type { IQuadrupedPosePlanPrepared } from "./IQuadrupedPosePlanPrepared";
 import type { QuadrupedPosePlanGoals } from "./QuadrupedPosePlanGoals";

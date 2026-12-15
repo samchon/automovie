@@ -7,7 +7,7 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCue } from "../../perform/AutoMovieMotionHumanCue";
+import { AutoMovieMotionHumanCue } from "../../primitives/human/perform/AutoMovieMotionHumanCue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**

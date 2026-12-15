@@ -4,8 +4,8 @@ import type {
   IAutoMovieViewOutline,
 } from "@automovie/interface";
 
-import { AutoMovieCoreNaturalSpline } from "../../../geometry/AutoMovieCoreNaturalSpline";
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreNaturalSpline } from "../../../geometry/curve/AutoMovieCoreNaturalSpline";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { derivative as derivativeViewHermite } from "../engineViewHermite/derivative";
 import { read as readViewHermite } from "../engineViewHermite/read";

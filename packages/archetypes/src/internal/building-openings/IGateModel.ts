@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGate } from "../../architecture/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../../architecture/building/AutoMovieArchetypeGate";
 
 /** A drawn gate passage model and the dimensions it fixes. */
 export interface IGateModel {

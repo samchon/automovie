@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { testAffordance } from "../test/motions/testAffordance";

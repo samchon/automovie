@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsChains } from "../../../kinematics/AutoMovieCoreKinematicsChains";
-import type { AutoMovieCoreMotionKinematics } from "../../../motion/AutoMovieCoreMotionKinematics";
+import { AutoMovieCoreKinematicsChains } from "../../../kinematics/forward/AutoMovieCoreKinematicsChains";
+import type { AutoMovieCoreMotionKinematics } from "../../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { IOrientChainEffector as IPrepareOrientChainEffectorOrientChainEffector } from "../prepare-orient-chain-effector/IOrientChainEffector";
 import type { IArticulation as IPrepareChainFitArticulation } from "./IArticulation";
 import type { IStage } from "./IStage";

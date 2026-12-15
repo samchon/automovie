@@ -1,5 +1,5 @@
-import type { AutoMovieHumanMaterialPath } from "../../../generation/AutoMovieHumanMaterialPath";
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanMaterialPath } from "../../../generation/body/surface/AutoMovieHumanMaterialPath";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanPathRunsCornered } from "../path-runs/humanPathRunsCornered";
 import { humanPathRunsJoints } from "../path-runs/humanPathRunsJoints";
 import { humanPathRunsLength } from "../path-runs/humanPathRunsLength";

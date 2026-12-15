@@ -12,16 +12,16 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalSpanContacts } from "../../physics/AutoMovieCorePhysicalSpanContacts";
-import type { AutoMovieCorePhysicalStepPlanner } from "../../physics/AutoMovieCorePhysicalStepPlanner";
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
-import { AutoMovieCorePhysicsCache } from "../../physics/AutoMovieCorePhysicsCache";
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCorePhysicalSpanContacts } from "../../physics/contact/AutoMovieCorePhysicalSpanContacts";
+import type { AutoMovieCorePhysicalStepPlanner } from "../../physics/solver/AutoMovieCorePhysicalStepPlanner";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysicsCache } from "../../physics/dynamics/AutoMovieCorePhysicsCache";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { prepareSolvePhysicalCompliantContacts } from "../compliant-contact/prepareSolvePhysicalCompliantContacts";
 import { preparePhysicalSupportReceiptIndex } from "../physical-balance/preparePhysicalSupportReceiptIndex";
 import { capturePhysicalSimulationCheckpoint } from "../physical-checkpoint/capturePhysicalSimulationCheckpoint";

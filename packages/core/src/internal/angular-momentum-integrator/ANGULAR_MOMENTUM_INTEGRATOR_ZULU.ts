@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/AutoMovieCorePhysicalAngularMomentumIntegrator";
+import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/dynamics/AutoMovieCorePhysicalAngularMomentumIntegrator";
 
 /**
  * Zulu's integrator gains (IHMC ZuluICPControllerParameters.java l.33-41 and

@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/AutoMovieCorePhysicalAngularMomentumIntegrator";
+import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/dynamics/AutoMovieCorePhysicalAngularMomentumIntegrator";
 
 /** Clear the stuck flag and keep the integral (reference reset() l.50-53). */
 export function resetAngularMomentumIntegrator(

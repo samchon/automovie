@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanContactFreedom } from "../../../authoring/AutoMovieMotionHumanContactFreedom";
+import { AutoMovieMotionHumanContactFreedom } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanContactFreedom";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanContactFreedom } from "../../contact-freedom/humanContactFreedom";
 import type { IHelmetHandApproach } from "../../apparel/overhead/IHelmetHandApproach";

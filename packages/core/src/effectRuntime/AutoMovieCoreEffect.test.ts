@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { nclose, throwsError } from "@automovie/config";
 import { IAutoMovieCompiledEffect, type IAutoMovieCompiledShotSource, type IAutoMovieContactReceipt, type IAutoMovieEffectRecipe, type IAutoMovieEffectSample, type IAutoMovieGeometryQuery, type IAutoMovieProductionDesign, type IAutoMovieQuaternion, type IAutoMovieSceneNode, IAutoMovieShotContract, IAutoMovieShotEffectCue, type IAutoMovieVector3, IAutoMovieWorldDesign, IAutoMovieWorldEffectZone } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { AutoMovieCoreGeometryObservation } from "../geometry/AutoMovieCoreGeometryObservation";
+import { AutoMovieCoreGeometryObservation } from "../geometry/primitive/AutoMovieCoreGeometryObservation";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { isMeasurementRefusal } from "../internal/test/engine/geometry/isMeasurementRefusal";
 import { createModel } from "../internal/test/engine/createModel";
@@ -12,7 +12,7 @@ import { filmEffectZone } from "../internal/test/engine/filmEffectZone";
 import { nodeCanonicalDigest } from "../internal/test/engine/nodeCanonicalDigest";
 import { PhysicalTolerance } from "../internal/test/engine/PhysicalTolerance";
 import { shotContractFixture } from "../internal/test/engine/shotContractFixture";
-import { AutoMovieCorePhysics } from "../physics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysics } from "../physics/dynamics/AutoMovieCorePhysics";
 import { AutoMovieCoreEffect } from "./AutoMovieCoreEffect";
 
 describe("AutoMovieCoreEffect compiled streams", (): void => {

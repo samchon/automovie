@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFoldingKnife } from "../../props/AutoMovieArchetypeFoldingKnife";
+import type { AutoMovieArchetypeFoldingKnife } from "../../props/tool/AutoMovieArchetypeFoldingKnife";
 
 /**
  * A pocket folding knife with a three-inch blade (3 × 0.0254 m). No source is

@@ -8,8 +8,8 @@ import { validationHasWarningCount } from "../internal/test/archetypes/validatio
 import { validationHasWarnings } from "../internal/test/archetypes/validationHasWarnings";
 import { IDENTITY_TRANSFORM } from "../internal/test/engine/IDENTITY_TRANSFORM";
 import { staticActor } from "../internal/test/engine/staticActor";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCorePhysicalGeometry } from "../physics/AutoMovieCorePhysicalGeometry";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCorePhysicalGeometry } from "../physics/collision/AutoMovieCorePhysicalGeometry";
 import { AutoMovieCoreCollision } from "./AutoMovieCoreCollision";
 
 describe("AutoMovieCoreCollision", (): void => {

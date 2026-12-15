@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject } from "../../../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanObject } from "../../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { readHumanPropBinding } from "../../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { locateHumanObjectFinding } from "../../../object-articulation/locateHumanObjectFinding";

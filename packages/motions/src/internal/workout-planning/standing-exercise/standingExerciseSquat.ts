@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanJoints,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import { STANDING_WORKOUT_BOTH_FEET } from "../standing-workout/STANDING_WORKOUT_BOTH_FEET";
 import { standingWorkoutArms } from "../standing-workout/standingWorkoutArms";

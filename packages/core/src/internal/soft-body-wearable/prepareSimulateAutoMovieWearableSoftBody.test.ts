@@ -9,7 +9,7 @@ import type {
   IAutoMovieWearableSoftResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { softBodyParticleDistance } from "../soft-body-lattice/softBodyParticleDistance";
 import { validateSoftBodyDomain } from "../soft-body-validation/validateSoftBodyDomain";
 import { chestBone, chestSoftSkin } from "../test/engine/chestSoftSkin";

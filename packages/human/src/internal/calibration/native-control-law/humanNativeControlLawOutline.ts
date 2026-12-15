@@ -8,7 +8,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeControlLaw } from "../../../generation/AutoMovieHumanNativeControlLaw";
+import type { AutoMovieHumanNativeControlLaw } from "../../../generation/body/surface/AutoMovieHumanNativeControlLaw";
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**

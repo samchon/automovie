@@ -4,7 +4,7 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 
-import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
+import type { AutoMovieMotionRotorcraft } from "../../../primitives/entity/aircraft/AutoMovieMotionRotorcraft";
 import { bindEntityRootMotion } from "../bindEntityRootMotion";
 import { holdEntityPlan } from "../holdEntityPlan";
 import { bind } from "./bind";

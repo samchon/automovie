@@ -13,7 +13,7 @@ import {
   type IAutoMovieSplitContourLeaf64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreContourLoftCurves64 } from "../../../geometry/AutoMovieCoreContourLoftCurves64";
+import { AutoMovieCoreContourLoftCurves64 } from "../../../geometry/loft/AutoMovieCoreContourLoftCurves64";
 import { AutoMovieCoreText } from "../../../text/AutoMovieCoreText";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import type { GenerateContourLoft64Critical } from "./GenerateContourLoft64Critical";

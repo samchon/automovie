@@ -3,7 +3,7 @@ import {
   AutoMovieCoreMotionSampling,
 } from "@automovie/core";
 
-import type { AutoMovieArchetypeEquineBreathing } from "../../animals/AutoMovieArchetypeEquineBreathing";
+import type { AutoMovieArchetypeEquineBreathing } from "../../animals/equine/AutoMovieArchetypeEquineBreathing";
 import { EQUINE_BREATHING_REST_DEPTH } from "./EQUINE_BREATHING_REST_DEPTH";
 import { EQUINE_BREATHING_REST_RATE } from "./EQUINE_BREATHING_REST_RATE";
 import type { IEquineBreathingRecovery } from "./IEquineBreathingRecovery";

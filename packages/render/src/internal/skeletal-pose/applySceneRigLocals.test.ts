@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { AutoMovieHumanoidBone, IAutoMovieRigLocalTransform } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { applySceneRigLocals } from "./applySceneRigLocals";
 
 interface IRig {

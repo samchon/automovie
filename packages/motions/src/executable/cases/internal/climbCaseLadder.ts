@@ -2,7 +2,7 @@ import { AutoMovieArchetypeLadder } from "@automovie/archetypes";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
-import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 
 /*
  * A fixed ladder as a fixture prop: the ladder archetype's ten round rungs

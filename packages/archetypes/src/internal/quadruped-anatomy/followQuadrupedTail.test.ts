@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreGravity, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError, IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

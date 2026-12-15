@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
 
-import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
-import { AutoMovieMotionLegged } from "../../../legged";
+import type { AutoMovieMotionBird } from "../../../primitives/entity/animal/AutoMovieMotionBird";
+import { AutoMovieMotionLegged } from "../../../primitives/legged";
 
 /**
  * Walk a bird along its course with alternating planted feet.

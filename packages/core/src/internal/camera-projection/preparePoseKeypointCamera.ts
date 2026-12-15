@@ -4,7 +4,7 @@ import type {
   IAutoMovieResolvedCamera,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreProjection } from "../../film/AutoMovieCoreProjection";
+import type { AutoMovieCoreProjection } from "../../film/camera/AutoMovieCoreProjection";
 import { DEFAULT_ASPECT } from "../film-shared/DEFAULT_ASPECT";
 import type { INdcPoint } from "./INdcPoint";
 import { prepareCameraLocal } from "./prepareCameraLocal";

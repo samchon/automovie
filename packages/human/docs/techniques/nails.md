@@ -88,7 +88,7 @@ What a later rig needs: the plate's vertices bound to the distal segment alone, 
 
 ## The law
 
-One function, `AutoMovieHumanNail.create` (`packages/human/src/generation/AutoMovieHumanNail.ts`), for every nail; `AutoMovieHumanF1Nails` holds one row a ray with its segment and its proportions. A row holds what anatomy gives per ray and nothing fitted.
+One function, `AutoMovieHumanNail.create` (`packages/human/src/generation/hand/nail/AutoMovieHumanNail.ts`), for every nail; `AutoMovieHumanF1Nails` holds one row a ray with its segment and its proportions. A row holds what anatomy gives per ray and nothing fitted.
 
 **One side.** Ten nails are made, on the stored side's hand and foot. The other ten are their mirror images in the median plane: the twin's plate is the reflection of the placed plate and the twin's bed the reflection the digit's own mirror makes. No row, reading or pass condition belongs to the other side; its frames check the mirror only.
 

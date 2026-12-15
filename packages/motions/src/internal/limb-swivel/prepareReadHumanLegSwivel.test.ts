@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { prepareReadHumanLegSwivel } from "./prepareReadHumanLegSwivel";
 

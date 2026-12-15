@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanHeadTapeSource,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadTapeSource } from "../../../generation/AutoMovieHumanHeadTapeSource";
+import { AutoMovieHumanHeadTapeSource } from "../../../generation/head/face/AutoMovieHumanHeadTapeSource";
 import { humanHeadTapeSourceMeasure } from "../head-tape-source/humanHeadTapeSourceMeasure";
 import { humanHeadTapeSourcePlane } from "../head-tape-source/humanHeadTapeSourcePlane";
 

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
 import { prepareSolveChainFit } from "../motion-chain/prepareSolveChainFit";
 

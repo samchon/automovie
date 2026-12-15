@@ -1,7 +1,7 @@
 // Ported from IHMC Robotics, Euclid (Apache-2.0):
 // src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
 // (lineOfSightStartIndex, lineOfSightEndIndex).
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { prepareLineOfSight } from "../planar-polygon-edges/prepareLineOfSight";
 import type { IPlanarPolygonSight } from "./IPlanarPolygonSight";
 

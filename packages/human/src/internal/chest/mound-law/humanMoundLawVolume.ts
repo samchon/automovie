@@ -1,4 +1,4 @@
-import type { AutoMovieHumanMoundLaw } from "../../../generation/AutoMovieHumanMoundLaw";
+import type { AutoMovieHumanMoundLaw } from "../../../generation/anatomy/AutoMovieHumanMoundLaw";
 import { humanMoundLawSum } from "./humanMoundLawSum";
 
 /**

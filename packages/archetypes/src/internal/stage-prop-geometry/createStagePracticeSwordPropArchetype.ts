@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStagePracticeSwordProp } from "../../props/AutoMovieArchetypeStagePracticeSwordProp";
+import { AutoMovieArchetypeStagePracticeSwordProp } from "../../props/equipment/AutoMovieArchetypeStagePracticeSwordProp";
 import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "./STAGE_PRACTICE_SWORD_PROP_EDGE";
 import { buildStageBladeConstruction } from "./buildStageBladeConstruction";

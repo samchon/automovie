@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 
 /** Step a factor to the adjacent smaller nonnegative binary64 value. */
 export function lowerFactor(factor: number): number {

@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
+import type { AutoMovieArchetypeBall } from "../../sport/equipment/AutoMovieArchetypeBall";
 import { BALL_BUILD_FIBA_SOURCE } from "./BALL_BUILD_FIBA_SOURCE";
 import { BALL_BUILD_FIH_SOURCE } from "./BALL_BUILD_FIH_SOURCE";
 import { BALL_BUILD_FIP_SOURCE } from "./BALL_BUILD_FIP_SOURCE";

@@ -1,6 +1,6 @@
 import type { IAutoMovieSkeleton } from "@automovie/interface";
 
-import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
+import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
 
 /**
  * Rest-shape patch forwarded from `prepareApplyShape` to a bound contact or

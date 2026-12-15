@@ -10,7 +10,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshWrite } from "../../geometry/AutoMovieCoreSolidMeshWrite";
+import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IConstructionProfileGridIndex } from "./IConstructionProfileGridIndex";
 import { createConstructionProfileGrid } from "./createConstructionProfileGrid";

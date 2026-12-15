@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalSupportSole } from "../../physics/AutoMovieCorePhysicalSupportSole";
+import type { AutoMovieCorePhysicalSupportSole } from "../../physics/contact/AutoMovieCorePhysicalSupportSole";
 
 export interface IPhysicalBalanceDisturbanceFoot {
   foot: ReturnType<typeof AutoMovieCorePhysicalSupportSole.prepareFoot>;

@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
 import { GAUSS } from "./GAUSS";
 import { PANELS } from "./PANELS";

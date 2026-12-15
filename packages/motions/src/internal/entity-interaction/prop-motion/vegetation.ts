@@ -1,6 +1,6 @@
 import { AutoMovieCoreWind } from "@automovie/core";
 
-import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
 
 /**
  * Stage a branch, stalk or blade of grass bending in the shot's wind.

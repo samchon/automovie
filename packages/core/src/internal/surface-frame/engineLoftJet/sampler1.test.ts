@@ -17,11 +17,11 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftChain } from "../../../geometry/AutoMovieCoreLoftChain";
-import { AutoMovieCoreSolidMeshWrite } from "../../../geometry/AutoMovieCoreSolidMeshWrite";
-import { AutoMovieCoreViewAxis } from "../../../geometry/AutoMovieCoreViewAxis";
-import { AutoMovieCoreViewLoft } from "../../../geometry/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../../geometry/AutoMovieCoreViewSection";
+import { AutoMovieCoreLoftChain } from "../../../geometry/loft/AutoMovieCoreLoftChain";
+import { AutoMovieCoreSolidMeshWrite } from "../../../geometry/solid/AutoMovieCoreSolidMeshWrite";
+import { AutoMovieCoreViewAxis } from "../../../geometry/surface/AutoMovieCoreViewAxis";
+import { AutoMovieCoreViewLoft } from "../../../geometry/loft/AutoMovieCoreViewLoft";
+import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
 import { gridSolidMesh } from "../../solid-chart-mesh/gridSolidMesh";
 import { solidChainSurface } from "../../solid-join/solidChainSurface";
 import { solidSurfaceJet1 } from "../../solid-join/solidSurfaceJet1";

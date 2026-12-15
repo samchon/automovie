@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieEnvironmentInstant } from "./IAutoMovieEnvironmentInstant";
 
 /** Data and callback contracts shared by the ResolveDaylightRequest operations. */

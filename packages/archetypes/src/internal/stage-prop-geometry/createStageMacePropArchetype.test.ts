@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageMaceProp } from "../../props/AutoMovieArchetypeStageMaceProp";
+import type { AutoMovieArchetypeStageMaceProp } from "../../props/equipment/AutoMovieArchetypeStageMaceProp";
 import { test } from "vitest";
 import { createStageMacePropArchetype } from "./createStageMacePropArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

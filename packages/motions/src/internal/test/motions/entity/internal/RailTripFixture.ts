@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { AutoMovieCoreMotionPath } from "@automovie/core";
 import type { IAutoMovieEntity, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieMotionRail } from "../../../../../entity/AutoMovieMotionRail";
+import type { AutoMovieMotionRail } from "../../../../../primitives/entity/vehicle/AutoMovieMotionRail";
 
 /** Rigid cars, straight tracks and one run shared by the rail trip suites. */
 export namespace RailTripFixture {

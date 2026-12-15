@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import type { Object3D } from "three";
 
-import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../scene/IAutoMovieRenderObservePlacedSceneNativeSupport";
+import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../scene/assembly/IAutoMovieRenderObservePlacedSceneNativeSupport";
 
 /** A subject's optional source reading for a selected, settled motion trail. */
 export interface IAutoMovieRenderMotionTrailSource {

@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
-import type { AutoMovieArchetypeCanoe } from "../../vehicles/AutoMovieArchetypeCanoe";
-import type { AutoMovieArchetypeRowboat } from "../../vehicles/AutoMovieArchetypeRowboat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeCanoe } from "../../vehicles/water/AutoMovieArchetypeCanoe";
+import type { AutoMovieArchetypeRowboat } from "../../vehicles/water/AutoMovieArchetypeRowboat";
 import type { BoatModelFigures } from "./BoatModelFigures";
 import type { IBoatModelsOar } from "./IBoatModelsOar";
 

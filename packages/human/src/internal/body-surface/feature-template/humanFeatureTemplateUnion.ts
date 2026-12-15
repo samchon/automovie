@@ -1,7 +1,7 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
+import type { AutoMovieHumanFeatureTemplate } from "../../../generation/head/face/AutoMovieHumanFeatureTemplate";
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 import { humanFeatureTemplateHeight } from "./humanFeatureTemplateHeight";
 import { humanFeatureTemplateRead } from "./humanFeatureTemplateRead";

@@ -9,7 +9,7 @@ import { test } from "vitest";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IAutoMovieRenderPreviewProps } from "../../draw/IAutoMovieRenderPreviewProps";
-import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
+import { AutoMovieRenderInspectionRequest } from "../../scene/inspection/AutoMovieRenderInspectionRequest";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { renderPreview } from "./renderPreview";
 

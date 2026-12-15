@@ -11,8 +11,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { prepareHumanPerformanceBones } from "./prepareHumanPerformanceBones";

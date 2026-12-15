@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionCloth } from "../../entity/AutoMovieMotionCloth";
+import type { AutoMovieMotionCloth } from "../../primitives/entity/prop/AutoMovieMotionCloth";
 import type { IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
 import type { IClothCapsuleBounds } from "./IClothCapsuleBounds";
 import { hasClothCapsuleClearance } from "./hasClothCapsuleClearance";

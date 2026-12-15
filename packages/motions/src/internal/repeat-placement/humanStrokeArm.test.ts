@@ -24,7 +24,7 @@ import { humanStrokeDecisive } from "./humanStrokeDecisive";
 import { humanStrokeSide } from "./humanStrokeSide";
 import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
-import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
+import { AutoMovieMotionHumanRepeat } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanRepeat";
 describe("humanStrokeArm", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
 

@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreMeshWeldGrid } from "../../constants/AutoMovieCoreMeshWeldGrid";
-import type { AutoMovieCoreSolidSplit } from "../../geometry/AutoMovieCoreSolidSplit";
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
+import type { AutoMovieCoreSolidSplit } from "../../geometry/solid/AutoMovieCoreSolidSplit";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";

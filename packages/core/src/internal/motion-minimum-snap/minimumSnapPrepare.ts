@@ -1,7 +1,7 @@
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import type { AutoMovieCoreMotionMinimumSnap } from "../../motion/AutoMovieCoreMotionMinimumSnap";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import type { AutoMovieCoreMotionMinimumSnap } from "../../motion/interpolation/AutoMovieCoreMotionMinimumSnap";
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { ZERO } from "../vectors/vector3/ZERO";

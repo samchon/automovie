@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalSupportSpanContacts } from "../../physics/AutoMovieCorePhysicalSupportSpanContacts";
+import type { AutoMovieCorePhysicalSupportSpanContacts } from "../../physics/contact/AutoMovieCorePhysicalSupportSpanContacts";
 import type { IPhysicalSupportSpanContactsMeanResult } from "./IPhysicalSupportSpanContactsMeanResult";
 
 /** Read a contact's witness centroid. */

@@ -7,9 +7,9 @@ import type {
   IAutoMovieSolidTrim,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTrim } from "../../geometry/AutoMovieCoreSolidTrim";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
-import { AutoMovieCoreSplineCurve } from "../../geometry/AutoMovieCoreSplineCurve";
+import type { AutoMovieCoreSolidTrim } from "../../geometry/solid/AutoMovieCoreSolidTrim";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidFootOf } from "../solid-join/solidFootOf";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";

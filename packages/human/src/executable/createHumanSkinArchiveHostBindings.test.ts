@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
+import type { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
 import { createHumanSkinArchiveHostBindings } from "./createHumanSkinArchiveHostBindings";
 

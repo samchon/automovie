@@ -1,6 +1,6 @@
 import type {
   AutoMovieCoreMotionKeyChannels,
-} from "../../../motion/AutoMovieCoreMotionKeyChannels";
+} from "../../../motion/interpolation/AutoMovieCoreMotionKeyChannels";
 
 /** The value, rates and sample a prepared key channel reads at one time. */
 export interface IReadValues<

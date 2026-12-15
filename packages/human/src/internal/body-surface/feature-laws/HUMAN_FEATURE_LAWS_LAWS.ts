@@ -1,4 +1,4 @@
-import type { AutoMovieHumanFeatureLaws } from "../../../generation/AutoMovieHumanFeatureLaws";
+import type { AutoMovieHumanFeatureLaws } from "../../../generation/head/face/AutoMovieHumanFeatureLaws";
 
 /** The features that are templates. Every share is f1's reading as the namespace states; the comment gives the millimetres it was read at. */
 export const HUMAN_FEATURE_LAWS_LAWS: readonly AutoMovieHumanFeatureLaws.ILaw[] = [

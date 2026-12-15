@@ -4,8 +4,8 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultSubjectHeight } from "../../film/AutoMovieCoreDefaultSubjectHeight";
-import { AutoMovieCoreMinMeasuredSubjectHeight } from "../../film/AutoMovieCoreMinMeasuredSubjectHeight";
+import { AutoMovieCoreDefaultSubjectHeight } from "../../film/composition/AutoMovieCoreDefaultSubjectHeight";
+import { AutoMovieCoreMinMeasuredSubjectHeight } from "../../film/composition/AutoMovieCoreMinMeasuredSubjectHeight";
 import { modelRestExtentY } from "../model-rest-geometry/modelRestExtentY";
 import { productionRuntimeModelId } from "../production-model/productionRuntimeModelId";
 import type { IInterval } from "./IInterval";

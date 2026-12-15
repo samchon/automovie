@@ -5,7 +5,7 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import { BOAT_RECIPE_UNITS } from "./BOAT_RECIPE_UNITS";
 import { panelBoatHull } from "./panelBoatHull";
 

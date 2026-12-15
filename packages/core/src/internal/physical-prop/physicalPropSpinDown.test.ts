@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { AutoMovieCorePhysicalProp } from "../../physics/AutoMovieCorePhysicalProp";
+import type { AutoMovieCorePhysicalProp } from "../../physics/dynamics/AutoMovieCorePhysicalProp";
 import { preparePhysicalPropSpinDown } from "./preparePhysicalPropSpinDown";
 
 describe("preparePhysicalPropSpinDown", () => {

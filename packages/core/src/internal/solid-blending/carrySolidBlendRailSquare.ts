@@ -4,8 +4,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConicFieldJet } from "../../geometry/AutoMovieCoreConicFieldJet";
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreConicFieldJet } from "../../geometry/curve/AutoMovieCoreConicFieldJet";
+import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";

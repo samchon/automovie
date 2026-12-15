@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { dot, subtract } from "../vectors/vector3";
 import type { IPhysicalStanceHipTrunkMoment } from "./IPhysicalStanceHipTrunkMoment";

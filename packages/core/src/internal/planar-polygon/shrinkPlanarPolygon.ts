@@ -1,5 +1,5 @@
 // After IHMC Robotics, ConvexPolygonScaler.scaleConvexPolygon l.75-190.
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { prepareCross } from "../planar-polygon-edges/prepareCross";
 import { clipPlanarPolygon } from "./clipPlanarPolygon";
 import { planarPolygonCentroid } from "./planarPolygonCentroid";

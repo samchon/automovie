@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBowlingLane } from "../../sport/AutoMovieArchetypeBowlingLane";
+import type { AutoMovieArchetypeBowlingLane } from "../../sport/court/AutoMovieArchetypeBowlingLane";
 
 /**
  * The bowling lane's pin spots numbered in order by row from left to right as

@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
-import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
+import type { AutoMovieMotionRotorcraft } from "../../../primitives/entity/aircraft/AutoMovieMotionRotorcraft";
 import { fixtureEntities } from "../../test/motions/fixtureEntities";
 import { autorotate as rotorcraftAutorotate } from "./autorotate";
 

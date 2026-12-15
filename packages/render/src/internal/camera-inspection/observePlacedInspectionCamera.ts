@@ -1,5 +1,5 @@
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 import { observeRequirements } from "./observeRequirements";
 import { withCameraOcclusionScratch } from "./withCameraOcclusionScratch";

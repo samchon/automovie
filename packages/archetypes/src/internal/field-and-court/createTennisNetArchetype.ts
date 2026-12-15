@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeTennisNet } from "../../sport/AutoMovieArchetypeTennisNet";
+import { AutoMovieArchetypeTennisNet } from "../../sport/court/AutoMovieArchetypeTennisNet";
 import { buildTennisCourtNet } from "./buildTennisCourtNet";
 import { drawGoalBuild } from "./drawGoalBuild";
 

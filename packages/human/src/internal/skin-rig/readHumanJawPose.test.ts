@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanPreparedSkinJaw,
 } from "@automovie/interface";
 
-import { AutoMovieHumanJawPose } from "../../skeleton/AutoMovieHumanJawPose";
+import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose";
 
 describe("AutoMovieHumanJawPose", (): void => {
   const jaw: IAutoMovieHumanPreparedSkinJaw = {

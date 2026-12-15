@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
+import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMovieRenderViewerViewpoint";
 import { viewerNamedViewpoints } from "./viewerNamedViewpoints";
 
 /** Inspection camera names, including `side` for the right profile. */

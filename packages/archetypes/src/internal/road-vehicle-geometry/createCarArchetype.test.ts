@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { createCarArchetype } from "./createCarArchetype";

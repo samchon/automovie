@@ -5,7 +5,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import { prepareSweepAndPrune } from "../spatial-search/prepareSweepAndPrune";
 import type { IPhysicalGeometryPairSweep } from "./IPhysicalGeometryPairSweep";
 import type { IPreparedPhysicalGeometryShape } from "./IPreparedPhysicalGeometryShape";

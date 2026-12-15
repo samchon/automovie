@@ -19,9 +19,9 @@ import {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderFormationViewerObject } from "../../scene/IAutoMovieRenderFormationViewerObject";
-import type { IAutoMovieRenderFormationViewerStats } from "../../scene/IAutoMovieRenderFormationViewerStats";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
+import type { IAutoMovieRenderFormationViewerStats } from "../../scene/formation/IAutoMovieRenderFormationViewerStats";
 import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
 import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";

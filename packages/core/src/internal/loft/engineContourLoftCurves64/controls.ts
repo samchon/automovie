@@ -3,7 +3,7 @@ import type {
   IAutoMovieContourLoftCurves64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/AutoMovieCoreBernsteinSubdivision64";
+import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieCoreBernsteinSubdivision64";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { clone } from "../../curve/engineCurveMath64/clone";
 

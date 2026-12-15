@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewJointedPath } from "../../../geometry/AutoMovieCoreViewJointedPath";
+import { AutoMovieCoreViewJointedPath } from "../../../geometry/surface/AutoMovieCoreViewJointedPath";
 
 /**
  * Each segment's straight run on a jointed axis.

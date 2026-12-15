@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeDiscus } from "../../sport/AutoMovieArchetypeDiscus";
+import type { AutoMovieArchetypeDiscus } from "../../sport/equipment/AutoMovieArchetypeDiscus";
 import { DISCUS_RULE_SOURCE } from "./DISCUS_RULE_SOURCE";
 
 /** The band of each discus dimension, by kind. */

@@ -13,7 +13,7 @@ import { motionActionContext } from "../../test/motions/motionActionContext";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanLocomotion } from "../../../locomotion/AutoMovieMotionHumanLocomotion";
+import { AutoMovieMotionHumanLocomotion } from "../../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { HumanAidWalk } from "./HumanAidWalk";
 
 describe("HumanAidWalk", () => {

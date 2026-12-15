@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionSail } from "../../motion/AutoMovieCoreMotionSail";
+import type { AutoMovieCoreMotionSail } from "../../motion/evaluation/AutoMovieCoreMotionSail";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 
 export function refused(

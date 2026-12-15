@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import {

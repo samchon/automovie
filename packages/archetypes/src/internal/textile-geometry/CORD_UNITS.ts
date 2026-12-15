@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeCord } from "../../props/AutoMovieArchetypeCord";
+import type { AutoMovieArchetypeCord } from "../../props/equipment/AutoMovieArchetypeCord";
 
 /** Each line dimension's unit. */
 export const CORD_UNITS: Readonly<

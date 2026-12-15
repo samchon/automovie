@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionProfile } from "@automovie/interface";
 
-import type { AutoMovieMotionSiege } from "../../siege/AutoMovieMotionSiege";
+import type { AutoMovieMotionSiege } from "../../templates/siege/AutoMovieMotionSiege";
 import { TREBUCHET_ARM_REST } from "./TREBUCHET_ARM_REST";
 
 /**

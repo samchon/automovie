@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionVehicle } from "../motion/IAutoMovieMotionVehicle";
+import type { IAutoMovieMotionVehicle } from "../motion/entity/vehicle/IAutoMovieMotionVehicle";
 import type { IAutoMovieVehicle } from "./IAutoMovieVehicle";
 
 /** A single-track vehicle that leans into its turns. */

@@ -6,7 +6,7 @@ import type {
   IAutoMovieServiceSegment,
 } from "@automovie/interface";
 
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
 import { portOwners } from "../service-network/portOwners";
 import { serviceSegmentSpanBounds } from "./serviceSegmentSpanBounds";
 

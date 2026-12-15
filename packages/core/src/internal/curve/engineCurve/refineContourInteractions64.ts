@@ -7,10 +7,10 @@ import {
   type IAutoMovieRefineContourInteractions64Ring,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/AutoMovieCoreBernsteinSubdivision64";
-import { AutoMovieCoreContourLoftCurves64 } from "../../../geometry/AutoMovieCoreContourLoftCurves64";
-import { AutoMovieCoreContourSlit64 } from "../../../geometry/AutoMovieCoreContourSlit64";
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieCoreBernsteinSubdivision64";
+import { AutoMovieCoreContourLoftCurves64 } from "../../../geometry/loft/AutoMovieCoreContourLoftCurves64";
+import { AutoMovieCoreContourSlit64 } from "../../../geometry/surface/AutoMovieCoreContourSlit64";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 

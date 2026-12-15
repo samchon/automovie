@@ -18,31 +18,31 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../../authoring/AutoMovieMotionHumanAuthoring";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanBase,
-} from "../../../authoring/AutoMovieMotionHumanBase";
+} from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanFoot,
-} from "../../../authoring/AutoMovieMotionHumanFoot";
+} from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import {
   AutoMovieMotionHumanFrame,
-} from "../../../authoring/AutoMovieMotionHumanFrame";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanGuard,
-} from "../../../authoring/AutoMovieMotionHumanGuard";
+} from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
 import {
   AutoMovieMotionHumanLimits,
-} from "../../../authoring/AutoMovieMotionHumanLimits";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import {
   AutoMovieMotionHumanPhases,
-} from "../../../authoring/AutoMovieMotionHumanPhases";
+} from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanVariation,
-} from "../../../authoring/AutoMovieMotionHumanVariation";
+} from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import {
   AutoMovieMotionHumanWeapon,
-} from "../../../authoring/AutoMovieMotionHumanWeapon";
+} from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";

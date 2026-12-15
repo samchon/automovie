@@ -7,7 +7,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { PhysicalFixtures } from "../test/engine/PhysicalFixtures";
 import { preparePhysicalGravityTorques } from "./preparePhysicalGravityTorques";
 

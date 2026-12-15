@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieCoreMotionPlantedSpring } from "../../motion/AutoMovieCoreMotionPlantedSpring";
+import type { AutoMovieCoreMotionPlantedSpring } from "../../motion/retarget/AutoMovieCoreMotionPlantedSpring";
 import { plantedSpringPrepare } from "./plantedSpringPrepare";
 
 const props: AutoMovieCoreMotionPlantedSpring.IProps = {

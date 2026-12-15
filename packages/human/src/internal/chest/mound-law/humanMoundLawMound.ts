@@ -1,6 +1,6 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 
-import type { AutoMovieHumanMoundLaw } from "../../../generation/AutoMovieHumanMoundLaw";
+import type { AutoMovieHumanMoundLaw } from "../../../generation/anatomy/AutoMovieHumanMoundLaw";
 import { HUMAN_MOUND_LAW_BASE_EXPONENT } from "./HUMAN_MOUND_LAW_BASE_EXPONENT";
 import { humanMoundLawProjection } from "./humanMoundLawProjection";
 import { humanMoundLawVolume } from "./humanMoundLawVolume";

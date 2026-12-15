@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import "../../../generation/AutoMovieHumanF1NativeSites";
+import "../../../generation/f1/AutoMovieHumanF1NativeSites";
 
 /**
  * A fixed translation of an original datum-defined path; directions and

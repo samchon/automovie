@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import { FORMATION_CYCLE_PATCHES } from "./FORMATION_CYCLE_PATCHES";
 
 /**

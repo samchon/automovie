@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePlanarSupport } from "../../kinematics/AutoMovieCorePlanarSupport";
+import type { AutoMovieCorePlanarSupport } from "../../kinematics/inverse/AutoMovieCorePlanarSupport";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { prepareSolveTwoBoneIK } from "../two-bone-reach/prepareSolveTwoBoneIK";
 import { liftPlanarSupportAngle } from "./liftPlanarSupportAngle";

@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeChopsticks } from "../../props/AutoMovieArchetypeChopsticks";
+import { AutoMovieArchetypeChopsticks } from "../../props/household/AutoMovieArchetypeChopsticks";
 import { CHOPSTICKS_SIZE } from "./CHOPSTICKS_SIZE";
 
 /** Build two equal wooden sticks around the fixed lower stick's `+Z` axis. */

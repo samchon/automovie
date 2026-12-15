@@ -1,6 +1,6 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieWallOpening } from "../geometry/IAutoMovieWallOpening";
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieWallOpening } from "../geometry/primitive/IAutoMovieWallOpening";
 
 /**
  * The rectangular wall panel and cut voids one boundary's own face implies.

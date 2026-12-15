@@ -1,7 +1,7 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderImportedModel } from "../../scene/AutoMovieRenderImportedModel";
+import type { AutoMovieRenderImportedModel } from "../../scene/mesh/AutoMovieRenderImportedModel";
 import { mapImportedHumanoidBones } from "./mapImportedHumanoidBones";
 
 /**

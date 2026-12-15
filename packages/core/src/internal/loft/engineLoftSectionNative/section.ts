@@ -4,7 +4,7 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain";
+import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /** Admit the numeric chain of field inputs. */

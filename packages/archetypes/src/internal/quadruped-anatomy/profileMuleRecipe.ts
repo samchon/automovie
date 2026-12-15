@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeMule } from "../../animals/domestic/AutoMovieArchetypeMule";
 import { muleEquineEarProfiles } from "../equine-animation-data/muleEquineEarProfiles";
 import { HORSE_BODY } from "./HORSE_BODY";
 import { HORSE_PROFILE } from "./HORSE_PROFILE";

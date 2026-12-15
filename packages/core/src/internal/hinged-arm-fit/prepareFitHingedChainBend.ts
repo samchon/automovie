@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/AutoMovieCoreDefaultJointAxes";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
-import { AutoMovieCorePlantResidualEpsilon } from "../../motion/AutoMovieCorePlantResidualEpsilon";
+import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
+import { AutoMovieCorePlantResidualEpsilon } from "../../motion/retarget/AutoMovieCorePlantResidualEpsilon";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/prepare-chain-fit/IWorkspace";
 import { prepareResolvePreparedChainLower } from "../motion-chain/resolve-prepared-chain-lower/prepareResolvePreparedChainLower";
 import { kinematicsPrepareFitHingedChainCandidate } from "../motion-kinematics/kinematicsPrepareFitHingedChainCandidate";

@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
+import type { AutoMovieArchetypeWall } from "../../architecture/building/AutoMovieArchetypeWall";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 import { createWallArchetype } from "./createWallArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

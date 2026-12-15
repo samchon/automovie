@@ -5,8 +5,8 @@ import { describe, test } from "vitest";
 import { requireProductionSoundMix } from "../internal/test/engine/audio/requireProductionSoundMix";
 import { productionSoundCompiled } from "../internal/test/engine/productionSoundCompiled";
 import { shotContractFixture } from "../internal/test/engine/shotContractFixture";
-import { AutoMovieCoreBoneIndex } from "../kinematics/AutoMovieCoreBoneIndex";
-import { AutoMovieCoreMotionPlanting } from "../motion/AutoMovieCoreMotionPlanting";
+import { AutoMovieCoreBoneIndex } from "../kinematics/skeleton/AutoMovieCoreBoneIndex";
+import { AutoMovieCoreMotionPlanting } from "../motion/retarget/AutoMovieCoreMotionPlanting";
 import { AutoMovieCorePopulationRuntime } from "../populationRuntime/AutoMovieCorePopulationRuntime";
 import { AutoMovieCoreSound } from "./AutoMovieCoreSound";
 

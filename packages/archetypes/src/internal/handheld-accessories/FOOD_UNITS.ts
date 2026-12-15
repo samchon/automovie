@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const FOOD_UNITS: Readonly<

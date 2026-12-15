@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
+import type { AutoMovieArchetypeCareItem } from "../../props/equipment/AutoMovieArchetypeCareItem";
 import { CARE_ITEM_BRUSH_SOURCE } from "./CARE_ITEM_BRUSH_SOURCE";
 import { CARE_ITEM_COMB_SOURCE } from "./CARE_ITEM_COMB_SOURCE";
 import { CARE_ITEM_LIPSTICK_SOURCE } from "./CARE_ITEM_LIPSTICK_SOURCE";

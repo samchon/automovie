@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 import { physicalRecoverySwing } from "../physical-recovery-steps/physicalRecoverySwing";
 import { resolvePhysicalRecoveryStep } from "../physical-recovery-steps/resolvePhysicalRecoveryStep";
 

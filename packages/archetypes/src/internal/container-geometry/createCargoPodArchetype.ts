@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCargoPod } from "../../props/AutoMovieArchetypeCargoPod";
+import { AutoMovieArchetypeCargoPod } from "../../props/container/AutoMovieArchetypeCargoPod";
 import { mountedPodScenicContainerConstruction } from "./mountedPodScenicContainerConstruction";
 
 /** Build a cargo pod with a bottom centre at the model origin. */

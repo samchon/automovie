@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1Bind } from "../../../generation/AutoMovieHumanF1Bind";
+import type { AutoMovieHumanF1Bind } from "../../../generation/f1/AutoMovieHumanF1Bind";
 
 /** The arms' chains, the stored side's and the twin's, as rivals of the legs. */
 const ARMS: string[][] = [

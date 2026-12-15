@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 as V } from "../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
 
 /** Copy a held endpoint with fresh zero rates. */
 export function holdRotorcraftFrame(frame: IAutoMovieMotionFrameSample): IAutoMovieMotionFrameSample {

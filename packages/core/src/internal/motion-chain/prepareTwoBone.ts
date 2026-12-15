@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { axisAngle } from "../rotation/quaternion/axisAngle";
 import type { IGoal } from "./IGoal";
 import type { ILink } from "./ILink";

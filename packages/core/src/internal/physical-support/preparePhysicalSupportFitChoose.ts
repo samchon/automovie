@@ -1,6 +1,6 @@
 import type { IAutoMovieChoosePhysicalSupportFit } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalSupportFit } from "../../physics/AutoMovieCorePhysicalSupportFit";
+import type { AutoMovieCorePhysicalSupportFit } from "../../physics/contact/AutoMovieCorePhysicalSupportFit";
 import type { IPhysicalSupportFitChooseScoredItem } from "./IPhysicalSupportFitChooseScoredItem";
 import type { PhysicalSupportFitAngle } from "./PhysicalSupportFitAngle";
 import { preparePhysicalSupportFitAngle } from "./preparePhysicalSupportFitAngle";

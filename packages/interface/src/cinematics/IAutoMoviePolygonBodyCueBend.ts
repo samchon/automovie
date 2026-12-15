@@ -1,4 +1,4 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMoviePolygonBodyCue } from "./IAutoMoviePolygonBodyCue";
 
 /** A bend of the visible branch about the current bone's origin. */

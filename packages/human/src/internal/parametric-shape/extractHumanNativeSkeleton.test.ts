@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1 } from "../../generation/AutoMovieHumanF1";
+import { AutoMovieHumanConicSection } from "../../generation/body/surface/AutoMovieHumanConicSection";
+import { AutoMovieHumanF1 } from "../../generation/f1/AutoMovieHumanF1";
 import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_WALL";
 import { humanF1NativeCalibrationRatio } from "../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";

@@ -1,4 +1,4 @@
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 
 /** Causal fitted-pose intervals on cached and native simulation clocks. */
 export namespace IAutoMoviePhysicalTargetInterval {

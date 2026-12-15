@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConicFieldJet } from "../../../geometry/AutoMovieCoreConicFieldJet";
+import { AutoMovieCoreConicFieldJet } from "../../../geometry/curve/AutoMovieCoreConicFieldJet";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**

@@ -7,7 +7,7 @@ import type {
 
 import {
   AutoMovieMotionHumanCustody,
-} from "../../../authoring/AutoMovieMotionHumanCustody";
+} from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { unsuitablePassBall } from "./unsuitablePassBall";
 

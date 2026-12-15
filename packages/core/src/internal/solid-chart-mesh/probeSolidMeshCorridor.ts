@@ -5,7 +5,7 @@ import type {
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/AutoMovieCoreSolidMeshConstraints";
+import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { orientSolidChart } from "./orientSolidChart";
 import { probeSolidMeshDistance } from "./probeSolidMeshDistance";

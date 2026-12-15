@@ -1,4 +1,4 @@
-import type { IAutoMovieGait } from "../motion/IAutoMovieGait";
+import type { IAutoMovieGait } from "../motion/entity/legged/IAutoMovieGait";
 import type { IAutoMovieChannelLimit } from "./IAutoMovieChannelLimit";
 import type { IAutoMovieDestructibleTrait } from "./IAutoMovieDestructibleTrait";
 import type { IAutoMovieDriver } from "./IAutoMovieDriver";

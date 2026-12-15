@@ -1,4 +1,4 @@
-import { AutoMovieCoreSplineCurve } from "../../geometry/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
 
 /*
  * The periodic cubic B-spline through values at uniform parameters from a

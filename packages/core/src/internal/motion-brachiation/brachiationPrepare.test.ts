@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionFrameSample, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreEllipticFunctions } from "../../math/AutoMovieCoreEllipticFunctions";
-import type { AutoMovieCoreMotionBrachiation } from "../../motion/AutoMovieCoreMotionBrachiation";
+import { AutoMovieCoreEllipticFunctions } from "../../math/calculus/AutoMovieCoreEllipticFunctions";
+import type { AutoMovieCoreMotionBrachiation } from "../../motion/evaluation/AutoMovieCoreMotionBrachiation";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { brachiationPrepare } from "./brachiationPrepare";

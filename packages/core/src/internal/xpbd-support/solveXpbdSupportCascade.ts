@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdSupportRows } from "../../physics/AutoMovieCoreXpbdSupportRows";
+import type { AutoMovieCoreXpbdSupportRows } from "../../physics/contact/AutoMovieCoreXpbdSupportRows";
 import { prepareXpbdSupportCascade } from "./prepareXpbdSupportCascade";
 
 /** Solve the support priorities in order, relaxing incompatible holds once. */

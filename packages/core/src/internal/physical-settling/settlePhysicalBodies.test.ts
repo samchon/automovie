@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { PhysicalFixtures } from "../test/engine/PhysicalFixtures";
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { bindPhysicalWorld } from "../physical-simulation/bindPhysicalWorld";
 import type { IXpbdWorldBuilder } from "../xpbd-world/IXpbdWorldBuilder";
 import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";

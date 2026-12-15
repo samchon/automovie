@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeChessBoard } from "../../props/AutoMovieArchetypeChessBoard";
+import type { AutoMovieArchetypeChessBoard } from "../../props/equipment/AutoMovieArchetypeChessBoard";
 
 /**
  * The files from White's left, along `+X`.

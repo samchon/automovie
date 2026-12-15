@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1Nails } from "../../../generation/AutoMovieHumanF1Nails";
+import type { AutoMovieHumanF1Nails } from "../../../generation/f1/AutoMovieHumanF1Nails";
 import { humanNailNames } from "../../limbs/nails/humanNailNames";
 
 /** The plate's and the bed's names for a digit. */

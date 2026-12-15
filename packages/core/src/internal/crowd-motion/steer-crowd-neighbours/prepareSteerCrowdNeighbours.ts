@@ -1,4 +1,4 @@
-import { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { ICell } from "./ICell";
 import type { Query as SteerCrowdNeighboursQuery } from "./Query";
 import { key as steerCrowdNeighboursKey } from "./key";

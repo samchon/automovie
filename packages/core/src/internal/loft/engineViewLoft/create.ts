@@ -17,17 +17,17 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftCapSource } from "../../../geometry/AutoMovieCoreLoftCapSource";
-import { AutoMovieCoreLoftCoefficientSource } from "../../../geometry/AutoMovieCoreLoftCoefficientSource";
-import { AutoMovieCoreLoftContract } from "../../../geometry/AutoMovieCoreLoftContract";
-import { AutoMovieCoreLoftSectionNative } from "../../../geometry/AutoMovieCoreLoftSectionNative";
-import { AutoMovieCoreLoftSectionSource } from "../../../geometry/AutoMovieCoreLoftSectionSource";
-import { AutoMovieCoreLoftViewRead } from "../../../geometry/AutoMovieCoreLoftViewRead";
-import { AutoMovieCoreLoftViewSource } from "../../../geometry/AutoMovieCoreLoftViewSource";
-import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
-import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain";
-import { AutoMovieCoreViewSection } from "../../../geometry/AutoMovieCoreViewSection";
-import { AutoMovieCoreViewSectionConic } from "../../../geometry/AutoMovieCoreViewSectionConic";
+import { AutoMovieCoreLoftCapSource } from "../../../geometry/loft/AutoMovieCoreLoftCapSource";
+import { AutoMovieCoreLoftCoefficientSource } from "../../../geometry/loft/AutoMovieCoreLoftCoefficientSource";
+import { AutoMovieCoreLoftContract } from "../../../geometry/loft/AutoMovieCoreLoftContract";
+import { AutoMovieCoreLoftSectionNative } from "../../../geometry/loft/AutoMovieCoreLoftSectionNative";
+import { AutoMovieCoreLoftSectionSource } from "../../../geometry/loft/AutoMovieCoreLoftSectionSource";
+import { AutoMovieCoreLoftViewRead } from "../../../geometry/loft/AutoMovieCoreLoftViewRead";
+import { AutoMovieCoreLoftViewSource } from "../../../geometry/loft/AutoMovieCoreLoftViewSource";
+import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
+import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
+import { AutoMovieCoreViewSectionConic } from "../../../geometry/curve/AutoMovieCoreViewSectionConic";
 import { ringPoints } from "../../conic/engineViewChain/ringPoints";
 import { radiusValue } from "../../conic/engineViewConic/radiusValue";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";

@@ -1,6 +1,6 @@
 import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
-import type { AutoMovieCoreSparseQuadratic } from "../../../math/AutoMovieCoreSparseQuadratic";
+import type { AutoMovieCoreSparseQuadratic } from "../../../math/optimization/AutoMovieCoreSparseQuadratic";
 import type { IQuadraticData } from "../IQuadraticData";
 import type { IQuadraticEdge } from "../IQuadraticEdge";
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";

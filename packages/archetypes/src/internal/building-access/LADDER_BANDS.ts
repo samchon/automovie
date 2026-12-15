@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLadder } from "../../architecture/AutoMovieArchetypeLadder";
+import type { AutoMovieArchetypeLadder } from "../../architecture/structure/AutoMovieArchetypeLadder";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { LADDER_OSHA } from "./LADDER_OSHA";

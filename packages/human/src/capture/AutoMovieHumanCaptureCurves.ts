@@ -11,7 +11,7 @@ import type {
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 
-import { AutoMovieHumanConicLoft } from "../generation/AutoMovieHumanConicLoft";
+import { AutoMovieHumanConicLoft } from "../generation/body/surface/AutoMovieHumanConicLoft";
 
 /**
  * Builds construction-curve inspection marks for a Human capture figure.

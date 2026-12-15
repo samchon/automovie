@@ -1,8 +1,8 @@
 // Ported from IHMC Robotics, Euclid (Apache-2.0):
 // src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
 // (orthogonalProjection).
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
-import type { AutoMovieCorePhysicalPlanarPolygonEdges } from "../../physics/AutoMovieCorePhysicalPlanarPolygonEdges";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygonEdges } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygonEdges";
 import { prepareBoundary } from "../planar-polygon-edges/prepareBoundary";
 import { preparePlanarPolygonInside } from "./preparePlanarPolygonInside";
 

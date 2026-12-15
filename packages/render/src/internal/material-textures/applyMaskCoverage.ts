@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 
 /**
  * Compose Three's mask operations in MeshPhysicalMaterial order. Normal

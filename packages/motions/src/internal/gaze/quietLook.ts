@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import type { ILookQuieted } from "./ILookQuieted";
 
 /**

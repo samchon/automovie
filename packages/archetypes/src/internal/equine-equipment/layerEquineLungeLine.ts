@@ -4,7 +4,7 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
+import type { AutoMovieArchetypeEquineLunge } from "../../animals/equine/AutoMovieArchetypeEquineLunge";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { IEquineLungeLineChange } from "./IEquineLungeLineChange";

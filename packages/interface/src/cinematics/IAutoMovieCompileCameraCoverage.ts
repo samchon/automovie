@@ -1,4 +1,4 @@
-import type { IAutoMovieProductionFrameRate } from "../production/IAutoMovieProductionFrameRate";
+import type { IAutoMovieProductionFrameRate } from "../production/timeline/IAutoMovieProductionFrameRate";
 import type { IAutoMovieCamera } from "../scene/IAutoMovieCamera";
 import type { IAutoMovieCameraCoverageEntry } from "./IAutoMovieCameraCoverageEntry";
 

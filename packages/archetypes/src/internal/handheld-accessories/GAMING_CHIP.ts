@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGamingChip } from "../../props/AutoMovieArchetypeGamingChip";
+import type { AutoMovieArchetypeGamingChip } from "../../props/equipment/AutoMovieArchetypeGamingChip";
 
 /**
  * A casino gaming chip: "The chips used in United States casinos typically

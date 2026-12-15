@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
+import type { AutoMovieRenderFilmResponseShaders } from "../../scene/lighting/AutoMovieRenderFilmResponseShaders";
 
 /**
  * The GLSL ES 3.00 sources of the film response stage, documented on

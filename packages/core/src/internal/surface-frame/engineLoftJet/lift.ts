@@ -3,8 +3,8 @@ import type {
   IAutoMovieLoftSurfaceJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
-import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 import type { ILift } from "./ILift";
 import type { SectionJetRow } from "./SectionJetRow";
 import { applyLiftFirstOrder } from "./applyLiftFirstOrder";

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { buildXpbdArticulationForest } from "../xpbd-articulation/buildXpbdArticulationForest";
 import { prepareXpbdJointPositions } from "../xpbd-joint/prepareXpbdJointPositions";
 import { prepareXpbdLoopMotors } from "../xpbd-joint/prepareXpbdLoopMotors";

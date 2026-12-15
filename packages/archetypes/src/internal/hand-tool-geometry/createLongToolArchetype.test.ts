@@ -5,7 +5,7 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import { AutoMovieArchetypeLongTool } from "../../props/tool/AutoMovieArchetypeLongTool";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

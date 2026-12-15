@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1NativeSites } from "../../../generation/AutoMovieHumanF1NativeSites";
+import type { AutoMovieHumanF1NativeSites } from "../../../generation/f1/AutoMovieHumanF1NativeSites";
 import { HUMAN_F1_PLACING_PATHS } from "../../native-body/f1-placing/HUMAN_F1_PLACING_PATHS";
 
 /**

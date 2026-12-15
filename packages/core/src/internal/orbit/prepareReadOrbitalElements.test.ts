@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { AutoMovieCoreMotionOrbit } from "../../motion/AutoMovieCoreMotionOrbit";
+import type { AutoMovieCoreMotionOrbit } from "../../motion/trajectory/AutoMovieCoreMotionOrbit";
 import { prepareKeplerOrbit } from "./prepareKeplerOrbit";
 import { prepareReadOrbitalElements } from "./prepareReadOrbitalElements";
 

@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePhysicalJoint } from "./IAutoMoviePhysicalJoint";
 import type { IAutoMoviePhysicalMaterial } from "./IAutoMoviePhysicalMaterial";
 import type { IAutoMoviePhysicalSegment } from "./IAutoMoviePhysicalSegment";

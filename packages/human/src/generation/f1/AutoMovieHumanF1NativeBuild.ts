@@ -13,7 +13,7 @@ import type { HumanF1NativeBuildResult } from "../../internal/native-body/f1-nat
 import { buildHumanF1Native } from "../../internal/native-body/f1-native-build/buildHumanF1Native";
 import { HUMAN_F1_NOSTRIL_ADVANCE_PARAMS } from "../../internal/native-body/f1/HUMAN_F1_NOSTRIL_ADVANCE_PARAMS";
 import type { IHumanNostrilAdvanceParams } from "../../internal/native-body/nostril-advance/IHumanNostrilAdvanceParams";
-import type { AutoMovieHumanF1BreastProjection } from "../AutoMovieHumanF1BreastProjection";
+import type { AutoMovieHumanF1BreastProjection } from "./AutoMovieHumanF1BreastProjection";
 
 /**
  * Qualified native field/source construction delegating to the single internal

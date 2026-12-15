@@ -10,7 +10,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { ZERO } from "../../reference-frames/ZERO";
 
 /** Carry the displayed standing pose and support points through a gait join. */

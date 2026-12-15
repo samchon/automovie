@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import { AutoMovieArchetypeEquineGait } from "../../animals/equine/AutoMovieArchetypeEquineGait";
 import { GAITED_COHORT_HEIGHT } from "./GAITED_COHORT_HEIGHT";
 
 /**

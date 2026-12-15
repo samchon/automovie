@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { HumanBendSolveFixture } from "../test/motions/HumanBendSolveFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanBendSolve } from "./prepareHumanBendSolve";
 import { prepareHumanBendSolveKeys } from "./prepareHumanBendSolveKeys";
 

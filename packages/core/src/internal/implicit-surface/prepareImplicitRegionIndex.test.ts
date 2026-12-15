@@ -6,7 +6,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { bakeImplicitInBetweens } from "./bakeImplicitInBetweens";
 import { bakeImplicitInBetweensBatch } from "./bakeImplicitInBetweensBatch";
 import { fitImplicitRegion } from "./fitImplicitRegion";

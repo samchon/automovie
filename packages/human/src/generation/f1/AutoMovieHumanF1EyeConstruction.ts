@@ -12,7 +12,7 @@ import type { IHumanEyeConstructionParams } from "../../internal/head/eye-constr
 import { buildHumanEyeGlobes } from "../../internal/head/eye-construction/buildHumanEyeGlobes";
 import { cutHumanEyeOrbit } from "../../internal/head/eye-construction/cutHumanEyeOrbit";
 import { readHumanEyeChamberLandmarks } from "../../internal/head/eye-construction/readHumanEyeChamberLandmarks";
-import type { IHumanConstructionPhaseTimer } from "../IHumanConstructionPhaseTimer";
+import type { IHumanConstructionPhaseTimer } from "../anatomy/IHumanConstructionPhaseTimer";
 
 /**
  * Orbital pocket cuts and independent eye globes delegating to the general

@@ -5,7 +5,7 @@ import type { IAutoMovieProceduralSurface, IAutoMovieVector3 } from "@automovie/
 import * as THREE from "three";
 
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { applyProceduralSurfaceShading } from "./applyProceduralSurfaceShading";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import { proceduralPatternGlsl } from "./proceduralPatternGlsl";

@@ -1,6 +1,6 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreGrammarEpsilon } from "../../film/AutoMovieCoreGrammarEpsilon";
+import { AutoMovieCoreGrammarEpsilon } from "../../film/grammar/AutoMovieCoreGrammarEpsilon";
 import { dot, length, subtract } from "../vectors/vector3";
 
 /**

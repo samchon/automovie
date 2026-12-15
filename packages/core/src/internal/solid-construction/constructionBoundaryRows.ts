@@ -4,8 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftSection } from "../../geometry/AutoMovieCoreLoftSection";
-import { AutoMovieCoreLoftSectionSource } from "../../geometry/AutoMovieCoreLoftSectionSource";
+import { AutoMovieCoreLoftSection } from "../../geometry/loft/AutoMovieCoreLoftSection";
+import { AutoMovieCoreLoftSectionSource } from "../../geometry/loft/AutoMovieCoreLoftSectionSource";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 
 /*

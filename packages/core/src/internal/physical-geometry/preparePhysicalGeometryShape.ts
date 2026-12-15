@@ -1,6 +1,6 @@
 import type { IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
 
-import { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import type { IPreparedPhysicalGeometryShape } from "./IPreparedPhysicalGeometryShape";
 import { NativePhysicalGeometryQueries } from "./NativePhysicalGeometryQueries";
 

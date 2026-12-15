@@ -9,12 +9,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAerial } from "../../airborne/AutoMovieMotionHumanAerial";
+import type { AutoMovieMotionHumanAerial } from "../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanFlight,
   AutoMovieMotionHumanPhases,
-} from "../../authoring/index";
+} from "../../primitives/human/authoring/index";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 

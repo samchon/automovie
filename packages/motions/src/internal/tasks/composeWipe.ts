@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanWipe,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IWipeStroke } from "./IWipeStroke";
 import { balanced } from "./balanced";

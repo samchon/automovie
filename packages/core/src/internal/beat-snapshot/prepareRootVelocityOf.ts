@@ -4,7 +4,7 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreVelocityDt } from "../../film/AutoMovieCoreVelocityDt";
+import { AutoMovieCoreVelocityDt } from "../../film/composition/AutoMovieCoreVelocityDt";
 import { placeTransformedPoint } from "../film-shared/placeTransformedPoint";
 import { prepareMirrorClipTime } from "../keyframes/normalizeClipTime";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic";

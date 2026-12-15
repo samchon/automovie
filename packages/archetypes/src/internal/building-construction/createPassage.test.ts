@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeStairs";
+import { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
 import { createPassage } from "./createPassage";
 
 function at(x: number, y: number, z: number): IAutoMovieTransform {

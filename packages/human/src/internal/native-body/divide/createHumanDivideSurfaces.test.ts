@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { AutoMovieHumanF1Divide } from "../../../generation/AutoMovieHumanF1Divide";
+import type { AutoMovieHumanF1Divide } from "../../../generation/f1/AutoMovieHumanF1Divide";
 import type { IHumanDivideReachParams } from "./IHumanDivideReachParams";
 import { createHumanDivideSurfaces } from "./createHumanDivideSurfaces";
 

@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { dividesBinary64 } from "./dividesBinary64";
 
 /**

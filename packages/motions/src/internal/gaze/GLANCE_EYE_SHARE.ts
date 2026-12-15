@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 
 /**
  * How far an aversion turns the eyes, radians: the eye-in-head eccentricity

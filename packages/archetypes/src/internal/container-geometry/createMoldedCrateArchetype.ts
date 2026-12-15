@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeMoldedCrate } from "../../props/AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypeMoldedCrate } from "../../props/container/AutoMovieArchetypeMoldedCrate";
 import { openCrateScenicContainerConstruction } from "./openCrateScenicContainerConstruction";
 
 /** Build a ribbed crate around a flat floor, with its bottom at Y zero. */

@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanMaterialPath } from "../../../generation/AutoMovieHumanMaterialPath";
+import type { AutoMovieHumanMaterialPath } from "../../../generation/body/surface/AutoMovieHumanMaterialPath";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanMaterialPathCreate } from "../../kinematics/material-path/humanMaterialPathCreate";
 import { humanMaterialPathMap } from "../../kinematics/material-path/humanMaterialPathMap";

@@ -11,8 +11,8 @@ import {
   type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreCamera } from "../film/AutoMovieCoreCamera";
-import { AutoMovieCoreProjection } from "../film/AutoMovieCoreProjection";
+import { AutoMovieCoreCamera } from "../film/camera/AutoMovieCoreCamera";
+import { AutoMovieCoreProjection } from "../film/camera/AutoMovieCoreProjection";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 import { refuseGeometry } from "./geometry-result/refuseGeometry";
 

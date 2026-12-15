@@ -4,7 +4,7 @@ import type {
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
 
-import { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import { admitPhysicalGeometryPrediction } from "./admitPhysicalGeometryPrediction";
 import { readPhysicalGeometryContactReceipt } from "./readPhysicalGeometryContactReceipt";
 

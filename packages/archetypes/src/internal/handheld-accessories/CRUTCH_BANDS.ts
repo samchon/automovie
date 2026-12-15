@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeCrutch } from "../../props/AutoMovieArchetypeCrutch";
+import type { AutoMovieArchetypeCrutch } from "../../props/equipment/AutoMovieArchetypeCrutch";
 import { CRUTCH_SOURCE } from "../mobility-aid-geometry/CRUTCH_SOURCE";
 
 /** The measured adjustment envelope of the selected object. */

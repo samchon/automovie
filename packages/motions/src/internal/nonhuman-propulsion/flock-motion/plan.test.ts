@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreMotionFlight, type AutoMovieCoreMotionCrowd, type IAutoMovieCoreMotionPlan } from "@automovie/core";
-import type { AutoMovieMotionFlock } from "../../../entity/AutoMovieMotionFlock";
+import type { AutoMovieMotionFlock } from "../../../primitives/entity/animal/AutoMovieMotionFlock";
 import { birds as flockBirds } from "./birds";
 import { plan as flockPlan } from "./plan";
 import { school as flockSchool } from "./school";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGlove } from "../../sport/AutoMovieArchetypeGlove";
+import type { AutoMovieArchetypeGlove } from "../../sport/equipment/AutoMovieArchetypeGlove";
 
 /** The glove's thickness lying on its back, metres, by kind: estimates. */
 export const GLOVE_THICKNESS: Readonly<

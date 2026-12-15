@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
+import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { makeInverseDepthMaterial } from "./makeInverseDepthMaterial";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";

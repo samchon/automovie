@@ -1,6 +1,6 @@
 import type { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
-import type { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
+import type { AutoMovieArchetypeEquineScramble } from "../../animals/equine/AutoMovieArchetypeEquineScramble";
 import type { IEquineScrambleBound } from "./IEquineScrambleBound";
 
 /**

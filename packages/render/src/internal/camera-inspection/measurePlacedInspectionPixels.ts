@@ -5,7 +5,7 @@ import type {
 import { Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
 import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 

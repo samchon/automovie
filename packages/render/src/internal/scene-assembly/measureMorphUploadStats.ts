@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderMorphUploadStats } from "../../scene/IAutoMovieRenderMorphUploadStats";
+import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 

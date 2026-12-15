@@ -2,7 +2,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeCellFront } from "../../architecture/AutoMovieArchetypeCellFront";
+import { AutoMovieArchetypeCellFront } from "../../architecture/building/AutoMovieArchetypeCellFront";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createCellFrontArchetype } from "./createCellFrontArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

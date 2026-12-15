@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1Bind } from "../../../generation/AutoMovieHumanF1Bind";
+import type { AutoMovieHumanF1Bind } from "../../../generation/f1/AutoMovieHumanF1Bind";
 
 /** The leg's own skin below the trunk: the leg, the toes and their blends. */
 const FOOT: RegExp =

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCandle } from "../../props/AutoMovieArchetypeCandle";
+import type { AutoMovieArchetypeCandle } from "../../props/household/AutoMovieArchetypeCandle";
 import { wickPracticalLightConstruction } from "./wickPracticalLightConstruction";
 
 /** Build a cylindrical candle with its base at Y zero and wick toward `+Y`. */

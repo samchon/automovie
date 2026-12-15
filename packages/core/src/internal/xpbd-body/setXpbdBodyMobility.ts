@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { IXpbdBodyMobility } from "./IXpbdBodyMobility";
 
 /** Set a body's mobility and notify its world when that membership changes. */

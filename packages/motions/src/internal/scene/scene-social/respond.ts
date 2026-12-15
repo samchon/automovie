@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChainCore } from "../../../chain/AutoMovieMotionHumanChainCore";
-import { AutoMovieMotionHumanEveryday } from "../../../everyday/AutoMovieMotionHumanEveryday";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { sceneResponseLook } from "../sceneResponseLook";
 import { sceneResponseStill } from "../sceneResponseStill";
 

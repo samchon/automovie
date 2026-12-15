@@ -13,7 +13,7 @@ import { AutoMovieRenderFormation } from "../../index";
 
 import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
 import { readBoundCollisionInstances } from "../collision-inspection/readBoundCollisionInstances";
-import type { IAutoMovieRenderFormationViewerObject } from "../../scene/IAutoMovieRenderFormationViewerObject";
+import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
 
 import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import { buildInstancedFormation } from "./buildInstancedFormation";

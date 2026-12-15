@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePhysicalPointBound } from "./IAutoMoviePhysicalPointBound";
 
 /** A fixed point in the reference bone's local frame. */

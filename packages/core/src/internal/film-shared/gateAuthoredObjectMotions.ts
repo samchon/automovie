@@ -14,7 +14,7 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
 import { AutoMovieCoreMotionValidation } from "../../validation/AutoMovieCoreMotionValidation";
 import { validateHonorableChannel } from "../motion-validation/validateHonorableChannel";
 import { authoredRotationCriticalTimes } from "../performance-gates/authoredRotationCriticalTimes";

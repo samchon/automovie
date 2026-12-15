@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
 import { indexPhysicalSupportSegments } from "./indexPhysicalSupportSegments";
 import { isPhysicalSupportPoseLookupBodies } from "./isPhysicalSupportPoseLookupBodies";
 import { readPhysicalSupportSegmentPose } from "./readPhysicalSupportSegmentPose";

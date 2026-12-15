@@ -7,10 +7,10 @@ import type {
 
 import { readHingedArmSpan } from "../../internal/hinged-arm-fit/readHingedArmSpan";
 import { softenTwoBoneDistance } from "../../internal/kinematics/softenTwoBoneDistance";
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionTwoBone } from "../../motion/AutoMovieCoreMotionTwoBone";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionTwoBone } from "../../motion/retarget/AutoMovieCoreMotionTwoBone";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { axisAngle } from "../rotation/quaternion/axisAngle";
 import { ROUNDING } from "./prepare-two-bone-placement/ROUNDING";
