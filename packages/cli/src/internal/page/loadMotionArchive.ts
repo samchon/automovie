@@ -1,9 +1,10 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 
-import { hashBytes } from "../file/hashBytes";
 import { hashText } from "../file/hashText";
 import { readErrorCode } from "../file/readErrorCode";
+import { decodeMotionArchive } from "./decodeMotionArchive";
+import { encodeMotionArchive } from "./encodeMotionArchive";
 import type { IMotionArchive } from "./IMotionArchive";
 import { runMotionWorker } from "./runMotionWorker";
 
@@ -15,19 +16,23 @@ export async function loadMotionArchive(
   root: string,
   bundle: string,
 ): Promise<IMotionArchive> {
-  const key: string = hashText(`motion-v2\n${process.version}\n${process.platform}\n${process.arch}\n${bundle}`);
+  const key: string = hashText(`motion-v3\n${process.version}\n${process.platform}\n${process.arch}\n${bundle}`);
   const directory: string = path.join(root, "node_modules", ".cache", "automovie", "motion");
   const file: string = path.join(directory, `${key}.bin`);
   try {
     const archive: Buffer = await readFile(file);
-    const body: Buffer = archive.subarray(64);
-    if (archive.toString("ascii", 0, 64) === hashBytes(body))
+    const body: Buffer | undefined = decodeMotionArchive(key, archive, console.error);
+    if (body !== undefined)
       return { key, cache: "hit", bytes: body };
   } catch (error) {
     if (readErrorCode(error) !== "ENOENT") throw error;
   }
-  const bytes: Buffer = await runMotionWorker(bundle);
+  const messages: string[] = [];
+  const bytes: Buffer = await runMotionWorker(bundle, (line: string): void => {
+    messages.push(line);
+    console.error(line);
+  });
   await mkdir(directory, { recursive: true });
-  await writeFile(file, Buffer.concat([Buffer.from(hashBytes(bytes)), bytes]));
+  await writeFile(file, encodeMotionArchive(key, messages.join("\n"), bytes));
   return { key, cache: "miss", bytes };
 }

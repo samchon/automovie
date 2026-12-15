@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMoviePreparationHost,
-} from "@automovie/interface";
+import type { IAutoMoviePreparationHost } from "@automovie/interface";
 
 import type { IPreparationReport } from "./IPreparationReport";
+import { reportMotionFindings } from "./reportMotionFindings";
 
 /**
  * Report each placement and group inherited errors with the original action.
@@ -14,16 +12,10 @@ export function observeDoctorPreparation(
 ): IPreparationReport {
   const nested: number[] = [];
   const totals: Map<string, number> = new Map();
-  const findings: Map<string, IAutoMovieMotionError[]> = new Map();
+  const findings: IAutoMoviePreparationHost.IFindings[] = [];
   function observe(event: IAutoMoviePreparationHost.IEvent): void {
     if (event.type === "findings") {
-      for (const error of event.errors) {
-        const root: IAutoMovieMotionError.IDroppedAction = error.causedBy ?? error;
-        const key: string = JSON.stringify([root.performer, root.act, root.instance]);
-        const group: IAutoMovieMotionError[] | undefined = findings.get(key);
-        if (group === undefined) findings.set(key, [error]);
-        else group.push(error);
-      }
+      findings.push(event);
     } else if (event.type === "action") {
       const { performer, act, milliseconds }: IAutoMoviePreparationHost.IAction = event;
       if (milliseconds === undefined) {
@@ -40,14 +32,8 @@ export function observeDoctorPreparation(
     for (const [performer, milliseconds] of totals)
       write(`performer ${performer} ${milliseconds.toFixed(1)} ms exclusive placement`);
     let success: boolean = true;
-    for (const [key, group] of findings) {
-      write(`motion ${key}`);
-      for (const error of group.sort((a: IAutoMovieMotionError, b: IAutoMovieMotionError): number =>
-        Number(a.causedBy !== undefined) - Number(b.causedBy !== undefined))) {
-        if (error.severity === "error") success = false;
-        write(`  ${error.causedBy === undefined ? "root" : "cascade"} ${error.severity} ${error.performer} ${error.act} #${error.instance} ${error.path} ${error.reason} ${error.fix}`);
-      }
-    }
+    for (const event of findings)
+      if (!reportMotionFindings(event.errors, write)) success = false;
     return success;
   }
   return { observe, finish };

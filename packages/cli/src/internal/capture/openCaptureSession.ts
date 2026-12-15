@@ -3,6 +3,7 @@ import type { AutoMovieRenderDrawSession } from "@automovie/render";
 
 import type { IAutoMovieCliCaptureSessionInput } from "../../capture/IAutoMovieCliCaptureSessionInput";
 import type { IAutoMovieCliChromium } from "../../capture/IAutoMovieCliChromium";
+import { reportMotionFindings } from "../doctor/reportMotionFindings";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
 import { beginCaptureStage } from "./beginCaptureStage";
 
@@ -67,6 +68,8 @@ export async function openCaptureSession(
             console.error(`mount: ${event.subject} ${event.stage}`);
           else if (event.type === "action" && event.milliseconds === undefined)
             console.error(`mount: ${event.performer} ${event.act}`);
+          else if (event.type === "findings")
+            reportMotionFindings(event.errors, console.error);
         },
       )]);
     return await Promise.race([

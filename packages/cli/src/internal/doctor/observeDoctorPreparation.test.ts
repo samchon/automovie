@@ -32,3 +32,20 @@ test("attributes nested work once, flags actions above 200 ms and groups cascade
   assert.match(lines[5]!, /root error actor reach/u);
   assert.match(lines[6]!, /cascade error actor hold/u);
 });
+
+test("independent preparations retain separate roots even when their action ids repeat", (): void => {
+  const lines: string[] = [];
+  const report: ReturnType<typeof observeDoctorPreparation> =
+    observeDoctorPreparation((line: string): void => { lines.push(line); });
+  const warning: IAutoMovieMotionError = {
+    domain: "motion", kind: "parameter", severity: "warning", performer: "actor",
+    act: "reach", instance: 1, axis: "target", feasible: null, value: null,
+    expected: "a reachable target", reason: "near limit", fix: "move closer", path: "hand",
+  };
+  report.observe({ type: "findings", errors: [{ ...warning, severity: "error", reason: "too far" }] });
+  report.observe({ type: "findings", errors: [warning] });
+  assert.equal(report.finish(), false);
+  assert.equal(lines.filter((line: string): boolean => line.startsWith("motion ")).length, 2);
+  assert.match(lines[1]!, /root error .*too far/u);
+  assert.match(lines[3]!, /root warning .*near limit/u);
+});

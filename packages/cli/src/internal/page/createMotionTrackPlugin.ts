@@ -9,6 +9,7 @@ import { isProductionCheckPathWithin } from "../production/imports/isProductionC
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { IMotionArchive } from "./IMotionArchive";
 import { loadMotionArchive } from "./loadMotionArchive";
+import { publishMotionArchive } from "./publishMotionArchive";
 
 /**
  * Prepare independent modules in a production's motion-tracks directories.
@@ -17,7 +18,8 @@ import { loadMotionArchive } from "./loadMotionArchive";
 export function createMotionTrackPlugin(root: string, port: number): Plugin {
   const folder: string = path.resolve(root, "src");
   const archives: Map<string, IMotionArchive> = new Map();
-  const addresses: Map<string, string> = new Map();
+  const addresses: Map<string, readonly [number, string]> = new Map();
+  let revision: number = 0;
   const pending: (() => void)[] = [];
   let slots: number = availableParallelism();
   return {
@@ -44,6 +46,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
       if (!id.endsWith(".ts") || path.basename(path.dirname(id)) !== "motion-tracks" ||
           !isProductionCheckPathWithin(folder, id))
         return null;
+      const requested: number = ++revision;
       const entry: string = await realpath(id);
       if (!isProductionCheckPathWithin(await realpath(folder), entry)) return null;
       if (slots === 0) await new Promise<undefined>((resolve): void => {
@@ -69,12 +72,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
         for (const input of Object.keys(built.metafile.inputs))
           this.addWatchFile(path.resolve(root, input));
         const archive: IMotionArchive = await loadMotionArchive(root, built.outputFiles[0]!.text);
-        const key: string = archive.key;
-        const old: string | undefined = addresses.get(entry);
-        addresses.set(entry, key);
-        if (old !== undefined && old !== key && ![...addresses.values()].includes(old))
-          archives.delete(old);
-        archives.set(key, archive);
+        const key: string = publishMotionArchive(archives, addresses, entry, requested, archive);
         return `const response = await fetch("/__automovie/motion/${key}");
 if (!response.ok) throw new Error("Motion archive failed: " + response.status);
 export default await response.json();`;
