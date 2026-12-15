@@ -50,6 +50,22 @@ test("a free bend supplies a swivel only when the original target replays clear"
     const displayed = body.poseResolution.resolveMap(recovered.pose);
     assert.ok(vclose(displayed[AutoMovieCoreBoneIndex[chain.effector]]!.worldPosition, goal.point, 1e-8));
     assert.ok(vclose(displayed[AutoMovieCoreBoneIndex[chain.lower]]!.worldPosition, goal.bend, 1e-8));
+    // A new target reached by moving only the hinge has a different
+    // root-to-end axis. The upper joint and elbow or knee can stay put.
+    const moved: IAutoMoviePose = {
+      ...pose,
+      joints: pose.joints.map((joint) => joint.bone === chain.lower
+        ? { ...joint, flexion: (joint.flexion ?? 0) + 10 } : joint),
+    };
+    const next: IAutoMovieVector3 =
+      body.poseResolution.resolveMap(moved)[AutoMovieCoreBoneIndex[chain.effector]]!.worldPosition;
+    assert.ok(AutoMovieCoreVector3.distance(next, goal.point) > 0.01);
+    const redirected: IAutoMovieSeededChainFit =
+      replayHumanLimbAlternative(fit(pose, goal), next, alternative);
+    assert.ok(redirected.seed !== null, limb);
+    const posed = body.poseResolution.resolveMap(redirected.pose);
+    assert.ok(vclose(posed[AutoMovieCoreBoneIndex[chain.lower]]!.worldPosition, goal.bend, 1e-8));
+    assert.ok(vclose(posed[AutoMovieCoreBoneIndex[chain.effector]]!.worldPosition, next, 1e-8));
     const blocked = fit(pose, goal, (): number => 1);
     assert.equal(replayHumanLimbAlternative(blocked, goal.point, alternative), alternative);
     assert.equal(replayHumanLimbAlternative(fit(pose, goal), { ...goal.point, z: 5 }, alternative), alternative);
@@ -71,6 +87,17 @@ test("a free bend supplies a swivel only when the original target replays clear"
     // request turned the wrist thirty degrees away from it.
     const asked = AutoMovieCoreQuaternion.multiply(rotation,
       AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30));
+    const free: IAutoMovieHumanLimbGoal = {
+      ...socket,
+      rotation: asked,
+      point: AutoMovieCoreVector3.subtract(anchor, AutoMovieCoreQuaternion.rotateVector(asked, contact)),
+    };
+    const selected = select(fit(pose, free), free, bend);
+    assert.ok(selected.seed !== null);
+    const freeHand = body.poseResolution.resolveMap(selected.pose)[AutoMovieCoreBoneIndex[chain.effector]]!;
+    assert.ok(vclose(AutoMovieCoreVector3.add(
+      freeHand.worldPosition, AutoMovieCoreQuaternion.rotateVector(freeHand.worldRotation, contact),
+    ), anchor, 1e-8));
     const pivot = replayHumanLimbAlternative(
       fit(pose, { ...socket, rotation: asked }), goal.point, alternative,
       { contact, rotation, anchor },

@@ -9,6 +9,7 @@ import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { observeHumanReach } from "./observeHumanReach";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -117,6 +118,38 @@ describe("prepareFoldHumanReach", async () => {
     assert.ok(vclose(goal.bend, knee, 1e-12));
     assert.ok(vclose(goal.point, ankle, 1e-12));
     assert.ok(vclose(AutoMovieCoreVector3.prepareLerp(goal.bend, goal.point)(0.7), mark, 1e-12));
+  });
+
+  test("refuses exact shin contacts on either side of the triangle's reachable interval", () => {
+    const hip = requireMotionValue(prepareHumanFrame(context, { type: "link", link: "rightUpperLeg" })(
+      (): IAutoMovieMotionHumanPosture => context.entry.posture,
+    ).at(0.5)).position;
+    const near: number = Math.abs(body.measure.thigh - 0.7 * body.measure.shank);
+    const far: number = body.measure.thigh + 0.7 * body.measure.shank;
+    for (const distance of [near - 0.001, near + 0.001, far - 0.001, far + 0.001]) {
+      const position: IAutoMovieVector3 = { ...hip, z: hip.z + distance };
+      const transform: IAutoMovieRigidTransform = { position, rotation: identity };
+      const folded = prepareFoldHumanReach(context, {
+        side: "right",
+        goal: {
+          effector: { type: "shin", side: "right", at: 0.7 },
+          target: { type: "world", transform },
+        },
+        shape: "relaxed", opening: 0, contact: 0.5, back: 0, uses: [], variations: [],
+      }, "leg", 0.7, () => transform, () => ({ ...hip, y: hip.y + 1 }));
+      const result = observeHumanReach(folded.read, context.entry.posture, 0.5);
+      if (distance < near || distance > far) {
+        assert.ok(!result.success);
+        assert.equal(result.errors[0]!.kind, "reach");
+        assert.equal(result.errors[0]!.axis, "goal.effector.shin");
+      } else {
+        assert.ok(result.success);
+        const { bend, point } = result.value;
+        assert.ok(nclose(AutoMovieCoreVector3.distance(hip, bend), body.measure.thigh, 1e-10));
+        assert.ok(nclose(AutoMovieCoreVector3.distance(bend, point), body.measure.shank, 1e-10));
+        assert.ok(vclose(AutoMovieCoreVector3.prepareLerp(bend, point)(0.7), position, 1e-10));
+      }
+    }
   });
 
   test("hangs a raised knee goal's shank at a stated fold below the thigh and reads no margin for a folded shin goal", () => {

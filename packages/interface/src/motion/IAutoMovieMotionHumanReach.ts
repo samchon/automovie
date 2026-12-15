@@ -223,8 +223,8 @@ export namespace IAutoMovieMotionHumanReach {
      * `knee` names, as a check or a held chamber raises the knee with the shin
      * below it near a right angle. When absent, a knee goal folds the knee to
      * its flexion range end, as a knee strike brings the heel to the buttock,
-     * and a shin goal lands the leg near its extension, flexed by the reach
-     * margin's least flexion (the defaults key `reach.margin`). Refused with
+     * and a shin goal determines the knee from the distance to its material
+     * point. An unreachable shin point returns a `reach` finding. Refused with
      * `parameter` (axis `fold`) outside the knee's flexion range
      * (`AutoMovieMotionHumanLimits`), or when no stage moves a knee or a shin.
      */

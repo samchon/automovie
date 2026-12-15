@@ -14,6 +14,7 @@ import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 
@@ -103,6 +104,19 @@ describe("guard hold", () => {
       const shown = position(covered.shown, `${side}Hand`);
       assert.ok(AutoMovieCoreVector3.distance(shown, targets[`${side}Arm`].point) <=
         body.measure.forearmRadius, "the replayed wrist covers its turning guard region");
+      const socket = side === "left" ? body.surfaces.sockets.fistLeft : body.surfaces.sockets.fistRight;
+      const hand = covered.shown[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
+      const knuckle = AutoMovieCoreVector3.add(
+        shown, AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, socket.point),
+      );
+      const target = targets[`${side}Arm`];
+      const centre = AutoMovieCoreVector3.addScaled(
+        target.point,
+        AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(target.point, target.bend)),
+        AutoMovieCoreVector3.length(socket.point),
+      );
+      assert.ok(AutoMovieCoreVector3.distance(knuckle, centre) <= body.measure.forearmRadius,
+        "the displayed fist stays inside its guard region after the wrist turns");
     }
 
     // A rigid motion: 90 degrees about +Y, then 1 m along +X.

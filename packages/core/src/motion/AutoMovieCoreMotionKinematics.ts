@@ -536,7 +536,7 @@ export namespace AutoMovieCoreMotionKinematics {
   }
 
   /**
-   * Read the swivel at a fit's displayed endpoint using its original workspace.
+   * Project a fitted bend onto the requested target's swivel axis.
    *
    * The pose must retain the source root and ancestors. Check placement at
    * the requested point separately before using this seed for playback.
@@ -545,8 +545,9 @@ export namespace AutoMovieCoreMotionKinematics {
   export function readFittedSeed(
     workspace: ISeededChainFitWorkspace,
     pose: IAutoMoviePose,
+    target: IAutoMovieVector3,
   ): IAutoMovieSwivelSeed | null {
-    return readFittedChainSeed(workspace, pose);
+    return readFittedChainSeed(workspace, pose, target);
   }
 
   /**

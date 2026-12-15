@@ -21,6 +21,8 @@ export interface IHumanReachTrajectoryGoal {
   goal: IAutoMovieMotionHumanEffectorGoal;
   bend?: IAutoMovieMotionHumanReach.IElbow;
   fold?: number;
+  /** Return the shin point and pole for a drive that resolves the knee after translation. */
+  driveShin?: true;
   /** Displacement from the first trace point, in the aligned effector frame. */
   trace?: (t: number) => IAutoMovieVector3;
   shape: IAutoMovieMotionHumanHand.Shape;

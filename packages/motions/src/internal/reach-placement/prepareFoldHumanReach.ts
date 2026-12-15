@@ -26,6 +26,7 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import type { IFolded } from "./prepare-fold-human-reach/IFolded";
 import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
+import { prepareHumanShin } from "./prepareHumanShin";
 
 /**
  * A middle-joint goal's read (an elbow, a forearm's point, a knee or a shin's
@@ -34,9 +35,9 @@ import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
  * knee. Otherwise the elbow and the knee fold the limb at the middle joint's
  * flexion range end (`AutoMovieMotionHumanLimits`), as a strike with the elbow
  * or the knee folds the distal segment fully behind the striking joint, and a
- * forearm's or a shin's point lands with the limb near its extension, flexed
+ * forearm's point lands with the limb near its extension, flexed
  * by the reach margin's least flexion (the defaults' `reach.margin`), as a
- * forearm smash or a round kick's shin lands. The fold lies in the
+ * forearm smash lands. The fold lies in the
  * plane through the root joint (the shoulder or the hip), the middle joint
  * and the bend's hint, the distal segment folding away from the hint, the side
  * the joint points to. With no hint (a leg with no pole), the joint points
@@ -73,7 +74,10 @@ export function prepareFoldHumanReach(
   const lower: number =
     limb === "arm" ? context.body.measure.forearm : context.body.measure.shank;
   const segment: number = share * lower;
-  const thigh: number = context.body.measure.thigh;
+  const shin: ReturnType<typeof prepareHumanShin> | undefined =
+    limb === "leg" && segment > 0 && props.fold === undefined
+      ? prepareHumanShin(context, share)
+      : undefined;
   const middle: AutoMovieHumanoidBone =
     limb === "arm"
       ? left
@@ -91,7 +95,7 @@ export function prepareFoldHumanReach(
         ? "leftUpperLeg"
         : "rightUpperLeg";
   const least: IAutoMovieMotionHumanDefault.INumbered | undefined =
-    share === 0 || props.fold !== undefined
+    share === 0 || props.fold !== undefined || shin !== undefined
       ? undefined
       : AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" });
   const flexion: number =
@@ -147,26 +151,14 @@ export function prepareFoldHumanReach(
         ? AutoMovieCoreVector3.normalize(down)
         : AutoMovieCoreQuaternion.rotateVector(swing(along), FORWARD);
     }
-    // Ozz IKTwoBoneJob::ComputeMidJoint and ComputeStartJoint (744eb9d99f60).
-    // The triangle ends at the material point. Extend its second edge
-    // through the target to the ankle without changing the knee again.
-    if (limb === "leg" && segment > 0 && props.fold === undefined) {
+    if (shin !== undefined) {
       const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(at, shoulder);
-      const distance: number = AutoMovieCoreVector3.length(line);
-      if (distance > 0 && distance >= Math.abs(thigh - segment) && distance <= thigh + segment) {
-        const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(line, 1 / distance);
-        const along: number = (thigh ** 2 + distance ** 2 - segment ** 2) / (2 * distance);
-        const height: number = Math.sqrt(Math.max(0, thigh ** 2 - along ** 2));
-        const bend: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-          AutoMovieCoreVector3.addScaled(shoulder, axis, along),
-          awayFromPole(axis, at),
-          -height,
-        );
-        const point: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-          bend, AutoMovieCoreVector3.subtract(at, bend), 1 / share,
-        );
-        return { ...observed, value: { point, bend, bendPlaced: true } };
-      }
+      const normal: IAutoMovieVector3 = AutoMovieCoreVector3.length(line) === 0
+        ? DOWN : AutoMovieCoreVector3.normalize(line);
+      const result: ReturnType<typeof shin> = shin(
+        shoulder, at, AutoMovieCoreVector3.scale(awayFromPole(normal, at), -1), t, true,
+      );
+      return observed.warnings === undefined ? result : { ...result, warnings: observed.warnings };
     }
     function distal(joint: IAutoMovieVector3): IAutoMovieVector3 {
       const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(

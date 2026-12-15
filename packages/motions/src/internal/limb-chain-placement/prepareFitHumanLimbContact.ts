@@ -236,18 +236,35 @@ function prepareContacted(
             return { position: worldPosition, rotation: worldRotation };
           },
         );
-      // Refinement may keep an earlier wrist target. Only that target
-      // belongs to the selected bend. A continued arc keeps its own branch.
+      // A continued arc keeps its own branch. A cold fit may have moved
+      // off the trial wrist centre when it projected the joints.
       const winner: IAutoMovieSeededChainFit = selected.value.fitted;
       if (!replayColdKey || !cold || winner.unseeded !== "alternative")
         return winner;
-      return replayHumanLimbAlternative(fitter, selected.target, winner, {
-        anchor,
-        contact,
-        rotation: goal.freedom === undefined
-          ? selected.value.frame?.rotation ?? fitter.rotation(winner.pose)
-          : asked,
-      });
+      return replayContact(winner, selected.value.frame?.rotation);
+    }
+    if (replayColdKey && cold && nearest.unseeded === "alternative")
+      nearest = replayContact(nearest, nearestRotation);
+
+    function replayContact(
+      winner: IAutoMovieSeededChainFit,
+      shown: IAutoMovieQuaternion | undefined,
+    ): IAutoMovieSeededChainFit {
+      const rotation: IAutoMovieQuaternion = goal.freedom === undefined
+        ? shown ?? fitter.rotation(winner.pose)
+        : asked;
+      // The material anchor is fixed. Invert the chosen local offset at
+      // its replay rotation before projecting the seed onto the new axis.
+      const target: IAutoMovieVector3 = rotation === asked
+        ? goal.point
+        : AutoMovieCoreVector3.subtract(anchor, AutoMovieCoreQuaternion.rotateVector(rotation, contact));
+      const replay: IAutoMovieSeededChainFit =
+        replayHumanLimbAlternative(fitter, target, winner, { anchor, contact, rotation });
+      if (leg && replay.seed !== null) {
+        nearestPoint = target;
+        nearestRotation = fitter.rotation(replay.pose);
+      }
+      return replay;
     }
   // The kept fit's aimed point, in the goal rotation's frame, for a fit that
   // continues this one (`IAutoMovieSwivelSeed.aim`).

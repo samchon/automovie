@@ -1,4 +1,4 @@
-import { AutoMovieCoreMotionSampling } from "@automovie/core";
+import { AutoMovieCoreMotionSampling, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieVector3,
@@ -20,7 +20,7 @@ import type { IStrikePosition } from "./IStrikePosition";
  */
 export function prepareStrikePosition(
   keys: readonly IHumanLimbKey[],
-  { windup, time, through, direction, profile, chamber }: IStrikePosition,
+  { windup, time, through, direction, profile, chamber, shin }: IStrikePosition,
 ): IAutoMovieMotionHumanPreparedCurve {
   const degree: 5 | 6 = profile.degree;
   const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
@@ -30,14 +30,46 @@ export function prepareStrikePosition(
     1,
   );
   const coefficients: number[] = [];
+  // Drake a09e1934c7ef, CalcJacobianTranslationalVelocity. For a material
+  // point K + s(A - K), the ankle needs (1/s - 1)(v - K') in addition
+  // to the drive velocity v. Differentiate the quadratic through the three
+  // neighbouring world knee positions, including the moving hip.
+  let extra: IAutoMovieVector3 | undefined;
+  if (shin !== undefined && shin.share !== 1) {
+    const index: number = keys.findIndex((key) => key.time === time);
+    const before: IHumanLimbKey = keys[index - 1]!;
+    const at: IHumanLimbKey = keys[index]!;
+    const after: IHumanLimbKey = keys[index + 1]!;
+    const left: number = time - before.time;
+    const right: number = after.time - time;
+    const rate: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(at.goal.bend, before.goal.bend),
+        right / (left * (left + right)),
+      ),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(after.goal.bend, at.goal.bend),
+        left / (right * (left + right)),
+      ),
+    );
+    extra = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(AutoMovieCoreVector3.scale(direction, shin.speed), rate),
+      1 / shin.share - 1,
+    );
+  }
   for (let i: number = 0; i < keys.length - 1; ++i) {
     const first: IHumanLimbKey = keys[i]!;
     const last: IHumanLimbKey = keys[i + 1]!;
     const span: number = last.time - first.time;
-    const scales: readonly number[] = Array.from(
-      { length: degree + 1 },
-      (_: unknown, power: number): number => Math.pow(span, power),
-    );
+    const scales: number[] = [1];
+    for (let power: number = 1; power <= degree; ++power)
+      scales.push(scales[power - 1]! * span);
+    // Quintic Hermite basis for one endpoint tangent. Position and
+    // acceleration are unchanged on both sides of the contact.
+    const tangent: readonly number[] | undefined = extra === undefined
+      ? undefined
+      : first.time === time ? [0, 1, 0, -6, 8, -3]
+        : last.time === time ? [0, 0, 0, -4, 7, -3] : undefined;
     const start: number = first.time - time;
     // Every span from the wind-up to the follow-through runs the drive, so
     // keys refined between them keep its rate and line at each join.
@@ -75,11 +107,12 @@ export function prepareStrikePosition(
             1,
           );
       const remainder: number = to[axis] - from[axis] - along;
+      const offset: number = tangent === undefined ? 0 : span * extra![axis];
       coefficients.push(from[axis]);
       for (let p: number = 1; p <= degree; ++p)
         coefficients.push(
           ((profileOnAxis?.[p] ?? (drive[p] ?? 0) * direction[axis]) +
-            (ease[p] ?? 0) * remainder) / scales[p]!,
+            (ease[p] ?? 0) * remainder + (tangent?.[p] ?? 0) * offset) / scales[p]!,
         );
     }
   }

@@ -39,13 +39,24 @@ import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
  * Parameter props: The goal and its reading.
  * Returns: The read.
  * Refuses with `parameter` (axis `goal.effector`) for an effector other
- * than a foot, and (axis `knee`) for a bend other than a pole.
+ * than a foot, knee or shin, and (axis `knee`) for a bend other than a pole.
  */
 export function prepareHumanReachTrajectoryLeg(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
 ): IAutoMovieResult<HumanReachTrajectoryRead, IAutoMovieMotionError, null> {
   const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
+  if (effector.type === "shin" && effector.at !== undefined &&
+      (effector.at < 0 || effector.at > 1))
+    return refuseHumanMotion({
+      performer: context.subject,
+      kind: "parameter",
+      axis: "goal.effector.at",
+      value: effector.at,
+      feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
+      reason: "the shin point lies outside the segment from knee to ankle",
+      fix: "name a share between zero and one",
+    }, context.offset + props.opening);
   if (
     effector.type !== "foot" &&
     effector.type !== "knee" &&
@@ -78,6 +89,21 @@ export function prepareHumanReachTrajectoryLeg(
     pole,
   );
   if (effector.type === "knee" || effector.type === "shin") {
+    // A driven shin moves the material target before resolving the knee.
+    // Leave the target and its pole in world space until the drive is known.
+    if (props.driveShin && effector.type === "shin")
+      return {
+        success: true,
+        value: prepareHumanReachGoalSample(
+          prepareHumanReachEffectorFrame(context, props),
+          knee,
+          undefined,
+          (_posture, _time, at, bend) => ({
+            success: true,
+            value: { point: at.position, bend },
+          }),
+        ),
+      };
     const folded: ReturnType<typeof prepareFoldHumanReach> = prepareFoldHumanReach(
       context,
       props,

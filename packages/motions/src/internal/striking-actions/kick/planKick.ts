@@ -280,7 +280,7 @@ export function planKick(
           type: "offset",
           of: { type: "root" },
           transform: {
-            position: { ...knee, y: knee.y - m.shank },
+              position: { ...knee, y: knee.y - (round ? SHIN : 1) * m.shank },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
         },

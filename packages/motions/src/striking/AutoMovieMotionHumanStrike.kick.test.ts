@@ -162,6 +162,11 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
       );
       assert.deepStrictEqual(motion.weapons, [], `${technique} lands on the bag and offers no weapon`);
       if (technique === "round") {
+        const shin = AutoMovieCoreVector3.prepareLerp(
+          joint(bones, `${stance.rear}LowerLeg`), joint(bones, foot),
+        )(0.7);
+        assert.ok(AutoMovieCoreVector3.distance(shin, mark) <= AutoMovieCoreFilmTolerance.SITE,
+          "the lower shin reaches the mark at impact");
         const leg = motion.tracks.find((track) =>
           track.type === "limb" && track.limb === `${stance.rear}Leg` &&
           track.position.times.includes(time("impact")),

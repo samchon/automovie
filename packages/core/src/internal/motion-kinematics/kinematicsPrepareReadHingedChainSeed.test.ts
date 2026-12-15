@@ -66,7 +66,7 @@ describe("kinematicsPrepareReadHingedChainSeed", () => {
       assert.ok(seed !== null);
       assert.equal(seed.branch, branch);
       assert.ok(nclose(seed.swivel, swivel, 1e-6));
-      const recovered = readFittedChainSeed(workspace, placed.pose);
+      const recovered = readFittedChainSeed(workspace, placed.pose, target);
       assert.ok(recovered !== null);
       assert.equal(recovered.branch, branch);
       assert.ok(nclose(recovered.swivel, swivel, 1e-6));
