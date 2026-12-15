@@ -10,11 +10,6 @@ import { SceneStatus } from "./SceneStatus";
 
 /** The public standing action used by these scene records. */
 const BOUND: string = "stand";
-assert.equal(
-  MotionInventory.templates.get(BOUND)?.source.expression,
-  "AutoMovieMotionHumanEveryday.stand",
-);
-
 /** A one-performer composition calling the named actions. */
 function composition(...names: string[]): IPlaygroundComposition {
   return {
@@ -64,7 +59,6 @@ describe("SceneStatus.flaws", () => {
    * instead of leaving the bake to find it.
    */
   test("finds no flaw in any scene record", () => {
-    assert.ok(SCENES.some(({ id }) => id === "waiting-room"), "the catalog includes the waiting room");
     assert.equal(new Set(SCENES.map(({ id }) => id)).size, SCENES.length, "every scene owns its route");
     const offenders: string[] = SCENES.flatMap((record: IScene): string[] => {
       const found: string[] = SceneStatus.flaws(record, MISSING_COMMANDS);

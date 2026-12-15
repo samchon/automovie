@@ -21,6 +21,30 @@ describe("validateAccessorRange", (): void => {
     });
   });
 
+  test("admits exactly the packed extent including any matrix column padding", (): void => {
+    for (const [componentType, type, byteLength] of [
+      [5121, "MAT2", 8],
+      [5120, "MAT3", 12],
+      [5121, "MAT3", 12],
+      [5123, "MAT3", 24],
+      [5123, "MAT2", 8],
+      [5126, "MAT3", 36],
+      [5121, "MAT4", 16],
+      [5126, "MAT4", 64],
+      [5121, "VEC3", 3],
+      [5122, "VEC2", 4],
+      [5125, "SCALAR", 4],
+      [5126, "VEC4", 16],
+    ] as const) {
+      const element: Record<string, unknown> = { bufferView: 0, componentType, type, count: 1 };
+      validateAccessorRange(element, 0, [{ byteLength }]);
+      assert.throws(
+        (): void => validateAccessorRange(element, 0, [{ byteLength: byteLength - 1 }]),
+        /requires .* inside a bufferView/u,
+      );
+    }
+  });
+
   test("refuses a stride shorter than one padded element", (): void => {
     assert.throws(() => validateAccessorRange(accessor, 0, [{ byteLength: 15, byteStride: 5 }]), {
       message: "accessors[0] element size 6 exceeds bufferView byteStride 5.",

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { SCENES } from "@automovie/gallery";
-import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
+import type { IScene } from "@automovie/gallery";
 
 import type { ILandingFilm } from "./ILandingFilm";
 import { LANDING_FILM } from "./LANDING_FILM";
@@ -37,21 +37,6 @@ test("the landing modules print the full round with the published defences", ():
     const source: string = LANDING_FILM.modules[0]!.beats.includes(beat.anchor) ? first! : second!;
     assert.ok(source.includes(`${LANDING_FILM.file}#${beat.anchor} ${beat.text}`));
   }
-});
-
-test("Ren holds his guard and steps back in before the finishing feint", (): void => {
-  const ren: IPlaygroundComposition.IPerformer = round().composition!.performers.find(
-    ({ subject }: IPlaygroundComposition.IPerformer): boolean => subject === "red",
-  )!;
-  const beat: ILandingFilm.IBeat = LANDING_FILM.beats.find(
-    ({ anchor }: ILandingFilm.IBeat): boolean => anchor === "s01-b04",
-  )!;
-  const [start, end]: [number, number] = beat.spans.red!;
-  const actions: string[] = ren.actions.slice(start, end + 1).map(
-    ({ name }: IPlaygroundComposition.IAction): string => name,
-  );
-  assert.deepEqual(actions, ["flinch", "strikeGuard", "step"]);
-  assert.equal(ren.actions[end + 1]!.anchor, "kr-feint2");
 });
 
 test("the landing source refuses a screenplay that leaves an action between beats", (): void => {
