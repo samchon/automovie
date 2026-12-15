@@ -21,9 +21,11 @@ export function retain(
 ): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> {
   if (chain.nativeSource === undefined) return { success: true, value: chain };
   const copy: IAutoMovieLoftChain = { ...chain };
+  let serialized: string | undefined;
   for (const key of ["pole", "opposite"] as const) {
     const pole: Pole | undefined = chain[key];
     if (pole === undefined) continue;
+    serialized ??= JSON.stringify(chain.nativeSource.data);
     const index: number = pole.end === "bottom" ? 0 : chain.layers.length - 1;
     const layer: IAutoMovieLoftChain.ILayer = chain.layers[index]!;
     const station: number =
@@ -36,7 +38,7 @@ export function retain(
         axis,
         point: [...pole.point],
         boundary: binding(layer),
-        scalar: JSON.stringify(chain.nativeSource.data),
+        scalar: serialized,
       },
     };
   }
@@ -44,7 +46,7 @@ export function retain(
   for (const key of ["pole", "opposite"] as const) {
     const pole: Pole | undefined = copy[key];
     if (pole?.source !== undefined) {
-      const admitted = check(copy, pole);
+      const admitted = check(copy, pole, serialized);
       if (!admitted.success) return admitted;
     }
   }

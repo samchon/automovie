@@ -24,34 +24,55 @@ export function insertSolidMeshPointsLocate(
   period: number | undefined,
 ): IAutoMovieResult<IInsertSolidMeshPointsHit[], IAutoMovieGeometryError, null> {
   const hits: IInsertSolidMeshPointsHit[] = [];
+  const pu: number = point[0];
+  const pv: number = point[1];
+  const phasePeriod: number = period ?? 0;
   for (let index: number = 0; index < triangles.length; index++) {
     const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[index]!;
-    const first: number =
-      vertices.get(triangle.vertices[0]!)![1] +
-      triangle.lifts[0]! * (period ?? 0);
+    const p0: Readonly<AutoMovieVector2Tuple> = vertices.get(
+      triangle.vertices[0]!,
+    )!;
+    const p1: Readonly<AutoMovieVector2Tuple> = vertices.get(
+      triangle.vertices[1]!,
+    )!;
+    const p2: Readonly<AutoMovieVector2Tuple> = vertices.get(
+      triangle.vertices[2]!,
+    )!;
+    const u0: number = p0[0];
+    const u1: number = p1[0];
+    const u2: number = p2[0];
+    if ((pu < u0 && pu < u1 && pu < u2) || (pu > u0 && pu > u1 && pu > u2))
+      continue;
+    const l0: number = triangle.lifts[0]!;
+    const l1: number = triangle.lifts[1]!;
+    const l2: number = triangle.lifts[2]!;
+    const first: number = p0[1] + l0 * phasePeriod;
     const nearest: number =
-      period === undefined ? 0 : Math.round((first - point[1]) / period);
-    const images: number[] =
-      period === undefined ? [0] : [nearest - 1, nearest, nearest + 1];
+      period === undefined ? 0 : Math.round((first - pv) / period);
+    const startLift: number = period === undefined ? 0 : nearest - 1;
+    const endLift: number = period === undefined ? 0 : nearest + 1;
     let contained: boolean = false;
-    for (const lift of images) {
-      const chart: Readonly<AutoMovieVector2Tuple>[] = triangle.vertices.map(
-        (id: number, k: number): Readonly<AutoMovieVector2Tuple> => [
-          vertices.get(id)![0],
-          vertices.get(id)![1] + (triangle.lifts[k]! - lift) * (period ?? 0),
-        ],
-      );
-      const signs: [number, number, number] = [
-        orientSolidChart(chart[0]!, chart[1]!, point),
-        orientSolidChart(chart[1]!, chart[2]!, point),
-        orientSolidChart(chart[2]!, chart[0]!, point),
-      ];
-      if (signs.some((sign: number): boolean => sign < 0)) continue;
+    for (let lift: number = startLift; lift <= endLift; lift++) {
+      const c0: AutoMovieVector2Tuple = [u0, p0[1] + (l0 - lift) * phasePeriod];
+      const c1: AutoMovieVector2Tuple = [u1, p1[1] + (l1 - lift) * phasePeriod];
+      const s0: number = orientSolidChart(c0, c1, point);
+      if (s0 < 0) continue;
+      const c2: AutoMovieVector2Tuple = [u2, p2[1] + (l2 - lift) * phasePeriod];
+      const s1: number = orientSolidChart(c1, c2, point);
+      if (s1 < 0) continue;
+      const s2: number = orientSolidChart(c2, c0, point);
+      if (s2 < 0) continue;
       if (contained)
-        return refuseGeometry("mesh", "interior point has ambiguous periodic triangle occurrences");
-      if (signs.filter((sign: number): boolean => sign === 0).length > 1)
-        return refuseGeometry("mesh", "interior point coincides with another authoritative vertex");
-      hits.push({ index, lift, signs, chart });
+        return refuseGeometry(
+          "mesh",
+          "interior point has ambiguous periodic triangle occurrences",
+        );
+      if ((s0 === 0 ? 1 : 0) + (s1 === 0 ? 1 : 0) + (s2 === 0 ? 1 : 0) > 1)
+        return refuseGeometry(
+          "mesh",
+          "interior point coincides with another authoritative vertex",
+        );
+      hits.push({ index, lift, signs: [s0, s1, s2], chart: [c0, c1, c2] });
       contained = true;
     }
   }

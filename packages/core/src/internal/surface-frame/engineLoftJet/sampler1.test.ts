@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieGeometryError,
+  IAutoMovieGridSolidMeshGrid,
   IAutoMovieLoftChain,
   IAutoMovieLoftRelief,
   IAutoMovieLoftSurfaceJet,
+  IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
   IAutoMovieViewLoft,
@@ -96,8 +99,17 @@ describe("engineLoftJet sampler1 and gridSolidMesh parity", (): void => {
   test("sampler1 matches sampler bitwise on (p, s, t) across wall stations and phases", (): void => {
     const chain: IAutoMovieLoftChain = createReliefChain();
     for (const s of [0, 18.5, 50, 72.25, 100]) {
-      const fullRead = requireGeometryValue(sampler(chain, s));
-      const fastRead = requireGeometryValue(sampler1(chain, s));
+      const fullRead: (
+        t: number,
+      ) => IAutoMovieResult<
+        IAutoMovieLoftSurfaceJet,
+        IAutoMovieGeometryError,
+        null
+      > = requireGeometryValue(sampler(chain, s));
+      const fastRead: (
+        t: number,
+      ) => IAutoMovieResult<ISurfaceJet1, IAutoMovieGeometryError, null> =
+        requireGeometryValue(sampler1(chain, s));
       for (const t of [0, 0.4, 1.3, Math.PI, 4.9, 6.1]) {
         const full: IAutoMovieLoftSurfaceJet = requireGeometryValue(
           fullRead(t),
@@ -137,10 +149,10 @@ describe("engineLoftJet sampler1 and gridSolidMesh parity", (): void => {
     );
     const fastMesh: IAutoMovieSolidMesh.IMesh = solidMeshCreate();
     const refMesh: IAutoMovieSolidMesh.IMesh = solidMeshCreate();
-    const fastGrid = requireGeometryValue(
+    const fastGrid: IAutoMovieGridSolidMeshGrid | null = requireGeometryValue(
       gridSolidMesh(fastMesh, { surface, stations, phases, loops: [] }),
     );
-    const refGrid = requireGeometryValue(
+    const refGrid: IAutoMovieGridSolidMeshGrid | null = requireGeometryValue(
       gridSolidMesh(refMesh, {
         surface: unregistered,
         stations,

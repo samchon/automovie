@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieLoftRelief,
+  IAutoMovieLoftSurfaceJet,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { jet } from "./jet";
 import { prepareReliefJet1Station } from "./prepareReliefJet1Station";
@@ -111,8 +117,10 @@ describe("jet", () => {
     assert.equal(prepareReliefJetStation(reliefs, 50), null);
 
     for (const station of [12, 20, 26, 31]) {
-      const apply = prepareReliefJetStation(reliefs, station);
-      const apply1 = prepareReliefJet1Station(reliefs, station);
+      const apply: ReturnType<typeof prepareReliefJetStation> =
+        prepareReliefJetStation(reliefs, station);
+      const apply1: ReturnType<typeof prepareReliefJet1Station> =
+        prepareReliefJet1Station(reliefs, station);
       assert.ok(apply !== null);
       assert.ok(apply1 !== null);
       for (const phase of [-0.25, 0.0, 0.35, 0.5, 0.8, 1.5]) {
@@ -123,9 +131,12 @@ describe("jet", () => {
           t: AutoMovieVector3Tuple;
         } = { p: [0, 0, 0], s: [0, 0, 0], t: [0, 0, 0] };
         const directTarget: IAutoMovieLoftSurfaceJet = zero();
-        const preparedResult = apply(preparedTarget, phase);
-        const prepared1Result = apply1(prepared1Target, phase);
-        const directResult = jet(directTarget, reliefs, station, phase);
+        const preparedResult: IAutoMovieResult<null, IAutoMovieGeometryError> =
+          apply(preparedTarget, phase);
+        const prepared1Result: IAutoMovieResult<null, IAutoMovieGeometryError> =
+          apply1(prepared1Target, phase);
+        const directResult: IAutoMovieResult<null, IAutoMovieGeometryError> =
+          jet(directTarget, reliefs, station, phase);
         assert.equal(preparedResult.success, directResult.success);
         assert.equal(prepared1Result.success, directResult.success);
         for (const key of ["p", "s", "t", "ss", "st", "tt"] as const)
