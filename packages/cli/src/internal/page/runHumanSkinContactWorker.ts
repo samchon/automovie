@@ -105,6 +105,41 @@ export function runHumanSkinContactWorker(
           },
         );
         replyPort.postMessage({ ok: true, batchId, fields });
+      } else if (message.type === "fit-regions-queue") {
+        // Lock-free dynamic claiming (Godot WorkerThreadPool 7c97c297793c L97-117;
+        // pbrt-v3 ParallelFor 13d871faae88 L207-238) over LPT-ordered region tasks
+        // keeps workers saturated despite 244x O(S^3) HRBF cost spread while
+        // preserving exact index-scattered bit identity.
+        const items: {
+          readonly index: number;
+          readonly field: IAutoMovieImplicitRegion | null;
+        }[] = [];
+        const total: number = message.tasks.length;
+        for (;;) {
+          if (Atomics.load(control, CTRL_FAILED) !== 0) break;
+          const slot: number = Atomics.add(control, CTRL_NEXT_TASK, 1);
+          if (slot >= total) break;
+          const item: IQueuedFieldTask = message.tasks[slot]!;
+          const vertices: Int32Array = message.vertices.subarray(
+            item.vertexStart,
+            item.vertexEnd,
+          );
+          const field: IAutoMovieImplicitRegion | null = dispatch.fitRegions({
+            positions: message.positions,
+            normals: message.normals,
+            tasks: [
+              {
+                region: item.region,
+                vertices,
+                segment: item.segment,
+                joined: item.joined,
+                samples: item.samples,
+              },
+            ],
+          })[0]!;
+          items.push({ index: item.index, field });
+        }
+        replyPort.postMessage({ ok: true, batchId, items });
       } else if (message.type === "init-bake") {
         dispatch.initBake(message.context);
         replyPort.postMessage({ ok: true, batchId });
@@ -121,6 +156,31 @@ export function runHumanSkinContactWorker(
         }
         replyPort.postMessage(
           { ok: true, batchId, results },
+          Array.from(transfers),
+        );
+      } else if (message.type === "sample-wave-queue") {
+        const items: {
+          readonly index: number;
+          readonly result: IHumanSkinContactSampleResult;
+        }[] = [];
+        const transfers: Set<ArrayBuffer> = new Set();
+        const total: number = message.requests.length;
+        for (;;) {
+          if (Atomics.load(control, CTRL_FAILED) !== 0) break;
+          const slot: number = Atomics.add(control, CTRL_NEXT_TASK, 1);
+          if (slot >= total) break;
+          const item: IQueuedSampleRequest = message.requests[slot]!;
+          const result: IHumanSkinContactSampleResult = dispatch.sampleWave([
+            item.request,
+          ])[0]!;
+          if (result.vertices.buffer instanceof ArrayBuffer)
+            transfers.add(result.vertices.buffer);
+          if (result.shifts.buffer instanceof ArrayBuffer)
+            transfers.add(result.shifts.buffer);
+          items.push({ index: item.index, result });
+        }
+        replyPort.postMessage(
+          { ok: true, batchId, items },
           Array.from(transfers),
         );
       } else if (message.type === "clear-bake") {
@@ -143,16 +203,16 @@ export function runHumanSkinContactWorker(
     }
   });
 
-  Atomics.add(control, CTRL_READY, 1);
-  Atomics.notify(control, CTRL_READY);
+  // The monitor publishes aggregate readiness on `CTRL_READY` once every
+  // compute worker has posted `"ready"`, synchronizing `started` and `CTRL_READY`.
   parentPort.postMessage({ type: "ready" });
 }
 
 const CTRL_PENDING: number = 0;
 const CTRL_FAILED: number = 1;
-const CTRL_READY: number = 2;
 const CTRL_FATAL: number = 3;
 const CTRL_CLOSING: number = 4;
+const CTRL_NEXT_TASK: number = 5;
 
 function formatWorkerError(error: unknown): string {
   return error instanceof Error ? (error.stack ?? error.message) : String(error);
@@ -166,6 +226,21 @@ interface IWorkerBootData {
   readonly replyPort: MessagePort;
 }
 
+interface IQueuedFieldTask {
+  readonly index: number;
+  readonly region: number;
+  readonly vertexStart: number;
+  readonly vertexEnd: number;
+  readonly segment: readonly number[] | null;
+  readonly joined: readonly [boolean, boolean];
+  readonly samples: number;
+}
+
+interface IQueuedSampleRequest {
+  readonly index: number;
+  readonly request: IHumanSkinContactSampleRequest;
+}
+
 type IWorkerRequest =
   | {
       readonly type: "fit-regions";
@@ -173,6 +248,14 @@ type IWorkerRequest =
       readonly positions: Float64Array<SharedArrayBuffer>;
       readonly normals: Float64Array<SharedArrayBuffer>;
       readonly tasks: readonly IHumanSkinContactFieldTask[];
+    }
+  | {
+      readonly type: "fit-regions-queue";
+      readonly batchId: number;
+      readonly positions: Float64Array<SharedArrayBuffer>;
+      readonly normals: Float64Array<SharedArrayBuffer>;
+      readonly vertices: Int32Array<SharedArrayBuffer>;
+      readonly tasks: readonly IQueuedFieldTask[];
     }
   | {
       readonly type: "init-bake";
@@ -183,6 +266,11 @@ type IWorkerRequest =
       readonly type: "sample-wave";
       readonly batchId: number;
       readonly requests: readonly IHumanSkinContactSampleRequest[];
+    }
+  | {
+      readonly type: "sample-wave-queue";
+      readonly batchId: number;
+      readonly requests: readonly IQueuedSampleRequest[];
     }
   | {
       readonly type: "clear-bake";

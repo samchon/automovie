@@ -928,6 +928,14 @@ function inspectDecodedSkin(
     issues.push(
       `${label}: bodyMesh lazy positions getter was materialized during CPU posing`,
     );
+  for (const eye of skin.eyeMeshes) {
+    if (!lazyGetterActive(eye.mesh)) {
+      lazyGettersPreserved = false;
+      issues.push(
+        `${label}: eyeMesh(${eye.name}) lazy positions getter was materialized during CPU posing`,
+      );
+    }
+  }
   for (const part of skin.mouthMeshes) {
     if (!lazyGetterActive(part.mesh)) {
       lazyGettersPreserved = false;
@@ -1427,8 +1435,16 @@ async function main(): Promise<void> {
         try {
           const start: number = performance.now();
           const hashStart: number = performance.now();
+          const warmRawSpec: Record<string, unknown> = {
+            revision: F1_REVISION,
+            ...bridge.serializeHumanMasterLodProfile(
+              bridge.AutoMovieHumanF1.masterLod(),
+            ),
+            ...bridge.humanCaptureSkinOptions(F1_POSE),
+            specimenDigest: bridge.f1SpecimenDigest(),
+          };
           const warmWire: Record<string, unknown> = JSON.parse(
-            JSON.stringify(rawSpec),
+            JSON.stringify(warmRawSpec),
           ) as Record<string, unknown>;
           const warmIdentity: string =
             bridge.AutoMovieHumanPreparedSkin.specIdentity(warmWire);
@@ -1503,8 +1519,16 @@ async function main(): Promise<void> {
         try {
           const start: number = performance.now();
           const hashStart: number = performance.now();
+          const warmRawSpec: Record<string, unknown> = {
+            revision: F1_REVISION,
+            ...bridge.serializeHumanMasterLodProfile(
+              bridge.AutoMovieHumanF1.masterLod(),
+            ),
+            ...bridge.humanCaptureSkinOptions(F1_POSE),
+            specimenDigest: bridge.f1SpecimenDigest(),
+          };
           const warmWire: Record<string, unknown> = JSON.parse(
-            JSON.stringify(rawSpec),
+            JSON.stringify(warmRawSpec),
           ) as Record<string, unknown>;
           const warmIdentity: string =
             bridge.AutoMovieHumanPreparedSkin.specIdentity(warmWire);

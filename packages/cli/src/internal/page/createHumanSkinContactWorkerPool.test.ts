@@ -1003,4 +1003,213 @@ describe("createHumanSkinContactWorkerPool", (): void => {
       /worker boot failure/u,
     );
   });
+
+  test("deferReady overlaps worker startup, preserves 0/1/2/4 bitwise identity, supports early close and reports startup failure", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const count: number = 13;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    for (let i: number = 0; i < count; ++i) {
+      positions.push(0.02 * (i + 1), 0.015 * (i + 1), -0.01 * (i + 1));
+      normals.push(0, 1, 0);
+    }
+    // Skewed sample counts and flexion angles exercise the dynamic LPT work queue
+    // (`count > workerCount`) across both fitRegions and sampleWave.
+    const tasks: IHumanSkinContactFieldTask[] = Array.from(
+      { length: count },
+      (_: unknown, region: number): IHumanSkinContactFieldTask => ({
+        region,
+        vertices: new Int32Array([region]),
+        segment: null,
+        joined: [false, false],
+        samples: region % 3 === 0 ? 150 : 24,
+      }),
+    );
+    const requests: IHumanSkinContactSampleRequest[] = Array.from(
+      { length: count },
+      (_: unknown, i: number): IHumanSkinContactSampleRequest => ({
+        jobIndex: i,
+        angle: i % 4 === 0 ? 0 : 0.12 * (count - i),
+      }),
+    );
+    const context: IHumanSkinContactBakeContext = {
+      positions,
+      normals,
+      indices: [0, 1, 2],
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(count * 4),
+        weights: new Float32Array(count * 4),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(count),
+      clearance: 0.001,
+      skeleton: { id: "defer-ready-test", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+
+    const runDeferred = async (
+      workerCount: number,
+    ): Promise<{
+      fields: (IAutoMovieImplicitRegion | null)[];
+      samples: IHumanSkinContactSampleResult[];
+    }> => {
+      const pool: IHumanSkinContactWorkerPool =
+        await createHumanSkinContactWorkerPool({
+          workerCount,
+          workerScript,
+          eval: true,
+          deferReady: true,
+          startupTimeoutMs: 15_000,
+          timeoutMs: 30_000,
+          createFallbackDispatch: createSyntheticDispatch,
+        });
+      try {
+        return pool.runContact((executor) => {
+          const fields = executor.fitRegions({ positions, normals, tasks });
+          const samples = executor.withBakeContext(context, (sampleWave) =>
+            sampleWave(requests),
+          );
+          return { fields, samples };
+        });
+      } finally {
+        await pool.close();
+      }
+    };
+
+    const baseline = await runDeferred(0);
+    for (const workerCount of [1, 2, 4]) {
+      const actual = await runDeferred(workerCount);
+      assert.deepEqual(actual.fields, baseline.fields);
+      assert.equal(actual.samples.length, baseline.samples.length);
+      for (let i: number = 0; i < baseline.samples.length; ++i) {
+        assert.deepEqual(
+          Array.from(actual.samples[i]!.vertices),
+          Array.from(baseline.samples[i]!.vertices),
+        );
+        for (let k: number = 0; k < baseline.samples[i]!.shifts.length; ++k)
+          assert.equal(
+            actual.samples[i]!.shifts[k],
+            baseline.samples[i]!.shifts[k],
+          );
+      }
+    }
+
+    // Closing a deferReady pool before runContact ever executes must settle cleanly.
+    const earlyClosePool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript,
+        eval: true,
+        deferReady: true,
+        startupTimeoutMs: 15_000,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    await earlyClosePool.close();
+    assert.throws(
+      (): void => {
+        earlyClosePool.runContact((): void => undefined);
+      },
+      /Contact worker pool is already closed/u,
+    );
+
+    // A deferred startup failure must wake waitReady immediately on first runContact
+    // and poison subsequent reuse.
+    const failingPool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript: 'throw new Error("deferred boot failure");',
+        eval: true,
+        deferReady: true,
+        startupTimeoutMs: 10_000,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    try {
+      assert.throws(
+        (): void => {
+          failingPool.runContact((): void => undefined);
+        },
+        /deferred boot failure/u,
+      );
+      assert.throws(
+        (): void => {
+          failingPool.runContact((): void => undefined);
+        },
+        /unusable after prior failure.*deferred boot failure/u,
+      );
+    } finally {
+      await failingPool.close();
+    }
+  });
+
+  test("queued sample-wave task error aborts sibling claiming cleanly and keeps pool usable", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const pool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript,
+        eval: true,
+        timeoutMs: 15_000,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    const context: IHumanSkinContactBakeContext = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.5, 0.5, 0.2, 0.3, 0.4],
+      normals: [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0],
+      indices: null,
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(24),
+        weights: new Float32Array(24),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(6),
+      clearance: 0.001,
+      skeleton: { id: "queued-err-test", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+    try {
+      assert.throws(
+        (): void => {
+          pool.runContact((executor): void => {
+            executor.withBakeContext(context, (sampleWave) =>
+              sampleWave([
+                { jobIndex: 0, angle: 0.5 },
+                { jobIndex: 1, angle: 0.4 },
+                { jobIndex: 2, angle: 0.3 },
+                { jobIndex: 3, angle: -1 },
+                { jobIndex: 4, angle: 0.2 },
+                { jobIndex: 5, angle: 0.1 },
+              ]),
+            );
+          });
+        },
+        /negative test angle rejected/u,
+      );
+      // Pool must remain usable on subsequent queued waves after a non-fatal task error.
+      const recovered = pool.runContact((executor) =>
+        executor.withBakeContext(context, (sampleWave) =>
+          sampleWave([
+            { jobIndex: 0, angle: 0.5 },
+            { jobIndex: 1, angle: 0.4 },
+            { jobIndex: 2, angle: 0.3 },
+            { jobIndex: 3, angle: 0.2 },
+            { jobIndex: 4, angle: 0.1 },
+          ]),
+        ),
+      );
+      assert.equal(recovered.length, 5);
+    } finally {
+      await pool.close();
+    }
+  });
 });

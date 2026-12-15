@@ -146,10 +146,22 @@ export function createHumanSkinCachePlugin(
         return;
       }
       // Measure and stream the same file even if another page replaces it.
-      const entry: FileHandle = await open(file, "r");
+      let entry: FileHandle;
       try {
-        const size: number = (await entry.stat()).size;
-        if (!acceptableHumanSkinArchiveSize(size)) {
+        entry = await open(file, "r");
+      } catch (error: unknown) {
+        if ((error as NodeJS.ErrnoException).code === "EISDIR") {
+          res.statusCode = 204;
+          res.setHeader("X-AutoMovie-Skin-Refusal", "size");
+          res.end();
+          return;
+        }
+        throw error;
+      }
+      try {
+        const info = await entry.stat();
+        const size: number = info.size;
+        if (!info.isFile() || !acceptableHumanSkinArchiveSize(size)) {
           res.statusCode = 204;
           res.setHeader("X-AutoMovie-Skin-Refusal", "size");
           res.end();
@@ -272,7 +284,11 @@ export function createHumanSkinCachePlugin(
     // The archive may already be stored, by a previous page or process.
     if (!replace) {
       const existing = await stat(file).catch((): null => null);
-      if (existing !== null && acceptableHumanSkinArchiveSize(existing.size)) {
+      if (
+        existing !== null &&
+        existing.isFile() &&
+        acceptableHumanSkinArchiveSize(existing.size)
+      ) {
         res.statusCode = 200;
         res.setHeader("Content-Type", "application/json");
         res.end(
@@ -356,7 +372,11 @@ export function createHumanSkinCachePlugin(
     // queued behind another preparation.
     if (!replace) {
       const existing = await stat(file).catch((): null => null);
-      if (existing !== null && acceptableHumanSkinArchiveSize(existing.size))
+      if (
+        existing !== null &&
+        existing.isFile() &&
+        acceptableHumanSkinArchiveSize(existing.size)
+      )
         return { success: true, identity, bytes: existing.size };
     } else if (bundleCache !== undefined) {
       evictBundleEntriesForFile(bundleCache, entryFile);

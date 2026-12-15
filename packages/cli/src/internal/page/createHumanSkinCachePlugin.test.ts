@@ -235,6 +235,42 @@ describe("createHumanSkinCachePlugin", () => {
       });
     });
 
+    test("a directory at the archive key path is refused cleanly and never short-circuits POST /prepare", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        fs.mkdirSync(storeFile(root), { recursive: true });
+        let prepareCalls: number = 0;
+        const server: IServer = await startServer(root, {
+          prepare: async (): Promise<{
+            success: false;
+            type: "run";
+            message: string;
+          }> => {
+            ++prepareCalls;
+            return {
+              success: false,
+              type: "run",
+              message: "directory collision reached runner",
+            };
+          },
+        });
+        try {
+          const getReply: IReply = await server.request("GET", PATH);
+          assert.equal(getReply.status, 204);
+          assert.equal(getReply.headers["x-automovie-skin-refusal"], "size");
+          const prepareReply: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+          });
+          assert.equal(prepareReply.status, 500);
+          assert.equal(prepareCalls, 1);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
     test("a foreign host, a cross-site fetch or a malformed address answers 403", async () => {
       await withRoot(async (root: string): Promise<void> => {
         writeStoreFile(root, ARCHIVE);

@@ -22,6 +22,13 @@ export interface IHumanSkinContactWorkerPoolOptions {
    * Keeps `execArgv: []` safe while bounding aggregate worker heap usage.
    */
   readonly resourceLimits?: ResourceLimits;
+  /**
+   * Start spawning compute workers immediately without awaiting readiness before
+   * returning the pool handle. The first `runContact` call synchronizes on the
+   * shared `CTRL_READY` slot via `Atomics.wait`, overlapping worker bundle parse
+   * with single-threaded construction and realization.
+   */
+  readonly deferReady?: boolean;
   /** Pure in-process dispatcher used when `workerCount === 0`. */
   readonly createFallbackDispatch: () => IHumanSkinContactWorkerDispatch;
 }

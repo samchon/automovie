@@ -83,6 +83,7 @@ export async function runHumanSkinChild(
           workerCount,
           workerScript: bundleFilename,
           timeoutMs: batchTimeoutMs,
+          deferReady: true,
           ...(resourceLimits === undefined ? {} : { resourceLimits }),
           createFallbackDispatch: createDispatch,
         })
