@@ -1,8 +1,10 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieCoreLoftRelief } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmAxis,
   IAutoMovieHumanArmTube,
+  IAutoMovieLoftRelief,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -142,5 +144,76 @@ describe("humanArmTubePrepare", (): void => {
     // Each tube keeps its own law after the other was prepared and read.
     assert.ok(!nclose(tubeA.scale(6), tubeB.scale(6), 1e-3));
     assert.equal(targetReads, 2 * NODES);
+  });
+
+  test("reads each relief's 4 x 4 controls once per in-window phase and never to bind", (): void => {
+    const { counts, axis, shape } = fixture();
+    // A 7 x 7 net with one interior control: the zero rings keep the
+    // height inside stations (2, 8) and phases [0, pi).
+    const plain: IAutoMovieLoftRelief = {
+      name: "bump",
+      stations: { start: 2, end: 8 },
+      phases: { start: 0, end: Math.PI },
+      axis: [1, 0, 0],
+      rows: 7,
+      columns: 7,
+      heights: Array.from({ length: 49 }, (_: unknown, i: number): number =>
+        i === 3 * 7 + 3 ? 0.3 : 0,
+      ),
+    };
+    let reads: number = 0;
+    const heights: number[] = [...plain.heights];
+    for (let i: number = 0; i < heights.length; ++i)
+      Object.defineProperty(heights, i, {
+        get: (): number => {
+          ++reads;
+          return plain.heights[i]!;
+        },
+      });
+    const relief: IAutoMovieLoftRelief = { ...plain, heights };
+    // Phases of the 256-phase hull inside [0, pi).
+    const inside: number = 128;
+    const per: number = 16;
+
+    const prepare: ReturnType<typeof humanArmTubePrepare> = humanArmTubePrepare(
+      axis,
+      shape,
+      [relief],
+      0,
+      10,
+    );
+    // Only the nodes 4 and 6 lie strictly inside the station window.
+    assert.equal(reads, 2 * inside * per);
+    assert.deepEqual(counts, { shape: NODES, at: 0, heading: 0 });
+    const girth: (s: number) => number = (s: number): number => 90 + 3 * s;
+    const tube: ITube = prepare(girth);
+    assert.equal(reads, 2 * inside * per);
+
+    // Binding a station reads no control; each phase reads 16 inside the
+    // window and none outside it, in any order.
+    const s: number = 5.3;
+    const station: (theta: number) => AutoMovieVector3Tuple = tube.prepareStation(s);
+    assert.equal(reads, 2 * inside * per);
+    const k: number = tube.scale(s);
+    const phases: number[] = [0.2, 1.4, 2.9, 3.5, 5.1, 1.4, 0.2, 2.9];
+    for (const theta of phases) {
+      const before: number = reads;
+      const p: AutoMovieVector3Tuple = station(theta);
+      const within: boolean = theta < Math.PI;
+      assert.equal(reads - before, within ? per : 0, `phase ${theta}`);
+      // r = K (rho + d) with the unit circle rho = 1.
+      const d: number = AutoMovieCoreLoftRelief.height(plain, s, theta)[0];
+      assert.ok(within ? d > 0 : d === 0);
+      assert.ok(nclose(Math.hypot(p[0], p[2]), k * (1 + d), 1e-9), `radius at ${theta}`);
+    }
+    assert.deepEqual(counts, { shape: NODES + 1, at: 1, heading: 1 });
+
+    // The girth reads one hull per call and honours the law at the solved
+    // nodes inside the window.
+    for (const node of [4, 6]) {
+      const before: number = reads;
+      assert.ok(nclose(tube.girth(node), girth(node), 1e-9), `girth at ${node}`);
+      assert.equal(reads - before, inside * per);
+    }
   });
 });
