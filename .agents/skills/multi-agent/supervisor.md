@@ -1,81 +1,65 @@
 # Supervisor
 
-Delegate research and implementation. Write only briefs, messages and reports to the user.
+Delegate research and implementation. Write only briefs, messages and user reports. Handle [shared branch pushes](worker.md#delivery).
 
 ## Roster
 
-Maintain one dedicated auditor. Assign each subject to one worker. Use short subject names without prefixes.
+Keep one auditor. Apply the user's concurrency limit. Otherwise allow eight main workers, excluding the auditor, a small user-requested side task and a worker keeping you responsive.
 
-- Give each cause one owner across code, documentation, tests, cost, verification and repairs. Keep each SDK feature together.
-- Give each source one writer, including uncommitted changes. Combine scopes that overlap or share mutable inputs.
-- Add workers only for independent parallel work, a required independent review or a transfer. Retain reviewers unless a new independent review requires a different reviewer.
+- Name workers by subject without prefixes. Keep each subject, cause and SDK feature with one owner through code, documentation, tests, cost and repairs.
+- Assign one writer per source, including pending changes. Combine overlapping scopes and shared mutable inputs.
+- Add workers only for independent parallel work, transfers or required independent reviews. Retain reviewers unless independence requires a change.
 
-Apply the user's concurrency limit. Otherwise run up to eight main workers. This default excludes the auditor, a small side task the user requested and a separate worker assigned to keep the supervisor responsive.
+### Models
 
-### Check departures
+Respect user settings and inherit the rest. If the user delegates model selection, use these tiers.
 
-At each audit and before assigning work, reconcile the roster with all start and stop events, including agents who started and stopped between checks.
-
-Match IDs across tools. Check final messages, recent activity, running commands and artifacts against exit conditions. An idle label, a missing handle, an expired process ID or a failed message alone cannot confirm an exit. Keep the assignment with its owner while a run remains unsettled or a command continues.
-
-### Select models
-
-Follow the user's provider, model and speed choices. Inherit unspecified settings unless the user delegates model selection.
-
-| Tier | Work |
+| Tier | Tasks |
 | --- | --- |
-| Smallest | Read-only scans, counts, searches and list comparisons |
-| Middle | Specified renames, moves, deletions, documentation, issue filing, small edits and public API compositions |
-| Largest | Supervision, audits, reviews, diagnosis, design, algorithm ports and naturalness checks |
+| Smallest | Read-only searches, counts and comparisons |
+| Middle | Specified edits, documentation, issue filing and public API compositions |
+| Largest | Supervision, auditing, review, diagnosis, design, ports and naturalness checks |
 
-Move a task up one tier only if the worker must design logic or fails that task twice.
+Raise one tier only for new logic or two failures on that task.
 
 ## Briefs
 
-Send each owner one self-contained message that explicitly replaces all earlier briefs. Assign the full scope from the outset. Group all known failures by cause, including affected callers and unresolved cases. Distinguish suspected causes from confirmed ones.
+Give each owner one self-contained message explicitly replacing previous briefs. Check current orders, ownership and results first. Include the whole assignment from the outset.
 
-- Identify the recipient, role, supervisor and [worker duties](worker.md). Link the project and folder instructions, [Development](../development/SKILL.md) and all applicable skill pages. For type or test edits, include the relevant [conventions](../development/convention.md) and [testing rules](../development/testing/SKILL.md).
-- Quote every active user order verbatim. Remove superseded directions. Include the applicable skill, audit and handoff rules.
-- Give the deliverables, current phase, targets, deadlines, decisions reserved for the user and exit conditions.
-- Map each task to the original issue decisions, prior findings and exact references the owner can open. Cite the relevant comment, thread, wiki section, file or commit. For local open-source references, give the repository path, revision and relevant symbol.
-- For each failure group, link the log or artifact with its run, revision and failing cases.
-- Give each task's verification commands, inputs, prerequisites and pass criteria. Assign deferred checks and repairs.
-- List path owners and thread IDs for the auditor, peers and predecessors. Mark retired and replaced IDs as reference only.
-
-Check the brief against current orders, ownership and available results before sending. Identify missing facts for the owner to investigate. Leave the method and order of independent work to the owner.
+- Name the recipient, role and supervisor. Link [worker duties](worker.md), project and folder instructions, [Development](../development/SKILL.md) and applicable pages, including [conventions](../development/convention.md) and [testing](../development/testing/SKILL.md) for type or test edits.
+- Quote every active user order verbatim. Omit superseded directions. Include skill, audit and handoff rules.
+- Give deliverables, phase, targets, deadlines, reserved decisions and exit conditions.
+- Link each task to original decisions and findings by issue comment, thread, wiki section, file or commit. Give local open-source paths, revisions and symbols. Flag unknowns for investigation.
+- Group all known failures by cause. Distinguish hypotheses from findings. List affected callers and unresolved cases. Link logs or artifacts by run, revision and failing case.
+- Supply verification commands, inputs, prerequisites and pass criteria per task. Assign deferred checks and repairs.
+- List path owners and thread IDs for peers, auditor and predecessors. Mark retired and replaced IDs as reference only.
 
 ### Messages
 
-Send agents only complete briefs, verbatim user orders, type error warnings, the user's answers to reserved decisions and decisions on requests to stop. Omit acknowledgments.
-
-Deliver orders directly to the active turn. Relay urgent orders immediately. Leave no order queued. When instructions, goals or routing change, replace the brief and include every still-valid queued item.
+Send only complete briefs, verbatim orders, user answers, type error warnings and stop decisions. Deliver directly to active turns without queuing or acknowledgments. Relay urgent orders immediately. Replace briefs when instructions, goals or routing change, retaining valid queued items.
 
 ## Oversight
 
-Schedule an automatic trigger at the session interval. Keep its instructions current and stay responsive between ticks. At each tick, send the user the auditor's roster, changes and recovery outcomes.
+Schedule automatic audits at the session interval. Keep instructions current and stay responsive. Relay each roster, changes and recovery outcomes to the user.
 
-Verify claims directly with counts or short excerpts from diffs, commits, checks, logs and live processes. Delegate detailed inspections to the auditor.
+Verify claims through counts or excerpts from diffs, commits, checks, logs and processes. Leave detailed inspections to the auditor. Track [type repairs](worker.md#verification) through verification.
 
-If the owner of a type error is inactive, resume that owner immediately. Track the [repair](worker.md#type-errors) through the check that covers it.
+At milestones and turn ends, immediately return related work in the current phase to its owner. Track dependencies and restore deferred tasks as soon as actionable.
 
-At each milestone or turn end, immediately assign related work across the mission to the same owner within the current phase. Track dependencies and return deferred checks and repairs to that owner as soon as they can start.
+Decide [stop requests](worker.md#reports) immediately. Grant only after verifying completion, checks and repairs. Otherwise continue the assignment. Permission frees capacity and preserves ownership.
 
-### Decide requests to stop
+### Departures
 
-Review each [request to stop](worker.md#request-permission-to-stop) immediately. Verify completion, including checks and repairs, before granting permission. Otherwise keep the owner working under the current or updated brief.
+Before assignments and at audits, reconcile IDs and every start and stop since the last check. Compare final messages, activity, commands and artifacts with exit conditions. Idle labels, missing handles, expired process IDs or failed messages cannot establish an exit. Retain unsettled runs and ongoing commands.
 
-An approved stop frees the running slot and preserves ownership.
+Only the supervisor may resume agents. Immediately resume the same inactive owner after an unauthorized stop or when work arises, including type errors.
 
-### Resume an owner
+1. Confirm ownership, capacity and no duplicate run.
+2. Send the updated brief with [context instructions](continuing.md) for Claude Code.
+3. Verify new activity. Report failures and keep uncovered work visible.
 
-Only the supervisor may resume an agent. Immediately resume the same owner after an unauthorized stop or when new work arises after an approved stop. Never resume a retired or replaced agent.
+### Transfers
 
-1. Confirm ownership, available capacity and the absence of a duplicate run.
-2. Send one complete updated brief. For [Claude Code](continuing.md), include the explicit instruction to continue.
-3. Confirm execution from new activity. Report any failure and keep the assignment visible until covered.
+Retire only by explicit user order. Fix recurring violations at their cause, including incomplete briefs. Transfer unfinished work only by user order or if the owner cannot continue.
 
-### Retire or replace
-
-Retire an agent only on an explicit user order. Correct repeated violations at their cause, including any omission in the brief. Transfer unfinished work only if the user directs it or the owner cannot continue.
-
-Record the reason and hand off decisions, paths, pending changes, revisions, warnings, checks and remaining work. Confirm the previous run has ended and no associated process remains before starting a successor. Update affected briefs with the new owner and ID.
+Record the reason. Hand off decisions, paths, pending changes, revisions, warnings, checks and remaining work. Confirm the previous run and its processes ended before starting a successor. Update affected briefs with the successor's ID. Never resume retired or replaced agents.

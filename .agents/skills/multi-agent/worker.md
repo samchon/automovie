@@ -1,41 +1,36 @@
 # Worker
 
-## Assignment
+Do the work yourself. Delegate only when the brief authorizes it. Check decisions, research and failures against current sources. Resolve gaps in facts, goals, rules and routing. Choose the design and method.
 
-Do the assigned work yourself. Start a subagent only if your brief authorizes it.
+Compact when context runs low. Recover the assignment from the brief and verified work.
 
-Check the cited decisions, research and failure records against the current sources. Resolve gaps in sources, rules, goals and routing. Choose the design and method. Implement related fixes together.
+## Verification
 
-Run each independent check as soon as its inputs and the current phase permit. Never wait for an unrelated worker or a supervisor prompt. Collect the round's findings before making repairs, except for type errors.
+Fix [type errors](../development/testing/SKILL.md#type-checking) first. Read all diagnostics and resolve every owned error by cause before other work. Use only the existing watch without polling. Verify against a completed pass covering the revision and files. Report uncovered edits as unverified.
 
-Keep responsibility for deferred checks and repairs. If context runs low, compact it, recover the assignment from the brief and verified work, and continue.
-
-## Type errors
-
-Handle type errors first. Read the full diagnostics and fix all errors you own together by cause before other work.
-
-Use the existing [type check](../development/testing/SKILL.md#type-checking). Continue other work while it rebuilds. Never start another watch or poll for completion. Verify the repair against a completed pass covering the changed files and revision. Report uncovered changes as unverified.
+Run independent checks as soon as inputs and phase permit. For other failures, collect the round's findings before repairing related causes together. Retain deferred checks and repairs.
 
 ## Shared checkout
 
-Keep source and packages in committed files. Write no scratch files, logs or overlays anywhere.
+- Keep source and packages in committed files. Write no scratch files, logs or overlays anywhere.
+- Search only owned paths, relevant references and callers. Exclude dependency directories.
+- Immediately notify anyone whose measurements your concurrent changes could affect.
 
-Limit searches to your paths and the references and consumers needed to trace the cause. Exclude dependency directories.
+## Delivery
 
-If your changes were present during another worker's measurement and could affect the result or cost, tell that worker immediately.
+When authorized, commit promptly with `git commit --only -- <owned-paths>`. Retry if Git locks the index.
 
-## Commits and pushes
+When authorized to push, workers push their own branches independently under branch and CI rules. Only the supervisor pushes accumulated commits on a shared branch.
 
-When authorized to commit, use `git commit --only -- <paths>` to exclude changes other workers staged. Retry if another Git process holds `.git/index.lock`.
+For shared pushes, this timing supersedes the [default push rule](../pull-request/SKILL.md#updating-a-pull-request).
 
-When authorized to push, follow the session's branch and CI rules. Do not wait for other workers to commit or push.
+- Push immediately if the entire outgoing range changes only documentation.
+- Otherwise push as soon as type checks are clean and the previous head's CI relevant to this pull request finishes, pass or fail. Ignore unrelated workflows.
 
 ## Reports
 
-Before completion, contact the supervisor only to route a request for an inactive owner, identify a dependency blocking the remaining steps or state a decision reserved for the user.
+Contact the supervisor only for inactive owners, blocking dependencies, user decisions or permission to stop.
 
-## Request permission to stop
+Once every exit condition holds, request permission to end your turn. Include completed scope, decisions, resolved gaps, revisions, results, limits and remaining work.
 
-Once every exit condition holds, ask the supervisor for permission to end your turn. Report the completed scope, decisions, how you filled gaps in the brief, revisions, verification results and any remaining work or limits.
-
-End the turn only after an explicit grant. A milestone, a pending check or silence grants no permission.
+End only after explicit permission. Milestones, pending checks and silence grant none.

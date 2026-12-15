@@ -5,23 +5,21 @@ description: Guides supervisors, workers and auditors on authorized teams.
 
 # Multi-agent
 
-Before starting work, read the project and folder instructions, [Development](../development/SKILL.md) and every applicable skill page in full. Follow them even if the brief omits them. Follow user orders verbatim, including orders relayed by another agent.
+Before work, read and follow project and folder instructions, [Development](../development/SKILL.md) and every applicable page in full, even if omitted from the brief. Obey direct and relayed user orders verbatim.
 
-Apply the [workflow](../development/workflow.md) across the mission. Continue work in the current phase while CI, commands, replies or other sessions are pending.
+Follow the [workflow](../development/workflow.md) across the mission. Continue current work while commands, CI, replies or other sessions are pending.
 
-Decide within your scope using the skills and established practice. Ask the user only for decisions they reserve.
+Decide within scope using the skills and established practice. Refer only reserved decisions to the user. Never delay or sequence another agent's work, commits or pushes. The supervisor's [permission to stop](worker.md#reports) is the only approval between agents.
 
-Never approve, delay or sequence another agent's work, commits or pushes. The only approval between agents is the supervisor's [permission to stop](worker.md#request-permission-to-stop).
+Route requests directly to active owners and through the supervisor for inactive owners.
 
-Send out-of-scope requests directly to the current owner after confirming an active turn. Route requests for inactive owners to the supervisor.
-
-If another agent's change causes a type error, warn that owner immediately. Group diagnostics by cause and include the check, error codes, messages and file locations. Unaffected agents continue their work.
+Immediately warn whoever introduced a type error. Group diagnostics by cause with check, code, message and file location. Unaffected agents continue.
 
 | Read | To |
 | --- | --- |
-| [Supervisor](supervisor.md) | Assign work, brief agents, verify results and manage the roster |
-| [Worker](worker.md) | Deliver an assignment and request permission to stop |
-| [Audits](audits.md) | Inspect the team and warn violators |
-| [Continuing](continuing.md) | Resume a Claude Code subagent that stopped for context |
+| [Supervisor](supervisor.md) | Assign and verify work |
+| [Worker](worker.md) | Deliver and report |
+| [Audits](audits.md) | Inspect and warn |
+| [Continuing](continuing.md) | Resume Claude Code after context exhaustion |
 
-Apply the [shared skill rules](../prompting/structure.md#shared-skills) when revising this skill.
+Follow [shared skill rules](../prompting/structure.md#shared-skills) when editing.
