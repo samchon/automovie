@@ -6,6 +6,7 @@ import type { IPieceMorphDeltaCache } from "./IPieceMorphDeltaCache";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import type { IShapeMorphDeltaWorkspace } from "./IShapeMorphDeltaWorkspace";
+import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
@@ -36,6 +37,7 @@ export function writeShapeMorphDeltas(
   ownedGeometries: THREE.BufferGeometry[],
   ownedMorphLayouts: ISparseMorphLayout[],
   workspace?: IShapeMorphDeltaWorkspace,
+  stats?: IShapeMorphWriteStats,
 ): void {
   if (deltas.length === 0) return;
 
@@ -61,10 +63,18 @@ export function writeShapeMorphDeltas(
         }
       }
       if (!pieceAffected) continue;
+      if (stats !== undefined && piece.mesh.geometry === piece.geometry)
+        stats.geometriesDetached += 1;
       const geometry: THREE.BufferGeometry = ownPieceGeometry(
         piece,
         ownedGeometries,
       );
+      if (stats !== undefined) {
+        const existingLayout: ISparseMorphLayout | undefined =
+          readSparseMorphLayout(geometry);
+        if (existingLayout === undefined || existingLayout === templateLayout)
+          stats.morphLayoutsDetached += 1;
+      }
       const layout: ISparseMorphLayout = ownPieceMorphLayout(
         geometry,
         templateLayout,
@@ -188,11 +198,21 @@ export function writeShapeMorphDeltas(
         for (let k: number = 0; k < indices.length; ++k)
           vertexToOffset[indices[k]!] = -1;
       }
+      if (stats !== undefined) {
+        stats.morphTargetsWritten += 1;
+        stats.morphPosEntriesWritten += posEnd - posStart;
+        if (writeNormals) stats.morphNormEntriesWritten += normEnd - normStart;
+      }
     }
 
     if (posUpdated) layout.posEntryTexture.needsUpdate = true;
     if (normUpdated && layout.normEntryTexture !== null)
       layout.normEntryTexture.needsUpdate = true;
+    if (stats !== undefined) {
+      if (posUpdated) stats.morphUploadBytes += layout.posEntries.byteLength;
+      if (normUpdated && layout.normEntries !== null)
+        stats.morphUploadBytes += layout.normEntries.byteLength;
+    }
     if (posUpdated || normUpdated) layout.version += 1;
   }
 }

@@ -8,8 +8,10 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/IAutoMovieRenderShapeDiagnostics";
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
 import { applyEdgeMode } from "../render-modes/applyEdgeMode";
 import { EDGE_SHELL_NAME } from "../render-modes/EDGE_SHELL_NAME";
@@ -2008,6 +2010,186 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       reference.dispose();
       template.dispose(true);
       refTemplate.dispose(true);
+    }
+  });
+
+  test("accounts detachedGpuBytes and emits deterministic applyShape diagnostics across detach, steady-state, morph, rig and empty calls", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry: IAutoMovieModel["parts"][number]["geometry"] =
+      model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const sibling: IAutoMovieRenderModelInstance = template.instantiate();
+
+    try {
+      const freshLive: IAutoMovieRenderDetachedGpuBytes | undefined =
+        live.detachedGpuBytes;
+      const freshSibling: IAutoMovieRenderDetachedGpuBytes | undefined =
+        sibling.detachedGpuBytes;
+      assert.ok(freshLive !== undefined && freshSibling !== undefined);
+      assert.equal(freshLive.totalBytes, 0);
+      assert.equal(freshLive.detachedGeometryCount, 0);
+      assert.equal(freshLive.detachedMorphLayoutCount, 0);
+      assert.equal(freshSibling.totalBytes, 0);
+
+      const pieces: PosedSkinnedMesh[] = piecesOf(live);
+      let totalDrawnVertices: number = 0;
+      for (const piece of pieces)
+        totalDrawnVertices += piece.geometry.getAttribute("position").count;
+      const expectedRestUploadBytes: number = totalDrawnVertices * 3 * 4 * 2;
+
+      // 1. Empty update emits all-zero diagnostics and detaches nothing.
+      const events: IAutoMovieRenderShapeDiagnostics[] = [];
+      live.applyShape({
+        onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+          events.push(d);
+        },
+      });
+      assert.equal(events.length, 1);
+      const emptyDiag: IAutoMovieRenderShapeDiagnostics = events[0]!;
+      assert.equal(emptyDiag.restPiecesWritten, 0);
+      assert.equal(emptyDiag.geometriesDetached, 0);
+      assert.equal(emptyDiag.restVerticesScattered, 0);
+      assert.equal(emptyDiag.restUploadBytes, 0);
+      assert.equal(emptyDiag.normalRecomputeParts, 0);
+      assert.equal(emptyDiag.morphLayoutsDetached, 0);
+      assert.equal(emptyDiag.morphTargetsWritten, 0);
+      assert.equal(emptyDiag.morphPosEntriesWritten, 0);
+      assert.equal(emptyDiag.morphNormEntriesWritten, 0);
+      assert.equal(emptyDiag.morphUploadBytes, 0);
+      assert.equal(emptyDiag.restBonesUpdated, 0);
+      assert.equal(emptyDiag.skeletonsRebound, 0);
+      assert.equal(emptyDiag.poseWriterRebound, false);
+      assert.equal(emptyDiag.detachedGpuBytes.totalBytes, 0);
+
+      // 2. First rest write detaches all pieces and recomputes normals when omitted.
+      const widened: number[] = widenedPositions(mesh);
+      live.applyShape({
+        positions: new Map([["tube", widened]]),
+        onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+          events.push(d);
+        },
+      });
+      const firstRest: IAutoMovieRenderShapeDiagnostics = events[1]!;
+      assert.equal(firstRest.restPiecesWritten, pieces.length);
+      assert.equal(firstRest.geometriesDetached, pieces.length);
+      assert.equal(firstRest.restVerticesScattered, totalDrawnVertices);
+      assert.equal(firstRest.restUploadBytes, expectedRestUploadBytes);
+      assert.equal(firstRest.normalRecomputeParts, 1);
+      assert.equal(firstRest.morphLayoutsDetached, 0);
+      assert.equal(firstRest.morphUploadBytes, 0);
+      assert.equal(
+        firstRest.detachedGpuBytes.geometryBytes,
+        expectedRestUploadBytes,
+      );
+      assert.equal(firstRest.detachedGpuBytes.morphEntryBytes, 0);
+      assert.equal(
+        firstRest.detachedGpuBytes.detachedGeometryCount,
+        pieces.length,
+      );
+      assert.equal(firstRest.detachedGpuBytes.detachedMorphLayoutCount, 0);
+      assert.equal(sibling.detachedGpuBytes!.totalBytes, 0);
+
+      // 3. Steady-state rest write with explicit normals detaches zero geometries and skips CPU normal recompute.
+      live.applyShape({
+        positions: new Map([["tube", widened]]),
+        normals: new Map([["tube", radialNormals(widened)]]),
+        onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+          events.push(d);
+        },
+      });
+      const steadyRest: IAutoMovieRenderShapeDiagnostics = events[2]!;
+      assert.equal(steadyRest.geometriesDetached, 0);
+      assert.equal(steadyRest.normalRecomputeParts, 0);
+      assert.equal(steadyRest.restPiecesWritten, pieces.length);
+      assert.equal(steadyRest.restUploadBytes, expectedRestUploadBytes);
+      assert.equal(
+        steadyRest.detachedGpuBytes.totalBytes,
+        expectedRestUploadBytes,
+      );
+
+      // 4. First morphDeltas write detaches CSR entry textures once while geometries stay reused.
+      const morphUpdates: IAutoMovieRenderShapeMorphDelta[] = mesh.targets!.map(
+        (target: NonNullable<IAutoMovieMesh["targets"]>[number]): IAutoMovieRenderShapeMorphDelta => ({
+          name: target.name,
+          indices: target.indices ?? null,
+          positions: Float32Array.from(target.positions),
+          normals: null,
+        }),
+      );
+      live.applyShape({
+        morphDeltas: new Map([["tube", morphUpdates]]),
+        onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+          events.push(d);
+        },
+      });
+      const firstMorph: IAutoMovieRenderShapeDiagnostics = events[3]!;
+      let expectedMorphEntryBytes: number = 0;
+      let expectedMorphedPieces: number = 0;
+      for (const piece of piecesOf(live)) {
+        const layout: ISparseMorphLayout | undefined = readSparseMorphLayout(
+          piece.geometry,
+        );
+        if (layout === undefined) continue;
+        expectedMorphedPieces += 1;
+        expectedMorphEntryBytes +=
+          layout.posEntries.byteLength +
+          (layout.normEntries === null ? 0 : layout.normEntries.byteLength);
+      }
+      assert.equal(firstMorph.geometriesDetached, 0);
+      assert.equal(firstMorph.morphLayoutsDetached, expectedMorphedPieces);
+      assert.ok(firstMorph.morphTargetsWritten > 0);
+      assert.ok(firstMorph.morphPosEntriesWritten > 0);
+      assert.equal(firstMorph.morphNormEntriesWritten, 0);
+      assert.ok(firstMorph.morphUploadBytes > 0);
+      assert.equal(
+        firstMorph.detachedGpuBytes.morphEntryBytes,
+        expectedMorphEntryBytes,
+      );
+      assert.equal(
+        firstMorph.detachedGpuBytes.detachedMorphLayoutCount,
+        expectedMorphedPieces,
+      );
+      assert.equal(
+        firstMorph.detachedGpuBytes.totalBytes,
+        expectedRestUploadBytes + expectedMorphEntryBytes,
+      );
+
+      // 5. Steady-state morph + rig update detaches nothing and reports exact rig counters.
+      live.applyShape({
+        morphDeltas: new Map([["tube", morphUpdates]]),
+        restTransforms: {
+          spine: {
+            translation: { x: 0, y: 1.05, z: 0 },
+            rotation: IDENTITY_ROTATION,
+            scale: UNIT_SCALE,
+          },
+        },
+        onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+          events.push(d);
+        },
+      });
+      const steadyMorphRig: IAutoMovieRenderShapeDiagnostics = events[4]!;
+      assert.equal(steadyMorphRig.geometriesDetached, 0);
+      assert.equal(steadyMorphRig.morphLayoutsDetached, 0);
+      assert.equal(steadyMorphRig.restPiecesWritten, 0);
+      assert.equal(steadyMorphRig.restBonesUpdated, 1);
+      assert.equal(steadyMorphRig.skeletonsRebound, 1);
+      assert.equal(steadyMorphRig.poseWriterRebound, true);
+      assert.equal(
+        steadyMorphRig.detachedGpuBytes.totalBytes,
+        expectedRestUploadBytes + expectedMorphEntryBytes,
+      );
+      assert.equal(sibling.detachedGpuBytes!.totalBytes, 0);
+
+      live.dispose();
+      assert.throws((): IAutoMovieRenderDetachedGpuBytes | undefined => live.detachedGpuBytes, /disposed/);
+    } finally {
+      live.dispose();
+      sibling.dispose();
+      template.dispose(true);
     }
   });
 });

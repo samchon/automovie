@@ -3,6 +3,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderDetachedGpuBytes } from "./IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderShapeUpdate } from "./IAutoMovieRenderShapeUpdate";
 
@@ -20,6 +21,13 @@ export interface IAutoMovieRenderModelInstance {
 
   /** Whether this instance has been disposed. */
   readonly disposed: boolean;
+
+  /**
+   * Deterministic count of GPU bytes owned exclusively by this instance's
+   * detached geometries and CSR morph entry textures (#5149, #5154). Zero on
+   * fresh instances before `applyShape` detaches any buffer.
+   */
+  readonly detachedGpuBytes?: IAutoMovieRenderDetachedGpuBytes;
 
   /**
    * Apply a pose directly onto this instance's bones, roll helpers and driven

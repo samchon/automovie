@@ -1,5 +1,6 @@
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
+import type { IHumanModeBDiagnostics } from "./IHumanModeBDiagnostics";
 import type { IHumanModeBResult } from "./IHumanModeBResult";
 
 /**
@@ -34,11 +35,13 @@ export interface IHumanModeBEvaluator {
    * @param basePositions Base rest positions in metres, length `3 * vertexCount`.
    * @param weights Basis weights by component name; omitted names default to 0.
    * @param out Optional output buffer of length `>= 3 * vertexCount`.
+   * @param diagnostics Optional per-call work counter accumulator.
    */
   apply(
     basePositions: ArrayLike<number>,
     weights: ReadonlyMap<string, number> | Readonly<Record<string, number>>,
     out?: Float64Array,
+    diagnostics?: IHumanModeBDiagnostics,
   ): IHumanModeBResult;
 
   /**

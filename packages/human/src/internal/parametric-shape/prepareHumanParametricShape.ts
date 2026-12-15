@@ -1,19 +1,24 @@
 import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 
+import type { IHumanModeADiagnostics } from "./IHumanModeADiagnostics";
 import type { IHumanModeAEvaluator } from "./IHumanModeAEvaluator";
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
 import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
+import type { IHumanModeBDiagnostics } from "./IHumanModeBDiagnostics";
 import type { IHumanModeBEvaluator } from "./IHumanModeBEvaluator";
 import type { IHumanModeBResult } from "./IHumanModeBResult";
 import type { IHumanNativeModeAAdaptResult } from "./IHumanNativeModeAAdaptResult";
 import type { IHumanNativeModeAAdapter } from "./IHumanNativeModeAAdapter";
+import type { IHumanParametricShapeDiagnostics } from "./IHumanParametricShapeDiagnostics";
 import type { IHumanParametricShapeEvaluator } from "./IHumanParametricShapeEvaluator";
 import type { IHumanParametricShapeFrame } from "./IHumanParametricShapeFrame";
 import type { IHumanParametricShapeInput } from "./IHumanParametricShapeInput";
 import type { IHumanParametricShapeRequest } from "./IHumanParametricShapeRequest";
 import type { IHumanParametricSkeletonUpdate } from "./IHumanParametricSkeletonUpdate";
 import type { IHumanPortBandBlend } from "./IHumanPortBandBlend";
+import type { IHumanPortBandDiagnostics } from "./IHumanPortBandDiagnostics";
 import type { IHumanShapeScatter } from "./IHumanShapeScatter";
+import type { IHumanTangentFrameDiagnostics } from "./IHumanTangentFrameDiagnostics";
 import type { IHumanTangentFrameTargetDelta } from "./IHumanTangentFrameTargetDelta";
 import type { IHumanTangentFrameTransfer } from "./IHumanTangentFrameTransfer";
 import { computeHumanAreaWeightedNormals } from "./computeHumanAreaWeightedNormals";
@@ -117,6 +122,23 @@ export function prepareHumanParametricShape(
   const outNormals: Float64Array = new Float64Array(3 * vertexCount);
   const modeAScratch: Float64Array | null =
     modeA !== null ? new Float64Array(3 * modeA.covered) : null;
+  const triangleCount: number = indices.length / 3;
+
+  if (input.onPrepareDiagnostics !== undefined) {
+    input.onPrepareDiagnostics({
+      vertexCount,
+      triangleCount,
+      modeAOwnerCount: modeA?.ownerCount ?? 0,
+      modeACoveredVertices: modeA?.covered ?? 0,
+      modeAUniqueStations: modeA?.uniqueStationCount ?? 0,
+      modeARecoveredDomains: modeA?.recoveredDomainCount ?? 0,
+      portBandBridgedVertices: portBlend?.bridgedCount ?? 0,
+      modeBComponentCount: modeB?.names.length ?? 0,
+      morphTargetCount: morphTransfer?.targetCount ?? 0,
+      morphActiveVertices: morphTransfer?.activeVertices.length ?? 0,
+      morphTotalEntries: morphTransfer?.totalEntries ?? 0,
+    });
+  }
 
   function evaluate(
     request: IHumanParametricShapeRequest,
@@ -125,6 +147,30 @@ export function prepareHumanParametricShape(
       throw new Error("parametric session has no Mode-A owners configured");
     if (request.modeB !== undefined && modeB === null)
       throw new Error("parametric session has no Mode-B basis configured");
+
+    const onDiagnostics:
+      | ((diagnostics: IHumanParametricShapeDiagnostics) => void)
+      | undefined = request.onDiagnostics;
+    const modeADiag: IHumanModeADiagnostics | undefined =
+      onDiagnostics === undefined
+        ? undefined
+        : {
+            ownersEvaluated: 0,
+            ownersVerbatim: 0,
+            stationsEvaluated: 0,
+          };
+    const portBandDiag: IHumanPortBandDiagnostics | undefined =
+      onDiagnostics === undefined ? undefined : { verticesBlended: 0 };
+    const modeBDiag: IHumanModeBDiagnostics | undefined =
+      onDiagnostics === undefined ? undefined : { componentsActive: 0 };
+    const morphDiag: IHumanTangentFrameDiagnostics | undefined =
+      onDiagnostics === undefined
+        ? undefined
+        : {
+            activeVerticesEvaluated: 0,
+            targetsReconstructed: 0,
+            entriesReconstructed: 0,
+          };
 
     // Adapt native fields once when the native Mode-A adapter is configured.
     const adaptedNative: IHumanNativeModeAAdaptResult | null =
@@ -135,6 +181,7 @@ export function prepareHumanParametricShape(
     // Start from the exact neutral master positions.
     outPositions.set(masterPositions);
     let shapeChanged: boolean = false;
+    let modeAVerticesWritten: number = 0;
 
     const effectiveModeA: IHumanModeAUpdate | undefined =
       request.modeA !== undefined
@@ -147,6 +194,7 @@ export function prepareHumanParametricShape(
       const scatter: IHumanShapeScatter = modeA.evaluate(
         effectiveModeA,
         modeAScratch,
+        modeADiag,
       );
       const count: number = scatter.vertices.length;
       for (let i: number = 0; i < count; ++i) {
@@ -162,18 +210,24 @@ export function prepareHumanParametricShape(
           pz !== masterPositions[vo + 2]
         ) {
           shapeChanged = true;
+          modeAVerticesWritten += 1;
           outPositions[vo] = px;
           outPositions[vo + 1] = py;
           outPositions[vo + 2] = pz;
         }
       }
       if (shapeChanged && portBlend !== null)
-        portBlend.blend(outPositions, masterPositions);
+        portBlend.blend(outPositions, masterPositions, portBandDiag);
     }
 
     let modeBResult: IHumanModeBResult | null = null;
     if (request.modeB !== undefined && modeB !== null) {
-      modeBResult = modeB.apply(outPositions, request.modeB, outPositions);
+      modeBResult = modeB.apply(
+        outPositions,
+        request.modeB,
+        outPositions,
+        modeBDiag,
+      );
       if (!modeBResult.identity) shapeChanged = true;
     }
 
@@ -203,6 +257,7 @@ export function prepareHumanParametricShape(
       explicitFrames !== undefined || hasJointOffsets;
 
     let skeletonUpdate: IHumanParametricSkeletonUpdate | null = null;
+    let skeletonResynced: boolean = false;
     if (skeletonConfig !== undefined) {
       if (skeletonChanged) {
         const baseForOffsets: ReadonlyMap<string, IAutoMovieHumanSegmentFrame> =
@@ -217,6 +272,7 @@ export function prepareHumanParametricShape(
           skeletonConfig.baseFrames,
           skeletonConfig.skeletonId,
         );
+        skeletonResynced = true;
       } else {
         skeletonUpdate = neutralSkeleton;
       }
@@ -231,8 +287,34 @@ export function prepareHumanParametricShape(
 
     const morphDeltas: readonly IHumanTangentFrameTargetDelta[] | undefined =
       morphTransfer !== null
-        ? morphTransfer.transfer(outPositions, outNormals, !shapeChanged)
+        ? morphTransfer.transfer(
+            outPositions,
+            outNormals,
+            !shapeChanged,
+            morphDiag,
+          )
         : undefined;
+
+    if (onDiagnostics !== undefined) {
+      onDiagnostics({
+        identity,
+        shapeChanged,
+        skeletonChanged,
+        nativeAdapted: adaptedNative !== null,
+        modeAOwnersEvaluated: modeADiag!.ownersEvaluated,
+        modeAOwnersVerbatim: modeADiag!.ownersVerbatim,
+        modeAStationsEvaluated: modeADiag!.stationsEvaluated,
+        modeAVerticesWritten,
+        portBandVerticesBlended: portBandDiag!.verticesBlended,
+        modeBComponentsActive: modeBDiag!.componentsActive,
+        normalTrianglesAccumulated: shapeChanged ? triangleCount : 0,
+        normalVerticesNormalized: shapeChanged ? vertexCount : 0,
+        morphActiveVerticesEvaluated: morphDiag!.activeVerticesEvaluated,
+        morphTargetsReconstructed: morphDiag!.targetsReconstructed,
+        morphEntriesReconstructed: morphDiag!.entriesReconstructed,
+        skeletonResynced,
+      });
+    }
 
     return {
       positions: outPositions,

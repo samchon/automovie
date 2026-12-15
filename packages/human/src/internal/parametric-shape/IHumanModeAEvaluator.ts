@@ -1,4 +1,5 @@
 import type { IHumanModeACoverageEntry } from "./IHumanModeACoverageEntry";
+import type { IHumanModeADiagnostics } from "./IHumanModeADiagnostics";
 import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
 import type { IHumanShapeScatter } from "./IHumanShapeScatter";
 
@@ -14,6 +15,15 @@ export interface IHumanModeAEvaluator {
   /** The covered vertex count. */
   readonly covered: number;
 
+  /** Number of served Mode-A wall owner families. */
+  readonly ownerCount: number;
+
+  /** Total deduplicated material stations across all served owners. */
+  readonly uniqueStationCount: number;
+
+  /** Number of owners whose station domain was recovered via geometric search. */
+  readonly recoveredDomainCount: number;
+
   /** Per-owner coverage, keyed by the master mesh's owner names. */
   readonly coverage: ReadonlyMap<string, IHumanModeACoverageEntry>;
 
@@ -28,7 +38,12 @@ export interface IHumanModeAEvaluator {
    * @param out Optional reused output buffer of at least `3 * covered`
    *   entries; a fresh array is allocated when absent. On a refused update
    *   the buffer's contents are unspecified.
+   * @param diagnostics Optional per-call work counter accumulator.
    * @returns The sparse rest-position scatter over the covered vertices.
    */
-  evaluate(update: IHumanModeAUpdate, out?: Float64Array): IHumanShapeScatter;
+  evaluate(
+    update: IHumanModeAUpdate,
+    out?: Float64Array,
+    diagnostics?: IHumanModeADiagnostics,
+  ): IHumanShapeScatter;
 }

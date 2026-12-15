@@ -13,8 +13,10 @@ import { humanNativeScaleProfileCreate } from "../shape-curves/native-scale-prof
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
 import type { IHumanModeBBasis } from "./IHumanModeBBasis";
+import type { IHumanParametricShapeDiagnostics } from "./IHumanParametricShapeDiagnostics";
 import type { IHumanParametricShapeEvaluator } from "./IHumanParametricShapeEvaluator";
 import type { IHumanParametricShapeFrame } from "./IHumanParametricShapeFrame";
+import type { IHumanParametricShapePrepareDiagnostics } from "./IHumanParametricShapePrepareDiagnostics";
 import { computeHumanAreaWeightedNormals } from "./computeHumanAreaWeightedNormals";
 
 /** Straight vertical synthetic axis along +Y in millimetres. */
@@ -395,5 +397,151 @@ describe("AutoMovieHumanParametricShape unified evaluator (#5154)", () => {
         true,
       );
     }
+  });
+
+  test("emits deterministic prepare and evaluate work counters across neutral, partial-verbatim Mode-A, Mode-B and neutral-return frames", (): void => {
+    const tube: ReturnType<typeof buildThreeZoneTube> = buildThreeZoneTube();
+    const modeAOwners: Map<string, IHumanModeAOwnerSpec> = new Map([
+      [
+        "wall-lower",
+        { reference: tube.lowerAxis, domain: { minimum: 0, maximum: 100 } },
+      ],
+      [
+        "wall-upper",
+        {
+          reference: tube.upperAxis,
+          searchDomain: { minimum: -50, maximum: 150 },
+        },
+      ],
+    ]);
+    const modeBBasis: IHumanModeBBasis = {
+      vertexCount: tube.positions.length / 3,
+      entries: [
+        {
+          name: "compA",
+          indices: new Uint32Array([0, 1]),
+          deltas: new Float32Array([0.004, 0, 0, -0.004, 0, 0]),
+        },
+        {
+          name: "compB",
+          indices: new Uint32Array([8, 9]),
+          deltas: new Float32Array([0, 0.005, 0, 0, -0.005, 0]),
+        },
+      ],
+    };
+
+    const prepareEvents: IHumanParametricShapePrepareDiagnostics[] = [];
+    const session: IHumanParametricShapeEvaluator =
+      AutoMovieHumanParametricShape.prepare({
+        master: {
+          positions: tube.positions,
+          normals: tube.normals,
+          indices: tube.indices,
+          coordinates: tube.coordinates,
+          owners: tube.owners,
+          targets: [
+            {
+              name: "browRaise",
+              indices: [56, 60],
+              positions: [0, 0.01, 0, 0, 0.01, 0],
+              normals: null,
+            },
+          ],
+        },
+        modeAOwners,
+        modeBBasis,
+        onPrepareDiagnostics: (
+          d: IHumanParametricShapePrepareDiagnostics,
+        ): void => {
+          prepareEvents.push(d);
+        },
+      });
+
+    assert.equal(prepareEvents.length, 1);
+    const prep: IHumanParametricShapePrepareDiagnostics = prepareEvents[0]!;
+    assert.equal(prep.vertexCount, 72);
+    assert.equal(prep.triangleCount, 128);
+    assert.equal(prep.modeAOwnerCount, 2);
+    assert.equal(prep.modeACoveredVertices, 48);
+    assert.equal(prep.modeAUniqueStations, 6);
+    assert.equal(prep.modeARecoveredDomains, 1);
+    assert.equal(prep.portBandBridgedVertices, 24);
+    assert.equal(prep.modeBComponentCount, 2);
+    assert.equal(prep.morphTargetCount, 1);
+    assert.equal(prep.morphActiveVertices, 2);
+    assert.equal(prep.morphTotalEntries, 2);
+
+    const frameEvents: IHumanParametricShapeDiagnostics[] = [];
+    const collect: (d: IHumanParametricShapeDiagnostics) => void = (
+      d: IHumanParametricShapeDiagnostics,
+    ): void => {
+      frameEvents.push(d);
+    };
+
+    // 1. Neutral identity frame performs zero active Mode-A, port-band, Mode-B, normal or morph work.
+    session.evaluate({ onDiagnostics: collect });
+    const neutralDiag: IHumanParametricShapeDiagnostics = frameEvents[0]!;
+    assert.equal(neutralDiag.identity, true);
+    assert.equal(neutralDiag.shapeChanged, false);
+    assert.equal(neutralDiag.skeletonChanged, false);
+    assert.equal(neutralDiag.nativeAdapted, false);
+    assert.equal(neutralDiag.modeAOwnersEvaluated, 0);
+    assert.equal(neutralDiag.modeAOwnersVerbatim, 0);
+    assert.equal(neutralDiag.modeAStationsEvaluated, 0);
+    assert.equal(neutralDiag.modeAVerticesWritten, 0);
+    assert.equal(neutralDiag.portBandVerticesBlended, 0);
+    assert.equal(neutralDiag.modeBComponentsActive, 0);
+    assert.equal(neutralDiag.normalTrianglesAccumulated, 0);
+    assert.equal(neutralDiag.normalVerticesNormalized, 0);
+    assert.equal(neutralDiag.morphActiveVerticesEvaluated, 0);
+    assert.equal(neutralDiag.morphTargetsReconstructed, 0);
+    assert.equal(neutralDiag.morphEntriesReconstructed, 0);
+    assert.equal(neutralDiag.skeletonResynced, false);
+
+    // 2. Partial-verbatim Mode-A edit + 1 active Mode-B component reports exact stage counters.
+    const liftedUpper: IAutoMovieViewAxis.IAxis = verticalAxis([0, 340, 0]);
+    const unity: ReturnType<typeof humanNativeScaleProfileCreate> =
+      humanNativeScaleProfileCreate([[0, [1, 1]]]);
+    const widened: ReturnType<typeof humanNativeScaleProfileCreate> =
+      humanNativeScaleProfileCreate([[0, [1.25, 1.1]]]);
+    session.evaluate({
+      modeA: {
+        owners: new Map([
+          ["wall-lower", { axis: tube.lowerAxis, scale: unity }],
+          ["wall-upper", { axis: liftedUpper, scale: widened }],
+        ]),
+      },
+      modeB: { compA: 0.5, compB: 0 },
+      onDiagnostics: collect,
+    });
+    const editedDiag: IHumanParametricShapeDiagnostics = frameEvents[1]!;
+    assert.equal(editedDiag.identity, false);
+    assert.equal(editedDiag.shapeChanged, true);
+    assert.equal(editedDiag.skeletonChanged, false);
+    assert.equal(editedDiag.modeAOwnersEvaluated, 1);
+    assert.equal(editedDiag.modeAOwnersVerbatim, 1);
+    assert.equal(editedDiag.modeAStationsEvaluated, 3);
+    assert.equal(editedDiag.modeAVerticesWritten, 24);
+    assert.equal(editedDiag.portBandVerticesBlended, 24);
+    assert.equal(editedDiag.modeBComponentsActive, 1);
+    assert.equal(editedDiag.normalTrianglesAccumulated, 128);
+    assert.equal(editedDiag.normalVerticesNormalized, 72);
+    assert.equal(editedDiag.morphActiveVerticesEvaluated, 2);
+    assert.equal(editedDiag.morphTargetsReconstructed, 1);
+    assert.equal(editedDiag.morphEntriesReconstructed, 2);
+    assert.equal(editedDiag.skeletonResynced, false);
+
+    // 3. Returning to neutral restores zero active work counters.
+    session.evaluate({ onDiagnostics: collect });
+    const returnedDiag: IHumanParametricShapeDiagnostics = frameEvents[2]!;
+    assert.equal(returnedDiag.identity, true);
+    assert.equal(returnedDiag.modeAOwnersEvaluated, 0);
+    assert.equal(returnedDiag.modeAStationsEvaluated, 0);
+    assert.equal(returnedDiag.modeAVerticesWritten, 0);
+    assert.equal(returnedDiag.portBandVerticesBlended, 0);
+    assert.equal(returnedDiag.modeBComponentsActive, 0);
+    assert.equal(returnedDiag.normalTrianglesAccumulated, 0);
+    assert.equal(returnedDiag.morphActiveVerticesEvaluated, 0);
+    assert.equal(returnedDiag.morphEntriesReconstructed, 0);
   });
 });

@@ -7,6 +7,7 @@ import type {
 
 import { humanNativeScaleProfileOf } from "../shape-curves/native-scale-profile/humanNativeScaleProfileOf";
 import type { IHumanModeACoverageEntry } from "./IHumanModeACoverageEntry";
+import type { IHumanModeADiagnostics } from "./IHumanModeADiagnostics";
 import type { IHumanModeAEvaluator } from "./IHumanModeAEvaluator";
 import type { IHumanModeAMaster } from "./IHumanModeAMaster";
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
@@ -121,6 +122,7 @@ export function prepareHumanModeAEvaluator(
   const specs: IHumanModeAOwnerSpec[] = [];
   const resolvedDomains: IHumanModeAStationDomain[] = [];
   const slots: Map<string, number> = new Map();
+  let recoveredDomainCount: number = 0;
   for (const [name, spec] of owners) {
     let domain: IHumanModeAStationDomain;
     if (spec.domain !== undefined) {
@@ -131,6 +133,7 @@ export function prepareHumanModeAEvaluator(
       if (fromMaster !== undefined) {
         domain = validateDomain(fromMaster, name);
       } else if (spec.searchDomain !== undefined) {
+        recoveredDomainCount += 1;
         domain = validateDomain(
           recoverHumanModeAStationDomain(
             master,
@@ -303,6 +306,7 @@ export function prepareHumanModeAEvaluator(
   function evaluate(
     update: IHumanModeAUpdate,
     out?: Float64Array,
+    diagnostics?: IHumanModeADiagnostics,
   ): IHumanShapeScatter {
     for (const key of update.owners.keys())
       if (!slots.has(key))
@@ -330,7 +334,14 @@ export function prepareHumanModeAEvaluator(
     // Step 1: evaluate axis.at(s) and scale(s) once per unique station per
     // active (non-verbatim) owner.
     for (let slot: number = 0; slot < slotCount; ++slot) {
-      if (verbatim[slot] !== 0) continue;
+      if (verbatim[slot] !== 0) {
+        if (diagnostics !== undefined) diagnostics.ownersVerbatim += 1;
+        continue;
+      }
+      if (diagnostics !== undefined) {
+        diagnostics.ownersEvaluated += 1;
+        diagnostics.stationsEvaluated += slotUniqueStations[slot]!.length;
+      }
       const axis: IAutoMovieViewAxis.IAxis = slotAxes[slot]!;
       const scaleFn: (station: number) => AutoMovieVector2Tuple =
         slotScales[slot]!;
@@ -403,6 +414,9 @@ export function prepareHumanModeAEvaluator(
   return {
     vertices,
     covered: coveredCount,
+    ownerCount: slotCount,
+    uniqueStationCount: totalUniqueStations,
+    recoveredDomainCount,
     coverage,
     covers,
     evaluate,

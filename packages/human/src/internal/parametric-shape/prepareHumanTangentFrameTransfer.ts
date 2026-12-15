@@ -1,5 +1,6 @@
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
+import type { IHumanTangentFrameDiagnostics } from "./IHumanTangentFrameDiagnostics";
 import type { IHumanTangentFrameTargetDelta } from "./IHumanTangentFrameTargetDelta";
 import type { IHumanTangentFrameTargetInput } from "./IHumanTangentFrameTargetInput";
 import type { IHumanTangentFrameTransfer } from "./IHumanTangentFrameTransfer";
@@ -388,11 +389,15 @@ export function prepareHumanTangentFrameTransfer(
   const outputs: readonly IHumanTangentFrameTargetDelta[] = preparedTargets.map(
     (entry: IPreparedTarget): IHumanTangentFrameTargetDelta => entry.output,
   );
+  let totalEntries: number = 0;
+  for (let i: number = 0; i < preparedTargets.length; ++i)
+    totalEntries += preparedTargets[i]!.entryCount;
 
   function transfer(
     positions: ArrayLike<number>,
     normals: ArrayLike<number>,
     identity: boolean = false,
+    diagnostics?: IHumanTangentFrameDiagnostics,
   ): readonly IHumanTangentFrameTargetDelta[] {
     if (positions.length !== 3 * vertexCount)
       throw new Error(
@@ -688,12 +693,18 @@ export function prepareHumanTangentFrameTransfer(
         }
       }
     }
+    if (diagnostics !== undefined) {
+      diagnostics.activeVerticesEvaluated += activeCount;
+      diagnostics.targetsReconstructed += preparedTargets.length;
+      diagnostics.entriesReconstructed += totalEntries;
+    }
     return outputs;
   }
 
   return {
     targetCount: targets.length,
     activeVertices,
+    totalEntries,
     transfer,
   };
 }

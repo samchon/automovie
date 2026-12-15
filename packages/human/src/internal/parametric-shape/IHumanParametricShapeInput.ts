@@ -8,6 +8,7 @@ import type { IHumanModeAMaster } from "./IHumanModeAMaster";
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
 import type { IHumanModeBBasis } from "./IHumanModeBBasis";
 import type { IHumanNativeModeAConfig } from "./IHumanNativeModeAConfig";
+import type { IHumanParametricShapePrepareDiagnostics } from "./IHumanParametricShapePrepareDiagnostics";
 
 /**
  * Preparation input for a unified real-time parametric shape session on one
@@ -57,4 +58,13 @@ export interface IHumanParametricShapeInput {
     /** Optional skeleton identifier (default `"human-realistic"`). */
     readonly skeletonId?: string;
   };
+
+  /**
+   * Optional deterministic diagnostic sink invoked once at the end of
+   * `prepareHumanParametricShape` with structural and precomputation work
+   * counters (#5154). Omitted callbacks incur zero overhead.
+   */
+  readonly onPrepareDiagnostics?: (
+    diagnostics: IHumanParametricShapePrepareDiagnostics,
+  ) => void;
 }

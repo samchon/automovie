@@ -4,6 +4,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderShapeDiagnostics } from "./IAutoMovieRenderShapeDiagnostics";
 import type { IAutoMovieRenderShapeMorphDelta } from "./IAutoMovieRenderShapeMorphDelta";
 
 /**
@@ -82,4 +83,14 @@ export interface IAutoMovieRenderShapeUpdate {
     string,
     readonly IAutoMovieRenderShapeMorphDelta[]
   >;
+
+  /**
+   * Optional deterministic diagnostic sink receiving per-call work and GPU
+   * upload byte counters for this `applyShape` call (#5149, #5154). When
+   * omitted, `applyShape` performs zero extra allocations or diagnostic
+   * accounting.
+   */
+  readonly onDiagnostics?: (
+    diagnostics: IAutoMovieRenderShapeDiagnostics,
+  ) => void;
 }

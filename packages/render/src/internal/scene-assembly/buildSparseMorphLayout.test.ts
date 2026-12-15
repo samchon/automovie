@@ -10,6 +10,9 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import type { IAutoMovieRenderMorphUploadStats } from "../../scene/IAutoMovieRenderMorphUploadStats";
+import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
 import { hasStockCameraBounds } from "../camera-inspection/hasStockCameraBounds";
 import { hasStockPositions } from "../camera-inspection/hasStockPositions";
 import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
@@ -733,6 +736,143 @@ describe("buildSparseMorphLayout", (): void => {
       geo.dispose();
       shaderMat.dispose();
       clonedShader.dispose();
+    }
+  });
+
+  test("reports exact per-texture morphUploadStats matching prepared.morphBytes on multi-piece models", (): void => {
+    const model: IAutoMovieModel = {
+      id: "multi-piece-morph-stats",
+      name: null,
+      origin: "generated",
+      asset: null,
+      materials: [],
+      body: null,
+      skeleton: null,
+      parts: [
+        {
+          id: "pos-and-norm",
+          name: null,
+          geometry: {
+            type: "mesh",
+            mesh: {
+              positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0],
+              normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+              uvs: null,
+              indices: [0, 1, 2, 1, 3, 2],
+              skin: null,
+              targets: [
+                {
+                  name: "smile",
+                  indices: [0, 2],
+                  positions: [0, 0.05, 0, 0.02, 0, 0],
+                  normals: [0, 0.1, 0, -0.1, 0, 0],
+                },
+                {
+                  name: "blink",
+                  indices: [2],
+                  positions: [0, -0.02, 0],
+                  normals: null,
+                },
+              ],
+            },
+          },
+          attachedBone: null,
+          material: null,
+          transform: null,
+        },
+        {
+          id: "pos-only",
+          name: null,
+          geometry: {
+            type: "mesh",
+            mesh: {
+              positions: [2, 0, 0, 3, 0, 0, 2, 1, 0],
+              normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+              uvs: null,
+              indices: [0, 1, 2],
+              skin: null,
+              targets: [
+                {
+                  name: "shift",
+                  indices: [1],
+                  positions: [0, 0, 0.2],
+                  normals: null,
+                },
+              ],
+            },
+          },
+          attachedBone: null,
+          material: null,
+          transform: null,
+        },
+        {
+          id: "rigid-unmorphed",
+          name: null,
+          geometry: {
+            type: "mesh",
+            mesh: {
+              positions: [4, 0, 0, 5, 0, 0, 4, 1, 0],
+              normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+              uvs: null,
+              indices: [0, 1, 2],
+              skin: null,
+            },
+          },
+          attachedBone: null,
+          material: null,
+          transform: null,
+        },
+      ],
+    };
+
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      const stats: IAutoMovieRenderMorphUploadStats | undefined =
+        prepared.morphUploadStats;
+      assert.ok(stats !== undefined);
+
+      const partA: THREE.Mesh = instance.model.parts.get(
+        "pos-and-norm",
+      ) as THREE.Mesh;
+      const partB: THREE.Mesh = instance.model.parts.get(
+        "pos-only",
+      ) as THREE.Mesh;
+      const layoutA: ISparseMorphLayout = readSparseMorphLayout(partA.geometry)!;
+      const layoutB: ISparseMorphLayout = readSparseMorphLayout(partB.geometry)!;
+
+      const expectedPosOffsetBytes: number =
+        layoutA.posOffsetSize.x * layoutA.posOffsetSize.y * 4 +
+        layoutB.posOffsetSize.x * layoutB.posOffsetSize.y * 4;
+      const expectedPosEntryBytes: number =
+        layoutA.posEntrySize.x * layoutA.posEntrySize.y * 16 +
+        layoutB.posEntrySize.x * layoutB.posEntrySize.y * 16;
+      const expectedNormOffsetBytes: number =
+        layoutA.normOffsetSize!.x * layoutA.normOffsetSize!.y * 4;
+      const expectedNormEntryBytes: number =
+        layoutA.normEntrySize!.x * layoutA.normEntrySize!.y * 8;
+
+      assert.equal(stats.pieceCount, 2);
+      assert.equal(stats.vertexCount, layoutA.vertexCount + layoutB.vertexCount);
+      assert.equal(stats.targetCount, layoutA.targetCount + layoutB.targetCount);
+      assert.equal(stats.posEntryCount, 4);
+      assert.equal(stats.normEntryCount, 2);
+      assert.equal(stats.textureCount, 6);
+      assert.equal(stats.posOffsetBytes, expectedPosOffsetBytes);
+      assert.equal(stats.posEntryBytes, expectedPosEntryBytes);
+      assert.equal(stats.normOffsetBytes, expectedNormOffsetBytes);
+      assert.equal(stats.normEntryBytes, expectedNormEntryBytes);
+      assert.equal(
+        stats.posOffsetBytes +
+          stats.posEntryBytes +
+          stats.normOffsetBytes +
+          stats.normEntryBytes,
+        stats.totalBytes,
+      );
+      assert.equal(stats.totalBytes, prepared.morphBytes);
+    } finally {
+      instance.dispose();
+      prepared.dispose();
     }
   });
 });

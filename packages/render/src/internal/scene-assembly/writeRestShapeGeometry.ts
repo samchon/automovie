@@ -4,6 +4,7 @@ import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
+import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
 import { readBufferAttribute } from "./readBufferAttribute";
 
 /**
@@ -31,6 +32,7 @@ import { readBufferAttribute } from "./readBufferAttribute";
  * @param normals New rest normals in source vertex order, or null to recompute.
  * @param owned The instance's owned geometries; detached clones join it.
  * @param normalScratch Optional reusable scratch buffer of length `3 * part.vertices`.
+ * @param stats Optional deterministic work and upload-byte accumulator.
  * @returns The rest normals written, for the contact write base.
  */
 export function writeRestShapeGeometry(
@@ -39,11 +41,15 @@ export function writeRestShapeGeometry(
   normals: ArrayLike<number> | null,
   owned: THREE.BufferGeometry[],
   normalScratch?: Float64Array,
+  stats?: IShapeRestWriteStats,
 ): ArrayLike<number> {
+  if (stats !== undefined && normals === null) stats.normalRecomputeParts += 1;
   const resolved: ArrayLike<number> =
     normals ??
     areaWeightedNormals(positions, part.indices, part.vertices, normalScratch);
   for (const piece of part.pieces) {
+    if (stats !== undefined && piece.mesh.geometry === piece.geometry)
+      stats.geometriesDetached += 1;
     const geometry: THREE.BufferGeometry = ownPieceGeometry(piece, owned);
     const position: THREE.BufferAttribute = readBufferAttribute(
       geometry,
@@ -75,6 +81,12 @@ export function writeRestShapeGeometry(
 
     geometry.boundingBox = null;
     geometry.boundingSphere = null;
+    if (stats !== undefined) {
+      stats.restPiecesWritten += 1;
+      stats.restVerticesScattered += position.count;
+      stats.restUploadBytes +=
+        position.array.byteLength + normal.array.byteLength;
+    }
   }
   return resolved;
 }

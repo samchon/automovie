@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanModeBBasis } from "./IHumanModeBBasis";
+import type { IHumanModeBDiagnostics } from "./IHumanModeBDiagnostics";
 import type { IHumanModeBEvaluator } from "./IHumanModeBEvaluator";
 import type { IHumanModeBResult } from "./IHumanModeBResult";
 
@@ -123,6 +124,7 @@ export function prepareHumanModeBEvaluator(
     basePositions: ArrayLike<number>,
     weights: ReadonlyMap<string, number> | Readonly<Record<string, number>>,
     out?: Float64Array,
+    diagnostics?: IHumanModeBDiagnostics,
   ): IHumanModeBResult {
     const length: number = 3 * vertexCount;
     if (basePositions.length !== length)
@@ -143,6 +145,7 @@ export function prepareHumanModeBEvaluator(
     for (let s: number = 0; s < slotCount; ++s) {
       const w: number = activeWeights[s]!;
       if (w === 0) continue;
+      if (diagnostics !== undefined) diagnostics.componentsActive += 1;
       const entry: IPackedEntry = packedEntries[s]!;
       const deltas: Float32Array = entry.deltas;
       const indices: Uint32Array | null = entry.indices;

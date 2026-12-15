@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelInstance } from "./IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderMorphUploadStats } from "./IAutoMovieRenderMorphUploadStats";
 
 /**
  * Immutable prepared render model sharing geometries and materials across any
@@ -26,6 +27,12 @@ export interface IAutoMovieRenderPreparedModel {
 
   /** Total declared uncompressed resident GPU texture bytes of sparse morph layouts. */
   readonly morphBytes?: number;
+
+  /**
+   * Deterministic breakdown of shared template CSR sparse morph GPU texture
+   * bytes and entry counts across all morphed pieces (#5149).
+   */
+  readonly morphUploadStats?: IAutoMovieRenderMorphUploadStats;
 
   /**
    * Create an independent posed instance sharing immutable geometries and

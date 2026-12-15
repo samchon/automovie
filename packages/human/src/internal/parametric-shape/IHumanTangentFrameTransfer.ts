@@ -1,3 +1,4 @@
+import type { IHumanTangentFrameDiagnostics } from "./IHumanTangentFrameDiagnostics";
 import type { IHumanTangentFrameTargetDelta } from "./IHumanTangentFrameTargetDelta";
 
 /**
@@ -17,6 +18,9 @@ export interface IHumanTangentFrameTransfer {
   /** Ascending union of master vertex indices moved by any managed target. */
   readonly activeVertices: Uint32Array;
 
+  /** Total target entries across all managed morph targets. */
+  readonly totalEntries: number;
+
   /**
    * Reconstruct transported morph target deltas on a reshaped master surface.
    *
@@ -27,10 +31,12 @@ export interface IHumanTangentFrameTransfer {
    * @param positions Reshaped rest vertex positions in metres.
    * @param normals Reshaped unit vertex normals (area-weighted).
    * @param identity Optional zero-edit flag enabling the verbatim copy fast path.
+   * @param diagnostics Optional per-call work counter accumulator.
    */
   transfer(
     positions: ArrayLike<number>,
     normals: ArrayLike<number>,
     identity?: boolean,
+    diagnostics?: IHumanTangentFrameDiagnostics,
   ): readonly IHumanTangentFrameTargetDelta[];
 }

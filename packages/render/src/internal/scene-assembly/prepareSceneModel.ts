@@ -20,8 +20,10 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderTextureResolver } from "../../scene/AutoMovieRenderTextureResolver";
+import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderMorphUploadStats } from "../../scene/IAutoMovieRenderMorphUploadStats";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderRollHelper } from "../../scene/IAutoMovieRenderRollHelper";
 import type { IAutoMovieRenderShapeUpdate } from "../../scene/IAutoMovieRenderShapeUpdate";
@@ -58,6 +60,8 @@ import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
 import { carriesVisemeTargets } from "./carriesVisemeTargets";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
+import { measureDetachedGpuBytes } from "./measureDetachedGpuBytes";
+import { measureMorphUploadStats } from "./measureMorphUploadStats";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
 import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
 import { prepareApplyShape } from "./prepareApplyShape";
@@ -268,6 +272,9 @@ export function prepareSceneModel(
     },
     get morphBytes(): number {
       return morphBytes;
+    },
+    get morphUploadStats(): IAutoMovieRenderMorphUploadStats {
+      return measureMorphUploadStats(sharedGeometries);
     },
     instantiate(
       jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
@@ -571,6 +578,8 @@ export function prepareSceneModel(
           ownedContactGeometries,
           ownedMorphLayouts,
           shapeRig,
+          (): IAutoMovieRenderDetachedGpuBytes =>
+            measureDetachedGpuBytes(shapeParts, ownedMorphLayouts),
         );
 
       let instanceDisposed: boolean = false;
@@ -582,6 +591,11 @@ export function prepareSceneModel(
         },
         get disposed(): boolean {
           return instanceDisposed;
+        },
+        get detachedGpuBytes(): IAutoMovieRenderDetachedGpuBytes {
+          if (instanceDisposed)
+            throw new Error("IAutoMovieRenderModelInstance has been disposed");
+          return measureDetachedGpuBytes(shapeParts, ownedMorphLayouts);
         },
         applyPose(
           pose: IAutoMoviePose,

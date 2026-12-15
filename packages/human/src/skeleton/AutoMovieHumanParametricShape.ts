@@ -24,9 +24,11 @@ import type { IHumanNativeModeACalibration } from "../internal/parametric-shape/
 import type { IHumanNativeModeAConfig } from "../internal/parametric-shape/IHumanNativeModeAConfig";
 import type { IHumanNativeSkeletonReference } from "../internal/parametric-shape/IHumanNativeSkeletonReference";
 import type { IHumanNativeSkeletonRest } from "../internal/parametric-shape/IHumanNativeSkeletonRest";
+import type { IHumanParametricShapeDiagnostics } from "../internal/parametric-shape/IHumanParametricShapeDiagnostics";
 import type { IHumanParametricShapeEvaluator } from "../internal/parametric-shape/IHumanParametricShapeEvaluator";
 import type { IHumanParametricShapeFrame } from "../internal/parametric-shape/IHumanParametricShapeFrame";
 import type { IHumanParametricShapeInput } from "../internal/parametric-shape/IHumanParametricShapeInput";
+import type { IHumanParametricShapePrepareDiagnostics } from "../internal/parametric-shape/IHumanParametricShapePrepareDiagnostics";
 import type { IHumanParametricShapeRequest } from "../internal/parametric-shape/IHumanParametricShapeRequest";
 import type { IHumanParametricSkeletonUpdate } from "../internal/parametric-shape/IHumanParametricSkeletonUpdate";
 import type { IHumanShapeScatter } from "../internal/parametric-shape/IHumanShapeScatter";
@@ -83,7 +85,9 @@ export namespace AutoMovieHumanParametricShape {
   export type IJawRig = IHumanJawRig;
   export type ISkeletonUpdate = IHumanParametricSkeletonUpdate;
   export type IInput = IHumanParametricShapeInput;
+  export type IPrepareDiagnostics = IHumanParametricShapePrepareDiagnostics;
   export type IRequest = IHumanParametricShapeRequest;
+  export type IDiagnostics = IHumanParametricShapeDiagnostics;
   export type IFrame = IHumanParametricShapeFrame;
   export type IEvaluator = IHumanParametricShapeEvaluator;
 

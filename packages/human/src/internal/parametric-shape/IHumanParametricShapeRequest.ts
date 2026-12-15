@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
+import type { IHumanParametricShapeDiagnostics } from "./IHumanParametricShapeDiagnostics";
 
 /**
  * One interactive slider-frame request for a prepared real-time parametric
@@ -32,4 +33,13 @@ export interface IHumanParametricShapeRequest {
    * `skeletonFrames` is not supplied explicitly.
    */
   readonly nativeFields?: IAutoMovieHumanF1NativeLaw.IFields;
+
+  /**
+   * Optional deterministic diagnostic sink receiving per-evaluation work
+   * counters for this frame (#5154). When omitted, `evaluate` performs zero
+   * extra diagnostic allocations or overhead.
+   */
+  readonly onDiagnostics?: (
+    diagnostics: IHumanParametricShapeDiagnostics,
+  ) => void;
 }

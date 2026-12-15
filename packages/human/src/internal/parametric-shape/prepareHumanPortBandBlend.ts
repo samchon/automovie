@@ -1,5 +1,6 @@
 import { smoothstep5 } from "../skin-rig/smoothstep5";
 import type { IHumanPortBandBlend } from "./IHumanPortBandBlend";
+import type { IHumanPortBandDiagnostics } from "./IHumanPortBandDiagnostics";
 
 /**
  * Prepare a fixed-topology quintic Hermite (`smoothstep5`) displacement
@@ -181,7 +182,9 @@ export function prepareHumanPortBandBlend(
   function blend(
     livePositions: Float64Array,
     masterPositions: ArrayLike<number>,
+    diagnostics?: IHumanPortBandDiagnostics,
   ): void {
+    let blended: number = 0;
     for (let i: number = 0; i < bridgedCount; ++i) {
       const v: number = targetVertices[i]!;
       const a: number = firstAnchors[i]!;
@@ -196,6 +199,7 @@ export function prepareHumanPortBandBlend(
         livePositions[vo] = masterPositions[vo]! + dax;
         livePositions[vo + 1] = masterPositions[vo + 1]! + day;
         livePositions[vo + 2] = masterPositions[vo + 2]! + daz;
+        blended += 1;
       } else {
         const bo: number = 3 * b;
         const dbx: number = livePositions[bo]! - masterPositions[bo]!;
@@ -215,8 +219,10 @@ export function prepareHumanPortBandBlend(
         livePositions[vo] = masterPositions[vo]! + wa * dax + wb * dbx;
         livePositions[vo + 1] = masterPositions[vo + 1]! + wa * day + wb * dby;
         livePositions[vo + 2] = masterPositions[vo + 2]! + wa * daz + wb * dbz;
+        blended += 1;
       }
     }
+    if (diagnostics !== undefined) diagnostics.verticesBlended += blended;
   }
 
   return { bridgedCount, blend };

@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/IAutoMovieRenderDetachedGpuBytes";
+import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/IAutoMovieRenderShapeDiagnostics";
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
 import type { IAutoMovieRenderShapeUpdate } from "../../scene/IAutoMovieRenderShapeUpdate";
 import type { IRestBoneInversesWorkspace } from "../skeletal-pose/IRestBoneInversesWorkspace";
@@ -17,6 +19,8 @@ import type { IPartMorphSupport } from "./IPartMorphSupport";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapeRig } from "./IPreparedShapeRig";
 import type { IShapeMorphDeltaWorkspace } from "./IShapeMorphDeltaWorkspace";
+import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
+import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { buildPartMorphSupport } from "./buildPartMorphSupport";
 import { writeRestShapeGeometry } from "./writeRestShapeGeometry";
@@ -48,6 +52,8 @@ const IDENTITY_REST: IAutoMovieTransform = {
  * @param owned The instance's owned geometries; detached clones join it.
  * @param ownedMorphLayouts The instance's owned sparse morph layouts; detached delta layouts join it.
  * @param rig The rig-side inputs, or null for a model without a skeleton.
+ * @param readDetachedGpuBytes Optional lazy reader of cumulative detached GPU
+ *   bytes owned by this instance, invoked only when `shape.onDiagnostics` is set.
  * @returns The instance's `applyShape`.
  */
 export function prepareApplyShape(
@@ -56,6 +62,7 @@ export function prepareApplyShape(
   owned: THREE.BufferGeometry[],
   ownedMorphLayouts: ISparseMorphLayout[],
   rig: IPreparedShapeRig | null,
+  readDetachedGpuBytes?: () => IAutoMovieRenderDetachedGpuBytes,
 ): (shape: IAutoMovieRenderShapeUpdate) => void {
   const boneIndexByName: Map<AutoMovieHumanoidBone, number> | null =
     rig === null
@@ -162,9 +169,42 @@ export function prepareApplyShape(
       }
     }
 
+    const onDiagnostics:
+      | ((diagnostics: IAutoMovieRenderShapeDiagnostics) => void)
+      | undefined = shape.onDiagnostics;
+    const restStats: IShapeRestWriteStats | undefined =
+      onDiagnostics === undefined
+        ? undefined
+        : {
+            restPiecesWritten: 0,
+            geometriesDetached: 0,
+            restVerticesScattered: 0,
+            restUploadBytes: 0,
+            normalRecomputeParts: 0,
+          };
+    const morphStats: IShapeMorphWriteStats | undefined =
+      onDiagnostics === undefined
+        ? undefined
+        : {
+            geometriesDetached: 0,
+            morphLayoutsDetached: 0,
+            morphTargetsWritten: 0,
+            morphPosEntriesWritten: 0,
+            morphNormEntriesWritten: 0,
+            morphUploadBytes: 0,
+          };
+    let restBonesUpdated: number = 0;
+    let skeletonsRebound: number = 0;
+    let poseWriterRebound: boolean = false;
     let rewritten: boolean = false;
     if (shape.restTransforms !== undefined || shape.restFrames !== undefined) {
-      rewriteRig(rig!, shape.restTransforms, shape.restFrames);
+      restBonesUpdated = rewriteRig(
+        rig!,
+        shape.restTransforms,
+        shape.restFrames,
+      );
+      if (restBonesUpdated > 0) skeletonsRebound = rig!.skeletons.length;
+      poseWriterRebound = true;
       rewritten = true;
     }
     if (shape.positions !== undefined)
@@ -186,6 +226,7 @@ export function prepareApplyShape(
           normals,
           owned,
           scratch,
+          restStats,
         );
         part.contact?.({ positions, normals: written });
         rewritten = true;
@@ -199,11 +240,39 @@ export function prepareApplyShape(
           owned,
           ownedMorphLayouts,
           morphDeltaWorkspace,
+          morphStats,
         );
         part.contact?.({ morphDeltas: deltas });
         rewritten = true;
       }
     if (rewritten) invalidateSkinnedPose(root);
+    if (onDiagnostics !== undefined) {
+      const detachedGpuBytes: IAutoMovieRenderDetachedGpuBytes =
+        readDetachedGpuBytes?.() ?? {
+          geometryBytes: 0,
+          morphEntryBytes: 0,
+          totalBytes: 0,
+          detachedGeometryCount: 0,
+          detachedMorphLayoutCount: 0,
+        };
+      onDiagnostics({
+        restPiecesWritten: restStats!.restPiecesWritten,
+        geometriesDetached:
+          restStats!.geometriesDetached + morphStats!.geometriesDetached,
+        restVerticesScattered: restStats!.restVerticesScattered,
+        restUploadBytes: restStats!.restUploadBytes,
+        normalRecomputeParts: restStats!.normalRecomputeParts,
+        morphLayoutsDetached: morphStats!.morphLayoutsDetached,
+        morphTargetsWritten: morphStats!.morphTargetsWritten,
+        morphPosEntriesWritten: morphStats!.morphPosEntriesWritten,
+        morphNormEntriesWritten: morphStats!.morphNormEntriesWritten,
+        morphUploadBytes: morphStats!.morphUploadBytes,
+        restBonesUpdated,
+        skeletonsRebound,
+        poseWriterRebound,
+        detachedGpuBytes,
+      });
+    }
   };
 
   function rewriteRig(
@@ -214,10 +283,10 @@ export function prepareApplyShape(
     restFrames?: Readonly<
       Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
     >,
-  ): void {
+  ): number {
     // The rest translation is the bone's persistent local position; poses
     // never rewrite it. Rotations stay with the live pose until `applyPose`.
-    let restsChanged: boolean = false;
+    let updatedBones: number = 0;
     if (restTransforms !== undefined) {
       for (const bone of Object.keys(
         restTransforms,
@@ -263,10 +332,10 @@ export function prepareApplyShape(
               ? original
               : { ...original, rest: ownedRest };
         }
-        restsChanged = true;
+        updatedBones += 1;
       }
     }
-    if (restsChanged) {
+    if (updatedBones > 0) {
       writeRestBoneInverses(
         root,
         restLocals!,
@@ -277,6 +346,7 @@ export function prepareApplyShape(
         part.contact?.({ skeleton: patchedSkeleton! });
     }
     target.rebind(patchedSkeleton!, restFrames);
+    return updatedBones;
   }
 }
 
