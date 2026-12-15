@@ -53,6 +53,7 @@ concurrency:
 jobs:
   host:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -65,6 +66,23 @@ jobs:
       - name: Run workspace E2E scenarios
         timeout-minutes: 30
         run: pnpm test
+      - name: Check the prepared skin, archive and cache digests
+        if: ${{ !cancelled() && (success() || failure()) }}
+        timeout-minutes: 10
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: >-
+          pnpm --filter '@automovie/human' test
+          src/internal/skin-rig/prepareHumanSkin.test.ts
+          src/internal/skin-rig/archive/encodeHumanSkin.test.ts
+          src/internal/skin-rig/archive/digestHumanSkin.test.ts
+          src/internal/skin-rig/archive/digestHumanSkinSpec.test.ts
+      - name: Check fixed-F1 preparation, construction/rig breakdown, archive size and worker parity
+        if: ${{ !cancelled() && (success() || failure()) }}
+        timeout-minutes: 20
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: node --experimental-strip-types test/src/executable/verifyHumanPreparation.mts
 
   template:
     name: Install and build a production

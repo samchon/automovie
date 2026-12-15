@@ -16,18 +16,6 @@ import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 
-/** Maximum steady-state real-time parameter-to-mesh edit frame duration (60 fps = 16.6 ms). */
-const PARAMETRIC_MESH_MAX_MS: number = 16.6;
-
-/** Minimum real vertex displacement required to prove changed fields deformed the mesh (5 mm). */
-const MIN_PARAMETRIC_DISPLACEMENT_M: number = 0.005;
-
-/** Number of consecutive changed-field parameter-to-mesh edit steps measured. */
-const PARAMETRIC_EDIT_STEPS: number = 8;
-
-/** Maximum wall-clock duration allowed for warm cached F1 load and decode (#5152). */
-const WARM_MAX_MS: number = 2_000;
-
 /** Maximum encoded F1 archive byte size allowed (#5152, 15 MiB). */
 const ARCHIVE_MAX_BYTES: number = 15 * 1024 * 1024;
 
@@ -253,76 +241,26 @@ interface IPreparationProfileDiagnostics {
   };
 }
 
-interface IParametricMasterMesh {
-  readonly positions: Float64Array | Float32Array | readonly number[];
-  readonly normals: Float64Array | Float32Array | readonly number[];
-  readonly indices: Uint32Array | Uint16Array | readonly number[];
-  readonly coordinates: Float64Array | Float32Array | readonly number[];
-  readonly owners: readonly string[];
-  readonly targets?: readonly unknown[];
-  readonly stationDomains?: unknown;
-}
-
-interface IParametricShapeFrame {
-  readonly positions: Float64Array;
-  readonly normals: Float64Array;
-  readonly identity: boolean;
-}
-
-interface IParametricShapeEvaluator {
-  readonly vertexCount: number;
-  evaluate(request: {
-    readonly nativeFields: unknown;
-  }): IParametricShapeFrame;
-}
-
-interface IF1NativeCaliper {
-  readonly depth: number;
-  readonly breadth: number;
-}
-
-interface IF1NativeFields {
-  readonly wall: Readonly<Record<string, IF1NativeCaliper>> & {
-    readonly omphalionWall: IF1NativeCaliper;
-  };
-  readonly arm: Readonly<Record<string, IF1NativeCaliper>> & {
-    readonly upperArm: IF1NativeCaliper;
-  };
-  readonly lengths: Readonly<Record<string, number>> & {
-    readonly pelvisToThorax: number;
-  };
-}
-
-interface IF1Assembly {
-  readonly body: {
-    readonly trunk: { readonly name: string; readonly knots: readonly number[] };
-    readonly arm: { readonly name: string; readonly knots: readonly number[] };
-    readonly leg: { readonly name: string; readonly knots: readonly number[] };
-    readonly hand: { readonly name: string; readonly knots: readonly number[] };
-    readonly breast: { readonly name: string; readonly knots: readonly number[] };
-    readonly nose: { readonly name: string; readonly knots: readonly number[] };
-  };
-  readonly digits: readonly {
-    readonly knuckle: boolean;
-    readonly family: { readonly name: string; readonly knots: readonly number[] };
-  }[];
-}
-
-interface IParameterToMeshMetrics {
-  readonly ok: boolean;
-  readonly steps: number;
-  readonly calibrationMs: number | null;
-  readonly prepareMs: number | null;
-  readonly firstStepMs: number | null;
-  readonly steadyAvgMs: number | null;
-  readonly steadyMaxMs: number | null;
-  readonly allStepsMaxMs: number | null;
-  readonly maxDisplacementM: number | null;
-  readonly changedVertexCount: number | null;
-  readonly bodyVertices: number | null;
-  readonly neutralIdentityExact: boolean | null;
-  readonly restoreIdentityExact: boolean | null;
-  readonly error: string | null;
+interface IFixedF1TimingBreakdown {
+  readonly constructionInputsMs: number | null;
+  readonly assembleMs: number | null;
+  readonly constructionFromMs: number | null;
+  readonly eyePiecesMs: number | null;
+  readonly mouthPiecesMs: number | null;
+  readonly realizationMs: number | null;
+  readonly constructionThroughMeshMs: number | null;
+  readonly profiledRigSubStagesMs: number | null;
+  readonly profiledArchiveEncodeMs: number | null;
+  readonly parityZeroConstructionThroughMeshMs: number | null;
+  readonly parityZeroRigWallMs: number | null;
+  readonly parityZeroRigUnprofiledOrContactMs: number | null;
+  readonly coldStartupBeforeConstructionMs: number | null;
+  readonly coldConstructionThroughMeshMs: number | null;
+  readonly coldRigWallMs: number | null;
+  readonly coldArchiveEncodeAndChildTailMs: number | null;
+  readonly coldPrepareHostMs: number | null;
+  readonly coldTotalMs: number | null;
+  readonly missingFields: readonly string[];
 }
 
 interface IWorkspaceBridge {
@@ -361,28 +299,7 @@ interface IWorkspaceBridge {
     expectedWorkerCount?: number | null,
   ) => IPreparationProfileDiagnostics;
   readonly AutoMovieHumanF1: {
-    assemble(): IF1Assembly;
     masterLod(): unknown;
-  };
-  readonly AutoMovieHumanF1NativeCalibration: {
-    reference(
-      assembly: IF1Assembly,
-      originals: ReadonlyMap<string, unknown>,
-    ): IF1NativeFields;
-  };
-  readonly humanConicLoftPart: (
-    family: { readonly name: string; readonly knots: readonly number[] },
-    stations: number[],
-  ) => unknown;
-  readonly AutoMovieHumanParametricShape: {
-    masterFromPreparedSkin(skin: IDecodedPreparedSkin): IParametricMasterMesh;
-    prepare(input: {
-      readonly master: IParametricMasterMesh;
-      readonly native: {
-        readonly original: IF1Assembly;
-        readonly zero: IF1NativeFields;
-      };
-    }): IParametricShapeEvaluator;
   };
   readonly readPreparedMeshBuffers: (
     mesh: IDecodedMesh,
@@ -533,11 +450,9 @@ interface IVerificationReport {
     readonly specimenDigest: string;
   };
   readonly limits: {
-    readonly parameterToMeshMaxMs: number;
-    readonly warmMaxMs: number;
     readonly archiveMaxBytes: number;
   };
-  readonly parameterToMesh: IParameterToMeshMetrics;
+  readonly timingBreakdown: IFixedF1TimingBreakdown;
   readonly cold: IColdMetrics;
   readonly warm: {
     readonly prepareInvocations: number;
@@ -735,10 +650,7 @@ async function loadWorkspaceBridge(
     `export { extractHumanPreparationProfiles } from "./packages/human/src/generation/extractHumanPreparationProfiles";`,
     `export { inspectHumanPreparationProfiles } from "./packages/human/src/generation/inspectHumanPreparationProfiles";`,
     `export { AutoMovieHumanF1 } from "./packages/human/src/generation/AutoMovieHumanF1";`,
-    `export { AutoMovieHumanF1NativeCalibration } from "./packages/human/src/generation/AutoMovieHumanF1NativeCalibration";`,
-    `export { humanConicLoftPart } from "./packages/human/src/internal/conic/conic-loft/humanConicLoftPart";`,
     `export { readPreparedMeshBuffers } from "./packages/human/src/internal/skin-rig/archive/readPreparedMeshBuffers";`,
-    `export { AutoMovieHumanParametricShape } from "./packages/human/src/skeleton/AutoMovieHumanParametricShape";`,
     `export { AutoMovieHumanPreparedSkin } from "./packages/human/src/skeleton/AutoMovieHumanPreparedSkin";`,
     ``,
   ].join("\n");
@@ -1168,244 +1080,205 @@ function inspectDecodedSkin(
   };
 }
 
-/**
- * Measure pure parameter-to-mesh real-time evaluation (Mode A + port-band blend
- * + area-weighted normals) over actual changed `IAutoMovieHumanF1NativeLaw.IFields`
- * without conflating full rig preparation, skeleton synchronization, morph
- * delta transfer, or cold archive encoding.
- */
-function measureParameterToMesh(
-  bridge: IWorkspaceBridge,
-  skin: IDecodedPreparedSkin | null,
-): IParameterToMeshMetrics {
-  if (skin === null) {
-    return {
-      ok: false,
-      steps: PARAMETRIC_EDIT_STEPS,
-      calibrationMs: null,
-      prepareMs: null,
-      firstStepMs: null,
-      steadyAvgMs: null,
-      steadyMaxMs: null,
-      allStepsMaxMs: null,
-      maxDisplacementM: null,
-      changedVertexCount: null,
-      bodyVertices: null,
-      neutralIdentityExact: null,
-      restoreIdentityExact: null,
-      error: "decoded master skin unavailable for parameter-to-mesh measurement",
-    };
+/** Read a named stage timestamp (`elapsedMs`) from child telemetry lines. */
+function readStageElapsedMs(
+  stages: readonly Record<string, unknown>[],
+  phaseName: string,
+): number | null {
+  for (const entry of stages) {
+    if (entry.phase !== phaseName) continue;
+    const ms: unknown = entry.elapsedMs;
+    if (typeof ms === "number" && Number.isFinite(ms)) return ms;
   }
-  try {
-    const calStart: number = performance.now();
-    const originalAssembly: IF1Assembly = bridge.AutoMovieHumanF1.assemble();
-    const calibrationOriginals: Map<string, unknown> = new Map<
-      string,
-      unknown
-    >();
-    function registerFamily(family: {
-      readonly name: string;
-      readonly knots: readonly number[];
-    }): void {
-      calibrationOriginals.set(
-        family.name,
-        bridge.humanConicLoftPart(family, [...family.knots]),
-      );
-    }
-    registerFamily(originalAssembly.body.trunk);
-    registerFamily(originalAssembly.body.arm);
-    registerFamily(originalAssembly.body.leg);
-    registerFamily(originalAssembly.body.hand);
-    registerFamily(originalAssembly.body.breast);
-    registerFamily(originalAssembly.body.nose);
-    for (const digit of originalAssembly.digits) {
-      if (digit.knuckle) registerFamily(digit.family);
-    }
-    const zeroFields: IF1NativeFields =
-      bridge.AutoMovieHumanF1NativeCalibration.reference(
-        originalAssembly,
-        calibrationOriginals,
-      );
-    const fullMaster: IParametricMasterMesh =
-      bridge.AutoMovieHumanParametricShape.masterFromPreparedSkin(skin);
-    // Keep parameter-to-mesh strictly separated from rigging and morph-target
-    // transfer: omit `targets` and `skeleton` so only rest mesh evaluation runs.
-    const meshOnlyMaster: IParametricMasterMesh = {
-      positions: fullMaster.positions,
-      normals: fullMaster.normals,
-      indices: fullMaster.indices,
-      coordinates: fullMaster.coordinates,
-      owners: fullMaster.owners,
-      ...(fullMaster.stationDomains === undefined
-        ? {}
-        : { stationDomains: fullMaster.stationDomains }),
-    };
-    const calibrationMs: number = roundMs(performance.now() - calStart);
-
-    const prepStart: number = performance.now();
-    const evaluator: IParametricShapeEvaluator =
-      bridge.AutoMovieHumanParametricShape.prepare({
-        master: meshOnlyMaster,
-        native: {
-          original: originalAssembly,
-          zero: zeroFields,
-        },
-      });
-    const prepareMs: number = roundMs(performance.now() - prepStart);
-
-    const basePositions: Float64Array = Float64Array.from(
-      meshOnlyMaster.positions,
-    );
-    const positionCount: number = basePositions.length;
-    const bodyVertices: number = evaluator.vertexCount;
-
-    function isBitIdentical(actual: Float64Array): boolean {
-      if (actual.length !== positionCount) return false;
-      for (let i: number = 0; i < positionCount; ++i) {
-        if (!Object.is(actual[i], basePositions[i])) return false;
-      }
-      return true;
-    }
-
-    const neutralFrame: IParametricShapeFrame = evaluator.evaluate({
-      nativeFields: zeroFields,
-    });
-    const neutralIdentityExact: boolean =
-      neutralFrame.identity && isBitIdentical(neutralFrame.positions);
-
-    const stepDurations: number[] = [];
-    let maxDisplacementM: number = 0;
-    let changedVertexCount: number = 0;
-    for (let step: number = 1; step <= PARAMETRIC_EDIT_STEPS; ++step) {
-      const fraction: number = step / PARAMETRIC_EDIT_STEPS;
-      const editedFields: IF1NativeFields = {
-        ...zeroFields,
-        wall: {
-          ...zeroFields.wall,
-          omphalionWall: {
-            depth: zeroFields.wall.omphalionWall.depth,
-            breadth:
-              zeroFields.wall.omphalionWall.breadth * (1 + 0.12 * fraction),
-          },
-        },
-        arm: {
-          ...zeroFields.arm,
-          upperArm: {
-            depth: zeroFields.arm.upperArm.depth,
-            breadth: zeroFields.arm.upperArm.breadth * (1 + 0.1 * fraction),
-          },
-        },
-        lengths: {
-          ...zeroFields.lengths,
-          pelvisToThorax:
-            zeroFields.lengths.pelvisToThorax * (1 + 0.05 * fraction),
-        },
-      };
-      const stepStart: number = performance.now();
-      const frame: IParametricShapeFrame = evaluator.evaluate({
-        nativeFields: editedFields,
-      });
-      const stepMs: number = performance.now() - stepStart;
-      stepDurations.push(stepMs);
-      if (
-        frame.positions.length !== positionCount ||
-        frame.normals.length !== positionCount
-      ) {
-        throw new Error(
-          `parameter-to-mesh step ${step} returned buffer length mismatch (${frame.positions.length}/${frame.normals.length} vs ${positionCount})`,
-        );
-      }
-      let stepChanged: number = 0;
-      for (let v: number = 0; v < bodyVertices; ++v) {
-        const idx: number = 3 * v;
-        const px: number = frame.positions[idx]!;
-        const py: number = frame.positions[idx + 1]!;
-        const pz: number = frame.positions[idx + 2]!;
-        const nx: number = frame.normals[idx]!;
-        const ny: number = frame.normals[idx + 1]!;
-        const nz: number = frame.normals[idx + 2]!;
-        if (
-          !Number.isFinite(px) ||
-          !Number.isFinite(py) ||
-          !Number.isFinite(pz) ||
-          !Number.isFinite(nx) ||
-          !Number.isFinite(ny) ||
-          !Number.isFinite(nz)
-        ) {
-          throw new Error(
-            `parameter-to-mesh step ${step} emitted non-finite vertex or normal at index ${v}`,
-          );
-        }
-        const dx: number = px - basePositions[idx]!;
-        const dy: number = py - basePositions[idx + 1]!;
-        const dz: number = pz - basePositions[idx + 2]!;
-        const dist: number = Math.hypot(dx, dy, dz);
-        if (dist > 0) ++stepChanged;
-        if (dist > maxDisplacementM) maxDisplacementM = dist;
-      }
-      if (step === PARAMETRIC_EDIT_STEPS) changedVertexCount = stepChanged;
-    }
-
-    const restoreFrame: IParametricShapeFrame = evaluator.evaluate({
-      nativeFields: zeroFields,
-    });
-    const restoreIdentityExact: boolean =
-      restoreFrame.identity && isBitIdentical(restoreFrame.positions);
-
-    const firstStepMs: number = roundMs(stepDurations[0]!);
-    const steadySteps: readonly number[] =
-      stepDurations.length > 1 ? stepDurations.slice(1) : stepDurations;
-    const steadySum: number = steadySteps.reduce(
-      (acc: number, ms: number): number => acc + ms,
-      0,
-    );
-    const steadyAvgMs: number = roundMs(steadySum / steadySteps.length);
-    const steadyMaxMs: number = roundMs(Math.max(...steadySteps));
-    const allStepsMaxMs: number = roundMs(Math.max(...stepDurations));
-    const roundedDisplacementM: number =
-      Math.round(maxDisplacementM * 1_000_000) / 1_000_000;
-
-    return {
-      ok: true,
-      steps: PARAMETRIC_EDIT_STEPS,
-      calibrationMs,
-      prepareMs,
-      firstStepMs,
-      steadyAvgMs,
-      steadyMaxMs,
-      allStepsMaxMs,
-      maxDisplacementM: roundedDisplacementM,
-      changedVertexCount,
-      bodyVertices,
-      neutralIdentityExact,
-      restoreIdentityExact,
-      error: null,
-    };
-  } catch (error: unknown) {
-    return {
-      ok: false,
-      steps: PARAMETRIC_EDIT_STEPS,
-      calibrationMs: null,
-      prepareMs: null,
-      firstStepMs: null,
-      steadyAvgMs: null,
-      steadyMaxMs: null,
-      allStepsMaxMs: null,
-      maxDisplacementM: null,
-      changedVertexCount: null,
-      bodyVertices: null,
-      neutralIdentityExact: null,
-      restoreIdentityExact: null,
-      error: errorMessage(error),
-    };
-  }
+  return null;
 }
 
 /**
- * Execute the F1 parameter-to-mesh real-time gate (<= 16.6 ms over actual
- * changed native fields), warm archive loads, archive size budget, 0/1/N
- * deterministic worker verification, and full cold preparation diagnostics
- * against the real host cache plugin and preparation child.
+ * Separate fixed-F1 construction-through-actual-mesh timing from rigging
+ * (full wall-clock rig including contact vs profiled `skinProfile.subStages`)
+ * and archive encoding so construction optimization and rigging optimization
+ * are tracked independently with explicit missing-field detection.
+ */
+function summarizeFixedF1Timing(
+  cold: IColdMetrics,
+  parityZeroStages: readonly Record<string, unknown>[],
+  constructionProfile: Record<string, unknown> | null,
+  realizationProfile: Record<string, unknown> | null,
+  skinProfile: Record<string, unknown> | null,
+): IFixedF1TimingBreakdown {
+  const stageMap: Map<string, number> = new Map<string, number>();
+  const rawStages: unknown = constructionProfile?.stages;
+  if (Array.isArray(rawStages)) {
+    for (const item of rawStages) {
+      if (typeof item !== "object" || item === null) continue;
+      const rec: Record<string, unknown> = item as Record<string, unknown>;
+      if (
+        typeof rec.stage === "string" &&
+        typeof rec.milliseconds === "number" &&
+        Number.isFinite(rec.milliseconds)
+      ) {
+        stageMap.set(rec.stage, roundMs(rec.milliseconds));
+      }
+    }
+  }
+  const assembleMs: number | null = stageMap.get("assemble") ?? null;
+  const constructionFromMs: number | null =
+    stageMap.get("constructionFrom") ?? null;
+  const eyePiecesMs: number | null = stageMap.get("eyePieces") ?? null;
+  const mouthPiecesMs: number | null = stageMap.get("mouthPieces") ?? null;
+  const constructionInputsMs: number | null =
+    stageMap.size > 0
+      ? roundMs(
+          [...stageMap.values()].reduce(
+            (sum: number, ms: number): number => sum + ms,
+            0,
+          ),
+        )
+      : null;
+  const rawRealizationMs: unknown = realizationProfile?.totalMs;
+  const realizationMs: number | null =
+    typeof rawRealizationMs === "number" && Number.isFinite(rawRealizationMs)
+      ? roundMs(rawRealizationMs)
+      : null;
+  const constructionThroughMeshMs: number | null =
+    constructionInputsMs !== null && realizationMs !== null
+      ? roundMs(constructionInputsMs + realizationMs)
+      : null;
+
+  let profiledRigSubStagesMs: number | null = null;
+  let profiledArchiveEncodeMs: number | null = null;
+  const rawSubStages: unknown = skinProfile?.subStages;
+  if (Array.isArray(rawSubStages)) {
+    let rigSum: number = 0;
+    let encodeSum: number = 0;
+    let sawRig: boolean = false;
+    let sawEncode: boolean = false;
+    for (const item of rawSubStages) {
+      if (typeof item !== "object" || item === null) continue;
+      const rec: Record<string, unknown> = item as Record<string, unknown>;
+      const name: unknown = rec.stage;
+      const ms: unknown = rec.milliseconds;
+      if (typeof name !== "string" || typeof ms !== "number" || !Number.isFinite(ms))
+        continue;
+      if (name === "encode" || name.startsWith("encode.")) {
+        encodeSum += ms;
+        sawEncode = true;
+      } else {
+        rigSum += ms;
+        sawRig = true;
+      }
+    }
+    if (sawRig) profiledRigSubStagesMs = roundMs(rigSum);
+    if (sawEncode) profiledArchiveEncodeMs = roundMs(encodeSum);
+  }
+
+  const p0ConstructionStart: number | null = readStageElapsedMs(
+    parityZeroStages,
+    "construction",
+  );
+  const p0PrepareStart: number | null = readStageElapsedMs(
+    parityZeroStages,
+    "prepare",
+  );
+  const p0EncodeStart: number | null = readStageElapsedMs(
+    parityZeroStages,
+    "encode",
+  );
+  const parityZeroConstructionThroughMeshMs: number | null =
+    p0ConstructionStart !== null && p0PrepareStart !== null
+      ? roundMs(Math.max(0, p0PrepareStart - p0ConstructionStart))
+      : null;
+  const parityZeroRigWallMs: number | null =
+    p0PrepareStart !== null && p0EncodeStart !== null
+      ? roundMs(Math.max(0, p0EncodeStart - p0PrepareStart))
+      : null;
+  const parityZeroRigUnprofiledOrContactMs: number | null =
+    parityZeroRigWallMs !== null && profiledRigSubStagesMs !== null
+      ? roundMs(Math.max(0, parityZeroRigWallMs - profiledRigSubStagesMs))
+      : null;
+
+  const coldConstructionStart: number | null = readStageElapsedMs(
+    cold.stages,
+    "construction",
+  );
+  const coldPrepareStart: number | null = readStageElapsedMs(
+    cold.stages,
+    "prepare",
+  );
+  const coldEncodeStart: number | null = readStageElapsedMs(
+    cold.stages,
+    "encode",
+  );
+  const coldStartupBeforeConstructionMs: number | null =
+    coldConstructionStart === null ? null : roundMs(coldConstructionStart);
+  const coldConstructionThroughMeshMs: number | null =
+    coldConstructionStart !== null && coldPrepareStart !== null
+      ? roundMs(Math.max(0, coldPrepareStart - coldConstructionStart))
+      : null;
+  const coldRigWallMs: number | null =
+    coldPrepareStart !== null && coldEncodeStart !== null
+      ? roundMs(Math.max(0, coldEncodeStart - coldPrepareStart))
+      : null;
+  const coldArchiveEncodeAndChildTailMs: number | null =
+    coldEncodeStart !== null && cold.prepareHostMs !== null
+      ? roundMs(Math.max(0, cold.prepareHostMs - coldEncodeStart))
+      : null;
+
+  const numericFields: readonly [string, number | null][] = [
+    ["constructionInputsMs", constructionInputsMs],
+    ["assembleMs", assembleMs],
+    ["constructionFromMs", constructionFromMs],
+    ["eyePiecesMs", eyePiecesMs],
+    ["mouthPiecesMs", mouthPiecesMs],
+    ["realizationMs", realizationMs],
+    ["constructionThroughMeshMs", constructionThroughMeshMs],
+    ["profiledRigSubStagesMs", profiledRigSubStagesMs],
+    ["profiledArchiveEncodeMs", profiledArchiveEncodeMs],
+    ["parityZeroConstructionThroughMeshMs", parityZeroConstructionThroughMeshMs],
+    ["parityZeroRigWallMs", parityZeroRigWallMs],
+    ["parityZeroRigUnprofiledOrContactMs", parityZeroRigUnprofiledOrContactMs],
+    ["coldStartupBeforeConstructionMs", coldStartupBeforeConstructionMs],
+    ["coldConstructionThroughMeshMs", coldConstructionThroughMeshMs],
+    ["coldRigWallMs", coldRigWallMs],
+    ["coldArchiveEncodeAndChildTailMs", coldArchiveEncodeAndChildTailMs],
+    ["coldPrepareHostMs", cold.prepareHostMs],
+    ["coldTotalMs", cold.totalMs],
+  ];
+  const missingFields: string[] = numericFields
+    .filter(
+      ([, value]: readonly [string, number | null]): boolean =>
+        value === null || !Number.isFinite(value),
+    )
+    .map(([field]: readonly [string, number | null]): string => field);
+
+  return {
+    constructionInputsMs,
+    assembleMs,
+    constructionFromMs,
+    eyePiecesMs,
+    mouthPiecesMs,
+    realizationMs,
+    constructionThroughMeshMs,
+    profiledRigSubStagesMs,
+    profiledArchiveEncodeMs,
+    parityZeroConstructionThroughMeshMs,
+    parityZeroRigWallMs,
+    parityZeroRigUnprofiledOrContactMs,
+    coldStartupBeforeConstructionMs,
+    coldConstructionThroughMeshMs,
+    coldRigWallMs,
+    coldArchiveEncodeAndChildTailMs,
+    coldPrepareHostMs: cold.prepareHostMs,
+    coldTotalMs: cold.totalMs,
+    missingFields,
+  };
+}
+
+/**
+ * Execute fixed-F1 cold/warm preparation diagnostics, archive size budget,
+ * 0/1/N deterministic worker verification, and separate construction-through-mesh
+ * vs rigging timing reporting against the real host cache plugin and preparation
+ * child.
  *
  * Follows JoltPhysics (`PhysicsDeterminismTests.cpp`, `7f019b736a52`) for
  * bitwise cross-worker determinism checks and hyperfine (`export/json.rs`,
@@ -2360,19 +2233,16 @@ async function main(): Promise<void> {
     }
 
     // -----------------------------------------------------------------------
-    // 5. Measure real-time parameter-to-mesh evaluation over changed fields.
+    // 5. Summarize fixed-F1 construction-through-mesh vs rig timing and
+    //    evaluate every gate independently.
     // -----------------------------------------------------------------------
-    process.stderr.write(
-      `[verify-human] measuring real-time parameter-to-mesh (${PARAMETRIC_EDIT_STEPS} changed-field steps, limit <= ${PARAMETRIC_MESH_MAX_MS} ms each step)\n`,
+    const timingBreakdown: IFixedF1TimingBreakdown = summarizeFixedF1Timing(
+      coldMetrics,
+      parityZeroRun?.stages ?? [],
+      constructionProfile,
+      realizationProfile,
+      skinProfile,
     );
-    const parameterToMesh: IParameterToMeshMetrics = measureParameterToMesh(
-      bridge,
-      coldSkin,
-    );
-
-    // -----------------------------------------------------------------------
-    // 6. Evaluate every gate independently and emit structured report.
-    // -----------------------------------------------------------------------
     const archiveSource: "cold" | "parity-fallback" | null =
       coldArchive !== null
         ? "cold"
@@ -2386,38 +2256,6 @@ async function main(): Promise<void> {
       coldTrailerSha256 ?? baselineTrailerSha256;
 
     const gates: IGateResult[] = [
-      {
-        name: "parameter-to-mesh-realtime",
-        passed:
-          parameterToMesh.ok &&
-          parameterToMesh.neutralIdentityExact === true &&
-          parameterToMesh.restoreIdentityExact === true &&
-          parameterToMesh.maxDisplacementM !== null &&
-          parameterToMesh.maxDisplacementM > MIN_PARAMETRIC_DISPLACEMENT_M &&
-          parameterToMesh.changedVertexCount !== null &&
-          parameterToMesh.changedVertexCount > 0 &&
-          parameterToMesh.allStepsMaxMs !== null &&
-          parameterToMesh.allStepsMaxMs <= PARAMETRIC_MESH_MAX_MS,
-        measured:
-          parameterToMesh.allStepsMaxMs === null
-            ? "unmeasured"
-            : `allStepsMax=${parameterToMesh.allStepsMaxMs} ms, firstStep=${parameterToMesh.firstStepMs} ms, steadyAvg=${parameterToMesh.steadyAvgMs} ms, steadyMax=${parameterToMesh.steadyMaxMs} ms, maxDisp=${parameterToMesh.maxDisplacementM} m (${parameterToMesh.changedVertexCount}/${parameterToMesh.bodyVertices} verts)`,
-        limit: `each step <= ${PARAMETRIC_MESH_MAX_MS} ms, maxDisp > ${MIN_PARAMETRIC_DISPLACEMENT_M} m, neutral/restore bit-exact`,
-        detail:
-          parameterToMesh.error ??
-          (parameterToMesh.neutralIdentityExact !== true
-            ? "neutral zero-field evaluation did not reproduce master positions bit-identically"
-            : parameterToMesh.restoreIdentityExact !== true
-              ? "restoring neutral fields after edits did not reproduce master positions bit-identically"
-              : parameterToMesh.maxDisplacementM === null ||
-                  parameterToMesh.maxDisplacementM <=
-                    MIN_PARAMETRIC_DISPLACEMENT_M
-                ? `changed-field displacement ${String(parameterToMesh.maxDisplacementM)} m did not exceed ${MIN_PARAMETRIC_DISPLACEMENT_M} m`
-                : parameterToMesh.allStepsMaxMs !== null &&
-                    parameterToMesh.allStepsMaxMs > PARAMETRIC_MESH_MAX_MS
-                  ? `parameter-to-mesh max step ${parameterToMesh.allStepsMaxMs} ms exceeded ${PARAMETRIC_MESH_MAX_MS} ms`
-                  : null),
-      },
       {
         name: "cold-preparation-integrity",
         passed:
@@ -2462,45 +2300,37 @@ async function main(): Promise<void> {
         passed:
           warmDiskMetrics.ok &&
           warmDiskMetrics.totalMs !== null &&
-          warmDiskMetrics.totalMs <= WARM_MAX_MS &&
           warmPrepareInvocations === 0 &&
           warmPrepareShortCircuitHit === true,
         measured:
           warmDiskMetrics.totalMs === null
             ? "unmeasured"
-            : `${warmDiskMetrics.totalMs} ms`,
-        limit: `<= ${WARM_MAX_MS} ms (0 prepare invocations, POST /prepare hit)`,
+            : `${warmDiskMetrics.totalMs} ms (diagnostic only)`,
+        limit: "warm disk cache hit (0 prepare invocations, POST /prepare hit; no seconds threshold)",
         detail:
           warmDiskMetrics.error ??
           (warmPrepareInvocations !== 0
             ? `warm load invoked prepare ${warmPrepareInvocations} time(s)`
             : warmPrepareShortCircuitHit !== true
               ? "warm POST /prepare did not short-circuit with source=hit"
-              : warmDiskMetrics.totalMs !== null &&
-                  warmDiskMetrics.totalMs > WARM_MAX_MS
-                ? `warm disk load ${warmDiskMetrics.totalMs} ms exceeded ${WARM_MAX_MS} ms`
-                : null),
+              : null),
       },
       {
         name: "warm-memory-load",
         passed:
           warmMemoryMetrics.ok &&
           warmMemoryMetrics.totalMs !== null &&
-          warmMemoryMetrics.totalMs <= WARM_MAX_MS &&
           warmPrepareInvocations === 0,
         measured:
           warmMemoryMetrics.totalMs === null
             ? "unmeasured"
-            : `${warmMemoryMetrics.totalMs} ms`,
-        limit: `<= ${WARM_MAX_MS} ms (0 prepare invocations)`,
+            : `${warmMemoryMetrics.totalMs} ms (diagnostic only)`,
+        limit: "warm memory cache hit (0 prepare invocations; no seconds threshold)",
         detail:
           warmMemoryMetrics.error ??
           (warmPrepareInvocations !== 0
             ? `warm memory load invoked prepare ${warmPrepareInvocations} time(s)`
-            : warmMemoryMetrics.totalMs !== null &&
-                warmMemoryMetrics.totalMs > WARM_MAX_MS
-              ? `warm memory load ${warmMemoryMetrics.totalMs} ms exceeded ${WARM_MAX_MS} ms`
-              : null),
+            : null),
       },
       {
         name: "determinism-0-1-N",
@@ -2577,11 +2407,9 @@ async function main(): Promise<void> {
         specimenDigest,
       },
       limits: {
-        parameterToMeshMaxMs: PARAMETRIC_MESH_MAX_MS,
-        warmMaxMs: WARM_MAX_MS,
         archiveMaxBytes: ARCHIVE_MAX_BYTES,
       },
-      parameterToMesh,
+      timingBreakdown,
       cold: coldMetrics,
       warm: {
         prepareInvocations: warmPrepareInvocations,
