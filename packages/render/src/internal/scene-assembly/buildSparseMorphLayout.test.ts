@@ -28,6 +28,7 @@ import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
 import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
 import { isSparseMorphMaterialHook } from "../skeletal-pose/isSparseMorphMaterialHook";
+import { readSparseMorphUniforms } from "../skeletal-pose/readSparseMorphUniforms";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
@@ -262,6 +263,10 @@ describe("buildSparseMorphLayout", (): void => {
       assert.ok(compiled.vertexShader.includes("automovieMorphPosOffsets"));
       assert.ok(compiled.vertexShader.includes("automovieFetchMorphDelta"));
       assert.ok(compiled.vertexShader.includes("automovieMorphNormEntries"));
+      assert.ok(compiled.vertexShader.includes("vec3 automovieMorphDelta = vec3( 0.0 );"));
+      assert.ok(compiled.vertexShader.includes("transformed += automovieMorphDelta;"));
+      assert.ok(compiled.vertexShader.includes("vec3 automovieMorphNormDelta = vec3( 0.0 );"));
+      assert.ok(compiled.vertexShader.includes("objectNormal += automovieMorphNormDelta;"));
 
       // Consecutive onBeforeRender calls on the shared material switch textures and reset program state.
       let useProgramResets: number = 0;
@@ -273,7 +278,9 @@ describe("buildSparseMorphLayout", (): void => {
           },
         },
       } as unknown as THREE.WebGLRenderer;
-      const uniforms = mat.userData.automovieSparseMorphUniforms as ISparseMorphUniforms;
+      const uniforms: ISparseMorphUniforms = readSparseMorphUniforms(mat)!;
+      assert.ok(uniforms !== undefined);
+      assert.equal(mat.userData.automovieSparseMorphUniforms, undefined);
       partA.morphTargetInfluences![0] = 0.5;
       regionB.morphTargetInfluences![0] = 0.75;
 
@@ -320,7 +327,8 @@ describe("buildSparseMorphLayout", (): void => {
       // Shadow material hook updates customDepthMaterial on onBeforeShadow.
       const depthMat: THREE.Material = partA.customDepthMaterial!;
       assert.ok(depthMat !== undefined);
-      const depthUniforms = depthMat.userData.automovieSparseMorphUniforms as ISparseMorphUniforms;
+      const depthUniforms: ISparseMorphUniforms = readSparseMorphUniforms(depthMat)!;
+      assert.ok(depthUniforms !== undefined);
       partA.onBeforeShadow(
         fakeRenderer,
         partA as unknown as THREE.Scene,
@@ -554,6 +562,103 @@ describe("buildSparseMorphLayout", (): void => {
       (builtMesh.material as THREE.Material).dispose();
       builtMesh.customDepthMaterial?.dispose();
       builtMesh.customDistanceMaterial?.dispose();
+    }
+  });
+
+  test("preserves material.clone()/toJSON() safety and non-skinned mesh.clone()/group.clone() sparse evaluation", (): void => {
+    const built = buildGeometry({
+      type: "mesh",
+      mesh: {
+        positions: [0, 1.7, 0, 1, 1.7, 0, 0, 2.7, 0],
+        normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+        uvs: null,
+        indices: [0, 1, 2],
+        skin: null,
+        targets: [
+          { name: "lift", indices: [0], positions: [0, 0, 0.4], normals: null },
+        ],
+      },
+    });
+    assert.ok(built.success);
+    const geo: THREE.BufferGeometry = built.value;
+    const mat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    applySparseMorphMaterial(mat);
+    const clonedMat: THREE.MeshStandardMaterial = mat.clone();
+    try {
+      // Material serialization succeeds without DataTexture/Float32Array in userData.
+      const json: unknown = mat.toJSON();
+      assert.ok(json !== null && typeof json === "object");
+      assert.equal(mat.userData.automovieSparseMorphUniforms, undefined);
+      assert.equal(clonedMat.userData.automovieSparseMorphUniforms, undefined);
+      assert.equal(readSparseMorphUniforms(clonedMat), undefined);
+
+      // Re-patching the cloned material allocates independent uniforms and compiles cleanly.
+      applySparseMorphMaterial(clonedMat);
+      const origUniforms: ISparseMorphUniforms = readSparseMorphUniforms(mat)!;
+      const cloneUniforms: ISparseMorphUniforms =
+        readSparseMorphUniforms(clonedMat)!;
+      assert.ok(cloneUniforms !== undefined);
+      assert.notStrictEqual(cloneUniforms, origUniforms);
+      assert.ok(
+        compileMaterialShaderSource(clonedMat).vertexShader.includes(
+          "automovieMorphPosOffsets",
+        ),
+      );
+
+      // Non-skinned mesh.clone() and group.clone(true) preserve sparse getVertexPosition and influences.
+      const mesh: THREE.Mesh = new THREE.Mesh(geo, mat);
+      bindSparseMorphTargets(mesh);
+      mesh.morphTargetInfluences![0] = 0.5;
+      const directClone: THREE.Mesh = mesh.clone();
+      const parent: THREE.Group = new THREE.Group();
+      parent.add(mesh);
+      const clonedGroup: THREE.Group = parent.clone(true);
+      const childClone: THREE.Mesh = clonedGroup.children[0] as THREE.Mesh;
+
+      assert.equal(hasStockPositions(directClone), false);
+      assert.equal(hasStockPositions(childClone), false);
+      assert.equal(directClone.morphTargetDictionary?.lift, 0);
+      assert.equal(childClone.morphTargetDictionary?.lift, 0);
+      assert.ok(
+        nclose(
+          directClone.getVertexPosition(0, new THREE.Vector3()).z,
+          0.2,
+          1e-7,
+        ),
+      );
+      assert.ok(
+        nclose(
+          childClone.getVertexPosition(0, new THREE.Vector3()).z,
+          0.2,
+          1e-7,
+        ),
+      );
+
+      // Mutating clone influences does not alias the original mesh or each other.
+      directClone.morphTargetInfluences![0] = 1.0;
+      assert.ok(
+        nclose(
+          directClone.getVertexPosition(0, new THREE.Vector3()).z,
+          0.4,
+          1e-7,
+        ),
+      );
+      assert.ok(
+        nclose(mesh.getVertexPosition(0, new THREE.Vector3()).z, 0.2, 1e-7),
+      );
+      // Recursive clone of a clone stays sparse-capable.
+      const grandClone: THREE.Mesh = directClone.clone();
+      assert.ok(
+        nclose(
+          grandClone.getVertexPosition(0, new THREE.Vector3()).z,
+          0.4,
+          1e-7,
+        ),
+      );
+    } finally {
+      geo.dispose();
+      mat.dispose();
+      clonedMat.dispose();
     }
   });
 });

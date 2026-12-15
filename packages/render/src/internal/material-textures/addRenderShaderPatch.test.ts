@@ -42,4 +42,49 @@ describe("addRenderShaderPatch", (): void => {
     assert.equal(before.length, 1);
     assert.notEqual(readMaterialShaderPatches(material), before);
   });
+
+  test("keeps material.clone() and toJSON() clean without leaking functionless patch records into userData", (): void => {
+    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    let originalRuns: number = 0;
+    let cloneRuns: number = 0;
+    try {
+      addRenderShaderPatch(material, {
+        key: "original",
+        apply: (): void => {
+          ++originalRuns;
+        },
+      });
+      assert.equal(material.userData.shaderPatches, undefined);
+      const serialized: unknown = material.toJSON();
+      assert.ok(serialized !== null && typeof serialized === "object");
+
+      const cloned: THREE.MeshStandardMaterial = material.clone();
+      try {
+        assert.deepEqual(readMaterialShaderPatches(cloned), []);
+        assert.equal(cloned.userData.shaderPatches, undefined);
+        addRenderShaderPatch(cloned, {
+          key: "cloned",
+          apply: (): void => {
+            ++cloneRuns;
+          },
+        });
+        assert.deepEqual(
+          readMaterialShaderPatches(cloned).map(
+            (entry: IAutoMovieRenderMaterialShaderPatch): string => entry.key,
+          ),
+          ["cloned"],
+        );
+        cloned.onBeforeCompile(
+          { vertexShader: "", fragmentShader: "", uniforms: {} } as unknown as THREE.WebGLProgramParametersWithUniforms,
+          {} as THREE.WebGLRenderer,
+        );
+        assert.equal(cloneRuns, 1);
+        assert.equal(originalRuns, 0);
+      } finally {
+        cloned.dispose();
+      }
+    } finally {
+      material.dispose();
+    }
+  });
 });

@@ -23,7 +23,9 @@ import type { IAutoMovieRenderFilmIndirectRenderer } from "./IAutoMovieRenderFil
  * 3. With `occlusion`, renders a depth and view-space normal prepass of the scene
  *    through the beauty camera at the beauty raster, background and display
  *    overlays (`toneMapped: false`, which the response stage draws last) off,
- *    every object drawn with one double-sided normal material;
+ *    using a double-sided normal material (cached vertex-matched variants for
+ *    meshes with formation cycles, dual-quaternion or eight-slot skinning, or
+ *    CSR sparse morph targets);
  * 4. Runs the horizon search of `AutoMovieRenderFilmOcclusionShaders` and its 4 ×
  *    4 blur into a visibility target;
  * 5. Turns on the patch's terms that were asked for, calls `beauty`, which draws

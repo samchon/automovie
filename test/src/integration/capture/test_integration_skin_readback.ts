@@ -68,9 +68,18 @@ export async function test_integration_skin_readback(): Promise<void> {
     assert.equal(sparse.wornGlError, 0);
     assert.equal(sparse.unskinnedGlError, 0);
     assert.equal(sparse.outlineGlError, 0);
+    assert.equal(sparse.filmOcclusionGlError, 0);
     assert.ok(
       sparse.litNonEmptyPixels > 0,
       "Expected non-empty shaded pixels on multi-region sparse morph draw",
+    );
+    assert.ok(
+      sparse.filmOcclusionLitPixels > 0,
+      "Expected non-empty shaded pixels on film indirect occlusion sparse morph draw",
+    );
+    assert.ok(
+      sparse.unskinnedCloneError <= 1e-6,
+      `Unskinned cloned sparse morph vertex error reached ${sparse.unskinnedCloneError} m`,
     );
     assert.ok(
       sparse.maxInitialGpuError <= 1e-6,
@@ -87,6 +96,14 @@ export async function test_integration_skin_readback(): Promise<void> {
     assert.ok(
       sparse.maxMorphDeltasOnlyGpuError <= 1e-6,
       `morphDeltas-only GPU parity error reached ${sparse.maxMorphDeltasOnlyGpuError} m`,
+    );
+    assert.ok(
+      sparse.maxDenseMultiTargetGpuError <= 1e-6,
+      `16-target head-height 8-slot DQ GPU error reached ${sparse.maxDenseMultiTargetGpuError} m`,
+    );
+    assert.ok(
+      sparse.maxNormalReadbackGpuError <= 1e-4,
+      `16-target RGBA16F normal readback GPU error reached ${sparse.maxNormalReadbackGpuError}`,
     );
     assert.equal(sparse.memoryGeometriesStep999, sparse.memoryGeometriesStep0);
     assert.equal(sparse.memoryTexturesStep999, sparse.memoryTexturesStep0);

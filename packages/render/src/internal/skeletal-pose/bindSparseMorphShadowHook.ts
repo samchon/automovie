@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
 import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
+import { readSparseMorphUniforms } from "./readSparseMorphUniforms";
 import { syncSparseMorphUniforms } from "./syncSparseMorphUniforms";
 
 /**
@@ -32,8 +33,8 @@ export function bindSparseMorphShadowHook(mesh: THREE.Mesh): void {
         depthMaterial,
         group,
       );
-    const uniforms: ISparseMorphUniforms | undefined = depthMaterial.userData
-      .automovieSparseMorphUniforms as ISparseMorphUniforms | undefined;
+    const uniforms: ISparseMorphUniforms | undefined =
+      readSparseMorphUniforms(depthMaterial);
     if (uniforms === undefined) return;
     syncSparseMorphUniforms(uniforms, geometry, mesh.morphTargetInfluences);
     if (isShaderMaterial(depthMaterial)) {

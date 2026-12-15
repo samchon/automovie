@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-/** A reusable GPU position inspection for a live posed model. */
+/** A reusable GPU position and normal inspection for a live posed model. */
 export interface IAutoMovieRenderSkinReadback {
   /**
    * Draw each skinned part and each of its morph regions as points.
@@ -16,6 +16,22 @@ export interface IAutoMovieRenderSkinReadback {
   read(
     renderer: THREE.WebGLRenderer,
     visit: (part: string, mesh: THREE.SkinnedMesh, positions: Float32Array) => void,
+  ): void;
+
+  /**
+   * Draw each skinned part's posed mesh-local vertex normals (`objectNormal`
+   * after `morphnormal_vertex` and `skinnormal_vertex`) as points.
+   *
+   * Call outside a draw on a WebGL renderer with float color attachments.
+   * The visitor borrows unnormalized xyz normal triples in mesh-local space
+   * and in the piece's own vertex order until it returns. The reader restores
+   * the caller's render target and clear settings even if the visitor throws.
+   *
+   * @throws If a draw misses a vertex or the reader has been disposed.
+   */
+  readNormals(
+    renderer: THREE.WebGLRenderer,
+    visit: (part: string, mesh: THREE.SkinnedMesh, normals: Float32Array) => void,
   ): void;
 
   /** Release inspection resources. The model and renderer remain usable. */

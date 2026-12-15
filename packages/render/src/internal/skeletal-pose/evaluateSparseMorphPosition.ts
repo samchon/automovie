@@ -15,9 +15,9 @@ export function evaluateSparseMorphPosition(
   influences: readonly number[],
   target: THREE.Vector3,
 ): THREE.Vector3 {
-  let x: number = baseX;
-  let y: number = baseY;
-  let z: number = baseZ;
+  let dx: number = 0;
+  let dy: number = 0;
+  let dz: number = 0;
   const start: number = layout.posOffsets[vertexIndex]!;
   const end: number = layout.posOffsets[vertexIndex + 1]!;
   const entries: Float32Array = layout.posEntries;
@@ -26,9 +26,9 @@ export function evaluateSparseMorphPosition(
     const t: number = Math.round(entries[src + 3]!);
     const weight: number = influences[t] ?? 0;
     if (weight === 0) continue;
-    x += entries[src]! * weight;
-    y += entries[src + 1]! * weight;
-    z += entries[src + 2]! * weight;
+    dx += entries[src]! * weight;
+    dy += entries[src + 1]! * weight;
+    dz += entries[src + 2]! * weight;
   }
-  return target.set(x, y, z);
+  return target.set(baseX + dx, baseY + dy, baseZ + dz);
 }

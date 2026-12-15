@@ -20,6 +20,21 @@ export interface ISparseMorphWebGL2Report {
   /** Maximum GPU-vs-CPU vertex error in metres after `morphDeltas`-only `applyShape`. */
   readonly maxMorphDeltasOnlyGpuError: number;
 
+  /** Maximum GPU-vs-CPU vertex error in metres across 16 simultaneous targets at head height with 8-slot DQ skinning. */
+  readonly maxDenseMultiTargetGpuError: number;
+
+  /** Maximum GPU-vs-CPU `objectNormal` error across 16 simultaneous targets (`RGBA16F` normals) with 8-slot DQ skinning. */
+  readonly maxNormalReadbackGpuError: number;
+
+  /** WebGL2 error count during the film indirect occlusion prepass + beauty pass on a sparse-morphed 8-slot DQ character. */
+  readonly filmOcclusionGlError: number;
+
+  /** Count of lit non-black RGBA pixels drawn by the film indirect occlusion + beauty pass. */
+  readonly filmOcclusionLitPixels: number;
+
+  /** Maximum CPU vertex position error on a cloned non-skinned sparse-morphed mesh. */
+  readonly unskinnedCloneError: number;
+
   /** Total accumulated WebGL2 error codes observed across all passes. */
   readonly glErrorCount: number;
 

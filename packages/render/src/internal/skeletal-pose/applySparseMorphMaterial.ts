@@ -7,6 +7,7 @@ import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
 import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
 import { SPARSE_MORPH_MATERIAL_HOOKS } from "./SPARSE_MORPH_MATERIAL_HOOKS";
 import { SPARSE_MORPH_SHADER_KEY } from "./SPARSE_MORPH_SHADER_KEY";
+import { SPARSE_MORPH_UNIFORMS } from "./SPARSE_MORPH_UNIFORMS";
 import { applySparseMorphVertex } from "./applySparseMorphVertex";
 import { createSparseMorphUniforms } from "./createSparseMorphUniforms";
 import { syncSparseMorphUniforms } from "./syncSparseMorphUniforms";
@@ -22,13 +23,15 @@ import { syncSparseMorphUniforms } from "./syncSparseMorphUniforms";
  * `renderer.state.useProgram(null)` before `renderBufferDirect` forces
  * `refreshMaterial = true` and a clean per-draw uniform and texture-unit
  * upload without recompiling programs or allocating per-region materials.
- * `ShaderMaterial` sets `uniformsNeedUpdate = true` instead. Idempotent per
- * material.
+ * `ShaderMaterial` sets `uniformsNeedUpdate = true` instead. Uniform holders
+ * live in a WeakMap rather than `material.userData` so `Material.clone()` and
+ * `Material.toJSON()` never serialize live textures or block re-patching a
+ * cloned material. Idempotent per material.
  */
 export function applySparseMorphMaterial(material: THREE.Material): void {
-  if (material.userData.automovieSparseMorphUniforms !== undefined) return;
+  if (SPARSE_MORPH_UNIFORMS.has(material)) return;
   const uniforms: ISparseMorphUniforms = createSparseMorphUniforms();
-  material.userData.automovieSparseMorphUniforms = uniforms;
+  SPARSE_MORPH_UNIFORMS.set(material, uniforms);
   addRenderShaderPatch(material, {
     key: SPARSE_MORPH_SHADER_KEY,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {

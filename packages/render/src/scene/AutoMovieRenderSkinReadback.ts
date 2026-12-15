@@ -2,7 +2,7 @@ import { prepareSkinReadback } from "../internal/skeletal-pose/prepareSkinReadba
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderSkinReadback } from "./IAutoMovieRenderSkinReadback";
 
-/** Inspect posed positions produced by the skinning vertex shader. */
+/** Inspect posed positions and normals produced by the skinning vertex shader. */
 export namespace AutoMovieRenderSkinReadback {
   /**
    * Borrow the model's geometry, skeletons and live morph weights.

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
+import { MATERIAL_SHADER_PATCHES } from "./MATERIAL_SHADER_PATCHES";
 import { applyRenderShaderPatches } from "./applyRenderShaderPatches";
 import { readMaterialShaderPatches } from "./readMaterialShaderPatches";
 
@@ -16,7 +17,7 @@ export function addRenderShaderPatch(
     ),
     patch,
   ];
-  material.userData.shaderPatches = patches;
+  MATERIAL_SHADER_PATCHES.set(material, patches);
   material.onBeforeCompile = (
     shader: THREE.WebGLProgramParametersWithUniforms,
   ): void => {

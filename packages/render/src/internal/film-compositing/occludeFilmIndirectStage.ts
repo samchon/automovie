@@ -2,17 +2,31 @@ import type { IAutoMovieFilmShading } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/IAutoMovieRenderFilmIndirectRenderer";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
+import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
+import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
+import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
 import type { IFilmOcclusionRaster } from "./IFilmOcclusionRaster";
 import { collectFilmOverlays } from "./collectFilmOverlays";
 import { drawFilmIndirectPass } from "./drawFilmIndirectPass";
 import { prepareFilmIndirectTargets } from "./prepareFilmIndirectTargets";
+import { resolveFilmOcclusionMaterial } from "./resolveFilmOcclusionMaterial";
 
 /**
  * Measure the occlusion visibility of this draw into the visibility target:
  * a depth and view-space normal prepass at the beauty raster with the
  * background and display overlays off, the horizon search, then its blur.
+ *
+ * When any mesh in the scene carries a formation cycle, dual-quaternion or
+ * eight-slot skin, or CSR sparse GPU morph layout, the prepass swaps each mesh
+ * onto a cached vertex-matched `MeshNormalMaterial` instead of binding the
+ * unpatched `scene.overrideMaterial`, keeping depth and view-space normals
+ * aligned with the beauty pass (#5149).
  */
 export function occludeFilmIndirectStage(
   stage: IFilmIndirectStage,
@@ -33,14 +47,51 @@ export function occludeFilmIndirectStage(
   // Display overlays state no scene light and are drawn after the response,
   // so they occlude nothing.
   const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(scene);
+  const swaps: IMaterialSwap[] = [];
   try {
     // 4. Depth and view-space normals at the beauty raster.
     for (const object of overlays.keys()) object.layers.mask = 0;
     scene.background = null;
-    scene.overrideMaterial = stage.normal;
+    const meshes: THREE.Mesh[] = collectSceneMeshes(scene);
+    const patched: (THREE.MeshNormalMaterial | null)[] = new Array<
+      THREE.MeshNormalMaterial | null
+    >(meshes.length);
+    let needsPerMeshOverride: boolean = false;
+    for (let i: number = 0; i < meshes.length; ++i) {
+      const mesh: THREE.Mesh = meshes[i]!;
+      const cycle: IAutoMovieRenderFormationCycle | null =
+        readBoundFormationCycle(mesh);
+      const dual: boolean = readDualQuaternionSkinning(mesh);
+      const eight: boolean = readEightSlotSkinning(mesh);
+      const sparse: boolean = readSparseMorphMesh(mesh);
+      if (cycle !== null || dual || eight || sparse) {
+        needsPerMeshOverride = true;
+        patched[i] = resolveFilmOcclusionMaterial(
+          stage,
+          cycle,
+          dual,
+          eight,
+          sparse,
+        );
+      } else {
+        patched[i] = null;
+      }
+    }
+    if (needsPerMeshOverride) {
+      scene.overrideMaterial = null;
+      for (let i: number = 0; i < meshes.length; ++i) {
+        const mesh: THREE.Mesh = meshes[i]!;
+        swaps.push({ mesh, material: mesh.material });
+        mesh.material = patched[i] ?? stage.normal;
+      }
+    } else {
+      scene.overrideMaterial = stage.normal;
+    }
     renderer.autoClear = true;
     renderer.setRenderTarget(targets.normal);
     renderer.render(scene, camera);
+    for (const swap of swaps) swap.mesh.material = swap.material;
+    swaps.length = 0;
     scene.overrideMaterial = override;
     scene.background = background;
     for (const [object, mask] of overlays) object.layers.mask = mask;
@@ -66,6 +117,7 @@ export function occludeFilmIndirectStage(
     stage.uniforms.uFilmOcclusion!.value = targets.visibility.texture;
     stage.filmResolution.set(props.width, props.height);
   } finally {
+    for (const swap of swaps) swap.mesh.material = swap.material;
     for (const [object, mask] of overlays) object.layers.mask = mask;
     scene.overrideMaterial = override;
     scene.background = background;

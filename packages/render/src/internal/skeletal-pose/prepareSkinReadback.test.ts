@@ -15,6 +15,7 @@ import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { createSkinReadbackPiece } from "./createSkinReadbackPiece";
 import { prepareSkinReadback } from "./prepareSkinReadback";
+import { readSparseMorphUniforms } from "./readSparseMorphUniforms";
 
 const IDENTITY: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
@@ -98,15 +99,23 @@ describe("prepareSkinReadback", (): void => {
             const vs: string = piece.points.material.vertexShader;
             const fs: string = piece.points.material.fragmentShader;
             assert.ok(vs.includes("automovieMorphPosOffsets"));
+            assert.ok(vs.includes("automovieMorphNormEntries"));
             assert.ok(vs.includes("automovieFetchMorphDelta"));
+            assert.ok(vs.includes("uniform int readMode"));
             assert.ok(fs.includes("uniform float sentinel"));
-            if (method === "dual-quaternion")
+            if (method === "dual-quaternion") {
               assert.ok(vs.includes(influences === 8
                 ? "automovieBlendDualQuaternion8("
                 : "automovieBlendDualQuaternion("));
+              assert.ok(vs.includes("automovieRotate( automovieSkinRotation, objectNormal )"));
+            }
             if (influences === 8)
               assert.equal(piece.points.material.defines.AUTOMOVIE_SKINNING_8, 1);
-            assert.ok(piece.points.material.userData.automovieSparseMorphUniforms !== undefined);
+            assert.ok(readSparseMorphUniforms(piece.points.material) !== undefined);
+            assert.equal(
+              piece.points.material.userData.automovieSparseMorphUniforms,
+              undefined,
+            );
           } finally {
             piece.points.material.dispose();
           }
@@ -129,6 +138,7 @@ describe("prepareSkinReadback", (): void => {
       child.morphTargetInfluences![0] = 0.25;
 
       const sentinelsSeen: number[] = [];
+      const readModesSeen: number[] = [];
       const syncedPosTextures: THREE.DataTexture[] = [];
       const readDims: [number, number][] = [];
       const initialTarget: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(2, 2);
@@ -164,7 +174,8 @@ describe("prepareSkinReadback", (): void => {
           lastPoints = pts;
           const s: number = pts.material.uniforms.sentinel!.value as number;
           sentinelsSeen.push(s);
-          const u = pts.material.userData.automovieSparseMorphUniforms as ISparseMorphUniforms;
+          readModesSeen.push(pts.material.uniforms.readMode!.value as number);
+          const u: ISparseMorphUniforms = readSparseMorphUniforms(pts.material)!;
           syncedPosTextures.push(u.automovieMorphPosOffsets.value);
         },
         readRenderTargetPixels: (
@@ -192,8 +203,9 @@ describe("prepareSkinReadback", (): void => {
         visited.push([p, m.geometry.getAttribute("position").count, Array.from(xyz)]);
       });
 
-      // Two pieces drawn with strictly increasing distinct sentinels (1, 2).
+      // Two pieces drawn with strictly increasing distinct sentinels (1, 2) in position mode (0).
       assert.deepEqual(sentinelsSeen, [1, 2]);
+      assert.deepEqual(readModesSeen, [0, 0]);
       assert.strictEqual(syncedPosTextures[0], readSparseMorphLayout(part.geometry)!.posOffsetTexture);
       assert.strictEqual(syncedPosTextures[1], readSparseMorphLayout(child.geometry)!.posOffsetTexture);
       assert.equal(visited.length, 2);
@@ -210,6 +222,16 @@ describe("prepareSkinReadback", (): void => {
       }
       // Small piece (3 verts, side=3) reads exact 1-row width=3, height=1.
       assert.deepEqual(readDims[1], [3, 1]);
+
+      // Interleaved readNormals switches readMode to 1 and continues rolling sentinels (3, 4).
+      const visitedNormals: number[] = [];
+      reader.readNormals(fakeRenderer, (_p: string, m: THREE.SkinnedMesh, nxyz: Float32Array): void => {
+        visitedNormals.push(nxyz.length / 3);
+        assert.equal(nxyz.length, m.geometry.getAttribute("position").count * 3);
+      });
+      assert.deepEqual(visitedNormals, [6, 3]);
+      assert.deepEqual(sentinelsSeen, [1, 2, 3, 4]);
+      assert.deepEqual(readModesSeen, [0, 0, 1, 1]);
 
       // Stale alpha from a previous piece (sentinel - 1) is rejected loudly.
       simulateStaleAlpha = true;

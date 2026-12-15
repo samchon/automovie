@@ -1,16 +1,22 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
 import type { AutoMovieRenderSurfaceAppearance } from "../../scene/AutoMovieRenderSurfaceAppearance";
 import type { ISurfaceVertexAdapter } from "../scene-assembly/ISurfaceVertexAdapter";
 import { createSurfaceVertexAdapter } from "../scene-assembly/createSurfaceVertexAdapter";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
+import type { ISparseMorphUniforms } from "../skeletal-pose/ISparseMorphUniforms";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { SPARSE_MORPH_UNIFORMS } from "../skeletal-pose/SPARSE_MORPH_UNIFORMS";
+import { readSparseMorphUniforms } from "../skeletal-pose/readSparseMorphUniforms";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { ISurfaceAppearanceRecord } from "./ISurfaceAppearanceRecord";
+import { MATERIAL_SHADER_PATCHES } from "./MATERIAL_SHADER_PATCHES";
 import { exceedsF32 } from "./exceedsF32";
+import { readMaterialShaderPatches } from "./readMaterialShaderPatches";
 
 /**
  * Apply provider-local color and compression to actual vertices, with owned
@@ -70,12 +76,21 @@ export function createSurfaceAppearance(
         (material: (typeof source)[number]): THREE.Material => {
           const copy: THREE.Material & { vertexColors?: boolean } =
             material.clone();
-          // Three's clone omits compile hooks and JSON-copies userData. Preserve
-          // the existing skin/detail patch operations and their texture ownership.
+          // Three's clone omits compile and render hooks. Preserve the
+          // existing skin, morph, and detail patch bindings and their texture
+          // ownership.
           copy.onBeforeCompile = material.onBeforeCompile;
           copy.customProgramCacheKey = material.customProgramCacheKey;
-          if (material.userData.shaderPatches !== undefined)
-            copy.userData.shaderPatches = [...material.userData.shaderPatches];
+          const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
+            readMaterialShaderPatches(material);
+          if (patches.length !== 0)
+            MATERIAL_SHADER_PATCHES.set(copy, [...patches]);
+          const sparseUniforms: ISparseMorphUniforms | undefined =
+            readSparseMorphUniforms(material);
+          if (sparseUniforms !== undefined) {
+            copy.onBeforeRender = material.onBeforeRender;
+            SPARSE_MORPH_UNIFORMS.set(copy, sparseUniforms);
+          }
           copy.vertexColors = true;
           copy.needsUpdate = true;
           return copy;

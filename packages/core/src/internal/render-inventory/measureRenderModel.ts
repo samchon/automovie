@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieRealizeGeometry,
@@ -25,6 +26,14 @@ import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
  * old number. Bicubic recipes use the same retained finite engine geometry as
  * display; geometryRealization records their incomplete processing
  * independently of cost.
+ *
+ * Vertex-buffer bytes match `@automovie/render`'s `buildGeometry` and
+ * `applyWearShading` uploads: eight-influence skins allocate two 4-slot pairs
+ * (`48 B/vertex`), `partSkin` allocates one 4-slot pair (`24 B/vertex`),
+ * `Uint16Array` and small `<= 65535`-vertex index arrays upload 16-bit indices
+ * (`2 B/index`, matching Three's `BufferGeometry.setIndex` `arrayNeedsUint32`
+ * threshold), and worn materials expand indexed meshes to non-indexed corners
+ * with a `vec2` `wearList` attribute (`8 B/corner`) and zero index bytes.
  */
 export function measureRenderModel(
   model: IAutoMovieModel,
@@ -37,6 +46,14 @@ export function measureRenderModel(
     hasRecipe: boolean = false;
   const recipeDiagnostics: string[] = [];
   const materials: Set<string> = new Set<string>();
+  const materialById: Map<string, IAutoMovieMaterial> = new Map(
+    model.materials.map(
+      (material: IAutoMovieMaterial): [string, IAutoMovieMaterial] => [
+        material.id,
+        material,
+      ],
+    ),
+  );
   for (const part of model.parts) {
     if (part.material !== null) materials.add(part.material);
     const realized: IAutoMovieRealizeGeometry.IResult =
@@ -65,10 +82,36 @@ export function measureRenderModel(
     const indices: Uint16Array | Uint32Array | readonly number[] | null =
       buffers?.indices !== undefined ? buffers.indices : mesh.indices;
     const count: number = positions.length / 3;
+    const worn: boolean =
+      part.material !== null &&
+      materialById.get(part.material)?.wear !== undefined;
+    const skinBytes: number =
+      mesh.skin !== null
+        ? (mesh.skin.influences ?? 4) === 8
+          ? 2 * AutoMovieCoreSkinBytes
+          : AutoMovieCoreSkinBytes
+        : mesh.partSkin !== undefined
+          ? AutoMovieCoreSkinBytes
+          : 0;
+    const bufferVertices: number =
+      worn && indices !== null ? indices.length : count;
+    const wearListBytes: number = worn ? 2 * Float32Array.BYTES_PER_ELEMENT : 0;
+    const indexElementBytes: number =
+      indices === null
+        ? 0
+        : indices instanceof Uint16Array
+          ? Uint16Array.BYTES_PER_ELEMENT
+          : indices instanceof Uint32Array
+            ? Uint32Array.BYTES_PER_ELEMENT
+            : count <= 65535
+              ? Uint16Array.BYTES_PER_ELEMENT
+              : AutoMovieCoreIndexBytes;
+    const indexBytes: number =
+      worn || indices === null ? 0 : indices.length * indexElementBytes;
     vertices += count;
     triangles += indices === null ? count / 3 : indices.length / 3;
     geometryBytes +=
-      count *
+      bufferVertices *
         (AutoMovieCorePositionBytes +
           (normals === null ? 0 : AutoMovieCoreNormalBytes) +
           (uvs === null ? 0 : AutoMovieCoreUvBytes) +
@@ -76,8 +119,9 @@ export function measureRenderModel(
           (reliefWeights === undefined
             ? 0
             : Float32Array.BYTES_PER_ELEMENT) +
-          (mesh.skin === null ? 0 : AutoMovieCoreSkinBytes)) +
-      (indices === null ? 0 : indices.length) * AutoMovieCoreIndexBytes;
+          skinBytes +
+          wearListBytes) +
+      indexBytes;
   }
   return {
     model: model.id,

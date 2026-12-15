@@ -8,10 +8,12 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderFilmIndirectStage,
   AutoMovieRenderPreparedModel,
   AutoMovieRenderSceneLayout,
   AutoMovieRenderSceneRenderMode,
   AutoMovieRenderSkinReadback,
+  AutoMovieRenderSkinnedMesh,
   type IAutoMovieRenderModelInstance,
   type IAutoMovieRenderPreparedModel,
   type IAutoMovieRenderShapeMorphDelta,
@@ -583,14 +585,272 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     const unskinnedScene: THREE.Scene = new THREE.Scene();
     unskinnedScene.add(unskinnedInst.model.object);
     unskinnedScene.add(new THREE.DirectionalLight(0xffffff, 1));
-    (
-      unskinnedInst.model.parts.get("panel") as THREE.Mesh
-    ).morphTargetInfluences![0] = 0.75;
+    const unskinnedMesh: THREE.Mesh = unskinnedInst.model.parts.get(
+      "panel",
+    ) as THREE.Mesh;
+    unskinnedMesh.morphTargetInfluences![0] = 0.75;
+    const clonedUnskinned: THREE.Mesh = unskinnedMesh.clone();
+    const origCorner: THREE.Vector3 = unskinnedMesh.getVertexPosition(
+      0,
+      new THREE.Vector3(),
+    );
+    const clonedCorner: THREE.Vector3 = clonedUnskinned.getVertexPosition(
+      0,
+      new THREE.Vector3(),
+    );
+    const unskinnedCloneError: number = origCorner.distanceTo(clonedCorner);
+    unskinnedScene.add(clonedUnskinned);
     renderer.setRenderTarget(colorTarget);
     renderer.render(unskinnedScene, camera);
     const unskinnedGlError: number = drainGlErrors();
     unskinnedInst.dispose();
     unskinnedPrep.dispose();
+
+    // Dense 16-target head-height (y ~ 1.7 m) + 8-slot DQ skinning position/normal readback
+    // and film indirect occlusion prepass verification (#5149, #5151 B7).
+    const densePositions: number[] = [
+      -0.12, 1.68, 0.0, 0.12, 1.68, 0.0, 0.0, 1.88, 0.04,
+    ];
+    const denseNormals: number[] = [0, 0, 1, 0, 0, 1, 0, 0, 1];
+    const denseWeights: number[] = [];
+    const denseTargets: NonNullable<IAutoMovieMesh["targets"]> = [];
+    for (let t: number = 0; t < 16; ++t) {
+      const w: number = 0.2 + 0.04 * t;
+      denseWeights.push(w);
+      const sign: number = t % 2 === 0 ? 1 : -1;
+      denseTargets.push({
+        name: `face_dense_${t}`,
+        indices: new Uint32Array([0, 1, 2]),
+        positions: new Float32Array([
+          sign * (0.002 + 0.0005 * t),
+          0.003 + 0.0007 * t,
+          0.004 - 0.0003 * t,
+          -sign * (0.0015 + 0.0004 * t),
+          0.0025 + 0.0006 * t,
+          0.003 + 0.0002 * t,
+          0.001 * sign,
+          -0.002 + 0.0005 * t,
+          0.005 - 0.0002 * t,
+        ]),
+        normals: new Float32Array([
+          sign * 0.015625,
+          0.0078125 * (1 + (t % 3)),
+          -0.00390625,
+          -sign * 0.015625,
+          0.01171875,
+          0.00390625,
+          0.0078125 * sign,
+          -0.0078125,
+          0.015625,
+        ]),
+      });
+    }
+    const denseModel: IAutoMovieModel = {
+      id: "dense-head-8slot",
+      name: null,
+      origin: "generated",
+      asset: null,
+      materials: [
+        {
+          id: "head-mat",
+          name: "head-mat",
+          baseColor: { r: 0.85, g: 0.72, b: 0.66, a: 1, hex: null },
+          metallic: 0,
+          roughness: 0.45,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+        },
+      ],
+      body: null,
+      parts: [
+        {
+          id: "head",
+          name: null,
+          geometry: {
+            type: "mesh",
+            mesh: {
+              positions: densePositions,
+              normals: denseNormals,
+              uvs: null,
+              indices: [0, 1, 2],
+              targets: denseTargets,
+              skin: {
+                method: "dual-quaternion",
+                influences: 8,
+                joints: ["hips", "spine"],
+                boneIndices: [
+                  0, 1, 0, 1, 0, 1, 0, 1,
+                  0, 1, 0, 1, 0, 1, 0, 1,
+                  0, 1, 0, 1, 0, 1, 0, 1,
+                ],
+                weights: [
+                  0.25, 0.15, 0.1, 0.1, 0.15, 0.1, 0.08, 0.07,
+                  0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
+                  0.15, 0.25, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
+                ],
+              },
+            },
+          },
+          attachedBone: null,
+          material: "head-mat",
+          transform: null,
+        },
+      ],
+      skeleton: {
+        id: "rig",
+        bones: [
+          { bone: "hips", parent: null, rest, constraint: null },
+          {
+            bone: "spine",
+            parent: "hips",
+            rest: { ...rest, translation: { x: 0, y: 1.2, z: 0 } },
+            constraint: null,
+          },
+        ],
+      },
+    };
+    const densePrep: IAutoMovieRenderPreparedModel =
+      AutoMovieRenderPreparedModel.prepare(denseModel);
+    const denseInst: IAutoMovieRenderModelInstance = densePrep.instantiate();
+    const denseReader: IAutoMovieRenderSkinReadback =
+      AutoMovieRenderSkinReadback.prepare(denseInst.model);
+    const filmStage: AutoMovieRenderFilmIndirectStage =
+      new AutoMovieRenderFilmIndirectStage();
+    let maxDenseMultiTargetGpuError: number = 0;
+    let maxNormalReadbackGpuError: number = 0;
+    let filmOcclusionGlError: number = 0;
+    let filmOcclusionLitPixels: number = 0;
+    try {
+      const densePose: IAutoMoviePose = {
+        skeleton: "rig",
+        root: null,
+        joints: [{ bone: "spine", flexion: 30, abduction: -15, twist: 25 }],
+      };
+      denseInst.applyPose(densePose);
+      const headMesh: THREE.SkinnedMesh = denseInst.model.parts.get(
+        "head",
+      ) as THREE.SkinnedMesh;
+      for (let t: number = 0; t < denseWeights.length; ++t)
+        headMesh.morphTargetInfluences![t] = denseWeights[t]!;
+
+      denseReader.read(
+        renderer,
+        (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
+          for (let i: number = 0; i < xyz.length / 3; ++i) {
+            const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
+            const cpu: THREE.Vector3 = piece.getVertexPosition(
+              i,
+              new THREE.Vector3(),
+            );
+            maxDenseMultiTargetGpuError = Math.max(
+              maxDenseMultiTargetGpuError,
+              gpu.distanceTo(cpu),
+            );
+          }
+        },
+      );
+      denseReader.readNormals(
+        renderer,
+        (_id: string, piece: THREE.SkinnedMesh, nxyz: Float32Array): void => {
+          if (!(piece instanceof AutoMovieRenderSkinnedMesh))
+            throw new Error("Expected AutoMovieRenderSkinnedMesh in readNormals.");
+          for (let i: number = 0; i < nxyz.length / 3; ++i) {
+            let nx: number = denseNormals[3 * i]!;
+            let ny: number = denseNormals[3 * i + 1]!;
+            let nz: number = denseNormals[3 * i + 2]!;
+            for (let t: number = 0; t < denseTargets.length; ++t) {
+              const target = denseTargets[t]!;
+              const w: number = denseWeights[t]!;
+              const dn = target.normals!;
+              nx +=
+                w *
+                THREE.DataUtils.fromHalfFloat(
+                  THREE.DataUtils.toHalfFloat(dn[3 * i]!),
+                );
+              ny +=
+                w *
+                THREE.DataUtils.fromHalfFloat(
+                  THREE.DataUtils.toHalfFloat(dn[3 * i + 1]!),
+                );
+              nz +=
+                w *
+                THREE.DataUtils.fromHalfFloat(
+                  THREE.DataUtils.toHalfFloat(dn[3 * i + 2]!),
+                );
+            }
+            const cpuNormal: THREE.Vector4 = piece.applyBoneTransform(
+              i,
+              new THREE.Vector4(nx, ny, nz, 0),
+            );
+            const err: number = Math.hypot(
+              nxyz[3 * i]! - cpuNormal.x,
+              nxyz[3 * i + 1]! - cpuNormal.y,
+              nxyz[3 * i + 2]! - cpuNormal.z,
+            );
+            maxNormalReadbackGpuError = Math.max(maxNormalReadbackGpuError, err);
+          }
+        },
+      );
+      drainGlErrors();
+
+      const filmScene: THREE.Scene = new THREE.Scene();
+      filmScene.add(denseInst.model.object);
+      const filmLight: THREE.DirectionalLight = new THREE.DirectionalLight(
+        0xffffff,
+        2.0,
+      );
+      filmLight.position.set(1, 2.5, 2.5);
+      filmScene.add(filmLight);
+      filmScene.add(new THREE.AmbientLight(0x606060));
+      const filmCamera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+        45,
+        1,
+        0.1,
+        20,
+      );
+      filmCamera.position.set(0, 1.75, 1.2);
+      filmCamera.lookAt(0, 1.75, 0);
+      filmCamera.updateMatrixWorld(true);
+      filmCamera.updateProjectionMatrix();
+
+      renderer.setRenderTarget(colorTarget);
+      renderer.setClearColor(0x000000, 1);
+      renderer.clear();
+      filmStage.draw(
+        {
+          renderer,
+          scene: filmScene,
+          camera: filmCamera,
+          optics: true,
+          seconds: 0,
+          width: 64,
+          height: 64,
+          sample: 0,
+          shading: {
+            occlusion: { radius: 0.4 },
+          },
+        },
+        (): void => {
+          renderer.render(filmScene, filmCamera);
+        },
+      );
+      filmOcclusionGlError = drainGlErrors();
+      const filmPixels: Uint8Array = new Uint8Array(64 * 64 * 4);
+      renderer.readRenderTargetPixels(colorTarget, 0, 0, 64, 64, filmPixels);
+      for (let i: number = 0; i < filmPixels.length; i += 4)
+        if (
+          filmPixels[i]! > 0 ||
+          filmPixels[i + 1]! > 0 ||
+          filmPixels[i + 2]! > 0
+        )
+          ++filmOcclusionLitPixels;
+    } finally {
+      filmStage.dispose();
+      denseReader.dispose();
+      denseInst.dispose();
+      densePrep.dispose();
+    }
 
     const preparedMorphBytes: number = prepared.morphBytes ?? -1;
     const groupMorphBytes: number = Number(
@@ -659,6 +919,11 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       maxPostApplyShapeGpuError,
       maxPostApplyShapeVsFreshError,
       maxMorphDeltasOnlyGpuError,
+      maxDenseMultiTargetGpuError,
+      maxNormalReadbackGpuError,
+      filmOcclusionGlError,
+      filmOcclusionLitPixels,
+      unskinnedCloneError,
       glErrorCount,
       litNonEmptyPixels,
       wornGlError,
