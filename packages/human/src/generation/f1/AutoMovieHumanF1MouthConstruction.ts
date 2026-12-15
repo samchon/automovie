@@ -13,6 +13,7 @@ import type { IHumanMouthConstructionParams } from "../../internal/head/mouth-co
 import { cutHumanMouth } from "../../internal/head/mouth-construction/cutHumanMouth";
 import { humanMouthParts } from "../../internal/head/mouth-construction/humanMouthParts";
 import type { IHumanTrunkChartPoint } from "../../internal/native-body/port-loop/IHumanTrunkChartPoint";
+import type { IHumanConstructionPhaseTimer } from "../IHumanConstructionPhaseTimer";
 
 /**
  * The oral fissure, the lining and the mouth's parts, delegating to the
@@ -34,6 +35,7 @@ export namespace AutoMovieHumanF1MouthConstruction {
     hostSurface?: IAutoMovieSolidSurface,
     lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
     includeAperture?: true,
+    phaseTimer?: IHumanConstructionPhaseTimer,
   ): {
     node: IAutoMovieConstructionNode;
     mouth: IAutoMovieHumanMouthConstruction.IOutput;
@@ -48,6 +50,7 @@ export namespace AutoMovieHumanF1MouthConstruction {
     hostSurface: IAutoMovieSolidSurface | undefined,
     lofts: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult> | undefined,
     includeAperture: false,
+    phaseTimer?: IHumanConstructionPhaseTimer,
   ): {
     node: IAutoMovieConstructionNode;
     mouth: { readonly mouth: IAutoMovieHumanOralAnatomy };
@@ -62,6 +65,7 @@ export namespace AutoMovieHumanF1MouthConstruction {
     hostSurface?: IAutoMovieSolidSurface,
     lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
     includeAperture?: boolean,
+    phaseTimer?: IHumanConstructionPhaseTimer,
   ): {
     node: IAutoMovieConstructionNode;
     mouth:
@@ -78,6 +82,7 @@ export namespace AutoMovieHumanF1MouthConstruction {
     hostSurface?: IAutoMovieSolidSurface,
     lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
     includeAperture: boolean = true,
+    phaseTimer?: IHumanConstructionPhaseTimer,
   ): {
     node: IAutoMovieConstructionNode;
     mouth:
@@ -93,6 +98,7 @@ export namespace AutoMovieHumanF1MouthConstruction {
       hostSurface,
       lofts,
       includeAperture,
+      phaseTimer,
     );
   }
 

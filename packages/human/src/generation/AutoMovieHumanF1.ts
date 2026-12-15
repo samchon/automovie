@@ -16,6 +16,7 @@ import type {
   IAutoMovieHumanBodyIdentity,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1,
+  IAutoMovieHumanF1Nails,
   IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanF1NativeRoot,
   IAutoMovieHumanF1Placement,
@@ -33,10 +34,13 @@ import type {
 
 import type { IHumanConicLoftResolver } from "../internal/conic/conic-loft/IHumanConicLoftResolver";
 import { humanConicLoftResolver } from "../internal/conic/conic-loft/humanConicLoftResolver";
+import { HUMAN_F1_NAILS_ROWS } from "../internal/digit/f1-nails/HUMAN_F1_NAILS_ROWS";
 import { humanF1NailsCreate } from "../internal/digit/f1-nails/humanF1NailsCreate";
 import { HUMAN_F1_EYE_PARAMS } from "../internal/head/HUMAN_F1_EYE_PARAMS";
 import { HUMAN_F1_MOUTH_PARAMS } from "../internal/head/HUMAN_F1_MOUTH_PARAMS";
+import type { IHumanEyeConstructionParams } from "../internal/head/eye-construction/IHumanEyeConstructionParams";
 import { realizeHumanEyePieces } from "../internal/head/eye-construction/realizeHumanEyePieces";
+import type { IHumanMouthConstructionParams } from "../internal/head/mouth-construction/IHumanMouthConstructionParams";
 import type { IHumanMouthPreparationOptions } from "../internal/head/mouth-construction/IHumanMouthPreparationOptions";
 import { prepareHumanMouthParts } from "../internal/head/mouth-construction/prepareHumanMouthParts";
 import { applyHumanDigitTipDome } from "../internal/limbs/tip-dome/applyHumanDigitTipDome";
@@ -73,6 +77,8 @@ import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths
 import { AutoMovieHumanF1SourceScope } from "./AutoMovieHumanF1SourceScope";
 import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
+import type { IHumanConstructionClusterCache } from "./IHumanConstructionClusterCache";
+import type { IHumanConstructionPhaseTimer } from "./IHumanConstructionPhaseTimer";
 import type { IHumanConstructionProfile } from "./IHumanConstructionProfile";
 import { canShareHumanConicLoftResolver } from "./canShareHumanConicLoftResolver";
 import { createHumanConstructionPhaseTimer } from "./createHumanConstructionPhaseTimer";
@@ -419,13 +425,17 @@ export namespace AutoMovieHumanF1 {
   function referenceNativeBank(): IAutoMovieHumanF1NativeLaw.IPrepared {
     if (cachedNativeReferenceBank === undefined) {
       const original: IAutoMovieHumanF1.IAssembly = assemble();
+      // `AutoMovieHumanF1NativeLaw.prepare` reads only the 34 body/digit/nostril
+      // view parts in `sources`; skip unused `trunkLoft`, `mouth.cut` and `eye.cut`.
       const originals: ReadonlyMap<string, IAutoMovieViewPart> =
-        constructionFrom(
+        buildConstruction(
           original,
           PARAMS.sampling.layerMm,
           undefined,
           PARAMS,
           undefined,
+          undefined,
+          false,
           undefined,
           false,
         ).sources;
@@ -1188,6 +1198,7 @@ export namespace AutoMovieHumanF1 {
     profile?: IHumanConstructionProfile,
     overriddenPhaseFaces?: ReadonlySet<string>,
     includeMouthAperture?: true,
+    clusterCache?: IHumanConstructionClusterCache,
   ): IAutoMovieHumanF1.IConstruction;
   export function constructionFrom(
     placed: IAutoMovieHumanF1.IAssembly,
@@ -1197,6 +1208,7 @@ export namespace AutoMovieHumanF1 {
     profile: IHumanConstructionProfile | undefined,
     overriddenPhaseFaces: ReadonlySet<string> | undefined,
     includeMouthAperture: false,
+    clusterCache?: IHumanConstructionClusterCache,
   ): Omit<IAutoMovieHumanF1.IConstruction, "mouth"> & {
     readonly mouth?: { readonly mouth: IAutoMovieHumanOralAnatomy };
   };
@@ -1208,6 +1220,35 @@ export namespace AutoMovieHumanF1 {
     profile?: IHumanConstructionProfile,
     overriddenPhaseFaces?: ReadonlySet<string>,
     includeMouthAperture: boolean = true,
+    clusterCache?: IHumanConstructionClusterCache,
+  ):
+    | IAutoMovieHumanF1.IConstruction
+    | (Omit<IAutoMovieHumanF1.IConstruction, "mouth"> & {
+        readonly mouth?: { readonly mouth: IAutoMovieHumanOralAnatomy };
+      }) {
+    return buildConstruction(
+      placed,
+      layer,
+      neutralShoulder,
+      params,
+      profile,
+      overriddenPhaseFaces,
+      includeMouthAperture,
+      clusterCache,
+      true,
+    );
+  }
+
+  function buildConstruction(
+    placed: IAutoMovieHumanF1.IAssembly,
+    layer: number,
+    neutralShoulder: 1 | -1 | undefined,
+    params: IHumanBodyConstructionParams,
+    profile: IHumanConstructionProfile | undefined,
+    overriddenPhaseFaces: ReadonlySet<string> | undefined,
+    includeMouthAperture: boolean,
+    clusterCache: IHumanConstructionClusterCache | undefined,
+    includeHeadCuts: boolean,
   ):
     | IAutoMovieHumanF1.IConstruction
     | (Omit<IAutoMovieHumanF1.IConstruction, "mouth"> & {
@@ -1215,8 +1256,33 @@ export namespace AutoMovieHumanF1 {
       }) {
     const stageStart: number =
       profile === undefined ? 0 : performance.now();
-    const phaseTimer: ReturnType<typeof createHumanConstructionPhaseTimer> =
+    const phaseTimer: IHumanConstructionPhaseTimer =
       createHumanConstructionPhaseTimer(profile);
+    const activeTimer: IHumanConstructionPhaseTimer | undefined =
+      profile === undefined ? undefined : phaseTimer;
+    function measureIf<T>(name: string, fn: () => T): T {
+      return activeTimer === undefined ? fn() : activeTimer.measure(name, fn);
+    }
+    const cacheCounters:
+      | NonNullable<IHumanConstructionProfile["clusterCache"]>
+      | undefined =
+      profile !== undefined && clusterCache !== undefined
+        ? (profile.clusterCache ??= {
+            leafHits: 0,
+            leafMisses: 0,
+            nailHits: 0,
+            nailMisses: 0,
+            rootRegisterHits: 0,
+            rootRegisterMisses: 0,
+            trunkLoftHits: 0,
+            trunkLoftMisses: 0,
+            mouthCutHits: 0,
+            mouthCutMisses: 0,
+            eyeCutHits: 0,
+            eyeCutMisses: 0,
+          })
+        : undefined;
+    let trunkLeafKey: string | undefined;
     const { sampling, bands, nostril: nostrilParams, crotch }: IHumanBodyConstructionParams =
       params;
     const sources: Map<string, IAutoMovieViewPart> = new Map();
@@ -1270,20 +1336,49 @@ export namespace AutoMovieHumanF1 {
         if (profile !== undefined) profile.digitNailsCacheHits += 1;
         return family;
       }
+      const skin: IAutoMovieHumanConicLoft.IFamily = placed.digits.find(
+        (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === name,
+      )!.family;
+      digitSkins.set(name, skin);
+      let nailCacheKey: string | undefined;
+      if (clusterCache !== undefined) {
+        const nailRow: IAutoMovieHumanF1Nails.IRow | undefined =
+          HUMAN_F1_NAILS_ROWS.find(
+            (row: IAutoMovieHumanF1Nails.IRow): boolean => row.digit === name,
+          );
+        const nailFrame: IAutoMovieHumanSegmentFrame | undefined =
+          nailRow === undefined
+            ? undefined
+            : placed.frames.get(nailRow.segment);
+        nailCacheKey = clusterCache.keyOf(["nail", skin, nailFrame]);
+        const cachedNail: IAutoMovieHumanConicLoft.IFamily | undefined =
+          clusterCache.getNail(nailCacheKey);
+        if (cachedNail !== undefined) {
+          if (cacheCounters !== undefined) cacheCounters.nailHits += 1;
+          if (profile !== undefined) profile.digitNailsCacheHits += 1;
+          digits.set(name, cachedNail);
+          return cachedNail;
+        }
+        if (cacheCounters !== undefined) cacheCounters.nailMisses += 1;
+      }
       family = phaseTimer.measure(
         "nails.bedded",
         (): IAutoMovieHumanConicLoft.IFamily => {
-          const skin: IAutoMovieHumanConicLoft.IFamily = placed.digits.find(
-            (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === name,
-          )!.family;
-          digitSkins.set(name, skin);
           const skinResolver: IHumanConicLoftResolver = resolverFor(skin);
-          return AutoMovieHumanF1Nails.bedded(
-            skin,
-            humanF1NailsCreate(skin, placed.frames, undefined, skinResolver),
+          const made: IAutoMovieHumanF1Nails.IMade = measureIf(
+            "nails.bedded.build",
+            (): IAutoMovieHumanF1Nails.IMade =>
+              humanF1NailsCreate(skin, placed.frames, undefined, skinResolver),
+          );
+          return measureIf(
+            "nails.bedded.apply",
+            (): IAutoMovieHumanConicLoft.IFamily =>
+              AutoMovieHumanF1Nails.bedded(skin, made),
           );
         },
       );
+      if (clusterCache !== undefined && nailCacheKey !== undefined)
+        clusterCache.setNail(nailCacheKey, family);
       if (profile !== undefined) {
         profile.digitNailsBuilt += 1;
         profile.viewLoftsBuilt += 1;
@@ -1308,6 +1403,85 @@ export namespace AutoMovieHumanF1 {
     ): IAutoMovieConstructionNode {
       const leafStart: number =
         profile === undefined ? 0 : performance.now();
+      const skippedTurnScan: boolean =
+        family.turn !== undefined &&
+        overriddenPhaseFaces?.has(family.name) === true;
+      let leafCacheKey: string | undefined;
+      if (clusterCache !== undefined) {
+        const reliefNetRows: number[] = (family.reliefs ?? []).map(
+          (relief): number =>
+            sampling.netLayerRows[
+              relief.name.replace(/(\.twin)?(\.mirror)?$/, "")
+            ] ?? relief.rows,
+        );
+        const creaseWindows: [number, number][] = sampling.fold.creases
+          .filter(
+            (crease: {
+              readonly family: string;
+              readonly stations: readonly [number, number];
+            }): boolean => crease.family === family.name,
+          )
+          .map(
+            (crease: {
+              readonly family: string;
+              readonly stations: readonly [number, number];
+            }): [number, number] => [
+              placed.station(family.name, crease.stations[0]),
+              placed.station(family.name, crease.stations[1]),
+            ],
+          );
+        leafCacheKey = clusterCache.keyOf([
+          "leaf",
+          family,
+          fine,
+          close,
+          pitch,
+          until,
+          dome,
+          layer,
+          skippedTurnScan,
+          sampling.fold.phases,
+          sampling.fold.fine,
+          sampling.fold.least,
+          sampling.fold.sagitta,
+          sampling.fold.turn,
+          family.name === placed.body.trunk.name ? faceLayers : null,
+          reliefNetRows,
+          creaseWindows,
+        ]);
+        if (family.name === placed.body.trunk.name) trunkLeafKey = leafCacheKey;
+        const cachedLeaf: IHumanConstructionClusterCache.ILeafEntry | undefined =
+          clusterCache.getLeaf(leafCacheKey);
+        if (cachedLeaf !== undefined) {
+          if (cacheCounters !== undefined) cacheCounters.leafHits += 1;
+          measureIf("leaf.cacheHit", (): void => {
+            if (cachedLeaf.loft !== null)
+              lofts.set(cachedLeaf.part, cachedLeaf.loft);
+            sources.set(family.name, cachedLeaf.part);
+          });
+          if (profile !== undefined) {
+            profile.families.push({
+              family: family.name,
+              milliseconds: performance.now() - leafStart,
+              sweptMs: 0,
+              domedMs: 0,
+              foldedMs: 0,
+              partMs: 0,
+              stationsIn: cachedLeaf.stationsIn,
+              stationsSwept: cachedLeaf.stationsSwept,
+              stationsDomed: cachedLeaf.stationsDomed,
+              stationsOut: cachedLeaf.stationsOut,
+              loftsBuilt: 0,
+              reusedProbePart: cachedLeaf.reusedProbePart,
+              reusedProbeLoft: cachedLeaf.reusedProbeLoft,
+              skippedTurnScan,
+              reusedCluster: true,
+            });
+          }
+          return { type: "source", name: family.name, source: family.name };
+        }
+        if (cacheCounters !== undefined) cacheCounters.leafMisses += 1;
+      }
       const from: number = family.knots[0]!;
       const to: number = Math.min(family.knots.at(-1)!, until);
       const count: number = Math.ceil((to - from) / pitch) + 1;
@@ -1375,9 +1549,6 @@ export namespace AutoMovieHumanF1 {
       const sweptMs: number =
         profile === undefined ? 0 : performance.now() - sweptStart;
       if (sweptResult.loftBuilt) leafLoftsBuilt += 1;
-      const skippedTurnScan: boolean =
-        family.turn !== undefined &&
-        overriddenPhaseFaces?.has(family.name) === true;
       const partFamily: IAutoMovieHumanConicLoft.IFamily = skippedTurnScan
         ? { ...family, turn: undefined }
         : family;
@@ -1454,6 +1625,18 @@ export namespace AutoMovieHumanF1 {
         leafLoftsBuilt += 1;
       if (reusedProbeLoft) lofts.set(builtPart, foldedResult.probeLoft!);
       sources.set(family.name, builtPart);
+      if (clusterCache !== undefined && leafCacheKey !== undefined) {
+        clusterCache.setLeaf(leafCacheKey, {
+          part: builtPart,
+          loft: reusedProbeLoft ? foldedResult.probeLoft! : null,
+          stationsIn: stations.length,
+          stationsSwept: sweptResult.stations.length,
+          stationsDomed: domedStations.length,
+          stationsOut: foldedResult.stations.length,
+          reusedProbePart,
+          reusedProbeLoft,
+        });
+      }
       if (profile !== undefined) {
         profile.viewLoftsBuilt += leafLoftsBuilt;
         profile.families.push({
@@ -1471,6 +1654,7 @@ export namespace AutoMovieHumanF1 {
           reusedProbePart,
           reusedProbeLoft,
           skippedTurnScan,
+          ...(clusterCache === undefined ? {} : { reusedCluster: false }),
         });
       }
       return { type: "source", name: family.name, source: family.name };
@@ -1529,10 +1713,19 @@ export namespace AutoMovieHumanF1 {
             family.native === undefined && bottom === null
               ? sliceHumanDomedStations(stations, from, top)
               : stations;
-          activeChain = AutoMovieHumanConicLoft.create(
-            { ...family, reliefs: undefined, turn: undefined },
-            loftStations,
-            resolver,
+          const probePart: IAutoMovieViewPart = measureIf(
+            "leaf.domed.partBuild",
+            (): IAutoMovieViewPart =>
+              AutoMovieHumanConicLoft.part(
+                { ...family, reliefs: undefined, turn: undefined },
+                loftStations,
+                resolver,
+              ),
+          );
+          activeChain = measureIf(
+            "leaf.domed.loftCreate",
+            (): IAutoMovieViewLoft.IResult =>
+              AutoMovieCoreViewLoft.create(probePart),
           ).chain;
         }
         return activeChain;
@@ -1545,10 +1738,14 @@ export namespace AutoMovieHumanF1 {
           (bottom === null || station >= bottom.from) &&
           (top === null || station <= top.from);
         if (directPath !== null && inWall) {
-          const direct: Float64Array | null = sampleHumanConicRing(
-            resolver.resolve(station).input,
-            directPath.at(station),
-            phaseCount,
+          const direct: Float64Array | null = measureIf(
+            "leaf.domed.directRing",
+            (): Float64Array | null =>
+              sampleHumanConicRing(
+                resolver.resolve(station).input,
+                directPath.at(station),
+                phaseCount,
+              ),
           );
           if (direct !== null) {
             rings[index] = direct;
@@ -1558,7 +1755,10 @@ export namespace AutoMovieHumanF1 {
         const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null =
           ensureChain();
         if (chain === null) return null;
-        cached = sampleFlatRing(chain, station, phaseCount);
+        cached = measureIf(
+          "leaf.domed.loftSample",
+          (): Float64Array => sampleFlatRing(chain, station, phaseCount),
+        );
         rings[index] = cached;
         return cached;
       }
@@ -1668,44 +1868,66 @@ export namespace AutoMovieHumanF1 {
           }
         }
         if (canSampleDirectly) {
-          const directRings: (Float64Array | undefined)[] = new Array<
-            Float64Array | undefined
-          >(stations.length);
-          let allDirect: boolean = true;
-          for (let i: number = 0; i < stations.length; ++i) {
-            if (needsRing[i] === 0) continue;
-            const ring: Float64Array | null = sampleHumanConicRing(
-              resolver.resolve(stations[i]!).input,
-              frames[i]!,
-              phaseCount,
-            );
-            if (ring === null) {
-              allDirect = false;
-              break;
-            }
-            directRings[i] = ring;
-          }
-          if (allDirect) rings = directRings;
+          const directRings: (Float64Array | undefined)[] | null = measureIf(
+            "leaf.swept.directRing",
+            (): (Float64Array | undefined)[] | null => {
+              const outRings: (Float64Array | undefined)[] = new Array<
+                Float64Array | undefined
+              >(stations.length);
+              for (let i: number = 0; i < stations.length; ++i) {
+                if (needsRing[i] === 0) continue;
+                const ring: Float64Array | null = sampleHumanConicRing(
+                  resolver.resolve(stations[i]!).input,
+                  frames[i]!,
+                  phaseCount,
+                );
+                if (ring === null) return null;
+                outRings[i] = ring;
+              }
+              return outRings;
+            },
+          );
+          if (directRings !== null) rings = directRings;
         }
         if (rings === null) {
           loftBuilt = true;
-          const loft: IAutoMovieViewLoft.IResult =
-            AutoMovieHumanConicLoft.create(
-              { ...family, reliefs: undefined, turn: undefined },
-              stations,
-              resolver,
-            );
+          const probePart: IAutoMovieViewPart = measureIf(
+            "leaf.swept.partBuild",
+            (): IAutoMovieViewPart =>
+              AutoMovieHumanConicLoft.part(
+                { ...family, reliefs: undefined, turn: undefined },
+                stations,
+                resolver,
+              ),
+          );
+          const loft: IAutoMovieViewLoft.IResult = measureIf(
+            "leaf.swept.loftCreate",
+            (): IAutoMovieViewLoft.IResult =>
+              AutoMovieCoreViewLoft.create(probePart),
+          );
           if (loft.chain === null)
             return { stations, chain: null, unchanged: true, loftBuilt: true };
           chain = loft.chain;
           const fallbackChain: NonNullable<
             IAutoMovieViewLoft.IResult["chain"]
           > = chain;
-          rings = new Array<Float64Array | undefined>(stations.length);
-          for (let i: number = 0; i < stations.length; ++i) {
-            if (needsRing[i] === 0) continue;
-            rings[i] = sampleFlatRing(fallbackChain, stations[i]!, phaseCount);
-          }
+          rings = measureIf(
+            "leaf.swept.loftSample",
+            (): (Float64Array | undefined)[] => {
+              const outRings: (Float64Array | undefined)[] = new Array<
+                Float64Array | undefined
+              >(stations.length);
+              for (let i: number = 0; i < stations.length; ++i) {
+                if (needsRing[i] === 0) continue;
+                outRings[i] = sampleFlatRing(
+                  fallbackChain,
+                  stations[i]!,
+                  phaseCount,
+                );
+              }
+              return outRings;
+            },
+          );
         }
       }
       const activeRings: (Float64Array | undefined)[] | null = rings;
@@ -1861,13 +2083,20 @@ export namespace AutoMovieHumanF1 {
           };
         }
       }
-      const probePart: IAutoMovieViewPart = AutoMovieHumanConicLoft.part(
-        family.turn === undefined ? family : { ...family, turn: undefined },
-        stations,
-        resolver,
+      const probePart: IAutoMovieViewPart = measureIf(
+        "leaf.folded.partBuild",
+        (): IAutoMovieViewPart =>
+          AutoMovieHumanConicLoft.part(
+            family.turn === undefined ? family : { ...family, turn: undefined },
+            stations,
+            resolver,
+          ),
       );
-      const loft: IAutoMovieViewLoft.IResult =
-        AutoMovieCoreViewLoft.create(probePart);
+      const loft: IAutoMovieViewLoft.IResult = measureIf(
+        "leaf.folded.loftCreate",
+        (): IAutoMovieViewLoft.IResult =>
+          AutoMovieCoreViewLoft.create(probePart),
+      );
       if (loft.chain === null)
         return {
           stations,
@@ -1987,18 +2216,21 @@ export namespace AutoMovieHumanF1 {
         }
         return cached;
       }
-      const cut: number[] = [];
-      for (let i: number = 0; i < stations.length; ++i) {
-        if (i > 0 && stations[i]! - stations[i - 1]! > minSplitSpan)
-          between(
-            stations[i - 1]!,
-            ringAt(i - 1),
-            stations[i]!,
-            ringAt(i),
-            cut,
-          );
-        cut.push(stations[i]!);
-      }
+      const cut: number[] = measureIf("leaf.folded.coarseSample", (): number[] => {
+        const coarseStations: number[] = [];
+        for (let i: number = 0; i < stations.length; ++i) {
+          if (i > 0 && stations[i]! - stations[i - 1]! > minSplitSpan)
+            between(
+              stations[i - 1]!,
+              ringAt(i - 1),
+              stations[i]!,
+              ringAt(i),
+              coarseStations,
+            );
+          coarseStations.push(stations[i]!);
+        }
+        return coarseStations;
+      });
       if (windows.length === 0) {
         const unchanged: boolean = cut.length === stations.length;
         if (originFamilyName === undefined) {
@@ -2073,13 +2305,16 @@ export namespace AutoMovieHumanF1 {
         }
         return cached;
       }
-      const out: number[] = [];
-      for (let i: number = 0; i < cut.length; ++i) {
-        const s: number = cut[i]!;
-        if (i > 0 && s - cut[i - 1]! > minSplitSpan && inside(cut[i - 1]!, s))
-          bend(cut[i - 1]!, sharpAt(i - 1), s, sharpAt(i), out);
-        out.push(s);
-      }
+      const out: number[] = measureIf("leaf.folded.fineSample", (): number[] => {
+        const fineStations: number[] = [];
+        for (let i: number = 0; i < cut.length; ++i) {
+          const s: number = cut[i]!;
+          if (i > 0 && s - cut[i - 1]! > minSplitSpan && inside(cut[i - 1]!, s))
+            bend(cut[i - 1]!, sharpAt(i - 1), s, sharpAt(i), fineStations);
+          fineStations.push(s);
+        }
+        return fineStations;
+      });
       const unchanged: boolean = out.length === stations.length;
       return {
         stations: out,
@@ -2092,8 +2327,24 @@ export namespace AutoMovieHumanF1 {
     function twin(
       family: IAutoMovieHumanConicLoft.IFamily,
     ): IAutoMovieHumanConicLoft.IFamily {
+      let twinCacheKey: string | undefined;
+      if (clusterCache !== undefined) {
+        twinCacheKey = clusterCache.keyOf([
+          "twin",
+          family,
+          family.name + ".mirror",
+        ]);
+        const cachedTwin: IAutoMovieHumanConicLoft.IFamily | undefined =
+          clusterCache.getTwin(twinCacheKey);
+        if (cachedTwin !== undefined) {
+          twinOrigins.set(cachedTwin, family.name);
+          return cachedTwin;
+        }
+      }
       const mirrored: IAutoMovieHumanConicLoft.IFamily =
         AutoMovieHumanConicLoft.mirror(family, family.name + ".mirror");
+      if (clusterCache !== undefined && twinCacheKey !== undefined)
+        clusterCache.setTwin(twinCacheKey, mirrored);
       twinOrigins.set(mirrored, family.name);
       return mirrored;
     }
@@ -2215,34 +2466,61 @@ export namespace AutoMovieHumanF1 {
           if (profile !== undefined) profile.rootRegisterCacheHits += 1;
         } else {
           const digitSkin: IAutoMovieHumanConicLoft.IFamily = bedded(digit);
-          own = {
-            ...phaseTimer.measure(
-              "rootMerge.register",
-              (): IAutoMovieHumanConicLoft.IFamily =>
-                AutoMovieHumanRootMerge.register(
-                  digitSkin,
-                  scope.family,
-                  places ?? [],
-                  resolverFor(scope.family),
-                ),
-            ),
-            turn: sampling.digitTurnRad,
-            pitch: sampling.digitPitchMm,
-          };
-          const sourceSkin: IAutoMovieHumanConicLoft.IFamily | undefined =
-            digitSkins.get(digit);
-          if (
-            sourceSkin !== undefined &&
-            canShareHumanConicLoftResolver(sourceSkin, own)
-          ) {
-            const sharedResolver: IHumanConicLoftResolver | undefined =
-              resolvers.get(sourceSkin);
-            if (sharedResolver !== undefined)
-              resolvers.set(own, sharedResolver);
+          let registerCacheKey: string | undefined;
+          let cachedRegister: IAutoMovieHumanConicLoft.IFamily | undefined;
+          if (clusterCache !== undefined) {
+            registerCacheKey = clusterCache.keyOf([
+              "rootRegister",
+              digitSkin,
+              scope.family,
+              places ?? [],
+              sampling.digitTurnRad,
+              sampling.digitPitchMm,
+            ]);
+            cachedRegister = clusterCache.getRootRegister(registerCacheKey);
           }
-          if (profile !== undefined) {
-            profile.rootRegisterCalls += 1;
-            if ((places ?? []).length > 0) profile.viewLoftsBuilt += 1;
+          if (cachedRegister !== undefined) {
+            own = cachedRegister;
+            if (cacheCounters !== undefined) cacheCounters.rootRegisterHits += 1;
+            if (profile !== undefined) profile.rootRegisterCacheHits += 1;
+          } else {
+            if (cacheCounters !== undefined)
+              cacheCounters.rootRegisterMisses += 1;
+            own = {
+              ...phaseTimer.measure(
+                "rootMerge.register",
+                (): IAutoMovieHumanConicLoft.IFamily =>
+                  AutoMovieHumanRootMerge.register(
+                    digitSkin,
+                    scope.family,
+                    places ?? [],
+                    resolverFor(scope.family),
+                    activeTimer,
+                  ),
+              ),
+              turn: sampling.digitTurnRad,
+              pitch: sampling.digitPitchMm,
+            };
+            if (
+              clusterCache !== undefined &&
+              registerCacheKey !== undefined
+            )
+              clusterCache.setRootRegister(registerCacheKey, own);
+            const sourceSkin: IAutoMovieHumanConicLoft.IFamily | undefined =
+              digitSkins.get(digit);
+            if (
+              sourceSkin !== undefined &&
+              canShareHumanConicLoftResolver(sourceSkin, own)
+            ) {
+              const sharedResolver: IHumanConicLoftResolver | undefined =
+                resolvers.get(sourceSkin);
+              if (sharedResolver !== undefined)
+                resolvers.set(own, sharedResolver);
+            }
+            if (profile !== undefined) {
+              profile.rootRegisterCalls += 1;
+              if ((places ?? []).length > 0) profile.viewLoftsBuilt += 1;
+            }
           }
           registered.set(digit, own);
         }
@@ -2497,6 +2775,14 @@ export namespace AutoMovieHumanF1 {
         clamp: true,
       };
     }
+    if (!includeHeadCuts) {
+      return {
+        root,
+        sources,
+        lofts,
+        fills: shoulderFills,
+      };
+    }
     // Loft the finalized trunk once and share its immutable surface across mouth,
     // eyelids, and realization (`lofts` keyed by exact part identity).
     const trunkPart: IAutoMovieViewPart | undefined = sources.get(trunk);
@@ -2505,79 +2791,197 @@ export namespace AutoMovieHumanF1 {
       let trunkLoft: IAutoMovieViewLoft.IResult | undefined =
         lofts.get(trunkPart);
       if (trunkLoft === undefined) {
-        trunkLoft = phaseTimer.measure(
-          "trunkLoft",
-          (): IAutoMovieViewLoft.IResult =>
-            AutoMovieCoreViewLoft.create(trunkPart),
-        );
-        if (profile !== undefined) profile.viewLoftsBuilt += 1;
-        lofts.set(trunkPart, trunkLoft);
+        if (clusterCache !== undefined && trunkLeafKey !== undefined) {
+          trunkLoft = clusterCache.getTrunkLoft(trunkLeafKey);
+          if (trunkLoft !== undefined) {
+            if (cacheCounters !== undefined) cacheCounters.trunkLoftHits += 1;
+            lofts.set(trunkPart, trunkLoft);
+          } else {
+            if (cacheCounters !== undefined) cacheCounters.trunkLoftMisses += 1;
+            trunkLoft = phaseTimer.measure(
+              "trunkLoft",
+              (): IAutoMovieViewLoft.IResult =>
+                AutoMovieCoreViewLoft.create(trunkPart),
+            );
+            if (profile !== undefined) profile.viewLoftsBuilt += 1;
+            lofts.set(trunkPart, trunkLoft);
+            clusterCache.setTrunkLoft(trunkLeafKey, trunkLoft);
+          }
+        } else {
+          trunkLoft = phaseTimer.measure(
+            "trunkLoft",
+            (): IAutoMovieViewLoft.IResult =>
+              AutoMovieCoreViewLoft.create(trunkPart),
+          );
+          if (profile !== undefined) profile.viewLoftsBuilt += 1;
+          lofts.set(trunkPart, trunkLoft);
+        }
       }
       trunkSurface = trunkLoft.surface ?? undefined;
     }
-    const mouthLoftsBefore: number = lofts.size;
-    const mouth: {
+    const mouthParams: IHumanMouthConstructionParams =
+      bands.mouthPort === undefined
+        ? HUMAN_F1_MOUTH_PARAMS
+        : {
+            ...HUMAN_F1_MOUTH_PARAMS,
+            partStepMm: bands.mouthPort.rowStepMm,
+            port: {
+              ...HUMAN_F1_MOUTH_PARAMS.port,
+              columns: bands.mouthPort.columns,
+              collarMm: bands.mouthPort.collarMm,
+            },
+          };
+    const mouthHost: IAutoMovieConstructionNode = root;
+    let mouth: {
       node: IAutoMovieConstructionNode;
       mouth:
         | IAutoMovieHumanMouthConstruction.IOutput
         | { readonly mouth: IAutoMovieHumanOralAnatomy };
-    } = phaseTimer.measure(
-      "mouth.cut",
-      (): {
-        node: IAutoMovieConstructionNode;
-        mouth:
-          | IAutoMovieHumanMouthConstruction.IOutput
-          | { readonly mouth: IAutoMovieHumanOralAnatomy };
-      } =>
-        AutoMovieHumanF1MouthConstruction.cut(
-          placed,
-          trunkChart(placed),
-          root,
-          trunk,
-          sources,
-          bands.mouthPort === undefined
-            ? HUMAN_F1_MOUTH_PARAMS
-            : {
-                ...HUMAN_F1_MOUTH_PARAMS,
-                partStepMm: bands.mouthPort.rowStepMm,
-                port: {
-                  ...HUMAN_F1_MOUTH_PARAMS.port,
-                  columns: bands.mouthPort.columns,
-                  collarMm: bands.mouthPort.collarMm,
-                },
-              },
-          trunkSurface,
-          lofts,
-          includeMouthAperture,
-        ),
-    );
-    if (profile !== undefined)
-      profile.viewLoftsBuilt += lofts.size - mouthLoftsBefore;
-    const eyeLoftsBefore: number = lofts.size;
-    root = phaseTimer.measure(
-      "eye.cut",
-      (): IAutoMovieConstructionNode =>
-        AutoMovieHumanF1EyeConstruction.cut(
-          placed,
-          mouth.node,
-          trunk,
-          sources,
-          bands.eyelidPort === undefined
-            ? HUMAN_F1_EYE_PARAMS
-            : {
-                ...HUMAN_F1_EYE_PARAMS,
-                eyelidPort: {
-                  ...HUMAN_F1_EYE_PARAMS.eyelidPort,
-                  columns: bands.eyelidPort.columns,
-                  rows: bands.eyelidPort.rows,
-                },
-              },
-          trunkSurface,
-          lofts,
-        ),
-    );
-    if (profile !== undefined)
-      profile.viewLoftsBuilt += lofts.size - eyeLoftsBefore;
+    };
+    let mouthCacheKey: string | undefined;
+    let cachedMouth: IHumanConstructionClusterCache.IMouthCutHit | undefined;
+    if (clusterCache !== undefined && trunkLeafKey !== undefined) {
+      const pelvisFrame: IAutoMovieHumanSegmentFrame =
+        AutoMovieHumanF1Placement.frame("pelvis", placed.frames);
+      mouthCacheKey = clusterCache.keyOf([
+        "mouthCut",
+        trunkLeafKey,
+        trunk,
+        pelvisFrame,
+        placed.body.trunk.centres[0]!,
+        placed.body.trunk.centres[1]!,
+        placed.body.trunk.up,
+        placed.point("stomion"),
+        placed.point("cheilion"),
+        placed.point("subnasale"),
+        placed.point("cervical"),
+        placed.point("globe"),
+        placed.point("labraleInferius"),
+        mouthParams,
+        includeMouthAperture,
+      ]);
+      cachedMouth = clusterCache.getMouthCut(mouthCacheKey, mouthHost);
+    }
+    if (cachedMouth !== undefined) {
+      if (cacheCounters !== undefined) cacheCounters.mouthCutHits += 1;
+      sources.set(cachedMouth.sacPart.name, cachedMouth.sacPart);
+      if (cachedMouth.sacLoft !== undefined)
+        lofts.set(cachedMouth.sacPart, cachedMouth.sacLoft);
+      mouth = { node: cachedMouth.node, mouth: cachedMouth.mouth };
+    } else {
+      if (cacheCounters !== undefined) cacheCounters.mouthCutMisses += 1;
+      const mouthLoftsBefore: number = lofts.size;
+      mouth = phaseTimer.measure(
+        "mouth.cut",
+        (): {
+          node: IAutoMovieConstructionNode;
+          mouth:
+            | IAutoMovieHumanMouthConstruction.IOutput
+            | { readonly mouth: IAutoMovieHumanOralAnatomy };
+        } =>
+          AutoMovieHumanF1MouthConstruction.cut(
+            placed,
+            trunkChart(placed),
+            mouthHost,
+            trunk,
+            sources,
+            mouthParams,
+            trunkSurface,
+            lofts,
+            includeMouthAperture,
+            activeTimer,
+          ),
+      );
+      if (profile !== undefined)
+        profile.viewLoftsBuilt += lofts.size - mouthLoftsBefore;
+      if (clusterCache !== undefined && mouthCacheKey !== undefined) {
+        const sacPart: IAutoMovieViewPart | undefined =
+          sources.get("mouth.sac");
+        if (sacPart !== undefined) {
+          clusterCache.setMouthCut(
+            mouthCacheKey,
+            mouth.node,
+            mouthHost,
+            sacPart,
+            lofts.get(sacPart),
+            mouth.mouth,
+          );
+        }
+      }
+    }
+    const eyeParams: IHumanEyeConstructionParams =
+      bands.eyelidPort === undefined
+        ? HUMAN_F1_EYE_PARAMS
+        : {
+            ...HUMAN_F1_EYE_PARAMS,
+            eyelidPort: {
+              ...HUMAN_F1_EYE_PARAMS.eyelidPort,
+              columns: bands.eyelidPort.columns,
+              rows: bands.eyelidPort.rows,
+            },
+          };
+    const eyeHost: IAutoMovieConstructionNode = mouth.node;
+    let eyeCacheKey: string | undefined;
+    let cachedEye: IHumanConstructionClusterCache.IEyeCutHit | undefined;
+    if (clusterCache !== undefined && trunkLeafKey !== undefined) {
+      eyeCacheKey = clusterCache.keyOf([
+        "eyeCut",
+        trunkLeafKey,
+        trunk,
+        placed.frames.get("head"),
+        placed.frames.get("eye"),
+        placed.point("endocanthion"),
+        placed.point("exocanthion"),
+        eyeParams,
+      ]);
+      cachedEye = clusterCache.getEyeCut(eyeCacheKey, eyeHost);
+    }
+    if (cachedEye !== undefined) {
+      if (cacheCounters !== undefined) cacheCounters.eyeCutHits += 1;
+      sources.set(cachedEye.positivePart.name, cachedEye.positivePart);
+      sources.set(cachedEye.negativePart.name, cachedEye.negativePart);
+      if (cachedEye.positiveLoft !== undefined)
+        lofts.set(cachedEye.positivePart, cachedEye.positiveLoft);
+      if (cachedEye.negativeLoft !== undefined)
+        lofts.set(cachedEye.negativePart, cachedEye.negativeLoft);
+      root = cachedEye.node;
+    } else {
+      if (cacheCounters !== undefined) cacheCounters.eyeCutMisses += 1;
+      const eyeLoftsBefore: number = lofts.size;
+      root = phaseTimer.measure(
+        "eye.cut",
+        (): IAutoMovieConstructionNode =>
+          AutoMovieHumanF1EyeConstruction.cut(
+            placed,
+            eyeHost,
+            trunk,
+            sources,
+            eyeParams,
+            trunkSurface,
+            lofts,
+            activeTimer,
+          ),
+      );
+      if (profile !== undefined)
+        profile.viewLoftsBuilt += lofts.size - eyeLoftsBefore;
+      if (clusterCache !== undefined && eyeCacheKey !== undefined) {
+        const posPart: IAutoMovieViewPart | undefined =
+          sources.get("eye.pocket");
+        const negPart: IAutoMovieViewPart | undefined =
+          sources.get("eye.pocket.mirror");
+        if (posPart !== undefined && negPart !== undefined) {
+          clusterCache.setEyeCut(
+            eyeCacheKey,
+            root,
+            eyeHost,
+            posPart,
+            lofts.get(posPart),
+            negPart,
+            lofts.get(negPart),
+          );
+        }
+      }
+    }
     const breastFan: [number, number, number] = placed.point("breastFan");
     const fills: IAutoMovieConstructionFill[] = buildHumanBreastFanFill(
       bands.breastFanFill,

@@ -12,6 +12,10 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IHumanConstructionPhaseTimer } from "../../../generation/IHumanConstructionPhaseTimer";
+import type { IHumanConstructionProfile } from "../../../generation/IHumanConstructionProfile";
+import { createHumanConstructionPhaseTimer } from "../../../generation/createHumanConstructionPhaseTimer";
+import { createHumanConstructionProfile } from "../../../generation/createHumanConstructionProfile";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import type { IHumanMouthPlacement } from "./IHumanMouthPlacement";
 import type { IHumanMouthValleyRow } from "./IHumanMouthValleyRow";
@@ -726,5 +730,87 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
     assert.strictEqual(pointCalls, 0);
     assert.strictEqual(chartCalls, 0);
     assert.strictEqual(paramsReads, 0);
+  });
+
+  test("records exclusive mouth.cut sub-phases bit-identically with and without supplied hostSurface", (): void => {
+    const baseline: ReturnType<typeof cutHumanMouth> = cutHumanMouth(
+      PLACEMENT,
+      { type: "source", name: "face", source: "face" },
+      "face",
+      new Map<string, IAutoMovieViewPart>([["face", syntheticFace()]]),
+      PARAMS,
+    );
+
+    const coldProfile: IHumanConstructionProfile =
+      createHumanConstructionProfile();
+    const coldTimer: IHumanConstructionPhaseTimer =
+      createHumanConstructionPhaseTimer(coldProfile);
+    const coldResult: ReturnType<typeof cutHumanMouth> = cutHumanMouth(
+      PLACEMENT,
+      { type: "source", name: "face", source: "face" },
+      "face",
+      new Map<string, IAutoMovieViewPart>([["face", syntheticFace()]]),
+      PARAMS,
+      undefined,
+      undefined,
+      true,
+      coldTimer,
+    );
+    assert.deepEqual(coldResult.node, baseline.node);
+    assert.deepEqual(coldResult.mouth, baseline.mouth);
+    for (const key of [
+      "mouth.cut.hostLoft",
+      "mouth.cut.readInputs",
+      "mouth.cut.anatomy",
+      "mouth.cut.sacPart",
+      "mouth.cut.sacLoft",
+      "mouth.cut.sacRails",
+    ]) {
+      const entry:
+        | { readonly exclusiveMs: number; readonly calls: number }
+        | undefined = coldProfile.phases[key];
+      assert.ok(entry !== undefined, `expected phase ${key}`);
+      assert.strictEqual(entry.calls, 1);
+      assert.ok(Number.isFinite(entry.exclusiveMs) && entry.exclusiveMs >= 0);
+    }
+
+    const trunk: IAutoMovieViewPart = syntheticFace();
+    const preLoft: IAutoMovieViewLoft.IResult =
+      AutoMovieCoreViewLoft.create(trunk);
+    assert.ok(preLoft.surface !== null);
+    const sharedProfile: IHumanConstructionProfile =
+      createHumanConstructionProfile();
+    const sharedTimer: IHumanConstructionPhaseTimer =
+      createHumanConstructionPhaseTimer(sharedProfile);
+    const sharedResult: ReturnType<typeof cutHumanMouth> = cutHumanMouth(
+      PLACEMENT,
+      { type: "source", name: "face", source: "face" },
+      "face",
+      new Map<string, IAutoMovieViewPart>([["face", trunk]]),
+      PARAMS,
+      preLoft.surface,
+      new Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>([
+        [trunk, preLoft],
+      ]),
+      true,
+      sharedTimer,
+    );
+    assert.deepEqual(sharedResult.node, baseline.node);
+    assert.deepEqual(sharedResult.mouth, baseline.mouth);
+    assert.strictEqual(sharedProfile.phases["mouth.cut.hostLoft"], undefined);
+    for (const key of [
+      "mouth.cut.readInputs",
+      "mouth.cut.anatomy",
+      "mouth.cut.sacPart",
+      "mouth.cut.sacLoft",
+      "mouth.cut.sacRails",
+    ]) {
+      const entry:
+        | { readonly exclusiveMs: number; readonly calls: number }
+        | undefined = sharedProfile.phases[key];
+      assert.ok(entry !== undefined, `expected phase ${key}`);
+      assert.strictEqual(entry.calls, 1);
+      assert.ok(Number.isFinite(entry.exclusiveMs) && entry.exclusiveMs >= 0);
+    }
   });
 });

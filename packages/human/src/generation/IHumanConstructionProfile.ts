@@ -56,6 +56,7 @@ export interface IHumanConstructionProfile {
     readonly reusedProbePart?: boolean;
     readonly reusedProbeLoft?: boolean;
     readonly skippedTurnScan?: boolean;
+    readonly reusedCluster?: boolean;
   }[];
 
   /**
@@ -135,4 +136,24 @@ export interface IHumanConstructionProfile {
    * passed.
    */
   eyeRealization?: AutoMovieCoreConstruction.IRealizationProfile;
+
+  /**
+   * Optional cross-call canonical cluster cache hit/miss counters populated
+   * when `AutoMovieHumanF1.constructionFrom` runs with an explicit
+   * caller-owned `IHumanConstructionClusterCache`.
+   */
+  clusterCache?: {
+    leafHits: number;
+    leafMisses: number;
+    nailHits: number;
+    nailMisses: number;
+    rootRegisterHits: number;
+    rootRegisterMisses: number;
+    trunkLoftHits: number;
+    trunkLoftMisses: number;
+    mouthCutHits: number;
+    mouthCutMisses: number;
+    eyeCutHits: number;
+    eyeCutMisses: number;
+  };
 }

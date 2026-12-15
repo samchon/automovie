@@ -1,7 +1,9 @@
 import { nclose, throwsError, vclose } from "@automovie/config";
+import { AutoMovieCoreViewAxis, AutoMovieCoreViewSection } from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionNode,
   IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewPart,
@@ -9,7 +11,9 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IHumanConstructionPhaseTimer } from "../../../generation/IHumanConstructionPhaseTimer";
 import type { IHumanConstructionProfile } from "../../../generation/IHumanConstructionProfile";
+import { createHumanConstructionPhaseTimer } from "../../../generation/createHumanConstructionPhaseTimer";
 import { createHumanConstructionProfile } from "../../../generation/createHumanConstructionProfile";
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
@@ -17,6 +21,7 @@ import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams"
 import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";
 import type { IHumanEyePlacement } from "./IHumanEyePlacement";
 import { buildHumanEyeGlobes } from "./buildHumanEyeGlobes";
+import { cutHumanEyeOrbit } from "./cutHumanEyeOrbit";
 import { humanEyeGlobeProfile } from "./humanEyeGlobeProfile";
 import { readHumanEyeChamberLandmarks } from "./readHumanEyeChamberLandmarks";
 import { realizeHumanEyePieces } from "./realizeHumanEyePieces";
@@ -533,5 +538,143 @@ describe("humanEyeGlobeProfile", () => {
       mirrorOnlyProfile.eyeRealization!.counters.loftsCreated,
       1,
     );
+  });
+
+  test("cutHumanEyeOrbit records exclusive eye.cut.pocketPart and eye.cut.eyelidPort phases bit-identically", (): void => {
+    const stations: number[] = Array.from(
+      { length: 11 },
+      (_: unknown, i: number): number => i * 20,
+    );
+    function constantOutline(
+      name: string,
+      value: number,
+    ): IAutoMovieViewPart.IOutline {
+      return {
+        knots: stations.map(
+          (station: number, i: number): IAutoMovieViewPart.IKnot => ({
+            site: `${name}.${i}`,
+            station,
+            value,
+          }),
+        ),
+      };
+    }
+    const trunk: IAutoMovieViewPart = {
+      name: "trunk",
+      axis: AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      stations,
+      front: {
+        positive: constantOutline("front.pos", 80),
+        negative: constantOutline("front.neg", -80),
+      },
+      side: {
+        positive: constantOutline("side.pos", 80),
+        negative: constantOutline("side.neg", -80),
+      },
+      fullness: {
+        kind: "shoulder",
+        shoulder: constantOutline("shoulder", AutoMovieCoreViewSection.ELLIPSE),
+      },
+      order: 16,
+      samples: 64,
+    };
+    const points: ReadonlyMap<string, AutoMovieVector3Tuple> = new Map<
+      string,
+      AutoMovieVector3Tuple
+    >([
+      ["endocanthion", [74, 100, 18]],
+      ["exocanthion", [74, 100, 42]],
+    ]);
+    const placed: IHumanEyePlacement = {
+      frames: new Map<string, IAutoMovieHumanSegmentFrame>([
+        ["head", { origin: [0, 100, 0], axes: IDENTITY }],
+        ["eye", { origin: [68, 100, 30], axes: IDENTITY }],
+      ]),
+      point: (name: string): AutoMovieVector3Tuple => {
+        const value: AutoMovieVector3Tuple | undefined = points.get(name);
+        if (value === undefined) throw new Error(`missing landmark ${name}`);
+        return value;
+      },
+    };
+    const params: IHumanEyeConstructionParams = syntheticEyeParams(24, {
+      conjunctivalGapMm: 0.5,
+      eyelidPort: {
+        referenceCanthalSpanMm: 24,
+        rimCentreMm: [0, 0],
+        columns: 24,
+        rows: 4,
+        railScanMm: 0.5,
+        hostArches: {
+          tipFilletMm: 0.4,
+          upper: [
+            [-6, 0],
+            [-3, 2.25],
+            [0, 3],
+            [3, 2.25],
+            [6, 0],
+          ],
+          lower: [
+            [-6, 0],
+            [-3, -2.25],
+            [0, -3],
+            [3, -2.25],
+            [6, 0],
+          ],
+        },
+        pocketArches: {
+          tipFilletMm: 0.4,
+          upper: [
+            [-7, 0],
+            [-3.5, 2.6],
+            [0, 3.5],
+            [3.5, 2.6],
+            [7, 0],
+          ],
+          lower: [
+            [-7, 0],
+            [-3.5, -2.6],
+            [0, -3.5],
+            [3.5, -2.6],
+            [7, 0],
+          ],
+        },
+      },
+    });
+    const host: IAutoMovieConstructionNode = {
+      type: "source",
+      name: "trunk",
+      source: "trunk",
+    };
+
+    const baseline: IAutoMovieConstructionNode = cutHumanEyeOrbit(
+      placed,
+      host,
+      "trunk",
+      new Map<string, IAutoMovieViewPart>([["trunk", trunk]]),
+      params,
+    );
+    const profile: IHumanConstructionProfile = createHumanConstructionProfile();
+    const timer: IHumanConstructionPhaseTimer =
+      createHumanConstructionPhaseTimer(profile);
+    const profiled: IAutoMovieConstructionNode = cutHumanEyeOrbit(
+      placed,
+      host,
+      "trunk",
+      new Map<string, IAutoMovieViewPart>([["trunk", trunk]]),
+      params,
+      undefined,
+      undefined,
+      timer,
+    );
+
+    assert.deepEqual(profiled, baseline);
+    for (const key of ["eye.cut.pocketPart", "eye.cut.eyelidPort"]) {
+      const entry:
+        | { readonly exclusiveMs: number; readonly calls: number }
+        | undefined = profile.phases[key];
+      assert.ok(entry !== undefined, `expected phase ${key}`);
+      assert.strictEqual(entry.calls, 1);
+      assert.ok(Number.isFinite(entry.exclusiveMs) && entry.exclusiveMs >= 0);
+    }
   });
 });

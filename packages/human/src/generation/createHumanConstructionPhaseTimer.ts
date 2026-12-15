@@ -1,3 +1,4 @@
+import type { IHumanConstructionPhaseTimer } from "./IHumanConstructionPhaseTimer";
 import type { IHumanConstructionProfile } from "./IHumanConstructionProfile";
 
 /**
@@ -55,8 +56,4 @@ export function createHumanConstructionPhaseTimer(
 interface IPhaseFrame {
   readonly start: number;
   childMs: number;
-}
-
-interface IHumanConstructionPhaseTimer {
-  measure<T>(name: string, fn: () => T): T;
 }

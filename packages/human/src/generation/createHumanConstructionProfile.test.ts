@@ -26,6 +26,7 @@ describe("createHumanConstructionProfile", (): void => {
     assert.equal(first.digitNailsBuilt, 0);
     assert.equal(first.digitNailsCacheHits, 0);
     assert.equal(first.eyeGlobesReflected, 0);
+    assert.equal(first.clusterCache, undefined);
 
     const stageSample: IHumanConstructionProfile["stages"][number] = {
       stage: "assemble",
@@ -46,6 +47,7 @@ describe("createHumanConstructionProfile", (): void => {
       reusedProbePart: true,
       reusedProbeLoft: false,
       skippedTurnScan: true,
+      reusedCluster: true,
     };
     const pieceSample: IHumanConstructionProfile["pieces"][number] = {
       owner: "synthetic.piece",
@@ -66,6 +68,20 @@ describe("createHumanConstructionProfile", (): void => {
     first.digitNailsBuilt = 6;
     first.digitNailsCacheHits = 3;
     first.eyeGlobesReflected = 1;
+    first.clusterCache = {
+      leafHits: 1,
+      leafMisses: 2,
+      nailHits: 0,
+      nailMisses: 1,
+      rootRegisterHits: 0,
+      rootRegisterMisses: 1,
+      trunkLoftHits: 1,
+      trunkLoftMisses: 0,
+      mouthCutHits: 1,
+      mouthCutMisses: 0,
+      eyeCutHits: 1,
+      eyeCutMisses: 0,
+    };
 
     assert.equal(second.stages.length, 0);
     assert.deepEqual(Object.keys(second.phases), []);
@@ -81,5 +97,6 @@ describe("createHumanConstructionProfile", (): void => {
     assert.equal(second.digitNailsBuilt, 0);
     assert.equal(second.digitNailsCacheHits, 0);
     assert.equal(second.eyeGlobesReflected, 0);
+    assert.equal(second.clusterCache, undefined);
   });
 });

@@ -67,14 +67,37 @@ function buildCompleteConstructionProfile(): IHumanConstructionProfile {
   const timer: ReturnType<typeof createHumanConstructionPhaseTimer> =
     createHumanConstructionPhaseTimer(profile, (): number => clock);
   timer.measure("leaf.swept", (): void => {
-    clock += 2;
+    timer.measure("leaf.swept.directRing", (): void => {
+      clock += 2;
+    });
   });
   timer.measure("leaf.part", (): void => {
     clock += 3;
   });
+  timer.measure("rootMerge.register", (): void => {
+    timer.measure("rootMerge.register.bounds", (): void => {
+      clock += 0.25;
+    });
+    timer.measure("rootMerge.register.directRing", (): void => {
+      clock += 0.25;
+    });
+  });
+  timer.measure("mouth.cut", (): void => {
+    timer.measure("mouth.cut.readInputs", (): void => {
+      clock += 0.5;
+    });
+  });
+  timer.measure("eye.cut", (): void => {
+    timer.measure("eye.cut.pocketPart", (): void => {
+      clock += 0.25;
+    });
+    timer.measure("eye.cut.eyelidPort", (): void => {
+      clock += 0.25;
+    });
+  });
   profile.stages.push(
     { stage: "assemble", milliseconds: 1 },
-    { stage: "constructionFrom", milliseconds: 5 },
+    { stage: "constructionFrom", milliseconds: 6.5 },
     { stage: "eyePieces", milliseconds: 0.5 },
     { stage: "mouthPieces", milliseconds: 0.5 },
   );
@@ -93,7 +116,22 @@ function buildCompleteConstructionProfile(): IHumanConstructionProfile {
     reusedProbePart: true,
     reusedProbeLoft: true,
     skippedTurnScan: true,
+    reusedCluster: false,
   });
+  profile.clusterCache = {
+    leafHits: 0,
+    leafMisses: 1,
+    nailHits: 0,
+    nailMisses: 0,
+    rootRegisterHits: 0,
+    rootRegisterMisses: 1,
+    trunkLoftHits: 0,
+    trunkLoftMisses: 1,
+    mouthCutHits: 0,
+    mouthCutMisses: 1,
+    eyeCutHits: 0,
+    eyeCutMisses: 1,
+  };
   profile.pieces.push({
     owner: "synthetic.piece",
     vertices: 12,
@@ -329,7 +367,7 @@ describe("inspectHumanPreparationProfiles", (): void => {
     assert.equal(diagnostics.complete, true);
     assert.equal(diagnostics.missing.length, 0);
     assert.equal(diagnostics.summary.constructionStages, 4);
-    assert.equal(diagnostics.summary.constructionPhases, 2);
+    assert.equal(diagnostics.summary.constructionPhases, 11);
     assert.equal(diagnostics.summary.constructionFamilies, 1);
     assert.equal(diagnostics.summary.constructionPieces, 1);
     assert.equal(

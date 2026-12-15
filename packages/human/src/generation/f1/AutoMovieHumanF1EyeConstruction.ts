@@ -12,6 +12,7 @@ import type { IHumanEyeConstructionParams } from "../../internal/head/eye-constr
 import { buildHumanEyeGlobes } from "../../internal/head/eye-construction/buildHumanEyeGlobes";
 import { cutHumanEyeOrbit } from "../../internal/head/eye-construction/cutHumanEyeOrbit";
 import { readHumanEyeChamberLandmarks } from "../../internal/head/eye-construction/readHumanEyeChamberLandmarks";
+import type { IHumanConstructionPhaseTimer } from "../IHumanConstructionPhaseTimer";
 
 /**
  * Orbital pocket cuts and independent eye globes delegating to the general
@@ -31,6 +32,7 @@ export namespace AutoMovieHumanF1EyeConstruction {
     params: IHumanEyeConstructionParams = HUMAN_F1_EYE_PARAMS,
     hostSurface?: IAutoMovieSolidSurface,
     lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
+    phaseTimer?: IHumanConstructionPhaseTimer,
   ): IAutoMovieConstructionNode {
     return cutHumanEyeOrbit(
       placed,
@@ -40,6 +42,7 @@ export namespace AutoMovieHumanF1EyeConstruction {
       params,
       hostSurface,
       lofts,
+      phaseTimer,
     );
   }
 

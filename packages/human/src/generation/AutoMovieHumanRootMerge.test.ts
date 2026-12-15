@@ -19,6 +19,10 @@ import { humanCalibratedSection } from "../internal/result/humanCalibratedSectio
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
+import type { IHumanConstructionPhaseTimer } from "./IHumanConstructionPhaseTimer";
+import type { IHumanConstructionProfile } from "./IHumanConstructionProfile";
+import { createHumanConstructionPhaseTimer } from "./createHumanConstructionPhaseTimer";
+import { createHumanConstructionProfile } from "./createHumanConstructionProfile";
 
 /**
  * Synthetic parent tube along +Y with an elliptical cross section and closed
@@ -490,5 +494,109 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
       originalChildValue,
       "mutating registered child values must not mutate the input child family",
     );
+  });
+
+  test("records exclusive rootMerge.register sub-phases with bit-identical output on plain and relieved parents", (): void => {
+    const child: IAutoMovieHumanConicLoft.IFamily = makeChild();
+    const plainParent: IAutoMovieHumanConicLoft.IFamily = makeParent();
+    const rows: number = 6;
+    const cols: number = 8;
+    const relievedParent: IAutoMovieHumanConicLoft.IFamily = {
+      ...plainParent,
+      reliefs: [
+        {
+          name: "synthetic.bump",
+          stations: { start: 40, end: 88 },
+          phases: { start: -Math.PI, end: Math.PI },
+          axis: [1, 0, 0],
+          rows,
+          columns: cols,
+          heights: Array.from(
+            { length: rows * cols },
+            (_: unknown, idx: number): number => {
+              const r: number = Math.floor(idx / cols);
+              const c: number = idx % cols;
+              if (r === 0 || r === rows - 1) return 0;
+              return (
+                1.5 *
+                Math.sin((Math.PI * r) / (rows - 1)) *
+                Math.cos((2 * Math.PI * c) / cols)
+              );
+            },
+          ),
+        },
+      ],
+    };
+
+    function assertValuesBitIdentical(
+      a: IAutoMovieHumanConicLoft.IFamily,
+      b: IAutoMovieHumanConicLoft.IFamily,
+    ): void {
+      assert.strictEqual(a.values.length, b.values.length);
+      for (let r: number = 0; r < a.values.length; ++r) {
+        const ra: number[] = a.values[r]!;
+        const rb: number[] = b.values[r]!;
+        assert.strictEqual(ra.length, rb.length);
+        for (let c: number = 0; c < ra.length; ++c) {
+          assert.ok(Object.is(ra[c], rb[c]), `values[${r}][${c}]`);
+        }
+      }
+    }
+
+    const plainProfile: IHumanConstructionProfile =
+      createHumanConstructionProfile();
+    const plainTimer: IHumanConstructionPhaseTimer =
+      createHumanConstructionPhaseTimer(plainProfile);
+    const plainBaseline: IAutoMovieHumanConicLoft.IFamily =
+      AutoMovieHumanRootMerge.register(child, plainParent, places);
+    const plainProfiled: IAutoMovieHumanConicLoft.IFamily =
+      AutoMovieHumanRootMerge.register(
+        child,
+        plainParent,
+        places,
+        undefined,
+        plainTimer,
+      );
+    assertValuesBitIdentical(plainProfiled, plainBaseline);
+    assert.ok(plainProfile.phases["rootMerge.register.bounds"] !== undefined);
+    assert.strictEqual(plainProfile.phases["rootMerge.register.bounds"]!.calls, 1);
+    assert.ok(plainProfile.phases["rootMerge.register.directRing"] !== undefined);
+    assert.ok(plainProfile.phases["rootMerge.register.directRing"]!.calls >= 1);
+    assert.strictEqual(
+      plainProfile.phases["rootMerge.register.loftCreate"],
+      undefined,
+    );
+
+    const relievedProfile: IHumanConstructionProfile =
+      createHumanConstructionProfile();
+    const relievedTimer: IHumanConstructionPhaseTimer =
+      createHumanConstructionPhaseTimer(relievedProfile);
+    const relievedBaseline: IAutoMovieHumanConicLoft.IFamily =
+      AutoMovieHumanRootMerge.register(child, relievedParent, places);
+    const relievedProfiled: IAutoMovieHumanConicLoft.IFamily =
+      AutoMovieHumanRootMerge.register(
+        child,
+        relievedParent,
+        places,
+        undefined,
+        relievedTimer,
+      );
+    assertValuesBitIdentical(relievedProfiled, relievedBaseline);
+    for (const key of [
+      "rootMerge.register.bounds",
+      "rootMerge.register.partBuild",
+      "rootMerge.register.loftCreate",
+      "rootMerge.register.ringSample",
+    ]) {
+      const entry:
+        | { readonly exclusiveMs: number; readonly calls: number }
+        | undefined = relievedProfile.phases[key];
+      assert.ok(entry !== undefined, `expected phase ${key}`);
+      assert.ok(entry.calls >= 1, `expected ${key}.calls >= 1`);
+      assert.ok(
+        Number.isFinite(entry.exclusiveMs) && entry.exclusiveMs >= 0,
+        `expected finite non-negative ${key}.exclusiveMs`,
+      );
+    }
   });
 });

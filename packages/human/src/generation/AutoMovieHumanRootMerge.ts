@@ -1,6 +1,7 @@
 import {
   AutoMovieCoreLoftPoint,
   AutoMovieCoreViewChain,
+  AutoMovieCoreViewLoft,
 } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
   IAutoMovieViewLoft,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import type { IHumanConicLoftResolver } from "../internal/conic/conic-loft/IHumanConicLoftResolver";
@@ -22,6 +24,7 @@ import { humanConicLoftResolver } from "../internal/conic/conic-loft/humanConicL
 import { humanCalibratedSection } from "../internal/result/humanCalibratedSection";
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
+import type { IHumanConstructionPhaseTimer } from "./IHumanConstructionPhaseTimer";
 import { sampleHumanConicRing } from "./sampleHumanConicRing";
 
 /**
@@ -100,6 +103,7 @@ export namespace AutoMovieHumanRootMerge {
     parent: IAutoMovieHumanConicLoft.IFamily,
     places: readonly IPlace[],
     resolver?: IHumanConicLoftResolver,
+    phaseTimer?: IHumanConstructionPhaseTimer,
   ): IAutoMovieHumanConicLoft.IFamily {
     if (places.length === 0) return child;
     const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(child);
@@ -109,6 +113,7 @@ export namespace AutoMovieHumanRootMerge {
         ({ knot }: IPlace): readonly number[] => axis.at(child.knots[knot]!).origin,
       ),
       resolver,
+      phaseTimer,
     );
     const at: number[] = AutoMovieHumanConicSection.offsets(child.layout).at;
     const extremes: number[] = child.layout.anchors.flatMap(
@@ -397,7 +402,11 @@ export namespace AutoMovieHumanRootMerge {
     parent: IAutoMovieHumanConicLoft.IFamily,
     centres: readonly (readonly number[])[],
     resolver?: IHumanConicLoftResolver,
+    phaseTimer?: IHumanConstructionPhaseTimer,
   ): Cast {
+    function measureIf<T>(name: string, fn: () => T): T {
+      return phaseTimer === undefined ? fn() : phaseTimer.measure(name, fn);
+    }
     const tip: IAutoMovieHumanConicLoft.ITip | null = parent.tips?.[1] ?? null;
     const to: number = tip === null ? parent.knots.at(-1)! : tip.from;
     const from: number = Math.max(parent.knots[0]!, to - REGISTER_SPAN_MM);
@@ -453,8 +462,6 @@ export namespace AutoMovieHumanRootMerge {
       return false;
     }
 
-    const parentAxis: IAutoMovieViewAxis.IAxis =
-      AutoMovieHumanConicLoft.axis(parent);
     const activeResolver: IHumanConicLoftResolver | null =
       parent.native === undefined
         ? (resolver ?? humanConicLoftResolver(parent))
@@ -462,94 +469,106 @@ export namespace AutoMovieHumanRootMerge {
     const frames: (IAutoMovieLoftSectionFrame | undefined)[] = new Array<
       IAutoMovieLoftSectionFrame | undefined
     >(ringCount);
-    const originsX: Float64Array = new Float64Array(ringCount);
-    const originsY: Float64Array = new Float64Array(ringCount);
-    const originsZ: Float64Array = new Float64Array(ringCount);
-    const stationRadius: Float64Array = new Float64Array(ringCount);
-    const tipCentreShift: number =
-      tip?.centre === undefined
-        ? 0
-        : Math.hypot(tip.centre[0], tip.centre[1]);
-    let wallEndRadius: number = 0;
-    for (let i: number = 0; i < ringCount; ++i) {
-      const s: number = allStations[i]!;
-      const frame: IAutoMovieLoftSectionFrame = parentAxis.at(s);
-      frames[i] = frame;
-      originsX[i] = frame.origin[0];
-      originsY[i] = frame.origin[1];
-      originsZ[i] = frame.origin[2];
-      if (activeResolver === null) {
-        stationRadius[i] = Infinity;
-      } else if (i < wallCount) {
-        const pts: readonly AutoMovieVector2Tuple[] =
-          activeResolver.resolve(s).input.points;
-        let maxPt: number = 0;
-        for (let k: number = 0; k < pts.length; ++k) {
-          const r: number = Math.hypot(pts[k]![0], pts[k]![1]);
-          if (r > maxPt) maxPt = r;
-        }
-        // Conic arcs stay inside the section box bounded by 2 * maxPt; add
-        // exact convex-hull B-spline relief bound plus 1 mm safety margin.
-        const wallBound: number = 2 * maxPt + 1;
-        if (i === wallCount - 1) wallEndRadius = wallBound;
-        stationRadius[i] = wallBound + reliefMarginAt(s);
-      } else {
-        stationRadius[i] =
-          wallEndRadius + tipCentreShift + reliefMarginAt(s) + 1;
-      }
-    }
-
     const stripMidX: Float64Array = new Float64Array(stripCount);
     const stripMidY: Float64Array = new Float64Array(stripCount);
     const stripMidZ: Float64Array = new Float64Array(stripCount);
     const stripBoundR: Float64Array = new Float64Array(stripCount);
     const stripEmptyBySpan: Uint8Array = new Uint8Array(stripCount);
-    for (let i: number = 0; i < stripCount; ++i) {
-      const ax: number = originsX[i]!;
-      const ay: number = originsY[i]!;
-      const az: number = originsZ[i]!;
-      const bx: number = originsX[i + 1]!;
-      const by: number = originsY[i + 1]!;
-      const bz: number = originsZ[i + 1]!;
-      stripMidX[i] = 0.5 * (ax + bx);
-      stripMidY[i] = 0.5 * (ay + by);
-      stripMidZ[i] = 0.5 * (az + bz);
-      const rA: number = stationRadius[i]!;
-      const rB: number = stationRadius[i + 1]!;
-      if (Number.isFinite(rA) && Number.isFinite(rB)) {
-        const halfSeg: number = 0.5 * Math.hypot(bx - ax, by - ay, bz - az);
-        stripBoundR[i] = halfSeg + (rA > rB ? rA : rB);
-        // Every quad in strip i requires lowRing vertex a within REGISTER_SPAN_MM
-        // of at least one centre; if the entire low ring lies beyond that radius
-        // from all centres, the strip is provably empty.
-        let nearAny: boolean = false;
-        const limit: number = REGISTER_SPAN_MM + rA;
-        const limitSq: number = limit * limit;
-        for (let cIdx: number = 0; cIdx < centres.length; ++cIdx) {
-          const o: readonly number[] = centres[cIdx]!;
-          const dx: number = ax - o[0]!;
-          const dy: number = ay - o[1]!;
-          const dz: number = az - o[2]!;
-          if (dx * dx + dy * dy + dz * dz <= limitSq) {
-            nearAny = true;
-            break;
+    measureIf("rootMerge.register.bounds", (): void => {
+      const parentAxis: IAutoMovieViewAxis.IAxis =
+        AutoMovieHumanConicLoft.axis(parent);
+      const originsX: Float64Array = new Float64Array(ringCount);
+      const originsY: Float64Array = new Float64Array(ringCount);
+      const originsZ: Float64Array = new Float64Array(ringCount);
+      const stationRadius: Float64Array = new Float64Array(ringCount);
+      const tipCentreShift: number =
+        tip?.centre === undefined
+          ? 0
+          : Math.hypot(tip.centre[0], tip.centre[1]);
+      let wallEndRadius: number = 0;
+      for (let i: number = 0; i < ringCount; ++i) {
+        const s: number = allStations[i]!;
+        const frame: IAutoMovieLoftSectionFrame = parentAxis.at(s);
+        frames[i] = frame;
+        originsX[i] = frame.origin[0];
+        originsY[i] = frame.origin[1];
+        originsZ[i] = frame.origin[2];
+        if (activeResolver === null) {
+          stationRadius[i] = Infinity;
+        } else if (i < wallCount) {
+          const pts: readonly AutoMovieVector2Tuple[] =
+            activeResolver.resolve(s).input.points;
+          let maxPt: number = 0;
+          for (let k: number = 0; k < pts.length; ++k) {
+            const r: number = Math.hypot(pts[k]![0], pts[k]![1]);
+            if (r > maxPt) maxPt = r;
           }
+          // Conic arcs stay inside the section box bounded by 2 * maxPt; add
+          // exact convex-hull B-spline relief bound plus 1 mm safety margin.
+          const wallBound: number = 2 * maxPt + 1;
+          if (i === wallCount - 1) wallEndRadius = wallBound;
+          stationRadius[i] = wallBound + reliefMarginAt(s);
+        } else {
+          stationRadius[i] =
+            wallEndRadius + tipCentreShift + reliefMarginAt(s) + 1;
         }
-        if (!nearAny) stripEmptyBySpan[i] = 1;
-      } else {
-        stripBoundR[i] = Infinity;
       }
-    }
+
+      for (let i: number = 0; i < stripCount; ++i) {
+        const ax: number = originsX[i]!;
+        const ay: number = originsY[i]!;
+        const az: number = originsZ[i]!;
+        const bx: number = originsX[i + 1]!;
+        const by: number = originsY[i + 1]!;
+        const bz: number = originsZ[i + 1]!;
+        stripMidX[i] = 0.5 * (ax + bx);
+        stripMidY[i] = 0.5 * (ay + by);
+        stripMidZ[i] = 0.5 * (az + bz);
+        const rA: number = stationRadius[i]!;
+        const rB: number = stationRadius[i + 1]!;
+        if (Number.isFinite(rA) && Number.isFinite(rB)) {
+          const halfSeg: number = 0.5 * Math.hypot(bx - ax, by - ay, bz - az);
+          stripBoundR[i] = halfSeg + (rA > rB ? rA : rB);
+          // Every quad in strip i requires lowRing vertex a within REGISTER_SPAN_MM
+          // of at least one centre; if the entire low ring lies beyond that radius
+          // from all centres, the strip is provably empty.
+          let nearAny: boolean = false;
+          const limit: number = REGISTER_SPAN_MM + rA;
+          const limitSq: number = limit * limit;
+          for (let cIdx: number = 0; cIdx < centres.length; ++cIdx) {
+            const o: readonly number[] = centres[cIdx]!;
+            const dx: number = ax - o[0]!;
+            const dy: number = ay - o[1]!;
+            const dz: number = az - o[2]!;
+            if (dx * dx + dy * dy + dz * dz <= limitSq) {
+              nearAny = true;
+              break;
+            }
+          }
+          if (!nearAny) stripEmptyBySpan[i] = 1;
+        } else {
+          stripBoundR[i] = Infinity;
+        }
+      }
+    });
 
     let cachedChain: IAutoMovieLoftChain | null = null;
     function ensureChain(): IAutoMovieLoftChain {
       if (cachedChain !== null) return cachedChain;
       // Sampling only reads uniform `REGISTER_PHASES` via `AutoMovieCoreLoftPoint.sampler`,
       // never `chain.phases`, so stripping `turn` avoids wasted phase-turn scans bit-identically.
-      const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
-        parent.turn === undefined ? parent : { ...parent, turn: undefined },
-        stations,
-        activeResolver ?? resolver,
+      const part: IAutoMovieViewPart = measureIf(
+        "rootMerge.register.partBuild",
+        (): IAutoMovieViewPart =>
+          AutoMovieHumanConicLoft.part(
+            parent.turn === undefined ? parent : { ...parent, turn: undefined },
+            stations,
+            activeResolver ?? resolver,
+          ),
+      );
+      const loft: IAutoMovieViewLoft.IResult = measureIf(
+        "rootMerge.register.loftCreate",
+        (): IAutoMovieViewLoft.IResult => AutoMovieCoreViewLoft.create(part),
       );
       if (loft.chain === null)
         throw new Error("root merge: " + parent.name + " does not loft");
@@ -569,10 +588,14 @@ export namespace AutoMovieHumanRootMerge {
         index < wallCount &&
         !hasReliefAt(s)
       ) {
-        const direct: Float64Array | null = sampleHumanConicRing(
-          activeResolver.resolve(s).input,
-          frames[index]!,
-          REGISTER_PHASES,
+        const direct: Float64Array | null = measureIf(
+          "rootMerge.register.directRing",
+          (): Float64Array | null =>
+            sampleHumanConicRing(
+              activeResolver.resolve(s).input,
+              frames[index]!,
+              REGISTER_PHASES,
+            ),
         );
         if (direct !== null) {
           ringCache[index] = direct;
@@ -580,17 +603,25 @@ export namespace AutoMovieHumanRootMerge {
         }
       }
       const chain: IAutoMovieLoftChain = ensureChain();
-      const point: (t: number) => AutoMovieVector3Tuple =
-        humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
-      const out: Float64Array = new Float64Array(3 * REGISTER_PHASES);
-      const twoPi: number = 2 * Math.PI;
-      for (let k: number = 0; k < REGISTER_PHASES; ++k) {
-        const pt: AutoMovieVector3Tuple = point((twoPi * k) / REGISTER_PHASES);
-        const off: number = 3 * k;
-        out[off] = pt[0];
-        out[off + 1] = pt[1];
-        out[off + 2] = pt[2];
-      }
+      const out: Float64Array = measureIf(
+        "rootMerge.register.ringSample",
+        (): Float64Array => {
+          const point: (t: number) => AutoMovieVector3Tuple =
+            humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
+          const ring: Float64Array = new Float64Array(3 * REGISTER_PHASES);
+          const twoPi: number = 2 * Math.PI;
+          for (let k: number = 0; k < REGISTER_PHASES; ++k) {
+            const pt: AutoMovieVector3Tuple = point(
+              (twoPi * k) / REGISTER_PHASES,
+            );
+            const off: number = 3 * k;
+            ring[off] = pt[0];
+            ring[off + 1] = pt[1];
+            ring[off + 2] = pt[2];
+          }
+          return ring;
+        },
+      );
       ringCache[index] = out;
       return out;
     }
