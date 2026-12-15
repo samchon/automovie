@@ -27,4 +27,32 @@ describe("regionSolidMesh", () => {
     const lifted = [triangles[0]!, { vertices: [4, 1, 6], lifts: [0, 1, 1] }] as unknown as IAutoMovieSolidMeshPlan.ITriangle[];
     assert.deepEqual(regionSolidMesh(lifted, []), [0, 1]);
   });
+
+  test("matches packed integer and string-fallback keys identically for large vertex IDs", (): void => {
+    const shift: number = 100_000_000;
+    const shifted: IAutoMovieSolidMeshPlan.ITriangle[] = triangles.map(
+      (t: IAutoMovieSolidMeshPlan.ITriangle): IAutoMovieSolidMeshPlan.ITriangle => ({
+        vertices: [
+          t.vertices[0] + shift,
+          t.vertices[1] + shift,
+          t.vertices[2] + shift,
+        ],
+        lifts: [t.lifts[0], t.lifts[1], t.lifts[2]],
+      }),
+    );
+    const wall: IAutoMovieSolidMeshConstraints.ISegment[] = [
+      { a: 1, b: 4, turn: 0 },
+    ];
+    const shiftedWall: IAutoMovieSolidMeshConstraints.ISegment[] = [
+      { a: 1 + shift, b: 4 + shift, turn: 0 },
+    ];
+    assert.deepEqual(
+      regionSolidMesh(shifted, shiftedWall),
+      regionSolidMesh(triangles, wall),
+    );
+    assert.deepEqual(
+      regionSolidMesh(shifted, []),
+      regionSolidMesh(triangles, []),
+    );
+  });
 });

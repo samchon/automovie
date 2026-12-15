@@ -14,6 +14,7 @@ import type {
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidJoinCrossing } from "../solid-construction/solidJoinCrossing";
 import { solidJoinNormalCheck } from "../solid-construction/solidJoinNormalCheck";
+import type { ISolidRailContactCache } from "../solid-rail/ISolidRailContactCache";
 import type { ISolidRailExplainJets } from "../solid-rail/ISolidRailExplainJets";
 import { solidRailExplain } from "../solid-rail/solidRailExplain";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
@@ -115,7 +116,13 @@ export function solidJoinCompose(
   // The join, columns and clip can ask for the same parameter.
   const ownedScope: ISolidJoinComposeScope | undefined =
     scope === undefined
-      ? { active: true, curvePoints: new Map(), columns: new Map() }
+      ? {
+          active: true,
+          curvePoints: new Map(),
+          columns: new Map(),
+          towardSides: new Map(),
+          contacts: new Map(),
+        }
       : undefined;
   const activeScope: ISolidJoinComposeScope =
     ownedScope !== undefined ? ownedScope : scope!;
@@ -194,7 +201,26 @@ export function solidJoinCompose(
       explanations.set(t, null);
       return null;
     }
-    const sides = input.toward?.(p);
+    let sides: ReturnType<NonNullable<IAutoMovieSolidJoin.IInput["toward"]>> | undefined;
+    if (input.toward !== undefined) {
+      if (activeScope.active && activeScope.towardSides !== undefined) {
+        const cachedSides:
+          | ReturnType<NonNullable<IAutoMovieSolidJoin.IInput["toward"]>>
+          | undefined = activeScope.towardSides.get(t);
+        if (cachedSides !== undefined) {
+          sides = cachedSides;
+        } else {
+          sides = input.toward(p);
+          activeScope.towardSides.set(t, sides);
+        }
+      } else {
+        sides = input.toward(p);
+      }
+    }
+    const contactSlot: { value: ISolidRailContactCache | undefined } | undefined =
+      activeScope.active && activeScope.contacts !== undefined
+        ? { value: activeScope.contacts.get(t) }
+        : undefined;
     let result: IAutoMovieSolidRail.IExplanation;
     if (sides !== undefined && !sides.success) {
       result = {
@@ -218,7 +244,14 @@ export function solidJoinCompose(
         input.width.lean?.(t),
         projectLeanAtRail,
         outJets,
+        contactSlot,
       );
+      if (
+        contactSlot !== undefined &&
+        contactSlot.value !== undefined &&
+        activeScope.contacts !== undefined
+      )
+        activeScope.contacts.set(t, contactSlot.value);
     } else {
       const inNormal: boolean = profiler.inNormalCheck;
       profiler.record.counters.railExplainCalls += 1;
@@ -246,8 +279,15 @@ export function solidJoinCompose(
             input.width.lean?.(t),
             projectLeanAtRail,
             outJets,
+            contactSlot,
           ),
       );
+      if (
+        contactSlot !== undefined &&
+        contactSlot.value !== undefined &&
+        activeScope.contacts !== undefined
+      )
+        activeScope.contacts.set(t, contactSlot.value);
     }
     const warnings = sides?.warnings;
     if (warnings !== undefined && warnings.length !== 0)
@@ -610,6 +650,8 @@ export function solidJoinCompose(
       ownedScope.active = false;
       ownedScope.curvePoints.clear();
       ownedScope.columns.clear();
+      ownedScope.towardSides?.clear();
+      ownedScope.contacts?.clear();
     }
   }
 }

@@ -168,6 +168,8 @@ export function solidBodyMergeMerge(
     active: true,
     curvePoints: new Map(),
     columns: new Map(),
+    towardSides: new Map(),
+    contacts: new Map(),
   };
   let join: IAutoMovieSolidJoin.IJoin;
   let band: IPreparedSolidBodyBand;
@@ -328,6 +330,8 @@ export function solidBodyMergeMerge(
     joinScope.active = false;
     joinScope.curvePoints.clear();
     joinScope.columns.clear();
+    joinScope.towardSides?.clear();
+    joinScope.contacts?.clear();
   }
   const { blend, blendSurface, carried, guidedSurface, rows } = band;
   // The faces: the part's (new or known) and the blend's.

@@ -15,6 +15,7 @@ import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
+import type { ISolidRailContactCache } from "./ISolidRailContactCache";
 import type { ISolidRailExplainJets } from "./ISolidRailExplainJets";
 import { SOLID_RAIL_ROUNDING } from "./SOLID_RAIL_ROUNDING";
 import { SOLID_RAIL_STEPS } from "./SOLID_RAIL_STEPS";
@@ -39,6 +40,7 @@ export function solidRailExplain(
   lean: number = 1,
   projectLeanAtRail: boolean = false,
   outJets?: ISolidRailExplainJets,
+  contactSlot?: { value: ISolidRailContactCache | undefined },
 ): IAutoMovieSolidRail.IExplanation {
   const width: IAutoMovieSolidRailPartWidth =
     typeof partWidth === "number"
@@ -95,32 +97,82 @@ export function solidRailExplain(
     if (!sampled.success) sourceErrors = sampled.errors;
     return sampled.value;
   }
-  const a: ISolidSurfaceJet1 | null = readJet1(part, curve.s, curve.phi);
-  if (a === null) return refuse("the part has no jet at the curve point");
-  const surface: IAutoMovieSolidSurface = host.faces[curve.face]!;
-  const b: ISolidSurfaceJet1 | null = readJet1(surface, curve.y, curve.theta);
-  if (b === null) return refuse("the host face has no jet at the curve point");
-  const outA: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-    AutoMovieCoreSolidVector.cross(a.u, a.v),
-  );
-  const outB: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-    AutoMovieCoreSolidVector.cross(b.u, b.v),
-  );
-  if (outA === null)
-    return refuse("the part's normal vanishes at the curve point");
-  if (outB === null)
-    return refuse("the host's normal vanishes at the curve point");
-  quantities.normals = AutoMovieCoreSolidVector.dot(outA, outB);
-  const nA: AutoMovieVector3Tuple = [
-    outA[0] * part.orientation,
-    outA[1] * part.orientation,
-    outA[2] * part.orientation,
-  ];
-  const nB: AutoMovieVector3Tuple = [
-    outB[0] * surface.orientation,
-    outB[1] * surface.orientation,
-    outB[2] * surface.orientation,
-  ];
+  const cachedContact: ISolidRailContactCache | undefined = contactSlot?.value;
+  let a: ISolidSurfaceJet1;
+  let b: ISolidSurfaceJet1;
+  let nA: AutoMovieVector3Tuple;
+  let nB: AutoMovieVector3Tuple;
+  let activeContact: ISolidRailContactCache | undefined = cachedContact;
+  if (cachedContact !== undefined) {
+    a = cachedContact.a;
+    b = cachedContact.b;
+    if (cachedContact.aWarnings !== undefined)
+      warnings.push(...cachedContact.aWarnings);
+    if (cachedContact.bWarnings !== undefined)
+      warnings.push(...cachedContact.bWarnings);
+    quantities.normals = cachedContact.normals;
+    nA = cachedContact.nA;
+    nB = cachedContact.nB;
+  } else {
+    const aWarningsStart: number = warnings.length;
+    const readA: ISolidSurfaceJet1 | null = readJet1(part, curve.s, curve.phi);
+    if (readA === null) return refuse("the part has no jet at the curve point");
+    const aWarnings: readonly IAutoMovieGeometryError[] | undefined =
+      warnings.length > aWarningsStart ? warnings.slice(aWarningsStart) : undefined;
+    const surface: IAutoMovieSolidSurface = host.faces[curve.face]!;
+    const bWarningsStart: number = warnings.length;
+    const readB: ISolidSurfaceJet1 | null = readJet1(
+      surface,
+      curve.y,
+      curve.theta,
+    );
+    if (readB === null)
+      return refuse("the host face has no jet at the curve point");
+    const bWarnings: readonly IAutoMovieGeometryError[] | undefined =
+      warnings.length > bWarningsStart ? warnings.slice(bWarningsStart) : undefined;
+    const outA: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
+      AutoMovieCoreSolidVector.cross(readA.u, readA.v),
+    );
+    const outB: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
+      AutoMovieCoreSolidVector.cross(readB.u, readB.v),
+    );
+    if (outA === null)
+      return refuse("the part's normal vanishes at the curve point");
+    if (outB === null)
+      return refuse("the host's normal vanishes at the curve point");
+    const normalsDot: number = AutoMovieCoreSolidVector.dot(outA, outB);
+    quantities.normals = normalsDot;
+    nA = [
+      outA[0] * part.orientation,
+      outA[1] * part.orientation,
+      outA[2] * part.orientation,
+    ];
+    nB = [
+      outB[0] * surface.orientation,
+      outB[1] * surface.orientation,
+      outB[2] * surface.orientation,
+    ];
+    a = readA;
+    b = readB;
+    if (contactSlot !== undefined) {
+      activeContact = {
+        a,
+        b,
+        ...(aWarnings === undefined ? {} : { aWarnings }),
+        ...(bWarnings === undefined ? {} : { bWarnings }),
+        normals: normalsDot,
+        nA,
+        nB,
+        hostComputed: false,
+        hostToward: 0,
+        hostAcross: null,
+        hostQuantities: null,
+        hostPlane: null,
+        hostWorldAcross: null,
+      };
+      contactSlot.value = activeContact;
+    }
+  }
 
   // The part's kept side: along its station, or square to the curve.
   let s: number;
@@ -219,20 +271,65 @@ export function solidRailExplain(
   // outside of the part.
   quantities.hostRateY = curve.rate[2];
   quantities.hostRateTheta = curve.rate[3];
-  quantities.hostToward =
-    AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.cross(b.u, b.v), nA) / (AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.cross(b.u, b.v)) || 1);
-  const across: [number, number] | null = solidRailSquare(
-    b,
-    [curve.rate[2], curve.rate[3]],
-    toward === undefined ? nA : toward.host,
-    1,
-    quantities,
-    "host",
-  );
-  if (across === null)
-    return refuse(
-      "the host's square direction failed (metric solve, vanishing speed or no side toward the part's normal)",
+  let across: [number, number] | null;
+  let hostPlane: AutoMovieVector3Tuple;
+  let hostWorldAcross: AutoMovieVector3Tuple;
+  if (activeContact !== undefined && activeContact.hostComputed) {
+    quantities.hostToward = activeContact.hostToward;
+    if (activeContact.hostQuantities !== null)
+      for (const [k, v] of Object.entries(activeContact.hostQuantities))
+        quantities[k] = v;
+    across = activeContact.hostAcross;
+    if (across === null)
+      return refuse(
+        "the host's square direction failed (metric solve, vanishing speed or no side toward the part's normal)",
+      );
+    hostPlane = activeContact.hostPlane!;
+    hostWorldAcross = activeContact.hostWorldAcross!;
+  } else {
+    const bCross: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+      b.u,
+      b.v,
     );
+    const hostTowardValue: number =
+      AutoMovieCoreSolidVector.dot(bCross, nA) /
+      (AutoMovieCoreSolidVector.norm(bCross) || 1);
+    quantities.hostToward = hostTowardValue;
+    const hostSquareQuantities: Record<string, number> = {};
+    across = solidRailSquare(
+      b,
+      [curve.rate[2], curve.rate[3]],
+      toward === undefined ? nA : toward.host,
+      1,
+      hostSquareQuantities,
+      "host",
+    );
+    for (const [k, v] of Object.entries(hostSquareQuantities)) quantities[k] = v;
+    if (across === null) {
+      if (activeContact !== undefined) {
+        activeContact.hostComputed = true;
+        activeContact.hostToward = hostTowardValue;
+        activeContact.hostQuantities = hostSquareQuantities;
+        activeContact.hostAcross = null;
+      }
+      return refuse(
+        "the host's square direction failed (metric solve, vanishing speed or no side toward the part's normal)",
+      );
+    }
+    hostPlane = solidRailPlane(b, across);
+    hostWorldAcross = AutoMovieCoreSolidVector.combine([
+      [across[0], b.u],
+      [across[1], b.v],
+    ]);
+    if (activeContact !== undefined) {
+      activeContact.hostComputed = true;
+      activeContact.hostToward = hostTowardValue;
+      activeContact.hostQuantities = hostSquareQuantities;
+      activeContact.hostAcross = across;
+      activeContact.hostPlane = hostPlane;
+      activeContact.hostWorldAcross = hostWorldAcross;
+    }
+  }
   quantities.acrossY = across[0];
   quantities.acrossTheta = across[1];
   const report: IAutoMovieSolidRailSolve.IAtlasReport = {
@@ -248,11 +345,8 @@ export function solidRailExplain(
       curve.face,
       [curve.y + hostWidth * across[0], curve.theta + hostWidth * across[1]],
       curve.point,
-      solidRailPlane(b, across),
-      AutoMovieCoreSolidVector.combine([
-        [across[0], b.u],
-        [across[1], b.v],
-      ]),
+      hostPlane,
+      hostWorldAcross,
       hostWidth,
       SOLID_RAIL_STEPS,
       SOLID_RAIL_ROUNDING,

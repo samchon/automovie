@@ -1,10 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidIntersection, IAutoMovieSolidJoin, IAutoMovieSolidJoinWidthLaw, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidIntersection,
+  IAutoMovieSolidJoin,
+  IAutoMovieSolidJoinWidthLaw,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
+import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
+import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
 import { SOLID_JOIN_CLAMP_LEAST } from "./SOLID_JOIN_CLAMP_LEAST";
 import { SOLID_JOIN_CLAMP_SHRINK } from "./SOLID_JOIN_CLAMP_SHRINK";
 import { solidJoinClampCreate } from "./solidJoinClampCreate";
+import { solidJoinCompose } from "./solidJoinCompose";
+import { solidSurfaceJet1 } from "./solidSurfaceJet1";
 
 const n: number = 32;
 const start: number = 0.25;
@@ -120,5 +132,193 @@ describe("solidJoinClampCreate", () => {
     let s: number = 1;
     while (SOLID_JOIN_CLAMP_SHRINK ** s >= SOLID_JOIN_CLAMP_LEAST) s++;
     assert.equal(calls.length, s);
+  });
+
+  test("reuses contact-point toward and D1 surface reads across clamp retries in solidJoinCompose", (): void => {
+    // Part cylinder along Y (r = 2, domain u in [-4, 4]) meeting host plane y = 0.
+    const makeCylinder = (
+      onJet1: (u: number, v: number) => void,
+    ): IAutoMovieSolidSurface => {
+      const surface: IAutoMovieSolidSurface = {
+        name: "cyl",
+        orientation: 1,
+        period: 2 * Math.PI,
+        domain: [-4, 4],
+        jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+          const c: number = Math.cos(v);
+          const s: number = Math.sin(v);
+          return {
+            success: true,
+            value: {
+              p: [2 * c, u, 2 * s],
+              u: [0, 1, 0],
+              v: [-2 * s, 0, 2 * c],
+              uu: [0, 0, 0],
+              uv: [0, 0, 0],
+              vv: [-2 * c, 0, -2 * s],
+            },
+          };
+        },
+      };
+      solidSurfaceJet1.set(
+        surface,
+        (
+          u: number,
+          v: number,
+        ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
+          onJet1(u, v);
+          const c: number = Math.cos(v);
+          const s: number = Math.sin(v);
+          return {
+            success: true,
+            value: {
+              p: [2 * c, u, 2 * s],
+              u: [0, 1, 0],
+              v: [-2 * s, 0, 2 * c],
+            },
+          };
+        },
+      );
+      return surface;
+    };
+    const makePlane = (
+      onJet1: (u: number, v: number) => void,
+    ): IAutoMovieSolidSurface => {
+      const surface: IAutoMovieSolidSurface = {
+        name: "floor",
+        orientation: 1,
+        jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({
+          success: true,
+          value: {
+            p: [u, 0, v],
+            u: [1, 0, 0],
+            v: [0, 0, 1],
+            uu: [0, 0, 0],
+            uv: [0, 0, 0],
+            vv: [0, 0, 0],
+          },
+        }),
+      };
+      solidSurfaceJet1.set(
+        surface,
+        (
+          u: number,
+          v: number,
+        ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
+          onJet1(u, v);
+          return {
+            success: true,
+            value: {
+              p: [u, 0, v],
+              u: [1, 0, 0],
+              v: [0, 0, 1],
+            },
+          };
+        },
+      );
+      return surface;
+    };
+
+    const count: number = 16;
+    const makePt = (t: number): IAutoMovieSolidIntersection.IPoint => {
+      const c: number = Math.cos(t);
+      const s: number = Math.sin(t);
+      return {
+        t,
+        s: 0,
+        phi: t,
+        face: 0,
+        y: 2 * c,
+        theta: 2 * s,
+        point: [2 * c, 0, 2 * s],
+        tangent: [-2 * s, 0, 2 * c],
+        second: [-2 * c, 0, -2 * s],
+        rate: [0, 1, -2 * s, 2 * c],
+        rate2: [0, 0, -2 * c, -2 * s],
+        angle: Math.PI / 2,
+      };
+    };
+    const ringCurve: IAutoMovieSolidIntersection.ICurve = {
+      part: "cyl",
+      host: "floor",
+      parameter: { kind: "phase" },
+      points: Array.from(
+        { length: count },
+        (_: unknown, k: number): IAutoMovieSolidIntersection.IPoint =>
+          makePt((2 * Math.PI * k) / count),
+      ),
+      winding: 0,
+      partWinding: 1,
+      at: (t: number): IAutoMovieSolidIntersection.IPoint => makePt(t),
+    };
+
+    let towardCalls: number = 0;
+    let contactPartJet1Calls: number = 0;
+    let contactHostJet1Calls: number = 0;
+    const cyl: IAutoMovieSolidSurface = makeCylinder((u: number): void => {
+      if (u === 0) ++contactPartJet1Calls;
+    });
+    const floor: IAutoMovieSolidSurface = makePlane(
+      (u: number, v: number): void => {
+        if (Math.abs(Math.hypot(u, v) - 2) < 1e-12) ++contactHostJet1Calls;
+      },
+    );
+
+    let stepCalls: number = 0;
+    const result: IAutoMovieSolidJoin.IResult = solidJoinClampCreate(
+      {
+        part: cyl,
+        host: floor,
+        seed: { s: 0, phi: 0, y: 2, theta: 0 },
+        count,
+        tolerance: 1e-9,
+        grazing: 0.01,
+        curve: ringCurve,
+        width: { part: (): number => 0.4, host: (): number => 0.4 },
+        clamp: true,
+        toward: (
+          p: IAutoMovieSolidIntersection.IPoint,
+        ): IAutoMovieResult<
+          { part: AutoMovieVector3Tuple; host: AutoMovieVector3Tuple } | null,
+          IAutoMovieGeometryError,
+          null
+        > => {
+          ++towardCalls;
+          return {
+            success: true,
+            value: {
+              part: [0, 1, 0],
+              host: [Math.cos(p.phi), 0, Math.sin(p.phi)],
+            },
+          };
+        },
+      },
+      (
+        given: IAutoMovieSolidJoin.IInput,
+        activeScope: ISolidJoinComposeScope,
+      ): IAutoMovieSolidJoin.IResult => {
+        ++stepCalls;
+        const composed: IAutoMovieSolidJoin.IResult = solidJoinCompose(
+          given,
+          "outside",
+          false,
+          undefined,
+          undefined,
+          "merge",
+          activeScope,
+        );
+        if (stepCalls === 1)
+          return { join: null, faults: [0], diagnostics: composed.diagnostics };
+        return composed;
+      },
+    );
+
+    assert.ok(result.join !== null);
+    assert.equal(stepCalls, 2);
+    // 16 grid columns + 32 normal-check neighbour parameters = 48 unique t values.
+    // Second clamp step must reuse cached toward + contact D1 reads with 0 repeat calls.
+    assert.equal(towardCalls, 3 * count);
+    assert.equal(contactPartJet1Calls, 3 * count);
+    assert.equal(contactHostJet1Calls, 3 * count);
   });
 });

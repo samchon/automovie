@@ -56,7 +56,13 @@ export function solidJoinClampCreate(
         : null;
   const ownedScope: ISolidJoinComposeScope | undefined =
     scope === undefined
-      ? { active: true, curvePoints: new Map(), columns: new Map() }
+      ? {
+          active: true,
+          curvePoints: new Map(),
+          columns: new Map(),
+          towardSides: new Map(),
+          contacts: new Map(),
+        }
       : undefined;
   const activeScope: ISolidJoinComposeScope =
     ownedScope !== undefined ? ownedScope : scope!;
@@ -125,6 +131,8 @@ export function solidJoinClampCreate(
       ownedScope.active = false;
       ownedScope.curvePoints.clear();
       ownedScope.columns.clear();
+      ownedScope.towardSides?.clear();
+      ownedScope.contacts?.clear();
     }
   }
 }

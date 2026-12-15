@@ -5,6 +5,8 @@ import type {
   IAutoMovieSolidJoin,
 } from "@automovie/interface";
 
+import type { ISolidRailContactCache } from "../solid-rail/ISolidRailContactCache";
+
 /**
  * Construction-scoped transient caches shared across clamp retries and band
  * preparation, cleared before returning any public join handle.
@@ -20,4 +22,9 @@ export interface ISolidJoinComposeScope {
       null
     >
   >;
+  readonly towardSides?: Map<
+    number,
+    ReturnType<NonNullable<IAutoMovieSolidJoin.IInput["toward"]>>
+  >;
+  readonly contacts?: Map<number, ISolidRailContactCache>;
 }
