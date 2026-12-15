@@ -1087,15 +1087,17 @@ export namespace MotionInventory {
     record: IAutoMovieMotionHumanMutual;
   }
 
-  const joined: ReadonlyMap<string, IMutualBinding> = new Map(
-    Object.entries(mutuals).map(([name, record]) => [
+  const joined: ReadonlyMap<string, () => IAutoMovieMotionHumanMutual> = new Map(
+    Object.entries(mutuals).map(([name, factory]) => [
       name,
-      { record: record as IAutoMovieMotionHumanMutual },
+      factory as () => IAutoMovieMotionHumanMutual,
     ]),
   );
 
   export function mutual(name: string): IMutualBinding | undefined {
-    return joined.get(name);
+    const factory: (() => IAutoMovieMotionHumanMutual) | undefined =
+      joined.get(name);
+    return factory === undefined ? undefined : { record: factory() };
   }
 
   /**

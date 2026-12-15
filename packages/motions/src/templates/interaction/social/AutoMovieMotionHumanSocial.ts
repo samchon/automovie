@@ -278,32 +278,44 @@ export namespace AutoMovieMotionHumanSocial {
    * (1 when absent) and returned. Roles `one` and `other` both perform
    * `touch`, which fits the arms and refuses an unreachable or obstructed
    * reach.
+   *
+   * @returns A fresh mutual record.
    */
-  export const hug: IAutoMovieMotionHumanMutual<
+  export function hug(): IAutoMovieMotionHumanMutual<
     IAutoMovieMotionHumanTouch.IHold,
     "one" | "other"
-  > = humanHug;
+  > {
+    return humanHug();
+  }
 
   /**
    * Two facing partners within arm's reach each rest the right palm on the
    * other's left shoulder for `hold` seconds (1 when absent), then return
    * their hands (Yahiro et al. 2026, https://doi.org/10.5100/jje.62.75).
    * Roles `one` and `other` both perform `touch`.
+   *
+   * @returns A fresh mutual record.
    */
-  export const shoulderClasp: IAutoMovieMotionHumanMutual<
+  export function shoulderClasp(): IAutoMovieMotionHumanMutual<
     IAutoMovieMotionHumanTouch.IHold,
     "one" | "other"
-  > = humanShoulderClasp;
+  > {
+    return humanShoulderClasp();
+  }
 
   /**
    * A fist bump between two: roles `one` and `other` both perform
    * {@link fistBump}, registered as `fistBump`. With `window`, film seconds,
    * the fists meet no earlier than its `from` and part at its `to`.
+   *
+   * @returns A fresh mutual record.
    */
-  export const bump: IAutoMovieMotionHumanMutual<
+  export function bump(): IAutoMovieMotionHumanMutual<
     IAutoMovieMotionHumanSocial.IBump,
     "one" | "other"
-  > = humanSocialBump;
+  > {
+    return humanSocialBump();
+  }
 
   /**
    * A toast: `host` and `guest` each bring the glass the right hand holds,
@@ -311,41 +323,57 @@ export namespace AutoMovieMotionHumanSocial {
    * rims meet and stay 0.1 s; each performs {@link fistBump} with its glass as
    * the prop. Without `glasses` the toast is mimed and the fists meet;
    * `window` holds the clink over it as {@link bump}'s does.
+   *
+   * @returns A fresh mutual record.
    */
-  export const toast: IAutoMovieMotionHumanMutual<
+  export function toast(): IAutoMovieMotionHumanMutual<
     IAutoMovieMotionHumanSocial.IToast,
     "host" | "guest"
-  > = humanSocialToast;
+  > {
+    return humanSocialToast();
+  }
 
   /**
    * A toast of four: `host` with `guest` and `third` with `fourth` clink at
    * once, each pair as {@link toast} does. With `at`, a world point in metres,
    * all four bring their glasses to that point (first pass: the four rims
    * overlap there).
+   *
+   * @returns A fresh mutual record.
    */
-  export const toastOfFour: IAutoMovieMotionHumanMutual<
+  export function toastOfFour(): IAutoMovieMotionHumanMutual<
     IAutoMovieMotionHumanSocial.IToastOfFour,
     "host" | "guest" | "third" | "fourth"
-  > = humanSocialToastOfFour;
+  > {
+    return humanSocialToastOfFour();
+  }
 
   /**
    * Rock, paper, scissors: roles `one` and `other` pump a fist three times on
    * one start (first pass: each performs `shakeFist` three times; the throw's
    * hand shape is not set).
+   *
+   * @returns A fresh mutual record.
    */
-  export const rockPaperScissors: IAutoMovieMotionHumanMutual<
+  export function rockPaperScissors(): IAutoMovieMotionHumanMutual<
     object,
     "one" | "other"
-  > = humanSocialRockPaperScissors;
+  > {
+    return humanSocialRockPaperScissors();
+  }
 
   /**
    * Cast both seated roles of a tabletop bout. Each participant plays
    * {@link armWrestleRole}. Both actors share the authored clock, support faces and pin.
+   *
+   * @returns A fresh mutual record.
    */
-  export const armWrestle: IAutoMovieMotionHumanMutual<
+  export function armWrestle(): IAutoMovieMotionHumanMutual<
     IAutoMovieMotionHumanSocial.IArmWrestle,
     "one" | "other"
-  > = humanSocialArmWrestle;
+  > {
+    return humanSocialArmWrestle();
+  }
 
   /**
    * Play one seated arm-wrestling role. Both elbows bear on the authored faces
@@ -370,11 +398,15 @@ export namespace AutoMovieMotionHumanSocial {
    * Thumb wrestling, first pass: roles `one` and `other` hold a handshake's
    * clasp through five small pumps at the handshake's 2.43 Hz (Tagne et al.
    * 2016); the thumbs' own play is not staged.
+   *
+   * @returns A fresh mutual record.
    */
-  export const thumbWrestle: IAutoMovieMotionHumanMutual<
+  export function thumbWrestle(): IAutoMovieMotionHumanMutual<
     object,
     "one" | "other"
-  > = humanSocialThumbWrestle;
+  > {
+    return humanSocialThumbWrestle();
+  }
 
   /**
    * One person carries another: the `bearer` performs `bearing` with the
@@ -382,22 +414,30 @@ export namespace AutoMovieMotionHumanSocial {
    * into one meeting with the lift and set-down inside; it lasts `hold`
    * seconds, 2 when absent. A rescue, a piggyback, carrying a child or a
    * casualty.
+   *
+   * @returns A fresh mutual record.
    */
-  export const carry: IAutoMovieMotionHumanMutual<
+  export function carry(): IAutoMovieMotionHumanMutual<
     IAutoMovieMotionHumanCoupled.ICarry,
     "bearer" | "borne"
-  > = humanCoupledCarry;
+  > {
+    return humanCoupledCarry();
+  }
 
   /**
    * Help someone up from the floor: the `helper` and the `helped` both
    * perform `support`. The helper, from the squat, grips the helped person's
    * wrist; the helped person rises through sitting and squatting to standing,
    * that hand bearing on the helper's palm until the feet bear alone.
+   *
+   * @returns A fresh mutual record.
    */
-  export const helpUp: IAutoMovieMotionHumanMutual<
+  export function helpUp(): IAutoMovieMotionHumanMutual<
     IAutoMovieMotionHumanCoupled.IHelpUp,
     IAutoMovieMotionHumanSupport.AssistRole
-  > = humanCoupledHelpUp;
+  > {
+    return humanCoupledHelpUp();
+  }
 
   /**
    * One person walked between two helpers on their own feet, all three facing
@@ -405,11 +445,15 @@ export namespace AutoMovieMotionHumanSocial {
    * and the `helper` on their left and the `second` on their right each
    * perform `supportingWalk`. All three walk at one shared speed for
    * `duration` seconds' distance (2 when absent).
+   *
+   * @returns A fresh mutual record.
    */
-  export const supportWalk: IAutoMovieMotionHumanMutual<
+  export function supportWalk(): IAutoMovieMotionHumanMutual<
     IAutoMovieMotionHumanCoupled.ISupportWalk,
     "helper" | "second" | "helped"
-  > = humanCoupledSupportWalk;
+  > {
+    return humanCoupledSupportWalk();
+  }
 
   /**
    * The helped person's part of `supportWalk`: each arm drawn over its
@@ -485,9 +529,13 @@ export namespace AutoMovieMotionHumanSocial {
    * Both roles of one authored grappling scene on the same clock: the
    * `initiator` and the `receiver` each perform `grapple` with the scene, its
    * lead side, result and clock, and the other role as the partner.
+   *
+   * @returns A fresh mutual record.
    */
-  export const grappling: IAutoMovieMotionHumanMutual<
+  export function grappling(): IAutoMovieMotionHumanMutual<
     IAutoMovieMotionHumanGrapple.IScene,
     IAutoMovieMotionHumanGrapple.Role
-  > = humanCoupledGrappling;
+  > {
+    return humanCoupledGrappling();
+  }
 }

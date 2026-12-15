@@ -31,11 +31,17 @@ import { prepareGroupReaction } from "../../../../internal/group/prepareGroupRea
  * stadium waves and applause.
  */
 export namespace AutoMovieMotionHumanGroup {
-  /** Assign the helper and helped roles to the same supported transfer. */
-  export const assistedTransfer: IAutoMovieMotionHumanMutual<
+  /**
+   * Assign the helper and helped roles to the same supported transfer.
+   *
+   * @returns A fresh mutual record.
+   */
+  export function assistedTransfer(): IAutoMovieMotionHumanMutual<
     IAutoMovieMotionHumanAssistedTransfer,
     IAutoMovieMotionHumanAssistedTransfer.Role
-  > = assistedTransferMutual;
+  > {
+    return assistedTransferMutual();
+  }
 
   /**
    * Prepare one role of a supported transfer between two seats.

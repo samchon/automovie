@@ -83,7 +83,11 @@ describe("coupled support walk", () => {
   function play(
     bodies: Readonly<Record<HumanCoupledSupportWalkRole, IAutoMovieMotionHumanBody>>,
   ): AutoMovieMotionHumanPerformance {
-    const roles: readonly HumanCoupledSupportWalkRole[] = humanCoupledSupportWalk.roles;
+    const record: IAutoMovieMotionHumanMutual<
+      IAutoMovieMotionHumanCoupled.ISupportWalk,
+      HumanCoupledSupportWalkRole
+    > = humanCoupledSupportWalk();
+    const roles: readonly HumanCoupledSupportWalkRole[] = record.roles;
     const stands: AutoMovieMotionHumanChain[] = roles.map(
       (role: HumanCoupledSupportWalkRole): AutoMovieMotionHumanChain =>
         AutoMovieMotionHumanChain.subject(CAST[role]).play({
@@ -94,7 +98,7 @@ describe("coupled support walk", () => {
     );
     const together: IAutoMovieChain = AutoMovieMotionHumanChain.together<readonly object[]>(
       roles.map((role: HumanCoupledSupportWalkRole): AutoMovieMotionHumanChain.IPart => {
-        const act: IAutoMovieMotionHumanMutual.IAct = humanCoupledSupportWalk.act(
+        const act: IAutoMovieMotionHumanMutual.IAct = record.act(
           role,
           { duration: 4 },
           CAST,
@@ -166,7 +170,7 @@ describe("coupled support walk", () => {
     for (const [label, bodies] of casts) {
       const take: AutoMovieMotionHumanPerformance = play(bodies);
       assert.deepEqual(take.errors, [], label);
-      for (const role of humanCoupledSupportWalk.roles)
+      for (const role of humanCoupledSupportWalk().roles)
         assert.ok(take.segments(CAST[role]).length === 2, `${label}: ${role} plays its act`);
       const walk: IAutoMovieMotionHumanSegment = take.segments(CAST.helped)[1]!;
       const arrival = walk.motion.events.find(({ name }) => name === "walk");
@@ -210,7 +214,7 @@ describe("coupled support walk", () => {
         );
         assert.ok(gap <= MEET, `${label}: the ${role}'s ${palm} lies ${gap.toFixed(3)} m from ${held}`);
       }
-      for (const role of humanCoupledSupportWalk.roles) {
+      for (const role of humanCoupledSupportWalk().roles) {
         const sole: number = Math.min(
           region(bodies[role], bones[role], "soleLeft").y,
           region(bodies[role], bones[role], "soleRight").y,

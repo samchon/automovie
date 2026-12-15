@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanJoints,
+  IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanMutual,
+  IAutoMovieMotionHumanSupport,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanSocial } from "../../../index";
 
@@ -40,7 +45,7 @@ describe("AutoMovieMotionHumanSocial", () => {
     const rightPad = { prop: "table", point: "rightPad" };
     const rows: IRow[] = [
       {
-        record: AutoMovieMotionHumanSocial.hug,
+        record: AutoMovieMotionHumanSocial.hug(),
         name: "hug",
         params: {},
         acts: {
@@ -69,7 +74,7 @@ describe("AutoMovieMotionHumanSocial", () => {
         },
       },
       {
-        record: AutoMovieMotionHumanSocial.shoulderClasp,
+        record: AutoMovieMotionHumanSocial.shoulderClasp(),
         name: "shoulderClasp",
         params: { hold: 2 },
         acts: {
@@ -96,7 +101,7 @@ describe("AutoMovieMotionHumanSocial", () => {
         },
       },
       {
-        record: AutoMovieMotionHumanSocial.bump,
+        record: AutoMovieMotionHumanSocial.bump(),
         name: "fistBump",
         params: { window },
         acts: {
@@ -105,7 +110,7 @@ describe("AutoMovieMotionHumanSocial", () => {
         },
       },
       {
-        record: AutoMovieMotionHumanSocial.toast,
+        record: AutoMovieMotionHumanSocial.toast(),
         name: "toast",
         params: { glasses: { host: "g1", guest: "g2" } },
         acts: {
@@ -114,7 +119,7 @@ describe("AutoMovieMotionHumanSocial", () => {
         },
       },
       {
-        record: AutoMovieMotionHumanSocial.toastOfFour,
+        record: AutoMovieMotionHumanSocial.toastOfFour(),
         name: "toastOfFour",
         params: { at: { x: 0, y: 1.3, z: 0 } },
         acts: {
@@ -125,7 +130,7 @@ describe("AutoMovieMotionHumanSocial", () => {
         },
       },
       {
-        record: AutoMovieMotionHumanSocial.rockPaperScissors,
+        record: AutoMovieMotionHumanSocial.rockPaperScissors(),
         name: "rockPaperScissors",
         params: {},
         acts: {
@@ -134,7 +139,7 @@ describe("AutoMovieMotionHumanSocial", () => {
         },
       },
       {
-        record: AutoMovieMotionHumanSocial.armWrestle,
+        record: AutoMovieMotionHumanSocial.armWrestle(),
         name: "armWrestle",
         params: { ...table, winner: "other", pads: { one: leftPad, other: rightPad } },
         acts: {
@@ -149,7 +154,7 @@ describe("AutoMovieMotionHumanSocial", () => {
         },
       },
       {
-        record: AutoMovieMotionHumanSocial.thumbWrestle,
+        record: AutoMovieMotionHumanSocial.thumbWrestle(),
         name: "thumbWrestle",
         params: {},
         acts: {
@@ -158,7 +163,7 @@ describe("AutoMovieMotionHumanSocial", () => {
         },
       },
       {
-        record: AutoMovieMotionHumanSocial.carry,
+        record: AutoMovieMotionHumanSocial.carry(),
         name: "carry",
         params: { carry: "piggyback", hold: 3 },
         acts: {
@@ -167,7 +172,7 @@ describe("AutoMovieMotionHumanSocial", () => {
         },
       },
       {
-        record: AutoMovieMotionHumanSocial.supportWalk,
+        record: AutoMovieMotionHumanSocial.supportWalk(),
         name: "supportWalk",
         params: { duration: 4 },
         acts: {
@@ -204,5 +209,59 @@ describe("AutoMovieMotionHumanSocial", () => {
           `${row.name} ${role}`,
         );
     }
+  });
+
+  /**
+   * Each factory hands out a record of its own, so one caller's edit never
+   * reaches another's.
+   *
+   * Scenarios:
+   *
+   * 1. Two calls of each factory return distinct records whose role lists are
+   *    distinct arrays; renaming one record leaves a later call's name as the
+   *    contract gives it.
+   * 2. `helpUp`'s helper act prefers the squat; bending a joint of the
+   *    preferred posture one act returned leaves the next act's posture as it
+   *    was.
+   */
+  test("hands out a fresh record on every call", () => {
+    const factories: readonly (() => IAutoMovieMotionHumanMutual)[] = [
+      AutoMovieMotionHumanSocial.hug,
+      AutoMovieMotionHumanSocial.shoulderClasp,
+      AutoMovieMotionHumanSocial.bump,
+      AutoMovieMotionHumanSocial.toast,
+      AutoMovieMotionHumanSocial.toastOfFour,
+      AutoMovieMotionHumanSocial.rockPaperScissors,
+      AutoMovieMotionHumanSocial.armWrestle,
+      AutoMovieMotionHumanSocial.thumbWrestle,
+      AutoMovieMotionHumanSocial.carry,
+      AutoMovieMotionHumanSocial.helpUp,
+      AutoMovieMotionHumanSocial.supportWalk,
+      AutoMovieMotionHumanSocial.grappling,
+    ];
+    // 1. Records and role lists are not shared.
+    for (const factory of factories) {
+      const first: IAutoMovieMotionHumanMutual = factory();
+      const name: string = first.name;
+      first.name = "edited";
+      const second: IAutoMovieMotionHumanMutual = factory();
+      assert.equal(second.name, name);
+      assert.notStrictEqual(second.roles, first.roles, `${name} roles`);
+    }
+
+    // 2. The preferred posture is not shared between acts.
+    const cast = { helper: "a", helped: "b" } as const;
+    const prefer = (): IAutoMovieMotionHumanLieDown.IPose => {
+      const params = AutoMovieMotionHumanSocial.helpUp().act("helper", {}, cast)
+        .params as IAutoMovieMotionHumanSupport.IParams;
+      return params.stances[0]!.prefer!;
+    };
+    const first: IAutoMovieMotionHumanLieDown.IPose = prefer();
+    const second: IAutoMovieMotionHumanLieDown.IPose = prefer();
+    const before: IAutoMovieMotionHumanLieDown.IPose = structuredClone(second);
+    first.pitch += 90;
+    for (const bone of Object.keys(first.joints) as (keyof IAutoMovieMotionHumanJoints.Angles)[])
+      first.joints[bone] = [90, 90, 90];
+    assert.deepEqual(second, before);
   });
 });

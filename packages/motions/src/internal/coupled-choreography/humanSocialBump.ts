@@ -10,18 +10,23 @@ import type { HumanMutualPairRole } from "./HumanMutualPairRole";
  * film seconds, the fists meet no earlier than its `from` and part at its
  * `to` (`motionMeeting.IWindow`).
  */
-export const humanSocialBump: IAutoMovieMotionHumanMutual<IAutoMovieMotionHumanSocial.IBump, HumanMutualPairRole> = {
-  name: "fistBump",
-  roles: ["one", "other"],
-  act: (
-    role: HumanMutualPairRole,
-    params: IAutoMovieMotionHumanSocial.IBump,
-    cast: Readonly<Record<HumanMutualPairRole, string>>,
-  ): IAutoMovieMotionHumanMutual.IAct => ({
+export function humanSocialBump(): IAutoMovieMotionHumanMutual<
+  IAutoMovieMotionHumanSocial.IBump,
+  HumanMutualPairRole
+> {
+  return {
     name: "fistBump",
-    params: {
-      partner: role === "one" ? cast.other : cast.one,
-      ...(params?.window === undefined ? {} : { window: params.window }),
-    },
-  }),
-};
+    roles: ["one", "other"],
+    act: (
+      role: HumanMutualPairRole,
+      params: IAutoMovieMotionHumanSocial.IBump,
+      cast: Readonly<Record<HumanMutualPairRole, string>>,
+    ): IAutoMovieMotionHumanMutual.IAct => ({
+      name: "fistBump",
+      params: {
+        partner: role === "one" ? cast.other : cast.one,
+        ...(params?.window === undefined ? {} : { window: params.window }),
+      },
+    }),
+  };
+}

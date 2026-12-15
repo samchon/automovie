@@ -18,24 +18,26 @@ import type { HumanSocialToastRole } from "./HumanSocialToastRole";
  * glasses stay together 0.1 s (`highFive.REBOUND`, provisional); a
  * celebration, a dinner.
  */
-export const humanSocialToast: IAutoMovieMotionHumanMutual<
+export function humanSocialToast(): IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanSocial.IToast,
   HumanSocialToastRole
-> = {
-  name: "toast",
-  roles: ["host", "guest"],
-  act: (
-    role: HumanSocialToastRole,
-    params: IAutoMovieMotionHumanSocial.IToast,
-    cast: Readonly<Record<HumanSocialToastRole, string>>,
-  ): IAutoMovieMotionHumanMutual.IAct => ({
-    name: "fistBump",
-    params: {
-      partner: role === "host" ? cast.guest : cast.host,
-      ...(params?.window === undefined ? {} : { window: params.window }),
-      ...(params?.glasses === undefined
-        ? {}
-        : { prop: params.glasses[role] }),
-    },
-  }),
-};
+> {
+  return {
+    name: "toast",
+    roles: ["host", "guest"],
+    act: (
+      role: HumanSocialToastRole,
+      params: IAutoMovieMotionHumanSocial.IToast,
+      cast: Readonly<Record<HumanSocialToastRole, string>>,
+    ): IAutoMovieMotionHumanMutual.IAct => ({
+      name: "fistBump",
+      params: {
+        partner: role === "host" ? cast.guest : cast.host,
+        ...(params?.window === undefined ? {} : { window: params.window }),
+        ...(params?.glasses === undefined
+          ? {}
+          : { prop: params.glasses[role] }),
+      },
+    }),
+  };
+}

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieIntent,
+  IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
@@ -126,19 +127,23 @@ export namespace SceneBuildTypes {
     [N in ActionName]: IBoundAction<N>;
   }[ActionName];
 
-  /** The mutual law records the site's scenes call, by name. */
+  /** The mutual law factories the site's scenes call, by name. */
   type MutualLaws = typeof MotionInventory.mutuals;
 
   /** Mutual actions supplied by the installed records used in scene data. */
   type MutualName = keyof MutualLaws;
 
   /** The role names given by a mutual law. */
-  type MutualCast<N extends MutualName> = Parameters<MutualLaws[N]["act"]>[2];
+  type MutualCast<N extends MutualName> =
+    MutualLaws[N] extends () => IAutoMovieMotionHumanMutual<infer _Params, infer Role>
+      ? Readonly<Record<Role, string>>
+      : never;
 
   /** Common inputs given by a mutual law. */
-  type MutualParams<N extends MutualName> = PlainParams<
-    Parameters<MutualLaws[N]["act"]>[1]
-  >;
+  type MutualParams<N extends MutualName> =
+    MutualLaws[N] extends () => IAutoMovieMotionHumanMutual<infer Params, string>
+      ? PlainParams<Params>
+      : never;
 
   interface IBoundMutual<Name extends MutualName> {
     name: Name;

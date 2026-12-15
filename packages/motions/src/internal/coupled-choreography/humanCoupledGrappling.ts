@@ -50,22 +50,24 @@ import type {
  * Timing is the authored scene's clock (`IAutoMovieMotionHumanGrapple`); no
  * timing of its own.
  */
-export const humanCoupledGrappling: IAutoMovieMotionHumanMutual<
+export function humanCoupledGrappling(): IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanGrapple.IScene,
   IAutoMovieMotionHumanGrapple.Role
-> = {
-  name: "grappling",
-  roles: ["initiator", "receiver"],
-  act: (
-    role: IAutoMovieMotionHumanGrapple.Role,
-    params: IAutoMovieMotionHumanGrapple.IScene,
-    cast: Readonly<Record<IAutoMovieMotionHumanGrapple.Role, string>>,
-  ): IAutoMovieMotionHumanMutual.IAct => ({
-    name: "grapple",
-    params: {
-      ...params,
-      role,
-      partner: role === "initiator" ? cast.receiver : cast.initiator,
-    },
-  }),
-};
+> {
+  return {
+    name: "grappling",
+    roles: ["initiator", "receiver"],
+    act: (
+      role: IAutoMovieMotionHumanGrapple.Role,
+      params: IAutoMovieMotionHumanGrapple.IScene,
+      cast: Readonly<Record<IAutoMovieMotionHumanGrapple.Role, string>>,
+    ): IAutoMovieMotionHumanMutual.IAct => ({
+      name: "grapple",
+      params: {
+        ...params,
+        role,
+        partner: role === "initiator" ? cast.receiver : cast.initiator,
+      },
+    }),
+  };
+}

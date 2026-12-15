@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
@@ -450,7 +451,11 @@ describe("AutoMovieMotionHumanCannon template plans", () => {
   });
 
   test("crew mutual maps all five stations and composeDrill interlocks cues with carriage recoil and shot", async () => {
-    assert.deepStrictEqual(AutoMovieMotionHumanCannon.crew.roles, [
+    const crew: IAutoMovieMotionHumanMutual<
+      AutoMovieMotionHumanCannon.ICrewParams,
+      AutoMovieMotionHumanCannon.CrewRole
+    > = AutoMovieMotionHumanCannon.crew();
+    assert.deepStrictEqual(crew.roles, [
       "n1",
       "n2",
       "n3",
@@ -465,7 +470,7 @@ describe("AutoMovieMotionHumanCannon template plans", () => {
       n4: "c4",
     } as const;
     assert.equal(
-      AutoMovieMotionHumanCannon.crew.act(
+      crew.act(
         "n1",
         { gun: "gun", rammer: "rammer", charge: "charge", wire: "wire", boreAct: "ram" },
         cast,
@@ -473,7 +478,7 @@ describe("AutoMovieMotionHumanCannon template plans", () => {
       "ram",
     );
     assert.equal(
-      AutoMovieMotionHumanCannon.crew.act(
+      crew.act(
         "n4",
         { gun: "gun", rammer: "rammer", charge: "charge", wire: "wire" },
         cast,

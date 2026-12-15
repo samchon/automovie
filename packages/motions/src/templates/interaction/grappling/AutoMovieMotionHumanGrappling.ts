@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 export namespace AutoMovieMotionHumanGrappling {
   /**
    * Play an actor's posture cue on a paired stage clock. Cast both roles with
-   * `AutoMovieMotionHumanSocial.grappling` or attach each role to the same
+   * `AutoMovieMotionHumanSocial.grappling()` or attach each role to the same
    * start with its own scene marks. Each actor turns, dips or settles on its
    * own support. With `contact`, both actors first bring an open palm to the
    * same picture mark and return to their entry poses. The cue carries no load.

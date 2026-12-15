@@ -8,8 +8,11 @@ import type { HumanMutualPairRole } from "./HumanMutualPairRole";
  * handshake's 2.43 Hz, about 2.1 s (Tagne et al. 2016; `handshake`), after
  * the clasp; a playful contest between friends or siblings.
  */
-export const humanSocialThumbWrestle: IAutoMovieMotionHumanMutual<object, HumanMutualPairRole> =
-  {
+export function humanSocialThumbWrestle(): IAutoMovieMotionHumanMutual<
+  object,
+  HumanMutualPairRole
+> {
+  return {
     name: "thumbWrestle",
     roles: ["one", "other"],
     act: (
@@ -21,3 +24,4 @@ export const humanSocialThumbWrestle: IAutoMovieMotionHumanMutual<object, HumanM
       params: { partner: role === "one" ? cast.other : cast.one, pumps: 5 },
     }),
   };
+}

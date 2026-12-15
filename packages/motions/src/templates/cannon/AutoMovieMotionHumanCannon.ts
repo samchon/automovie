@@ -552,9 +552,12 @@ export namespace AutoMovieMotionHumanCannon {
   /**
    * Mutual cast assigning the five field-gun crew stations (`n1`, `n2`, `n3`,
    * `gunner`, `n4`) to their drill templates for `AutoMovieMotionHumanChain.together`.
+   *
+   * @returns A fresh mutual record.
    */
-  export const crew: IAutoMovieMotionHumanMutual<ICrewParams, CrewRole> =
-    cannonCrewMutualRecord;
+  export function crew(): IAutoMovieMotionHumanMutual<ICrewParams, CrewRole> {
+    return cannonCrewMutualRecord();
+  }
 
   /**
    * Compose a complete interlocked field-gun drill (`sponge` -> `load` -> `ram`

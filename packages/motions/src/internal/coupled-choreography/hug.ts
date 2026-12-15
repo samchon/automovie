@@ -18,31 +18,33 @@ import type { HumanMutualPairRole } from "./HumanMutualPairRole";
  * sets the nominal touch dwell in seconds and defaults to one for a brief
  * greeting. https://doi.org/10.1016/j.actpsy.2021.103441
  */
-export const hug: IAutoMovieMotionHumanMutual<
+export function hug(): IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanTouch.IHold,
   HumanMutualPairRole
-> = {
-  name: "hug",
-  roles: ["one", "other"],
-  /**
-   * Both roles hold the opposite role's back at two heights.
-   */
-  act: (
-    role: HumanMutualPairRole,
-    params: IAutoMovieMotionHumanTouch.IHold,
-    cast: Readonly<Record<HumanMutualPairRole, string>>,
-  ): IAutoMovieMotionHumanMutual.IAct => {
-    const subject: string = cast[role === "one" ? "other" : "one"];
-    return {
-      name: "touch",
-      params: {
-        target: { kind: "person", subject, region: "upperBack" },
-        other: { kind: "person", subject, region: "lowerBack" },
-        hand: "right",
-        effector: "palm",
-        kind: "hold",
-        hold: params.hold ?? 1,
-      } satisfies IAutoMovieMotionHumanTouch.IParams,
-    };
-  },
-};
+> {
+  return {
+    name: "hug",
+    roles: ["one", "other"],
+    /**
+     * Both roles hold the opposite role's back at two heights.
+     */
+    act: (
+      role: HumanMutualPairRole,
+      params: IAutoMovieMotionHumanTouch.IHold,
+      cast: Readonly<Record<HumanMutualPairRole, string>>,
+    ): IAutoMovieMotionHumanMutual.IAct => {
+      const subject: string = cast[role === "one" ? "other" : "one"];
+      return {
+        name: "touch",
+        params: {
+          target: { kind: "person", subject, region: "upperBack" },
+          other: { kind: "person", subject, region: "lowerBack" },
+          hand: "right",
+          effector: "palm",
+          kind: "hold",
+          hold: params.hold ?? 1,
+        } satisfies IAutoMovieMotionHumanTouch.IParams,
+      };
+    },
+  };
+}

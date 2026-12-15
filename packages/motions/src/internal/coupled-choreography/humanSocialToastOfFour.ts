@@ -13,31 +13,33 @@ import type { HumanSocialToastOfFourRole } from "./HumanSocialToastOfFourRole";
  * instants). `glasses` names each role's held glass; mimed with fists without
  * it. Timing as `toast`; all four glasses meet at once.
  */
-export const humanSocialToastOfFour: IAutoMovieMotionHumanMutual<
+export function humanSocialToastOfFour(): IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanSocial.IToastOfFour,
   HumanSocialToastOfFourRole
-> = {
-  name: "toastOfFour",
-  roles: ["host", "guest", "third", "fourth"],
-  act: (
-    role: HumanSocialToastOfFourRole,
-    params: IAutoMovieMotionHumanSocial.IToastOfFour,
-    cast: Readonly<Record<HumanSocialToastOfFourRole, string>>,
-  ): IAutoMovieMotionHumanMutual.IAct => ({
-    name: "fistBump",
-    params: {
-      partner:
-        role === "host"
-          ? cast.guest
-          : role === "guest"
-            ? cast.host
-            : role === "third"
-              ? cast.fourth
-              : cast.third,
-      ...(params?.at === undefined ? {} : { at: params.at }),
-      ...(params?.glasses === undefined
-        ? {}
-        : { prop: params.glasses[role] }),
-    },
-  }),
-};
+> {
+  return {
+    name: "toastOfFour",
+    roles: ["host", "guest", "third", "fourth"],
+    act: (
+      role: HumanSocialToastOfFourRole,
+      params: IAutoMovieMotionHumanSocial.IToastOfFour,
+      cast: Readonly<Record<HumanSocialToastOfFourRole, string>>,
+    ): IAutoMovieMotionHumanMutual.IAct => ({
+      name: "fistBump",
+      params: {
+        partner:
+          role === "host"
+            ? cast.guest
+            : role === "guest"
+              ? cast.host
+              : role === "third"
+                ? cast.fourth
+                : cast.third,
+        ...(params?.at === undefined ? {} : { at: params.at }),
+        ...(params?.glasses === undefined
+          ? {}
+          : { prop: params.glasses[role] }),
+      },
+    }),
+  };
+}
