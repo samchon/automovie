@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { nclose } from "@automovie/config";
 import type { IAutoMovieBuiltEnvironment, IAutoMovieBuiltSpace, IAutoMovieModel, IAutoMovieShotBuildContext, IAutoMovieSpace, IAutoMovieStageSetPiece, IAutoMovieSubjectContribution, IAutoMovieTransform } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieCoreBuiltEnvironmentWorkflow } from "../architecture/AutoMovieCoreBuiltEnvironmentWorkflow";
@@ -478,11 +477,8 @@ describe("AutoMovieCoreSubjectGroup", (): void => {
         ],
       }, "a group render is the stable merge of its leaves");
     assert.ok(sameProductData(nested.render(context), merged), "grouping depth does not change what a group contributes");
-    assert.ok(((): boolean => {
-        const observed: {
-          unnamespacedNodes: number;
-          unnamespacedSpaces: number;
-        } = {
+    assert.deepEqual(
+        {
           unnamespacedNodes: (merged.set ?? []).filter(
             (piece: IAutoMovieStageSetPiece): boolean =>
               !(merged.builtEnvironments ?? []).some(
@@ -497,21 +493,10 @@ describe("AutoMovieCoreSubjectGroup", (): void => {
                   space.id.startsWith(`${value.id}/`),
               ),
           ).length,
-        };
-        return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 2 &&
-          Object.hasOwn(observed, "unnamespacedNodes") &&
-          typeof observed["unnamespacedNodes"] === "number" &&
-          nclose(observed["unnamespacedNodes"], 0, 0) &&
-          Object.hasOwn(observed, "unnamespacedSpaces") &&
-          typeof observed["unnamespacedSpaces"] === "number" &&
-          nclose(observed["unnamespacedSpaces"], 0, 0)
-        );
-      })(), "merged visible nodes and merged spaces stay owned by their building");
+        },
+        { unnamespacedNodes: 0, unnamespacedSpaces: 0 },
+        "merged visible nodes and merged spaces stay owned by their building",
+      );
     assert.deepEqual(Object.keys(looped.render(context)).sort(alphabetical), ["builtEnvironments", "models", "set", "spaces"], "a lowered building contributes nothing beyond its own graphs");
   });
 });
