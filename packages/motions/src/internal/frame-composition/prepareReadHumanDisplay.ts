@@ -49,7 +49,20 @@ export function prepareReadHumanDisplay<Sample>(
     );
     const at: IHumanFrameSegment | undefined = entered(clamped);
     const shown: number = at?.composed.representative(clamped) ?? clamped;
-    person.ready?.(shown);
+    // Only the settlement owner can consume a known selection. Other
+    // callbacks may install a selector or change placement during the read.
+    const ready: IHumanFramePerson["ready"] = person.ready;
+    if (ready !== undefined) {
+      if (
+        settled !== undefined && at !== undefined &&
+        (shown === clamped || (at.entryTime <= shown && shown <= clamped)) &&
+        "selector" in ready && ready.selector === settled &&
+        "settleEntered" in ready && typeof ready.settleEntered === "function" &&
+        "index" in at && typeof at.index === "number"
+      )
+        ready.settleEntered(at.index);
+      else ready.call(person, shown);
+    }
     const segment: IHumanFrameSegment | undefined =
       settled === undefined
         ? (person.entered ?? placed)(shown)

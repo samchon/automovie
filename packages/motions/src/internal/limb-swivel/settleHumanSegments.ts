@@ -104,14 +104,15 @@ export function settleHumanSegments(
     }
     const entered: (t: number) => IAutoMovieMotionHumanSegment | undefined =
       person.entered ?? prepareFindEnteredHumanSegment(segments);
-    person.ready = (t: number): void => {
+    function ready(t: number): void {
       // A live partner can ask for the same interval at every trajectory
       // probe. Only settlement readiness is shared. Pose reads stay live.
       if (through + 1 === segments.length) return;
       if (ordered && t < segments[through + 1]!.entryTime) return;
       const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
       if (shown !== undefined) ensure(shown.index);
-    };
+    }
+    person.ready = Object.assign(ready, { selector: entered, settleEntered: ensure });
   }
   placed.sort(
     (a: IPlacedAction, b: IPlacedAction): number =>

@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -22,6 +23,7 @@ import { indexHumanPerformanceView } from "../test/motions/indexHumanPerformance
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
+import { prepareReadHumanDisplay } from "../frame-composition/prepareReadHumanDisplay";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { settleHumanSegments } from "./settleHumanSegments";
@@ -40,13 +42,17 @@ test("partner probes only look up a new settlement interval at its entry", async
   const second: IAutoMovieMotionHumanSegment = person.segments[1]!;
   const lookups: number[] = [];
   const writers: string[] = [];
+  const display: (time: number) => number = prepareReadHumanDisplay(person, (time: number): number => time);
   person.entered = (t: number): IAutoMovieMotionHumanSegment | undefined => {
     lookups.push(t);
     return t >= second.entryTime ? second : t >= first.entryTime ? first : undefined;
   };
   first.prepare = (): Prepared => {
     writers.push("first");
-    for (const time of [0.5, 0.25, 0.5, 0, 1, 1.5, 0.75]) person.ready!(time);
+    for (const time of [0.5, 0.25, 0.5, 0]) person.ready!(time);
+    display(1);
+    person.ready!(1.5);
+    person.ready!(0.75);
     writers.push("resume");
     return { success: true, value: first.motion };
   };
