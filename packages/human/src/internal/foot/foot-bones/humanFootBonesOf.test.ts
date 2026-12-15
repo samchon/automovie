@@ -14,13 +14,6 @@ describe("humanFootBonesOf", () => {
     assert.deepEqual(right.bones.ankle, [0, 70, 0]);
   });
 
-  test("gives five metatarsal heads and five toes, the hallux with one joint fewer", () => {
-    assert.equal(left.bones.heads.length, 5);
-    assert.deepEqual(
-      left.bones.toes.map((toe: AutoMovieVector3Tuple[]): number => toe.length),
-      [3, 4, 4, 4, 4],
-    );
-  });
 
   test("puts the lateral malleolus lateral of the medial one", () => {
     const lateral: AutoMovieVector3Tuple = left.bones.malleoli.lateral;

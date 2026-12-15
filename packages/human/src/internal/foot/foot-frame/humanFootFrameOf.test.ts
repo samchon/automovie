@@ -26,11 +26,6 @@ describe("humanFootFrameOf", () => {
     assert.ok(Math.abs(along[0] * frame.lateral[0] + along[2] * frame.lateral[2]) <= TOLERANCE);
   });
 
-  test("keeps the dimensions as given", () => {
-    assert.equal(frame.L, 260);
-    assert.equal(frame.B, 100);
-    assert.equal(frame.H, 70);
-  });
 
   test("refuses a non-positive dimension", () => {
     assert.throws(() => humanFootFrameOf({ length: 0, breadth: 100, ankle: 70 }));

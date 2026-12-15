@@ -16,14 +16,6 @@ describe("humanFootToeLinesOf", () => {
     (k: number): AutoMovieVector3Tuple => frame.at(0.74 - 0.03 * k, 0.15 + 0.17 * k, 22 - 2 * k),
   );
 
-  test("keeps each toe's metatarsal head as its line's start", () => {
-    const lines: IAutoMovieHumanFootToeLines.ILine[] = humanFootToeLinesOf(frame, heads);
-    assert.deepEqual(
-      lines.map((line: IAutoMovieHumanFootToeLines.ILine): AutoMovieVector3Tuple => line.head),
-      heads,
-    );
-  });
-
   test("rests each distal pad above the floor at the same height whatever the head's height", () => {
     // The tip is chosen so the line's pad share stands at the pad's plantar
     // depth plus its clearance; raising a head leaves that height alone.

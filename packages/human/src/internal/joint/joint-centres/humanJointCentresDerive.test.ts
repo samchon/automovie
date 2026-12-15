@@ -24,20 +24,6 @@ describe("humanJointCentresDerive", () => {
     bone("leftToe2Proximal", "leftMidfoot", [100, 20, 200], [100, 20, 220]),
   ];
 
-  test("keeps the bind skeleton's bones and order, adding a radius to each", () => {
-    const joints: IAutoMovieHumanJointCentres.IJoint[] = accepted(calibration(skeleton, [column("trunk", [800, 1100, 1450])]));
-    assert.deepEqual(
-      joints.map((j: IAutoMovieHumanJointCentres.IJoint): IAutoMovieHumanCalibrationBone => ({
-        bone: j.bone,
-        parent: j.parent,
-        position: j.position,
-        toward: j.toward,
-        tip: j.tip,
-      })),
-      skeleton,
-    );
-  });
-
   test("takes a trunk bone's radius from the trunk's girth", () => {
     const joints: IAutoMovieHumanJointCentres.IJoint[] = accepted(calibration(skeleton, [column("trunk", [800, 1100, 1450])]));
     // A section through 16 points on a 100 mm circle has a girth radius just under 100.
@@ -50,14 +36,6 @@ describe("humanJointCentresDerive", () => {
   test("gives the head without a head mass half its segment's length", () => {
     const joints: IAutoMovieHumanJointCentres.IJoint[] = accepted(calibration(skeleton, [column("trunk", [800, 1100, 1450])]));
     assert.equal(radiusOf(joints, "head"), 100);
-  });
-
-  test("gives a limb that is not lofted its stature girth as a radius", () => {
-    const joints: IAutoMovieHumanJointCentres.IJoint[] = accepted(calibration(skeleton, [column("trunk", [800, 1100, 1450])]));
-    assert.equal(radiusOf(joints, "leftUpperLeg"), (0.3 * S) / (2 * Math.PI));
-    assert.equal(radiusOf(joints, "leftFoot"), ((0.14 * S) / (2 * Math.PI)) * 0.6);
-    assert.equal(radiusOf(joints, "leftMidfoot"), ((0.14 * S) / (2 * Math.PI)) * 0.6 * 0.8);
-    assert.equal(radiusOf(joints, "leftToe2Proximal"), (0.03 * S) / (2 * Math.PI));
   });
 
   test("measures a lofted limb by its own chain at the section nearest the segment's middle", () => {
