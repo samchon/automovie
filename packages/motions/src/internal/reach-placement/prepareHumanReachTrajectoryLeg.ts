@@ -160,10 +160,10 @@ export function prepareHumanReachTrajectoryLeg(
     const freedom: ReturnType<typeof free> = free(t, at.position, rotation);
     if (!freedom.success) return freedom;
     const value: IAutoMovieHumanLimbGoal = {
-      point,
-      rotation,
+      point: fixed === undefined ? point : { ...point },
+      rotation: fixed === undefined ? rotation : { ...rotation },
       bend,
-      contact,
+      contact: { ...contact },
       ...freedom.value,
     };
     return { ...freedom, value };

@@ -93,7 +93,8 @@ export function prepareHumanReachEffectorFrame(
   }
   // A direct external selector at the frozen opening has no dependency
   // on the actor's current posture. Composite targets can still depend on
-  // the actor through a second selector. Keep findings on the ordinary path.
+  // the actor through a second selector. Keep the external opening's
+  // findings together with its value, even if the provider later changes.
   const external: boolean = !live &&
     (goal.target.type === "root" || goal.target.type === "link" ||
       goal.target.type === "site" || goal.target.type === "segment") &&
@@ -103,8 +104,19 @@ export function prepareHumanReachEffectorFrame(
       (): IAutoMovieMotionHumanPosture => context.entry.posture,
       props.opening,
     );
-    if (sample.success && !sample.warnings?.length) {
+    if (external && !sample.success) {
+      // Playback admits no refused frame. Report the original failure to
+      // preparation without requesting a possibly different second reading.
+      return Object.assign(
+        (): never => {
+          throw new Error("An admitted frame lost its transform during playback.", { cause: sample });
+        },
+        { observe: (): typeof sample => sample },
+      );
+    }
+    if (sample.success && (external || !sample.warnings?.length)) {
       const fixed: IAutoMovieRigidTransform = locate(sample.value);
+      const warnings: readonly IAutoMovieMotionError[] | undefined = sample.warnings;
       // The provider may reuse its rotation. Neither its next read nor a
       // consumer writing through the returned transform may alter this key.
       const orientation: IAutoMovieQuaternion = { ...sample.value.rotation };
@@ -112,14 +124,18 @@ export function prepareHumanReachEffectorFrame(
         return { position: { ...fixed.position }, rotation: { ...fixed.rotation } };
       }
       return Object.assign(snapshot, {
-        fixed: snapshot(),
+        ...(warnings?.length ? {} : { fixed: snapshot() }),
         observe(
           _posture: IAutoMovieMotionHumanPosture,
           _time: number,
           axes?: (rotation: IAutoMovieQuaternion) => void,
         ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
           axes?.({ ...orientation });
-          return { success: true, value: snapshot() };
+          return {
+            success: true,
+            value: snapshot(),
+            ...(warnings === undefined ? {} : { warnings }),
+          };
         },
       });
     }

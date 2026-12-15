@@ -1,4 +1,6 @@
+import { AutoMovieCoreRigidTransform, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -6,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -14,8 +17,11 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import { observeHumanReach } from "./observeHumanReach";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
+import { prepareHumanReachTrajectoryArmResult } from "./prepareHumanReachTrajectoryArmResult";
+import { prepareHumanReachTrajectoryLeg } from "./prepareHumanReachTrajectoryLeg";
 
 test("a frozen partner binds once while a live partner follows the reaction clock", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -134,10 +140,13 @@ test("a frozen site keeps warnings and refusals at the opening film second", asy
   };
   type Site = ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSite"]>>;
   for (const refused of [false, true]) {
+    const calls: number[] = [];
     const prop: IAutoMovieMotionHumanPropReader = {
       prop: { subject: "marker", frame, points: {} },
       frame: (): IAutoMovieRigidTransform => frame,
       prepareSite: (): Site => (t: number): ReturnType<Site> => {
+        calls.push(t);
+        if (calls.length > 1) return { success: true, value: frame };
         const error: IAutoMovieMotionError = toHumanMotionError({
           kind: "affordance", axis: "target.site", value: "top",
           reason: "the marker reaches its limit", fix: "move the marker",
@@ -161,6 +170,9 @@ test("a frozen site keeps warnings and refusals at the opening film second", asy
       },
     );
     assert.equal(read.fixed, undefined);
+    assert.deepEqual(calls, [1.5]);
+    if (refused) assert.throws((): IAutoMovieRigidTransform => read(context.entry.posture, 0));
+    else assert.deepEqual(read(context.entry.posture, 0).position, frame.position);
     for (const t of [0.75, 0.25]) {
       const result: ReturnType<typeof observeHumanReach<IAutoMovieRigidTransform>> =
         observeHumanReach(read, context.entry.posture, t);
@@ -168,5 +180,47 @@ test("a frozen site keeps warnings and refusals at the opening film second", asy
       assert.equal(result.warnings?.[0]?.location?.filmTime, 1.5);
       if (!result.success) assert.equal(result.errors[0]?.location?.filmTime, 1.5);
     }
+    assert.deepEqual(calls, [1.5]);
+  }
+});
+
+test("a returned hand or foot goal cannot move the next fixed socket", async (): Promise<void> => {
+  const frame: IAutoMovieRigidTransform = {
+    position: { x: 0.25, y: 0.5, z: 0.125 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    await humanFixtureBody("m-average"), {},
+    { props: [{ subject: "marker", frame, points: {} }] },
+  );
+  for (const type of ["hand", "foot"] as const) {
+    const prepare: typeof prepareHumanReachTrajectoryLeg =
+      type === "hand" ? prepareHumanReachTrajectoryArmResult : prepareHumanReachTrajectoryLeg;
+    const read: HumanReachTrajectoryRead = requireMotionValue(prepare(context, {
+      side: "right", shape: "relaxed", uses: [], variations: [],
+      opening: 0.5, contact: 0.5, back: 0,
+      goal: {
+        effector: { type, side: "right" },
+        target: { type: "root", entity: "marker" },
+        track: "frozen",
+      },
+    }));
+    const first: IAutoMovieHumanLimbGoal = read(context.entry.posture, 0.5);
+    assert.ok(first.rotation && first.contact);
+    const point: IAutoMovieVector3 = { ...first.point };
+    const rotation: IAutoMovieQuaternion = { ...first.rotation };
+    const contact: IAutoMovieVector3 = { ...first.contact };
+    first.point.x += 1;
+    first.rotation.w += 1;
+    first.contact.y += 1;
+    const next: IAutoMovieHumanLimbGoal =
+      requireMotionValue(observeHumanReach(read, context.entry.posture, 0.25));
+    assert.deepEqual(next.point, point);
+    assert.deepEqual(next.rotation, rotation);
+    assert.deepEqual(next.contact, contact);
+    const site: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
+      position: next.point, rotation: next.rotation!,
+    })(next.contact!);
+    assert.ok(AutoMovieCoreVector3.distance(site, frame.position) < 1e-12);
   }
 });

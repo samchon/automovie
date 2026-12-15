@@ -47,7 +47,10 @@ export function prepareArmGoal(
     ? undefined
     : place(frame.fixed.position, turn(frame.fixed));
   function wrist(at: IAutoMovieRigidTransform): IAutoMovieMotionHumanHand.IWrist {
-    return fixed ?? place(at.position, turn(at));
+    // Goal assembly borrows both records. Keep the prepared wrist private.
+    return fixed === undefined
+      ? place(at.position, turn(at))
+      : { point: { ...fixed.point }, rotation: { ...fixed.rotation } };
   }
   const own: ReturnType<typeof rested> = rested(context, props);
   const free: ReturnType<typeof prepareFreeHumanReach> = prepareFreeHumanReach(
