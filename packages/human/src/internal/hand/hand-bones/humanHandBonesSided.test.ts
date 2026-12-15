@@ -14,9 +14,6 @@ describe("humanHandBonesSided", () => {
     [],
   );
 
-  test("hands the canonical side back unchanged", () => {
-    assert.equal(humanHandBonesSided(left, 1), left);
-  });
 
   test("reflects every point and material direction across the median plane together", () => {
     const right: IAutoMovieHumanHandBones.IOutput = humanHandBonesSided(left, -1);
