@@ -136,7 +136,59 @@ test("analytic expectations anchor representative owners, midline split, reflect
     0,
   );
 
-  // Digit MCP/PIP/DIP exact 50/50 crossovers and mirrored digit.
+  const expectBoundaryCrossover = (
+    label: string,
+    actual: IAutoMovieHumanSkinWeightBinding,
+    jointA: AutoMovieSkinJoint,
+    jointB: AutoMovieSkinJoint,
+  ): void => {
+    assert.equal(actual.weights[2], 0, `${label}: slot 2 weight must be 0`);
+    assert.equal(actual.weights[3], 0, `${label}: slot 3 weight must be 0`);
+    assert.equal(
+      actual.joints[2],
+      actual.joints[0],
+      `${label}: slot 2 padding must match primary joint`,
+    );
+    assert.equal(
+      actual.joints[3],
+      actual.joints[0],
+      `${label}: slot 3 padding must match primary joint`,
+    );
+    const active: AutoMovieSkinJoint[] = [actual.joints[0], actual.joints[1]].sort();
+    const expectedPair: AutoMovieSkinJoint[] = [jointA, jointB].sort();
+    assert.deepEqual(active, expectedPair, `${label}: active 50/50 joint pair`);
+    assert.ok(
+      actual.weights[0] >= actual.weights[1],
+      `${label}: weights must be non-increasing`,
+    );
+    assert.ok(
+      Math.abs(actual.weights[0] - 0.5) <= 1e-12,
+      `${label}: slot 0 got ${actual.weights[0]} vs 0.5`,
+    );
+    assert.ok(
+      Math.abs(actual.weights[1] - 0.5) <= 1e-12,
+      `${label}: slot 1 got ${actual.weights[1]} vs 0.5`,
+    );
+    assert.ok(
+      Math.abs(actual.discardedMass) <= 1e-12,
+      `${label}: discardedMass got ${actual.discardedMass} vs 0`,
+    );
+    if (actual.weights[0] === actual.weights[1]) {
+      assert.ok(
+        actual.joints[0] < actual.joints[1],
+        `${label}: exact 0.5 tie must break by UTF-16 code units (${actual.joints[0]} vs ${actual.joints[1]})`,
+      );
+    } else {
+      assert.ok(
+        actual.weights[0] - actual.weights[1] <= 1e-14,
+        `${label}: FP boundary split exceeds 1e-14 (${actual.weights[0] - actual.weights[1]})`,
+      );
+    }
+  };
+
+  // Digit MCP exact IEEE-754 50/50 tie (at === 0 -> h / (2h) === 0.5 exactly),
+  // bracketed PIP ramp values strictly off the boundary, and FP-rounded 50/50
+  // crossovers at PIP/DIP/thumb MCP where (1 - (1 - 0.22)) / 0.44 = 0.5 - 2^-54.
   const indexP: AutoMovieVector3Tuple = rig.jointPositions.get("rightIndexProximal")!;
   const indexI: AutoMovieVector3Tuple = rig.jointPositions.get("rightIndexIntermediate")!;
   const indexD: AutoMovieVector3Tuple = rig.jointPositions.get("rightIndexDistal")!;
@@ -148,33 +200,63 @@ test("analytic expectations anchor representative owners, midline split, reflect
     [0.5, 0.5, 0, 0],
     0,
   );
+  const pipBefore: number = smoothstep5Reference((0.95 - (1.0 - 0.22)) / (2 * 0.22));
   expectExact(
+    "finger.index proximal of PIP (t = 0.95)",
+    evaluate("finger.index", [
+      indexP[0] + 0.95 * (indexI[0] - indexP[0]),
+      indexP[1] + 0.95 * (indexI[1] - indexP[1]),
+      indexP[2] + 0.95 * (indexI[2] - indexP[2]),
+    ]),
+    [
+      "rightIndexProximal",
+      "rightIndexIntermediate",
+      "rightIndexProximal",
+      "rightIndexProximal",
+    ],
+    [1 - pipBefore, pipBefore, 0, 0],
+    0,
+  );
+  const pipAfter: number = smoothstep5Reference((1.05 - (1.0 - 0.22)) / (2 * 0.22));
+  expectExact(
+    "finger.index distal of PIP (t = 1.05)",
+    evaluate("finger.index", [
+      indexP[0] + 1.05 * (indexI[0] - indexP[0]),
+      indexP[1] + 1.05 * (indexI[1] - indexP[1]),
+      indexP[2] + 1.05 * (indexI[2] - indexP[2]),
+    ]),
+    [
+      "rightIndexIntermediate",
+      "rightIndexProximal",
+      "rightIndexIntermediate",
+      "rightIndexIntermediate",
+    ],
+    [pipAfter, 1 - pipAfter, 0, 0],
+    0,
+  );
+  expectBoundaryCrossover(
     "finger.index at PIP",
     evaluate("finger.index", indexI),
-    ["rightIndexIntermediate", "rightIndexProximal", "rightIndexIntermediate", "rightIndexIntermediate"],
-    [0.5, 0.5, 0, 0],
-    0,
+    "rightIndexProximal",
+    "rightIndexIntermediate",
   );
-  expectExact(
+  expectBoundaryCrossover(
     "finger.index at DIP",
     evaluate("finger.index", indexD),
-    ["rightIndexDistal", "rightIndexIntermediate", "rightIndexDistal", "rightIndexDistal"],
-    [0.5, 0.5, 0, 0],
-    0,
+    "rightIndexIntermediate",
+    "rightIndexDistal",
   );
-  expectExact(
+  expectBoundaryCrossover(
     "finger.index.mirror at DIP",
     evaluate("finger.index.mirror", [indexD[0], indexD[1], -indexD[2]]),
-    ["leftIndexDistal", "leftIndexIntermediate", "leftIndexDistal", "leftIndexDistal"],
-    [0.5, 0.5, 0, 0],
-    0,
+    "leftIndexIntermediate",
+    "leftIndexDistal",
   );
-  expectExact(
+  expectBoundaryCrossover(
     "finger.thumb at MCP",
     evaluate("finger.thumb", thumbP),
-    ["rightThumbMetacarpal", "rightThumbProximal", "rightThumbMetacarpal", "rightThumbMetacarpal"],
-    [0.5, 0.5, 0, 0],
-    0,
+    "rightThumbMetacarpal",
+    "rightThumbProximal",
   );
 
   // Hand wrist crossover and mid-forearm boundary.
@@ -226,17 +308,16 @@ test("analytic expectations anchor representative owners, midline split, reflect
     0,
   );
 
-  // Breast pure axial crossover at u = 0.66 with zero arm bleed.
+  // Breast pure axial crossover at u = 0.66 with zero arm bleed (FP-rounded 50/50).
   const pelvis: AutoMovieVector3Tuple = rig.jointPositions.get("hips")!;
   const chest: AutoMovieVector3Tuple = rig.jointPositions.get("chest")!;
   const neck: AutoMovieVector3Tuple = rig.jointPositions.get("neck")!;
   const trunkSpan: number = Math.max(0.1, neck[1] - pelvis[1]);
-  expectExact(
+  expectBoundaryCrossover(
     "breast axial crossover",
     evaluate("breast", [chest[0], pelvis[1] + 0.66 * trunkSpan, 0.09]),
-    ["chest", "upperChest", "chest", "chest"],
-    [0.5, 0.5, 0, 0],
-    0,
+    "chest",
+    "upperChest",
   );
 
   // Distal arm shaft exact twist ramp and mirrored arm.
@@ -303,21 +384,30 @@ test("analytic expectations anchor representative owners, midline split, reflect
     0,
   );
 
-  // Exact midline (z = 0) on "leg" at ul.t = 0.30 produces 5 nonzero influences
-  // (4 symmetric leg weights + hips), anchoring bilateral 50/50 split, code-unit
-  // tie order and nonzero discardedMass = 1 - smoothstep5(8 / 11).
+  // Exact midline (z = 0) on "leg" at ul.t = 0.32 produces 5 nonzero influences
+  // (two exact bilateral 50/50 pairs strictly separated from each other, plus
+  // hips discarded), anchoring exact left/right UTF-16 tie order and nonzero
+  // discardedMass = 1 - smoothstep5(9 / 11) without FP twist-boundary drift.
   const upperLeg: AutoMovieVector3Tuple = rig.jointPositions.get("rightUpperLeg")!;
   const abx: number = lowerLeg[0] - upperLeg[0];
   const aby: number = lowerLeg[1] - upperLeg[1];
   const abz: number = lowerLeg[2] - upperLeg[2];
   const abLenSq: number = abx * abx + aby * aby + abz * abz;
-  const midlineY: number = upperLeg[1] + (0.3 * abLenSq + upperLeg[2] * abz) / aby;
-  const expectedLeg: number = smoothstep5Reference((0.3 - (0.25 - 0.11)) / 0.22);
+  const midlineY: number = upperLeg[1] + (0.32 * abLenSq + upperLeg[2] * abz) / aby;
+  const expectedLeg: number = smoothstep5Reference((0.32 - (0.25 - 0.11)) / 0.22);
+  const expectedTwistDistal: number = smoothstep5Reference(
+    (0.32 - (0.3 - 0.35)) / (2 * 0.35),
+  );
   expectExact(
     "leg midline 5-joint truncation",
     evaluate("leg", [upperLeg[0], midlineY, 0]),
-    ["leftUpperLeg", "leftUpperLegTwist", "rightUpperLeg", "rightUpperLegTwist"],
-    [0.25, 0.25, 0.25, 0.25],
+    ["leftUpperLeg", "rightUpperLeg", "leftUpperLegTwist", "rightUpperLegTwist"],
+    [
+      0.5 * expectedTwistDistal,
+      0.5 * expectedTwistDistal,
+      0.5 * (1 - expectedTwistDistal),
+      0.5 * (1 - expectedTwistDistal),
+    ],
     1 - expectedLeg,
   );
 });

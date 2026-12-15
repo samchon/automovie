@@ -78,12 +78,10 @@ export function transferHumanBodyWeights(
     paletteIndex,
     "hips",
   );
+  const track: boolean = onSubStage !== undefined;
   const queryCounts:
     | { signedMeshCalls: number; kdSampleCalls: number }
-    | undefined =
-    onSubStage === undefined
-      ? undefined
-      : { signedMeshCalls: 0, kdSampleCalls: 0 };
+    | undefined = track ? { signedMeshCalls: 0, kdSampleCalls: 0 } : undefined;
   const query: ReturnType<typeof prepareHumanBodyWeightSlotQuery> =
     prepareHumanBodyWeightSlotQuery(
       HUMAN_BODY_WEIGHTS_HM08,
@@ -93,6 +91,7 @@ export function transferHumanBodyWeights(
       onSubStage,
       queryCounts,
     );
+  const tQuery: number = track ? performance.now() : 0;
   const rowScratch: IHumanBodyWeightSlotScratch = {
     values: new Float64Array(sourceCount),
     used: new Int32Array(sourceCount),
@@ -106,7 +105,6 @@ export function transferHumanBodyWeights(
   const normal: AutoMovieVector3Tuple = [0, 0, 0];
   const missing: number[] = [];
   const largest: Float64Array = new Float64Array(5);
-  const tQuery: number = onSubStage === undefined ? 0 : performance.now();
   let uniqueVertices: number = 0;
   let eligibleVertices: number = 0;
   let matchedVertices: number = 0;
@@ -114,7 +112,7 @@ export function transferHumanBodyWeights(
 
   for (let v: number = 0; v < coincident.length; ++v) {
     if (coincident[v] !== v) continue;
-    if (onSubStage !== undefined) ++uniqueVertices;
+    if (track) ++uniqueVertices;
     let eligible: boolean = true;
     let head: number = 0;
     const base4: number = 4 * v;
@@ -126,11 +124,11 @@ export function transferHumanBodyWeights(
       else eligible = false;
     }
     if (!eligible || head >= 1) continue;
-    if (onSubStage !== undefined) ++eligibleVertices;
+    if (track) ++eligibleVertices;
     const pOff: number = 3 * v;
     const pz: number = positions[pOff + 2]!;
     const side: number = Math.sign(pz);
-    if (onSubStage !== undefined && side === 0) ++midlineVertices;
+    if (track && side === 0) ++midlineVertices;
     const zDir: number = side < 0 ? -1 : 1;
     point[0] = positions[pOff]!;
     point[1] = positions[pOff + 1]!;
@@ -144,7 +142,7 @@ export function transferHumanBodyWeights(
       missing.push(v);
       continue;
     }
-    if (onSubStage !== undefined) ++matchedVertices;
+    if (track) ++matchedVertices;
     let mappedCount: number = 0;
     const rowValues: Float64Array = rowScratch.values;
     const rowUsed: Int32Array = rowScratch.used;

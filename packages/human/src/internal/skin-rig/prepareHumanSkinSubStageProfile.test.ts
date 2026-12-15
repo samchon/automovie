@@ -137,7 +137,9 @@ describe("human skin opt-in sub-stage profiling", (): void => {
           );
         }
       }
-      byKey.set(`${entry.stage}.${entry.subStage}`, entry);
+      const key: string = `${entry.stage}.${entry.subStage}`;
+      assert.ok(!byKey.has(key), `duplicate sub-stage emission ${key}`);
+      byKey.set(key, entry);
     }
 
     const vertexCount: number = mesh.positions.length / 3;
@@ -156,7 +158,11 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       "faceUnits.carry",
       "faceUnits.targetShapeFan",
       "faceUnits.visemeJawsAndTongues",
-      "faceUnits.jawTargets",
+      "faceUnits.jawArticulation",
+      "faceUnits.jawDirectFace",
+      "mouth.skinPieces",
+      "mouth.mucosaColors",
+      "model.assemble",
       "model.compact",
       "model.restore",
       "encode.planAndJson",
@@ -190,6 +196,19 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       assert.ok(byKey.has("faceBinding.lidWeighAndHarmonic"));
       assert.ok(byKey.has("faceUnits.lidTargets"));
     }
+
+    assert.equal(
+      byKey.get("mouth.skinPieces")!.counts?.pieces,
+      baseOptions.mouthPieces!.length,
+    );
+    assert.equal(
+      byKey.get("mouth.mucosaColors")!.counts?.vertices,
+      vertexCount,
+    );
+    assert.equal(
+      byKey.get("model.assemble")!.counts?.parts,
+      1 + baseOptions.eyePieces!.length + baseOptions.mouthPieces!.length,
+    );
 
     const planCounts: Readonly<Record<string, number>> =
       byKey.get("encode.planAndJson")!.counts!;

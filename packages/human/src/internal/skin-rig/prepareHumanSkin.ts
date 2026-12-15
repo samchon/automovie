@@ -240,6 +240,8 @@ export function prepareHumanSkin(
   }
   lap("coordinates");
 
+  const tWeightSetup: number =
+    emitSubStage === undefined ? 0 : performance.now();
   // The evaluator still assigns roll weights. Keep those slots last so
   // their families can absorb them without moving the other bindings.
   const palette: AutoMovieSkinJoint[] = [
@@ -268,7 +270,6 @@ export function prepareHumanSkin(
 
   // Evaluate shape-invariant weights directly into packed arrays with zero
   // per-vertex maps, tuples or owner string scans.
-  const tWeightSetup: number = emitSubStage === undefined ? 0 : performance.now();
   const weightKernel: IHumanSkinWeightKernel = prepareHumanSkinWeightKernel(
     rig,
     mouth,
@@ -556,7 +557,7 @@ export function prepareHumanSkin(
     rimSides,
     lipContact,
     landmarks: faceLandmarks,
-    ...(emitSubStage === undefined ? {} : { onSubStage: emitSubStage }),
+    onSubStage: emitSubStage,
   });
   const tSplitJaw: number = emitSubStage === undefined ? 0 : performance.now();
   splitHumanFaceUnitJaw(region, palette, nano, boneIndices, weights);
@@ -675,9 +676,7 @@ export function prepareHumanSkin(
     mouth,
     boneIndices,
     weights,
-    ...(mouthHarmonicProfile === undefined
-      ? {}
-      : { harmonicProfile: mouthHarmonicProfile }),
+    harmonicProfile: mouthHarmonicProfile,
   });
   if (emitSubStage !== undefined) {
     emitSubStage({
@@ -878,7 +877,7 @@ export function prepareHumanSkin(
       mouth,
       jaw: jawFrame,
       jaws: visemeJaws,
-      ...(tongueSolveCounts === undefined ? {} : { counts: tongueSolveCounts }),
+      counts: tongueSolveCounts,
     });
   const visemeJoints: IAutoMovieVisemeJoint[] = humanVisemeJoints(
     visemeJaws,
@@ -923,10 +922,8 @@ export function prepareHumanSkin(
           skeleton,
           carried,
           shape,
-          ...(emitSubStage === undefined ? {} : { onSubStage: emitSubStage }),
-          ...(lidHarmonicProfile === undefined
-            ? {}
-            : { harmonicProfile: lidHarmonicProfile }),
+          onSubStage: emitSubStage,
+          harmonicProfile: lidHarmonicProfile,
         });
   const redistributeJawBase: (vertex: number, share: number) => number =
     prepareHumanJawRedistribution(
@@ -983,10 +980,8 @@ export function prepareHumanSkin(
       mouth,
       followers,
       shape,
-      ...(emitSubStage === undefined ? {} : { onSubStage: emitSubStage }),
-      ...(mouthHarmonicProfile === undefined
-        ? {}
-        : { harmonicProfile: mouthHarmonicProfile }),
+      onSubStage: emitSubStage,
+      harmonicProfile: mouthHarmonicProfile,
     });
   targets.push(...face, ...lidTargets, ...articulation);
   const expressionJoints: IAutoMovieExpressionJoint[] = jaw.channels.map(
@@ -1007,6 +1002,8 @@ export function prepareHumanSkin(
   // The upper teeth and gum follow the skull. The lower arch follows the
   // jaw, and the tongue blends the jaw with its own helpers. A jaw channel
   // slides the lower pieces by the motion left after the joint turn.
+  const tMouthPieces: number =
+    emitSubStage === undefined ? 0 : performance.now();
   const slides: IMouthSlide[] = [...jaw.channels, ...visemeJaws]
     .filter(
       (channel: IHumanJawRig.IMotion): boolean =>
@@ -1062,17 +1059,52 @@ export function prepareHumanSkin(
   });
   // The lining, the band behind the rim and the oral sac, is mucosa: its
   // vertices tint the skin material and every other vertex stays white.
+  if (emitSubStage !== undefined) {
+    let mouthVertices: number = 0;
+    let tongueVertices: number = 0;
+    for (const part of mouthMeshes) {
+      const count: number = part.mesh.positions.length / 3;
+      mouthVertices += count;
+      if (part.name === "mouth.tongue") tongueVertices += count;
+    }
+    emitSubStage({
+      stage: "mouth",
+      subStage: "skinPieces",
+      milliseconds: performance.now() - tMouthPieces,
+      counts: {
+        pieces: mouthMeshes.length,
+        vertices: mouthVertices,
+        tongueVertices,
+        slides: slides.length,
+      },
+    });
+  }
+  const tMouthColors: number =
+    emitSubStage === undefined ? 0 : performance.now();
   const lining: Uint8Array = new Uint8Array(ownerCount);
   mesh.owners.forEach((name: string, oi: number): void => {
     if (HUMAN_MOUTH_LINING_OWNERS.has(name)) lining[oi] = 1;
   });
   let colors: number[] | null = null;
+  let mucosaVertices: number = 0;
   for (let v: number = 0; v < vertexCount; ++v) {
     if (lining[mesh.coordinates[3 * v]!] === 0) continue;
+    if (emitSubStage !== undefined) ++mucosaVertices;
     colors ??= new Array<number>(3 * vertexCount).fill(1);
     colors[3 * v] = MUCOSA_TINT[0];
     colors[3 * v + 1] = MUCOSA_TINT[1];
     colors[3 * v + 2] = MUCOSA_TINT[2];
+  }
+  if (emitSubStage !== undefined) {
+    emitSubStage({
+      stage: "mouth",
+      subStage: "mucosaColors",
+      milliseconds: performance.now() - tMouthColors,
+      counts: {
+        vertices: vertexCount,
+        liningVertices: mucosaVertices,
+      },
+    });
   }
   lap("mouth");
 
@@ -1124,6 +1156,8 @@ export function prepareHumanSkin(
     lap("contact");
   }
 
+  const tModelAssemble: number =
+    emitSubStage === undefined ? 0 : performance.now();
   const parts: IAutoMovieModelPart[] = [
     {
       id: "body",
@@ -1243,6 +1277,18 @@ export function prepareHumanSkin(
   // Quantize base mesh attributes before baking consonant tongue contacts so
   // the single prepared strain operator, baked targets and decoded archives
   // share the same Float32 rest geometry and octahedral normals.
+  if (emitSubStage !== undefined) {
+    emitSubStage({
+      stage: "model",
+      subStage: "assemble",
+      milliseconds: performance.now() - tModelAssemble,
+      counts: {
+        parts: parts.length,
+        eyeMeshes: eyeMeshes.length,
+        mouthMeshes: mouthMeshes.length,
+      },
+    });
+  }
   const tCompact: number = emitSubStage === undefined ? 0 : performance.now();
   compactHumanSkin(data);
   if (emitSubStage !== undefined) {

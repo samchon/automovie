@@ -315,8 +315,9 @@ function levenbergMarquardt(
   let r: number[] = residual;
   let c: number = initial;
   let lambda: number = 1e-3;
+  let iterations: number = 0;
   for (let iteration: number = 0; iteration < 200; ++iteration) {
-    if (counts !== undefined) counts.lmIterations += 1;
+    ++iterations;
     const columns: number[][] = x === origin ? first : [];
     for (let k: number = columns.length; k < n; ++k) {
       const up: number[] = [...x];
@@ -364,7 +365,10 @@ function levenbergMarquardt(
       const next: number[] = x.map((v: number, k: number): number =>
         clamp(v + step[k]!),
       );
-      if (next.every((v: number, k: number): boolean => v === x[k])) return [x, c];
+      if (next.every((v: number, k: number): boolean => v === x[k])) {
+        if (counts !== undefined) counts.lmIterations += iterations;
+        return [x, c];
+      }
       const rn: number[] = f(next);
       const cn: number = squaredCost(rn);
       if (cn < c) {
@@ -375,15 +379,22 @@ function levenbergMarquardt(
         r = rn;
         c = cn;
         lambda = Math.max(1e-9, lambda / 3);
-        if (moved < 1e-9) return [x, c];
+        if (moved < 1e-9) {
+          if (counts !== undefined) counts.lmIterations += iterations;
+          return [x, c];
+        }
         break;
       } else {
         ++iteration;
         lambda *= 4;
-        if (iteration === 200 || lambda > 1e9) return [x, c];
+        if (iteration === 200 || lambda > 1e9) {
+          if (counts !== undefined) counts.lmIterations += iterations;
+          return [x, c];
+        }
       }
     }
   }
+  if (counts !== undefined) counts.lmIterations += iterations;
   return [x, c];
 }
 

@@ -139,8 +139,9 @@ export function prepareHumanHarmonicField(
     const p: Float64Array = z.slice();
     const q: Float64Array = new Float64Array(n);
     const tolerance: number = 1e-12 * scale;
+    let iterations: number = 0;
     for (let iteration: number = 0; iteration < n; ++iteration) {
-      if (profile !== undefined) profile.iterations += 1;
+      iterations = iteration + 1;
       apply(p, q);
       let pq: number = 0;
       for (let i: number = 0; i < n; ++i) pq += p[i]! * q[i]!;
@@ -160,6 +161,7 @@ export function prepareHumanHarmonicField(
       rz = next;
       for (let i: number = 0; i < n; ++i) p[i] = z[i]! + beta * p[i]!;
     }
+    if (profile !== undefined) profile.iterations += iterations;
     return x;
   }
   return { unknown, nodes, boundary, solve };

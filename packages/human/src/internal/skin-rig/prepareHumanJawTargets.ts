@@ -273,9 +273,10 @@ export function prepareHumanJawTargets(
   }
 
   const { jaw, positions, jawWeights, followers, onSubStage, harmonicProfile }: typeof input = input;
-  const tStart: number = onSubStage === undefined ? 0 : performance.now();
-  const baseSolves: number = harmonicProfile?.solves ?? 0;
-  const baseIters: number = harmonicProfile?.iterations ?? 0;
+  const track: boolean = onSubStage !== undefined;
+  const tArticulation: number = track ? performance.now() : 0;
+  const artBaseSolves: number = harmonicProfile?.solves ?? 0;
+  const artBaseIters: number = harmonicProfile?.iterations ?? 0;
   let oralTransferApplies: number = 0;
   let shapeCalls: number = 0;
   const rest: ArrayLike<number> = input.restPositions ?? positions;
@@ -625,6 +626,26 @@ export function prepareHumanJawTargets(
       },
     });
   }
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "faceUnits",
+      subStage: "jawArticulation",
+      milliseconds: performance.now() - tArticulation,
+      counts: {
+        articulationChannels: channels.length,
+        articulationTargets: targets.length,
+        oralTransferApplies,
+        harmonicSolves: (harmonicProfile?.solves ?? 0) - artBaseSolves,
+        harmonicCgIterations: (harmonicProfile?.iterations ?? 0) - artBaseIters,
+        shapeCalls,
+      },
+    });
+  }
+  const tDirect: number = track ? performance.now() : 0;
+  const directBaseSolves: number = harmonicProfile?.solves ?? 0;
+  const directBaseIters: number = harmonicProfile?.iterations ?? 0;
+  let directOralTransferApplies: number = 0;
+  let directShapeCalls: number = 0;
   // Direct facial channels have no jaw turn. Use the same wall and
   // displacement field, computing the normal fan only on the final shape.
   const face: IAutoMovieMeshMorphTarget[] = [];
@@ -671,31 +692,30 @@ export function prepareHumanJawTargets(
           positions[i + 2]! + soft[i + 2]!,
         );
       }
-      if (onSubStage !== undefined) ++oralTransferApplies;
+      if (track) ++directOralTransferApplies;
       field.apply(soft);
     }
     const moved: number[] = field ? vertices.filter((v: number): boolean => {
       const i: number = 3 * v;
       return Math.hypot(soft[i]!, soft[i + 1]!, soft[i + 2]!) >= SIGNIFICANT_SHIFT;
     }) : vertices;
-    if (onSubStage !== undefined) ++shapeCalls;
+    if (track) ++directShapeCalls;
     face.push({ name: source.name, ...input.shape(soft, moved) });
     for (const v of vertices) soft.fill(0, 3 * v, 3 * v + 3);
   }
   if (onSubStage !== undefined) {
     onSubStage({
       stage: "faceUnits",
-      subStage: "jawTargets",
-      milliseconds: performance.now() - tStart,
+      subStage: "jawDirectFace",
+      milliseconds: performance.now() - tDirect,
       counts: {
-        articulationChannels: channels.length,
         directFaceChannels: input.face?.length ?? 0,
-        articulationTargets: targets.length,
         directFaceTargets: face.length,
-        oralTransferApplies,
-        harmonicSolves: (harmonicProfile?.solves ?? 0) - baseSolves,
-        harmonicCgIterations: (harmonicProfile?.iterations ?? 0) - baseIters,
-        shapeCalls,
+        oralTransferApplies: directOralTransferApplies,
+        harmonicSolves: (harmonicProfile?.solves ?? 0) - directBaseSolves,
+        harmonicCgIterations:
+          (harmonicProfile?.iterations ?? 0) - directBaseIters,
+        shapeCalls: directShapeCalls,
       },
     });
   }

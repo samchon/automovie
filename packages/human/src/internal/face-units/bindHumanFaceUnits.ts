@@ -289,7 +289,8 @@ export function bindHumanFaceUnits(
       },
     });
   }
-  const tQuery: number = onSubStage === undefined ? 0 : performance.now();
+  const track: boolean = onSubStage !== undefined;
+  const tQuery: number = track ? performance.now() : 0;
   let poolBuilds: number = 0;
   let poolHits: number = 0;
   let gatherCellsVisited: number = 0;
@@ -419,10 +420,10 @@ export function bindHumanFaceUnits(
     let size: number = 0;
 
     const visit = (i: number, j: number, k: number): void => {
-      if (onSubStage !== undefined) ++gatherCellsVisited;
+      if (track) ++gatherCellsVisited;
       const key: number = (i * d1 + j) * d2 + k;
       const end: number = starts[key + 1]!;
-      if (onSubStage !== undefined) gatherSamplesTested += end - starts[key]!;
+      if (track) gatherSamplesTested += end - starts[key]!;
       for (let q: number = starts[key]!; q < end; ++q) {
         const s: number = items[q]!;
         const sOff: number = 3 * s;
@@ -515,10 +516,10 @@ export function bindHumanFaceUnits(
       ((ix + 4096) * 8192 + (iy + 4096)) * 8192 + (iz + 4096);
     const known: IHumanFaceUnitsPool | null | undefined = grid.pools.get(key);
     if (known !== undefined) {
-      if (onSubStage !== undefined) ++poolHits;
+      if (track) ++poolHits;
       return known;
     }
-    if (onSubStage !== undefined) ++poolBuilds;
+    if (track) ++poolBuilds;
     const cx: number = grid.lo[0]! + (ix + 0.5) * cell;
     const cy: number = grid.lo[1]! + (iy + 0.5) * cell;
     const cz: number = grid.lo[2]! + (iz + 0.5) * cell;
@@ -544,7 +545,7 @@ export function bindHumanFaceUnits(
       if (fd <= limit)
         keys[kept++] = Math.floor(fd * 1e9) * sampleSpan + foundSamples[i]!;
     }
-    if (onSubStage !== undefined) poolSortKeys += kept;
+    if (track) poolSortKeys += kept;
     keys.sort();
     const members: Int32Array = new Int32Array(kept);
     const distances: Float64Array = new Float64Array(kept);
@@ -708,7 +709,7 @@ export function bindHumanFaceUnits(
         }
         // The covariance is positive semidefinite: its largest two eigenpairs
         // span the support's tangent plane.
-        if (onSubStage !== undefined) ++eigenSolves;
+        if (track) ++eigenSolves;
         eigenSymmetric3x3(
           c00,
           c01,
