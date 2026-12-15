@@ -3,12 +3,16 @@ import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyeGlobe,
+  IAutoMovieHumanF1,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieHumanF1 } from "../../../generation/AutoMovieHumanF1";
+import type { IHumanConstructionProfile } from "../../../generation/IHumanConstructionProfile";
+import { createHumanConstructionProfile } from "../../../generation/createHumanConstructionProfile";
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
 import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams";
@@ -351,6 +355,55 @@ describe("humanEyeGlobeProfile", () => {
     assert.ok(
       changedReads >= 15,
       `expected changed apexRecessionMm to miss cache (>= 15 reads), got ${changedReads}`,
+    );
+  });
+
+  test("AutoMovieHumanF1.eyePieces does zero work on unrelated faces and realizes only one globe when reflecting bilateral eyes", (): void => {
+    const assembly: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
+
+    const skippedProfile: IHumanConstructionProfile =
+      createHumanConstructionProfile();
+    const skippedPieces: IAutoMovieHumanF1.IPiece[] =
+      AutoMovieHumanF1.eyePieces(
+        assembly,
+        [{ name: "trunk" }, { name: "mouth.sac" }],
+        0.002,
+        skippedProfile,
+      );
+    assert.strictEqual(skippedPieces.length, 0);
+    assert.strictEqual(skippedProfile.eyeRealization, undefined);
+    assert.strictEqual(skippedProfile.eyeGlobesReflected, 0);
+    assert.strictEqual(skippedProfile.pieces.length, 0);
+
+    const bilateralProfile: IHumanConstructionProfile =
+      createHumanConstructionProfile();
+    const bilateralPieces: IAutoMovieHumanF1.IPiece[] =
+      AutoMovieHumanF1.eyePieces(
+        assembly,
+        [{ name: "cut.eye.pocket" }, { name: "cut.eye.pocket.mirror" }],
+        0.002,
+        bilateralProfile,
+      );
+    assert.deepEqual(
+      bilateralPieces.map((p: IAutoMovieHumanF1.IPiece): string => p.name),
+      ["eye.globe", "eye.globe.mirror"],
+    );
+    assert.ok(bilateralProfile.eyeRealization !== undefined);
+    assert.strictEqual(
+      bilateralProfile.eyeRealization.counters.loftsCreated,
+      1,
+      "bilateral eyePieces must realize only the single positive globe loft",
+    );
+    assert.strictEqual(bilateralProfile.eyeRealization.counters.merges, 0);
+    assert.strictEqual(bilateralProfile.eyeGlobesReflected, 1);
+    assert.strictEqual(bilateralProfile.pieces.length, 2);
+    assert.strictEqual(
+      bilateralPieces[0]!.positions.length,
+      bilateralPieces[1]!.positions.length,
+    );
+    assert.strictEqual(
+      bilateralPieces[0]!.indices.length,
+      bilateralPieces[1]!.indices.length,
     );
   });
 });

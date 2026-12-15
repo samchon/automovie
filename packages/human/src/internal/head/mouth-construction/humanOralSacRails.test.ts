@@ -62,8 +62,9 @@ function makeCountingSacSurface(
   }
   const surface: IAutoMovieSolidSurface = {
     name: "synthetic.sac",
-    u: [back, front],
-    v: [0, 2 * Math.PI],
+    orientation: 1,
+    period: 2 * Math.PI,
+    domain: [back, front],
     point: (
       station: number,
       phase: number,
