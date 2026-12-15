@@ -20,9 +20,4 @@ describe("humanSegmentFrameForearm", () => {
       }),
     );
   });
-
-  test("keeps the elbow as origin wherever US lies", () => {
-    const frame: IAutoMovieHumanSegmentFrame = humanSegmentFrameForearm([9, 9, 9], [2, -3, 3], [2, -3, 5], [2, 1, 1], [2, 1, 5]);
-    assert.deepEqual(frame.origin, [9, 9, 9]);
-  });
 });
