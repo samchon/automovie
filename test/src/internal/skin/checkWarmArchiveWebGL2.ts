@@ -465,10 +465,12 @@ export async function checkWarmArchiveWebGL2(
       const parametricGroup: THREE.Group = new THREE.Group();
       parametricGroup.rotation.y = -Math.PI / 2;
       parametricGroup.add(parametricInstance.model.object);
+      const parametricKeyLight: THREE.DirectionalLight = keyLight.clone();
       const parametricScene: THREE.Scene = new THREE.Scene();
       parametricScene.add(
         new THREE.AmbientLight(0xffffff, 0.55),
-        keyLight.clone(),
+        parametricKeyLight,
+        parametricKeyLight.target,
         parametricGroup,
       );
 

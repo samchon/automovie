@@ -382,4 +382,124 @@ describe("applySceneExpression", (): void => {
     }
     assert.equal(sentinelVisits, 2);
   });
+
+  test("prepareApplySceneExpression observes live expressionTargets, viseme routing, and object replacement without extra traversals", (): void => {
+    const meshA: THREE.Mesh = new THREE.Mesh();
+    meshA.morphTargetDictionary = { viseme_aa: 0, jawOpen: 1, mouthSmileLeft: 2 };
+    meshA.morphTargetInfluences = [0, 0, 0];
+    let sentinelAVisits: number = 0;
+    const sentinelA: THREE.Object3D = new THREE.Object3D();
+    const emptyA: THREE.Object3D[] = [];
+    Object.defineProperty(sentinelA, "children", {
+      configurable: true,
+      get(): THREE.Object3D[] {
+        sentinelAVisits += 1;
+        return emptyA;
+      },
+    });
+    const rootA: THREE.Group = new THREE.Group();
+    rootA.add(meshA, sentinelA);
+
+    const sinkAValues: Map<string, number> = new Map();
+    const sinkBValues: Map<string, number> = new Map();
+    let sinkACalls: number = 0;
+    let sinkBCalls: number = 0;
+    const model: IAutoMovieRenderModelObject = {
+      object: rootA,
+      bones: new Map(),
+      parts: new Map(),
+      expressionTargets: [
+        {
+          setExpressionValue: (name: string, weight: number): void => {
+            sinkACalls += 1;
+            sinkAValues.set(name, weight);
+          },
+        },
+      ],
+    };
+
+    const applyPrepared: ReturnType<typeof prepareApplySceneExpression> =
+      prepareApplySceneExpression(model);
+    assert.equal(sentinelAVisits, 1);
+
+    const smileExpr: IAutoMovieExpression = {
+      preset: "neutral",
+      intensity: 1,
+      blendshapes: [{ channel: "mouthSmileLeft", weight: 0.6 }],
+    };
+
+    // Initial call drives sinkA.
+    applyPrepared(smileExpr, { aa: 0.5 });
+    assert.ok(sinkACalls > 0);
+    close(sinkAValues.get("mouthSmileLeft"), 0.6, "initial sinkA smile");
+    close(meshA.morphTargetInfluences[1], 0.5, "initial meshA jawOpen");
+    assert.equal(sentinelAVisits, 1);
+
+    // Replace expressionTargets: sinkA stops receiving calls, sinkB receives them, 0 extra traversals.
+    const callsAfterFirst: number = sinkACalls;
+    model.expressionTargets = [
+      {
+        setExpressionValue: (name: string, weight: number): void => {
+          sinkBCalls += 1;
+          sinkBValues.set(name, weight);
+        },
+      },
+    ];
+    applyPrepared(
+      {
+        preset: "neutral",
+        intensity: 1,
+        blendshapes: [{ channel: "mouthSmileLeft", weight: 0.25 }],
+      },
+      { aa: 0.4 },
+    );
+    assert.equal(sinkACalls, callsAfterFirst);
+    assert.ok(sinkBCalls > 0);
+    close(sinkBValues.get("mouthSmileLeft"), 0.25, "replaced sinkB smile");
+    assert.equal(sentinelAVisits, 1);
+
+    // Remove expressionTargets: neither sink is written, morphs still update, 0 extra traversals.
+    const sinkBCallsBeforeRemove: number = sinkBCalls;
+    model.expressionTargets = undefined;
+    applyPrepared(smileExpr, { aa: 0.8 });
+    assert.equal(sinkACalls, callsAfterFirst);
+    assert.equal(sinkBCalls, sinkBCallsBeforeRemove);
+    close(meshA.morphTargetInfluences[1], 0.8, "removed-sink meshA jawOpen");
+    assert.equal(sentinelAVisits, 1);
+
+    // Toggle visemeTargets live: routes aa to viseme_aa instead of jawOpen, 0 extra traversals.
+    model.visemeTargets = true;
+    applyPrepared(smileExpr, { aa: 0.75 });
+    close(meshA.morphTargetInfluences[0], 0.75, "toggled viseme_aa");
+    close(meshA.morphTargetInfluences[1], 0, "toggled jawOpen cleared");
+    assert.equal(sentinelAVisits, 1);
+
+    // Replacing model.object re-indexes the new root exactly once and never re-traverses rootA.
+    const meshB: THREE.Mesh = new THREE.Mesh();
+    meshB.morphTargetDictionary = { viseme_aa: 0, mouthSmileLeft: 1 };
+    meshB.morphTargetInfluences = [0, 0];
+    let sentinelBVisits: number = 0;
+    const sentinelB: THREE.Object3D = new THREE.Object3D();
+    const emptyB: THREE.Object3D[] = [];
+    Object.defineProperty(sentinelB, "children", {
+      configurable: true,
+      get(): THREE.Object3D[] {
+        sentinelBVisits += 1;
+        return emptyB;
+      },
+    });
+    const rootB: THREE.Group = new THREE.Group();
+    rootB.add(meshB, sentinelB);
+    model.object = rootB;
+
+    applyPrepared(smileExpr, { aa: 0.9 });
+    assert.equal(sentinelAVisits, 1);
+    assert.equal(sentinelBVisits, 1);
+    close(meshB.morphTargetInfluences[0], 0.9, "swapped rootB viseme_aa");
+    close(meshB.morphTargetInfluences[1], 0.6, "swapped rootB smile");
+
+    applyPrepared(smileExpr, { aa: 0.3 });
+    assert.equal(sentinelBVisits, 1);
+    close(meshB.morphTargetInfluences[0], 0.3, "second rootB viseme_aa");
+  });
 });

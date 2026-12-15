@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderViewerFrame } from "../../scene/IAutoMovieRenderViewerFrame";
 import { createPlayer } from "./createPlayer";
 import type { IPlayer } from "./IPlayer";
@@ -303,18 +304,24 @@ describe("the player's read cursor", (): void => {
     };
 
     const sinkValues: Map<string, number> = new Map();
-    const player: IPlayer = createPlayer(
-      {
-        object,
-        bones: new Map<AutoMovieHumanoidBone, THREE.Object3D>([["hips", hips]]),
-        parts: new Map(),
-        expressionTargets: [
-          {
-            setExpressionValue: (name: string, weight: number): void =>
-              void sinkValues.set(name, weight),
+    const replacedSinkValues: Map<string, number> = new Map();
+    let initialSinkCalls: number = 0;
+    let replacedSinkCalls: number = 0;
+    const playerTarget: IAutoMovieRenderModelObject = {
+      object,
+      bones: new Map<AutoMovieHumanoidBone, THREE.Object3D>([["hips", hips]]),
+      parts: new Map<string, THREE.Object3D>(),
+      expressionTargets: [
+        {
+          setExpressionValue: (name: string, weight: number): void => {
+            initialSinkCalls += 1;
+            sinkValues.set(name, weight);
           },
-        ],
-      },
+        },
+      ],
+    };
+    const player: IPlayer = createPlayer(
+      playerTarget,
       countedSkeleton,
       motion("walk", 0, 2),
       undefined,
@@ -343,6 +350,31 @@ describe("the player's read cursor", (): void => {
       assert.equal(face.boundingBox, null);
       assert.equal(face.boundingSphere, null);
     }
+
+    // Replacing and then removing target.expressionTargets takes effect on the
+    // next updatePlayer frame with zero extra scene traversals or bone reads.
+    const initialCallsBeforeSwap: number = initialSinkCalls;
+    playerTarget.expressionTargets = [
+      {
+        setExpressionValue: (name: string, weight: number): void => {
+          replacedSinkCalls += 1;
+          replacedSinkValues.set(name, weight);
+        },
+      },
+    ];
+    updatePlayer(player, 1, { aa: 0.55 });
+    assert.equal(initialSinkCalls, initialCallsBeforeSwap);
+    assert.ok(replacedSinkCalls > 0);
+    assert.ok(
+      Math.abs((replacedSinkValues.get("jawOpen") ?? -1) - 0.55) <= 1e-12,
+    );
+
+    const replacedCallsBeforeRemove: number = replacedSinkCalls;
+    playerTarget.expressionTargets = undefined;
+    updatePlayer(player, 1.5, { aa: 0.35 });
+    assert.equal(initialSinkCalls, initialCallsBeforeSwap);
+    assert.equal(replacedSinkCalls, replacedCallsBeforeRemove);
+    assert.ok(Math.abs(face.morphTargetInfluences[0]! - 0.35) <= 1e-12);
 
     assert.equal(sentinelVisits, 2);
     assert.equal(skeletonBonesReads, bonesReadsAfterPrepare);
