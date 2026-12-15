@@ -663,4 +663,59 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
       );
     }
   });
+
+  test("returned inputs.contact closure performs zero surface, chart, or params reads across repeated calls", (): void => {
+    let jetCalls: number = 0;
+    let pointCalls: number = 0;
+    let chartCalls: number = 0;
+    let paramsReads: number = 0;
+    const baseSurface: IAutoMovieSolidSurface = makeHeadWallSurface();
+    const countedSurface: IAutoMovieSolidSurface = {
+      ...baseSurface,
+      point: (
+        u: number,
+        v: number,
+      ): ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> => {
+        ++pointCalls;
+        return baseSurface.point!(u, v);
+      },
+      jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+        ++jetCalls;
+        return baseSurface.jet(u, v);
+      },
+    };
+    const countedPlacement: IHumanMouthPlacement = {
+      point: (name: string): AutoMovieVector3Tuple =>
+        PLACEMENT.point(name),
+      chart: (
+        p: readonly number[],
+      ): ReturnType<IHumanMouthPlacement["chart"]> => {
+        ++chartCalls;
+        return PLACEMENT.chart(p);
+      },
+    };
+    const countedParams: IHumanMouthConstructionParams = new Proxy(PARAMS, {
+      get(
+        target: IHumanMouthConstructionParams,
+        prop: string | symbol,
+      ): unknown {
+        ++paramsReads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const { inputs }: ReturnType<typeof readHumanMouthInputs> =
+      readHumanMouthInputs(countedPlacement, countedSurface, countedParams);
+    jetCalls = 0;
+    pointCalls = 0;
+    chartCalls = 0;
+    paramsReads = 0;
+    for (let i: number = 0; i < 100; ++i) {
+      const u: number = -1 + (2 * i) / 99;
+      assert.ok(Number.isFinite(inputs.contact(u)));
+    }
+    assert.strictEqual(jetCalls, 0);
+    assert.strictEqual(pointCalls, 0);
+    assert.strictEqual(chartCalls, 0);
+    assert.strictEqual(paramsReads, 0);
+  });
 });

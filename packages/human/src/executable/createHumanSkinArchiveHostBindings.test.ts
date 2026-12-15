@@ -40,12 +40,56 @@ describe("createHumanSkinArchiveHostBindings", (): void => {
         );
       }
 
+      // Returned `phase` closure must snapshot `host.onPhase` during prepare
+      // and never re-read `host` or `spec` properties across repeated calls.
+      let hostReads: number = 0;
+      let specReads: number = 0;
+      const proxiedHost: IHumanSkinArchiveHost = new Proxy(host, {
+        get(target: IHumanSkinArchiveHost, prop: string | symbol): unknown {
+          ++hostReads;
+          return Reflect.get(target, prop);
+        },
+      });
+      const proxiedSpec: { readonly includeCoordinates?: boolean } = new Proxy(
+        { includeCoordinates: true },
+        {
+          get(
+            target: { readonly includeCoordinates?: boolean },
+            prop: string | symbol,
+          ): unknown {
+            ++specReads;
+            return Reflect.get(target, prop);
+          },
+        },
+      );
+      const trackedBindings: ReturnType<
+        typeof createHumanSkinArchiveHostBindings
+      > = createHumanSkinArchiveHostBindings(
+        proxiedSpec,
+        proxiedHost,
+        undefined,
+        0,
+      );
+      hostReads = 0;
+      specReads = 0;
+      for (let i: number = 0; i < 50; ++i) trackedBindings.phase("encode");
+      assert.strictEqual(
+        hostReads,
+        0,
+        "returned phase closure must not re-read host properties per call",
+      );
+      assert.strictEqual(
+        specReads,
+        0,
+        "returned phase closure must not re-read spec properties per call",
+      );
+
       // Absence of host or onPhase must remain safe and emit the same stderr line.
       const hostless: ReturnType<typeof createHumanSkinArchiveHostBindings> =
         createHumanSkinArchiveHostBindings({}, undefined, undefined, 0);
       assert.strictEqual(hostless.encodeOptions, undefined);
       hostless.phase("encode");
-      assert.strictEqual(logged.length, stages.length + 1);
+      assert.strictEqual(logged.length, stages.length + 51);
     } finally {
       console.error = originalError;
     }

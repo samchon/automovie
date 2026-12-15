@@ -261,5 +261,45 @@ describe("humanBiteClearance", (): void => {
         );
       }
     }
+
+    // Prepare-vs-sample closure guard: calling the returned envelope `(x) => number`
+    // 100 times must perform zero reads on the input `teeth` array or tooth fields.
+    let toothAccesses: number = 0;
+    const proxiedTeeth: IAutoMovieHumanToothPlacement[] = teeth.map(
+      (tooth: IAutoMovieHumanToothPlacement): IAutoMovieHumanToothPlacement =>
+        new Proxy(tooth, {
+          get(
+            target: IAutoMovieHumanToothPlacement,
+            prop: string | symbol,
+          ): unknown {
+            ++toothAccesses;
+            return Reflect.get(target, prop);
+          },
+        }),
+    );
+    const trackedTeeth: readonly IAutoMovieHumanToothPlacement[] = new Proxy(
+      proxiedTeeth,
+      {
+        get(
+          target: IAutoMovieHumanToothPlacement[],
+          prop: string | symbol,
+        ): unknown {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++toothAccesses;
+          return Reflect.get(target, prop);
+        },
+      },
+    );
+    const envelope: (x: number) => number = humanMouthArchEnvelope(
+      trackedTeeth,
+      1.8,
+    );
+    assert.ok(toothAccesses > 0, "prepare phase must read input teeth once");
+    toothAccesses = 0;
+    for (let i: number = 0; i < 100; ++i) envelope(-15 + i * 0.25);
+    assert.strictEqual(
+      toothAccesses,
+      0,
+      "returned humanMouthArchEnvelope closure must not re-read teeth during sampling",
+    );
   });
 });

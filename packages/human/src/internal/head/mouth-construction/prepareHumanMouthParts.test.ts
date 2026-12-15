@@ -197,6 +197,37 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       assert.deepEqual(profiled[i]!.positions, baseline[i]!.positions);
       assert.deepEqual(profiled[i]!.indices, baseline[i]!.indices);
     }
+
+    // Returned assembly methods `{ arch, assemble }` must memoize prepared
+    // realizations so repeated calls never re-run preparation or realization.
+    const realizationCalls: string[] = [];
+    const memoAssembly: ReturnType<typeof prepareHumanMouthParts> =
+      prepareHumanMouthParts(mouth, parts, 0.0002, {
+        ...lodOptions,
+        onRealizeProfile: (name: string): void => {
+          realizationCalls.push(name);
+        },
+      });
+    const upperFirst: [IHumanMouthPiece, IHumanMouthPiece] =
+      memoAssembly.arch("upper");
+    const upperSecond: [IHumanMouthPiece, IHumanMouthPiece] =
+      memoAssembly.arch("upper");
+    assert.strictEqual(upperSecond, upperFirst);
+    assert.deepStrictEqual(realizationCalls, ["mouth.arch.upper"]);
+
+    const assembledFirst: IHumanMouthPiece[] = memoAssembly.assemble();
+    assert.deepStrictEqual(realizationCalls, [
+      "mouth.arch.upper",
+      "mouth.arch.lower",
+      "mouth.tongue",
+    ]);
+    const assembledSecond: IHumanMouthPiece[] = memoAssembly.assemble();
+    assert.strictEqual(assembledSecond, assembledFirst);
+    assert.strictEqual(
+      realizationCalls.length,
+      3,
+      "repeated assemble() and cached arch() must perform zero additional realizations",
+    );
   });
 
   test("analytical cervical point seeds match independent default search-seeded arch realizations", (): void => {

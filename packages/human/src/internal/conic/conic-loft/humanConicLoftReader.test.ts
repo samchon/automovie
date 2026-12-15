@@ -177,21 +177,44 @@ describe("humanConicLoftReader", (): void => {
       `4x knot count (16 -> 64) must add at most log2(4) = 2 binary-search reads (${smallerN.evalReads} -> ${manyFields.evalReads})`,
     );
 
-    // Output mutation isolation: mutating a returned field vector must not
-    // corrupt subsequent reads at the same station.
+    // Output mutation isolation and outer family zero-reprepare check:
+    // mutating a returned field vector must not corrupt subsequent reads, and
+    // calling the returned reader 100 times must read zero properties off the
+    // outer family descriptor.
     const isoKnots: number[] = [0, 10, 20, 30];
     const isoValues: number[][] = [
       [1, 3, 2, 5],
       [4, 2, 6, 1],
     ];
-    const isoReader: (s: number) => number[] = humanConicLoftReader({
-      knots: isoKnots,
-      values: isoValues,
-    });
+    let familyReads: number = 0;
+    const proxiedFamily: {
+      readonly knots: number[];
+      readonly values: number[][];
+    } = new Proxy(
+      { knots: isoKnots, values: isoValues },
+      {
+        get(
+          target: { readonly knots: number[]; readonly values: number[][] },
+          prop: string | symbol,
+        ): unknown {
+          ++familyReads;
+          return Reflect.get(target, prop);
+        },
+      },
+    );
+    const isoReader: (s: number) => number[] =
+      humanConicLoftReader(proxiedFamily);
+    familyReads = 0;
     const firstOut: number[] = isoReader(15);
     const saved0: number = firstOut[0]!;
     firstOut[0] = 999999;
+    for (let i: number = 0; i < 100; ++i) isoReader((i * 30) / 99);
     const secondOut: number[] = isoReader(15);
+    assert.strictEqual(
+      familyReads,
+      0,
+      "returned reader closure must not re-read family properties per call",
+    );
     assert.ok(
       Object.is(secondOut[0], saved0),
       "mutating the returned array must not poison subsequent reader calls",

@@ -133,7 +133,7 @@ export async function prepareHumanSkinArchive(
 /** Companion worker-thread dispatcher attached to `prepareHumanSkinArchive`. */
 export namespace prepareHumanSkinArchive {
   /**
-   * Create the pure worker-side self-contact dispatcher for `@automovie/cli`'s
+   * Create the pure worker-side self-contact dispatcher for `@automovie/host`'s
    * bundled `worker_threads` preparation host. Keeps `@automovie/human` free of
    * `node:` imports while giving worker threads the exact same evaluator the
    * synchronous path uses.

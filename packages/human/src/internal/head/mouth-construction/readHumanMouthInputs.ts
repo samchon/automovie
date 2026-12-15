@@ -496,9 +496,11 @@ export function readHumanMouthInputs(
     seed = [found.row.station, found.row.phase];
   }
   const middle: IHumanMouthValleyRow = valley[0]!;
+  const contactSamples: number = params.contactSamples;
+  const lastContactIndex: number = contactSamples - 1;
   function contact(u: number): number {
-    const f: number = Math.min(1, Math.abs(u)) * params.contactSamples;
-    const i: number = Math.min(params.contactSamples - 1, Math.floor(f));
+    const f: number = Math.min(1, Math.abs(u)) * contactSamples;
+    const i: number = Math.min(lastContactIndex, Math.floor(f));
     const t: number = f - i;
     return valley[i]!.y * (1 - t) + valley[i + 1]!.y * t;
   }
