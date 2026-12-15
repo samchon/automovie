@@ -21,6 +21,22 @@ import { resolveContactWorkerResourceLimits } from "./resolveContactWorkerResour
 /** Pure in-process dispatcher matching the bundled worker script bitwise. */
 function createSyntheticDispatch(): IHumanSkinContactWorkerDispatch {
   let basePositions: ArrayLike<number> | null = null;
+  const emptySingleton: IHumanSkinContactSampleResult = {
+    vertices: new Int32Array(0),
+    shifts: new Float64Array(0),
+  };
+  const scratchVertices: Int32Array = new Int32Array([99, 10, 11, 99]);
+  const scratchShifts: Float64Array = new Float64Array([
+    99, 0.25, -0.5, 0.75, -0.125, 0.5, -0.25, 99,
+  ]);
+  const sharedVertices: Int32Array<SharedArrayBuffer> = new Int32Array(
+    new SharedArrayBuffer(8),
+  );
+  sharedVertices.set([4, 5]);
+  const sharedShifts: Float64Array<SharedArrayBuffer> = new Float64Array(
+    new SharedArrayBuffer(48),
+  );
+  sharedShifts.set([0.1, 0.2, 0.3, -0.1, -0.2, -0.3]);
   return {
     fitRegions(
       input: IHumanSkinContactFitInput,
@@ -53,12 +69,25 @@ function createSyntheticDispatch(): IHumanSkinContactWorkerDispatch {
       requests: readonly IHumanSkinContactSampleRequest[],
     ): IHumanSkinContactSampleResult[] {
       if (basePositions === null) throw new Error("missing bake context");
+      const waveAliased: IHumanSkinContactSampleResult = {
+        vertices: new Int32Array([7]),
+        shifts: new Float64Array([0.5, -0.25, 0.125]),
+      };
       return requests.map(
         (
           request: IHumanSkinContactSampleRequest,
         ): IHumanSkinContactSampleResult => {
           if (request.angle < 0)
             throw new Error("negative test angle rejected");
+          if (request.angle === 8001) return emptySingleton;
+          if (request.angle === 8002)
+            return {
+              vertices: scratchVertices.subarray(1, 3),
+              shifts: scratchShifts.subarray(1, 7),
+            };
+          if (request.angle === 8003) return waveAliased;
+          if (request.angle === 8004)
+            return { vertices: sharedVertices, shifts: sharedShifts };
           const v: number = request.jobIndex;
           const x: number = basePositions![3 * v]!;
           const y: number = basePositions![3 * v + 1]!;
@@ -112,6 +141,13 @@ async function compileWorkerScript(): Promise<string> {
         `runHumanSkinContactWorker(() => {`,
         `  let basePositions: ArrayLike<number> | null = null;`,
         `  let clearBakeCount: number = 0;`,
+        `  const emptySingleton = { vertices: new Int32Array(0), shifts: new Float64Array(0) };`,
+        `  const scratchVertices = new Int32Array([99, 10, 11, 99]);`,
+        `  const scratchShifts = new Float64Array([99, 0.25, -0.5, 0.75, -0.125, 0.5, -0.25, 99]);`,
+        `  const sharedVertices = new Int32Array(new SharedArrayBuffer(8));`,
+        `  sharedVertices.set([4, 5]);`,
+        `  const sharedShifts = new Float64Array(new SharedArrayBuffer(48));`,
+        `  sharedShifts.set([0.1, 0.2, 0.3, -0.1, -0.2, -0.3]);`,
         `  return {`,
         `    fitRegions(input) {`,
         `      return input.tasks.map((task) => {`,
@@ -151,7 +187,26 @@ async function compileWorkerScript(): Promise<string> {
         `    },`,
         `    sampleWave(requests) {`,
         `      if (basePositions === null) throw new Error("missing bake context");`,
+        `      const waveAliased = {`,
+        `        vertices: new Int32Array([7]),`,
+        `        shifts: new Float64Array([0.5, -0.25, 0.125]),`,
+        `      };`,
         `      return requests.map((request) => {`,
+        `        if (request.angle === 8001) {`,
+        `          if ((emptySingleton.vertices.buffer as ArrayBuffer & { detached?: boolean }).detached === true || (emptySingleton.shifts.buffer as ArrayBuffer & { detached?: boolean }).detached === true)`,
+        `            throw new Error("persistent empty singleton buffer was detached");`,
+        `          return emptySingleton;`,
+        `        }`,
+        `        if (request.angle === 8002) {`,
+        `          if ((scratchVertices.buffer as ArrayBuffer & { detached?: boolean }).detached === true || (scratchShifts.buffer as ArrayBuffer & { detached?: boolean }).detached === true)`,
+        `            throw new Error("reused scratch subarray buffer was detached");`,
+        `          return {`,
+        `            vertices: scratchVertices.subarray(1, 3),`,
+        `            shifts: scratchShifts.subarray(1, 7),`,
+        `          };`,
+        `        }`,
+        `        if (request.angle === 8003) return waveAliased;`,
+        `        if (request.angle === 8004) return { vertices: sharedVertices, shifts: sharedShifts };`,
         `        if (request.angle === 9001) {`,
         `          // Schedule an uncaught async crash after returning so the pool's`,
         `          // post-ready error/exit listener handles it without crashing the parent.`,
@@ -1210,6 +1265,107 @@ describe("createHumanSkinContactWorkerPool", (): void => {
       assert.equal(recovered.length, 5);
     } finally {
       await pool.close();
+    }
+  });
+
+  test("multi-wave sample transfers preserve persistent empty singletons, subarray scratch, aliased and shared buffers across 0, 1, 2 and 4 workers", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const positions: number[] = [];
+    const normals: number[] = [];
+    for (let i: number = 0; i < 8; ++i) {
+      positions.push(0.02 * (i + 1), -0.01 * (i + 1), 0.03 * (i + 1));
+      normals.push(0, 1, 0);
+    }
+    const context: IHumanSkinContactBakeContext = {
+      positions,
+      normals,
+      indices: [0, 1, 2],
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(32),
+        weights: new Float32Array(32),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(8),
+      clearance: 0.001,
+      skeleton: { id: "transfer-safety-test", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+    // Wave 0 and Wave 1 exercise queued dispatch (`count > workerCount`) with
+    // repeated persistent empty singletons (matching prepareMeshContact's
+    // reused `empty`), subarray scratch views, intra-wave aliased views,
+    // SharedArrayBuffer views and fresh transferable results; Wave 2 exercises
+    // direct `sample-wave` (`count <= workerCount`) with the same singleton.
+    const waves: readonly (readonly IHumanSkinContactSampleRequest[])[] = [
+      [
+        { jobIndex: 0, angle: 8001 },
+        { jobIndex: 1, angle: 0.5 },
+        { jobIndex: 2, angle: 8001 },
+        { jobIndex: 3, angle: 8002 },
+        { jobIndex: 4, angle: 8003 },
+        { jobIndex: 5, angle: 8003 },
+        { jobIndex: 6, angle: 8004 },
+        { jobIndex: 7, angle: 0.9 },
+      ],
+      [
+        { jobIndex: 0, angle: 8001 },
+        { jobIndex: 1, angle: 8002 },
+        { jobIndex: 2, angle: 0.3 },
+        { jobIndex: 3, angle: 8001 },
+        { jobIndex: 4, angle: 8004 },
+        { jobIndex: 5, angle: 0.7 },
+      ],
+      [
+        { jobIndex: 0, angle: 8001 },
+        { jobIndex: 1, angle: 8002 },
+      ],
+    ];
+
+    const runWaves = async (
+      workerCount: number,
+    ): Promise<IHumanSkinContactSampleResult[][]> => {
+      const pool: IHumanSkinContactWorkerPool =
+        await createHumanSkinContactWorkerPool({
+          workerCount,
+          workerScript,
+          eval: true,
+          timeoutMs: 30_000,
+          createFallbackDispatch: createSyntheticDispatch,
+        });
+      try {
+        return pool.runContact((executor) =>
+          executor.withBakeContext(context, (sampleWave) =>
+            waves.map((wave) => sampleWave(wave)),
+          ),
+        );
+      } finally {
+        await pool.close();
+      }
+    };
+
+    const baseline: IHumanSkinContactSampleResult[][] = await runWaves(0);
+    for (const workerCount of [1, 2, 4]) {
+      const actual: IHumanSkinContactSampleResult[][] =
+        await runWaves(workerCount);
+      assert.equal(actual.length, baseline.length);
+      for (let w: number = 0; w < baseline.length; ++w) {
+        assert.equal(actual[w]!.length, baseline[w]!.length);
+        for (let i: number = 0; i < baseline[w]!.length; ++i) {
+          assert.deepEqual(
+            Array.from(actual[w]![i]!.vertices),
+            Array.from(baseline[w]![i]!.vertices),
+          );
+          assert.deepEqual(
+            Array.from(actual[w]![i]!.shifts),
+            Array.from(baseline[w]![i]!.shifts),
+          );
+        }
+      }
     }
   });
 });

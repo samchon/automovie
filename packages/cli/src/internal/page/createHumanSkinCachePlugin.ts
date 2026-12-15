@@ -592,10 +592,13 @@ async function verifyContainedEntryPath(
 /**
  * Resolve a preparation entry safely inside `resolvedRoot`.
  *
- * Supports sibling relative paths (`./`, `../`, `.\`, `..\`) against
- * `modulePath` and package-relative entries when a subject module is served
- * from a monorepo root, while rejecting every path or symlink that escapes
- * `resolvedRoot` or resolves to a directory.
+ * Every entry is rooted at the production root, so any path climbing outside
+ * `resolvedRoot` (`../`, `..\`, `./../`, `a/../../`) is rejected before
+ * `modulePath` lookup even when `modulePath` lives in a nested subdirectory.
+ * Supports sibling relative paths (`./`, `.\`) against `modulePath` and
+ * package-relative entries when a subject module is served from a monorepo
+ * root, while rejecting every path or symlink that escapes `resolvedRoot` or
+ * resolves to a directory.
  */
 async function resolvePrepareEntry(
   resolvedRoot: string,
@@ -606,8 +609,12 @@ async function resolvePrepareEntry(
     (): string => resolvedRoot,
   );
   const normalizedEntry: string = entry.replace(/\\/gu, "/");
-  const isDotRelative: boolean =
-    normalizedEntry.startsWith("./") || normalizedEntry.startsWith("../");
+  const fromRoot: string = path.resolve(resolvedRoot, normalizedEntry);
+  if (
+    fromRoot === resolvedRoot ||
+    !isProductionCheckPathWithin(resolvedRoot, fromRoot)
+  )
+    return null;
   let resolvedModuleDir: string | undefined;
   if (modulePath !== undefined) {
     const candidateModule: string = path.resolve(resolvedRoot, modulePath);
@@ -616,13 +623,12 @@ async function resolvePrepareEntry(
     if (moduleState !== "escape")
       resolvedModuleDir = path.dirname(candidateModule);
   }
-  if (resolvedModuleDir !== undefined && isDotRelative) {
+  if (resolvedModuleDir !== undefined && normalizedEntry.startsWith("./")) {
     const resolved: string = path.resolve(resolvedModuleDir, normalizedEntry);
     const state: "file" | "missing" | "escape" =
       await verifyContainedEntryPath(resolvedRoot, realRoot, resolved);
     return state === "escape" ? null : resolved;
   }
-  const fromRoot: string = path.resolve(resolvedRoot, normalizedEntry);
   const rootState: "file" | "missing" | "escape" =
     await verifyContainedEntryPath(resolvedRoot, realRoot, fromRoot);
   if (rootState === "escape") return null;

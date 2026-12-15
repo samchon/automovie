@@ -147,23 +147,17 @@ export function runHumanSkinContactWorker(
         const results: IHumanSkinContactSampleResult[] = dispatch.sampleWave(
           message.requests,
         );
-        const transfers: Set<ArrayBuffer> = new Set();
-        for (const result of results) {
-          if (result.vertices.buffer instanceof ArrayBuffer)
-            transfers.add(result.vertices.buffer);
-          if (result.shifts.buffer instanceof ArrayBuffer)
-            transfers.add(result.shifts.buffer);
-        }
-        replyPort.postMessage(
+        postSampleReply(
+          replyPort,
           { ok: true, batchId, results },
-          Array.from(transfers),
+          collectTransferableSampleBuffers(results),
         );
       } else if (message.type === "sample-wave-queue") {
         const items: {
           readonly index: number;
           readonly result: IHumanSkinContactSampleResult;
         }[] = [];
-        const transfers: Set<ArrayBuffer> = new Set();
+        const waveResults: IHumanSkinContactSampleResult[] = [];
         const total: number = message.requests.length;
         for (;;) {
           if (Atomics.load(control, CTRL_FAILED) !== 0) break;
@@ -173,15 +167,13 @@ export function runHumanSkinContactWorker(
           const result: IHumanSkinContactSampleResult = dispatch.sampleWave([
             item.request,
           ])[0]!;
-          if (result.vertices.buffer instanceof ArrayBuffer)
-            transfers.add(result.vertices.buffer);
-          if (result.shifts.buffer instanceof ArrayBuffer)
-            transfers.add(result.shifts.buffer);
+          waveResults.push(result);
           items.push({ index: item.index, result });
         }
-        replyPort.postMessage(
+        postSampleReply(
+          replyPort,
           { ok: true, batchId, items },
-          Array.from(transfers),
+          collectTransferableSampleBuffers(waveResults),
         );
       } else if (message.type === "clear-bake") {
         dispatch.clearBake();
@@ -216,6 +208,51 @@ const CTRL_NEXT_TASK: number = 5;
 
 function formatWorkerError(error: unknown): string {
   return error instanceof Error ? (error.stack ?? error.message) : String(error);
+}
+
+/**
+ * Collect exclusively owned, non-empty, unaliased, fixed-length `ArrayBuffer`s
+ * from one wave's sample results for zero-copy `MessagePort` transfer.
+ *
+ * Zero-byte views (such as `prepareMeshContact`'s reused `empty` singleton),
+ * subarray views into larger scratch or slab buffers, buffers aliased across
+ * multiple views in the same wave, `SharedArrayBuffer`s, resizable buffers,
+ * and already-detached buffers are omitted so `postMessage` never detaches
+ * persistent singletons or throws `DataCloneError` on subsequent waves.
+ */
+function collectTransferableSampleBuffers(
+  results: readonly IHumanSkinContactSampleResult[],
+): ArrayBuffer[] {
+  const counts: Map<ArrayBuffer, number> = new Map();
+  const inspect = (view: Int32Array | Float64Array): void => {
+    if (view.byteLength === 0) return;
+    const buffer: ArrayBufferLike = view.buffer;
+    if (!(buffer instanceof ArrayBuffer)) return;
+    if (view.byteOffset !== 0 || view.byteLength !== buffer.byteLength) return;
+    const descriptor: ArrayBuffer & {
+      readonly detached?: boolean;
+      readonly resizable?: boolean;
+    } = buffer;
+    if (descriptor.detached === true || descriptor.resizable === true) return;
+    counts.set(buffer, (counts.get(buffer) ?? 0) + 1);
+  };
+  for (const result of results) {
+    inspect(result.vertices);
+    inspect(result.shifts);
+  }
+  const transfers: ArrayBuffer[] = [];
+  for (const [buffer, count] of counts) if (count === 1) transfers.push(buffer);
+  return transfers;
+}
+
+/** Post one sample reply, passing a transfer list only when transferable buffers exist. */
+function postSampleReply(
+  replyPort: MessagePort,
+  payload: unknown,
+  transfers: ArrayBuffer[],
+): void {
+  if (transfers.length === 0) replyPort.postMessage(payload);
+  else replyPort.postMessage(payload, transfers);
 }
 
 interface IWorkerBootData {

@@ -1193,30 +1193,26 @@ describe("createHumanSkinCachePlugin", () => {
             "parentPrepare.ts",
           );
           fs.writeFileSync(parentDirEntry, "export {};\n");
-          const windowsParent: IReply = await server.request("POST", PREPARE, {
-            headers: writeHeaders(server.port),
-            body: prepareBody({
-              entry: "..\\parentPrepare.ts",
-              replace: true,
-            }),
-          });
-          assert.equal(windowsParent.status, 200);
-          assert.equal(seenEntries[3], parentDirEntry);
-
-          const escaping: IReply = await server.request("POST", PREPARE, {
-            headers: writeHeaders(server.port),
-            body: prepareBody({ entry: "../../../../../outside.ts", replace: true }),
-          });
-          assert.equal(escaping.status, 400);
-
-          const windowsEscaping: IReply = await server.request("POST", PREPARE, {
-            headers: writeHeaders(server.port),
-            body: prepareBody({
-              entry: "..\\..\\..\\..\\..\\outside.ts",
-              replace: true,
-            }),
-          });
-          assert.equal(windowsEscaping.status, 400);
+          const escapingCases: readonly string[] = [
+            "../escape.ts",
+            "..\\parentPrepare.ts",
+            "./../escape.ts",
+            ".\\..\\parentPrepare.ts",
+            "src/../../escape.ts",
+            "../../../../../outside.ts",
+            "..\\..\\..\\..\\..\\outside.ts",
+          ];
+          for (const badEntry of escapingCases) {
+            const refused: IReply = await server.request("POST", PREPARE, {
+              headers: writeHeaders(server.port),
+              body: prepareBody({
+                entry: badEntry,
+                replace: true,
+              }),
+            });
+            assert.equal(refused.status, 400, badEntry);
+          }
+          assert.equal(seenEntries.length, 3);
         } finally {
           await server.close();
         }
