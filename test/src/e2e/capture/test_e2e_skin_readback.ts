@@ -12,7 +12,7 @@ import type { ISparseMorphWebGL2Report } from "../../internal/skin/ISparseMorphW
  * invariance, and `<= 15 MiB` VRAM accounting parity.
  * Run with Playwright Chromium installed.
  */
-export async function test_integration_skin_readback(): Promise<void> {
+export async function test_e2e_skin_readback(): Promise<void> {
   const skinScript: string = (
     await build({
       entryPoints: [

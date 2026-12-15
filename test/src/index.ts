@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-/** Run integration E2E scenarios under `test/src/integration` via `@nestia/e2e`. */
+/** Run host E2E scenarios under `test/src/e2e` via `@nestia/e2e`. */
 async function main(): Promise<void> {
   const include: string[] = [];
   const exclude: string[] = [];
@@ -29,7 +29,7 @@ async function main(): Promise<void> {
     }
   }
 
-  const location: string = path.join(__dirname, "integration");
+  const location: string = path.join(__dirname, "e2e");
   const extension: string = path.extname(__filename);
   // DynamicExecutor filters filenames, but the CLI selects scenario names.
   const selected: Set<string> = new Set();
@@ -55,9 +55,9 @@ async function main(): Promise<void> {
     missing.set(path.join(entry.parentPath, entry.name), name);
   }
   if (missing.size === 0)
-    throw new Error("No integration scenarios matched the selection");
+    throw new Error("No E2E scenarios matched the selection");
 
-  console.log(`Loading ${missing.size} integration modules`);
+  console.log(`Loading ${missing.size} E2E modules`);
   const report: DynamicExecutor.IReport = await DynamicExecutor.validate({
     prefix: "test_",
     location,
@@ -86,7 +86,7 @@ async function main(): Promise<void> {
 
   if (missing.size > 0)
     throw new Error(
-      `Integration scenarios did not execute: ${[...missing.keys()].join(", ")}`,
+      `E2E scenarios did not execute: ${[...missing.keys()].join(", ")}`,
     );
   const failures: DynamicExecutor.IExecution[] = report.executions.filter(
     (exec: DynamicExecutor.IExecution): boolean => exec.error !== null,

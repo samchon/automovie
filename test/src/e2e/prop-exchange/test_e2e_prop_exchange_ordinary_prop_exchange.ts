@@ -49,7 +49,7 @@ import { workspaceSourcePlugins } from "../../internal/workspaceSourcePlugins.mt
  *    measurement with the same reason, and an independent setup refuses a
  *    hold parameter while retaining the performer's opening pose.
  */
-export async function test_integration_prop_exchange_ordinary_prop_exchange(): Promise<void> {
+export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<void> {
   const {
     counterMark,
     exchangeChecks,

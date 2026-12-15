@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as path from "node:path";
 
 /** Check Node module loading, the selected subject and required frame-zero coverage. */
-export async function test_integration_doctor(): Promise<void> {
+export async function test_e2e_doctor(): Promise<void> {
   const module: string = path.join(__dirname, "subjects.ts");
   for (const subject of ["clean", "blocked", "missing", "unknown"]) {
     const code: number = await AutoMovieCliCommand.run([

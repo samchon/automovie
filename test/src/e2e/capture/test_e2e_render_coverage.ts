@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { chromium, type Browser, type Page } from "playwright";
 
 /** Compare WebGL2 fragment coverage and transmission on the same software GPU. */
-export async function test_integration_render_coverage(): Promise<void> {
+export async function test_e2e_render_coverage(): Promise<void> {
   const content: string = (await build({
     entryPoints: [path.resolve(__dirname, "../../internal/coverage/checkRenderCoverage.ts")],
     platform: "browser",

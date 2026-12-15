@@ -8,7 +8,7 @@ import { chromium, type Browser, type Page, type Route } from "playwright";
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 
 /** Resolve an independent motion module through Vite and read its exact samples twice. */
-export async function test_integration_motion_archive(): Promise<void> {
+export async function test_e2e_motion_archive(): Promise<void> {
   const repo: string = repositoryRoot();
   const root: string = path.join(repo, "test");
   const load: NodeJS.Require = createRequire(path.join(repo, "packages", "cli", "package.json"));

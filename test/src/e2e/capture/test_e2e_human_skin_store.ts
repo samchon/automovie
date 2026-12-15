@@ -21,7 +21,7 @@ import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
  * Verify the archive store through the Human package's Vite server. The
  * host transports opaque bytes. The skin owns the format and integrity.
  */
-export async function test_integration_human_skin_store(): Promise<void> {
+export async function test_e2e_human_skin_store(): Promise<void> {
   const root: string = path.join(repositoryRoot(), "packages", "human");
   const load: NodeJS.Require = createRequire(path.join(root, "package.json"));
   const vite: { createServer(config: object): Promise<unknown> } = load("vite");

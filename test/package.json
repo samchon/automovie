@@ -2,7 +2,7 @@
   "private": true,
   "name": "@automovie/test",
   "version": "0.5.1",
-  "description": "automovie cross-package and host E2E scenarios, benchmarks and the no-emit test type-check program",
+  "description": "AutoMovie host E2E scenarios, benchmarks and the no-emit test type-check program",
   "main": "src/index.ts",
   "scripts": {
     "test": "ttsx --no-plugins --noCheck src/index.ts",

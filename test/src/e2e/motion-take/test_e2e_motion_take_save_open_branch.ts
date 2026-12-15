@@ -29,7 +29,7 @@ import { humanFixture } from "../../internal/human/fixtures/humanFixture";
  * 4. A second `save` to the same destination, and `open` after the lockfile or
  *    an authored file changed, are refused.
  */
-export async function test_integration_motion_take_save_open_branch(): Promise<void> {
+export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
   const ORIGINAL: string = "authoring/source.ts";
   const BRANCH: string = "authoring/branch.ts";
   const LOCK: string = "lockfileVersion: '9.0'\n";

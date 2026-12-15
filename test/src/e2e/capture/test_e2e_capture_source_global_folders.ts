@@ -21,7 +21,7 @@ import * as path from "node:path";
  * 2. Rewriting that package's entry file changes the digest again.
  * 3. A repeated read of an unchanged host gives the same digest.
  */
-export function test_integration_capture_source_global_folders(): void {
+export function test_e2e_capture_source_global_folders(): void {
   const script: string = buildSync({
     stdin: {
       contents: [

@@ -34,7 +34,7 @@ import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
  *    member of a dotted path resolves in turn, including nested members.
  * 3. Renaming an owner, member or nested member breaks the corresponding path.
  */
-export async function test_integration_template_instructions_cite_public_names(): Promise<void> {
+export async function test_e2e_template_instructions_cite_public_names(): Promise<void> {
   const root: string = repositoryRoot();
   const packages: string = path.join(root, "packages");
   const cited: Map<string, string> = citedNames(packages);
