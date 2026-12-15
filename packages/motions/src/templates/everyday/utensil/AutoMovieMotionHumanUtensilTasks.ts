@@ -1,14 +1,17 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanPlaying,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPutDownWorld,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -57,7 +60,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function turnFastener(
     context: IAutoMovieMotionHumanActionContext<IFastenerTurn>,
-  ): ReturnType<typeof prepareHumanFastenerTurn> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanFastenerTurn(context);
   }
 
@@ -97,7 +104,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function crankJack(
     context: IAutoMovieMotionHumanActionContext<IJackCrank>,
-  ): ReturnType<typeof prepareHumanCrankJack> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanCrankJack(context);
   }
 
@@ -116,7 +127,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function reseatWheel(
     context: IAutoMovieMotionHumanActionContext<IWheelReseat>,
-  ): ReturnType<typeof prepareHumanWheelReseat> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanWheelReseat(context);
   }
 
@@ -268,7 +283,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function snip(
     context: IAutoMovieMotionHumanActionContext<ISnip>,
-  ): ReturnType<typeof prepareHumanSnip> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanSnip(context);
   }
 
@@ -289,7 +308,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function pinchChopsticks(
     context: IAutoMovieMotionHumanActionContext<IPinchChopsticks>,
-  ): ReturnType<typeof prepareHumanChopstickPinch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanChopstickPinch(context);
   }
 
@@ -311,7 +334,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function cutWithKnifeAndFork(
     context: IAutoMovieMotionHumanActionContext<ICutWithKnifeAndFork>,
-  ): ReturnType<typeof prepareHumanCutWithKnifeAndFork> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanCutWithKnifeAndFork(context);
   }
 
@@ -331,7 +358,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function scoop(
     context: IAutoMovieMotionHumanActionContext<IScoop>,
-  ): ReturnType<typeof prepareHumanScoop> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanScoop(context);
   }
 
@@ -390,7 +421,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function sweep(
     context: IAutoMovieMotionHumanActionContext<ITwoHandFloorStroke>,
-  ): ReturnType<typeof prepareHumanSweep> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanSweep(context);
   }
 
@@ -412,7 +447,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function mop(
     context: IAutoMovieMotionHumanActionContext<IMop>,
-  ): ReturnType<typeof prepareHumanMop> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanMop(context);
   }
 
@@ -432,7 +471,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function vacuum(
     context: IAutoMovieMotionHumanActionContext<IVacuum>,
-  ): ReturnType<typeof prepareHumanVacuum> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanVacuum(context);
   }
 
@@ -453,7 +496,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function openJar(
     context: IAutoMovieMotionHumanActionContext<IOpenJar>,
-  ): ReturnType<typeof prepareHumanJarOpening> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanJarOpening(context);
   }
 
@@ -473,7 +520,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function openBottle(
     context: IAutoMovieMotionHumanActionContext<IOpenBottle>,
-  ): ReturnType<typeof prepareHumanBottleOpening> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanBottleOpening(context);
   }
 
@@ -494,7 +545,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function wrenchTurn(
     context: IAutoMovieMotionHumanActionContext<IWrenchTurn>,
-  ): ReturnType<typeof prepareHumanWrenchTurn> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanWrenchTurn(context);
   }
 
@@ -516,7 +571,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function drill(
     context: IAutoMovieMotionHumanActionContext<IDrill>,
-  ): ReturnType<typeof prepareHumanDrill> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanDrill(context);
   }
 

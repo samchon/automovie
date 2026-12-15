@@ -1,9 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandover,
   IAutoMovieMotionHumanHandoverAction,
   IAutoMovieMotionHumanHandshake,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanReceive,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareDeclinedHandshake } from "../../../internal/partner-exchange/prepareDeclinedHandshake";
@@ -59,7 +62,11 @@ export namespace AutoMovieMotionHumanExchange {
    */
   export function handOver(
     context: IAutoMovieMotionHumanActionContext<IHandOverParams>,
-  ): ReturnType<typeof prepareHandover> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHandover(context);
   }
 
@@ -87,7 +94,11 @@ export namespace AutoMovieMotionHumanExchange {
    */
   export function receive(
     context: IAutoMovieMotionHumanActionContext<IReceiveParams>,
-  ): ReturnType<typeof prepareReceive> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareReceive(context);
   }
 
@@ -129,7 +140,11 @@ export namespace AutoMovieMotionHumanExchange {
    */
   export function handshake(
     context: IAutoMovieMotionHumanActionContext<IHandshakeParams>,
-  ): ReturnType<typeof prepareShakenHandshake> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return (context.params.outcome ?? "shake") === "shake"
       ? prepareShakenHandshake(context)
       : prepareDeclinedHandshake(context);

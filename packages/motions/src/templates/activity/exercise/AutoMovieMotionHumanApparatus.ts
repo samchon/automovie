@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
@@ -6,7 +7,9 @@ import type {
   IAutoMovieMotionHumanBaseClimbHands,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRopeTraverseRope,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { apparatusHold } from "../../../internal/apparatus/apparatusHold";
@@ -145,8 +148,16 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function hold(
     context: IAutoMovieMotionHumanActionContext<IHold>,
-  ): ReturnType<typeof apparatusHold> {
-    const result: ReturnType<typeof apparatusHold> = apparatusHold(context);
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
+    const result: IAutoMovieResult<
+      IAutoMovieMotionHumanPrepared,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPrepared | null
+    > = apparatusHold(context);
     if (!result.success) return result;
     const apparatus: Apparatus = context.params.apparatus;
     if (apparatus === "bar" || apparatus === "rings")
@@ -171,7 +182,11 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function swing(
     context: IAutoMovieMotionHumanActionContext<ISwing>,
-  ): ReturnType<typeof apparatusSwing> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return apparatusSwing(context);
   }
 
@@ -190,7 +205,11 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function trampolineBounce(
     context: IAutoMovieMotionHumanActionContext<ITrampolineBounce>,
-  ): ReturnType<typeof prepareAuthoredTrampolineBounce> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareAuthoredTrampolineBounce(context);
   }
 
@@ -209,7 +228,11 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function ropeSwing(
     context: IAutoMovieMotionHumanActionContext<IRopeSwing>,
-  ): ReturnType<typeof apparatusRopeSwing> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return apparatusRopeSwing(context);
   }
 
@@ -229,7 +252,11 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function ropeTraverse(
     context: IAutoMovieMotionHumanActionContext<IRopeTraverse>,
-  ): ReturnType<typeof apparatusRopeTraverse> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return apparatusRopeTraverse(context);
   }
 
@@ -264,7 +291,11 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function monkeyTraverse(
     context: IAutoMovieMotionHumanActionContext<IMonkeyTraverse>,
-  ): ReturnType<typeof apparatusMonkeyTraverse> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return apparatusMonkeyTraverse(context);
   }
 }

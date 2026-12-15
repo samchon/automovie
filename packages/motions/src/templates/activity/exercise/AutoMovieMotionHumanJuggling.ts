@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareAuthoredJuggling } from "../../../internal/juggling/prepareAuthoredJuggling";
@@ -33,7 +36,11 @@ export namespace AutoMovieMotionHumanJuggling {
    */
   export function juggle(
     context: IAutoMovieMotionHumanActionContext<IParams>,
-  ): ReturnType<typeof prepareAuthoredJuggling> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareAuthoredJuggling(context);
   }
 }

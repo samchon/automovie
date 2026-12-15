@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRitual,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { standingTransitionsGenuflect } from "../../../internal/standing-transitions/standingTransitionsGenuflect";
@@ -31,7 +34,11 @@ export namespace AutoMovieMotionHumanRitual {
    */
   export function signOfCross(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRitual.ISignOfCross>,
-  ): ReturnType<typeof touchSignOfCross> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return touchSignOfCross(context);
   }
 
@@ -56,7 +63,11 @@ export namespace AutoMovieMotionHumanRitual {
    */
   export function genuflect(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRitual.IGenuflect>,
-  ): ReturnType<typeof standingTransitionsGenuflect> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return standingTransitionsGenuflect(context);
   }
 }

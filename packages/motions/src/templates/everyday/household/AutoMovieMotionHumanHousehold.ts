@@ -1,10 +1,13 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandSequenceContact,
   IAutoMovieMotionHumanHandSequencePose,
   IAutoMovieMotionHumanPlaying,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -48,7 +51,11 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function loadLaundry(
     context: IAutoMovieMotionHumanActionContext<ILoadLaundry>,
-  ): ReturnType<typeof prepareHumanLaundryLoad> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanLaundryLoad(context);
   }
 
@@ -91,7 +98,11 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function washDish(
     context: IAutoMovieMotionHumanActionContext<IWashDish>,
-  ): ReturnType<typeof prepareHumanDishWash> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanDishWash(context);
   }
 
@@ -113,7 +124,11 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function chopOnBoard(
     context: IAutoMovieMotionHumanActionContext<IChopOnBoard>,
-  ): ReturnType<typeof prepareHumanBoardChop> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanBoardChop(context);
   }
 
@@ -134,7 +149,11 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function takeMedicine(
     context: IAutoMovieMotionHumanActionContext<ITakeMedicine>,
-  ): ReturnType<typeof prepareHumanMedicineAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanMedicineAction(context);
   }
 
@@ -156,7 +175,11 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function useInhaler(
     context: IAutoMovieMotionHumanActionContext<IUseInhaler>,
-  ): ReturnType<typeof prepareHumanInhalerAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanInhalerAction(context);
   }
 
@@ -176,7 +199,11 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function dropObject(
     context: IAutoMovieMotionHumanActionContext<IDropObject>,
-  ): ReturnType<typeof prepareHumanDroppedObject> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanDroppedObject(context);
   }
 

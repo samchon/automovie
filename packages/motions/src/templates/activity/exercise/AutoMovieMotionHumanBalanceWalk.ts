@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -104,7 +107,11 @@ export namespace AutoMovieMotionHumanBalanceWalk {
    */
   export function lineWalk(
     context: IAutoMovieMotionHumanActionContext<Params>,
-  ): ReturnType<typeof prepareAuthoredBalanceWalk> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareAuthoredBalanceWalk(context);
   }
 }

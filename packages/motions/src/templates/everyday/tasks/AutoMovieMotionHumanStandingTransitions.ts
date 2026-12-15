@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionParams,
   IAutoMovieMotionHumanLexiconPoseParams,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { standingTransitionsBraceForImpact } from "../../../internal/standing-transitions/standingTransitionsBraceForImpact";
@@ -25,7 +28,11 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPoseParams["takeAKnee"]
     >,
-  ): ReturnType<typeof standingTransitionsTakeAKnee> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return standingTransitionsTakeAKnee(context);
   }
 
@@ -41,7 +48,11 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPoseParams["kneelBriefly"]
     >,
-  ): ReturnType<typeof standingTransitionsKneelBriefly> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return standingTransitionsKneelBriefly(context);
   }
 
@@ -57,7 +68,11 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPoseParams["kneelSit"]
     >,
-  ): ReturnType<typeof standingTransitionsKneelSit> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return standingTransitionsKneelSit(context);
   }
 
@@ -73,7 +88,11 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPoseParams["squatSit"]
     >,
-  ): ReturnType<typeof standingTransitionsSquatSit> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return standingTransitionsSquatSit(context);
   }
 
@@ -88,7 +107,11 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPoseParams["braceForImpact"]
     >,
-  ): ReturnType<typeof standingTransitionsBraceForImpact> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return standingTransitionsBraceForImpact(context);
   }
 
@@ -127,7 +150,11 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanActionParams["stepOver"]
     >,
-  ): ReturnType<typeof standingTransitionsStepOver> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return standingTransitionsStepOver(context);
   }
 }

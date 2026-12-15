@@ -1,9 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCrossAnkleOverKnee,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSeatedHeelBounce,
   IAutoMovieMotionHumanSit,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { seatedTransitionsCrossAnkleOverKnee } from "../../../internal/seated-transitions/seatedTransitionsCrossAnkleOverKnee";
@@ -98,7 +101,11 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    */
   export function sit(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
-  ): ReturnType<typeof seatedTransitionsSit> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return seatedTransitionsSit(context);
   }
 
@@ -123,7 +130,11 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    */
   export function sitCarried(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
-  ): ReturnType<typeof seatedTransitionsSitCarried> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return seatedTransitionsSitCarried(context);
   }
 
@@ -141,7 +152,11 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    */
   export function rise(
     context: IAutoMovieMotionHumanActionContext<IRise>,
-  ): ReturnType<typeof seatedTransitionsRise> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return seatedTransitionsRise(context);
   }
 
@@ -161,7 +176,11 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    */
   export function shift(
     context: IAutoMovieMotionHumanActionContext<IShift>,
-  ): ReturnType<typeof seatedTransitionsShift> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return seatedTransitionsShift(context);
   }
 
@@ -184,7 +203,11 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    */
   export function crossAnkleOverKnee(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossAnkleOverKnee>,
-  ): ReturnType<typeof seatedTransitionsCrossAnkleOverKnee> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return seatedTransitionsCrossAnkleOverKnee(context);
   }
 
@@ -205,7 +228,11 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    */
   export function seatedHeelBounce(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSeatedHeelBounce>,
-  ): ReturnType<typeof seatedTransitionsSeatedHeelBounce> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return seatedTransitionsSeatedHeelBounce(context);
   }
 }

@@ -1,8 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandSequencePose,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { expressiveCoinVanishReveal } from "../../../internal/expressive/expressiveCoinVanishReveal";
@@ -35,7 +38,11 @@ export namespace AutoMovieMotionHumanExpressive {
    */
   export function fingerspell(
     context: IAutoMovieMotionHumanActionContext<IFingerspell>,
-  ): ReturnType<typeof expressiveFingerspell> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return expressiveFingerspell(context);
   }
 
@@ -57,7 +64,11 @@ export namespace AutoMovieMotionHumanExpressive {
    */
   export function mimeWall(
     context: IAutoMovieMotionHumanActionContext<IMimeWall>,
-  ): ReturnType<typeof expressiveMimeWall> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return expressiveMimeWall(context);
   }
 
@@ -83,7 +94,11 @@ export namespace AutoMovieMotionHumanExpressive {
    */
   export function coinVanishReveal(
     context: IAutoMovieMotionHumanActionContext<ICoinVanishReveal>,
-  ): ReturnType<typeof expressiveCoinVanishReveal> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return expressiveCoinVanishReveal(context);
   }
 

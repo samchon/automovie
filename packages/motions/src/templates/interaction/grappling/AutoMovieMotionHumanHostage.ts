@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDisarm,
   IAutoMovieMotionHumanHostageHold,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { hostageDisarm } from "../../../internal/hostage/hostageDisarm";
@@ -41,7 +44,11 @@ export namespace AutoMovieMotionHumanHostage {
    */
   export function disarm(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IParams>,
-  ): ReturnType<typeof hostageDisarm> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return hostageDisarm(context);
   }
 
@@ -67,7 +74,11 @@ export namespace AutoMovieMotionHumanHostage {
    */
   export function yieldWeapon(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IYield>,
-  ): ReturnType<typeof hostageYieldWeapon> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return hostageYieldWeapon(context);
   }
 
@@ -94,7 +105,11 @@ export namespace AutoMovieMotionHumanHostage {
    */
   export function hold(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHostageHold.IParams>,
-  ): ReturnType<typeof hostageHold> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return hostageHold(context);
   }
 
@@ -118,7 +133,11 @@ export namespace AutoMovieMotionHumanHostage {
    */
   export function held(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHostageHold.IHeld>,
-  ): ReturnType<typeof hostageHeld> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return hostageHeld(context);
   }
 }

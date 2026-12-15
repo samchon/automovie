@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCymbalStrike,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSideDrumStrike,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanCymbalStrike } from "../../../internal/percussion-strokes/prepareHumanCymbalStrike";
@@ -26,7 +29,11 @@ export namespace AutoMovieMotionHumanPercussion {
    */
   export function cymbalStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCymbalStrike>,
-  ): ReturnType<typeof prepareHumanCymbalStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanCymbalStrike(context);
   }
 
@@ -48,7 +55,11 @@ export namespace AutoMovieMotionHumanPercussion {
    */
   export function sideDrumStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSideDrumStrike>,
-  ): ReturnType<typeof prepareHumanSideDrumStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanSideDrumStrike(context);
   }
 }

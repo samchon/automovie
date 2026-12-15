@@ -1,11 +1,14 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanHeldWork,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanWrite,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -40,7 +43,11 @@ export namespace AutoMovieMotionHumanHeldTool {
    */
   export function write(
     context: IAutoMovieMotionHumanActionContext<IWrite>,
-  ): ReturnType<typeof prepareHeldToolWritingAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHeldToolWritingAction(context);
   }
 
@@ -65,7 +72,11 @@ export namespace AutoMovieMotionHumanHeldTool {
    */
   export function workHeld(
     context: IAutoMovieMotionHumanActionContext<IWorkHeld>,
-  ): ReturnType<typeof prepareHeldToolWorkAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHeldToolWorkAction(context);
   }
 

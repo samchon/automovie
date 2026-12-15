@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFasten,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareFastenAction } from "../../../internal/fastening/prepareFastenAction";
@@ -59,7 +62,11 @@ export namespace AutoMovieMotionHumanDressing {
    */
   export function fasten(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFasten>,
-  ): ReturnType<typeof prepareFastenAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareFastenAction(context);
   }
 
@@ -97,7 +104,11 @@ export namespace AutoMovieMotionHumanDressing {
    */
   export function separatingZip(
     context: IAutoMovieMotionHumanActionContext<ISeparatingZip>,
-  ): ReturnType<typeof prepareSeparatingZipAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareSeparatingZipAction(context);
   }
 }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAquaticCrew,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSwim,
   IAutoMovieResult,
   IAutoMovieScheduleCue,
@@ -27,7 +28,11 @@ export namespace AutoMovieMotionHumanAquatic {
    */
   export function swim(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
-  ): ReturnType<typeof prepareSurfaceSwim> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareSurfaceSwim(context);
   }
 
@@ -108,7 +113,11 @@ export namespace AutoMovieMotionHumanAquatic {
    */
   export function surfaceInPlace(
     context: IAutoMovieMotionHumanActionContext<ISurfaceInPlace>,
-  ): ReturnType<typeof prepareSurfaceSwimInPlace> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareSurfaceSwimInPlace(context);
   }
 
@@ -122,7 +131,11 @@ export namespace AutoMovieMotionHumanAquatic {
    */
   export function treadWater(
     context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,
-  ): ReturnType<typeof aquaticTreadWater> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return aquaticTreadWater(context);
   }
 
@@ -135,7 +148,11 @@ export namespace AutoMovieMotionHumanAquatic {
    */
   export function floating(
     context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,
-  ): ReturnType<typeof aquaticFloating> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return aquaticFloating(context);
   }
 }

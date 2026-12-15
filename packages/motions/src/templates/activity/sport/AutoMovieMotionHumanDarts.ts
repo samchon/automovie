@@ -1,8 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareDartThrow } from "../../../internal/darts/prepareDartThrow";
@@ -53,7 +56,11 @@ export namespace AutoMovieMotionHumanDarts {
    */
   export function throwDart(
     context: IAutoMovieMotionHumanActionContext<IThrow>,
-  ): ReturnType<typeof prepareDartThrow> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareDartThrow(context);
   }
 }

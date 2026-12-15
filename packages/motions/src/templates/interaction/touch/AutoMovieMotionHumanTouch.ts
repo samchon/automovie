@@ -1,8 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHighFive,
   IAutoMovieMotionHumanKiss,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTouch,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_TOUCH_EMBLEM_BLOWN_KISS } from "../../../internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_BLOWN_KISS";
@@ -44,7 +47,11 @@ export namespace AutoMovieMotionHumanTouch {
   export function touch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
     repetition?: number,
-  ): ReturnType<typeof prepareHumanTouch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanTouch(context, repetition);
   }
 
@@ -56,7 +63,11 @@ export namespace AutoMovieMotionHumanTouch {
    */
   export function kiss(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
-  ): ReturnType<typeof prepareHumanKiss> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanKiss(context);
   }
 
@@ -99,7 +110,11 @@ export namespace AutoMovieMotionHumanTouch {
    */
   export function highFive(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHighFive.IParams>,
-  ): ReturnType<typeof prepareHumanHighFive> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanHighFive(context);
   }
 
@@ -118,7 +133,11 @@ export namespace AutoMovieMotionHumanTouch {
         keyof IAutoMovieMotionHumanTouch.ITouchTargetEffectorKindHandPreset
       >
     >,
-  ): ReturnType<typeof prepareHumanTouch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanTouch({
       ...context,
       params: { ...context.params, ...HUMAN_TOUCH_EMBLEM_HAND_ON_HEART },
@@ -141,7 +160,11 @@ export namespace AutoMovieMotionHumanTouch {
         "target" | "effector" | "kind" | "hand" | "count" | "hold" | "tangent"
       >
     >,
-  ): ReturnType<typeof prepareHumanTouch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanTouch({
       ...context,
       params: { ...context.params, ...HUMAN_TOUCH_EMBLEM_BLOWN_KISS },
@@ -166,7 +189,11 @@ export namespace AutoMovieMotionHumanTouch {
         keyof IAutoMovieMotionHumanTouch.ITouchTargetEffectorKindHoldPreset
       >
     >,
-  ): ReturnType<typeof prepareHumanTouch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanTouch({
       ...context,
       params: { ...context.params, ...HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND },

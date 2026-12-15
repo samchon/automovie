@@ -1,7 +1,10 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSelfAction,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { planHumanCry } from "../../../internal/human-expression/planHumanCry";
@@ -79,7 +82,11 @@ export namespace AutoMovieMotionHumanExpression {
    */
   export function selfAction(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
-  ): ReturnType<typeof planHumanSelfAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return planHumanSelfAction(context);
   }
 
@@ -99,7 +106,11 @@ export namespace AutoMovieMotionHumanExpression {
    */
   export function laugh(
     context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<typeof planHumanLaugh> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return planHumanLaugh(context);
   }
 
@@ -120,7 +131,11 @@ export namespace AutoMovieMotionHumanExpression {
    */
   export function cry(
     context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<typeof planHumanCry> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return planHumanCry(context);
   }
 
@@ -142,7 +157,11 @@ export namespace AutoMovieMotionHumanExpression {
    */
   export function vocalize(
     context: IAutoMovieMotionHumanActionContext<IVocalize>,
-  ): ReturnType<typeof planHumanVocalize> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return planHumanVocalize(context);
   }
 
@@ -168,7 +187,11 @@ export namespace AutoMovieMotionHumanExpression {
    */
   export function painClutch(
     context: IAutoMovieMotionHumanActionContext<IPainClutch>,
-  ): ReturnType<typeof planHumanPainClutch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return planHumanPainClutch(context);
   }
 }

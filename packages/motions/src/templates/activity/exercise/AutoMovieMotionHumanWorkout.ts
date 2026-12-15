@@ -47,7 +47,11 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function jumpRope(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.IRope>,
-  ): ReturnType<typeof prepareRopeTurns> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareRopeTurns(context);
   }
 
@@ -65,7 +69,11 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function cycling(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.ICycling>,
-  ): ReturnType<typeof prepareCycling> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCycling(context);
   }
 
@@ -84,7 +92,11 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function rowing(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.IRowing>,
-  ): ReturnType<typeof prepareMachineRowing> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareMachineRowing(context);
   }
 
@@ -103,7 +115,11 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function aSkip(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.ISkip>,
-  ): ReturnType<typeof prepareASkip> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareASkip(context);
   }
 
@@ -354,7 +370,11 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function mountainPose(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanStand.IParams, "hold">>,
-  ): ReturnType<typeof prepareMountainPose> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareMountainPose(context);
   }
 
@@ -436,7 +456,11 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function exercise(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
-  ): ReturnType<typeof prepareStandingExercise> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareStandingExercise(context);
   }
 
@@ -483,7 +507,11 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function workout(
     context: IAutoMovieMotionHumanActionContext<IStanding | ILoaded | IWallSit>,
-  ): ReturnType<typeof prepareStandingWorkout> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const { params } = context;
     return params.kind === "wallSit"
       ? prepareWallSit({ ...context, params })
@@ -508,7 +536,11 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function floorHold(
     context: IAutoMovieMotionHumanActionContext<IFloorHold>,
-  ): ReturnType<typeof prepareFloorWorkoutHold> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareFloorWorkoutHold(context);
   }
 
@@ -528,7 +560,11 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function deadHang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
-  ): ReturnType<typeof workoutDeadHang> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return workoutDeadHang(context);
   }
 
@@ -549,7 +585,11 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function hangRings(
     context: IAutoMovieMotionHumanActionContext<IHang>,
-  ): ReturnType<typeof workoutHangRings> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return workoutHangRings(context);
   }
 }

@@ -1,7 +1,10 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { DRILL_ROWS } from "../../../internal/exercise-drill/DRILL_ROWS";
@@ -84,7 +87,11 @@ export namespace AutoMovieMotionHumanDrill {
    */
   export function drill(
     context: IAutoMovieMotionHumanActionContext<IDrill>,
-  ): ReturnType<typeof prepareDrill> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const { kind, side, ...options }: IDrill = context.params;
     return prepareDrill(
       context,

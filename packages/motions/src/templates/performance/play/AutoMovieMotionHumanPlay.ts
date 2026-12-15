@@ -1,6 +1,9 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { playRockPaperScissors } from "../../../internal/play/playRockPaperScissors";
@@ -48,7 +51,11 @@ export namespace AutoMovieMotionHumanPlay {
    */
   export function rockPaperScissors(
     context: IAutoMovieMotionHumanActionContext<IRockPaperScissors>,
-  ): ReturnType<typeof playRockPaperScissors> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return playRockPaperScissors(context);
   }
 }

@@ -1,10 +1,13 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -44,7 +47,11 @@ export namespace AutoMovieMotionHumanFingerActs {
    */
   export function text(
     context: IAutoMovieMotionHumanActionContext<IText>,
-  ): ReturnType<typeof fingerActsText> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return fingerActsText(context);
   }
 
@@ -70,7 +77,11 @@ export namespace AutoMovieMotionHumanFingerActs {
    */
   export function turnPage(
     context: IAutoMovieMotionHumanActionContext<ITurnPage>,
-  ): ReturnType<typeof fingerActsTurnPage> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return fingerActsTurnPage(context);
   }
 
@@ -91,7 +102,11 @@ export namespace AutoMovieMotionHumanFingerActs {
    */
   export function dealCard(
     context: IAutoMovieMotionHumanActionContext<IPiecePlacement>,
-  ): ReturnType<typeof fingerActsDealCard> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return fingerActsDealCard(context);
   }
 
@@ -110,7 +125,11 @@ export namespace AutoMovieMotionHumanFingerActs {
    */
   export function countMoney(
     context: IAutoMovieMotionHumanActionContext<IPiecePlacement>,
-  ): ReturnType<typeof fingerActsCountMoney> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return fingerActsCountMoney(context);
   }
 
@@ -141,7 +160,11 @@ export namespace AutoMovieMotionHumanFingerActs {
    */
   export function regrasp(
     context: IAutoMovieMotionHumanActionContext<IRegrasp>,
-  ): ReturnType<typeof fingerActsRegrasp> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return fingerActsRegrasp(context);
   }
 

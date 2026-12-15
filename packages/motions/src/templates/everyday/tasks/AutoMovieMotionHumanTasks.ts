@@ -1,12 +1,15 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetHeld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTracePolyline,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -64,7 +67,11 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function holdInfant(
     context: IAutoMovieMotionHumanActionContext<IHoldInfant>,
-  ): ReturnType<typeof prepareHumanInfantCradle> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanInfantCradle(context);
   }
 
@@ -88,7 +95,11 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function paintStroke(
     context: IAutoMovieMotionHumanActionContext<IPaintStroke>,
-  ): ReturnType<typeof prepareHumanPaintStroke> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanPaintStroke(context);
   }
 
@@ -110,7 +121,11 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function hoeBed(
     context: IAutoMovieMotionHumanActionContext<IHoeBed>,
-  ): ReturnType<typeof prepareHumanHoeStroke> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanHoeStroke(context);
   }
 
@@ -132,7 +147,11 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function setBrick(
     context: IAutoMovieMotionHumanActionContext<ISetBrick>,
-  ): ReturnType<typeof prepareHumanBrickPlacement> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanBrickPlacement(context);
   }
 
@@ -159,7 +178,11 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function carryWorkLoad(
     context: IAutoMovieMotionHumanActionContext<ICarryWorkLoad>,
-  ): ReturnType<typeof prepareHumanWorkLoadCarry> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanWorkLoadCarry(context);
   }
 
@@ -178,7 +201,11 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function workUnderCar(
     context: IAutoMovieMotionHumanActionContext<IWorkUnderCar>,
-  ): ReturnType<typeof prepareHumanUnderbodyReach> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanUnderbodyReach(context);
   }
 
@@ -200,7 +227,11 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function wrapBandage(
     context: IAutoMovieMotionHumanActionContext<IWrapBandage>,
-  ): ReturnType<typeof prepareHumanBandageWrap> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanBandageWrap(context);
   }
 
@@ -222,7 +253,11 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function sewStitch(
     context: IAutoMovieMotionHumanActionContext<ISewStitch>,
-  ): ReturnType<typeof prepareHumanSewStitch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanSewStitch(context);
   }
 
@@ -245,7 +280,11 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function knitStitch(
     context: IAutoMovieMotionHumanActionContext<IKnitStitch>,
-  ): ReturnType<typeof prepareHumanKnitStitch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanKnitStitch(context);
   }
 
@@ -267,7 +306,11 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function cprReach(
     context: IAutoMovieMotionHumanActionContext<ICprReach>,
-  ): ReturnType<typeof prepareHumanCprReach> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanCprReach(context);
   }
 
@@ -289,7 +332,11 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function cprChestResponse(
     context: IAutoMovieMotionHumanActionContext<ICprChestResponse>,
-  ): ReturnType<typeof prepareHumanCprChestResponse> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanCprChestResponse(context);
   }
 

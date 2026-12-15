@@ -1,11 +1,14 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanCourtGuard,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -69,7 +72,11 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function guard(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCourtGuard>,
-  ): ReturnType<typeof prepareHumanCourtGuard> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanCourtGuard(context);
   }
 
@@ -123,7 +130,11 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function chestPass(
     context: IAutoMovieMotionHumanActionContext<IChestPass>,
-  ): ReturnType<typeof prepareCourtChestPass> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCourtChestPass(context);
   }
 
@@ -174,7 +185,11 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function dribble(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IDribble>,
-  ): ReturnType<typeof prepareCourtDribble> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCourtDribble(context);
   }
 
@@ -243,7 +258,11 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function stageCatch(
     context: IAutoMovieMotionHumanActionContext<IStageCatch>,
-  ): ReturnType<typeof prepareCourtStageCatch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCourtStageCatch(context);
   }
 
@@ -319,7 +338,11 @@ export namespace AutoMovieMotionHumanCourt {
     context: IAutoMovieMotionHumanActionContext<
       Pick<IAutoMovieMotionHumanBallSport.IParams, "at" | "manner">
     >,
-  ): ReturnType<typeof prepareHighHandContest> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHighHandContest(context);
   }
 
@@ -409,7 +432,11 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function jumpShot(
     context: IAutoMovieMotionHumanActionContext<IJumpShot>,
-  ): ReturnType<typeof prepareCourtJumpShot> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCourtJumpShot(context);
   }
 
@@ -511,7 +538,11 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function layup(
     context: IAutoMovieMotionHumanActionContext<ILayup>,
-  ): ReturnType<typeof prepareCourtLayup> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCourtLayup(context);
   }
 
@@ -591,7 +622,11 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function rebound(
     context: IAutoMovieMotionHumanActionContext<IRebound>,
-  ): ReturnType<typeof prepareCourtRebound> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCourtRebound(context);
   }
 
@@ -662,7 +697,11 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function boxOut(
     context: IAutoMovieMotionHumanActionContext<IBoxOut>,
-  ): ReturnType<typeof prepareCourtBoxOut> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCourtBoxOut(context);
   }
 
@@ -743,7 +782,11 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function ready(
     context: IAutoMovieMotionHumanActionContext<IReady>,
-  ): ReturnType<typeof prepareCourtReady> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCourtReady(context);
   }
 }

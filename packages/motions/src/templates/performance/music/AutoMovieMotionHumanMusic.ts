@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBowViolinParams,
   IAutoMovieMotionHumanConduct,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -32,7 +35,11 @@ export namespace AutoMovieMotionHumanMusic {
    */
   export function conduct(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConduct.IParams>,
-  ): ReturnType<typeof prepareHumanConduct> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanConduct(context);
   }
 
@@ -59,7 +66,11 @@ export namespace AutoMovieMotionHumanMusic {
    */
   export function bowViolin(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowViolinParams>,
-  ): ReturnType<typeof prepareHumanBowViolin> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanBowViolin(context);
   }
 }

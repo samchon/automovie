@@ -1,7 +1,10 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { crossbowAim } from "../../internal/siege/crossbowAim";
@@ -162,7 +165,11 @@ export namespace AutoMovieMotionHumanCrossbow {
    */
   export function spanStirrup(
     context: IAutoMovieMotionHumanActionContext<ISpanStirrup>,
-  ): ReturnType<typeof crossbowSpanStirrup> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return crossbowSpanStirrup(context);
   }
 
@@ -182,7 +189,11 @@ export namespace AutoMovieMotionHumanCrossbow {
    */
   export function spanCranequin(
     context: IAutoMovieMotionHumanActionContext<ISpanCranequin>,
-  ): ReturnType<typeof crossbowSpanCranequin> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return crossbowSpanCranequin(context);
   }
 
@@ -198,7 +209,11 @@ export namespace AutoMovieMotionHumanCrossbow {
    */
   export function loadBolt(
     context: IAutoMovieMotionHumanActionContext<ILoadBolt>,
-  ): ReturnType<typeof crossbowLoadBolt> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return crossbowLoadBolt(context);
   }
 
@@ -217,7 +232,11 @@ export namespace AutoMovieMotionHumanCrossbow {
    */
   export function aim(
     context: IAutoMovieMotionHumanActionContext<IAim>,
-  ): ReturnType<typeof crossbowAim> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return crossbowAim(context);
   }
 
@@ -235,7 +254,11 @@ export namespace AutoMovieMotionHumanCrossbow {
    */
   export function shoot(
     context: IAutoMovieMotionHumanActionContext<IShoot>,
-  ): ReturnType<typeof crossbowShoot> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return crossbowShoot(context);
   }
 }

@@ -236,7 +236,11 @@ export namespace AutoMovieMotionHumanLocomotion {
    */
   export function travel(
     context: IAutoMovieMotionHumanActionContext<ITravel>,
-  ): ReturnType<typeof prepareHumanTravelAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanTravelAction(context);
   }
 
@@ -259,7 +263,11 @@ export namespace AutoMovieMotionHumanLocomotion {
    */
   export function navigate(
     context: IAutoMovieMotionHumanActionContext<INavigate>,
-  ): ReturnType<typeof prepareHumanNavigatedTravel> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanNavigatedTravel(context);
   }
 
@@ -277,7 +285,11 @@ export namespace AutoMovieMotionHumanLocomotion {
    */
   export function turnInPlace(
     context: IAutoMovieMotionHumanActionContext<ITurnInPlace>,
-  ): ReturnType<typeof prepareHumanTurnInPlace> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanTurnInPlace(context);
   }
 
@@ -296,7 +308,11 @@ export namespace AutoMovieMotionHumanLocomotion {
    */
   export function sideShuffle(
     context: IAutoMovieMotionHumanActionContext<ISideShuffle>,
-  ): ReturnType<typeof prepareHumanSideShuffle> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanSideShuffle(context);
   }
 
@@ -316,7 +332,11 @@ export namespace AutoMovieMotionHumanLocomotion {
    */
   export function crouchWalk(
     context: IAutoMovieMotionHumanActionContext<ICrouchWalk>,
-  ): ReturnType<typeof prepareHumanCrouchedTravel> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanCrouchedTravel(context);
   }
 
@@ -336,7 +356,11 @@ export namespace AutoMovieMotionHumanLocomotion {
    */
   export function routeWithStop(
     context: IAutoMovieMotionHumanActionContext<IRouteWithStop>,
-  ): ReturnType<typeof prepareHumanRouteWithStop> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanRouteWithStop(context);
   }
 }

@@ -1,7 +1,10 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanThrowObjectParams,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -74,7 +77,11 @@ export namespace AutoMovieMotionHumanThrowing {
    */
   export function pass(
     context: IAutoMovieMotionHumanActionContext<IThrow>,
-  ): ReturnType<typeof throwingThrowObject> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return throwingThrowObject(context);
   }
 
@@ -109,7 +116,11 @@ export namespace AutoMovieMotionHumanThrowing {
    */
   export function throwObject(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrowObjectParams>,
-  ): ReturnType<typeof prepareObjectThrow> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareObjectThrow(context);
   }
 
@@ -129,7 +140,11 @@ export namespace AutoMovieMotionHumanThrowing {
    */
   export function throwBall(
     context: IAutoMovieMotionHumanActionContext<IStyledThrow>,
-  ): ReturnType<typeof prepareStyledSportBallThrow> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareStyledSportBallThrow(context);
   }
 
@@ -150,7 +165,11 @@ export namespace AutoMovieMotionHumanThrowing {
    */
   export function strideThrow(
     context: IAutoMovieMotionHumanActionContext<IStrideThrow>,
-  ): ReturnType<typeof prepareStrideSportBallThrow> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareStrideSportBallThrow(context);
   }
 
@@ -184,7 +203,11 @@ export namespace AutoMovieMotionHumanThrowing {
    */
   export function catchObject(
     context: IAutoMovieMotionHumanActionContext<ICatch>,
-  ): ReturnType<typeof throwingCatchObject> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return throwingCatchObject(context);
   }
 }

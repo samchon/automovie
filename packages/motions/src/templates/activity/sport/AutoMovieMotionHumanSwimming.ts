@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSwimImmersed,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { swimmingButterfly } from "../../../internal/swimming/swimmingButterfly";
@@ -23,7 +26,11 @@ export namespace AutoMovieMotionHumanSwimming {
    */
   export function immersed(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
-  ): ReturnType<typeof swimmingImmersed> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return swimmingImmersed(context);
   }
 
@@ -54,7 +61,11 @@ export namespace AutoMovieMotionHumanSwimming {
    */
   export function butterfly(
     context: IAutoMovieMotionHumanActionContext<IButterfly>,
-  ): ReturnType<typeof swimmingButterfly> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return swimmingButterfly(context);
   }
 }

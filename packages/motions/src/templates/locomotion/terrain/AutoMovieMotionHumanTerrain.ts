@@ -78,7 +78,11 @@ export namespace AutoMovieMotionHumanTerrain {
    */
   export function support(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
-  ): ReturnType<typeof terrainSupport> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return terrainSupport(context);
   }
 
@@ -94,7 +98,11 @@ export namespace AutoMovieMotionHumanTerrain {
    */
   export function scramble(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow>,
-  ): ReturnType<typeof terrainScramble> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return terrainScramble(context);
   }
 
@@ -112,7 +120,11 @@ export namespace AutoMovieMotionHumanTerrain {
    */
   export function slideOff(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow>,
-  ): ReturnType<typeof terrainSlideOff> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return terrainSlideOff(context);
   }
 
@@ -172,7 +184,11 @@ export namespace AutoMovieMotionHumanTerrain {
    */
   export function traverse(
     context: IAutoMovieMotionHumanActionContext<ITraverse>,
-  ): ReturnType<typeof terrainTraverse> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return terrainTraverse(context);
   }
 
@@ -218,7 +234,11 @@ export namespace AutoMovieMotionHumanTerrain {
    */
   export function climbStairs(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbStairs.IParams>,
-  ): ReturnType<typeof terrainClimbStairs> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return terrainClimbStairs(context);
   }
 }
