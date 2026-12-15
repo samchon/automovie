@@ -222,6 +222,29 @@ describe("act clear", async () => {
       assert.deepEqual([finding.kind, finding.axis, finding.value], ["parameter", "clear", clear]);
     }
   });
+
+  test("a miss needs the partner's placed colliders even off the named cheek", () => {
+    const partner: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
+      subject: "b", at: { x: 0, y: 0, z: 0.45 }, yaw: 180,
+    }).entry.posture;
+    const finding: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanTouch.touch(
+      motionActionContext<IAutoMovieMotionHumanTouch.IParams>(
+        body,
+        {
+          kind: "tap", hand: "right", count: 1, tangent: "across", clear: 0.5,
+          target: { kind: "person", subject: "b", region: "cheekLeft" },
+        },
+        {
+          partners: [{
+            subject: "b",
+            body: { ...body, colliders: { ...body.colliders, segments: [] } },
+            plan: { end: 4, events: [], contacts: [], posture: (): IAutoMovieMotionHumanPosture => partner },
+          }],
+        },
+      ),
+    ));
+    assert.deepEqual([finding.kind, finding.axis, finding.value], ["participant", "subjects", "b"]);
+  });
 });
 
 /**

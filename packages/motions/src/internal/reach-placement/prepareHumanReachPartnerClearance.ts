@@ -12,7 +12,7 @@ import type { IHumanReachPartnerClearance } from "./IHumanReachPartnerClearance"
 export function prepareHumanReachPartnerClearance(
   context: IAutoMovieMotionHumanActionContext,
   partner: IAutoMovieMotionHumanPerformerReader,
-  region: IAutoMovieMotionTargetPerson["region"],
+  region: IAutoMovieMotionTargetPerson["region"] | undefined,
 ): IHumanReachPartnerClearance {
   const read: ReturnType<typeof partner.prepareBones> = partner.prepareBones(
     partner.body.colliders.bones,
@@ -20,7 +20,7 @@ export function prepareHumanReachPartnerClearance(
   const place: ReturnType<typeof prepareTouchPartnerRest> = prepareTouchPartnerRest(
     partner.body,
     partner.body.colliders.bones,
-    region,
+    region ?? [],
     context.body.measure.hand,
   );
   // Only planning stations are retained. The quarter-interval audit

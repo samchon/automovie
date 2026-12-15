@@ -42,6 +42,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/hu
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { canRepaceHumanReach } from "../../reach-placement/canRepaceHumanReach";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
 import { reportHumanVariations } from "../../seeded-variation/reportHumanVariations";
 import { HUMAN_TOUCH_EFFECTORS } from "../HUMAN_TOUCH_EFFECTORS";
@@ -181,11 +182,9 @@ export function act(
     p.target.kind === "person" && p.target.subject !== context.subject
       ? p.target
       : undefined;
-  const partnerContact: boolean =
-    partner !== undefined &&
-    p.prop === undefined &&
-    p.other === undefined &&
-    p.clear === undefined;
+  const partnerPath: IAutoMovieMotionTargetPerson | undefined =
+    p.prop === undefined && p.other === undefined ? partner : undefined;
+  const partnerContact: boolean = partnerPath !== undefined && p.clear === undefined;
   const probe: IAutoMovieMotionHumanEffectorGoal = {
     effector: { type: "hand", side: "right", surface: used.surface },
     target: probeTarget,
@@ -666,9 +665,12 @@ export function act(
       back: "end",
       recourse,
       upright: "end",
+      // A miss grants no resting surface, even on the named region.
       ...(partnerContact
-        ? { keep: { subjects: [], onPartner: partner } }
-        : {}),
+        ? { keep: { subjects: [], onPartner: partnerPath } }
+        : partnerPath !== undefined
+          ? { keep: { subjects: [{ type: "performer", subject: partnerPath.subject }] } }
+          : {}),
       elbow: p.elbow === "level"
         ? { type: "level" }
         : p.elbow === "natural"
@@ -752,12 +754,13 @@ export function act(
       // A direct caller has no pacing pass. It can still take a shorter
       // path on this clock, keeping the original refusal if none fits.
       let timingFailure: Plan | undefined = needsTime(arm) ? arm : undefined;
-      if (timingFailure !== undefined && base.handover !== undefined) return timingFailure;
+      const canRepace: boolean = canRepaceHumanReach(base.handover);
+      if (timingFailure !== undefined && canRepace) return timingFailure;
       function retry(trial: string, request: typeof nominal): Plan | undefined {
         const result: Plan = plan(request);
         if (result.success) return result;
         if (needsTime(result)) {
-          if (base.handover !== undefined) return result;
+          if (canRepace) return result;
           timingFailure ??= result;
           return undefined;
         }

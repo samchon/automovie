@@ -55,7 +55,7 @@ export function stages(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<
     IAutoMovieMotionHumanReach.IArm<string>,
-    "phases" | "stages" | "start" | "back"
+    "phases" | "stages" | "start" | "back" | "keep"
   >,
   side: AutoMovieHumanSide,
   limb: "arm" | "leg",
@@ -341,15 +341,37 @@ export function stages(
         variations,
       };
       const setback: number = stage.goal.setback ?? 0;
+      // Only a bare palm with unrestricted spin can incline before bearing.
+      // Drake a09e1934c7ef, AngleBetweenVectorsConstraint. At a clearance
+      // key the palm still faces the receiver (the forward hemisphere).
+      // The move closes that cone at contact and opens it after release.
+      const freedom: IAutoMovieMotionHumanEffectorGoal["freedom"] = stage.goal.freedom;
+      const normal: IAutoMovieVector3 | undefined =
+        (setback > 0 || (stage.goal.retreat ?? 0) > 0) &&
+        props.keep?.onPartner !== undefined && stage.touch === true &&
+        stage.goal.effector.type === "hand" &&
+        (stage.goal.effector.surface ?? "palm") === "palm" &&
+        freedom?.type === "slab" && freedom.turn === undefined &&
+        freedom.of === undefined && freedom.bias === undefined
+          ? freedom.normal
+          : undefined;
+      const clearGoal: IAutoMovieMotionHumanEffectorGoal = normal === undefined
+        ? stage.goal
+        : { ...stage.goal, freedom: { type: "cone", axis: normal, from: 0, to: 90 } };
       const aimedFrom: number =
         reachTime - Math.min(straight(setback), (reachTime - previous) / 2);
       const approach: ReturnType<typeof prepareGoal> | undefined = setback > 0
-        ? prepareGoal({ ...goal, back: setback })
+        ? prepareGoal({ ...goal, goal: clearGoal, back: setback })
         : undefined;
       if (approach !== undefined && !approach.success) return approach;
       const approached: readonly IHumanReachTrajectoryHold[] = approach === undefined
         ? holds
-        : [...holds, { start: aimedFrom, end: aimedFrom, read: approach.value }];
+        : [...holds, {
+            start: aimedFrom,
+            end: aimedFrom,
+            read: approach.value,
+            ...(normal === undefined ? {} : { approaching: normal }),
+          }];
       // The aimed move into the goal and its endpoint vary with the
       // performer, judged from where the trajectory stands before it on the
       // entry posture; the goal itself was judged on its nominal place.
@@ -480,7 +502,7 @@ export function stages(
         leaveTime + Math.min(straight(retreat), (next - leaveTime) / 2);
       const retreats: boolean = retreat > 0 && leaveTime < next;
       const withdraw: ReturnType<typeof prepareGoal> | undefined = retreats
-        ? prepareGoal({ ...goal, back: retreat })
+        ? prepareGoal({ ...goal, goal: clearGoal, back: retreat })
         : undefined;
       if (withdraw !== undefined && !withdraw.success) return withdraw;
       return {
@@ -496,6 +518,7 @@ export function stages(
                   start: clearTime,
                   end: clearTime,
                   read: withdraw.value,
+                  ...(normal === undefined ? {} : { withdrawing: normal }),
                 },
               ]
             : []),

@@ -1,5 +1,19 @@
 # Paired contact preparation
 
+## Fixed cues, misses and palm alignment
+
+At `38fb3d1e28`, local motion session `54659` and gallery sessions `91331`, `50031` and `32814` exposed three different constraints. The poke exceeded its pace, the backhand crossed the other upper arm by 30.2 mm at 0.435 s, and two firm presses missed the requested orientation by about 40 degrees before contact. The logs do not identify every rejected candidate.
+
+Only a pacing pass can accept a longer arm span. Settlement also supplies previous arm solutions, but its clock is fixed. Use the arm refusal callback to identify the pacing pass. A direct call or settlement tries the fixed-time trajectory repairs and keeps the original timing refusal if no alternate path fits. This can cost more than returning the first speed refusal.
+
+A bare hand staged to pass one performer clears all of that performer's segments, including the named region. Bind the shaped fingers before planning and check the displayed arm in both directions against the same partner bones. The intended clearance remains an offset in the target frame. A collision already present at entry still requires correction in the preceding action.
+
+An unrestricted palm spin at a partner contact keeps the palm normal opposed throughout the dwell. On the normal legs the wrist can incline while the palm point moves along the same line. The clearance key permits the facing hemisphere. The cone closes with the approach progress and opens with withdrawal. Fixed wrists, bounded twists and other effectors retain their own constraints. The 90-degree hemisphere is a facing convention. The solver must still admit joint angles, velocity and collision clearance.
+
+The local references were Drake `a09e1934c7ef`, [AngleBetweenVectorsConstraint](https://github.com/RobotLocomotion/drake/blob/a09e1934c7ef/multibody/inverse_kinematics/angle_between_vectors_constraint.cc) and [MinimumDistanceLowerBoundConstraint](https://github.com/RobotLocomotion/drake/blob/a09e1934c7ef/multibody/inverse_kinematics/minimum_distance_lower_bound_constraint.cc), and MoveIt 2 `5399d2990c18`, [validateAndImproveInterval](https://github.com/moveit/moveit2/blob/5399d2990c18/moveit_core/robot_state/src/cartesian_interpolator.cpp#L63-L108). Drake separates orientation and distance. MoveIt checks the interpolated pose with its link offset. Here the prepared arm solver owns interval repair and the partner admission reads the displayed arm at quarter intervals. Those samples alone cannot certify all intermediate times.
+
+The batch still needs the direct, settled and paced reach cases, staged misses with and without colliders, and the pressure and comfort holds. Compare displayed fingers and forearms before and after contact on every stage-slap, poke, farewell and firm-press variant. Inspect entry, the end of each transition and both feet separately. Neither the previous timing measurements nor the contact traces establish the effect of this change.
+
 ## Baseline and scope
 
 PR #5159 at `f796e7be90` failed the [motion unit job](https://github.com/samchon/automovie/actions/runs/49408271926/job/152076252136)

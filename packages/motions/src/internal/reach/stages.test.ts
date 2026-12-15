@@ -1,21 +1,94 @@
-import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import { observeHumanReach } from "../reach-placement/observeHumanReach";
+import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { goalAtEntry } from "./goalAtEntry";
 import { stages } from "./stages";
+
+test("a palm faces the partner at both clearance keys and lies flat throughout contact", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    await humanFixtureBody("m-average"), {},
+  );
+  const phases: IAutoMovieMotionHumanPhases<string> = requireMotionValue(
+    AutoMovieMotionHumanPhases.of(context, { approach: 1, hold: 1, release: 1 }),
+  );
+  const entry: ReturnType<typeof goalAtEntry> = goalAtEntry(context, "rightArm", "right");
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    prepareOffset(context.body, "right", "palm", "flat")().normal,
+  );
+  const site: IAutoMovieVector3 = { x: 0.2, y: 1.2, z: 0.3 };
+  const plan: NonNullable<ReturnType<typeof stages>["value"]> = requireMotionValue(stages(
+    context,
+    {
+      phases,
+      keep: { subjects: [], onPartner: { kind: "person", subject: "b", region: "shoulderLeft" } },
+      stages: [{
+        type: "goal", start: "contact", end: "release", touch: true,
+        goal: {
+          effector: { type: "hand", side: "right", surface: "palm" },
+          target: { type: "world", transform: { ...ORIGIN, position: site } },
+          align: "contact",
+          freedom: { type: "slab", normal },
+          setback: 0.08, retreat: 0.06,
+        },
+      }],
+      back: "end",
+    },
+    "right", "arm", "flat", entry.point, [], [],
+    (props): ReturnType<Parameters<typeof stages>[8]> =>
+      prepareHumanReachTrajectoryArmResult(context, props),
+  ));
+  const start: number = phases.time("contact");
+  const end: number = phases.time("release");
+  assert.ok(plan.ready < start && end < plan.relax);
+  for (const t of [plan.relax, start, (start + end) / 2, plan.ready, end,
+    (plan.ready + start) / 2, (end + plan.relax) / 2, start]) {
+    const goal: IAutoMovieHumanLimbGoal = requireMotionValue(
+      observeHumanReach(plan.read, context.entry.posture, t),
+    );
+    assert.ok(goal.contact && goal.rotation);
+    const palm: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      goal.point, AutoMovieCoreQuaternion.rotateVector(goal.rotation, goal.contact),
+    );
+    const gap: number = palm.y - site.y;
+    assert.ok(Math.abs(palm.x - site.x) < 1e-9 && Math.abs(palm.z - site.z) < 1e-9);
+    if (t >= start && t <= end) {
+      assert.ok(Math.abs(gap) < 1e-9);
+      assert.equal(goal.freedom?.type, "slab");
+      const facing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(goal.rotation, normal);
+      assert.ok(Math.abs(facing.y + 1) < 1e-9);
+    } else {
+      const clearance: number = t < start ? 0.08 : 0.06;
+      assert.ok(gap > 0 && gap <= clearance + 1e-9);
+      assert.ok(goal.freedom?.type === "cone");
+      assert.ok(goal.freedom.to > 0 && goal.freedom.to <= 90);
+      if (t === plan.ready || t === plan.relax)
+        assert.ok(Math.abs(gap - clearance) < 1e-9);
+      else assert.ok(goal.freedom.to < 90);
+    }
+    const direct: IAutoMovieHumanLimbGoal = plan.read(context.entry.posture, t);
+    assert.equal(direct.freedom?.type, goal.freedom.type);
+    if (direct.freedom?.type === "cone" && goal.freedom.type === "cone")
+      assert.ok(Math.abs(direct.freedom.to - goal.freedom.to) < 1e-9);
+  }
+});
 
 test("a trace preserves the refusal of its moving hand goal", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(

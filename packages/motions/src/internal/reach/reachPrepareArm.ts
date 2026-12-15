@@ -148,8 +148,9 @@ export function reachPrepareArm<Instant extends string>(
     props.shape === undefined
       ? []
       : shaped(props.side, props.shape, trajectory, props.phases.end);
-  const shapedPlan: boolean =
-    props.keep?.onPartner !== undefined && fingers.length > 0;
+  const shapedPlan: boolean = fingers.length > 0 && props.keep !== undefined &&
+    (props.keep.onPartner !== undefined ||
+      props.keep.subjects.some((subject) => subject.type === "performer"));
   // A single-stage hand target whose frame is stationary (authored world target
   // or a frozen target on an unrecruited static base) has only one goal reading
   // if neither a timed touch, a changing pole nor an approach leg modifies it.
