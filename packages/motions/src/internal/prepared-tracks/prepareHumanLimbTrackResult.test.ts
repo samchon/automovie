@@ -450,26 +450,38 @@ test("an exact displayed leg needs one fit and keeps the knee in the ankle frame
   const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
   const foot: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightFoot]!;
   const knee: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightLowerLeg]!;
-  function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return { x: point.x - 0.5, y: point.y, z: point.z + 0.25 };
+  for (const reversed of [false, true]) {
+    const work: IAutoMovieMotionHumanWork[] = [];
+    let frameReadsAfterFit: number = 0;
+    function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return reversed
+        ? { x: 0.5 - point.x, y: point.y, z: -0.25 - point.z }
+        : { x: point.x - 0.5, y: point.y, z: point.z + 0.25 };
+    }
+    const key: IHumanLimbKey = {
+      type: "stop", time: 0, pose, freeAnkle: true, shinShare: 0.5,
+      frame: {
+        position: { x: 0.5, y: 0, z: -0.25 },
+        get rotation(): IAutoMovieQuaternion {
+          if (work.length !== 0) ++frameReadsAfterFit;
+          return reversed ? { x: 0, y: 1, z: 0, w: 0 } : { x: 0, y: 0, z: 0, w: 1 };
+        },
+      },
+      goal: {
+        bend: local(knee.worldPosition), point: local(foot.worldPosition),
+        rotation: foot.worldRotation, bendPlaced: true,
+      },
+    };
+    const fitted: NonNullable<IHumanLimbKey["fitted"]> = requireMotionValue(prepareFitHumanLimbKey({
+      body, limb: "rightLeg", input: "shifted", command: "translated leg",
+      work: (item: IAutoMovieMotionHumanWork): void => { work.push(item); },
+    }, [key])(key, 0));
+    assert.ok(fitted.knee && fitted.wrist);
+    assert.ok(vclose(fitted.knee, local(knee.worldPosition), AutoMovieCoreFilmTolerance.REFINEMENT));
+    assert.ok(vclose(fitted.wrist.position, local(foot.worldPosition), AutoMovieCoreFilmTolerance.REFINEMENT));
+    assert.equal(work.length, 1);
+    assert.equal(frameReadsAfterFit, 1);
   }
-  const key: IHumanLimbKey = {
-    type: "stop", time: 0, pose, freeAnkle: true, shinShare: 0.5,
-    frame: { position: { x: 0.5, y: 0, z: -0.25 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    goal: {
-      bend: local(knee.worldPosition), point: local(foot.worldPosition),
-      rotation: foot.worldRotation, bendPlaced: true,
-    },
-  };
-  const work: IAutoMovieMotionHumanWork[] = [];
-  const fitted: NonNullable<IHumanLimbKey["fitted"]> = requireMotionValue(prepareFitHumanLimbKey({
-    body, limb: "rightLeg", input: "shifted", command: "translated leg",
-    work: (item: IAutoMovieMotionHumanWork): void => { work.push(item); },
-  }, [key])(key, 0));
-  assert.ok(fitted.knee && fitted.wrist);
-  assert.ok(vclose(fitted.knee, local(knee.worldPosition), AutoMovieCoreFilmTolerance.REFINEMENT));
-  assert.ok(vclose(fitted.wrist.position, local(foot.worldPosition), AutoMovieCoreFilmTolerance.REFINEMENT));
-  assert.equal(work.length, 1);
 });
 
 /** A straight hinge loses its elbow or knee plane and keeps the fitted turn. */

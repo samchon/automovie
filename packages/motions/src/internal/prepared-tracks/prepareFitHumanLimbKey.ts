@@ -1,6 +1,7 @@
 import {
   AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
   AutoMovieCoreRomTolerance,
   AutoMovieCoreVector3,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionError,
   IAutoMoviePlantChain,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -312,6 +314,12 @@ export function prepareFitHumanLimbKey(
         }
         const knee: IAutoMovieVector3 = shown[lower]!.worldPosition;
         const ankle: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(shown[end]!);
+        // Both frame conversions use the same inverse after the final
+        // fit callback. The next key may carry a different live frame.
+        const frame: IAutoMovieRigidTransform | undefined = key.frame;
+        const inverse: IAutoMovieQuaternion | undefined = frame === undefined
+          ? undefined
+          : AutoMovieCoreQuaternion.inverse(frame.rotation);
         return {
           ...notes,
           value: {
@@ -325,8 +333,17 @@ export function prepareFitHumanLimbKey(
               },
               continueShin,
             }),
-            knee: key.frame === undefined ? knee : AutoMovieCoreRigidTransform.prepareLocalPoint(key.frame)(knee),
-            wrist: key.frame === undefined ? ankle : AutoMovieCoreRigidTransform.prepareRelative(key.frame)(ankle),
+            knee: inverse === undefined ? knee : AutoMovieCoreQuaternion.rotateVector(
+              inverse, AutoMovieCoreVector3.subtract(knee, frame!.position),
+            ),
+            wrist: inverse === undefined ? ankle : {
+              position: AutoMovieCoreQuaternion.rotateVector(
+                inverse, AutoMovieCoreVector3.subtract(ankle.position, frame!.position),
+              ),
+              rotation: AutoMovieCoreQuaternion.normalize(
+                AutoMovieCoreQuaternion.multiply(inverse, ankle.rotation),
+              ),
+            },
           },
         };
       }
