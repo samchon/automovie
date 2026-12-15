@@ -24,7 +24,6 @@ import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanOralTransfer } from "./prepareHumanOralTransfer";
-import { readHumanJawPose } from "./readHumanJawPose";
 
 const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
   vertices: new Int32Array(0),
@@ -854,20 +853,7 @@ describe("prepareHumanJawTargets", (): void => {
     );
   });
 
-  test("mouthClose = 1 preserves the mandibular angle of jawOpen = 1 within 1e-9 rad", (): void => {
-    const preparedJaw = {
-      reach: 95,
-      protrusion: 6,
-      lateral: 8,
-    };
-    const openOnly = readHumanJawPose(preparedJaw, { opening: 36 });
-    const withMouthClose = readHumanJawPose(preparedJaw, { opening: 36 });
-    const openRad: number = (openOnly.flexion * Math.PI) / 180;
-    const closeRad: number = (withMouthClose.flexion * Math.PI) / 180;
-    assert.ok(
-      Math.abs(openRad - closeRad) < 1e-9,
-      `mandibular angle shifted by ${Math.abs(openRad - closeRad)} rad`,
-    );
+  test("mouthClose remains an undriven direct facial morph alongside jaw_open_corrective", (): void => {
     // Applying a mouthClose morph target alongside jaw_open_corrective must keep
     // mouthClose as a direct facial morph (in `face`) rather than altering the
     // mandibular opening corrective in `articulation`.
