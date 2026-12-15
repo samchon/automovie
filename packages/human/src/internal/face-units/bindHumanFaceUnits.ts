@@ -56,9 +56,8 @@ import { eigenSymmetric3x3 } from "./eigenSymmetric3x3";
  * shifts tore F1's dense skin by up to 5 mm across a half-millimetre edge.
  *
  * A vertex whose samples no target moves stays unbound: every target would
- * leave it still. Each 4.5 mm cell gathers its candidate samples once for
- * every vertex in it, sorted by distance from the cell's centre, and a
- * vertex's scan stops where no farther sample can be among its closest.
+ * leave it still. One hierarchy serves all vertex classes. A 4.5 mm cell
+ * centre breaks distance ties and determines support on static borders.
  *
  * A vertex's class keeps the fissures closed to the binding, and a quad
  * admits what its region polygon admits. Beside the mouth's slit, a vertex
@@ -156,6 +155,8 @@ export function bindHumanFaceUnits(
   // as flat typed arrays with zero per-quad or per-sample JS array churn.
   const quadCount: number = quads.length / 4;
   const quadSubdivisions: Int32Array = new Int32Array(quadCount);
+  const leafLimit: number = 32;
+  let leafTotal: number = 0;
   let sampleCount: number = 0;
   for (let q: number = 0; q < quadCount; ++q) {
     const qOff: number = 4 * q;
@@ -186,11 +187,14 @@ export function bindHumanFaceUnits(
     const edges: number = Math.max(e0, e1, e2, e3);
     const n: number = Math.max(1, Math.ceil(edges / SPACING));
     quadSubdivisions[q] = n;
+    leafTotal += Math.ceil(((n + 1) * (n + 1)) / leafLimit);
     sampleCount += (n + 1) * (n + 1);
   }
 
   const places: Float64Array = new Float64Array(3 * sampleCount);
-  const masks: Uint8Array = new Uint8Array(sampleCount);
+  const maskCounts: Int32Array = new Int32Array(16);
+  const maskMin: Float64Array = new Float64Array(3 * 16).fill(Infinity);
+  let movingMasks: number = 0;
   const movers: Uint8Array = new Uint8Array(sampleCount);
   const sampleQuad: Int32Array = new Int32Array(sampleCount);
   const sampleI: Uint16Array = new Uint16Array(sampleCount);
@@ -220,6 +224,8 @@ export function bindHumanFaceUnits(
     const m3: boolean = moving[q3] === 1;
     const mask: number = admissionOf(parents[q]!);
     const n: number = quadSubdivisions[q]!;
+    maskCounts[mask] = maskCounts[mask]! + (n + 1) * (n + 1);
+    if (m0 || m1 || m2 || m3) movingMasks |= 1 << mask;
     if (n > 65535)
       throw new Error(`Subdivided quad ${q} exceeds Uint16 sample grid: ${n}`);
     for (let i: number = 0; i <= n; ++i) {
@@ -259,7 +265,6 @@ export function bindHumanFaceUnits(
         places[pOff] = px;
         places[pOff + 1] = py;
         places[pOff + 2] = pz;
-        masks[sOut] = mask;
         movers[sOut] =
           (w0 !== 0 && m0) ||
           (w1 !== 0 && m1) ||
@@ -310,389 +315,146 @@ export function bindHumanFaceUnits(
     return true;
   };
 
-  // Per class, bucket admitted samples into non-empty 2 mm surface cells and
-  // build a flat preorder BVH for direct single-pass 33-NN traversal with zero
-  // full-pool sorts while preserving exact v54 tie-breaking and border support.
+  // A quad's samples share a polygon admission. Keep consecutive samples
+  // together and split long ranges so dense surfaces have bounded leaf cost.
+  // A bit per distinct polygon mask preserves correlations (jaw AND lid).
   const cell: number = 0.0045;
-  const bvhCell: number = 0.002;
-  const LEAF_CELL_LIMIT: number = 8;
   const grids: Map<number, IHumanFaceUnitsGrid | null> = new Map();
   const gridOf = (c: number): IHumanFaceUnitsGrid | null => {
     const known: IHumanFaceUnitsGrid | null | undefined = grids.get(c);
     if (known !== undefined) return known;
-    const members: Int32Array = new Int32Array(sampleCount);
-    let memberCount: number = 0;
-    let lo0: number = Infinity;
-    let lo1: number = Infinity;
-    let lo2: number = Infinity;
-    let anyClassMoves: boolean = false;
-    for (let s: number = 0; s < sampleCount; ++s) {
-      if (!admitted(c, masks[s]!)) continue;
-      members[memberCount++] = s;
-      if (movers[s] === 1) anyClassMoves = true;
-      const sx: number = places[3 * s]!;
-      const sy: number = places[3 * s + 1]!;
-      const sz: number = places[3 * s + 2]!;
-      if (sx < lo0) lo0 = sx;
-      if (sy < lo1) lo1 = sy;
-      if (sz < lo2) lo2 = sz;
+    const lo: number[] = [Infinity, Infinity, Infinity];
+    let accept: number = 0;
+    let members: number = 0;
+    for (let mask: number = 0; mask < 16; ++mask) {
+      if (!admitted(c, mask)) continue;
+      accept |= 1 << mask;
+      members += maskCounts[mask]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        lo[axis] = Math.min(lo[axis]!, maskMin[3 * mask + axis]!);
     }
-    if (memberCount <= NEIGHBOURS || !anyClassMoves) {
-      grids.set(c, null);
-      return null;
-    }
-
-    let hCap: number = 1024;
-    const targetCells: number = Math.max(64, memberCount >> 3);
-    while (hCap < targetCells * 2) hCap <<= 1;
-    let hMask: number = hCap - 1;
-    let hSlots: Int32Array = new Int32Array(hCap).fill(-1);
-    let cCap: number = Math.max(64, targetCells);
-    let cellIx: Int32Array = new Int32Array(cCap);
-    let cellIy: Int32Array = new Int32Array(cCap);
-    let cellIz: Int32Array = new Int32Array(cCap);
-    let cellCounts: Int32Array = new Int32Array(cCap);
-    let cellBounds: Float64Array = new Float64Array(6 * cCap);
-    let cellTotal: number = 0;
-    const memberCell: Int32Array = new Int32Array(memberCount);
-
-    function hashCell(ix: number, iy: number, iz: number): number {
-      return (
-        Math.imul(ix, 73856093) ^
-        Math.imul(iy, 19349663) ^
-        Math.imul(iz, 83492791)
-      );
-    }
-    function growCells(): void {
-      const nextCap: number = cCap * 2;
-      const nix: Int32Array = new Int32Array(nextCap);
-      nix.set(cellIx);
-      cellIx = nix;
-      const niy: Int32Array = new Int32Array(nextCap);
-      niy.set(cellIy);
-      cellIy = niy;
-      const niz: Int32Array = new Int32Array(nextCap);
-      niz.set(cellIz);
-      cellIz = niz;
-      const nc: Int32Array = new Int32Array(nextCap);
-      nc.set(cellCounts);
-      cellCounts = nc;
-      const nb: Float64Array = new Float64Array(6 * nextCap);
-      nb.set(cellBounds);
-      cellBounds = nb;
-      cCap = nextCap;
-    }
-    function rehashCells(): void {
-      hCap <<= 1;
-      hMask = hCap - 1;
-      hSlots = new Int32Array(hCap).fill(-1);
-      for (let id: number = 0; id < cellTotal; ++id) {
-        let slot: number =
-          hashCell(cellIx[id]!, cellIy[id]!, cellIz[id]!) & hMask;
-        while (hSlots[slot] !== -1) slot = (slot + 1) & hMask;
-        hSlots[slot] = id;
-      }
-    }
-
-    const invBvhCell: number = 1 / bvhCell;
-    for (let i: number = 0; i < memberCount; ++i) {
-      const s: number = members[i]!;
-      const pOff: number = 3 * s;
-      const sx: number = places[pOff]!;
-      const sy: number = places[pOff + 1]!;
-      const sz: number = places[pOff + 2]!;
-      const ix: number = Math.floor((sx - lo0) * invBvhCell);
-      const iy: number = Math.floor((sy - lo1) * invBvhCell);
-      const iz: number = Math.floor((sz - lo2) * invBvhCell);
-      if (cellTotal * 2 >= hCap) rehashCells();
-      let slot: number = hashCell(ix, iy, iz) & hMask;
-      for (;;) {
-        const id: number = hSlots[slot]!;
-        if (id === -1) {
-          const nid: number = cellTotal++;
-          if (nid === cCap) growCells();
-          cellIx[nid] = ix;
-          cellIy[nid] = iy;
-          cellIz[nid] = iz;
-          cellCounts[nid] = 1;
-          const bo: number = 6 * nid;
-          cellBounds[bo] = sx;
-          cellBounds[bo + 1] = sy;
-          cellBounds[bo + 2] = sz;
-          cellBounds[bo + 3] = sx;
-          cellBounds[bo + 4] = sy;
-          cellBounds[bo + 5] = sz;
-          hSlots[slot] = nid;
-          memberCell[i] = nid;
-          break;
-        }
-        if (cellIx[id] === ix && cellIy[id] === iy && cellIz[id] === iz) {
-          cellCounts[id] = cellCounts[id]! + 1;
-          const bo: number = 6 * id;
-          if (sx < cellBounds[bo]!) cellBounds[bo] = sx;
-          if (sy < cellBounds[bo + 1]!) cellBounds[bo + 1] = sy;
-          if (sz < cellBounds[bo + 2]!) cellBounds[bo + 2] = sz;
-          if (sx > cellBounds[bo + 3]!) cellBounds[bo + 3] = sx;
-          if (sy > cellBounds[bo + 4]!) cellBounds[bo + 4] = sy;
-          if (sz > cellBounds[bo + 5]!) cellBounds[bo + 5] = sz;
-          memberCell[i] = id;
-          break;
-        }
-        slot = (slot + 1) & hMask;
-      }
-    }
-    hSlots = new Int32Array(0);
-
-    const cellStarts: Int32Array = new Int32Array(cellTotal + 1);
-    for (let id: number = 0; id < cellTotal; ++id)
-      cellStarts[id + 1] = cellStarts[id]! + cellCounts[id]!;
-    const cellItems: Int32Array = new Int32Array(memberCount);
-    const cellWrite: Int32Array = cellStarts.slice(0, cellTotal);
-    for (let i: number = 0; i < memberCount; ++i) {
-      const id: number = memberCell[i]!;
-      const pos: number = cellWrite[id]!;
-      cellWrite[id] = pos + 1;
-      cellItems[pos] = members[i]!;
-    }
-
-    const cellCentroids: Float64Array = new Float64Array(3 * cellTotal);
-    const order: Int32Array = new Int32Array(cellTotal);
-    for (let id: number = 0; id < cellTotal; ++id) {
-      order[id] = id;
-      const bo: number = 6 * id;
-      const co: number = 3 * id;
-      cellCentroids[co] = 0.5 * (cellBounds[bo]! + cellBounds[bo + 3]!);
-      cellCentroids[co + 1] = 0.5 * (cellBounds[bo + 1]! + cellBounds[bo + 4]!);
-      cellCentroids[co + 2] = 0.5 * (cellBounds[bo + 2]! + cellBounds[bo + 5]!);
-    }
-
-    let nodeCap: number = Math.max(16, cellTotal);
-    let nodeLeft: Int32Array = new Int32Array(nodeCap);
-    let nodeRight: Int32Array = new Int32Array(nodeCap);
-    let nodeStart: Int32Array = new Int32Array(nodeCap);
-    let nodeCount: Int32Array = new Int32Array(nodeCap);
-    let totalNodes: number = 0;
-    function allocNode(): number {
-      if (totalNodes === nodeCap) {
-        const nextCap: number = nodeCap * 2;
-        const nl: Int32Array = new Int32Array(nextCap);
-        nl.set(nodeLeft);
-        nodeLeft = nl;
-        const nr: Int32Array = new Int32Array(nextCap);
-        nr.set(nodeRight);
-        nodeRight = nr;
-        const ns: Int32Array = new Int32Array(nextCap);
-        ns.set(nodeStart);
-        nodeStart = ns;
-        const nc: Int32Array = new Int32Array(nextCap);
-        nc.set(nodeCount);
-        nodeCount = nc;
-        nodeCap = nextCap;
-      }
-      const id: number = totalNodes++;
-      nodeLeft[id] = -1;
-      nodeRight[id] = -1;
-      return id;
-    }
-
-    let bCap: number = 128;
-    let bStart: Int32Array = new Int32Array(bCap);
-    let bLen: Int32Array = new Int32Array(bCap);
-    let bParent: Int32Array = new Int32Array(bCap);
-    let bSide: Uint8Array = new Uint8Array(bCap);
-    let bTop: number = 1;
-    bStart[0] = 0;
-    bLen[0] = cellTotal;
-    bParent[0] = -1;
-    bSide[0] = 0;
-
-    while (bTop > 0) {
-      --bTop;
-      const startIdx: number = bStart[bTop]!;
-      const len: number = bLen[bTop]!;
-      const parent: number = bParent[bTop]!;
-      const side: number = bSide[bTop]!;
-      const id: number = allocNode();
-      if (parent >= 0) {
-        if (side === 0) nodeLeft[parent] = id;
-        else nodeRight[parent] = id;
-      }
-      if (len <= LEAF_CELL_LIMIT) {
-        nodeStart[id] = startIdx;
-        nodeCount[id] = len;
-        continue;
-      }
-      let minX: number = Infinity;
-      let minY: number = Infinity;
-      let minZ: number = Infinity;
-      let maxX: number = -Infinity;
-      let maxY: number = -Infinity;
-      let maxZ: number = -Infinity;
-      const endIdx: number = startIdx + len;
-      for (let i: number = startIdx; i < endIdx; ++i) {
-        const co: number = 3 * order[i]!;
-        const cx: number = cellCentroids[co]!;
-        const cy: number = cellCentroids[co + 1]!;
-        const cz: number = cellCentroids[co + 2]!;
-        if (cx < minX) minX = cx;
-        if (cx > maxX) maxX = cx;
-        if (cy < minY) minY = cy;
-        if (cy > maxY) maxY = cy;
-        if (cz < minZ) minZ = cz;
-        if (cz > maxZ) maxZ = cz;
-      }
-      const dx: number = maxX - minX;
-      const dy: number = maxY - minY;
-      const dz: number = maxZ - minZ;
-      const axis: number = dx >= dy && dx >= dz ? 0 : dy >= dz ? 1 : 2;
-      const mid: number =
-        axis === 0
-          ? 0.5 * (minX + maxX)
-          : axis === 1
-            ? 0.5 * (minY + maxY)
-            : 0.5 * (minZ + maxZ);
-      let lo: number = startIdx;
-      let hi: number = endIdx - 1;
-      while (lo <= hi) {
-        if (cellCentroids[3 * order[lo]! + axis]! < mid) {
-          ++lo;
-        } else {
-          const tmp: number = order[lo]!;
-          order[lo] = order[hi]!;
-          order[hi] = tmp;
-          --hi;
-        }
-      }
-      let leftCount: number = lo - startIdx;
-      if (leftCount === 0 || leftCount === len) leftCount = len >> 1;
-      nodeStart[id] = startIdx;
-      nodeCount[id] = 0;
-      if (bTop + 2 > bCap) {
-        const nextCap: number = bCap * 2;
-        const ns: Int32Array = new Int32Array(nextCap);
-        ns.set(bStart);
-        bStart = ns;
-        const nl: Int32Array = new Int32Array(nextCap);
-        nl.set(bLen);
-        bLen = nl;
-        const np: Int32Array = new Int32Array(nextCap);
-        np.set(bParent);
-        bParent = np;
-        const nd: Uint8Array = new Uint8Array(nextCap);
-        nd.set(bSide);
-        bSide = nd;
-        bCap = nextCap;
-      }
-      bStart[bTop] = startIdx + leftCount;
-      bLen[bTop] = len - leftCount;
-      bParent[bTop] = id;
-      bSide[bTop] = 1;
-      ++bTop;
-      bStart[bTop] = startIdx;
-      bLen[bTop] = leftCount;
-      bParent[bTop] = id;
-      bSide[bTop] = 0;
-      ++bTop;
-    }
-
-    const packedSamples: Int32Array = new Int32Array(memberCount);
-    const packedPlaces: Float64Array = new Float64Array(3 * memberCount);
-    const nodeBounds: Float64Array = new Float64Array(6 * totalNodes);
-    const nodeHasMover: Uint8Array = new Uint8Array(totalNodes);
-    let packCursor: number = 0;
-    for (let id: number = 0; id < totalNodes; ++id) {
-      const leafCells: number = nodeCount[id]!;
-      if (leafCells === 0) continue;
-      const cellRangeStart: number = nodeStart[id]!;
-      const sampleRangeStart: number = packCursor;
-      let minX: number = Infinity;
-      let minY: number = Infinity;
-      let minZ: number = Infinity;
-      let maxX: number = -Infinity;
-      let maxY: number = -Infinity;
-      let maxZ: number = -Infinity;
-      let hasMover: number = 0;
-      for (let k: number = cellRangeStart; k < cellRangeStart + leafCells; ++k) {
-        const cid: number = order[k]!;
-        const bo: number = 6 * cid;
-        if (cellBounds[bo]! < minX) minX = cellBounds[bo]!;
-        if (cellBounds[bo + 1]! < minY) minY = cellBounds[bo + 1]!;
-        if (cellBounds[bo + 2]! < minZ) minZ = cellBounds[bo + 2]!;
-        if (cellBounds[bo + 3]! > maxX) maxX = cellBounds[bo + 3]!;
-        if (cellBounds[bo + 4]! > maxY) maxY = cellBounds[bo + 4]!;
-        if (cellBounds[bo + 5]! > maxZ) maxZ = cellBounds[bo + 5]!;
-        const cs: number = cellStarts[cid]!;
-        const ce: number = cellStarts[cid + 1]!;
-        for (let q: number = cs; q < ce; ++q) {
-          const s: number = cellItems[q]!;
-          if (movers[s] === 1) hasMover = 1;
-          packedSamples[packCursor] = s;
-          const sOff: number = 3 * s;
-          const pOff: number = 3 * packCursor;
-          packedPlaces[pOff] = places[sOff]!;
-          packedPlaces[pOff + 1] = places[sOff + 1]!;
-          packedPlaces[pOff + 2] = places[sOff + 2]!;
-          ++packCursor;
-        }
-      }
-      nodeStart[id] = sampleRangeStart;
-      nodeCount[id] = packCursor - sampleRangeStart;
-      nodeHasMover[id] = hasMover;
-      const nbo: number = 6 * id;
-      nodeBounds[nbo] = minX;
-      nodeBounds[nbo + 1] = minY;
-      nodeBounds[nbo + 2] = minZ;
-      nodeBounds[nbo + 3] = maxX;
-      nodeBounds[nbo + 4] = maxY;
-      nodeBounds[nbo + 5] = maxZ;
-    }
-    for (let id: number = totalNodes - 1; id >= 0; --id) {
-      if (nodeCount[id]! > 0) continue;
-      const leftId: number = nodeLeft[id]!;
-      const rightId: number = nodeRight[id]!;
-      nodeHasMover[id] = nodeHasMover[leftId]! | nodeHasMover[rightId]!;
-      const nbo: number = 6 * id;
-      const lb: number = 6 * leftId;
-      const rb: number = 6 * rightId;
-      nodeBounds[nbo] =
-        nodeBounds[lb]! < nodeBounds[rb]! ? nodeBounds[lb]! : nodeBounds[rb]!;
-      nodeBounds[nbo + 1] =
-        nodeBounds[lb + 1]! < nodeBounds[rb + 1]!
-          ? nodeBounds[lb + 1]!
-          : nodeBounds[rb + 1]!;
-      nodeBounds[nbo + 2] =
-        nodeBounds[lb + 2]! < nodeBounds[rb + 2]!
-          ? nodeBounds[lb + 2]!
-          : nodeBounds[rb + 2]!;
-      nodeBounds[nbo + 3] =
-        nodeBounds[lb + 3]! > nodeBounds[rb + 3]!
-          ? nodeBounds[lb + 3]!
-          : nodeBounds[rb + 3]!;
-      nodeBounds[nbo + 4] =
-        nodeBounds[lb + 4]! > nodeBounds[rb + 4]!
-          ? nodeBounds[lb + 4]!
-          : nodeBounds[rb + 4]!;
-      nodeBounds[nbo + 5] =
-        nodeBounds[lb + 5]! > nodeBounds[rb + 5]!
-          ? nodeBounds[lb + 5]!
-          : nodeBounds[rb + 5]!;
-    }
-
-    const grid: IHumanFaceUnitsGrid = {
-      lo: [lo0, lo1, lo2],
-      nodeLeft: nodeLeft.subarray(0, totalNodes),
-      nodeRight: nodeRight.subarray(0, totalNodes),
-      nodeStart: nodeStart.subarray(0, totalNodes),
-      nodeCount: nodeCount.subarray(0, totalNodes),
-      nodeBounds,
-      nodeHasMover,
-      samples: packedSamples,
-      places: packedPlaces,
-      moverCells: new Map(),
-    };
+    const grid: IHumanFaceUnitsGrid | null =
+      members > NEIGHBOURS && (accept & movingMasks) !== 0
+        ? { lo, accept, moverCells: new Map() }
+        : null;
     grids.set(c, grid);
     return grid;
   };
+
+  // Leaves start after the interior nodes. Their ranges reference the
+  // original sample buffers directly, even across different facial classes.
+  if (movingMasks === 0 || vertices.length === 0) leafTotal = 0;
+  const nodeTotal: number = Math.max(0, 2 * leafTotal - 1);
+  const nodeLeft: Int32Array = new Int32Array(nodeTotal);
+  const nodeRight: Int32Array = new Int32Array(nodeTotal);
+  const nodeStart: Int32Array = new Int32Array(nodeTotal);
+  const nodeCount: Int32Array = new Int32Array(nodeTotal);
+  const nodeBounds: Float64Array = new Float64Array(6 * nodeTotal);
+  const nodeMasks: Uint16Array = new Uint16Array(nodeTotal);
+  const nodeMovers: Uint16Array = new Uint16Array(nodeTotal);
+  const order: Int32Array = new Int32Array(leafTotal);
+  let leaf: number = 0;
+  let first: number = 0;
+  for (let q: number = 0; leaf < leafTotal; ++q) {
+    const side: number = quadSubdivisions[q]! + 1;
+    const end: number = first + side * side;
+    const mask: number = admissionOf(parents[q]!);
+    const bit: number = 1 << mask;
+    while (first < end) {
+      const id: number = leafTotal - 1 + leaf;
+      order[leaf++] = id;
+      const stop: number = Math.min(first + leafLimit, end);
+      nodeStart[id] = first;
+      nodeCount[id] = stop - first;
+      nodeMasks[id] = bit;
+      let minX: number = Infinity;
+      let minY: number = Infinity;
+      let minZ: number = Infinity;
+      let maxX: number = -Infinity;
+      let maxY: number = -Infinity;
+      let maxZ: number = -Infinity;
+      let active: number = 0;
+      for (; first < stop; ++first) {
+        const x: number = places[3 * first]!;
+        const y: number = places[3 * first + 1]!;
+        const z: number = places[3 * first + 2]!;
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        minZ = Math.min(minZ, z);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
+        maxZ = Math.max(maxZ, z);
+        active |= movers[first]!;
+      }
+      const off: number = 6 * id;
+      nodeBounds[off] = minX;
+      nodeBounds[off + 1] = minY;
+      nodeBounds[off + 2] = minZ;
+      nodeBounds[off + 3] = maxX;
+      nodeBounds[off + 4] = maxY;
+      nodeBounds[off + 5] = maxZ;
+      if (active !== 0) nodeMovers[id] = bit;
+      maskMin[3 * mask] = Math.min(maskMin[3 * mask]!, minX);
+      maskMin[3 * mask + 1] = Math.min(maskMin[3 * mask + 1]!, minY);
+      maskMin[3 * mask + 2] = Math.min(maskMin[3 * mask + 2]!, minZ);
+    }
+  }
+  let next: number = 0;
+  // pbrt-v3 BVHAccel::recursiveBuild, midpoint partition on the widest
+  // centroid axis. Bound recursion even for coincident or skewed patches.
+  function build(start: number, end: number, depth: number): number {
+    if (end - start === 1) return order[start]!;
+    const id: number = next++;
+    let split: number = start;
+    if (depth < 48) {
+      let axis: number = 0;
+      let widest: number = 0;
+      let mid: number = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        let lo: number = Infinity;
+        let hi: number = -Infinity;
+        for (let i: number = start; i < end; ++i) {
+          const off: number = 6 * order[i]! + k;
+          const centre: number = nodeBounds[off]! + nodeBounds[off + 3]!;
+          lo = Math.min(lo, centre);
+          hi = Math.max(hi, centre);
+        }
+        if (hi - lo > widest) {
+          widest = hi - lo;
+          mid = (hi + lo) * 0.5;
+          axis = k;
+        }
+      }
+      if (widest > 0)
+        for (let i: number = start; i < end; ++i) {
+          const current: number = order[i]!;
+          const off: number = 6 * current + axis;
+          if (nodeBounds[off]! + nodeBounds[off + 3]! < mid) {
+            order[i] = order[split]!;
+            order[split++] = current;
+          }
+        }
+    }
+    if (split === start || split === end) split = (start + end) >> 1;
+    const left: number = build(start, split, depth + 1);
+    const right: number = build(split, end, depth + 1);
+    nodeLeft[id] = left;
+    nodeRight[id] = right;
+    nodeMasks[id] = nodeMasks[left]! | nodeMasks[right]!;
+    nodeMovers[id] = nodeMovers[left]! | nodeMovers[right]!;
+    for (let k: number = 0; k < 3; ++k) {
+      nodeBounds[6 * id + k] = Math.min(
+        nodeBounds[6 * left + k]!,
+        nodeBounds[6 * right + k]!,
+      );
+      nodeBounds[6 * id + k + 3] = Math.max(
+        nodeBounds[6 * left + k + 3]!,
+        nodeBounds[6 * right + k + 3]!,
+      );
+    }
+    return id;
+  }
+  if (leafTotal > 0) build(0, leafTotal, 0);
 
   const halfDiagonal: number = (cell * Math.sqrt(3)) / 2;
 
@@ -775,7 +537,7 @@ export function bindHumanFaceUnits(
 
   // Consulted only for static-neighbourhood vertices whose 33 nearest samples
   // all have `movers[s] === 0`, matching the exact 4.5 mm cell-pool `moves`
-  // support boundary with an early-exit BVH check (`nodeHasMover` pruning).
+  // support boundary with an early-exit BVH check (`nodeMovers` pruning).
   function cellHasMover(
     grid: IHumanFaceUnitsGrid,
     ix: number,
@@ -793,16 +555,7 @@ export function bindHumanFaceUnits(
       return cached;
     }
     if (track) ++poolBuilds;
-    const {
-      nodeLeft,
-      nodeRight,
-      nodeStart,
-      nodeCount,
-      nodeBounds,
-      nodeHasMover,
-      samples: leafSamples,
-      places: leafPlaces,
-    }: IHumanFaceUnitsGrid = grid;
+    const accept: number = grid.accept;
     // Pass 1: exact 33rd distance from cell centre.
     let size: number = 0;
     let worstSq: number = Infinity;
@@ -813,15 +566,16 @@ export function bindHumanFaceUnits(
       --top;
       if (stackDist[top]! > worstSq) continue;
       const id: number = stackNode[top]!;
+      if ((nodeMasks[id]! & accept) === 0) continue;
       const leafLen: number = nodeCount[id]!;
       if (leafLen > 0) {
         const start: number = nodeStart[id]!;
         const end: number = start + leafLen;
         for (let q: number = start; q < end; ++q) {
           const pOff: number = 3 * q;
-          const dx: number = leafPlaces[pOff]! - cx;
-          const dy: number = leafPlaces[pOff + 1]! - cy;
-          const dz: number = leafPlaces[pOff + 2]! - cz;
+          const dx: number = places[pOff]! - cx;
+          const dy: number = places[pOff + 1]! - cy;
+          const dz: number = places[pOff + 2]! - cz;
           const dSq: number = dx * dx + dy * dy + dz * dz;
           if (size <= NEIGHBOURS) {
             let at: number = size++;
@@ -901,7 +655,7 @@ export function bindHumanFaceUnits(
     const limit: number = Math.sqrt(worstSq) + 2 * halfDiagonal;
     const limitGuardSq: number = (limit + 1e-12) * (limit + 1e-12);
     let foundMover: boolean = false;
-    if (nodeHasMover[0] === 1) {
+    if ((nodeMovers[0]! & accept) !== 0) {
       top = 1;
       stackNode[0] = 0;
       stackDist[0] = boxDistSq(nodeBounds, 0, cx, cy, cz);
@@ -909,18 +663,18 @@ export function bindHumanFaceUnits(
         --top;
         if (stackDist[top]! > limitGuardSq) continue;
         const id: number = stackNode[top]!;
-        if (nodeHasMover[id] === 0) continue;
+        if ((nodeMovers[id]! & accept) === 0) continue;
         const leafLen: number = nodeCount[id]!;
         if (leafLen > 0) {
           const start: number = nodeStart[id]!;
           const end: number = start + leafLen;
           for (let q: number = start; q < end; ++q) {
-            const s: number = leafSamples[q]!;
+            const s: number = q;
             if (movers[s] === 0) continue;
             const pOff: number = 3 * q;
-            const dx: number = leafPlaces[pOff]! - cx;
-            const dy: number = leafPlaces[pOff + 1]! - cy;
-            const dz: number = leafPlaces[pOff + 2]! - cz;
+            const dx: number = places[pOff]! - cx;
+            const dy: number = places[pOff + 1]! - cy;
+            const dz: number = places[pOff + 2]! - cz;
             const dSq: number = dx * dx + dy * dy + dz * dz;
             if (dSq <= limitGuardSq && Math.sqrt(dSq) <= limit) {
               foundMover = true;
@@ -941,7 +695,7 @@ export function bindHumanFaceUnits(
           nd.set(stackDist);
           stackDist = nd;
         }
-        if (nodeHasMover[right] === 1) {
+        if ((nodeMovers[right]! & accept) !== 0) {
           const dr: number = boxDistSq(nodeBounds, right, cx, cy, cz);
           if (dr <= limitGuardSq) {
             stackNode[top] = right;
@@ -949,7 +703,7 @@ export function bindHumanFaceUnits(
             ++top;
           }
         }
-        if (nodeHasMover[left] === 1) {
+        if ((nodeMovers[left]! & accept) !== 0) {
           const dl: number = boxDistSq(nodeBounds, left, cx, cy, cz);
           if (dl <= limitGuardSq) {
             stackNode[top] = left;
@@ -972,15 +726,7 @@ export function bindHumanFaceUnits(
     cy: number,
     cz: number,
   ): number {
-    const {
-      nodeLeft,
-      nodeRight,
-      nodeStart,
-      nodeCount,
-      nodeBounds,
-      samples: leafSamples,
-      places: leafPlaces,
-    }: IHumanFaceUnitsGrid = grid;
+    const accept: number = grid.accept;
     let size: number = 0;
     let worstSq: number = Infinity;
     let top: number = 1;
@@ -990,6 +736,7 @@ export function bindHumanFaceUnits(
       --top;
       if (stackDist[top]! > worstSq) continue;
       const id: number = stackNode[top]!;
+      if ((nodeMasks[id]! & accept) === 0) continue;
       const leafLen: number = nodeCount[id]!;
       if (leafLen > 0) {
         if (track) {
@@ -1000,13 +747,13 @@ export function bindHumanFaceUnits(
         const end: number = start + leafLen;
         for (let q: number = start; q < end; ++q) {
           const pOff: number = 3 * q;
-          const dx: number = leafPlaces[pOff]! - px;
-          const dy: number = leafPlaces[pOff + 1]! - py;
-          const dz: number = leafPlaces[pOff + 2]! - pz;
+          const dx: number = places[pOff]! - px;
+          const dy: number = places[pOff + 1]! - py;
+          const dz: number = places[pOff + 2]! - pz;
           const dSq: number = dx * dx + dy * dy + dz * dz;
           if (size <= NEIGHBOURS) {
             if (track) ++heapUpdates;
-            const s: number = leafSamples[q]!;
+            const s: number = q;
             let at: number = size++;
             let sk: number = -1;
             while (at > 0) {
@@ -1032,7 +779,7 @@ export function bindHumanFaceUnits(
             heapKey[at] = sk;
             if (size > NEIGHBOURS) worstSq = heapDist[0]!;
           } else if (dSq <= worstSq) {
-            const s: number = leafSamples[q]!;
+            const s: number = q;
             let sk: number = -1;
             if (dSq === worstSq) {
               let wk: number = heapKey[0]!;
@@ -1389,6 +1136,7 @@ export function bindHumanFaceUnits(
       counts: {
         vertices: count,
         classGrids: grids.size,
+        indexedSamples: first,
         poolBuilds,
         poolHits,
         gatherCellsVisited,

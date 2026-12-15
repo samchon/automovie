@@ -199,7 +199,7 @@ describe("bindHumanFaceUnits", (): void => {
     assert.equal(sawNegativeWeight, true);
   });
 
-  test("compact cell BVH matches independent brute-force 33-NN MLS across fissure classes, ties and static regions", (): void => {
+  test("one surface index matches brute-force 33-NN MLS across fissure classes, ties and static regions", (): void => {
     const n: number = 6;
     const spacing: number = 0.003;
     const units: IHumanFaceUnits = plane(n, spacing);
@@ -331,13 +331,19 @@ describe("bindHumanFaceUnits", (): void => {
     const classes: Uint8Array = Uint8Array.from(
       queries.map((q: { pt: readonly number[]; cls: number }): number => q.cls),
     );
+    let indexed: number = 0;
     const binding: IHumanFaceUnitsBinding = bindHumanFaceUnits(
       units,
       subdivision,
       points,
       Int32Array.from({ length: queries.length }, (_, i: number): number => i),
       classes,
+      (event: IHumanSkinSubStageProfile): void => {
+        if (event.subStage === "bindQuery")
+          indexed += event.counts?.indexedSamples ?? 0;
+      },
     );
+    assert.equal(indexed, samplePos.length);
 
     const admitted = (c: number, a: number): boolean => {
       if ((c & 1) !== 0 && (a & ((c & 2) !== 0 ? 2 : 1)) === 0) return false;
@@ -598,6 +604,7 @@ describe("bindHumanFaceUnits", (): void => {
     const staticGrid: ReturnType<typeof buildGrid> = buildGrid(8, false);
     const staticCounts: Record<string, number> = measureCounts(staticGrid);
     assert.equal(staticCounts.gatherSamplesTested, 0);
+    assert.equal(staticCounts.indexedSamples, 0);
     assert.equal(staticCounts.heapUpdates, 0);
     assert.equal(staticCounts.eigenSolves, 0);
     assert.equal(staticCounts.outputEntries, 0);
