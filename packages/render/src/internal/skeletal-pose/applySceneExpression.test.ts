@@ -160,4 +160,42 @@ describe("applySceneExpression", (): void => {
     // untouched (not zeroed by stale browInnerUp sink), and index 2 resets browInnerUp.
     assert.deepEqual(mesh.morphTargetInfluences, [0.25, 0.77, 0]);
   });
+
+  test("invalidates cached dictionary when mutated in place and then frozen", (): void => {
+    const mesh: THREE.Mesh = new THREE.Mesh();
+    const dictionary: Record<string, number> = { MouthSmileLeft: 0, custom: 1 };
+    mesh.morphTargetDictionary = dictionary;
+    mesh.morphTargetInfluences = [0, 0.6];
+    const group: THREE.Group = new THREE.Group().add(mesh);
+
+    // Populate cache before mutation + freeze.
+    sink(
+      {
+        preset: "neutral",
+        intensity: 1,
+        blendshapes: [{ channel: "mouthSmileLeft", weight: 0.3 }],
+      },
+      undefined,
+      group,
+    );
+    assert.deepEqual(mesh.morphTargetInfluences, [0.3, 0.6]);
+
+    // Mutate in place (MouthSmileLeft: 0 -> 1, custom: 1 -> 0) and freeze before next call.
+    dictionary.MouthSmileLeft = 1;
+    dictionary.custom = 0;
+    Object.freeze(dictionary);
+    mesh.morphTargetInfluences = [0.6, 0];
+
+    sink(
+      {
+        preset: "neutral",
+        intensity: 1,
+        blendshapes: [{ channel: "mouthSmileLeft", weight: 0.8 }],
+      },
+      undefined,
+      group,
+    );
+    // Index 0 (custom) must remain untouched, and index 1 (MouthSmileLeft) must receive 0.8.
+    assert.deepEqual(mesh.morphTargetInfluences, [0.6, 0.8]);
+  });
 });

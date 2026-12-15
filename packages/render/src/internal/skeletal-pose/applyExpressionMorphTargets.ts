@@ -19,7 +19,6 @@ function matchesSnapshot(
   dictionary: Record<string, number>,
   cached: ICompiledMorphDictionary,
 ): boolean {
-  if (Object.isFrozen(dictionary)) return true;
   const keys: readonly string[] = cached.keys;
   const values: readonly number[] = cached.values;
   let count: number = 0;

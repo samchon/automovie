@@ -53,7 +53,9 @@ type GridSampler = ReturnType<
  */
 export function createTransportedRegionIndex(
   contact: IAutoMovieMeshContact,
-  baseRegionIndex: AutoMovieCoreImplicitSkinning.IRegionIndex,
+  baseRegionIndex:
+    | AutoMovieCoreImplicitSkinning.IRegionIndex
+    | (() => AutoMovieCoreImplicitSkinning.IRegionIndex),
   templateRest: readonly IAutoMovieResolvedBone[],
   currentRest: readonly IAutoMovieResolvedBone[],
   carrierIndices: Int32Array,
@@ -64,10 +66,20 @@ export function createTransportedRegionIndex(
   currentNormals: ArrayLike<number> | null,
   positionsEdited: boolean,
 ): ITransportedRegionIndexResult {
+  let resolvedBase: AutoMovieCoreImplicitSkinning.IRegionIndex | undefined =
+    typeof baseRegionIndex === "function" ? undefined : baseRegionIndex;
+  function readBaseRegionIndex(): AutoMovieCoreImplicitSkinning.IRegionIndex {
+    if (resolvedBase === undefined) {
+      resolvedBase = (
+        baseRegionIndex as () => AutoMovieCoreImplicitSkinning.IRegionIndex
+      )();
+    }
+    return resolvedBase;
+  }
   if (!positionsEdited) {
     return {
       regions: contact.regions,
-      index: baseRegionIndex,
+      index: readBaseRegionIndex(),
     };
   }
 
@@ -247,7 +259,7 @@ export function createTransportedRegionIndex(
   function gridOf(r: number): GridSampler {
     const cached: GridSampler | null = wrappedGrids[r]!;
     if (cached !== null) return cached;
-    const baseGrid: GridSampler = baseRegionIndex.gridOf(r);
+    const baseGrid: GridSampler = readBaseRegionIndex().gridOf(r);
     const transform: IRegionAffineTransform | null = transforms[r]!;
     if (transform === null) {
       wrappedGrids[r] = baseGrid;
@@ -338,14 +350,14 @@ export function createTransportedRegionIndex(
   function surfaceFactoryOf(
     r: number,
   ): (() => RegionSurfaceQuery) | null {
-    return baseRegionIndex.surfaceFactoryOf(r);
+    return readBaseRegionIndex().surfaceFactoryOf(r);
   }
 
   function restSurfaceOf(r: number): RegionSurfaceQuery | null {
     if (restSurfaceBuilt[r]) return restSurfaces[r]!;
     restSurfaceBuilt[r] = 1;
     const factory: (() => RegionSurfaceQuery) | null =
-      baseRegionIndex.surfaceFactoryOf(r);
+      readBaseRegionIndex().surfaceFactoryOf(r);
     if (factory === null) return null;
     const surface: RegionSurfaceQuery = factory();
     surface.refit(currentPositions);
@@ -354,7 +366,7 @@ export function createTransportedRegionIndex(
   }
 
   function regionTrisOf(r: number): Int32Array | null {
-    return baseRegionIndex.regionTrisOf(r);
+    return readBaseRegionIndex().regionTrisOf(r);
   }
 
   function geodesicToPartner(

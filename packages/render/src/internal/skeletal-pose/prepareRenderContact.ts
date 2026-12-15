@@ -470,13 +470,12 @@ export function prepareRenderContact(
 
         if (dirtyRegionBounds && contact !== undefined) {
           if (positionsEdited) {
-            const sharedBaseIndex: AutoMovieCoreImplicitSkinning.IRegionIndex =
-              ensureBaseRegionIndex()!;
             const { members, localBounds } = ensureTemplateRegionLocalBounds();
             const transported: ITransportedRegionIndexResult =
               createTransportedRegionIndex(
                 contact,
-                sharedBaseIndex,
+                (): AutoMovieCoreImplicitSkinning.IRegionIndex =>
+                  ensureBaseRegionIndex()!,
                 rest,
                 currentRest,
                 carrierIndices!,

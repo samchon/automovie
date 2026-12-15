@@ -166,6 +166,24 @@ describe("skeletal-pose playback optimizations", (): void => {
       assert.equal(regionSpy.mock.calls.length, 0);
       assert.equal(contactSpy.mock.calls.length, 0);
 
+      // Even after an applyShape rest-position edit on a separated pose,
+      // transported region AABBs compute lazily without baking HRBF grids.
+      const meshGeom: IAutoMovieGeometry = model.parts[0]!.geometry;
+      assert.equal(meshGeom.type, "mesh");
+      const shifted: Float32Array = Float32Array.from(
+        meshGeom.mesh.positions,
+        (v: number, idx: number): number => (idx % 3 === 0 ? v + 0.002 : v),
+      );
+      instance.applyShape({
+        positions: new Map<string, Float32Array>([
+          [model.parts[0]!.id, shifted],
+        ]),
+      });
+      instance.applyPose(slightBend, onContact);
+      assert.deepEqual(observed.at(-1), [0, 0]);
+      assert.equal(regionSpy.mock.calls.length, 0);
+      assert.equal(contactSpy.mock.calls.length, 0);
+
       // First overlapping pose lazily builds the shared template projector once.
       instance.applyPose(deepFold, onContact);
       assert.equal(regionSpy.mock.calls.length, 1);
