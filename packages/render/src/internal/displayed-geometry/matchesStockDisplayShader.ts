@@ -1,6 +1,8 @@
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
+import { ABSORBING_CHANNEL_PATCH } from "../material-textures/ABSORBING_CHANNEL_PATCH";
+import { compileRenderShaderPatches } from "../material-textures/compileRenderShaderPatches";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { SPARSE_MORPH_SHADER_KEY } from "../skeletal-pose/SPARSE_MORPH_SHADER_KEY";
 import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
@@ -35,26 +37,24 @@ export function matchesStockDisplayShader(
       !sparseMorph &&
       material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile
     );
-  const expectedKey: string = patches
-    .map((patch: IAutoMovieRenderMaterialShaderPatch): string => patch.key)
-    .join("+");
-  if (material.customProgramCacheKey() !== expectedKey) return false;
-  const keys: Set<string> = new Set(
-    patches.map(
-      (patch: IAutoMovieRenderMaterialShaderPatch): string => patch.key,
-    ),
+  if (material.onBeforeCompile !== compileRenderShaderPatches) return false;
+  const ordered: string[] = patches.map(
+    (patch: IAutoMovieRenderMaterialShaderPatch): string => patch.key,
   );
+  if (material.customProgramCacheKey() !== ordered.join("+")) return false;
+  const keys: Set<string> = new Set(ordered);
   if (keys.size !== patches.length) return false;
   const needDual: boolean = dual;
   const needEightLinear: boolean = eightSlot && !dual;
   if (keys.has(DUAL_QUATERNION_SHADER_KEY) !== needDual) return false;
   if (keys.has(EIGHT_SLOT_LINEAR_SHADER_KEY) !== needEightLinear) return false;
   if (sparseMorph && !keys.has(SPARSE_MORPH_SHADER_KEY)) return false;
-  for (const key of keys)
+  for (const patch of patches)
     if (
-      key !== DUAL_QUATERNION_SHADER_KEY &&
-      key !== EIGHT_SLOT_LINEAR_SHADER_KEY &&
-      key !== SPARSE_MORPH_SHADER_KEY
+      patch !== ABSORBING_CHANNEL_PATCH &&
+      patch.key !== DUAL_QUATERNION_SHADER_KEY &&
+      patch.key !== EIGHT_SLOT_LINEAR_SHADER_KEY &&
+      patch.key !== SPARSE_MORPH_SHADER_KEY
     )
       return false;
   return true;

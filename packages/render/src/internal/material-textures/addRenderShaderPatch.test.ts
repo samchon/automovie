@@ -11,6 +11,41 @@ function patch(key: string): IAutoMovieRenderMaterialShaderPatch {
 }
 
 describe("addRenderShaderPatch", (): void => {
+  test("rebinds a returning revision on the last table of each renderer", (): void => {
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const left: THREE.WebGLRenderer = {} as THREE.WebGLRenderer;
+    const right: THREE.WebGLRenderer = {} as THREE.WebGLRenderer;
+    function register(name: string, value: number): void {
+      addRenderShaderPatch(material, {
+        key: "shade",
+        revision: name,
+        apply(shader): void { shader.uniforms[name] = { value }; },
+      });
+    }
+    function compile(renderer: THREE.WebGLRenderer): Record<string, THREE.IUniform> {
+      const shader = { uniforms: {}, vertexShader: "", fragmentShader: "" } as THREE.WebGLProgramParametersWithUniforms;
+      material.onBeforeCompile(shader, renderer);
+      return shader.uniforms;
+    }
+    try {
+      register("warm", 1);
+      const retired = compile(left);
+      const unchanged = compile(right);
+      register("cool", 2);
+      const current = compile(left);
+      current.clippingPlanes = { value: [] };
+      register("warm", 3);
+      for (const uniforms of [current, unchanged]) {
+        assert.equal(uniforms.warm?.value, 3);
+        assert.equal(uniforms.cool, undefined);
+      }
+      assert.ok(current.clippingPlanes);
+      assert.equal(retired.warm, undefined);
+    } finally {
+      material.dispose();
+    }
+  });
+
   test("encodes ordered keys and revisions without aliasing Three parameters", (): void => {
     const seen: Set<string> = new Set();
     for (const sequence of [

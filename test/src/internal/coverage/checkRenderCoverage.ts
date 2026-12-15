@@ -10,6 +10,7 @@ import { applySceneLightState } from "../../../../packages/render/src/internal/e
 import { createFilmIndirectStage } from "../../../../packages/render/src/internal/film-compositing/createFilmIndirectStage";
 import { disposeFilmIndirectStage } from "../../../../packages/render/src/internal/film-compositing/disposeFilmIndirectStage";
 import { occludeFilmIndirectStage } from "../../../../packages/render/src/internal/film-compositing/occludeFilmIndirectStage";
+import { exactPaletteMaterial } from "../../../../packages/render/src/internal/formation-instancing/exactPaletteMaterial";
 
 /** Sample interiors on either side of the UV split, away from filtered edges. */
 export function checkRenderCoverage(): string[] {
@@ -248,14 +249,15 @@ export function checkRenderCoverage(): string[] {
       if (draw(third)[0] !== 0) errors.push("late patch ignored");
       tint(third, "late", "1.,0.,0.", "red");
       if (draw(third)[2] !== 0) errors.push("revision ignored");
-      function uniform(material: THREE.Material, amount: number): void {
+      function uniform(material: THREE.Material, amount: number, name: string = "uCover"): void {
         AutoMovieRenderMaterial.addShaderPatch(material, {
           key: "shared",
+          revision: name,
           apply(shader): void {
-            shader.uniforms.uCover = { value: amount };
-            shader.fragmentShader = "uniform float uCover;\n" + shader.fragmentShader.replace(
+            shader.uniforms[name] = { value: amount };
+            shader.fragmentShader = "uniform float " + name + ";\n" + shader.fragmentShader.replace(
               "#include <opaque_fragment>",
-              "outgoingLight = vec3(uCover);\n#include <opaque_fragment>",
+              "outgoingLight = vec3(" + name + ");\n#include <opaque_fragment>",
             );
           },
         });
@@ -269,6 +271,12 @@ export function checkRenderCoverage(): string[] {
       uniform(shared[0], 1);
       if (draw(shared[0])[0] !== 255 || renderer.info.programs!.length !== programs)
         errors.push("cached uniform replacement");
+      uniform(shared[0], 1, "uAlternate");
+      if (draw(shared[0])[0] !== 255) errors.push("alternate uniform");
+      const switched = renderer.info.programs!.length;
+      uniform(shared[0], 0);
+      if (draw(shared[0])[0] !== 0 || renderer.info.programs!.length !== switched)
+        errors.push("cached revision retained the wrong uniform table");
     } finally {
       first.dispose();
       second.dispose();
@@ -287,8 +295,19 @@ export function checkRenderCoverage(): string[] {
       ...clear,
       volumeAttenuation: { color: { r: 0, g: 0.5, b: 1, a: null, hex: null }, distance: 0.02 },
     }, () => green);
+    const palette = exactPaletteMaterial(glass, true);
+    const pane = new THREE.InstancedMesh(plane, palette, 1);
+    pane.setMatrixAt(0, new THREE.Matrix4().makeTranslation(8, 0, 0));
     try {
       if (draw(white).some((channel) => channel < 253)) errors.push("clear medium");
+      scene.clear();
+      scene.add(pane);
+      renderer.render(scene, camera);
+      const clearPixel = pixel(16);
+      const tintedPixel = pixel(48);
+      if (clearPixel.slice(0, 3).some((v) => v < 253) || tintedPixel[0]! > 2 ||
+          Math.abs(tintedPixel[1]! - 128) > 2 || tintedPixel[2]! < 253)
+        errors.push("instanced volume " + clearPixel.join(",") + "/" + tintedPixel.join(","));
       for (const [length, expected] of [[0.02, 128], [0.04, 64]] as const) {
         glass.thickness = length;
         draw(glass);
@@ -300,6 +319,8 @@ export function checkRenderCoverage(): string[] {
           errors.push("volume " + length + " " + zero.join(",") + "/" + through.join(","));
       }
     } finally {
+      pane.dispose();
+      palette.dispose();
       glass.dispose();
       white.dispose();
       green.dispose();

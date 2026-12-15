@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { test } from "vitest";
+
+import { admits } from "../collision-inspection/admits";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { applyVolumeAttenuation } from "../material-textures/applyVolumeAttenuation";
+import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
+import { createFormationCycleLiteral } from "../test/render/createFormationCycleLiteral";
+import { FORMATION_CYCLE_PATCH_KEY } from "./FORMATION_CYCLE_PATCH_KEY";
+import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
+import { exactPaletteMaterial } from "./exactPaletteMaterial";
+
+test("retains the absorption correction in a palette clone and its formation cycle", (): void => {
+  const source: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0xff0000, transmission: 1, thickness: 1,
+  });
+  applyVolumeAttenuation(source, {
+    color: { r: 0, g: 0.5, b: 1, a: null, hex: null },
+    distance: 1,
+  });
+  const material: THREE.Material = exactPaletteMaterial(source, true);
+  const mesh: THREE.InstancedMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), material, 1);
+  const cycle = createFormationCycleLiteral();
+  try {
+    assert.notEqual(material, source);
+    assert.equal(source.color.getHex(), 0xff0000);
+    assert.equal(compileMaterialShaderSource(material).fragmentShader,
+      compileMaterialShaderSource(source).fragmentShader);
+    assert.equal(admits(mesh, false), true);
+    assert.equal(admits(mesh, true), false);
+    addRenderShaderPatch(material, {
+      key: FORMATION_CYCLE_PATCH_KEY,
+      apply(shader): void { shader.vertexShader = ""; },
+    });
+    assert.equal(admits(mesh, true), false);
+    applyFormationCycleMaterial(material, cycle);
+    assert.equal(admits(mesh, true), true);
+    assert.equal(admits(mesh, false), false);
+    addRenderShaderPatch(material, {
+      key: source.customProgramCacheKey(),
+      apply(shader): void { shader.vertexShader = ""; },
+    });
+    assert.equal(admits(mesh, true), false);
+  } finally {
+    cycle.active.texture.dispose();
+    mesh.dispose();
+    mesh.geometry.dispose();
+    source.dispose();
+    material.dispose();
+  }
+});

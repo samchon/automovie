@@ -1,7 +1,7 @@
 import type { IAutoMovieMaterial } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import { ABSORBING_CHANNEL_PATCH } from "./ABSORBING_CHANNEL_PATCH";
 import { addRenderShaderPatch } from "./addRenderShaderPatch";
 
 /**
@@ -19,21 +19,5 @@ export function applyVolumeAttenuation(
   material.attenuationColor = new THREE.Color(r, g, b);
   material.attenuationDistance = volume.distance;
   if (r > 0 && g > 0 && b > 0) return;
-  addRenderShaderPatch(material, {
-    key: "automovie-absorbing-channel",
-    apply(shader: IAutoMovieRenderMaterialShaderSource): void {
-      const chunk: string = THREE.ShaderChunk.transmission_pars_fragment
-        .replace(
-          "vec3 attenuationCoefficient = -log( attenuationColor )",
-          `if ( transmissionDistance == 0.0 ) return vec3( 1.0 );
-          bvec3 blocked = equal( attenuationColor, vec3( 0.0 ) );
-          vec3 attenuationCoefficient = -log( mix( attenuationColor, vec3( 1.0 ), blocked ) )`,
-        )
-        .replace("return transmittance;", "return mix( transmittance, vec3( 0.0 ), blocked );");
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <transmission_pars_fragment>",
-        chunk,
-      );
-    },
-  });
+  addRenderShaderPatch(material, ABSORBING_CHANNEL_PATCH);
 }

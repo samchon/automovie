@@ -1,9 +1,12 @@
+import type * as THREE from "three";
+
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 
-/** Inputs for rebinding uniforms in a cached Three material program. */
+/** Three stores one current uniform table per renderer and material. */
 export interface IShaderBinding {
-  key: string;
+  renderer: WeakRef<THREE.WebGLRenderer>;
   vertexShader: string;
   fragmentShader: string;
   uniforms: WeakRef<IAutoMovieRenderMaterialShaderSource["uniforms"]>;
+  added: string[];
 }

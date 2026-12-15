@@ -2,12 +2,38 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import * as THREE from "three";
 
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { applyVolumeAttenuation } from "../material-textures/applyVolumeAttenuation";
 import { bindSparseMorphTargets } from "../scene-assembly/bindSparseMorphTargets";
 import { buildGeometry } from "../scene-assembly/buildGeometry";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
 import { applyWearShading } from "../surface-shaders/applyWearShading";
 import { matchesStockDisplayShader } from "./matchesStockDisplayShader";
+import { supportsStockDisplayedMaterial } from "./supportsStockDisplayedMaterial";
+
+test("admits absorption without trusting a replacement vertex hook or a reused patch key", (): void => {
+  const glass: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({ transmission: 1 });
+  const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(), glass);
+  try {
+    applyVolumeAttenuation(glass, {
+      color: { r: 0, g: 0.5, b: 1, a: null, hex: null },
+      distance: 1,
+    });
+    assert.equal(supportsStockDisplayedMaterial(mesh, "collision"), true);
+    const key: string = glass.customProgramCacheKey();
+    glass.onBeforeCompile = (shader): void => { shader.vertexShader = ""; };
+    assert.equal(supportsStockDisplayedMaterial(mesh, "collision"), false);
+    addRenderShaderPatch(glass, {
+      key,
+      apply(shader): void { shader.vertexShader = ""; },
+    });
+    assert.equal(supportsStockDisplayedMaterial(mesh, "collision"), false);
+  } finally {
+    mesh.geometry.dispose();
+    glass.dispose();
+  }
+});
 
 test("matches a rigid or linear-skinned mesh's material without a compile hook", () => {
   const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();

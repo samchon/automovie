@@ -4,6 +4,7 @@ import type * as THREE from "three";
 import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
 import { isPointLight } from "../three-kinds/isPointLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
+import { SHADOW_MAP_REQUESTS } from "./SHADOW_MAP_REQUESTS";
 import { anchorDirectionalShadow } from "./anchorDirectionalShadow";
 
 /** Write a staged light's shadow casting and shadow map settings. */
@@ -29,11 +30,14 @@ export function applyLightShadow(
     | THREE.SpotLightShadow
     | THREE.DirectionalLightShadow
     | THREE.PointLightShadow = built.shadow;
-  if (shadow.mapSize.width !== light.shadow.mapSize ||
-      shadow.mapSize.height !== light.shadow.mapSize) {
-    shadow.map?.dispose();
-    shadow.map = null;
-    shadow.mapSize.setScalar(light.shadow.mapSize);
+  const requested: number = light.shadow.mapSize;
+  if (SHADOW_MAP_REQUESTS.get(shadow) !== requested) {
+    SHADOW_MAP_REQUESTS.set(shadow, requested);
+    if (shadow.mapSize.width !== requested || shadow.mapSize.height !== requested) {
+      shadow.map?.dispose();
+      shadow.map = null;
+      shadow.mapSize.setScalar(requested);
+    }
   }
   shadow.bias = light.shadow.bias;
   shadow.normalBias = light.shadow.normalBias;
