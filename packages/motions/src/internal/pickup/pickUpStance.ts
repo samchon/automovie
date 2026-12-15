@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { NEARER } from "../whole-body-reach/human-reach-stance/NEARER";
 import { choose as humanReachStanceChoose } from "../whole-body-reach/human-reach-stance/choose";
 import { entered as humanReachStanceEntered } from "../whole-body-reach/human-reach-stance/entered";
 import { ARM as PICK_UP_LIFT_ARM } from "./pick-up-lift/ARM";
@@ -82,6 +83,11 @@ export function pickUpStance(
     {
       lower: authored.point,
       nearer: [undefined],
+      get wristReaches(): readonly number[] | undefined {
+        if (!standing || closure !== undefined) return undefined;
+        const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
+        return NEARER.map((ratio: number): number => ratio * arm);
+      },
       entry: { stance: entry, result: entered },
       probe: seek,
       toward: (found): IAutoMovieVector3 => found.chosen.wrist.point,

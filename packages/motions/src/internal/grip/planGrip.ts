@@ -412,7 +412,50 @@ export function planGrip<Instant extends string>(
       }
       return { success: true, value };
     }
-    if (reached === undefined) {
+    // Receipt can succeed on a free approach while its exact wrist cannot
+    // be replayed through the carry. In that case keep the original grasp
+    // available to the same material alternatives as a missed receipt.
+    let placed: IGrasp | undefined = reached;
+    let carryFailure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
+    if (reached !== undefined && later.some(moves)) {
+      const planned = grasp.socket!;
+      const displayed = reached.socket!;
+      if (
+        AutoMovieCoreVector3.distance(planned.position, displayed.position) >
+          AutoMovieCoreFilmTolerance.REFINEMENT ||
+        (AutoMovieCoreQuaternion.angle(planned.rotation, displayed.rotation) * 180) /
+          Math.PI > AutoMovieCoreRomTolerance
+      ) {
+        const acquired: IGrasp = {
+          ...reached,
+          goal: { ...reached.goal, margin: { type: "share", share: 1 } },
+        };
+        const bound: ReturnType<typeof bind> = bind(acquired);
+        if (!bound.success) return finish(bound);
+        const carried = arm(
+          bound.value,
+          AutoMovieMotionHumanAuthoring.over(context, approach.base),
+        );
+        if (!carried.success) {
+          if (!carried.errors.every((error) => error.kind === "reach" && error.axis !== "duration"))
+            return finish(carried);
+          carryFailure = carried;
+          placed = undefined;
+        } else {
+          warnings.push(...(carried.warnings ?? []));
+          fitted = joinHumanParts([
+            ...approach.base,
+            ...carried.value.base,
+            carried.value.part,
+          ]);
+          const held: ReturnType<typeof verify> = verify(acquired, fitted);
+          if (!held.success) return finish(held);
+          warnings.push(...(held.warnings ?? []));
+          placed = held.value.grasp;
+        }
+      }
+    }
+    if (placed === undefined) {
       const pinches: ReturnType<typeof prepareBoxAcquisitions> = prepareBoxAcquisitions(
         context,
         props,
@@ -424,7 +467,6 @@ export function planGrip<Instant extends string>(
       );
       if (!pinches.success) return finish(pinches);
       warnings.push(...(pinches.warnings ?? []));
-      let placed: IGrasp | undefined;
       // The arm may have lowered or turned the trunk to reach the site.
       // Rank the same material grasps on that displayed base before pinning
       // an entry wrist that only the original shoulder could accommodate.
@@ -502,7 +544,9 @@ export function planGrip<Instant extends string>(
         if (closure.type === "goal")
           pinned[before.length] = { ...closure, fixedWrist: true };
         const prepared: ReturnType<typeof arm> = arm(pinned);
-        if (!prepared.success) return finish(prepared);
+        if (!prepared.success) return finish(carryFailure === undefined ? prepared : {
+          ...prepared, errors: [...carryFailure.errors, ...prepared.errors],
+        });
         warnings.push(...(prepared.warnings ?? []));
         fitted = joined(prepared.value);
         const received: ReturnType<typeof verify> = verify(grasp, fitted);
@@ -511,43 +555,8 @@ export function planGrip<Instant extends string>(
         placed = received.value.grasp;
         if (placed === undefined) return finish(refuseAcquisition(context, props.target.site, closed));
       }
-      grasp = placed;
-    } else {
-      const planned = grasp.socket!;
-      grasp = reached;
-      const displayed = reached.socket!;
-      if (
-        later.some(moves) &&
-        (AutoMovieCoreVector3.distance(planned.position, displayed.position) >
-          AutoMovieCoreFilmTolerance.REFINEMENT ||
-          (AutoMovieCoreQuaternion.angle(planned.rotation, displayed.rotation) * 180) /
-            Math.PI > AutoMovieCoreRomTolerance)
-      ) {
-        // Keep the body that admitted the receipt while binding the carry.
-        const acquired: IGrasp = {
-          ...grasp,
-          goal: { ...grasp.goal, margin: { type: "share", share: 1 } },
-        };
-        const bound: ReturnType<typeof bind> = bind(acquired);
-        if (!bound.success) return finish(bound);
-        const carried = arm(
-          bound.value,
-          AutoMovieMotionHumanAuthoring.over(context, approach.base),
-        );
-        if (!carried.success) return finish(carried);
-        warnings.push(...(carried.warnings ?? []));
-        fitted = joinHumanParts([
-          ...approach.base,
-          ...carried.value.base,
-          carried.value.part,
-        ]);
-        const held: ReturnType<typeof verify> = verify(acquired, fitted);
-        if (!held.success) return finish(held);
-        warnings.push(...(held.warnings ?? []));
-        if (held.value.grasp === undefined) return finish(refuseAcquisition(context, props.target.site, closed));
-        grasp = held.value.grasp;
-      }
     }
+    grasp = placed;
   }
   const gripFit: IAutoMovieMotionHumanActionContext =
     velocity === undefined || props.beneath === undefined

@@ -28,6 +28,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
+import { span } from "../action-placement/span";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IPickUpLift } from "./IPickUpLift";
 import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
@@ -370,6 +371,18 @@ export function preparePickUp(
       );
       if (replacement.success) return replacement;
       rejected = replacement.errors;
+    }
+    // A stationary alternative that only lacks time is a candidate for
+    // preparePaceHumanMotion. Keep its single error by identity so the
+    // handover can identify the group and whether its clock can stretch.
+    // The direct path's obstruction concerns a different trajectory.
+    if (rejected.length === 1) {
+      const timing: ReturnType<typeof span> = span(rejected[0]);
+      if (timing !== undefined && timing.needs > timing.had)
+        return withContactWarnings(
+          { success: false, value: null, errors: [rejected[0]!] },
+          gripped, cleared, { warnings: findings },
+        );
     }
     if (rejected.length !== 0)
       gripped = {

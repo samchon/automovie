@@ -293,10 +293,12 @@ export function planPickUpGrasp(
   const opening: number | undefined = preparedDigits?.aperture(entryFingers);
   const spread: boolean = opening !== undefined && opening > aperture;
 
-  // Timing: reach, load, lift.
+  // A stationary grasp can slow every transport together. The preload is
+  // a physical hold and a moving target keeps its interception clock.
+  const tempo: number = interception === undefined ? context.tempo ?? 1 : 1;
   const reach: number =
     interception?.time ??
-    (context.tempo ?? 1) * readPrehensionDuration(
+    tempo * readPrehensionDuration(
       context.skill,
       context.random("reach"),
       AutoMovieCoreVector3.length(
@@ -308,7 +310,7 @@ export function planPickUpGrasp(
     reachable(AutoMovieCoreVector3.add(grasp.point, carried));
   const aimed: ReturnType<typeof prepareHumanTimingAimed> =
     prepareHumanTimingAimed(0);
-  const rise: number = lift > 0 ? aimed(lift) : 0;
+  const rise: number = lift > 0 ? tempo * aimed(lift) : 0;
   // A body lowered for the grip, or inclined for the lift, straightens
   // over as long as the reach after the lift, as a bend descends and
   // rises in one time.
@@ -335,7 +337,7 @@ export function planPickUpGrasp(
     lowered === null && !rising ? 0 : reach,
     carryWrist === undefined
       ? 0
-      : aimed(AutoMovieCoreVector3.distance(wristAtLift, carryWrist)),
+      : tempo * aimed(AutoMovieCoreVector3.distance(wristAtLift, carryWrist)),
   );
   const duration: number = end + up;
   const transport: IAutoMovieMotionHumanPrehension.ITransport =

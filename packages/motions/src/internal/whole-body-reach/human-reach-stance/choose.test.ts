@@ -68,4 +68,20 @@ describe("human-reach-stance choose", async () => {
     assert.equal(chosen.tested, true);
     assert.ok(chosen.stance !== null);
   });
+
+  test("a missed material point still allows a planted lowering to the fitted wrist", () => {
+    const chosen: IChosen<boolean> = requireMotionValue(choose(context, "right", {
+      lower: { x: -0.2, y: -0.7, z: 0.35 },
+      nearer: [undefined],
+      wristReaches: [0.5],
+      entry: { stance: entryStance, result: false },
+      probe: (stance) => stance.posture.root.y < context.entry.posture.root.y,
+      toward: () => ({ x: -0.2, y: 0.25, z: 0.35 }),
+      reaches: (reached) => reached,
+    }));
+    assert.equal(chosen.tested, true);
+    assert.ok(chosen.stance !== null);
+    assert.equal(chosen.stance.at(0).root.y, context.entry.posture.root.y);
+    assert.ok(chosen.stance.at(1).root.y < context.entry.posture.root.y);
+  });
 });
