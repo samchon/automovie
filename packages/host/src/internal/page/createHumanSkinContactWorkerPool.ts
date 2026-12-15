@@ -1241,6 +1241,42 @@ export async function createHumanSkinContactWorkerPool(
         );
       }
     },
+    runPieces<T>(
+      tasks: readonly unknown[],
+      body: () => T,
+    ): [T, unknown[]] {
+      assertUsable();
+      if (tasks.length === 0) return [body(), []];
+      waitReady();
+      const count: number = Math.min(tasks.length, workerCount);
+      const batchId: number = nextBatchId++;
+      Atomics.store(control, CTRL_FAILED, 0);
+      Atomics.store(control, CTRL_PENDING, count);
+      // Pair the two heavy arches with separate lanes even on two workers.
+      for (let w: number = 0; w < count; ++w) {
+        const group: unknown[] = [];
+        for (let i: number = w; i < tasks.length; i += count)
+          group.push(tasks[i]);
+        postOrPoison(w, { type: "pieces", batchId, tasks: group });
+      }
+      let result: T;
+      try {
+        result = body();
+      } catch (error: unknown) {
+        throw poison(error instanceof Error ? error : new Error(String(error)));
+      }
+      waitBatch(count);
+      const replies: IPiecesReply[] = drainReplies<IPiecesReply>(count, batchId);
+      const pieces: unknown[] = new Array<unknown>(tasks.length);
+      for (let w: number = 0; w < count; ++w) {
+        const group: readonly unknown[] = replies[w]!.pieces;
+        if (group.length !== Math.ceil((tasks.length - w) / count))
+          throw poison(new Error("Incomplete detached piece batch."));
+        for (let j: number = 0; j < group.length; ++j)
+          pieces[w + j * count] = group[j];
+      }
+      return [result, pieces];
+    },
     runContact<T>(run: (exec: IHumanSkinContactExecutor) => T): T {
       assertUsable();
       waitReady();
@@ -1278,6 +1314,10 @@ interface IWorkerReply {
   readonly ok: boolean;
   readonly batchId?: number;
   readonly error?: string;
+}
+
+interface IPiecesReply extends IWorkerReply {
+  readonly pieces: readonly unknown[];
 }
 
 interface IFitReply extends IWorkerReply {

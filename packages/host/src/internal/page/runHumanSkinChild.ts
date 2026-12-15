@@ -114,8 +114,9 @@ export async function runHumanSkinChild(
         ? {}
         : {
             runContact: pool.runContact,
+            ...(pool.runPieces === undefined ? {} : { runPieces: pool.runPieces }),
             onPhase: (name: string): void => {
-              if (name === "pieces") pool.prepare?.();
+              if (name === "construction" || name === "pieces") pool.prepare?.();
             },
           }),
     });
@@ -166,6 +167,10 @@ interface IPrepareHumanSkinArchiveEntry {
     spec: unknown,
     host?: {
       readonly digest: (payload: Uint8Array) => Uint8Array;
+      runPieces?<T>(
+        tasks: readonly unknown[],
+        body: () => T,
+      ): [T, unknown[]];
       readonly runContact?: IHumanSkinContactRunner;
       readonly onPhase?: (name: string) => void;
     },

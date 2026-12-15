@@ -1,4 +1,8 @@
+import type { IAutoMovieHumanF1 } from "@automovie/interface";
+
 import type { IHumanContactRunner } from "../internal/self-contact/IHumanContactRunner";
+
+import type { IHumanPieceTask } from "./IHumanPieceTask";
 
 /**
  * Optional host services supplied by the CLI preparation child when invoking
@@ -6,6 +10,12 @@ import type { IHumanContactRunner } from "../internal/self-contact/IHumanContact
  * with bit-identical output.
  */
 export interface IHumanSkinArchiveHost {
+  /** Return detached pieces in task order after the main-thread body finishes. */
+  runPieces?<T>(
+    tasks: readonly IHumanPieceTask[],
+    body: () => T,
+  ): [T, IAutoMovieHumanF1.IPiece[][]];
+
   /**
    * Optional deterministic parallel runner (for example backed by Node
    * `worker_threads` with shared read-only mesh buffers) for self-contact
@@ -17,8 +27,7 @@ export interface IHumanSkinArchiveHost {
    * Optional phase lifecycle hook invoked as `prepareHumanSkinArchive` enters
    * each preparation stage (`construction`, `realization`, `pieces`, `prepare`,
    * `encode`, `contact.*`), allowing hosts to overlap deferred worker spawning
-   * with post-realization work without contending with single-threaded
-   * construction and realization.
+   * with construction before the first independent piece batch.
    */
   readonly onPhase?: (name: string) => void;
 

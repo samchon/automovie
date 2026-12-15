@@ -12,6 +12,11 @@ import type { IHumanConstructionProfile } from "../generation/IHumanConstruction
 import type { IHumanContactRunner } from "../internal/self-contact/IHumanContactRunner";
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
+import { AutoMovieHumanF1EyelidPort } from "../generation/f1/AutoMovieHumanF1EyelidPort";
+import { HUMAN_F1_EYE_PARAMS } from "../internal/head/HUMAN_F1_EYE_PARAMS";
+import { realizeHumanEyePieces } from "../internal/head/eye-construction/realizeHumanEyePieces";
+import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
+import type { IHumanPieceTask } from "./IHumanPieceTask";
 import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
 
 /**
@@ -25,6 +30,7 @@ export function constructHumanSkinArchiveInputs(
     readonly phase?: (name: string) => void;
     readonly onStage?: (stage: IAutoMovieHumanSkinPreparationStage) => void;
     readonly onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
+    readonly runPieces?: IHumanSkinArchiveHost["runPieces"];
     readonly runContact?: IHumanContactRunner;
     readonly profile?: IHumanConstructionProfile;
     readonly realizationProfile?: AutoMovieCoreConstruction.IRealizationProfile;
@@ -78,8 +84,19 @@ export function constructHumanSkinArchiveInputs(
       : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
           Object.entries(spec.grid),
         );
-  const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieCoreConstruction.realize(
+  if (declared.mouth === undefined)
+    throw new Error(`${person} declares no mouth to prepare its skin with`);
+  const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;
+  const eyeGrid:
+    | Map<string, IAutoMovieConstructionRealization.IFaceGrid>
+    | undefined =
+    spec.eyeGrid === undefined
+      ? undefined
+      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
+          Object.entries(spec.eyeGrid),
+        );
+  function realizeBody(): IAutoMovieConstructionRealization.IRealization {
+    return AutoMovieCoreConstruction.realize(
       {
         name: `${person}.body`,
         root: declared.root,
@@ -96,30 +113,52 @@ export function constructHumanSkinArchiveInputs(
           : { profile: realizationProfile }),
       },
     );
+  }
+  // Keep the instrumented serial reference intact. Only the realized pocket
+  // names determine which globes survive publication, never their geometry.
+  let real: IAutoMovieConstructionRealization.IRealization;
+  let groups: IAutoMovieHumanF1.IPiece[][] | undefined;
+  if (hooks?.runPieces !== undefined && profile === undefined) {
+    const tasks: IHumanPieceTask[] = [];
+    for (const group of ["upper", "lower", "tongue"] as const)
+      tasks.push({
+        group,
+        mouth,
+        ...(spec.mouthLod === undefined ? {} : { lod: spec.mouthLod }),
+      });
+    tasks.push({
+      group: "eye",
+      frames: placed.frames,
+      chord: spec.piecesChord,
+      ...(eyeGrid === undefined ? {} : { grid: eyeGrid }),
+    });
+    [real, groups] = hooks.runPieces(tasks, realizeBody);
+  } else real = realizeBody();
   hooks?.phase?.("pieces");
-  if (declared.mouth === undefined)
-    throw new Error(`${person} declares no mouth to prepare its skin with`);
-  const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;
-  const eyeGrid:
-    | Map<string, IAutoMovieConstructionRealization.IFaceGrid>
-    | undefined =
-    spec.eyeGrid === undefined
-      ? undefined
-      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
-          Object.entries(spec.eyeGrid),
-        );
-  const eyes: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.eyePieces(
+  const eyes: IAutoMovieHumanF1.IPiece[] = realizeHumanEyePieces(
     placed,
+    HUMAN_F1_EYE_PARAMS,
     real.chains,
+    AutoMovieHumanF1EyelidPort.band,
     spec.piecesChord,
     profile,
     eyeGrid,
+    groups?.[3]![0],
   );
-  const mouthPieces: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.mouthPieces(
-    declared,
-    profile,
-    hydrateHumanSkinMouthLod(spec.mouthLod),
-  );
+  const mouthPieces: IAutoMovieHumanF1.IPiece[] =
+    groups === undefined
+      ? AutoMovieHumanF1.mouthPieces(
+          declared,
+          profile,
+          hydrateHumanSkinMouthLod(spec.mouthLod),
+        )
+      : [
+          groups[0]![0]!,
+          groups[1]![0]!,
+          groups[0]![1]!,
+          groups[1]![1]!,
+          groups[2]![0]!,
+        ];
   const phase: ((name: string) => void) | undefined = hooks?.phase;
   return {
     mesh: real.mesh,

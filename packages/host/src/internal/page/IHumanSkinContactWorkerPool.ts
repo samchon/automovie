@@ -4,6 +4,11 @@ import type { IHumanSkinContactRunner } from "./IHumanSkinContactRunner";
 export interface IHumanSkinContactWorkerPool {
   /** Number of active `worker_threads` workers (`0` means synchronous fallback). */
   readonly workerCount: number;
+  /** Run independent piece requests alongside the caller's body realization. */
+  runPieces?<T>(
+    tasks: readonly unknown[],
+    body: () => T,
+  ): [T, unknown[]];
   /** Deterministic session runner placing all task results at their input index. */
   readonly runContact: IHumanSkinContactRunner;
   /**

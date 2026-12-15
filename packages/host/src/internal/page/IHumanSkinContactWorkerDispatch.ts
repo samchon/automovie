@@ -10,6 +10,8 @@ import type { IHumanSkinContactSampleResult } from "./IHumanSkinContactSampleRes
  * `prepareHumanSkinArchive.createWorkerDispatch()` for CLI `worker_threads`.
  */
 export interface IHumanSkinContactWorkerDispatch {
+  /** Realize one detached mesh group from a structured-cloneable recipe. */
+  realizePiece?(task: unknown): unknown;
   fitRegions(
     input: IHumanSkinContactFitInput,
   ): (IAutoMovieImplicitRegion | null)[];

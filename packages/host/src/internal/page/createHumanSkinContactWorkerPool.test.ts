@@ -152,6 +152,11 @@ async function compileWorkerScript(): Promise<string> {
         `  const sharedShifts = new Float64Array(new SharedArrayBuffer(48));`,
         `  sharedShifts.set([0.1, 0.2, 0.3, -0.1, -0.2, -0.3]);`,
         `  return {`,
+        `    realizePiece({ progress, value }) {`,
+        `      Atomics.add(progress, 0, 1);`,
+        `      Atomics.notify(progress, 0);`,
+        `      return value * value;`,
+        `    },`,
         `    fitRegions(input) {`,
         `      return input.tasks.map((task) => {`,
         `        if (task.samples === 9998) {`,
@@ -381,6 +386,33 @@ describe("createHumanSkinContactWorkerPool", (): void => {
             baseline.samples[i]!.shifts[k],
           );
       }
+    }
+  });
+
+  test("detached groups overlap body work and retain recipe order across uneven lanes", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const pool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript,
+        eval: true,
+        deferSpawn: true,
+        deferReady: true,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    try {
+      const progress: Int32Array = new Int32Array(new SharedArrayBuffer(4));
+      const tasks = [5, 3, 1, 7, 4].map((value: number) => ({ value, progress }));
+      const [body, pieces] = pool.runPieces!(tasks, (): number => {
+        assert.notEqual(Atomics.wait(progress, 0, 0, 30_000), "timed-out");
+        return 11;
+      });
+      assert.equal(body, 11);
+      assert.deepEqual(pieces, [25, 9, 1, 49, 16]);
+      assert.equal(Atomics.load(progress, 0), 5);
+      assert.deepEqual(pool.runPieces!([], (): number => 13), [13, []]);
+    } finally {
+      await pool.close();
     }
   });
 

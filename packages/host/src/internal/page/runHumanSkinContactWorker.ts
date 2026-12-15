@@ -102,7 +102,13 @@ export function runHumanSkinContactWorker(
     const batchId: number = message.batchId;
     inFlightBatchId = batchId;
     try {
-      if (message.type === "fit-regions") {
+      if (message.type === "pieces") {
+        if (dispatch.realizePiece === undefined)
+          throw new Error("The archive entry has no piece realizer.");
+        const pieces: unknown[] = [];
+        for (const task of message.tasks) pieces.push(dispatch.realizePiece(task));
+        replyPort.postMessage({ ok: true, batchId, pieces });
+      } else if (message.type === "fit-regions") {
         const fields: (IAutoMovieImplicitRegion | null)[] = dispatch.fitRegions(
           {
             positions: message.positions,
@@ -299,6 +305,11 @@ interface IQueuedSampleRequest {
 }
 
 type IWorkerRequest =
+  | {
+      readonly type: "pieces";
+      readonly batchId: number;
+      readonly tasks: readonly unknown[];
+    }
   | {
       readonly type: "fit-regions";
       readonly batchId: number;

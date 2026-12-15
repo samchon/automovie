@@ -1,5 +1,6 @@
 import { AutoMovieCoreConstruction, AutoMovieCoreMath } from "@automovie/core";
 import type {
+  IAutoMovieHumanF1,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
@@ -12,6 +13,8 @@ import { createHumanContactWorkerDispatch as createContactWorkerDispatchOwner } 
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
+import type { IHumanPieceTask } from "./IHumanPieceTask";
+import { realizeHumanPiece } from "./realizeHumanPiece";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { createHumanSkinArchiveHostBindings } from "./createHumanSkinArchiveHostBindings";
@@ -79,6 +82,7 @@ export async function prepareHumanSkinArchive(
       phase,
       onStage,
       ...(onSubStage === undefined ? {} : { onSubStage }),
+      ...(host?.runPieces === undefined ? {} : { runPieces: host.runPieces }),
       ...(host?.runContact === undefined
         ? {}
         : { runContact: host.runContact }),
@@ -138,8 +142,10 @@ export namespace prepareHumanSkinArchive {
    * `node:` imports while giving worker threads the exact same evaluator the
    * synchronous path uses.
    */
-  export function createWorkerDispatch(): IHumanContactWorkerDispatch {
-    return createContactWorkerDispatchOwner();
+  export function createWorkerDispatch(): IHumanContactWorkerDispatch & {
+    realizePiece(task: IHumanPieceTask): IAutoMovieHumanF1.IPiece[];
+  } {
+    return { ...createContactWorkerDispatchOwner(), realizePiece: realizeHumanPiece };
   }
 }
 

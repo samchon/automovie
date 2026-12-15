@@ -178,6 +178,10 @@ export function prepareHumanMouthParts(
     const [bottom, mandible]: [IHumanMouthPiece, IHumanMouthPiece] = arch(
       "lower",
     );
+    pieces = [top, bottom, maxilla, mandible, realizeTongue()];
+    return pieces;
+  }
+  function realizeTongue(): IHumanMouthPiece {
     const name: string = "mouth.tongue";
     const tongueSources: Map<string, IAutoMovieViewPart> = new Map<
       string,
@@ -190,7 +194,7 @@ export function prepareHumanMouthParts(
       leaf(name),
       tongueSources,
     );
-    pieces = [top, bottom, maxilla, mandible, {
+    return {
       name,
       positions: tongue.mesh.positions,
       indices: tongue.mesh.indices,
@@ -198,10 +202,9 @@ export function prepareHumanMouthParts(
         ({ node, contract, detail }: IAutoMovieConstructionDiagnostic): string =>
           `${node} (${contract}): ${detail}`,
       ),
-    }];
-    return pieces;
+    };
   }
-  return { arch, assemble };
+  return { arch, tongue: realizeTongue, assemble };
 }
 
 /** Expand per-category mouth LOD grids onto every tooth, gum and tongue owner name. */
