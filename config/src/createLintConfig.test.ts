@@ -16,6 +16,9 @@ test("import restrictions distinguish private paths from public or similarly nam
   }
   for (const specifier of [
     "../packages/ingest",
+    "../../../packages/human/src/internal/test/fixture",
+    "../../packages/core/src",
+    "../../packages/core/lib/index",
     "../../website/build",
     "../test/fixtures",
     "../../gallery/src",
@@ -28,7 +31,10 @@ test("import restrictions distinguish private paths from public or similarly nam
     "../testing/helpers",
     "../core/library",
     "./src/local",
+    "@automovie/gallery",
+    "@automovie/gallery/checks",
     "@automovie/gallery/compute",
+    "@automovie/host/executable",
     "@automovie/core",
     "automovie",
     "automovie/src-map",
