@@ -330,13 +330,12 @@ function vanDoorStance(
 }
 
 /**
- * A bag on the floor where a standing hand picks it up: beside the right foot
- * and a little ahead, its handle along the heading, as the porter's cases
- * stand (`SCENES_LABOUR`), metres to the right and ahead.
+ * Keep the handle outboard of the crouching thigh. Turn the approach
+ * toward the side at about the same standing reach, metres right and ahead.
  */
 const AT_HAND: Readonly<IRacketStance> = {
-  side: 0.3,
-  ahead: 0.35,
+  side: 0.4,
+  ahead: 0.23,
 };
 
 /**
@@ -378,6 +377,12 @@ const TAILGATE_CLEAR: number = 0.155;
 /** Clear the outer corner's full arc, which peaks just before the gate is level. */
 const TAILGATE_STANCE: number =
   TAILGATE.z - Math.hypot(TAILGATE_GRIP.y - TAILGATE.y, TAILGATE_GRIP.z - TAILGATE.z) - TAILGATE_CLEAR;
+
+/** Leave the shoulder room to lean over the lowered grip before stepping in to load. */
+const TAILGATE_OPENING: number = TAILGATE_STANCE - TAILGATE_CLEAR;
+
+/** Shift roughly one shoulder half-width to put the right wrist above the load, metres. */
+const TOOLBOX_STANCE: number = 0.2;
 
 /** Turn the free left shoulder toward the closed grip from the stance. */
 const TAILGATE_HEADING: number = -25;
@@ -800,12 +805,12 @@ export const SCENES_PLANNED: readonly IScene[] = [
         "ben",
         "m2",
         TAILGATE_GRIP.x,
-        TAILGATE_STANCE - TOOLBOX_CARRY,
+        TAILGATE_OPENING - TOOLBOX_CARRY,
         0,
         [
           act("pickUp", { prop: "toolbox", handle: "handle", hand: "right" }),
           act("walk", {
-            to: to(TAILGATE_GRIP.x, TAILGATE_STANCE),
+            to: to(TAILGATE_GRIP.x, TAILGATE_OPENING),
             face: TAILGATE_HEADING,
           }),
           act("operate", {
@@ -819,15 +824,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
           // Shift the carrying shoulder over the loading line once the left
           // hand releases the gate. Stay behind the same swept clearance.
           act("walk", {
-            to: to(TAILGATE_GRIP.x + AT_HAND.side, TAILGATE_STANCE),
+            to: to(TAILGATE_GRIP.x + TOOLBOX_STANCE, TAILGATE_STANCE),
             facing: { type: "yaw", yaw: 0 },
             face: 0,
             pace: "slow",
           }),
           act("putDown", {
             prop: "toolbox",
-            // Keep the carry heading. A diagonal footprint overhangs the gate.
-            yaw: 90,
+            // Let the carrying grip turn to a reachable resting heading.
             to: {
               x: TAILGATE_GRIP.x,
               y: TAILGATE.y,
@@ -867,7 +871,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         "createBag",
         "toolbox",
         TAILGATE_GRIP.x - AT_HAND.side,
-        TAILGATE_STANCE - TOOLBOX_CARRY + AT_HAND.ahead,
+        TAILGATE_OPENING - TOOLBOX_CARRY + AT_HAND.ahead,
         90,
       ),
     ],
