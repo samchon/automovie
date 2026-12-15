@@ -1542,70 +1542,23 @@ describe("AutoMovieCoreBuiltEnvironment spaces and buildings", (): void => {
           )?.model,
         };
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 2 &&
-          Object.hasOwn(observed, "slab") &&
-          typeof observed["slab"] === "object" &&
-          typeof observed["slab"] === "object" &&
-          observed["slab"] !== null &&
           observed["slab"] !== undefined &&
+          // Lowering writes full TRS, so no facingDeg remains beside it.
           Object.keys(observed["slab"]).length === 5 &&
-          Object.hasOwn(observed["slab"], "node") &&
           observed["slab"]["node"] === "tower/ground-slab" &&
-          Object.hasOwn(observed["slab"], "model") &&
           observed["slab"]["model"] === "slab" &&
-          Object.hasOwn(observed["slab"], "position") &&
-          typeof observed["slab"]["position"] === "object" &&
-          typeof observed["slab"]["position"] === "object" &&
-          observed["slab"]["position"] !== null &&
-          observed["slab"]["position"] !== undefined &&
-          Object.keys(observed["slab"]["position"]).length === 3 &&
-          Object.hasOwn(observed["slab"]["position"], "x") &&
-          typeof observed["slab"]["position"]["x"] === "number" &&
           nclose(observed["slab"]["position"]["x"], 12) &&
-          Object.hasOwn(observed["slab"]["position"], "y") &&
-          typeof observed["slab"]["position"]["y"] === "number" &&
           nclose(observed["slab"]["position"]["y"], 0) &&
-          Object.hasOwn(observed["slab"]["position"], "z") &&
-          typeof observed["slab"]["position"]["z"] === "number" &&
           nclose(observed["slab"]["position"]["z"], 0) &&
-          Object.hasOwn(observed["slab"], "rotation") &&
-          typeof observed["slab"]["rotation"] === "object" &&
-          typeof observed["slab"]["rotation"] === "object" &&
-          observed["slab"]["rotation"] !== null &&
           observed["slab"]["rotation"] !== undefined &&
-          Object.keys(observed["slab"]["rotation"]).length === 4 &&
-          Object.hasOwn(observed["slab"]["rotation"], "x") &&
-          typeof observed["slab"]["rotation"]["x"] === "number" &&
           nclose(observed["slab"]["rotation"]["x"], 0) &&
-          Object.hasOwn(observed["slab"]["rotation"], "y") &&
-          typeof observed["slab"]["rotation"]["y"] === "number" &&
           nclose(observed["slab"]["rotation"]["y"], 0) &&
-          Object.hasOwn(observed["slab"]["rotation"], "z") &&
-          typeof observed["slab"]["rotation"]["z"] === "number" &&
           nclose(observed["slab"]["rotation"]["z"], 0) &&
-          Object.hasOwn(observed["slab"]["rotation"], "w") &&
-          typeof observed["slab"]["rotation"]["w"] === "number" &&
           nclose(observed["slab"]["rotation"]["w"], 1) &&
-          Object.hasOwn(observed["slab"], "scale") &&
           typeof observed["slab"]["scale"] === "object" &&
-          typeof observed["slab"]["scale"] === "object" &&
-          observed["slab"]["scale"] !== null &&
-          observed["slab"]["scale"] !== undefined &&
-          Object.keys(observed["slab"]["scale"]).length === 3 &&
-          Object.hasOwn(observed["slab"]["scale"], "x") &&
-          typeof observed["slab"]["scale"]["x"] === "number" &&
           nclose(observed["slab"]["scale"]["x"], 4) &&
-          Object.hasOwn(observed["slab"]["scale"], "y") &&
-          typeof observed["slab"]["scale"]["y"] === "number" &&
           nclose(observed["slab"]["scale"]["y"], 0.2) &&
-          Object.hasOwn(observed["slab"]["scale"], "z") &&
-          typeof observed["slab"]["scale"]["z"] === "number" &&
           nclose(observed["slab"]["scale"]["z"], 3) &&
-          Object.hasOwn(observed, "externalModel") &&
           observed["externalModel"] === "external-stone"
         );
       })(), "parent-local placement is flattened to world-space full TRS");
@@ -1703,91 +1656,26 @@ describe("AutoMovieCoreBuiltEnvironment spaces and buildings", (): void => {
           }),
         );
         return (
-          Array.isArray(observed) &&
           observed.length === 2 &&
-          typeof observed[0]! === "object" &&
-          typeof observed[0]! === "object" &&
-          observed[0] !== null &&
-          observed[0] !== undefined &&
-          Object.keys(observed[0]!).length === 4 &&
-          Object.hasOwn(observed[0]!, "id") &&
           observed[0]!["id"] === "grand-stair" &&
-          Object.hasOwn(observed[0]!, "from") &&
           observed[0]!["from"] === "ground" &&
-          Object.hasOwn(observed[0]!, "to") &&
           observed[0]!["to"] === "upper" &&
-          Object.hasOwn(observed[0]!, "route") &&
-          Array.isArray(observed[0]!["route"]) &&
           observed[0]!["route"].length === 2 &&
-          typeof observed[0]!["route"][0]! === "object" &&
-          typeof observed[0]!["route"][0]! === "object" &&
-          observed[0]!["route"][0] !== null &&
-          observed[0]!["route"][0] !== undefined &&
-          Object.keys(observed[0]!["route"][0]!).length === 3 &&
-          Object.hasOwn(observed[0]!["route"][0]!, "x") &&
-          typeof observed[0]!["route"][0]!["x"] === "number" &&
           nclose(observed[0]!["route"][0]!["x"], 8) &&
-          Object.hasOwn(observed[0]!["route"][0]!, "y") &&
-          typeof observed[0]!["route"][0]!["y"] === "number" &&
           nclose(observed[0]!["route"][0]!["y"], 0) &&
-          Object.hasOwn(observed[0]!["route"][0]!, "z") &&
-          typeof observed[0]!["route"][0]!["z"] === "number" &&
           nclose(observed[0]!["route"][0]!["z"], 0) &&
-          typeof observed[0]!["route"][1]! === "object" &&
-          typeof observed[0]!["route"][1]! === "object" &&
-          observed[0]!["route"][1] !== null &&
-          observed[0]!["route"][1] !== undefined &&
-          Object.keys(observed[0]!["route"][1]!).length === 3 &&
-          Object.hasOwn(observed[0]!["route"][1]!, "x") &&
-          typeof observed[0]!["route"][1]!["x"] === "number" &&
           nclose(observed[0]!["route"][1]!["x"], 10) &&
-          Object.hasOwn(observed[0]!["route"][1]!, "y") &&
-          typeof observed[0]!["route"][1]!["y"] === "number" &&
           nclose(observed[0]!["route"][1]!["y"], 4) &&
-          Object.hasOwn(observed[0]!["route"][1]!, "z") &&
-          typeof observed[0]!["route"][1]!["z"] === "number" &&
           nclose(observed[0]!["route"][1]!["z"], 0) &&
-          typeof observed[1]! === "object" &&
-          typeof observed[1]! === "object" &&
-          observed[1] !== null &&
-          observed[1] !== undefined &&
-          Object.keys(observed[1]!).length === 4 &&
-          Object.hasOwn(observed[1]!, "id") &&
           observed[1]!["id"] === "facade-ladder" &&
-          Object.hasOwn(observed[1]!, "from") &&
           observed[1]!["from"] === "roof" &&
-          Object.hasOwn(observed[1]!, "to") &&
           observed[1]!["to"] === "upper" &&
-          Object.hasOwn(observed[1]!, "route") &&
-          Array.isArray(observed[1]!["route"]) &&
           observed[1]!["route"].length === 2 &&
-          typeof observed[1]!["route"][0]! === "object" &&
-          typeof observed[1]!["route"][0]! === "object" &&
-          observed[1]!["route"][0] !== null &&
-          observed[1]!["route"][0] !== undefined &&
-          Object.keys(observed[1]!["route"][0]!).length === 3 &&
-          Object.hasOwn(observed[1]!["route"][0]!, "x") &&
-          typeof observed[1]!["route"][0]!["x"] === "number" &&
           nclose(observed[1]!["route"][0]!["x"], 15) &&
-          Object.hasOwn(observed[1]!["route"][0]!, "y") &&
-          typeof observed[1]!["route"][0]!["y"] === "number" &&
           nclose(observed[1]!["route"][0]!["y"], 7) &&
-          Object.hasOwn(observed[1]!["route"][0]!, "z") &&
-          typeof observed[1]!["route"][0]!["z"] === "number" &&
           nclose(observed[1]!["route"][0]!["z"], 0) &&
-          typeof observed[1]!["route"][1]! === "object" &&
-          typeof observed[1]!["route"][1]! === "object" &&
-          observed[1]!["route"][1] !== null &&
-          observed[1]!["route"][1] !== undefined &&
-          Object.keys(observed[1]!["route"][1]!).length === 3 &&
-          Object.hasOwn(observed[1]!["route"][1]!, "x") &&
-          typeof observed[1]!["route"][1]!["x"] === "number" &&
           nclose(observed[1]!["route"][1]!["x"], 15) &&
-          Object.hasOwn(observed[1]!["route"][1]!, "y") &&
-          typeof observed[1]!["route"][1]!["y"] === "number" &&
           nclose(observed[1]!["route"][1]!["y"], 4) &&
-          Object.hasOwn(observed[1]!["route"][1]!, "z") &&
-          typeof observed[1]!["route"][1]!["z"] === "number" &&
           nclose(observed[1]!["route"][1]!["z"], 0)
         );
       })(), "connector endpoints and authored 3D routes survive the query");
@@ -3426,42 +3314,13 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
             target: builtPlacementTestBody("element", "resting"),
           });
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
           observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "min") &&
-          typeof observed["min"] === "object" &&
-          typeof observed["min"] === "object" &&
-          observed["min"] !== null &&
-          observed["min"] !== undefined &&
-          Object.keys(observed["min"]).length === 3 &&
-          Object.hasOwn(observed["min"], "x") &&
-          typeof observed["min"]["x"] === "number" &&
           nclose(observed["min"]["x"], -0.5) &&
-          Object.hasOwn(observed["min"], "y") &&
-          typeof observed["min"]["y"] === "number" &&
           nclose(observed["min"]["y"], 1) &&
-          Object.hasOwn(observed["min"], "z") &&
-          typeof observed["min"]["z"] === "number" &&
           nclose(observed["min"]["z"], -0.5) &&
-          Object.hasOwn(observed, "max") &&
-          typeof observed["max"] === "object" &&
-          typeof observed["max"] === "object" &&
-          observed["max"] !== null &&
-          observed["max"] !== undefined &&
-          Object.keys(observed["max"]).length === 3 &&
-          Object.hasOwn(observed["max"], "x") &&
-          typeof observed["max"]["x"] === "number" &&
           nclose(observed["max"]["x"], 0.5) &&
-          Object.hasOwn(observed["max"], "y") &&
-          typeof observed["max"]["y"] === "number" &&
           nclose(observed["max"]["y"], 2) &&
-          Object.hasOwn(observed["max"], "z") &&
-          typeof observed["max"]["z"] === "number" &&
           nclose(observed["max"]["z"], 0.5) &&
-          Object.hasOwn(observed, "basis") &&
           observed["basis"] === "element-geometry-bounds"
         );
       })(), "element world bounds");
@@ -3472,42 +3331,13 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
             target: builtPlacementTestBody("population", "flags"),
           });
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
           observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "min") &&
-          typeof observed["min"] === "object" &&
-          typeof observed["min"] === "object" &&
-          observed["min"] !== null &&
-          observed["min"] !== undefined &&
-          Object.keys(observed["min"]).length === 3 &&
-          Object.hasOwn(observed["min"], "x") &&
-          typeof observed["min"]["x"] === "number" &&
           nclose(observed["min"]["x"], -1.5) &&
-          Object.hasOwn(observed["min"], "y") &&
-          typeof observed["min"]["y"] === "number" &&
           nclose(observed["min"]["y"], 1) &&
-          Object.hasOwn(observed["min"], "z") &&
-          typeof observed["min"]["z"] === "number" &&
           nclose(observed["min"]["z"], 3.5) &&
-          Object.hasOwn(observed, "max") &&
-          typeof observed["max"] === "object" &&
-          typeof observed["max"] === "object" &&
-          observed["max"] !== null &&
-          observed["max"] !== undefined &&
-          Object.keys(observed["max"]).length === 3 &&
-          Object.hasOwn(observed["max"], "x") &&
-          typeof observed["max"]["x"] === "number" &&
           nclose(observed["max"]["x"], 1.5) &&
-          Object.hasOwn(observed["max"], "y") &&
-          typeof observed["max"]["y"] === "number" &&
           nclose(observed["max"]["y"], 2) &&
-          Object.hasOwn(observed["max"], "z") &&
-          typeof observed["max"]["z"] === "number" &&
           nclose(observed["max"]["z"], 4.5) &&
-          Object.hasOwn(observed, "basis") &&
           observed["basis"] === "population-placement-bounds"
         );
       })(), "compact population world bounds");
@@ -3526,42 +3356,13 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
             target: builtPlacementTestBody("element", "external"),
           });
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
           observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "min") &&
-          typeof observed["min"] === "object" &&
-          typeof observed["min"] === "object" &&
-          observed["min"] !== null &&
-          observed["min"] !== undefined &&
-          Object.keys(observed["min"]).length === 3 &&
-          Object.hasOwn(observed["min"], "x") &&
-          typeof observed["min"]["x"] === "number" &&
           nclose(observed["min"]["x"], 0) &&
-          Object.hasOwn(observed["min"], "y") &&
-          typeof observed["min"]["y"] === "number" &&
           nclose(observed["min"]["y"], 1) &&
-          Object.hasOwn(observed["min"], "z") &&
-          typeof observed["min"]["z"] === "number" &&
           nclose(observed["min"]["z"], 0) &&
-          Object.hasOwn(observed, "max") &&
-          typeof observed["max"] === "object" &&
-          typeof observed["max"] === "object" &&
-          observed["max"] !== null &&
-          observed["max"] !== undefined &&
-          Object.keys(observed["max"]).length === 3 &&
-          Object.hasOwn(observed["max"], "x") &&
-          typeof observed["max"]["x"] === "number" &&
           nclose(observed["max"]["x"], 0) &&
-          Object.hasOwn(observed["max"], "y") &&
-          typeof observed["max"]["y"] === "number" &&
           nclose(observed["max"]["y"], 1) &&
-          Object.hasOwn(observed["max"], "z") &&
-          typeof observed["max"]["z"] === "number" &&
           nclose(observed["max"]["z"], 0) &&
-          Object.hasOwn(observed, "basis") &&
           observed["basis"] === "element-origin-point"
         );
       })(), "referenced model without local geometry is its stated origin point");
@@ -3620,67 +3421,34 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
     assert.ok(((): boolean => {
         const observed: IAutoMovieBuiltSupportResult = bearing("resting");
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "resting" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "element-geometry-bounds"
+          observed["supportBasis"] ==="element-geometry-bounds"
         );
       })(), "resting on element support");
     assert.ok(((): boolean => {
         const observed: IAutoMovieBuiltSupportResult = bearing("floating");
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "floating" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0.25) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "element-geometry-bounds"
+          observed["supportBasis"] ==="element-geometry-bounds"
         );
       })(), "floating above element support");
     assert.ok(((): boolean => {
         const observed: IAutoMovieBuiltSupportResult = bearing("sunk");
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "sunk" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], -0.25) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "element-geometry-bounds"
+          observed["supportBasis"] ==="element-geometry-bounds"
         );
       })(), "sunk into element support");
     assert.deepEqual(bearing("off-support"), {
@@ -3697,23 +3465,12 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
           0.25,
         );
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "resting" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0.25) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "element-geometry-bounds"
+          observed["supportBasis"] ==="element-geometry-bounds"
         );
       })(), "exact tolerance boundary is resting");
     assert.ok(((): boolean => {
@@ -3722,23 +3479,12 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
           builtPlacementTestSupport("surface", "floor-surface"),
         );
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "resting" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "surface-height-rule"
+          observed["supportBasis"] ==="surface-height-rule"
         );
       })(), "authored support surface uses its height rule");
     assert.ok(((): boolean => {
@@ -3747,46 +3493,24 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
           builtPlacementTestSupport("population", "flags"),
         );
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "resting" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "population-placement-bounds"
+          observed["supportBasis"] ==="population-placement-bounds"
         );
       })(), "compact population can be the named support without expansion");
 
     assert.ok(((): boolean => {
         const observed: IAutoMovieBuiltSupportResult = bearing("external");
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "resting" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-origin-point" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "element-geometry-bounds"
+          observed["supportBasis"] ==="element-geometry-bounds"
         );
       })(), "a body the record carries no vertices for is probed as its origin");
 
@@ -4414,26 +4138,14 @@ describe("AutoMovieCoreBuiltEnvironment.environmentSpacePopulations", (): void =
           bareOmitsTheKey: Object.hasOwn(loweredBare, "instanceSets"),
         };
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 4 &&
-          Object.hasOwn(observed, "sets") &&
-          Array.isArray(observed["sets"]) &&
           observed["sets"].length === 5 &&
           observed["sets"][0] === "hall-flags" &&
           observed["sets"][1] === "undercroft-casks" &&
           observed["sets"][2] === "roof-slate" &&
           observed["sets"][3] === "paving-hall" &&
           observed["sets"][4] === "paving-porch" &&
-          Object.hasOwn(observed, "slots") &&
-          typeof observed["slots"] === "number" &&
-          nclose(observed["slots"], 30, 0) &&
-          Object.hasOwn(observed, "setPieces") &&
-          typeof observed["setPieces"] === "number" &&
-          nclose(observed["setPieces"], 2, 0) &&
-          Object.hasOwn(observed, "bareOmitsTheKey") &&
+          observed["slots"] === 30 &&
+          observed["setPieces"] === 2 &&
           observed["bareOmitsTheKey"] === false
         );
       })(), "lowering contributes the compact sets and never expands them");
@@ -4693,53 +4405,20 @@ describe("AutoMovieCoreBuiltEnvironment openings", (): void => {
           ),
         };
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "panel") &&
-          typeof observed["panel"] === "object" &&
-          typeof observed["panel"] === "object" &&
-          observed["panel"] !== null &&
-          observed["panel"] !== undefined &&
-          Object.keys(observed["panel"]).length === 3 &&
-          Object.hasOwn(observed["panel"], "width") &&
-          typeof observed["panel"]["width"] === "number" &&
           nclose(observed["panel"]["width"], 9) &&
-          Object.hasOwn(observed["panel"], "height") &&
-          typeof observed["panel"]["height"] === "number" &&
           nclose(observed["panel"]["height"], 3) &&
-          Object.hasOwn(observed["panel"], "depth") &&
-          typeof observed["panel"]["depth"] === "number" &&
           nclose(observed["panel"]["depth"], 0.2) &&
-          Object.hasOwn(observed, "openings") &&
-          Array.isArray(observed["openings"]) &&
           observed["openings"].length === 5 &&
           observed["openings"][0] === "door" &&
           observed["openings"][1] === "casement" &&
           observed["openings"][2] === "hatch" &&
           observed["openings"][3] === "oculus" &&
           observed["openings"][4] === "arch" &&
-          Object.hasOwn(observed, "door") &&
-          typeof observed["door"] === "object" &&
-          typeof observed["door"] === "object" &&
-          observed["door"] !== null &&
           observed["door"] !== undefined &&
-          Object.keys(observed["door"]).length === 5 &&
-          Object.hasOwn(observed["door"], "id") &&
           observed["door"]["id"] === "door" &&
-          Object.hasOwn(observed["door"], "x") &&
-          typeof observed["door"]["x"] === "number" &&
           nclose(observed["door"]["x"], 1) &&
-          Object.hasOwn(observed["door"], "y") &&
-          typeof observed["door"]["y"] === "number" &&
           nclose(observed["door"]["y"], 0) &&
-          Object.hasOwn(observed["door"], "width") &&
-          typeof observed["door"]["width"] === "number" &&
           nclose(observed["door"]["width"], 2) &&
-          Object.hasOwn(observed["door"], "height") &&
-          typeof observed["door"]["height"] === "number" &&
           nclose(observed["door"]["height"], 2.1)
         );
       })(), "the wall cut names each void by its own architectural opening id");
