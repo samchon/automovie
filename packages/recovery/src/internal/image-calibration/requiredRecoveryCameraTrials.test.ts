@@ -12,8 +12,9 @@ describe("requiredRecoveryCameraTrials", (): void => {
   });
 
   test("bounds sampling from the finite population", (): void => {
-    // Ten in five pairs give the all-inlier probability (5/10)(4/9) = 2/9.
-    assert.equal(requiredRecoveryCameraTrials(10, 5, 2, 0.99), Math.ceil(Math.log(0.01) / Math.log(7 / 9)));
+    // Of 45 pairs, 10 succeed. The failure probability (7/9)^n first
+    // drops below 1% at 19 draws: 100 × 7^18 > 9^18 and 100 × 7^19 < 9^19.
+    assert.equal(requiredRecoveryCameraTrials(10, 5, 2, 0.99), 19);
     assert.equal(requiredRecoveryCameraTrials(8, 8, 3, 0.99), 1);
     assert.equal(requiredRecoveryCameraTrials(10, 1, 2, 0.99), Infinity);
   });
