@@ -25,6 +25,7 @@ export function computeSkinPoseEnvelope(
   used: Int32Array,
   position: SkinPoseAttribute,
   version: number,
+  morphMargin: number = 0,
 ): boolean {
   if (used.length === 0) return false;
   const t: Float64Array = pose.palette;
@@ -90,9 +91,10 @@ export function computeSkinPoseEnvelope(
     }
   }
   pose.envelope.center.copy(images[anchor]!);
-  const radius: number = reachOf(pose, used) + spread / least;
+  const radius: number = reachOf(pose, used, morphMargin) + spread / least;
   pose.envelope.radius =
     radius + (pose.envelope.center.length() + radius) * SKIN_GPU_RELATIVE_ERROR;
+  pose.envelopeMorphMargin = morphMargin;
   return true;
 }
 
@@ -108,8 +110,12 @@ export function computeSkinPoseEnvelope(
  * - c|` of the centre `c` for the worst weighted `S_k`, and then blends
  * rigidly.
  */
-function reachOf(pose: ISkinPose, used: Int32Array): number {
-  const r: number = pose.rest.radius;
+function reachOf(
+  pose: ISkinPose,
+  used: Int32Array,
+  morphMargin: number,
+): number {
+  const r: number = pose.rest.radius + morphMargin;
   const c: THREE.Vector3 = pose.rest.center;
   if (pose.paletteMethod === "dual-quaternion") {
     const s: Float64Array | null = pose.stretch;

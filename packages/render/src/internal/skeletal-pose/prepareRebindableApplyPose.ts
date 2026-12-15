@@ -20,7 +20,9 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactBinding } from "./IContactBinding";
 import type { IContactMesh } from "./IContactMesh";
@@ -28,8 +30,8 @@ import type { IPreparedPoseMorph } from "./IPreparedPoseMorph";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
 import { POSE_IDENTITY_ROOT } from "./POSE_IDENTITY_ROOT";
 import { POSE_UNIT_SCALE } from "./POSE_UNIT_SCALE";
+import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { applySceneObjectTransform } from "./applySceneObjectTransform";
-import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 import { readHelperSkinBone } from "./readHelperSkinBone";
 
@@ -143,8 +145,21 @@ export function prepareRebindableApplyPose(
   });
   const morphs: IPreparedPoseMorph[] = [];
   const contacts: ReturnType<IContactBinding>[] = [];
+  const posedMeshes: PosedSkinnedMesh[] = [];
+  const foreignSkinnedMeshes: THREE.SkinnedMesh[] = [];
+  const rootTransform: {
+    translation: IAutoMovieTransform["translation"];
+    rotation: IAutoMovieTransform["rotation"];
+    scale: IAutoMovieTransform["scale"];
+  } = {
+    translation: POSE_IDENTITY_ROOT.translation,
+    rotation: POSE_IDENTITY_ROOT.rotation,
+    scale: POSE_UNIT_SCALE,
+  };
 
   target.object.traverse((object: IContactMesh): void => {
+    if (isAutoMovieSkinnedMesh(object)) posedMeshes.push(object);
+    else if (isSkinnedMesh(object)) foreignSkinnedMeshes.push(object);
     const bind: IContactBinding | null | undefined = object[CONTACT_BINDING];
     if (bind !== undefined) {
       if (bind !== null) contacts.push(bind(axes));
@@ -239,15 +254,17 @@ export function prepareRebindableApplyPose(
       contacts[i]!(pose, resolved, onContact);
 
     // Bones and correctives moved: culling, shadows and picking use this pose.
-    invalidateSkinnedPose(target.object);
+    for (let i: number = 0; i < posedMeshes.length; ++i)
+      posedMeshes[i]!.invalidatePose();
+    for (let i: number = 0; i < foreignSkinnedMeshes.length; ++i)
+      PosedSkinnedMesh.clearBounds(foreignSkinnedMeshes[i]!);
 
     // A null root puts the actor at its staged base. Root scale is excluded
     // because the resolved bone transforms use rotation and translation only.
     const root: IAutoMovieTransform = pose.root ?? POSE_IDENTITY_ROOT;
-    applySceneObjectTransform(target.object, {
-      ...root,
-      scale: POSE_UNIT_SCALE,
-    });
+    rootTransform.translation = root.translation;
+    rootTransform.rotation = root.rotation;
+    applySceneObjectTransform(target.object, rootTransform);
     return [...skipped];
   }
 

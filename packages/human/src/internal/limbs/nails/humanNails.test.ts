@@ -114,7 +114,7 @@ describe("nail conic & C2 step primitives", () => {
 
     // Exact circular sagitta across interior and near-vertical-tangent endpoints.
     for (const z of [1e-9, 2, 5, 7.5, 9, r * (1 - 1e-12)]) {
-      const expected: number = r - Math.sqrt(r * r - z * z);
+      const expected: number = r - Math.sqrt((r - z) * (r + z));
       assert.ok(nclose(humanNailSinkClosedForm(r, r, wCircle, z), expected, 1e-12));
     }
 

@@ -60,9 +60,12 @@ import { writeSkinStretch } from "./writeSkinStretch";
  * `r + max_k |K_k c - K_a c| / m` of the anchor joint's image `K_a c`, where
  * `m`, the least `|q_k . q_l|` over the weighted joints, bounds the blended
  * rotation's norm from below because the aligned weights sum to one; a linear
- * blend is a convex combination of rigid images and needs no `m`. When `m`
- * falls to 0.25 or below, or a morph is live, the sphere is the exact one
- * instead. Both tiers grow by {@link PosedSkinnedMesh.tolerance}'s
+ * blend is a convex combination of rigid images and needs no `m`. Relative and
+ * sparse GPU morph targets expand `r` conservatively by `sum_t |w_t| * R_t`
+ * from cached per-target maxima `R_t = max_v ||delta_{t,v}||` in `O(T_active)`
+ * time, keeping expressive/speech playback free of per-vertex CPU skinning.
+ * When `m` falls to 0.25 or below, or an absolute stock morph is live, the
+ * sphere is the exact one instead. Both tiers grow by {@link PosedSkinnedMesh.tolerance}'s
  * float32 bound, so culling and framing never cut a vertex the GPU draws.
  *
  * Precision: the CPU blend runs in double precision and agrees with the

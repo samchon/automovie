@@ -113,21 +113,44 @@ export function prepareRenderContact(
             : { physicalVertices: source.physicalVertices }),
         } as unknown as IAutoMovieMesh);
 
-  // Share one immutable pair-independent region index across the template and
-  // every reshaped instance so live drags reuse pre-sampled 32^3 HRBF grids
-  // through closed-form bone-local transport without re-baking (#5154).
-  const baseRegionIndex:
+  // Validate structural contact/strain contracts eagerly so invalid meshes fail
+  // at prepare time, while deferring heavy HRBF grid sampling (`prepareRegionIndex`)
+  // and per-region skinner setup (`prepareMeshContact`) until the first frame
+  // that actually requires strain or encounters an overlapping contact pair.
+  if (contact === undefined && !hasStrain)
+    throw new Error("Mesh contact needs a mesh with contact or strain.");
+  if (source.skin === null) throw new Error("Mesh contact needs a skinned mesh.");
+  if (contact !== undefined) {
+    if (!(contact.clearance >= 0))
+      throw new Error("Implicit contact needs a nonnegative clearance.");
+    const regionCount: number = contact.regions.length;
+    for (const [a, b] of contact.pairs) {
+      if (a === b || a < 0 || b < 0 || a >= regionCount || b >= regionCount)
+        throw new Error("Implicit contact pairs need two distinct regions.");
+    }
+  }
+
+  let baseRegionIndex:
     | AutoMovieCoreImplicitSkinning.IRegionIndex
-    | undefined =
-    contact === undefined
-      ? undefined
-      : AutoMovieCoreImplicitSkinning.prepareRegionIndex({
-          regions: contact.regions,
-          restPositions: sourcePositions,
-          vertexRegions: contact.vertexRegions,
-          indices: sourceIndices,
-          restNormals: sourceNormals,
-        });
+    | undefined;
+  function ensureBaseRegionIndex():
+    | AutoMovieCoreImplicitSkinning.IRegionIndex
+    | undefined {
+    if (contact === undefined) return undefined;
+    if (baseRegionIndex === undefined) {
+      // Share one immutable pair-independent region index across the template and
+      // every reshaped instance so live drags reuse pre-sampled 32^3 HRBF grids
+      // through closed-form bone-local transport without re-baking (#5154).
+      baseRegionIndex = AutoMovieCoreImplicitSkinning.prepareRegionIndex({
+        regions: contact.regions,
+        restPositions: sourcePositions,
+        vertexRegions: contact.vertexRegions,
+        indices: sourceIndices,
+        restNormals: sourceNormals,
+      });
+    }
+    return baseRegionIndex;
+  }
 
   const carrierIndices: Int32Array | undefined =
     contact === undefined
@@ -244,14 +267,22 @@ export function prepareRenderContact(
     return { members, localBounds };
   }
 
-  const factory: AutoMovieCoreImplicitSkinning.IMeshContact =
-    AutoMovieCoreImplicitSkinning.prepareMeshContact(
-      contactSource,
-      rest,
-      skeleton.helpers,
-      undefined,
-      baseRegionIndex === undefined ? undefined : { index: baseRegionIndex },
-    );
+  let factory: AutoMovieCoreImplicitSkinning.IMeshContact | undefined;
+  function ensureTemplateFactory(): AutoMovieCoreImplicitSkinning.IMeshContact {
+    if (factory === undefined) {
+      const index:
+        | AutoMovieCoreImplicitSkinning.IRegionIndex
+        | undefined = ensureBaseRegionIndex();
+      factory = AutoMovieCoreImplicitSkinning.prepareMeshContact(
+        contactSource,
+        rest,
+        skeleton.helpers,
+        undefined,
+        index === undefined ? undefined : { index },
+      );
+    }
+    return factory;
+  }
   const targets: readonly IAutoMovieMeshMorphTarget[] = source.targets ?? [];
   const starts: number[] = [];
   let count: number = 0;
@@ -331,7 +362,7 @@ export function prepareRenderContact(
       contact?.regions;
     let currentRegionIndex:
       | AutoMovieCoreImplicitSkinning.IRegionIndex
-      | undefined = baseRegionIndex;
+      | undefined = undefined;
     let positionsEdited: boolean = false;
     let dirtyRest: boolean = false;
     let dirtyRegionBounds: boolean = false;
@@ -385,8 +416,9 @@ export function prepareRenderContact(
     function instantiate(
       axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
     ): ReturnType<IContactBinding> {
-      let activeProject: AutoMovieCoreImplicitSkinning.IProjectMeshContact =
-        factory.instantiate(axes);
+      let activeProject:
+        | AutoMovieCoreImplicitSkinning.IProjectMeshContact
+        | undefined = undefined;
       return (
         pose: IAutoMoviePose,
         resolved: readonly IAutoMovieResolvedBone[],
@@ -436,17 +468,15 @@ export function prepareRenderContact(
           return;
         }
 
-        if (
-          dirtyRegionBounds &&
-          contact !== undefined &&
-          baseRegionIndex !== undefined
-        ) {
+        if (dirtyRegionBounds && contact !== undefined) {
           if (positionsEdited) {
+            const sharedBaseIndex: AutoMovieCoreImplicitSkinning.IRegionIndex =
+              ensureBaseRegionIndex()!;
             const { members, localBounds } = ensureTemplateRegionLocalBounds();
             const transported: ITransportedRegionIndexResult =
               createTransportedRegionIndex(
                 contact,
-                baseRegionIndex,
+                sharedBaseIndex,
                 rest,
                 currentRest,
                 carrierIndices!,
@@ -461,16 +491,16 @@ export function prepareRenderContact(
             currentRegionIndex = transported.index;
           } else {
             currentRegions = contact.regions;
-            currentRegionIndex = baseRegionIndex;
+            currentRegionIndex = undefined;
           }
           dirtyRegionBounds = false;
         }
 
-        // For contact-only meshes, skip rebuilding `prepareMeshContact` and its
-        // per-region skinners on non-overlapping drag frames (bit-identical to
-        // `prepareImplicitRegions.place` returning false).
+        // For contact-only meshes, run the exact carrier-AABB broad-phase on
+        // every playback and drag frame before touching `prepareMeshContact` or
+        // per-region skinners (bit-identical to `prepareImplicitRegions.place`
+        // returning false).
         if (
-          dirtyProjector &&
           !hasStrain &&
           contact !== undefined &&
           !hasContactRegionOverlap(
@@ -521,18 +551,23 @@ export function prepareRenderContact(
               ? {}
               : { physicalVertices: source.physicalVertices }),
           } as unknown as IAutoMovieMesh;
+          const indexForProjector:
+            | AutoMovieCoreImplicitSkinning.IRegionIndex
+            | undefined = currentRegionIndex ?? ensureBaseRegionIndex();
           const nextFactory: AutoMovieCoreImplicitSkinning.IMeshContact =
             AutoMovieCoreImplicitSkinning.prepareMeshContact(
               updatedContactSource,
               currentRest,
               currentSkeleton.helpers,
               undefined,
-              currentRegionIndex === undefined
+              indexForProjector === undefined
                 ? undefined
-                : { index: currentRegionIndex },
+                : { index: indexForProjector },
             );
           activeProject = nextFactory.instantiate(axes);
           dirtyProjector = false;
+        } else if (activeProject === undefined) {
+          activeProject = ensureTemplateFactory().instantiate(axes);
         }
 
         // Strain acts on the driven skin. Contact and normal reconstruction
@@ -664,16 +699,68 @@ export function prepareRenderContact(
 
     function mark(attribute: THREE.BufferAttribute, local: number): void {
       dirty.add(attribute);
-      // Keep changes pending across poses when the piece has been culled.
-      const range:
-        | THREE.BufferAttribute["updateRanges"][number]
-        | undefined = attribute.updateRanges[0];
-      if (range === undefined) attribute.addUpdateRange(3 * local, 3);
-      else {
-        const end: number = Math.max(range.start + range.count, 3 * local + 3);
-        range.start = Math.min(range.start, 3 * local);
-        range.count = end - range.start;
+      // Keep changes pending across poses when the piece has been culled,
+      // preserve any pending full-buffer upload (e.g. from `writeRestShapeGeometry`),
+      // and coalesce near-adjacent contact sites into separate compact ranges so
+      // two distant sites never force an upload of the untouched span between them.
+      const start: number = 3 * local;
+      const end: number = start + 3;
+      const totalFloats: number = attribute.count * attribute.itemSize;
+      const ranges: THREE.BufferAttribute["updateRanges"] =
+        attribute.updateRanges;
+      if (
+        ranges.length === 1 &&
+        ranges[0]!.start === 0 &&
+        ranges[0]!.count >= totalFloats
+      )
+        return;
+      const MERGE_GAP_FLOATS: number = 192;
+      const MAX_CONTACT_RANGES: number = 16;
+      for (let r: number = 0; r < ranges.length; ++r) {
+        const existing: THREE.BufferAttribute["updateRanges"][number] =
+          ranges[r]!;
+        const existingEnd: number = existing.start + existing.count;
+        if (
+          start <= existingEnd + MERGE_GAP_FLOATS &&
+          end >= existing.start - MERGE_GAP_FLOATS
+        ) {
+          const mergedStart: number =
+            start < existing.start ? start : existing.start;
+          const mergedEnd: number = end > existingEnd ? end : existingEnd;
+          existing.start = mergedStart;
+          existing.count = mergedEnd - mergedStart;
+          return;
+        }
       }
+      if (ranges.length < MAX_CONTACT_RANGES) {
+        attribute.addUpdateRange(start, 3);
+        return;
+      }
+      let bestIndex: number = 0;
+      let bestGap: number = Infinity;
+      for (let r: number = 0; r < ranges.length; ++r) {
+        const existing: THREE.BufferAttribute["updateRanges"][number] =
+          ranges[r]!;
+        const existingEnd: number = existing.start + existing.count;
+        const gap: number =
+          start > existingEnd
+            ? start - existingEnd
+            : existing.start > end
+              ? existing.start - end
+              : 0;
+        if (gap < bestGap) {
+          bestGap = gap;
+          bestIndex = r;
+        }
+      }
+      const target: THREE.BufferAttribute["updateRanges"][number] =
+        ranges[bestIndex]!;
+      const targetEnd: number = target.start + target.count;
+      const mergedStart: number =
+        start < target.start ? start : target.start;
+      const mergedEnd: number = end > targetEnd ? end : targetEnd;
+      target.start = mergedStart;
+      target.count = mergedEnd - mergedStart;
     }
   }
 }

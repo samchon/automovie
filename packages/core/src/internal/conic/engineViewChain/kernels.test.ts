@@ -1,0 +1,317 @@
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieConicFieldJet,
+  IAutoMovieViewChain,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
+import type { IChainFieldInput1 } from "./IChainFieldInput1";
+import type { IChainReading1 } from "./IChainReading1";
+import { jet1 } from "./jet1";
+import { jet1Into } from "./jet1Into";
+import { jets } from "./jets";
+import { of } from "./of";
+import { point } from "./point";
+import { pointInto } from "./pointInto";
+import { primal } from "./primal";
+import { read } from "./read";
+import { ringPoints } from "./ringPoints";
+
+const E: number = Math.SQRT2 - 1;
+const constant = (value: number): IAutoMovieConicFieldJet.IJet => [
+  value,
+  0,
+  0,
+  0,
+  0,
+  0,
+];
+
+// Asymmetric 4-arc ellipse + varying shoulder/station derivatives so D0/D1/D2
+// all exercise non-trivial station and phase coupling plus curvature joins.
+function makeAsymmetricInput(): IAutoMovieViewChain.IFieldInput {
+  return {
+    points: [
+      [[4.2, 0.8, 0, -0.3, 0, 0], [0.1, 0.05, 0, 0.02, 0, 0]],
+      [[-0.2, 0.1, 0, 0.04, 0, 0], [2.7, -0.4, 0, 0.25, 0, 0]],
+      [[-3.6, -0.5, 0, 0.2, 0, 0], [-0.15, 0.03, 0, -0.01, 0, 0]],
+      [[0.15, -0.08, 0, 0.01, 0, 0], [-2.3, 0.35, 0, -0.15, 0, 0]],
+    ],
+    tangents: [
+      [[0.05, 0.02, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0]],
+      [[-1, 0, 0, 0, 0, 0], [0.04, -0.01, 0, 0, 0, 0]],
+      [[-0.03, 0.01, 0, 0, 0, 0], [-1, 0, 0, 0, 0, 0]],
+      [[1, 0, 0, 0, 0, 0], [-0.06, 0.02, 0, 0, 0, 0]],
+    ],
+    shoulders: [
+      [0.44, 0.03, 0, -0.01, 0, 0],
+      [0.39, -0.02, 0, 0.015, 0, 0],
+      [0.48, 0.01, 0, 0.005, 0, 0],
+      [0.41, 0.025, 0, -0.02, 0, 0],
+    ],
+  };
+}
+
+// Analytical ellipse with semi-axes a(s) = 3 + s + 0.25 s^2, b(s) = 2 - 0.5 s + 0.1 s^2.
+function makeAnalyticEllipseInput(): IAutoMovieViewChain.IFieldInput {
+  return {
+    points: [
+      [[3, 1, 0, 0.5, 0, 0], constant(0)],
+      [constant(0), [2, -0.5, 0, 0.2, 0, 0]],
+      [[-3, -1, 0, -0.5, 0, 0], constant(0)],
+      [constant(0), [-2, 0.5, 0, -0.2, 0, 0]],
+    ],
+    tangents: [
+      [constant(0), constant(1)],
+      [constant(-1), constant(0)],
+      [constant(0), constant(-1)],
+      [constant(1), constant(0)],
+    ],
+    shoulders: [constant(E), constant(E), constant(E), constant(E)],
+  };
+}
+
+function analyticEllipseR(s: number, phi: number): number {
+  const a: number = 3 + s + 0.25 * s * s;
+  const b: number = 2 - 0.5 * s + 0.1 * s * s;
+  return (a * b) / Math.hypot(b * Math.cos(phi), a * Math.sin(phi));
+}
+
+describe("engineViewChain D0/D1/D2 kernels", (): void => {
+  test("point, pointInto, and ringPoints match read bit-for-bit across monotone, wrapped, and shuffled phases", (): void => {
+    const fieldInput: IAutoMovieViewChain.IFieldInput = makeAsymmetricInput();
+    const section: IAutoMovieViewChain.ISection = of(primal(fieldInput));
+    assert.equal(section.fault, null);
+
+    const n: number = 180;
+    const phis: Float64Array = new Float64Array(n);
+    const cosPhi: Float64Array = new Float64Array(n);
+    const sinPhi: Float64Array = new Float64Array(n);
+    const first: number = section.arcs[0]!.span[0];
+    const twoPi: number = 2 * Math.PI;
+    for (let i: number = 0; i < n; ++i) {
+      const phi: number = first + (twoPi * i) / n;
+      phis[i] = phi;
+      cosPhi[i] = Math.cos(phi);
+      sinPhi[i] = Math.sin(phi);
+    }
+
+    const outRing: Float64Array = new Float64Array(2 * n);
+    assert.equal(ringPoints(section, phis, cosPhi, sinPhi, outRing), true);
+
+    const outSingle: Float64Array = new Float64Array(4);
+    for (let i: number = 0; i < n; ++i) {
+      const phi: number = phis[i]!;
+      const r: IAutoMovieViewChain.IRead | null = read(section, phi);
+      assert.ok(r !== null);
+      const pt: AutoMovieVector2Tuple | null = point(section, phi);
+      assert.ok(pt !== null);
+      assert.equal(Object.is(pt[0], r.point[0]), true);
+      assert.equal(Object.is(pt[1], r.point[1]), true);
+      assert.equal(pointInto(section, phi, outSingle, 2), true);
+      assert.equal(Object.is(outSingle[2], r.point[0]), true);
+      assert.equal(Object.is(outSingle[3], r.point[1]), true);
+      // Compare against precomputed cos/sin ray in ringPoints.
+      assert.ok(Math.abs(outRing[2 * i]! - r.point[0]) < 1e-13);
+      assert.ok(Math.abs(outRing[2 * i + 1]! - r.point[1]) < 1e-13);
+    }
+
+    // Non-monotone and multi-turn wrapped phases must trigger binary-search fallback cleanly.
+    const shuffledPhis: Float64Array = new Float64Array([
+      -5.7,
+      0,
+      -0,
+      Math.PI,
+      0.25,
+      7.9,
+      section.arcs[2]!.span[0],
+      -0.0001,
+    ]);
+    const shuffledCos: Float64Array = new Float64Array(shuffledPhis.length);
+    const shuffledSin: Float64Array = new Float64Array(shuffledPhis.length);
+    for (let i: number = 0; i < shuffledPhis.length; ++i) {
+      shuffledCos[i] = Math.cos(shuffledPhis[i]!);
+      shuffledSin[i] = Math.sin(shuffledPhis[i]!);
+    }
+    const shuffledOut: Float64Array = new Float64Array(2 * shuffledPhis.length);
+    assert.equal(
+      ringPoints(section, shuffledPhis, shuffledCos, shuffledSin, shuffledOut),
+      true,
+    );
+    for (let i: number = 0; i < shuffledPhis.length; ++i) {
+      const r: IAutoMovieViewChain.IRead | null = read(
+        section,
+        shuffledPhis[i]!,
+      );
+      assert.ok(r !== null);
+      assert.ok(Math.abs(shuffledOut[2 * i]! - r.point[0]) < 1e-13);
+      assert.ok(Math.abs(shuffledOut[2 * i + 1]! - r.point[1]) < 1e-13);
+    }
+
+    // Faulted section returns null / false cleanly across all D0 helpers.
+    const faulted: IAutoMovieViewChain.ISection = of({
+      ...primal(fieldInput),
+      shoulders: [1, E, E, E],
+    });
+    assert.ok(faulted.fault !== null);
+    assert.equal(point(faulted, 0.5), null);
+    assert.equal(pointInto(faulted, 0.5, outSingle, 0), false);
+    assert.equal(ringPoints(faulted, phis, cosPhi, sinPhi, outRing), false);
+  });
+
+  test("near-linear A = 0 arc ray uses exact linear root branch without NaN", (): void => {
+    // Symmetric circle-like chain where diagonal ray hits symmetric A ~= 0.
+    const section: IAutoMovieViewChain.ISection = of({
+      points: [
+        [2, 0],
+        [0, 2],
+        [-2, 0],
+        [0, -2],
+      ],
+      tangents: [
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+        [1, 0],
+      ],
+      shoulders: [E, E, E, E],
+    });
+    assert.equal(section.fault, null);
+    // At phi = pi/4, alpha + gamma = 0 and beta = 0 => A = 0 exact linear branch!
+    const phi: number = Math.PI / 4;
+    const r: IAutoMovieViewChain.IRead | null = read(section, phi);
+    assert.ok(r !== null);
+    assert.ok(Math.abs(Math.hypot(r.point[0], r.point[1]) - 2) < 1e-14);
+    const pt: AutoMovieVector2Tuple | null = point(section, phi);
+    assert.ok(pt !== null);
+    assert.equal(Object.is(pt[0], r.point[0]), true);
+    assert.equal(Object.is(pt[1], r.point[1]), true);
+  });
+
+  test("jet1, jet1Into, and scalar jets match analytic derivatives and agree bit-for-bit", (): void => {
+    const ellipseInput: IAutoMovieViewChain.IFieldInput =
+      makeAnalyticEllipseInput();
+    const d2Res: ReturnType<typeof jets> = jets(ellipseInput);
+    if (!d2Res.success) return assert.fail(readGeometryFailureReason(d2Res));
+    const d1Res: ReturnType<typeof jet1> = jet1(ellipseInput);
+    if (!d1Res.success) return assert.fail(readGeometryFailureReason(d1Res));
+    const d1IntoRes: ReturnType<typeof jet1Into> = jet1Into(ellipseInput);
+    if (!d1IntoRes.success)
+      return assert.fail(readGeometryFailureReason(d1IntoRes));
+
+    // Also accept 2-element IChainFieldInput1 tuples with zero conversion.
+    const compactInput: IChainFieldInput1 = {
+      points: ellipseInput.points.map(
+        (
+          p: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet],
+        ): readonly [readonly [number, number], readonly [number, number]] => [
+          [p[0][0], p[0][1]],
+          [p[1][0], p[1][1]],
+        ],
+      ),
+      tangents: ellipseInput.tangents.map(
+        (
+          t: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet],
+        ): readonly [readonly [number, number], readonly [number, number]] => [
+          [t[0][0], t[0][1]],
+          [t[1][0], t[1][1]],
+        ],
+      ),
+      shoulders: ellipseInput.shoulders.map(
+        (s: IAutoMovieConicFieldJet.IJet): readonly [number, number] => [
+          s[0],
+          s[1],
+        ],
+      ),
+    };
+    const compactD1: ReturnType<typeof jet1> = jet1(compactInput);
+    if (!compactD1.success)
+      return assert.fail(readGeometryFailureReason(compactD1));
+
+    const h: number = 1e-5;
+    const scratch: Float64Array = new Float64Array(8);
+    for (const phi of [0, 0.37, Math.PI / 2, 2.15, Math.PI, 4.82]) {
+      const r2: IAutoMovieViewChain.IReading | null = d2Res.value(phi);
+      const r1: IChainReading1 | null = d1Res.value(phi);
+      const rc: IChainReading1 | null = compactD1.value(phi);
+      assert.ok(r2 !== null && r1 !== null && rc !== null);
+      assert.equal(d1IntoRes.value(phi, scratch, 3), true);
+
+      // Exact parity between D1, D1Into, compact D1, and D2 leading terms.
+      assert.equal(Object.is(r1.point[0], r2.point[0]), true);
+      assert.equal(Object.is(r1.point[1], r2.point[1]), true);
+      assert.equal(r1.sided, r2.sided);
+      for (let k: number = 0; k < 3; ++k) {
+        assert.equal(Object.is(r1.radial[k], r2.radial[k]), true);
+        assert.equal(Object.is(rc.radial[k], r2.radial[k]), true);
+        assert.equal(Object.is(scratch[5 + k], r2.radial[k]), true);
+      }
+      assert.equal(Object.is(scratch[3], r2.point[0]), true);
+      assert.equal(Object.is(scratch[4], r2.point[1]), true);
+
+      // Independent finite-difference verification of all 6 Hessian entries.
+      const r0: number = analyticEllipseR(0, phi);
+      const rs: number =
+        (analyticEllipseR(h, phi) - analyticEllipseR(-h, phi)) / (2 * h);
+      const rp: number =
+        (analyticEllipseR(0, phi + h) - analyticEllipseR(0, phi - h)) /
+        (2 * h);
+      const rss: number =
+        (analyticEllipseR(h, phi) - 2 * r0 + analyticEllipseR(-h, phi)) /
+        (h * h);
+      const rsp: number =
+        (analyticEllipseR(h, phi + h) -
+          analyticEllipseR(h, phi - h) -
+          analyticEllipseR(-h, phi + h) +
+          analyticEllipseR(-h, phi - h)) /
+        (4 * h * h);
+      const rpp: number =
+        (analyticEllipseR(0, phi + h) -
+          2 * r0 +
+          analyticEllipseR(0, phi - h)) /
+        (h * h);
+      assert.ok(Math.abs(r2.radial[0] - r0) < 1e-13);
+      assert.ok(Math.abs(r2.radial[1] - rs) < 1e-8);
+      assert.ok(Math.abs(r2.radial[2] - rp) < 1e-8);
+      assert.ok(Math.abs(r2.radial[3] - rss) < 1e-5);
+      assert.ok(Math.abs(r2.radial[4] - rsp) < 1e-5);
+      assert.ok(Math.abs(r2.radial[5] - rpp) < 1e-5);
+    }
+  });
+
+  test("preserves sided join flags and returns fault for invalid D1/D2 chains", (): void => {
+    const asym: IAutoMovieViewChain.IFieldInput = makeAsymmetricInput();
+    const section: IAutoMovieViewChain.ISection = of(primal(asym));
+    assert.equal(section.fault, null);
+    const d1: ReturnType<typeof jet1> = jet1(asym);
+    const d2: ReturnType<typeof jets> = jets(asym);
+    if (!d1.success) return assert.fail(readGeometryFailureReason(d1));
+    if (!d2.success) return assert.fail(readGeometryFailureReason(d2));
+
+    let sawSided: boolean = false;
+    for (let j: number = 0; j < section.arcs.length; ++j) {
+      const joinPhase: number = section.arcs[j]!.span[0];
+      const r1: IChainReading1 | null = d1.value(joinPhase);
+      const r2: IAutoMovieViewChain.IReading | null = d2.value(joinPhase);
+      assert.ok(r1 !== null && r2 !== null);
+      assert.equal(r1.sided, r2.sided);
+      if (r1.sided) sawSided = true;
+      for (let k: number = 0; k < 3; ++k)
+        assert.equal(Object.is(r1.radial[k], r2.radial[k]), true);
+    }
+    assert.equal(sawSided, true);
+
+    const badD1: ReturnType<typeof jet1> = jet1({
+      ...asym,
+      shoulders: [constant(1), ...asym.shoulders.slice(1)],
+    });
+    assert.equal(badD1.success, false);
+    const badD1Into: ReturnType<typeof jet1Into> = jet1Into({
+      ...asym,
+      shoulders: [constant(0), ...asym.shoulders.slice(1)],
+    });
+    assert.equal(badD1Into.success, false);
+  });
+});

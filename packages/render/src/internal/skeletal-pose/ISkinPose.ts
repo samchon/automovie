@@ -95,4 +95,10 @@ export interface ISkinPose {
 
   /** The joint-only sphere when usable. */
   readonly envelope: THREE.Sphere;
+
+  /**
+   * Conservative morph displacement margin (`sum_t |w_t| * R_t`) baked into
+   * `envelope`, metres.
+   */
+  envelopeMorphMargin: number;
 }

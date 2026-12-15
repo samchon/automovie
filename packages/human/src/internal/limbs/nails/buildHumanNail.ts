@@ -1483,18 +1483,10 @@ function createReader(
     solvedFrac = a - solvedRow;
   }
 
-  function at(stationValue: number, phase: number): AutoMovieVector3Tuple {
-    if (usableGrid !== undefined) {
-      decodePhase(phase);
-      ensureColumn(phaseJ);
-      if (phaseT !== 0) ensureColumn(phaseJNext);
-      decodeStationRow(stationValue);
-      return [
-        sampleCachedColumn(colX!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
-        sampleCachedColumn(colY!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
-        sampleCachedColumn(colZ!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
-      ];
-    }
+  function skinPoint(
+    stationValue: number,
+    phase: number,
+  ): AutoMovieVector3Tuple {
     const world: readonly [number, number, number] = skin.point(
       stationValue,
       phase,
@@ -1509,21 +1501,7 @@ function createReader(
     ];
   }
 
-  function atX(stationValue: number, phase: number): number {
-    if (usableGrid !== undefined) {
-      decodePhase(phase);
-      ensureColumn(phaseJ);
-      if (phaseT !== 0) ensureColumn(phaseJNext);
-      decodeStationRow(stationValue);
-      return sampleCachedColumn(
-        colX!,
-        solvedRow,
-        solvedFrac,
-        phaseJ,
-        phaseJNext,
-        phaseT,
-      );
-    }
+  function skinPointX(stationValue: number, phase: number): number {
     const world: readonly [number, number, number] = skin.point(
       stationValue,
       phase,
@@ -1531,21 +1509,7 @@ function createReader(
     return (world[0] - ox) * dx + (world[1] - oy) * dy + (world[2] - oz) * dz;
   }
 
-  function atY(stationValue: number, phase: number): number {
-    if (usableGrid !== undefined) {
-      decodePhase(phase);
-      ensureColumn(phaseJ);
-      if (phaseT !== 0) ensureColumn(phaseJNext);
-      decodeStationRow(stationValue);
-      return sampleCachedColumn(
-        colY!,
-        solvedRow,
-        solvedFrac,
-        phaseJ,
-        phaseJNext,
-        phaseT,
-      );
-    }
+  function skinPointY(stationValue: number, phase: number): number {
     const world: readonly [number, number, number] = skin.point(
       stationValue,
       phase,
@@ -1553,21 +1517,7 @@ function createReader(
     return (world[0] - ox) * ux + (world[1] - oy) * uy + (world[2] - oz) * uz;
   }
 
-  function atZ(stationValue: number, phase: number): number {
-    if (usableGrid !== undefined) {
-      decodePhase(phase);
-      ensureColumn(phaseJ);
-      if (phaseT !== 0) ensureColumn(phaseJNext);
-      decodeStationRow(stationValue);
-      return sampleCachedColumn(
-        colZ!,
-        solvedRow,
-        solvedFrac,
-        phaseJ,
-        phaseJNext,
-        phaseT,
-      );
-    }
+  function skinPointZ(stationValue: number, phase: number): number {
     const world: readonly [number, number, number] = skin.point(
       stationValue,
       phase,
@@ -1575,12 +1525,27 @@ function createReader(
     return (world[0] - ox) * lx + (world[1] - oy) * ly + (world[2] - oz) * lz;
   }
 
+  function at(stationValue: number, phase: number): AutoMovieVector3Tuple {
+    if (usableGrid !== undefined) {
+      decodePhase(phase);
+      ensureColumn(phaseJ);
+      if (phaseT !== 0) ensureColumn(phaseJNext);
+      decodeStationRow(stationValue);
+      return [
+        sampleCachedColumn(colX!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
+        sampleCachedColumn(colY!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
+        sampleCachedColumn(colZ!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
+      ];
+    }
+    return skinPoint(stationValue, phase);
+  }
+
   function stationBisect(x: number, phase: number): number {
     let low: number = skin.first;
     let high: number = skin.tip;
     for (let i: number = 0; i < 24; ++i) {
       const middle: number = (low + high) / 2;
-      if (atX(middle, phase) < x) low = middle;
+      if (skinPointX(middle, phase) < x) low = middle;
       else high = middle;
     }
     return (low + high) / 2;
@@ -1606,7 +1571,7 @@ function createReader(
         ];
       }
     }
-    return at(stationBisect(x, phase), phase);
+    return skinPoint(stationBisect(x, phase), phase);
   }
 
   function lateralZ(x: number, phase: number): number {
@@ -1623,7 +1588,7 @@ function createReader(
         );
       }
     }
-    return atZ(stationBisect(x, phase), phase);
+    return skinPointZ(stationBisect(x, phase), phase);
   }
 
   function crossing(
@@ -1709,11 +1674,11 @@ function createReader(
             );
           } else {
             s = stationBisect(x, phase);
-            height = atY(s, phase);
+            height = skinPointY(s, phase);
           }
         } else {
           s = stationBisect(x, phase);
-          height = atY(s, phase);
+          height = skinPointY(s, phase);
         }
         if (best === null || height > best.height)
           best = { station: s, phase, height };
@@ -1759,7 +1724,7 @@ function createReader(
           ];
         } else {
           const phase: number = (twoPi * k) / ringCount;
-          out[k] = at(stationBisect(x, phase), phase);
+          out[k] = skinPoint(stationBisect(x, phase), phase);
         }
       }
       return out;
@@ -1803,7 +1768,7 @@ function createReader(
           );
         } else {
           const phase: number = (twoPi * k) / ringCount;
-          const pt: AutoMovieVector3Tuple = at(stationBisect(x, phase), phase);
+          const pt: AutoMovieVector3Tuple = skinPoint(stationBisect(x, phase), phase);
           outY[offset + k] = pt[1];
           outZ[offset + k] = pt[2];
         }
@@ -1836,7 +1801,7 @@ function createReader(
           zVal = sampleCachedColumn(colZ!, solvedRow, solvedFrac, j, jNext, t);
         } else {
           const phase: number = (twoPi * k) / ringCount;
-          zVal = atZ(stationBisect(x, phase), phase);
+          zVal = skinPointZ(stationBisect(x, phase), phase);
         }
         ringZScratch[k] = zVal;
         if (zVal < least) least = zVal;
@@ -1883,10 +1848,10 @@ function createReader(
               phaseT,
             );
           } else {
-            hVal = atY(stationBisect(x, phase), phase);
+            hVal = skinPointY(stationBisect(x, phase), phase);
           }
         } else {
-          hVal = atY(stationBisect(x, phase), phase);
+          hVal = skinPointY(stationBisect(x, phase), phase);
         }
         if (!foundAny || hVal > bestHeight) {
           bestHeight = hVal;

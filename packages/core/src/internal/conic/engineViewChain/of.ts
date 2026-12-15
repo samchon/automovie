@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { powBinary64 } from "../../binary64/binary64Operations";
+import { COMPILED_CHAIN_SECTIONS } from "./COMPILED_CHAIN_SECTIONS";
+import type { ICompiledChainSection } from "./ICompiledChainSection";
 import { cross } from "./cross";
 
 /** Prepare a chain's arcs, or return its fault naming the arc and premise. */
@@ -102,15 +104,60 @@ export function of(
       ],
     });
   }
+  const spanStart: Float64Array = new Float64Array(K);
+  const spanEnd: Float64Array = new Float64Array(K);
+  const p0x: Float64Array = new Float64Array(K);
+  const p0y: Float64Array = new Float64Array(K);
+  const ax: Float64Array = new Float64Array(K);
+  const ay: Float64Array = new Float64Array(K);
+  const p2x: Float64Array = new Float64Array(K);
+  const p2y: Float64Array = new Float64Array(K);
+  const weight: Float64Array = new Float64Array(K);
+  const sidedJoin: Uint8Array = new Uint8Array(K);
   const joins: IAutoMovieViewChain.IJoin[] = arcs.map(
     (
       arc: IAutoMovieViewChain.IArc,
       j: number,
-    ): IAutoMovieViewChain.IJoin => ({
-      phase: phases[j]!,
-      before: arcs[(j + K - 1) % K]!.curvature[1],
-      after: arc.curvature[0],
-    }),
+    ): IAutoMovieViewChain.IJoin => {
+      const before: number = arcs[(j + K - 1) % K]!.curvature[1];
+      const after: number = arc.curvature[0];
+      spanStart[j] = arc.span[0];
+      spanEnd[j] = arc.span[1];
+      p0x[j] = arc.start[0];
+      p0y[j] = arc.start[1];
+      ax[j] = arc.control[0];
+      ay[j] = arc.control[1];
+      p2x[j] = arc.end[0];
+      p2y[j] = arc.end[1];
+      weight[j] = arc.weight;
+      sidedJoin[j] = before !== after ? 1 : 0;
+      return {
+        phase: phases[j]!,
+        before,
+        after,
+      };
+    },
   );
-  return { input, arcs, joins, fault: null };
+  const section: IAutoMovieViewChain.ISection = {
+    input,
+    arcs,
+    joins,
+    fault: null,
+  };
+  const compiled: ICompiledChainSection = {
+    count: K,
+    first: spanStart[0]!,
+    spanStart,
+    spanEnd,
+    p0x,
+    p0y,
+    ax,
+    ay,
+    p2x,
+    p2y,
+    weight,
+    sidedJoin,
+  };
+  COMPILED_CHAIN_SECTIONS.set(section, compiled);
+  return section;
 }

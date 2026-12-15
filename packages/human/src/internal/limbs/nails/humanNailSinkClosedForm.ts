@@ -19,7 +19,7 @@ export function humanNailSinkClosedForm(
   if (z <= 0) return 0;
   if (z >= side) return drop;
   const u: number = z / side;
-  const oneMinusU: number = 1 - u;
+  const oneMinusU: number = (side - z) / side;
   const halfB: number = u + w * oneMinusU;
   const disc: number = oneMinusU * (u + w * w * oneMinusU);
   const t: number = u / (halfB + Math.sqrt(disc > 0 ? disc : 0));
