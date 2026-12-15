@@ -231,8 +231,8 @@ export function prepareLinks(
       allSameFrame
         ? new Array(frames.length).fill(frameStatic.pointOf)
         : frames.map((at: number) => frameStaticsByWaypoint[at]!.pointOf);
-    const travel: ReturnType<typeof prepareHumanArmSweepHalfStepTravel> =
-      prepareHumanArmSweepHalfStepTravel(c, a, k, path, points);
+    const travel: IHumanArmSweepStepTravel =
+      prepareHumanArmSweepHalfStepTravel(c.frames[a]!, k, path, points);
     const linked: ReturnType<typeof prepareHumanArmTrajectoryLinks> =
       frameStatic.linked;
     const frameStatics: readonly IFrameSweepStatic[] = allSameFrame
@@ -353,7 +353,6 @@ export function prepareLinks(
       const fromProbes: IAutoMovieMotionHumanArmGeometry.IPlaced["probes"] =
         from.probes;
       const out: IHumanArmTrajectorySweepSwept[] = [];
-      const moving: IHumanArmSweepStepTravel = travel(placed);
       const parts: IHumanArmTrajectoryLinksLink[] = linked(
         from,
         colliders?.(k),
@@ -371,9 +370,7 @@ export function prepareLinks(
         const link: IHumanArmTrajectoryLinksLink = parts[p]!;
         const linkProbes: readonly number[] = link.probes;
         const linkProbeCount: number = linkProbes.length;
-        let travelled: number = 0;
-        for (let pi: number = 0; pi < linkProbeCount; ++pi)
-          travelled = Math.max(travelled, moving.probes[linkProbes[pi]!]!);
+        const travelled: number = travel.probes(placed, linkProbes);
         const lcx: number = link.centre.x;
         const lcy: number = link.centre.y;
         const lcz: number = link.centre.z;
@@ -399,7 +396,7 @@ export function prepareLinks(
               : Math.sqrt(dx * dx + dy * dy + dz * dz);
           if (
             dist - lr - s.radius >=
-            reachPlusTravelled + moving.shapes[index]!
+            reachPlusTravelled + travel.shapes[index]!
           )
             continue;
           if (fixed) {
