@@ -2202,6 +2202,23 @@ export namespace AutoMovieHumanF1 {
         out.push(middle);
         between(middle, mid, b, high, out);
       }
+      const [foldedBottom, foldedTop]: [
+        IAutoMovieHumanConicLoft.ITip | null,
+        IAutoMovieHumanConicLoft.ITip | null,
+      ] = family.tips ?? [null, null];
+      const foldedReliefs: readonly NonNullable<
+        IAutoMovieHumanConicLoft.IFamily["reliefs"]
+      >[number][] = family.reliefs ?? [];
+      const foldedDirectPath: IAutoMovieViewAxis.IAxis | null =
+        family.native === undefined ? AutoMovieHumanConicLoft.axis(family) : null;
+      function hasFoldReliefAt(station: number): boolean {
+        for (let r: number = 0; r < foldedReliefs.length; ++r) {
+          const span: { readonly start: number; readonly end: number } =
+            foldedReliefs[r]!.stations;
+          if (station >= span.start && station <= span.end) return true;
+        }
+        return false;
+      }
       const rings: (Float64Array | undefined)[] = new Array<
         Float64Array | undefined
       >(stations.length);
@@ -2209,7 +2226,22 @@ export namespace AutoMovieHumanF1 {
         let cached: Float64Array | undefined = rings[index];
         if (cached === undefined) {
           const s: number = stations[index]!;
-          cached = sampleFlatRing(chain, s, coarseCount);
+          const inWall: boolean =
+            (foldedBottom === null || s >= foldedBottom.from) &&
+            (foldedTop === null || s <= foldedTop.from);
+          if (
+            foldedDirectPath !== null &&
+            inWall &&
+            !hasFoldReliefAt(s)
+          ) {
+            const direct: Float64Array | null = sampleHumanConicRing(
+              resolver.resolve(s).input,
+              foldedDirectPath.at(s),
+              coarseCount,
+            );
+            if (direct !== null) cached = direct;
+          }
+          if (cached === undefined) cached = sampleFlatRing(chain, s, coarseCount);
           rings[index] = cached;
           if (coarseInWindows !== null && inAnyWindow(s))
             coarseInWindows.set(s, cached);

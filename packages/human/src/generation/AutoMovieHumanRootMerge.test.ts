@@ -612,4 +612,57 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
       );
     }
   });
+
+  test("front-to-back ray-AABB strip pruning skips far wall strips behind a near hit", (): void => {
+    // Ray starts inside the parent wall at y = 10 mm and shoots nearly along +X
+    // with a slight +Y tilt so its ray intersects the wall near y = 12 mm while
+    // skipping the entire distal tube [15, 90] without sampling those rings.
+    const parent: IAutoMovieHumanConicLoft.IFamily = {
+      ...makeParent(),
+      tips: undefined,
+    };
+    const child: IAutoMovieHumanConicLoft.IFamily = {
+      ...makeChild(),
+      centres: [
+        [20, 10, 0],
+        [16, 40, 0],
+      ],
+      up: [1, 0, 0],
+    };
+    const singlePlace: readonly AutoMovieHumanRootMerge.IPlace[] = [
+      { knot: 0, side: 0, proud: 2 },
+    ];
+    const profile: IHumanConstructionProfile = createHumanConstructionProfile();
+    const timer: IHumanConstructionPhaseTimer =
+      createHumanConstructionPhaseTimer(profile);
+    const registered: IAutoMovieHumanConicLoft.IFamily =
+      AutoMovieHumanRootMerge.register(
+        child,
+        parent,
+        singlePlace,
+        undefined,
+        timer,
+      );
+    const directRingCalls: number =
+      profile.phases["rootMerge.register.directRing"]?.calls ?? 0;
+    // Exact planar conic-hull AABBs + front-to-back termination sample only
+    // the few rings around the wall exit instead of scanning all 91 rings.
+    assert.ok(
+      directRingCalls > 0 && directRingCalls <= 6,
+      `expected front-to-back AABB pruning to sample <= 6 rings (out of 91), got ${directRingCalls}`,
+    );
+    // Registered knot 0 side 0 must still move outward onto the parent wall + proud.
+    const origRadius: number = Math.hypot(
+      child.values[0]![0]!,
+      child.values[1]![0]!,
+    );
+    const regRadius: number = Math.hypot(
+      registered.values[0]![0]!,
+      registered.values[1]![0]!,
+    );
+    assert.ok(
+      regRadius > origRadius,
+      `expected registered radius ${regRadius} > original ${origRadius}`,
+    );
+  });
 });

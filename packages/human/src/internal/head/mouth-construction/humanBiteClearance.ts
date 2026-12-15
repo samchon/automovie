@@ -1,12 +1,10 @@
 import {
   AutoMovieCorePhysics,
-  AutoMovieCoreViewSection,
   type AutoMovieCorePhysicsGjkTypes,
 } from "@automovie/core";
 import type {
   IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,
-  IAutoMovieViewSection,
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
@@ -109,10 +107,47 @@ const CROWN_SIN: Float64Array = Float64Array.from(
   (_: unknown, i: number): number => Math.sin(CROWN_ANGLES[i]!),
 );
 
+const CROWN_COS_ABS: Float64Array = Float64Array.from(
+  { length: HUMAN_CROWN_SAMPLES },
+  (_: unknown, i: number): number => Math.abs(CROWN_COS[i]!),
+);
+
+const CROWN_SIN_ABS: Float64Array = Float64Array.from(
+  { length: HUMAN_CROWN_SAMPLES },
+  (_: unknown, i: number): number => Math.abs(CROWN_SIN[i]!),
+);
+
+/**
+ * Exact closed-form radial distance of a rational quadratic conic quarter with
+ * axis-aligned tangents, half-extents `(a, b)`, and rational weight
+ * `weight = rho / (1 - rho)` along a ray with direction cosines `(c, s) >= 0`.
+ *
+ * Solving `s * x(t) = c * y(t)` in `u = t / (1 - t) >= 0` reduces directly to
+ * `u^2 + 2 * weight * (1 - k) * u - k = 0` with `k = (s * a) / (c * b)`.
+ */
+function conicQuarterRadius(
+  a: number,
+  b: number,
+  weight: number,
+  c: number,
+  s: number,
+): number {
+  if (s === 0) return a;
+  if (c === 0) return b;
+  const k: number = (s * a) / (c * b);
+  const halfB: number = weight * (k - 1);
+  const u: number = halfB + Math.sqrt(halfB * halfB + k);
+  const denom: number = 1 + 2 * weight * u + u * u;
+  const x: number = (a * (1 + 2 * weight * u)) / denom;
+  const y: number = (b * (2 * weight * u + u * u)) / denom;
+  return Math.hypot(x, y);
+}
+
 /** Sample the conic crowns at the same angular resolution as their lofts. */
 function hull(tooth: IAutoMovieHumanToothPlacement): IBoundedSolid {
   const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
   const w: number = crown.shoulder;
+  const weight: number = w / (1 - w);
   const points: IAutoMovieVector3[] = [];
   const shiftedPoints: IAutoMovieVector3[] = [];
   let minX: number = Infinity;
@@ -154,16 +189,17 @@ function hull(tooth: IAutoMovieHumanToothPlacement): IBoundedSolid {
   for (let ri: number = 0; ri < rows.length; ++ri) {
     const [height, half, labial, lingual]: [number, number, number, number] =
       rows[ri]!;
-    const section: IAutoMovieViewSection.ISection = AutoMovieCoreViewSection.bare(
-      { extents: [half, labial, half, lingual] },
-      [w, w, w, w],
-    );
     for (let i: number = 0; i < HUMAN_CROWN_SAMPLES; ++i) {
-      const [radius]: [number, ...number[]] = AutoMovieCoreViewSection.radius(
-        section,
-        CROWN_ANGLES[i]!,
+      const cosI: number = CROWN_COS[i]!;
+      const sinI: number = CROWN_SIN[i]!;
+      const radius: number = conicQuarterRadius(
+        half,
+        sinI >= 0 ? labial : lingual,
+        weight,
+        CROWN_COS_ABS[i]!,
+        CROWN_SIN_ABS[i]!,
       );
-      append(height, radius * CROWN_COS[i]!, radius * CROWN_SIN[i]!);
+      append(height, radius * cosI, radius * sinI);
     }
   }
   return {

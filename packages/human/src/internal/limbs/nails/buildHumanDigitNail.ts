@@ -1,4 +1,3 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -9,7 +8,6 @@ import type {
 
 import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
 import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import type { IHumanDigitNailResult } from "./IHumanDigitNailResult";
 import type { IHumanDigitNailRow } from "./IHumanDigitNailRow";
 import type { IHumanDigitNailsParams } from "./IHumanDigitNailsParams";
@@ -17,6 +15,7 @@ import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import { buildHumanNail } from "./buildHumanNail";
 import { humanNailNames } from "./humanNailNames";
 import { sampleHumanNailSkinGrid } from "./sampleHumanNailSkinGrid";
+import { sampleSplineLoftGrid } from "./sampleSplineLoftGrid";
 
 /**
  * Construct one digit's nail unit from its placed conic-loft family, segment
@@ -103,8 +102,13 @@ export function buildHumanDigitNail(
     (_: unknown, i: number): number =>
       first + ((to - first) * i) / (count - 1),
   );
+  // `buildHumanDigitNail` only evaluates uniform `phaseAngles` via
+  // `AutoMovieCoreLoftPoint.sampler`, never `chain.phases`, so stripping
+  // `turn` avoids redundant phase-turn scans bit-identically.
+  const loftFamily: IAutoMovieHumanConicLoft.IFamily =
+    family.turn === undefined ? family : { ...family, turn: undefined };
   const loft: IAutoMovieViewLoft.IResult = humanConicLoftCreate(
-    family,
+    loftFamily,
     requestedStations,
     resolver,
   );
@@ -118,24 +122,14 @@ export function buildHumanDigitNail(
   const rows: number =
     Math.ceil((end - first) / params.skinSampling.stationStepMm) + 1;
   const pitch: number = (end - first) / (rows - 1);
-  const twoPi: number = 2 * Math.PI;
-  const phaseAngles: Float64Array = new Float64Array(phaseSamples);
-  for (let j: number = 0; j < phaseSamples; ++j)
-    phaseAngles[j] = (twoPi * j) / phaseSamples;
-  const net: Float64Array = new Float64Array(rows * phaseSamples * 3);
-  for (let i: number = 0; i < rows; ++i) {
-    const station: number = i === rows - 1 ? end : first + pitch * i;
-    const at: (phase: number) => AutoMovieVector3Tuple =
-      humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, station));
-    const rowBase: number = i * phaseSamples;
-    for (let j: number = 0; j < phaseSamples; ++j) {
-      const sample: AutoMovieVector3Tuple = at(phaseAngles[j]!);
-      const off: number = (rowBase + j) * 3;
-      net[off] = sample[0];
-      net[off + 1] = sample[1];
-      net[off + 2] = sample[2];
-    }
-  }
+  const net: Float64Array = sampleSplineLoftGrid(
+    chain,
+    first,
+    end,
+    rows,
+    pitch,
+    phaseSamples,
+  );
   const skinGrid: IHumanNailSkinGrid = {
     net,
     rows,

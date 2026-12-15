@@ -134,18 +134,25 @@ export function attachHumanEyelidPort(
   let maxStation: number = -Infinity;
   let minPhase: number = Infinity;
   let maxPhase: number = -Infinity;
-  let previousChart: AutoMovieVector2Tuple = seed;
+  let previousAnchor: IProjectedHostAnchor | null = null;
   for (let i: number = 0; i < hostPoly.length; ++i) {
     const [dZ, dY]: AutoMovieVector2Tuple = hostPoly[i]!;
     const targetY: number = dY * scale;
     const targetZ: number = dZ * scale;
-    const chart: AutoMovieVector2Tuple =
-      i > 0
-        ? (tryProject(surface, frontal, targetY, targetZ, previousChart) ??
-          projectOrThrow(surface, frontal, targetY, targetZ, seed))
-        : projectOrThrow(surface, frontal, targetY, targetZ, seed);
+    let projected: IProjectedHostAnchor | null = null;
+    if (previousAnchor !== null) {
+      const predicted: AutoMovieVector2Tuple = predictContinuationSeed(
+        previousAnchor,
+        targetY,
+        targetZ,
+      );
+      projected = tryProject(surface, frontal, targetY, targetZ, predicted);
+    }
+    if (projected === null)
+      projected = projectOrThrow(surface, frontal, targetY, targetZ, seed);
+    const chart: AutoMovieVector2Tuple = projected.chart;
     located[i] = chart;
-    previousChart = chart;
+    previousAnchor = projected;
     const s: number = chart[0];
     const p: number = chart[1];
     if (s < minStation) minStation = s;
@@ -430,13 +437,63 @@ function deriveProjectionSeed(
   return [station, phase];
 }
 
+interface IProjectedHostAnchor {
+  readonly chart: AutoMovieVector2Tuple;
+  readonly targetY: number;
+  readonly targetZ: number;
+  readonly dsdy: number;
+  readonly dsdz: number;
+  readonly dpdy: number;
+  readonly dpdz: number;
+  readonly uuY: number;
+  readonly uvY: number;
+  readonly vvY: number;
+  readonly uuZ: number;
+  readonly uvZ: number;
+  readonly vvZ: number;
+}
+
+function predictContinuationSeed(
+  anchor: IProjectedHostAnchor,
+  targetY: number,
+  targetZ: number,
+): AutoMovieVector2Tuple {
+  const dy: number = targetY - anchor.targetY;
+  const dz: number = targetZ - anchor.targetZ;
+  const ds1: number = anchor.dsdy * dy + anchor.dsdz * dz;
+  const dp1: number = anchor.dpdy * dy + anchor.dpdz * dz;
+  if (!Number.isFinite(ds1) || !Number.isFinite(dp1)) return anchor.chart;
+  let sPred: number = anchor.chart[0] + ds1;
+  let pPred: number = anchor.chart[1] + dp1;
+  const hy: number =
+    anchor.uuY * ds1 * ds1 +
+    2 * anchor.uvY * ds1 * dp1 +
+    anchor.vvY * dp1 * dp1;
+  const hz: number =
+    anchor.uuZ * ds1 * ds1 +
+    2 * anchor.uvZ * ds1 * dp1 +
+    anchor.vvZ * dp1 * dp1;
+  const ds2: number = -0.5 * (anchor.dsdy * hy + anchor.dsdz * hz);
+  const dp2: number = -0.5 * (anchor.dpdy * hy + anchor.dpdz * hz);
+  const stepBound: number = Math.max(Math.abs(ds1), Math.hypot(dy, dz));
+  if (
+    Number.isFinite(ds2) &&
+    Number.isFinite(dp2) &&
+    Math.abs(ds2) <= stepBound
+  ) {
+    sPred += ds2;
+    pPred += dp2;
+  }
+  return [sPred, pPred];
+}
+
 function tryProject(
   surface: IAutoMovieSolidSurface,
   frontal: IAutoMovieHumanSegmentFrame,
   targetY: number,
   targetZ: number,
   seed: AutoMovieVector2Tuple,
-): AutoMovieVector2Tuple | null {
+): IProjectedHostAnchor | null {
   const ox: number = frontal.origin[0];
   const oy: number = frontal.origin[1];
   const oz: number = frontal.origin[2];
@@ -459,13 +516,30 @@ function tryProject(
     const z: number = az0 * dx + az1 * dyWorld + az2 * dzWorld;
     const dy: number = y - targetY;
     const dz: number = z - targetZ;
-    if (Math.hypot(dy, dz) < 1e-7) return [station, phase];
     const uy: number = ay0 * jet.u[0] + ay1 * jet.u[1] + ay2 * jet.u[2];
     const uz: number = az0 * jet.u[0] + az1 * jet.u[1] + az2 * jet.u[2];
     const vy: number = ay0 * jet.v[0] + ay1 * jet.v[1] + ay2 * jet.v[2];
     const vz: number = az0 * jet.v[0] + az1 * jet.v[1] + az2 * jet.v[2];
     // Require positive Jacobian orientation to stay on the anterior facial hemisphere.
     const determinant: number = uy * vz - uz * vy;
+    if (Math.hypot(dy, dz) < 1e-7) {
+      if (!(determinant > 0)) return null;
+      return {
+        chart: [station, phase],
+        targetY,
+        targetZ,
+        dsdy: vz / determinant,
+        dsdz: -vy / determinant,
+        dpdy: -uz / determinant,
+        dpdz: uy / determinant,
+        uuY: ay0 * jet.uu[0] + ay1 * jet.uu[1] + ay2 * jet.uu[2],
+        uvY: ay0 * jet.uv[0] + ay1 * jet.uv[1] + ay2 * jet.uv[2],
+        vvY: ay0 * jet.vv[0] + ay1 * jet.vv[1] + ay2 * jet.vv[2],
+        uuZ: az0 * jet.uu[0] + az1 * jet.uu[1] + az2 * jet.uu[2],
+        uvZ: az0 * jet.uv[0] + az1 * jet.uv[1] + az2 * jet.uv[2],
+        vvZ: az0 * jet.vv[0] + az1 * jet.vv[1] + az2 * jet.vv[2],
+      };
+    }
     if (!(determinant > 0)) return null;
     station -= (dy * vz - dz * vy) / determinant;
     phase -= (uy * dz - uz * dy) / determinant;
@@ -479,8 +553,8 @@ function projectOrThrow(
   targetY: number,
   targetZ: number,
   seed: AutoMovieVector2Tuple,
-): AutoMovieVector2Tuple {
-  const result: AutoMovieVector2Tuple | null = tryProject(
+): IProjectedHostAnchor {
+  const result: IProjectedHostAnchor | null = tryProject(
     surface,
     frontal,
     targetY,

@@ -61,4 +61,85 @@ describe("AutoMovieHumanBodyRoots", (): void => {
     assert.ok(AutoMovieHumanBodyRoots.inside(ell, 15, 0.5));
     assert.ok(!AutoMovieHumanBodyRoots.inside(ell, 15, 1.5));
   });
+
+  test("prepareInside matches inside across phase seams, performs zero post-prepare loop reads, and isolates input mutation", (): void => {
+    // Concave L-loop crossing the -pi/+pi phase seam (`[2.9, 3.3]` wraps past pi).
+    const rawLoop: [number, number][] = [
+      [100, 2.9],
+      [120, 2.9],
+      [120, 3.1],
+      [110, 3.1],
+      [110, 3.3],
+      [100, 3.3],
+    ];
+    let loopReads: number = 0;
+    const proxiedTuples: [number, number][] = rawLoop.map(
+      (pt: [number, number]): [number, number] =>
+        new Proxy(pt, {
+          get(target: [number, number], prop: string | symbol): unknown {
+            if (prop === "0" || prop === "1") ++loopReads;
+            return Reflect.get(target, prop);
+          },
+        }),
+    );
+    const trackedLoop: readonly [number, number][] = new Proxy(proxiedTuples, {
+      get(target: [number, number][], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++loopReads;
+        return Reflect.get(target, prop);
+      },
+    });
+
+    const prepared: (s: number, t: number) => boolean =
+      AutoMovieHumanBodyRoots.prepareInside(trackedLoop);
+    assert.ok(
+      loopReads > 0,
+      "prepareInside must snapshot input loop coordinates during preparation",
+    );
+
+    const probes: readonly [number, number][] = [
+      [105, 3.0],
+      [105, 3.0 - 2 * Math.PI],
+      [105, 3.2 - 2 * Math.PI],
+      [105, 3.2 + 4 * Math.PI],
+      [115, 3.0],
+      [115, 3.2], // concave notch -> outside
+      [115, 3.2 - 2 * Math.PI], // concave notch on wrapped branch -> outside
+      [100, 3.0], // lower station boundary (included)
+      [120, 3.0], // upper station boundary (excluded, half-open)
+      [99.5, 3.0], // below station range
+      [105, 0.0], // far opposite phase
+    ];
+
+    loopReads = 0;
+    // Query in forward, reverse and repeated orders with zero reads of the input loop.
+    for (const [s, t] of [...probes, ...[...probes].reverse(), ...probes]) {
+      const actual: boolean = prepared(s, t);
+      const expected: boolean = AutoMovieHumanBodyRoots.inside(rawLoop, s, t);
+      assert.strictEqual(
+        actual,
+        expected,
+        `prepareInside(${s}, ${t})=${actual} must match inside=${expected}`,
+      );
+    }
+    assert.strictEqual(
+      loopReads,
+      0,
+      "prepared inside closure must perform zero post-prepare reads of the caller loop",
+    );
+
+    // Mutating the caller's loop in place must not affect the prepared snapshot;
+    // preparing a fresh closure on the mutated loop must reflect the shift.
+    assert.strictEqual(prepared(105, 3.0), true);
+    for (const pt of rawLoop) pt[0] += 50;
+    assert.strictEqual(
+      prepared(105, 3.0),
+      true,
+      "mutating input loop in place must not alter prepared closure results",
+    );
+    assert.strictEqual(prepared(155, 3.0), false);
+    const reprepared: (s: number, t: number) => boolean =
+      AutoMovieHumanBodyRoots.prepareInside(rawLoop);
+    assert.strictEqual(reprepared(105, 3.0), false);
+    assert.strictEqual(reprepared(155, 3.0), true);
+  });
 });

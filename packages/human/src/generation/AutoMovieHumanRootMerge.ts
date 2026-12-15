@@ -469,10 +469,12 @@ export namespace AutoMovieHumanRootMerge {
     const frames: (IAutoMovieLoftSectionFrame | undefined)[] = new Array<
       IAutoMovieLoftSectionFrame | undefined
     >(ringCount);
-    const stripMidX: Float64Array = new Float64Array(stripCount);
-    const stripMidY: Float64Array = new Float64Array(stripCount);
-    const stripMidZ: Float64Array = new Float64Array(stripCount);
-    const stripBoundR: Float64Array = new Float64Array(stripCount);
+    const stripBoundMinX: Float64Array = new Float64Array(stripCount);
+    const stripBoundMaxX: Float64Array = new Float64Array(stripCount);
+    const stripBoundMinY: Float64Array = new Float64Array(stripCount);
+    const stripBoundMaxY: Float64Array = new Float64Array(stripCount);
+    const stripBoundMinZ: Float64Array = new Float64Array(stripCount);
+    const stripBoundMaxZ: Float64Array = new Float64Array(stripCount);
     const stripEmptyBySpan: Uint8Array = new Uint8Array(stripCount);
     measureIf("rootMerge.register.bounds", (): void => {
       const parentAxis: IAutoMovieViewAxis.IAxis =
@@ -480,6 +482,12 @@ export namespace AutoMovieHumanRootMerge {
       const originsX: Float64Array = new Float64Array(ringCount);
       const originsY: Float64Array = new Float64Array(ringCount);
       const originsZ: Float64Array = new Float64Array(ringCount);
+      const ringMinX: Float64Array = new Float64Array(ringCount);
+      const ringMaxX: Float64Array = new Float64Array(ringCount);
+      const ringMinY: Float64Array = new Float64Array(ringCount);
+      const ringMaxY: Float64Array = new Float64Array(ringCount);
+      const ringMinZ: Float64Array = new Float64Array(ringCount);
+      const ringMaxZ: Float64Array = new Float64Array(ringCount);
       const stationRadius: Float64Array = new Float64Array(ringCount);
       const tipCentreShift: number =
         tip?.centre === undefined
@@ -490,27 +498,145 @@ export namespace AutoMovieHumanRootMerge {
         const s: number = allStations[i]!;
         const frame: IAutoMovieLoftSectionFrame = parentAxis.at(s);
         frames[i] = frame;
-        originsX[i] = frame.origin[0];
-        originsY[i] = frame.origin[1];
-        originsZ[i] = frame.origin[2];
+        const ox: number = frame.origin[0];
+        const oy: number = frame.origin[1];
+        const oz: number = frame.origin[2];
+        originsX[i] = ox;
+        originsY[i] = oy;
+        originsZ[i] = oz;
         if (activeResolver === null) {
           stationRadius[i] = Infinity;
+          ringMinX[i] = -Infinity;
+          ringMaxX[i] = Infinity;
+          ringMinY[i] = -Infinity;
+          ringMaxY[i] = Infinity;
+          ringMinZ[i] = -Infinity;
+          ringMaxZ[i] = Infinity;
         } else if (i < wallCount) {
-          const pts: readonly AutoMovieVector2Tuple[] =
-            activeResolver.resolve(s).input.points;
+          const input: {
+            readonly points: readonly AutoMovieVector2Tuple[];
+            readonly tangents: readonly AutoMovieVector2Tuple[];
+          } = activeResolver.resolve(s).input;
+          const pts: readonly AutoMovieVector2Tuple[] = input.points;
+          const tans: readonly AutoMovieVector2Tuple[] = input.tangents;
+          const m: number = pts.length;
+          let minU: number = Infinity;
+          let maxU: number = -Infinity;
+          let minV: number = Infinity;
+          let maxV: number = -Infinity;
           let maxPt: number = 0;
-          for (let k: number = 0; k < pts.length; ++k) {
-            const r: number = Math.hypot(pts[k]![0], pts[k]![1]);
+          let hullExact: boolean = m >= 2 && tans.length === m;
+          for (let k: number = 0; k < m; ++k) {
+            const p0: AutoMovieVector2Tuple = pts[k]!;
+            const u0: number = p0[0];
+            const v0: number = p0[1];
+            if (u0 < minU) minU = u0;
+            if (u0 > maxU) maxU = u0;
+            if (v0 < minV) minV = v0;
+            if (v0 > maxV) maxV = v0;
+            const r: number = Math.hypot(u0, v0);
             if (r > maxPt) maxPt = r;
+            if (!hullExact) continue;
+            // Every rational quadratic Bézier conic arc with positive weight
+            // stays strictly inside the convex hull of `(P_k, Q_k, P_{k+1})`,
+            // where `Q_k` is the forward intersection of the endpoint tangents.
+            const p1: AutoMovieVector2Tuple = pts[(k + 1) % m]!;
+            const t0: AutoMovieVector2Tuple = tans[k]!;
+            const t1: AutoMovieVector2Tuple = tans[(k + 1) % m]!;
+            const det: number = t1[0] * t0[1] - t0[0] * t1[1];
+            if (Math.abs(det) <= 1e-9) {
+              hullExact = false;
+              continue;
+            }
+            const du: number = p1[0] - u0;
+            const dv: number = p1[1] - v0;
+            const alpha: number = (dv * t1[0] - du * t1[1]) / det;
+            const beta: number = (t0[0] * dv - t0[1] * du) / det;
+            if (!(alpha >= 0 && beta >= 0)) {
+              hullExact = false;
+              continue;
+            }
+            const qu: number = u0 + alpha * t0[0];
+            const qv: number = v0 + alpha * t0[1];
+            if (qu < minU) minU = qu;
+            if (qu > maxU) maxU = qu;
+            if (qv < minV) minV = qv;
+            if (qv > maxV) maxV = qv;
           }
-          // Conic arcs stay inside the section box bounded by 2 * maxPt; add
-          // exact convex-hull B-spline relief bound plus 1 mm safety margin.
-          const wallBound: number = 2 * maxPt + 1;
+          if (!hullExact) {
+            const fallback: number = 2 * maxPt + 1;
+            minU = -fallback;
+            maxU = fallback;
+            minV = -fallback;
+            maxV = fallback;
+          }
+          const reliefMargin: number = reliefMarginAt(s);
+          const padRing: number = reliefMargin + 1e-3;
+          const ux: number = frame.u[0];
+          const uy: number = frame.u[1];
+          const uz: number = frame.u[2];
+          const vx: number = frame.v[0];
+          const vy: number = frame.v[1];
+          const vz: number = frame.v[2];
+          const uMinX: number = minU * ux;
+          const uMaxX: number = maxU * ux;
+          const vMinX: number = minV * vx;
+          const vMaxX: number = maxV * vx;
+          ringMinX[i] =
+            ox +
+            (uMinX < uMaxX ? uMinX : uMaxX) +
+            (vMinX < vMaxX ? vMinX : vMaxX) -
+            padRing;
+          ringMaxX[i] =
+            ox +
+            (uMinX > uMaxX ? uMinX : uMaxX) +
+            (vMinX > vMaxX ? vMinX : vMaxX) +
+            padRing;
+          const uMinY: number = minU * uy;
+          const uMaxY: number = maxU * uy;
+          const vMinY: number = minV * vy;
+          const vMaxY: number = maxV * vy;
+          ringMinY[i] =
+            oy +
+            (uMinY < uMaxY ? uMinY : uMaxY) +
+            (vMinY < vMaxY ? vMinY : vMaxY) -
+            padRing;
+          ringMaxY[i] =
+            oy +
+            (uMinY > uMaxY ? uMinY : uMaxY) +
+            (vMinY > vMaxY ? vMinY : vMaxY) +
+            padRing;
+          const uMinZ: number = minU * uz;
+          const uMaxZ: number = maxU * uz;
+          const vMinZ: number = minV * vz;
+          const vMaxZ: number = maxV * vz;
+          ringMinZ[i] =
+            oz +
+            (uMinZ < uMaxZ ? uMinZ : uMaxZ) +
+            (vMinZ < vMaxZ ? vMinZ : vMaxZ) -
+            padRing;
+          ringMaxZ[i] =
+            oz +
+            (uMinZ > uMaxZ ? uMinZ : uMaxZ) +
+            (vMinZ > vMaxZ ? vMinZ : vMaxZ) +
+            padRing;
+          const maxAbsU: number =
+            Math.abs(minU) > Math.abs(maxU) ? Math.abs(minU) : Math.abs(maxU);
+          const maxAbsV: number =
+            Math.abs(minV) > Math.abs(maxV) ? Math.abs(minV) : Math.abs(maxV);
+          const wallBound: number = Math.hypot(maxAbsU, maxAbsV);
           if (i === wallCount - 1) wallEndRadius = wallBound;
-          stationRadius[i] = wallBound + reliefMarginAt(s);
+          stationRadius[i] = wallBound + padRing;
         } else {
-          stationRadius[i] =
+          const domeR: number =
             wallEndRadius + tipCentreShift + reliefMarginAt(s) + 1;
+          stationRadius[i] = domeR;
+          ringMinX[i] = ox - domeR;
+          ringMaxX[i] = ox + domeR;
+          ringMinY[i] = oy - domeR;
+          ringMaxY[i] = oy + domeR;
+          ringMinZ[i] = oz - domeR;
+          ringMaxZ[i] = oz + domeR;
         }
       }
 
@@ -518,17 +644,20 @@ export namespace AutoMovieHumanRootMerge {
         const ax: number = originsX[i]!;
         const ay: number = originsY[i]!;
         const az: number = originsZ[i]!;
-        const bx: number = originsX[i + 1]!;
-        const by: number = originsY[i + 1]!;
-        const bz: number = originsZ[i + 1]!;
-        stripMidX[i] = 0.5 * (ax + bx);
-        stripMidY[i] = 0.5 * (ay + by);
-        stripMidZ[i] = 0.5 * (az + bz);
+        stripBoundMinX[i] =
+          ringMinX[i]! < ringMinX[i + 1]! ? ringMinX[i]! : ringMinX[i + 1]!;
+        stripBoundMaxX[i] =
+          ringMaxX[i]! > ringMaxX[i + 1]! ? ringMaxX[i]! : ringMaxX[i + 1]!;
+        stripBoundMinY[i] =
+          ringMinY[i]! < ringMinY[i + 1]! ? ringMinY[i]! : ringMinY[i + 1]!;
+        stripBoundMaxY[i] =
+          ringMaxY[i]! > ringMaxY[i + 1]! ? ringMaxY[i]! : ringMaxY[i + 1]!;
+        stripBoundMinZ[i] =
+          ringMinZ[i]! < ringMinZ[i + 1]! ? ringMinZ[i]! : ringMinZ[i + 1]!;
+        stripBoundMaxZ[i] =
+          ringMaxZ[i]! > ringMaxZ[i + 1]! ? ringMaxZ[i]! : ringMaxZ[i + 1]!;
         const rA: number = stationRadius[i]!;
-        const rB: number = stationRadius[i + 1]!;
-        if (Number.isFinite(rA) && Number.isFinite(rB)) {
-          const halfSeg: number = 0.5 * Math.hypot(bx - ax, by - ay, bz - az);
-          stripBoundR[i] = halfSeg + (rA > rB ? rA : rB);
+        if (Number.isFinite(rA)) {
           // Every quad in strip i requires lowRing vertex a within REGISTER_SPAN_MM
           // of at least one centre; if the entire low ring lies beyond that radius
           // from all centres, the strip is provably empty.
@@ -546,8 +675,6 @@ export namespace AutoMovieHumanRootMerge {
             }
           }
           if (!nearAny) stripEmptyBySpan[i] = 1;
-        } else {
-          stripBoundR[i] = Infinity;
         }
       }
     });
@@ -739,6 +866,9 @@ export namespace AutoMovieHumanRootMerge {
       };
     }
 
+    const candIdx: Int32Array = new Int32Array(stripCount);
+    const candMinT: Float64Array = new Float64Array(stripCount);
+
     return (
       origin: AutoMovieVector3Tuple,
       direction: AutoMovieVector3Tuple,
@@ -751,28 +881,69 @@ export namespace AutoMovieHumanRootMerge {
       const dz: number = direction[2];
       const dirLen: number = Math.hypot(dx, dy, dz);
       if (dirLen === 0) return null;
-      const ux: number = dx / dirLen;
-      const uy: number = dy / dirLen;
-      const uz: number = dz / dirLen;
       const invX: number = dx !== 0 ? 1 / dx : 0;
       const invY: number = dy !== 0 ? 1 / dy : 0;
       const invZ: number = dz !== 0 ? 1 / dz : 0;
-      let best: number | null = null;
+      // Collect candidate strips whose exact planar conic-hull world AABB
+      // intersects the positive ray and traverse them front-to-back by exact
+      // ray-AABB entry distance `minT`, so once the nearest hit `best` is
+      // found every strip with `minT > best + 1e-9` breaks early without
+      // lazily building or sampling rings.
+      let candCount: number = 0;
       for (let sIdx: number = 0; sIdx < stripCount; ++sIdx) {
         if (stripEmptyBySpan[sIdx] === 1) continue;
-        const boundR: number = stripBoundR[sIdx]!;
-        if (Number.isFinite(boundR)) {
-          const lx: number = stripMidX[sIdx]! - ox;
-          const ly: number = stripMidY[sIdx]! - oy;
-          const lz: number = stripMidZ[sIdx]! - oz;
-          const proj: number = lx * ux + ly * uy + lz * uz;
-          const distSq: number = lx * lx + ly * ly + lz * lz - proj * proj;
-          const rSq: number = boundR * boundR;
-          if (distSq > rSq) continue;
-          const halfChord: number = Math.sqrt(Math.max(0, rSq - distSq));
-          if (proj + halfChord < 0) continue;
-          if (best !== null && (proj - halfChord) / dirLen > best) continue;
+        let tNear: number = 0;
+        let tFar: number = Infinity;
+        if (dx === 0) {
+          if (ox < stripBoundMinX[sIdx]! || ox > stripBoundMaxX[sIdx]!)
+            continue;
+        } else {
+          const tx1: number = (stripBoundMinX[sIdx]! - ox) * invX;
+          const tx2: number = (stripBoundMaxX[sIdx]! - ox) * invX;
+          const loX: number = tx1 < tx2 ? tx1 : tx2;
+          const hiX: number = tx1 < tx2 ? tx2 : tx1;
+          if (loX > tNear) tNear = loX;
+          if (hiX < tFar) tFar = hiX;
+          if (tNear > tFar) continue;
         }
+        if (dy === 0) {
+          if (oy < stripBoundMinY[sIdx]! || oy > stripBoundMaxY[sIdx]!)
+            continue;
+        } else {
+          const ty1: number = (stripBoundMinY[sIdx]! - oy) * invY;
+          const ty2: number = (stripBoundMaxY[sIdx]! - oy) * invY;
+          const loY: number = ty1 < ty2 ? ty1 : ty2;
+          const hiY: number = ty1 < ty2 ? ty2 : ty1;
+          if (loY > tNear) tNear = loY;
+          if (hiY < tFar) tFar = hiY;
+          if (tNear > tFar) continue;
+        }
+        if (dz === 0) {
+          if (oz < stripBoundMinZ[sIdx]! || oz > stripBoundMaxZ[sIdx]!)
+            continue;
+        } else {
+          const tz1: number = (stripBoundMinZ[sIdx]! - oz) * invZ;
+          const tz2: number = (stripBoundMaxZ[sIdx]! - oz) * invZ;
+          const loZ: number = tz1 < tz2 ? tz1 : tz2;
+          const hiZ: number = tz1 < tz2 ? tz2 : tz1;
+          if (loZ > tNear) tNear = loZ;
+          if (hiZ < tFar) tFar = hiZ;
+          if (tNear > tFar) continue;
+        }
+        let pos: number = candCount;
+        while (pos > 0 && candMinT[pos - 1]! > tNear) {
+          candMinT[pos] = candMinT[pos - 1]!;
+          candIdx[pos] = candIdx[pos - 1]!;
+          --pos;
+        }
+        candMinT[pos] = tNear;
+        candIdx[pos] = sIdx;
+        ++candCount;
+      }
+      let best: number | null = null;
+      for (let c: number = 0; c < candCount; ++c) {
+        if (best !== null && candMinT[c]! > best + 1e-9) break;
+        const sIdx: number = candIdx[c]!;
         let strip: IRingStrip | null | undefined = stripCache[sIdx];
         if (strip === undefined) {
           strip = buildStrip(sIdx);
