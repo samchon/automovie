@@ -1,6 +1,8 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
+import type { IHumanGlobeRadiusBound } from "./IHumanGlobeRadiusBound";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidSample } from "./IHumanLidSample";
 
@@ -33,23 +35,23 @@ export function prepareHumanLidChords(
   points: ReadonlyMap<number, IHumanLidPoint>,
   indices: readonly number[],
   margin: ReadonlyMap<number, number>,
-  radius: (x: number, y: number, z: number) => number,
+  radius: IHumanGlobeRadius,
 ): (
   samples: ReadonlyMap<number, IHumanLidSample>,
-  surface: (x: number, y: number, z: number) => number,
+  surface: IHumanGlobeRadius,
 ) => void {
   function nearest(
     p: AutoMovieVector3Tuple,
     q: AutoMovieVector3Tuple,
     start: number,
     end: number,
-    surface: typeof radius,
+    surface: IHumanGlobeRadius,
   ): AutoMovieCoreMath.IBracketedMinimumResult {
     // Brent samples the interior. Include the two endpoints explicitly
     // as for Three.js Line3.closestPointToPointParameter with clamping.
     const length: number = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
     if (length === 0) return { at: 0, value: start };
-    function clearance(t: number): number {
+    function evalClearance(t: number): number {
       const u: number = 1 - t;
       const x: number = u * p[0] + t * q[0];
       const y: number = u * p[1] + t * q[1];
@@ -58,14 +60,31 @@ export function prepareHumanLidChords(
     }
     // Convert the picometre depth resolution to a fraction of this edge.
     const inner: AutoMovieCoreMath.IBracketedMinimumResult =
-      AutoMovieCoreMath.bracketedMinimum(clearance, 0, 1, 1e-12 / length);
+      AutoMovieCoreMath.bracketedMinimum(evalClearance, 0, 1, 1e-12 / length);
     if (start <= inner.value && start <= end) return { at: 0, value: start };
     if (end <= inner.value) return { at: 1, value: end };
     return inner;
   }
-  const edges: [number, number, boolean, boolean][] = [];
+  const edgeAList: number[] = [];
+  const edgeBList: number[] = [];
+  const edgeFlagsList: number[] = [];
   let offset: number = Infinity;
   const seen: Map<number, Set<number>> = new Map();
+  const localOf: Map<number, number> = new Map();
+  function localId(v: number): number {
+    let id: number | undefined = localOf.get(v);
+    if (id === undefined) {
+      id = localOf.size;
+      localOf.set(v, id);
+    }
+    return id;
+  }
+  const marginVertsList: number[] = [];
+  const marginLocalsList: number[] = [];
+  for (const v of margin.keys()) {
+    marginVertsList.push(v);
+    marginLocalsList.push(localId(v));
+  }
   for (let i: number = 0; i < indices.length; ++i) {
     const a: number = indices[i]!;
     const b: number = indices[i % 3 === 2 ? i - 2 : i + 1]!;
@@ -82,44 +101,106 @@ export function prepareHumanLidChords(
     const q: IHumanLidPoint = points.get(b)!;
     const gap: number = nearest(p.rest, q.rest, p.gap, q.gap, radius).value;
     offset = Math.min(offset, Math.max(0, gap));
-    if (gap >= 0) edges.push([a, b, freeA, freeB]);
+    if (gap >= 0) {
+      edgeAList.push(a);
+      edgeBList.push(b);
+      edgeFlagsList.push((freeA ? 1 : 0) | (freeB ? 2 : 0));
+      localId(a);
+      localId(b);
+    }
   }
+  const edgeCount: number = edgeAList.length;
+  const edgeA: Int32Array = new Int32Array(edgeCount);
+  const edgeB: Int32Array = new Int32Array(edgeCount);
+  const edgeLocalA: Int32Array = new Int32Array(edgeCount);
+  const edgeLocalB: Int32Array = new Int32Array(edgeCount);
+  const edgeFlags: Uint8Array = new Uint8Array(edgeCount);
+  for (let e: number = 0; e < edgeCount; ++e) {
+    const a: number = edgeAList[e]!;
+    const b: number = edgeBList[e]!;
+    edgeA[e] = a;
+    edgeB[e] = b;
+    edgeLocalA[e] = localOf.get(a)!;
+    edgeLocalB[e] = localOf.get(b)!;
+    edgeFlags[e] = edgeFlagsList[e]!;
+  }
+  const marginVerts: Int32Array = new Int32Array(marginVertsList);
+  const marginLocals: Int32Array = new Int32Array(marginLocalsList);
+  const vertexCount: number = localOf.size;
+
   return (
     samples: ReadonlyMap<number, IHumanLidSample>,
-    surface: (x: number, y: number, z: number) => number,
+    surface: IHumanGlobeRadius,
   ): void => {
     // A virtual sample cannot repair a penetrating endpoint pinned
     // to the closure curve. Reject that binding before solving for
     // the other end with arbitrarily small barycentric weight.
-    const clearance: Map<number, number> = new Map();
-    function gap(v: number): number {
-      const known: number | undefined = clearance.get(v);
+    // Scope the dense clearance cache to one projection. The radius
+    // callback may itself project another sample on this surface.
+    const gaps: (number | undefined)[] = new Array(vertexCount);
+    function gap(v: number, lv: number): number {
+      const known: number | undefined = gaps[lv];
       if (known !== undefined) return known;
       const point: AutoMovieVector3Tuple = samples.get(v)!.point;
       const px: number = point[0];
       const py: number = point[1];
       const pz: number = point[2];
       const value: number = Math.hypot(px, py, pz) - surface(px, py, pz);
-      clearance.set(v, value);
+      gaps[lv] = value;
       return value;
     }
-    for (const v of margin.keys())
-      if (gap(v) < 0)
+    for (let m: number = 0; m < marginVerts.length; ++m)
+      if (gap(marginVerts[m]!, marginLocals[m]!) < 0)
         throw new Error("A pinned posterior eyelid vertex entered the globe");
-    for (const [a, b, freeA, freeB] of edges) {
+    const bound: IHumanGlobeRadiusBound | undefined = surface.bound;
+    const globalMaxR: number = bound !== undefined ? bound.maxRadius : Infinity;
+    for (let e: number = 0; e < edgeCount; ++e) {
+      const a: number = edgeA[e]!;
+      const b: number = edgeB[e]!;
+      const la: number = edgeLocalA[e]!;
+      const lb: number = edgeLocalB[e]!;
+      const flags: number = edgeFlags[e]!;
+      const freeA: boolean = (flags & 1) !== 0;
+      const freeB: boolean = (flags & 2) !== 0;
       const p: AutoMovieVector3Tuple = samples.get(a)!.point;
       const q: AutoMovieVector3Tuple = samples.get(b)!.point;
       // The margin can move closer during closure. Its own clearance
       // limits the offset attainable by the free end of this edge.
       const target: number = Math.min(
         offset,
-        freeA ? Infinity : gap(a),
-        freeB ? Infinity : gap(b),
+        freeA ? Infinity : gap(a, la),
+        freeB ? Infinity : gap(b, lb),
       );
+      if (bound !== undefined) {
+        // Compare the nearest point on the chord to the largest
+        // reachable globe radius. Retain Brent within one depth step.
+        const dx: number = q[0] - p[0];
+        const dy: number = q[1] - p[1];
+        const dz: number = q[2] - p[2];
+        const len2: number = dx * dx + dy * dy + dz * dz;
+        let tMin: number = 0;
+        if (len2 > 0) {
+          const rawT: number = -(p[0] * dx + p[1] * dy + p[2] * dz) / len2;
+          tMin = rawT <= 0 ? 0 : rawT >= 1 ? 1 : rawT;
+        }
+        const rMin: number = Math.hypot(
+          p[0] + tMin * dx,
+          p[1] + tMin * dy,
+          p[2] + tMin * dz,
+        );
+        const safeTarget: number = target + 1e-12;
+        if (rMin - globalMaxR >= safeTarget) continue;
+        if (
+          rMin -
+            bound.maxAlongSegment(p[0], p[1], p[2], q[0], q[1], q[2]) >=
+          safeTarget
+        )
+          continue;
+      }
       let previous: number = -Infinity;
       for (;;) {
         const minimum: AutoMovieCoreMath.IBracketedMinimumResult =
-          nearest(p, q, gap(a), gap(b), surface);
+          nearest(p, q, gap(a, la), gap(b, lb), surface);
         if (minimum.value >= target || minimum.value <= previous) break;
         previous = minimum.value;
         const t: number = minimum.at;
@@ -132,13 +213,13 @@ export function prepareHumanLidChords(
         if (mass === 0 || distance === 0) break;
         const scale: number = (target - minimum.value) / (distance * mass);
         if (freeA) {
-          clearance.delete(a);
+          gaps[la] = undefined;
           p[0] += x * u * scale;
           p[1] += y * u * scale;
           p[2] += z * u * scale;
         }
         if (freeB) {
-          clearance.delete(b);
+          gaps[lb] = undefined;
           q[0] += x * t * scale;
           q[1] += y * t * scale;
           q[2] += z * t * scale;

@@ -23,6 +23,8 @@ import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { humanEyelidPrepareSmoothstep } from "../head/eyelid/humanEyelidPrepareSmoothstep";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_OUTER } from "./HUMAN_LID_OUTER";
+import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
+import type { IHumanGlobeRadiusBound } from "./IHumanGlobeRadiusBound";
 import type { IHumanLidSample } from "./IHumanLidSample";
 import type { IHumanLidShift } from "./IHumanLidShift";
 import type { IHumanLidSurface } from "./IHumanLidSurface";
@@ -303,19 +305,51 @@ export function prepareHumanLidTargets(
       const iqy: number = inverse.y;
       const iqz: number = inverse.z;
       const iqw: number = inverse.w;
-      const radius: (x: number, y: number, z: number) => number =
-        iqx === 0 && iqy === 0 && iqz === 0 && iqw === 1
-          ? side.radius
-          : (x: number, y: number, z: number): number => {
-              const tx: number = 2 * (iqy * z - iqz * y);
-              const ty: number = 2 * (iqz * x - iqx * z);
-              const tz: number = 2 * (iqx * y - iqy * x);
-              return side.radius(
-                x + iqw * tx + (iqy * tz - iqz * ty),
-                y + iqw * ty + (iqz * tx - iqx * tz),
-                z + iqw * tz + (iqx * ty - iqy * tx),
+      let radius: IHumanGlobeRadius;
+      if (iqx === 0 && iqy === 0 && iqz === 0 && iqw === 1) {
+        radius = side.radius;
+      } else {
+        radius = (x: number, y: number, z: number): number => {
+          const tx: number = 2 * (iqy * z - iqz * y);
+          const ty: number = 2 * (iqz * x - iqx * z);
+          const tz: number = 2 * (iqx * y - iqy * x);
+          return side.radius(
+            x + iqw * tx + (iqy * tz - iqz * ty),
+            y + iqw * ty + (iqz * tx - iqx * tz),
+            z + iqw * tz + (iqx * ty - iqy * tx),
+          );
+        };
+        const baseBound: IHumanGlobeRadiusBound | undefined = side.radius.bound;
+        if (baseBound !== undefined) {
+          const bound: IHumanGlobeRadiusBound = {
+            maxRadius: baseBound.maxRadius,
+            maxAlongSegment(
+              px: number,
+              py: number,
+              pz: number,
+              qx: number,
+              qy: number,
+              qz: number,
+            ): number {
+              const tpx: number = 2 * (iqy * pz - iqz * py);
+              const tpy: number = 2 * (iqz * px - iqx * pz);
+              const tpz: number = 2 * (iqx * py - iqy * px);
+              const tqx: number = 2 * (iqy * qz - iqz * qy);
+              const tqy: number = 2 * (iqz * qx - iqx * qz);
+              const tqz: number = 2 * (iqx * qy - iqy * qx);
+              return baseBound.maxAlongSegment(
+                px + iqw * tpx + (iqy * tpz - iqz * tpy),
+                py + iqw * tpy + (iqz * tpx - iqx * tpz),
+                pz + iqw * tpz + (iqx * tpy - iqy * tpx),
+                qx + iqw * tqx + (iqy * tqz - iqz * tqy),
+                qy + iqw * tqy + (iqz * tqx - iqx * tqz),
+                qz + iqw * tqz + (iqx * tqy - iqy * tqx),
               );
-            };
+            },
+          };
+          Object.assign(radius, { bound });
+        }
+      }
       const posedLocals: ReturnType<typeof locals> = locals(placed);
       const motions: IHumanRigidMotion[] = [
         motionOf(input.head, eyeRest, posedLocals[upperIndex]!),

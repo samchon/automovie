@@ -4,6 +4,7 @@ import type {
   IAutoMovieHelperBone,
 } from "@automovie/interface";
 
+import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanLidSurface } from "./IHumanLidSurface";
 
 /** The bound eyes' lid helpers, their channel rows and their skin shares. */
@@ -45,7 +46,7 @@ export namespace IHumanLidRig {
     centre: readonly [number, number, number];
 
     /** The globe's radius along a rest-frame direction from its centre. */
-    radius: (x: number, y: number, z: number) => number;
+    radius: IHumanGlobeRadius;
 
     /** Equatorial radius, metres. */
     equator: number;

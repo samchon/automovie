@@ -126,6 +126,41 @@ function syntheticLids(): {
 }
 
 describe("deriveHumanLidRig", (): void => {
+  test("a clear lid skips globe probes while a piercing chord still projects", (): void => {
+    // The section x + rho = R has its greatest radius at the pole.
+    const radius = prepareHumanGlobeRadius([
+      RADIUS, 0, 0, 0, RADIUS, 0, -RADIUS, 0, 0,
+    ]);
+    const points: Map<number, IHumanLidPoint> = new Map();
+    const samples: Map<number, IHumanLidSample> = new Map();
+    for (let v: number = 0; v < 3; ++v) {
+      const rest: AutoMovieVector3Tuple = [1.1 * RADIUS, (v - 1) * 0.001, 0];
+      const gap: number = Math.hypot(...rest) - radius(...rest);
+      points.set(v, {
+        rest, latitude: 0, elevation: 0, gap, spread: 0, turn: 0, roll: 0, lift: 0,
+      });
+      samples.set(v, {
+        point: [2 * RADIUS, rest[1], 0], posed: [...rest], gap,
+        upper: 0, lower: 0, conform: 1,
+      });
+    }
+    const project = prepareHumanLidChords(points, [0, 1, 2], new Map(), radius);
+    let probes: number = 0;
+    const counted = new Proxy(radius, {
+      apply(fn, _self, args: AutoMovieVector3Tuple): number {
+        ++probes;
+        return fn(...args);
+      },
+    });
+    project(samples, counted);
+    assert.equal(probes, 0);
+    const tip: AutoMovieVector3Tuple = samples.get(1)!.point;
+    tip[0] = RADIUS / 2;
+    project(samples, counted);
+    assert.ok(probes > 0);
+    assert.ok(nclose(tip[0], 1.1 * RADIUS, 1e-12));
+  });
+
   /** Project the free second vertex while the first and third stay pinned. */
   function projectTriangle(
     rest: readonly AutoMovieVector3Tuple[],
