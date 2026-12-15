@@ -4,8 +4,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -97,9 +99,13 @@ export namespace AutoMovieMotionHumanBar {
    */
   export function pullUp(
     context: IAutoMovieMotionHumanActionContext<IPullUp>,
-  ): ReturnType<typeof planned> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const { bar, grip, stay }: IPullUp = context.params;
-    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    const repetitions: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
       "count",
       context.params.count,
       {
@@ -147,9 +153,13 @@ export namespace AutoMovieMotionHumanBar {
    */
   export function hangingKneeRaise(
     context: IAutoMovieMotionHumanActionContext<IOverhead>,
-  ): ReturnType<typeof planned> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const { bar, stay }: IOverhead = context.params;
-    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    const repetitions: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
       "count",
       context.params.count,
       {
@@ -193,9 +203,13 @@ export namespace AutoMovieMotionHumanBar {
    */
   export function dip(
     context: IAutoMovieMotionHumanActionContext<IParallel>,
-  ): ReturnType<typeof planned> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const { left, right, stay }: IParallel = context.params;
-    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    const repetitions: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
       "count",
       context.params.count,
       {
@@ -242,9 +256,13 @@ export namespace AutoMovieMotionHumanBar {
    */
   export function supportedKneeRaise(
     context: IAutoMovieMotionHumanActionContext<IParallel>,
-  ): ReturnType<typeof planned> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const { left, right, stay }: IParallel = context.params;
-    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    const repetitions: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
       "count",
       context.params.count,
       {
@@ -288,8 +306,13 @@ export namespace AutoMovieMotionHumanBar {
     stay: boolean | undefined,
     rep: IBarRepetition,
     count: number,
-  ): ReturnType<typeof planned> {
-    const feet: ReturnType<typeof sole> = sole(context);
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
+    const feet: IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieMotionError, null> =
+      sole(context);
     if (!feet.success) return feet;
     const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
       feet.value,
@@ -310,8 +333,13 @@ export namespace AutoMovieMotionHumanBar {
     stay: boolean | undefined,
     rep: IBarRepetition,
     count: number,
-  ): ReturnType<typeof planned> {
-    const feet: ReturnType<typeof sole> = sole(context);
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
+    const feet: IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieMotionError, null> =
+      sole(context);
     if (!feet.success) return feet;
     const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
       feet.value,
@@ -329,13 +357,17 @@ export namespace AutoMovieMotionHumanBar {
   function sole(
     context: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieMotionError, null> {
-    function at(site: string): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
+    function at(
+      site: string,
+    ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
       return AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", site } })(
         0,
       );
     }
-    const left: ReturnType<typeof at> = at("soleLeft");
-    const right: ReturnType<typeof at> = at("soleRight");
+    const left: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
+      at("soleLeft");
+    const right: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
+      at("soleRight");
     if (!left.success || !right.success) return withContactWarnings({
       success: false, value: null,
       errors: [...(left.success ? [] : left.errors), ...(right.success ? [] : right.errors)],
@@ -353,9 +385,14 @@ export namespace AutoMovieMotionHumanBar {
     stances: readonly IBarStance[],
     stay: boolean | undefined,
     isOverhead: boolean,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const last: string = stances.at(-1)!.event;
-    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
+    const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =
+      AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
       phases: [
         { name: "approach", length: stances[0]!.seconds, event: false, fixed: true },
         ...stances.map(({ event }: IBarStance, i: number): IAutoMovieMotionHumanPhases.IPhase => ({
@@ -377,7 +414,11 @@ export namespace AutoMovieMotionHumanBar {
         },
       ],
     };
-    const authored: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
+    const authored: IAutoMovieResult<
+      IAutoMovieMotionHumanPrepared,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPrepared | null
+    > =
       withContactWarnings(
         AutoMovieMotionHumanAuthoring.prepareResult(context, {
           phases,

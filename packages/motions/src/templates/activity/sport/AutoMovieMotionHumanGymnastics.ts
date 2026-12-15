@@ -1,8 +1,10 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanGymnastics,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -58,7 +60,11 @@ export namespace AutoMovieMotionHumanGymnastics {
    */
   export function handstand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.IParams>,
-  ): ReturnType<typeof prepareHandstand> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHandstand(context);
   }
 
@@ -78,7 +84,11 @@ export namespace AutoMovieMotionHumanGymnastics {
    */
   export function tumble(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.Tumble>,
-  ): ReturnType<typeof prepareTumblingCourse> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareTumblingCourse(context);
   }
 
@@ -97,7 +107,11 @@ export namespace AutoMovieMotionHumanGymnastics {
    */
   export function barSwing(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.IBarSwing>,
-  ): ReturnType<typeof prepareHumanSupportedAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const p: IAutoMovieMotionHumanGymnastics.IBarSwing = context.params;
     if (!Number.isSafeInteger(p.count) || p.count < 1)
       return refuseHumanMotion({
@@ -116,8 +130,11 @@ export namespace AutoMovieMotionHumanGymnastics {
         unit: "s",
       });
     if (!draw.success) return draw;
-    const pendulum: ReturnType<typeof AutoMovieMotionHumanBase.prepareSwing> =
-      AutoMovieMotionHumanBase.prepareSwing(context, p);
+    const pendulum: IAutoMovieResult<
+      AutoMovieMotionHumanBase.IPreparedSwing,
+      IAutoMovieMotionError,
+      null
+    > = AutoMovieMotionHumanBase.prepareSwing(context, p);
     if (!pendulum.success) return pendulum;
     const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<SwingInstant>, IAutoMovieMotionError, null> =
       AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -136,15 +153,22 @@ export namespace AutoMovieMotionHumanGymnastics {
       warnings: [...pendulum.warnings, ...(clock.warnings ?? [])],
     };
     const phases: IAutoMovieMotionHumanPhases<SwingInstant> = clock.value;
-    const cuts: ReturnType<typeof AutoMovieMotionHumanCut.table> =
-      AutoMovieMotionHumanCut.table({
+    const cuts: IAutoMovieResult<
+      IAutoMovieMotionHumanActionLaw["interrupts"],
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanActionLaw["interrupts"] | null
+    > = AutoMovieMotionHumanCut.table({
         rows: [{ target: "barSwing", window: "fromRelax", blend: "smooth" }],
       });
     if (!cuts.success) return {
       ...cuts, value: null,
       warnings: [...(pendulum.warnings ?? []), ...(clock.warnings ?? []), ...(cuts.warnings ?? [])],
     };
-    const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
+    const prepared: IAutoMovieResult<
+      IAutoMovieMotionHumanPrepared,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPrepared | null
+    > = prepareHumanSupportedAction(
       context,
       phases,
       pendulum.value.place({
@@ -153,7 +177,13 @@ export namespace AutoMovieMotionHumanGymnastics {
         end: "end",
         draw: p.toward,
       }),
-      (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanSupportedAction> =>
+      (
+        base: IAutoMovieMotionHumanPreparedPart,
+      ): IAutoMovieResult<
+        IAutoMovieMotionHumanPrepared,
+        IAutoMovieMotionError,
+        IAutoMovieMotionHumanPrepared | null
+      > =>
         AutoMovieMotionHumanAuthoring.prepareResult(context, {
           family: "barSwing",
           phases,

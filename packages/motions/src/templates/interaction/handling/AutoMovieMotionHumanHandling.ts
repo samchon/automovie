@@ -7,12 +7,16 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDrawFromCarrier,
   IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPour,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanPutDown,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
@@ -49,7 +53,11 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function pour(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
-  ): ReturnType<typeof preparePour> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return preparePour(context);
   }
 
@@ -94,7 +102,11 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function pickUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-  ): ReturnType<typeof preparePickUpAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return preparePickUpAction(context);
   }
 
@@ -116,7 +128,11 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function takeFromCarrier(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-  ): ReturnType<typeof prepareTakeFromCarrierAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareTakeFromCarrierAction(context);
   }
 
@@ -144,7 +160,11 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function drawFromCarrier(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanDrawFromCarrier, "pull">>,
-  ): ReturnType<typeof prepareDrawFromCarrier> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareDrawFromCarrier(context);
   }
 
@@ -168,7 +188,11 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function putDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
-  ): ReturnType<typeof preparePutDownAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return preparePutDownAction(context);
   }
 
@@ -192,7 +216,11 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function putDownAperture(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCustody.IPutDownAperture>,
-  ): ReturnType<typeof preparePutDownApertureAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return preparePutDownApertureAction(context);
   }
 
@@ -241,7 +269,11 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function play(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlay>,
-  ): ReturnType<typeof prepareInstrumentPlayAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareInstrumentPlayAction(context);
   }
 
@@ -261,7 +293,11 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function harp(
     context: IAutoMovieMotionHumanActionContext<IHarp>,
-  ): ReturnType<typeof prepareHarpAction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHarpAction(context);
   }
 
@@ -285,7 +321,11 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function bring(
     context: IAutoMovieMotionHumanActionContext<IBring>,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
       (side: AutoMovieHumanSide): boolean => context.params.hands[side] !== undefined,
     );
@@ -298,13 +338,13 @@ export namespace AutoMovieMotionHumanHandling {
         reason: "no hand brings a held site",
         fix: "name the left or the right hand's prop, site and target",
       }, context.offset);
-    const width: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    const width: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
       "width",
       context.params.width ?? 0,
       { kind: "range", minimum: 0, maximum: null, unit: "m" },
     );
     if (!width.success) return width;
-    const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    const hold: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
       "hold",
       context.params.hold ?? 0,
       { kind: "range", minimum: 0, maximum: null, unit: "s" },
@@ -319,8 +359,11 @@ export namespace AutoMovieMotionHumanHandling {
     const errors: IAutoMovieMotionError[] = [];
     let distance: number = 0;
     for (const side of sides) {
-      const measure: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> =
-        AutoMovieMotionHumanReach.prepareMeasure(context, {
+      const measure: IAutoMovieResult<
+        IAutoMovieMotionHumanReach.IMeasured,
+        IAutoMovieMotionError,
+        null
+      > = AutoMovieMotionHumanReach.prepareMeasure(context, {
           limb: side === "left" ? "leftArm" : "rightArm",
           side,
           target: context.params.hands[side]!.target,
@@ -332,7 +375,11 @@ export namespace AutoMovieMotionHumanHandling {
     }
     if (errors.length !== 0)
       return { success: false, value: null, errors, ...(warnings.length ? { warnings } : {}) };
-    const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"bring" | "brought">> = AutoMovieMotionHumanPhases.sequenceResult(
+    const timed: IAutoMovieResult<
+      IAutoMovieMotionHumanPhases<"bring" | "brought" | "start" | "end">,
+      IAutoMovieMotionError,
+      null
+    > = AutoMovieMotionHumanPhases.sequenceResult(
       context,
       {
         phases: [
@@ -346,7 +393,9 @@ export namespace AutoMovieMotionHumanHandling {
       },
     );
     if (!timed.success) return withContactWarnings(timed, { warnings });
-    const phases: typeof timed.value = timed.value;
+    const phases: IAutoMovieMotionHumanPhases<
+      "bring" | "brought" | "start" | "end"
+    > = timed.value;
     return withContactWarnings(
       AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,

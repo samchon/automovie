@@ -3,8 +3,10 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLexiconStageFightParams,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStageProp,
   IAutoMovieMotionHumanTouch,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionTarget,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -52,7 +54,11 @@ export namespace AutoMovieMotionHumanStageFight {
    */
   export function stageProp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp>,
-  ): ReturnType<typeof HumanStageProp> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return HumanStageProp(context);
   }
 
@@ -73,7 +79,11 @@ export namespace AutoMovieMotionHumanStageFight {
    */
   export function propCue(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp.ICue>,
-  ): ReturnType<typeof stagePropCue> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return stagePropCue(context);
   }
 
@@ -95,7 +105,11 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["slap"]
     >,
-  ): ReturnType<typeof strike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strike(
       context,
       {
@@ -124,7 +138,11 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["backhand"]
     >,
-  ): ReturnType<typeof strike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strike(
       context,
       {
@@ -154,7 +172,11 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["poke"]
     >,
-  ): ReturnType<typeof strike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strike(
       context,
       {
@@ -184,7 +206,11 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["shove"]
     >,
-  ): ReturnType<typeof strike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strike(
       context,
       {
@@ -215,7 +241,11 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["stageSlap"]
     >,
-  ): ReturnType<typeof strike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strike(
       context,
       {
@@ -248,7 +278,11 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["stagePalmStrike"]
     >,
-  ): ReturnType<typeof AutoMovieMotionHumanStrike.punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return AutoMovieMotionHumanStrike.punch({
       ...context,
       params: {
@@ -278,7 +312,11 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["stageHeadbutt"]
     >,
-  ): ReturnType<typeof AutoMovieMotionHumanStrike.closeStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return AutoMovieMotionHumanStrike.closeStrike({
       ...context,
       params: { ...context.params, technique: "headbutt", feint: 0.85 },
@@ -290,10 +328,22 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<{ manner?: IAutoMovieMotionHumanTouch.IParams["manner"] }>,
     params: IAutoMovieMotionHumanTouch.IParams,
     key: string,
-  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
-    const aimed: ReturnType<typeof aim> = aim(context, params.target, key);
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
+    const aimed: IAutoMovieResult<
+      IAutoMovieMotionTarget,
+      IAutoMovieMotionError,
+      null
+    > = aim(context, params.target, key);
     if (!aimed.success) return aimed;
-    const prepared: ReturnType<typeof AutoMovieMotionHumanTouch.touch> = AutoMovieMotionHumanTouch.touch(
+    const prepared: IAutoMovieResult<
+      IAutoMovieMotionHumanPrepared,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPrepared | null
+    > = AutoMovieMotionHumanTouch.touch(
       {
         ...context,
         params: {
@@ -325,8 +375,11 @@ export namespace AutoMovieMotionHumanStageFight {
   ): IAutoMovieResult<IAutoMovieMotionTarget, IAutoMovieMotionError, null> {
     const variation: number = context.params.manner?.variation ?? 0;
     if (target.kind !== "person" || variation <= 0) return { success: true, value: target };
-    const spread: ReturnType<typeof AutoMovieMotionHumanVariation.strike> =
-      AutoMovieMotionHumanVariation.strike(context, {
+    const spread: IAutoMovieResult<
+      IAutoMovieMotionHumanVariation.ITangent,
+      IAutoMovieMotionError,
+      null
+    > = AutoMovieMotionHumanVariation.strike(context, {
         key,
         radius:
           context.performer(target.subject).body.surfaces.regions[

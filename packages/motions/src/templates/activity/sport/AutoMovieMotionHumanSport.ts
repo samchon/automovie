@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBaseball,
@@ -24,7 +25,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCrossing } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { prepareSportPhase } from "../../../internal/action-preparation/prepareSportPhase";
@@ -33,6 +33,7 @@ import { planForehand } from "../../../internal/ball-sport/forehand/planForehand
 import { planHeader } from "../../../internal/ball-sport/header/planHeader";
 import { planKickBall } from "../../../internal/ball-sport/kick-ball/planKickBall";
 import { planBallSport } from "../../../internal/ball-sport/planBallSport";
+import type { IComposedHumanActionPlan } from "../../../internal/phase-clock/IComposedHumanActionPlan";
 import { prepareChestTrap } from "../../../internal/ball-sport/prepareChestTrap";
 import { prepareGroundDefense } from "../../../internal/ball-sport/prepareGroundDefense";
 import { prepareThighTrap } from "../../../internal/ball-sport/prepareThighTrap";
@@ -66,7 +67,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function hammerTurn(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHammerTurn>,
-  ): ReturnType<typeof prepareHammerTurn> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHammerTurn(context);
   }
 
@@ -120,7 +125,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function fosburyFlop(
     context: IAutoMovieMotionHumanActionContext<IFosburyFlop>,
-  ): ReturnType<typeof prepareFosburyFlop> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareFosburyFlop(context);
   }
 
@@ -200,7 +209,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function implementHit(
     context: IAutoMovieMotionHumanActionContext<ImplementHit>,
-  ): ReturnType<typeof prepareImplementHit> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareImplementHit(context);
   }
 
@@ -217,10 +230,18 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function parkourVault(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossingVault>,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const crossing: ReturnType<typeof AutoMovieMotionHumanCrossing.prepareVault> =
-      AutoMovieMotionHumanCrossing.prepareVault(context);
-    const vault: typeof crossing.value = crossing.value;
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
+    const crossing: IAutoMovieResult<
+      AutoMovieMotionHumanCrossing.IPreparedVault,
+      IAutoMovieMotionError,
+      AutoMovieMotionHumanCrossing.IPreparedVault | null
+    > = AutoMovieMotionHumanCrossing.prepareVault(context);
+    const vault: AutoMovieMotionHumanCrossing.IPreparedVault | null =
+      crossing.value;
     if (vault === null) return noHumanMotionValue(crossing);
     return prepareSportPhase(
       context,
@@ -256,7 +277,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function athletics(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
-  ): ReturnType<typeof prepareSprintStart> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareSprintStart(context);
   }
 
@@ -288,8 +313,15 @@ export namespace AutoMovieMotionHumanSport {
   export function ballSport(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    const result: ReturnType<typeof planBallSport> = planBallSport(context);
-    const planned: typeof result.value = result.value;
+    const result: IAutoMovieResult<
+      IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared | null
+    > = planBallSport(context);
+    const planned:
+      | IAutoMovieMotionHumanActionPlan
+      | IAutoMovieMotionHumanPrepared
+      | null = result.value;
     if (planned === null) return noHumanMotionValue(result);
     // A row of the skill (`setShot`, `volleyDig`) is cut into by its family.
     if ("interrupts" in planned)
@@ -330,7 +362,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function kickBall(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKickBall.IParams>,
-  ): ReturnType<typeof planKickBall> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return planKickBall(context);
   }
 
@@ -362,7 +398,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function header(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeader.IParams>,
-  ): ReturnType<typeof planHeader> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return planHeader(context);
   }
 
@@ -383,7 +423,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function chestTrap(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanChestTrap>,
-  ): ReturnType<typeof prepareChestTrap> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareChestTrap(context);
   }
 
@@ -400,7 +444,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function thighTrap(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThighTrap>,
-  ): ReturnType<typeof prepareThighTrap> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareThighTrap(context);
   }
 
@@ -416,7 +464,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function goalkeeperDive(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.IGoalkeeperDive>,
-  ): ReturnType<typeof prepareGroundDefense> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareGroundDefense(context);
   }
 
@@ -432,7 +484,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function slidingTackle(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.ISlidingTackle>,
-  ): ReturnType<typeof prepareGroundDefense> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareGroundDefense(context);
   }
 
@@ -469,7 +525,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function forehand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForehand.IParams>,
-  ): ReturnType<typeof planForehand> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return planForehand(context);
   }
 
@@ -502,7 +562,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function racket(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRacket.IParams>,
-  ): ReturnType<typeof prepareRacketSplitStep> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const p: IAutoMovieMotionHumanRacket.IParams = context.params;
     if (p.kind === "readyPosition" || p.kind === "golfAddress")
       return prepareImplementAddress(context, {
@@ -518,7 +582,11 @@ export namespace AutoMovieMotionHumanSport {
       context,
       p.hand,
     );
-    const result: ReturnType<typeof courtStroke> = courtStroke(
+    const result: IAutoMovieResult<
+      IComposedHumanActionPlan,
+      IAutoMovieMotionError,
+      IComposedHumanActionPlan | null
+    > = courtStroke(
       {
         ...context,
         params: {
@@ -532,7 +600,7 @@ export namespace AutoMovieMotionHumanSport {
         ...(p.implement === undefined ? {} : { implement: p.implement }),
       },
     );
-    const plan: typeof result.value = result.value;
+    const plan: IComposedHumanActionPlan | null = result.value;
     if (plan === null) return noHumanMotionValue(result);
     return prepareSportPlan(context, plan, "racket", result);
   }
@@ -568,7 +636,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function relayPass(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams>,
-  ): ReturnType<typeof prepareRelayPass> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareRelayPass(context);
   }
 
@@ -619,7 +691,11 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function baseball(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>,
-  ): ReturnType<typeof prepareBaseballPosition> | ReturnType<typeof prepareImplementAddress> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const params: IAutoMovieMotionHumanBaseball.IParams = context.params;
     if (params.kind === "battingStance")
       return prepareImplementAddress(context, {
