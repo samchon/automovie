@@ -56,6 +56,35 @@ describe("prepareCollectedQuadrupedSpeed", (): void => {
     assert.equal(cap(9), 9);
   });
 
+  // Work-count guard: both ranges are read from the table while preparing,
+  // and capping repeated, reversed and interleaved speeds of two heights
+  // reads the table no more.
+  test("reads the gait table only while preparing and caps by each height's own ranges", (): void => {
+    let reads: number = 0;
+    const counted: AutoMovieArchetypeQuadruped.ISpecies = {
+      ...SPECIES,
+      get table(): AutoMovieArchetypeQuadruped.ISpecies["table"] {
+        ++reads;
+        return SPECIES.table;
+      },
+    };
+    const low: (speed: number) => number = prepareCollectedQuadrupedSpeed(counted, "piaffe", 1);
+    const high: (speed: number) => number = prepareCollectedQuadrupedSpeed(counted, "piaffe", 4);
+    const prepared: number = reads;
+    assert.ok(prepared > 0);
+    // Withers w scales both ranges by sqrt(w): piaffe to sqrt(w), trot to 4 sqrt(w).
+    const capped = (speed: number, withers: number): number => {
+      const scale: number = Math.sqrt(withers);
+      return speed > scale && speed <= 4 * scale ? scale : speed;
+    };
+    const speeds: readonly number[] = [2.5, 0.5, 9, 4, 1, 5, 8, 8.5, 2];
+    for (const speed of [...speeds, ...[...speeds].reverse()]) {
+      assert.equal(low(speed), capped(speed, 1), `${speed} at 1 m`);
+      assert.equal(high(speed), capped(speed, 4), `${speed} at 4 m`);
+    }
+    assert.equal(reads, prepared);
+  });
+
   test("passes every speed of an uncollected gait unchanged", (): void => {
     const cap: (speed: number) => number = prepareCollectedQuadrupedSpeed(SPECIES, "trot", 1);
     for (const speed of [0.5, 2.5, 9]) assert.equal(cap(speed), speed);

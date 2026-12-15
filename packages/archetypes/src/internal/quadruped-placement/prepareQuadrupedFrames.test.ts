@@ -54,6 +54,43 @@ describe("prepareQuadrupedFrames", (): void => {
     });
   });
 
+  // Work-count guard: the bones' places are found in the source once, so a
+  // pose reads the source never and only the framed parts of its own list,
+  // not a search over every part, across repeated and interleaved poses.
+  test("finds each bone's place once and reads only the framed parts of each pose", (): void => {
+    let sourceReads: number = 0;
+    const source = {
+      get parts(): typeof horse.parts {
+        ++sourceReads;
+        return horse.parts;
+      },
+    };
+    const reader = prepareQuadrupedFrames(source, chain);
+    const prepared: number = sourceReads;
+    assert.ok(prepared > 0);
+    const rest = prepareQuadrupedFrames(horse, chain)(horse);
+    const shifted = horse.parts.map((part: IAutoMovieModelPart): IAutoMovieModelPart =>
+      part.transform === null ? part : { ...part, transform: { ...part.transform, translation: { ...part.transform.translation, z: part.transform.translation.z + 1 } } });
+    for (const [k, parts] of [horse.parts, shifted, horse.parts, shifted, shifted].entries()) {
+      let partReads: number = 0;
+      const listed: IAutoMovieModelPart[] = new Proxy([...parts], {
+        get(target: IAutoMovieModelPart[], prop: string | symbol, receiver: unknown): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++partReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const frames = reader({ archetype: horse.archetype, record: horse.record, parts: listed });
+      assert.equal(partReads, chain.length, `pose ${k}`);
+      // A rigid shift of every part shifts every frame by the same metre.
+      const dz: number = parts === shifted ? 1 : 0;
+      frames.forEach((frame, j): void => {
+        const at = rest[j]!.translation;
+        assert.ok(frame !== undefined && Math.hypot(frame.translation.x - at.x, frame.translation.y - at.y, frame.translation.z - at.z - dz) <= 1e-12, `pose ${k} bone ${j}`);
+      });
+    }
+    assert.equal(sourceReads, prepared);
+  });
+
   test("refuses a bone part with no transform", (): void => {
     const bare = {
       archetype: horse.archetype,
