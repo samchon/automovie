@@ -96,23 +96,27 @@ export function constructHumanSkinArchiveInputs(
           Object.entries(spec.eyeGrid),
         );
   function realizeBody(): IAutoMovieConstructionRealization.IRealization {
-    return AutoMovieCoreConstruction.realize(
-      {
-        name: `${person}.body`,
-        root: declared.root,
-        fills: declared.fills,
-      },
-      {
-        chord: spec.chord,
-        ...(chords === undefined ? {} : { chords }),
-        ...(grid === undefined ? {} : { grid }),
-        sources: declared.sources,
-        ...(declared.lofts === undefined ? {} : { lofts: declared.lofts }),
-        ...(realizationProfile === undefined
-          ? {}
-          : { profile: realizationProfile }),
-      },
-    );
+    const body: IAutoMovieConstructionRealization.IRealization =
+      AutoMovieCoreConstruction.realize(
+        {
+          name: `${person}.body`,
+          root: declared.root,
+          fills: declared.fills,
+        },
+        {
+          chord: spec.chord,
+          ...(chords === undefined ? {} : { chords }),
+          ...(grid === undefined ? {} : { grid }),
+          sources: declared.sources,
+          ...(declared.lofts === undefined ? {} : { lofts: declared.lofts }),
+          ...(realizationProfile === undefined
+            ? {}
+            : { profile: realizationProfile }),
+        },
+      );
+    // Start the detached tail at body completion, before joining any workers.
+    hooks?.phase?.("pieces");
+    return body;
   }
   // Keep the instrumented serial reference intact. Only the realized pocket
   // names determine which globes survive publication, never their geometry.
@@ -134,7 +138,6 @@ export function constructHumanSkinArchiveInputs(
     });
     [real, groups] = hooks.runPieces(tasks, realizeBody);
   } else real = realizeBody();
-  hooks?.phase?.("pieces");
   const eyes: IAutoMovieHumanF1.IPiece[] = realizeHumanEyePieces(
     placed,
     HUMAN_F1_EYE_PARAMS,

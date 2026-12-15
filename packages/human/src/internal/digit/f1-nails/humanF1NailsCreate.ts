@@ -19,6 +19,7 @@ export function humanF1NailsCreate(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   params: IHumanDigitNailsParams = HUMAN_F1_NAILS_PARAMS,
   resolver?: IHumanConicLoftResolver,
+  onLoft?: () => void,
 ): IAutoMovieHumanF1Nails.IMade {
-  return buildHumanDigitNail(family, frames, params, resolver);
+  return buildHumanDigitNail(family, frames, params, resolver, onLoft);
 }

@@ -1375,7 +1375,17 @@ export namespace AutoMovieHumanF1 {
           const made: IAutoMovieHumanF1Nails.IMade = measureIf(
             "nails.bedded.build",
             (): IAutoMovieHumanF1Nails.IMade =>
-              humanF1NailsCreate(skin, placed.frames, undefined, skinResolver),
+              humanF1NailsCreate(
+                skin,
+                placed.frames,
+                undefined,
+                skinResolver,
+                profile === undefined
+                  ? undefined
+                  : (): void => {
+                      profile.viewLoftsBuilt += 1;
+                    },
+              ),
           );
           return measureIf(
             "nails.bedded.apply",
@@ -1386,10 +1396,7 @@ export namespace AutoMovieHumanF1 {
       );
       if (clusterCache !== undefined && nailCacheKey !== undefined)
         clusterCache.setNail(nailCacheKey, family);
-      if (profile !== undefined) {
-        profile.digitNailsBuilt += 1;
-        profile.viewLoftsBuilt += 1;
-      }
+      if (profile !== undefined) profile.digitNailsBuilt += 1;
       digits.set(name, family);
       return family;
     }
