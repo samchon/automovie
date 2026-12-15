@@ -12,6 +12,7 @@ import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing
 import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
 import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
+import { nameEmbeddedArmPair } from "./nameEmbeddedArmPair";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 
 /**
@@ -65,7 +66,7 @@ export function readHumanArmRestInside(
         return refuse(
           a,
           pair.short,
-          `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone}`,
+          nameEmbeddedArmPair(c, a, 0, pair),
         );
   }
   if (placed.length === 2)

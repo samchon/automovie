@@ -24,6 +24,7 @@ import {
 import {
   prepareHumanArmTrajectoryLimits,
 } from "./prepareHumanArmTrajectoryLimits";
+import { nameEmbeddedArmPair } from "./nameEmbeddedArmPair";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 
 /**
@@ -159,7 +160,7 @@ export function prepareHumanArmTrajectoryInvalid(
             worst,
             pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
             () =>
-              `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone}`,
+              nameEmbeddedArmPair(c, a, k, pair),
           );
         for (const term of coordinates[a]!(q[a]!))
           worst = worse(worst, term.value, () => term.what);

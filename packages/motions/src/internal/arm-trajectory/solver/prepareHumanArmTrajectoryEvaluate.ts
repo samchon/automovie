@@ -54,6 +54,7 @@ import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
 import { describeHumanArmTaskPoint } from "./describeHumanArmTaskPoint";
 import { prepareHumanArmTrajectoryLimits } from "./prepareHumanArmTrajectoryLimits";
 import { prepareHumanArmTrajectoryRangeExcess } from "./prepareHumanArmTrajectoryRangeExcess";
+import { nameEmbeddedArmPair } from "./nameEmbeddedArmPair";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 
 /**
@@ -739,7 +740,7 @@ export function prepareHumanArmTrajectoryEvaluate(
               -1,
               HUMAN_ARM_TRAJECTORY_SKIN,
               (): string =>
-                `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone} at ${times[k]!.toFixed(3)} s`,
+                `${nameEmbeddedArmPair(c, a, k, pair)} at ${times[k]!.toFixed(3)} s`,
             );
           if (pair.rested)
             objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;

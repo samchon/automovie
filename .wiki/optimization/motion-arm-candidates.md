@@ -24,6 +24,14 @@ Use all failing placements for [local repair](../../packages/motions/src/interna
 
 The original catch log identifies only the largest placement failure. Check the reflected flight in both declaration orders and retain the unreachable-case refusal. If both departure times fail, compare the named hand and the failed instant against each candidate's reach, contact and secure times. The benefit to the court case and its preparation cost remain unverified.
 
+## Keep the fingertip fixed when the thumb meets a torso
+
+At `eca3e065bc`, local motion session `36474` refused the two chest taps at 2.447 s. The reported penetration between the right distal thumb and the spine was 62.3 mm. The old message did not distinguish the performer's spine from a partner's. Compare the collider part with the length of the performer's part table for both probe directions. Reverse witnesses index body corners first and exact obstacle shapes after them.
+
+[Drake's PositionConstraint](https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/multibody/inverse_kinematics/position_constraint.cc) constrains a point expressed in a moving frame. The [contact circle](../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContactCircle.ts) uses the same geometry. Subtract the rotated fingertip offset from the site before solving for the wrist. Axial rolls preserve inclination, so a blocked wrist can remain blocked for every roll. After those rolls fail, project the incoming orientation onto the two cone limits and their midpoint, retaining the incoming twist. Each distinct inclination costs at most one more arm circle search. The original cone, contact, range, collision and sweep checks still apply.
+
+If the [touch planner](../../packages/motions/src/internal/touch-contact/prepare-human-touch-action/act.ts) exhausts its approach and elbow alternatives, try the outer half of the forefinger cone once on the compact path. The approach and both ends of every stroke must use that same constraint. Keep the stroke timing, finger shape and contact point. This bounded search can miss a feasible intermediate inclination or azimuth. Check the wrist opening regression, both taps, the returned hand and total preparation cost together. No runtime result for this change is available yet.
+
 ## Batch verification
 
 Count warm-start lookups on a pace refusal with an unreachable alternative. Check the chosen group, the single abort and the retained retry path. Exercise a steering correction with a displaced intermediate hand and a valid final grip. Compare the two sedan fixtures, projected channels and reversed reads. Report matched preparation costs separately from the number of newly admitted and refused cases.

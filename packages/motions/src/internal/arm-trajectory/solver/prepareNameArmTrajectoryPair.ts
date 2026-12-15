@@ -48,7 +48,10 @@ export function prepareNameArmTrajectoryPair(
     // tell a palm's probe from an arm's.
     const on: string =
       bone === undefined || bone === segment ? "" : ` (on ${bone})`;
-    return `the ${segment}'s probe ${probe}${on} inside ${target === undefined ? `shape ${shape}` : `the obstacle ${target.bone} (shape ${shape}, collider part ${target.part})`}`;
+    const source: string = target === undefined
+      ? `shape ${shape}`
+      : `the ${target.part < c.setups[a]!.body.tangle.parts.length ? "performer's" : "external"} obstacle ${target.bone} (shape ${shape}, collider part ${target.part})`;
+    return `the ${segment}'s probe ${probe}${on} inside ${source}`;
   };
 }
 

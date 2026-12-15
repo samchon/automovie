@@ -237,7 +237,7 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
         at: read.worst.at,
         placement: read.placement.term,
       }, { term: "probe", axis: "region", at: 1, placement: "probe" }, "forward clearance dominates the timed placement");
-    assert.ok(read.worst.what.includes("fixture:external") &&
+    assert.ok(read.worst.what.includes("external obstacle fixture:external") &&
         read.worst.what.includes("0.250 s") &&
         nclose(read.worst.value, forwardShort, MERIT_ROUNDING_MM), "the forward diagnostic names the displaced time and pair");
     assert.ok(nclose(
@@ -285,7 +285,7 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
         proved.what.includes("0.250 s") &&
         proved.what.includes("shown") && proved.what.includes("asked") &&
         nclose(proved.value, limitShort, MERIT_ROUNDING_MM), "a forward certificate leaves the tighter hold task");
-    assert.ok(approach.what.includes("fixture:external") &&
+    assert.ok(approach.what.includes("external obstacle's fixture:external") &&
         approach.what.includes("leftHand") &&
         nclose(approach.value, reverseShort, MERIT_ROUNDING_MM), "an approach keeps the reverse pair after removing the hold task");
     readMaterialAfterRemoteKnot(setup);

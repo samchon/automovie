@@ -529,20 +529,23 @@ export function act(
   // height of the normal leg itself.
   const journey: number =
     travel + (normalApproach ? 2 * approachHeight : approachHeight);
-  function raisedAt(height: number): IAutoMovieMotionHumanEffectorGoal | undefined {
-    if (!(partnerContact || backhand) || lift <= 0 || stroke?.type !== "between")
+  function raisedAt(
+    height: number,
+    path: IAutoMovieMotionHumanRepeat.IStroke | null,
+  ): IAutoMovieMotionHumanEffectorGoal | undefined {
+    if (!(partnerContact || backhand) || lift <= 0 || path?.type !== "between")
       return undefined;
-    if (!lateralPartner) return stroke.to;
+    if (!lateralPartner) return path.to;
     return {
-      ...stroke.to,
+      ...path.to,
       target: {
         type: "offset",
-        of: stroke.from.target,
+        of: path.from.target,
         transform: { position: { x: 0, y: height, z: 0 }, rotation: IDENTITY },
       },
     };
   }
-  const raised: IAutoMovieMotionHumanEffectorGoal | undefined = raisedAt(approachHeight);
+  const raised: IAutoMovieMotionHumanEffectorGoal | undefined = raisedAt(approachHeight, stroke);
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "lower" | "strokeStart" | "strokeEnd" | "relax", "ready">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
@@ -597,9 +600,9 @@ export function act(
     leg: number = approachHeight,
   ): IAutoMovieMotionHumanReach.IArm<TouchInstant> => {
     const own: IAutoMovieMotionHumanRepeat.IStroke | null =
-      side === first ? stroke : strokeOf(goal);
+      goal === firstGoal ? stroke : strokeOf(goal);
     const waypoint: IAutoMovieMotionHumanEffectorGoal | undefined =
-      leg === approachHeight ? raised : raisedAt(leg);
+      leg === approachHeight && own === stroke ? raised : raisedAt(leg, own);
     const site: IAutoMovieMotionTarget | undefined = side === first
       ? p.target
       : p.other;
@@ -737,6 +740,11 @@ export function act(
     const nominal: IAutoMovieMotionHumanReach.IArm<TouchInstant> = armOf(first, firstGoal);
     const arm: Plan = plan(nominal);
     if (!arm.success && partnerContact && (pointing || backhand || normalApproach)) {
+      const failures: IAutoMovieMotionError[] = [];
+      function remember(trial: string, failed: Extract<Plan, { success: false }>): void {
+        for (const error of failed.errors)
+          failures.push({ ...error, reason: `${trial}: ${error.reason}` });
+      }
       // A free palm can swivel the fingers into the neck before the stroke.
       // Constrain the spin to zero while keeping the opposing normal.
       if (still && firstGoal.freedom?.type === "slab") {
@@ -745,6 +753,7 @@ export function act(
           freedom: { type: "fixed" },
         }));
         if (aligned.success) return aligned;
+        remember("fixed palm", aligned);
       }
       // Keep both motion clocks and the contact fixed. A tap can withdraw
       // through its own lift when the half-hand path crosses the torso.
@@ -754,16 +763,44 @@ export function act(
       if (compact !== undefined) {
         const closer: Plan = plan(compact);
         if (closer.success) return closer;
+        remember("short approach", closer);
       }
       if (p.elbow === undefined) {
         const elbow: IAutoMovieMotionHumanReach.IElbow =
           backhand ? { type: "preset", preset: "raised" } : { type: "level" };
         const alternate: Plan = plan({ ...nominal, elbow });
         if (alternate.success) return alternate;
+        remember("alternate elbow", alternate);
         if (compact !== undefined) {
           const closer: Plan = plan({ ...compact, elbow });
           if (closer.success) return closer;
+          remember("short approach with alternate elbow", closer);
         }
+      }
+      // A folded thumb can cross the torso when the fingertip approaches
+      // squarely. Keep the same touch and clocks, but use the outer half
+      // of the legal cone throughout the approach, taps and withdrawal.
+      const cone: IAutoMovieMotionHumanEffectorGoal["freedom"] = firstGoal.freedom;
+      if (pointing && cone?.type === "cone" && cone.from < cone.to) {
+        const tilted: Plan = plan(armOf(first, {
+          ...firstGoal,
+          freedom: { ...cone, from: (cone.from + cone.to) / 2 },
+        }, compact === undefined ? approachHeight : lift));
+        if (tilted.success) return tilted;
+        remember("inclined fingertip", tilted);
+      }
+      if (failures.length > 0) {
+        const times: string = (["lower", "strokeStart", "strokeEnd", "relax", "end"] as const)
+          .filter((key) => key !== "lower" || raised !== undefined)
+          .map((key) => `${key} ${phases.time(key).toFixed(3)} s`)
+          .join(", ");
+        return {
+          ...arm,
+          errors: [
+            ...arm.errors.map((error) => ({ ...error, reason: `${error.reason} (${times})` })),
+            ...failures,
+          ],
+        };
       }
     }
     if (!arm.success || !traceArm) return arm;

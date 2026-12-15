@@ -27,6 +27,8 @@ import {
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { HUMAN_CONTACT_TURN_STEP } from "../contact-freedom/HUMAN_CONTACT_TURN_STEP";
 import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
+import { prepareBetween } from "../contact-freedom/prepareBetween";
+import { prepareHumanContactFreedomTwisted } from "../contact-freedom/prepareHumanContactFreedomTwisted";
 import {
   prepareHumanContactFreedomHeld,
 } from "../contact-freedom/prepareHumanContactFreedomHeld";
@@ -553,6 +555,23 @@ export function prepareHumanArmTrajectoryContactCircle(
           AutoMovieCoreQuaternion.multiply(askedHand, turning(angle));
         const candidates: number[][] = search(withTravel(handBranches(hand)));
         if (candidates.length !== 0) return candidates;
+      }
+      // Axial rolls all leave the tip pointing the same way. If the wrist
+      // remains trapped between the two bodies, change inclination along
+      // the incoming meridian. Rebuild the wrist about the same material
+      // point and check against the original cone, including both rims.
+      if (freedom?.type === "cone" && freedom.from < freedom.to) {
+        const twist: ReturnType<typeof prepareHumanContactFreedomTwisted> =
+          prepareHumanContactFreedomTwisted(freedom.axis, undefined);
+        for (const slope of [freedom.from, (freedom.from + freedom.to) / 2, freedom.to]) {
+          const swung: IAutoMovieQuaternion =
+            prepareBetween(freedom.axis, slope, slope)(site.rotation, chainBefore.hand);
+          const tilted: IAutoMovieQuaternion = twist(swung, chainBefore.hand);
+          if (humanArmTrajectoryPairsAngle(tilted, askedHand) <= AutoMovieCoreRomTolerance)
+            continue;
+          const candidates: number[][] = search(withTravel(handBranches(tilted)));
+          if (candidates.length !== 0) return candidates;
+        }
       }
       return [];
     }
