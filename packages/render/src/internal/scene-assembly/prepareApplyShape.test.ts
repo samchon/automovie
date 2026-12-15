@@ -1264,4 +1264,637 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       template.dispose(true);
     }
   });
+
+  test("refreshes strain projector after applyShape positions, normals, omitted normals and null-normal upgrade (#5154)", (): void => {
+    const baseModel: IAutoMovieModel = createMorphRegionTubeModel();
+    const baseGeo = baseModel.parts[0]!.geometry;
+    assert.equal(baseGeo.type, "mesh");
+    const baseMesh: IAutoMovieMesh = baseGeo.mesh;
+    baseMesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+
+    const widened: number[] = widenedPositions(baseMesh);
+    const explicitNormals: number[] = radialNormals(widened);
+    const bent: IAutoMoviePose = {
+      skeleton: "tube-rig",
+      root: null,
+      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+    };
+
+    const refExplicitModel: IAutoMovieModel = createMorphRegionTubeModel();
+    const refExplicitGeo = refExplicitModel.parts[0]!.geometry;
+    assert.equal(refExplicitGeo.type, "mesh");
+    refExplicitGeo.mesh.positions = widened.slice();
+    refExplicitGeo.mesh.normals = explicitNormals.slice();
+    refExplicitGeo.mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+
+    const refOmittedNormals: Float32Array = threeAreaWeightedNormalOracle(
+      widened,
+      baseMesh.indices!,
+    );
+    const refOmittedModel: IAutoMovieModel = createMorphRegionTubeModel();
+    const refOmittedGeo = refOmittedModel.parts[0]!.geometry;
+    assert.equal(refOmittedGeo.type, "mesh");
+    refOmittedGeo.mesh.positions = widened.slice();
+    refOmittedGeo.mesh.normals = Array.from(refOmittedNormals);
+    refOmittedGeo.mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(baseModel);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const sibling: IAutoMovieRenderModelInstance = template.instantiate();
+    const refExplicitTemplate: IAutoMovieRenderPreparedModel =
+      prepareSceneModel(refExplicitModel);
+    const refExplicit: IAutoMovieRenderModelInstance =
+      refExplicitTemplate.instantiate();
+    const refOmittedTemplate: IAutoMovieRenderPreparedModel =
+      prepareSceneModel(refOmittedModel);
+    const refOmitted: IAutoMovieRenderModelInstance =
+      refOmittedTemplate.instantiate();
+
+    const noNormModel: IAutoMovieModel = createMorphRegionTubeModel();
+    const noNormGeo = noNormModel.parts[0]!.geometry;
+    assert.equal(noNormGeo.type, "mesh");
+    noNormGeo.mesh.normals = null;
+    noNormGeo.mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+    const noNormTemplate: IAutoMovieRenderPreparedModel =
+      prepareSceneModel(noNormModel);
+    const noNormLive: IAutoMovieRenderModelInstance = noNormTemplate.instantiate();
+
+    function assertBentMatches(
+      actual: IAutoMovieRenderModelInstance,
+      expected: IAutoMovieRenderModelInstance,
+      label: string,
+    ): void {
+      actual.model.object.updateMatrixWorld(true);
+      expected.model.object.updateMatrixWorld(true);
+      const pa: THREE.Vector3 = new THREE.Vector3();
+      const pe: THREE.Vector3 = new THREE.Vector3();
+      const actualPieces: PosedSkinnedMesh[] = piecesOf(actual);
+      const expectedPieces: PosedSkinnedMesh[] = piecesOf(expected);
+      assert.equal(actualPieces.length, expectedPieces.length);
+      for (let k: number = 0; k < actualPieces.length; ++k) {
+        const aPiece: PosedSkinnedMesh = actualPieces[k]!;
+        const ePiece: PosedSkinnedMesh = expectedPieces[k]!;
+        const aNorm = aPiece.geometry.getAttribute("normal");
+        const eNorm = ePiece.geometry.getAttribute("normal");
+        assert.ok(aNorm !== undefined && eNorm !== undefined);
+        const count: number = aPiece.geometry.getAttribute("position").count;
+        for (let local: number = 0; local < count; ++local) {
+          aPiece.getVertexPosition(local, pa);
+          ePiece.getVertexPosition(local, pe);
+          assert.ok(
+            pa.distanceTo(pe) <= 1e-6,
+            `${label} position piece ${k} vertex ${local}: ${pa.distanceTo(pe)}`,
+          );
+          assert.ok(
+            Math.abs(aNorm.getX(local) - eNorm.getX(local)) <= 1e-5 &&
+              Math.abs(aNorm.getY(local) - eNorm.getY(local)) <= 1e-5 &&
+              Math.abs(aNorm.getZ(local) - eNorm.getZ(local)) <= 1e-5,
+            `${label} normal piece ${k} vertex ${local}`,
+          );
+        }
+      }
+    }
+
+    try {
+      // 1. Explicit positions + normals on strained mesh.
+      live.applyShape({
+        positions: new Map([["tube", widened]]),
+        normals: new Map([["tube", explicitNormals]]),
+      });
+      live.applyPose(bent);
+      refExplicit.applyPose(bent);
+      assertBentMatches(live, refExplicit, "explicit-normals");
+
+      // Sibling keeps the untouched template rest shape.
+      compareRest(sibling, baseMesh.positions);
+
+      // 2. Omitted normals recomputed area-weighted on strained mesh.
+      live.applyShape({ positions: new Map([["tube", widened]]) });
+      live.applyPose(bent);
+      refOmitted.applyPose(bent);
+      assertBentMatches(live, refOmitted, "omitted-normals");
+
+      // 3. Strain mesh starting with `normals: null` upgrades cleanly on applyShape.
+      noNormLive.applyShape({ positions: new Map([["tube", widened]]) });
+      noNormLive.applyPose(bent);
+      assertBentMatches(noNormLive, refOmitted, "null-normal-upgrade");
+    } finally {
+      live.dispose();
+      sibling.dispose();
+      refExplicit.dispose();
+      refOmitted.dispose();
+      noNormLive.dispose();
+      template.dispose(true);
+      refExplicitTemplate.dispose(true);
+      refOmittedTemplate.dispose(true);
+      noNormTemplate.dispose(true);
+    }
+  });
+
+  test("refreshes strain projector on morphDeltas with RGBA16F normal parity, sparse zeroing and scratch isolation (#5154)", (): void => {
+    function buildStrainedWithNormalTarget(
+      posScale: number,
+      normScale: number,
+      subsetOnly: boolean,
+    ): IAutoMovieModel {
+      const model: IAutoMovieModel = createMorphRegionTubeModel();
+      const geo = model.parts[0]!.geometry;
+      assert.equal(geo.type, "mesh");
+      const mesh: IAutoMovieMesh = geo.mesh;
+      mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+      const ring8: number[] = Array.from(
+        { length: 16 },
+        (_: unknown, i: number): number => 16 * 8 + i,
+      );
+      const pos: number[] = ring8.flatMap((_: number, i: number): number[] =>
+        subsetOnly && i >= 8 ? [0, 0, 0] : [0.02 * posScale, 0, 0],
+      );
+      const norm: number[] = ring8.flatMap((): number[] => [
+        0.15 * normScale,
+        0.05 * normScale,
+        0,
+      ]);
+      mesh.targets!.push({
+        name: "cheekPuff",
+        indices: ring8,
+        positions: pos,
+        normals: norm,
+      });
+      return model;
+    }
+
+    const baseModel: IAutoMovieModel = buildStrainedWithNormalTarget(1, 1, false);
+    const refScaledModel: IAutoMovieModel = buildStrainedWithNormalTarget(
+      1.75,
+      1.5,
+      false,
+    );
+    const refSubsetModel: IAutoMovieModel = buildStrainedWithNormalTarget(
+      0.5,
+      1.5,
+      true,
+    );
+
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(baseModel);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const refScaledTemplate: IAutoMovieRenderPreparedModel =
+      prepareSceneModel(refScaledModel);
+    const refScaled: IAutoMovieRenderModelInstance =
+      refScaledTemplate.instantiate();
+    const refSubsetTemplate: IAutoMovieRenderPreparedModel =
+      prepareSceneModel(refSubsetModel);
+    const refSubset: IAutoMovieRenderModelInstance =
+      refSubsetTemplate.instantiate();
+
+    const neutral: IAutoMoviePose = {
+      skeleton: "tube-rig",
+      root: null,
+      joints: [],
+    };
+    const bent: IAutoMoviePose = {
+      ...neutral,
+      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+    };
+
+    function setCheekWeight(
+      instance: IAutoMovieRenderModelInstance,
+      weight: number,
+    ): void {
+      for (const piece of piecesOf(instance)) {
+        const idx: number | undefined =
+          piece.morphTargetDictionary?.["cheekPuff"];
+        if (idx !== undefined && piece.morphTargetInfluences !== undefined)
+          piece.morphTargetInfluences[idx] = weight;
+      }
+    }
+
+    try {
+      const ring8: number[] = Array.from(
+        { length: 16 },
+        (_: unknown, i: number): number => 16 * 8 + i,
+      );
+      const posScratch: Float32Array = new Float32Array(ring8.length * 3);
+      const normScratch: Float32Array = new Float32Array(ring8.length * 3);
+      for (let i: number = 0; i < ring8.length; ++i) {
+        posScratch[3 * i] = 0.02 * 1.75;
+        normScratch[3 * i] = 0.15 * 1.5;
+        normScratch[3 * i + 1] = 0.05 * 1.5;
+      }
+
+      // Morph-deltas-only update at neutral leaves position attribute version untouched.
+      const beforeVersions: number[] = piecesOf(live).map(
+        (piece: PosedSkinnedMesh): number =>
+          (piece.geometry.getAttribute("position") as THREE.BufferAttribute)
+            .version,
+      );
+      live.applyShape({
+        morphDeltas: new Map([
+          [
+            "tube",
+            [
+              {
+                name: "cheekPuff",
+                indices: ring8,
+                positions: posScratch,
+                normals: normScratch,
+              },
+            ],
+          ],
+        ]),
+      });
+      // Immediately clobber caller delta buffers to prove copy-on-write isolation.
+      posScratch.fill(999);
+      normScratch.fill(-999);
+
+      live.applyPose(neutral);
+      piecesOf(live).forEach((piece: PosedSkinnedMesh, k: number): void => {
+        const attr: THREE.BufferAttribute = piece.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        assert.equal(attr.version, beforeVersions[k]);
+      });
+
+      setCheekWeight(live, 0.8);
+      setCheekWeight(refScaled, 0.8);
+      live.applyPose(bent);
+      refScaled.applyPose(bent);
+
+      live.model.object.updateMatrixWorld(true);
+      refScaled.model.object.updateMatrixWorld(true);
+      const pl: THREE.Vector3 = new THREE.Vector3();
+      const pr: THREE.Vector3 = new THREE.Vector3();
+      const livePieces: PosedSkinnedMesh[] = piecesOf(live);
+      const scaledPieces: PosedSkinnedMesh[] = piecesOf(refScaled);
+      for (let k: number = 0; k < livePieces.length; ++k) {
+        const lp: PosedSkinnedMesh = livePieces[k]!;
+        const rp: PosedSkinnedMesh = scaledPieces[k]!;
+        const lNorm = lp.geometry.getAttribute("normal");
+        const rNorm = rp.geometry.getAttribute("normal");
+        for (
+          let local: number = 0;
+          local < lp.geometry.getAttribute("position").count;
+          ++local
+        ) {
+          lp.getVertexPosition(local, pl);
+          rp.getVertexPosition(local, pr);
+          assert.ok(pl.distanceTo(pr) <= 1e-6, `scaled morph pos ${k}:${local}`);
+          assert.ok(
+            Math.abs(lNorm.getX(local) - rNorm.getX(local)) <= 1e-5 &&
+              Math.abs(lNorm.getY(local) - rNorm.getY(local)) <= 1e-5 &&
+              Math.abs(lNorm.getZ(local) - rNorm.getZ(local)) <= 1e-5,
+            `scaled morph RGBA16F normal ${k}:${local}`,
+          );
+        }
+      }
+
+      // Shortened sparse subset with `normals: null` zeroes omitted positions
+      // while preserving existing normal deltas without any length mismatch.
+      const halfRing: number[] = ring8.slice(0, 8);
+      const halfPos: Float32Array = new Float32Array(halfRing.length * 3);
+      for (let i: number = 0; i < halfRing.length; ++i)
+        halfPos[3 * i] = 0.02 * 0.5;
+      live.applyShape({
+        morphDeltas: new Map([
+          [
+            "tube",
+            [
+              {
+                name: "cheekPuff",
+                indices: halfRing,
+                positions: halfPos,
+                normals: null,
+              },
+            ],
+          ],
+        ]),
+      });
+      setCheekWeight(refSubset, 0.8);
+      live.applyPose(bent);
+      refSubset.applyPose(bent);
+
+      live.model.object.updateMatrixWorld(true);
+      refSubset.model.object.updateMatrixWorld(true);
+      const liveBySource: Map<
+        number,
+        { pos: THREE.Vector3; nx: number; ny: number; nz: number }
+      > = new Map();
+      const refBySource: Map<
+        number,
+        { pos: THREE.Vector3; nx: number; ny: number; nz: number }
+      > = new Map();
+      for (const lp of livePieces) {
+        const lNorm = lp.geometry.getAttribute("normal");
+        const map: Int32Array | undefined =
+          lp.geometry.userData.automovieSourceVertices;
+        for (
+          let local: number = 0;
+          local < lp.geometry.getAttribute("position").count;
+          ++local
+        ) {
+          lp.getVertexPosition(local, pl);
+          liveBySource.set(map?.[local] ?? local, {
+            pos: pl.clone(),
+            nx: lNorm.getX(local),
+            ny: lNorm.getY(local),
+            nz: lNorm.getZ(local),
+          });
+        }
+      }
+      for (const rp of piecesOf(refSubset)) {
+        const rNorm = rp.geometry.getAttribute("normal");
+        const map: Int32Array | undefined =
+          rp.geometry.userData.automovieSourceVertices;
+        for (
+          let local: number = 0;
+          local < rp.geometry.getAttribute("position").count;
+          ++local
+        ) {
+          rp.getVertexPosition(local, pr);
+          refBySource.set(map?.[local] ?? local, {
+            pos: pr.clone(),
+            nx: rNorm.getX(local),
+            ny: rNorm.getY(local),
+            nz: rNorm.getZ(local),
+          });
+        }
+      }
+      assert.equal(liveBySource.size, refBySource.size);
+      for (const [v, actual] of liveBySource) {
+        const expected = refBySource.get(v)!;
+        assert.ok(
+          actual.pos.distanceTo(expected.pos) <= 1e-6,
+          `subset morph pos vertex ${v}`,
+        );
+        assert.ok(
+          Math.abs(actual.nx - expected.nx) <= 1e-5 &&
+            Math.abs(actual.ny - expected.ny) <= 1e-5 &&
+            Math.abs(actual.nz - expected.nz) <= 1e-5,
+          `subset morph preserved normal vertex ${v}`,
+        );
+      }
+    } finally {
+      live.dispose();
+      refScaled.dispose();
+      refSubset.dispose();
+      template.dispose(true);
+      refScaledTemplate.dispose(true);
+      refSubsetTemplate.dispose(true);
+    }
+  });
+
+  test("rebinds pose topology and refreshes all contact/strain parts on restTransforms translation and rotation (#5154)", (): void => {
+    const halfAngle: number = (20 * Math.PI) / 360;
+    const rotatedRest: IAutoMovieTransform = {
+      translation: { x: 0.03, y: 1.22, z: -0.02 },
+      rotation: { x: 0, y: 0, z: Math.sin(halfAngle), w: Math.cos(halfAngle) },
+      scale: UNIT_SCALE,
+    };
+
+    function buildTwoPartStrainedModel(
+      spineRest?: IAutoMovieTransform,
+    ): IAutoMovieModel {
+      const primary: IAutoMovieModel = createMorphRegionTubeModel();
+      const secondary: IAutoMovieModel = createSkinnedTubeModel();
+      assert.equal(primary.parts[0]!.geometry.type, "mesh");
+      assert.equal(secondary.parts[0]!.geometry.type, "mesh");
+      primary.parts[0]!.geometry.mesh.skin!.strain = {
+        maximum: 2,
+        radii: [0.2, 0.2],
+      };
+      secondary.parts[0]!.geometry.mesh.skin!.strain = {
+        maximum: 2,
+        radii: [0.2, 0.2],
+      };
+      if (spineRest !== undefined) primary.skeleton!.bones[1]!.rest = spineRest;
+      return {
+        ...primary,
+        parts: [
+          primary.parts[0]!,
+          {
+            ...secondary.parts[0]!,
+            id: "sibling-strain",
+            name: "sibling-strain",
+          },
+        ],
+      };
+    }
+
+    const baseModel: IAutoMovieModel = buildTwoPartStrainedModel();
+    const refModel: IAutoMovieModel = buildTwoPartStrainedModel(rotatedRest);
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(baseModel);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const refTemplate: IAutoMovieRenderPreparedModel =
+      prepareSceneModel(refModel);
+    const reference: IAutoMovieRenderModelInstance = refTemplate.instantiate();
+
+    const neutral: IAutoMoviePose = {
+      skeleton: "tube-rig",
+      root: null,
+      joints: [],
+    };
+    const bent: IAutoMoviePose = {
+      ...neutral,
+      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+    };
+
+    try {
+      // Pass a mutable caller scratch transform and clobber it immediately after applyShape.
+      const scratchRest: IAutoMovieTransform = {
+        translation: { ...rotatedRest.translation },
+        rotation: { ...rotatedRest.rotation },
+        scale: { ...rotatedRest.scale },
+      };
+      live.applyShape({ restTransforms: { spine: scratchRest } });
+      (scratchRest.translation as { x: number; y: number; z: number }).y = 999;
+      (scratchRest.rotation as { x: number; y: number; z: number; w: number }).w = 0;
+
+      // Neutral pose must inject zero phantom strain shifts on both parts.
+      const neutralMoved: number[] = [];
+      live.applyPose(
+        neutral,
+        (_ms: number, _regions: number, vertices: number): void => {
+          neutralMoved.push(vertices);
+        },
+      );
+      assert.deepEqual(neutralMoved, [0, 0]);
+      reference.applyPose(neutral);
+
+      const liveSpine: THREE.Object3D = live.model.bones.get("spine")!;
+      const refSpine: THREE.Object3D = reference.model.bones.get("spine")!;
+      assert.ok(liveSpine.quaternion.angleTo(refSpine.quaternion) <= 1e-6);
+
+      // Bent pose must match a freshly prepared model with the moved+rotated
+      // spine rest on BOTH `tube` and the unedited `sibling-strain` part.
+      live.applyPose(bent);
+      reference.applyPose(bent);
+      live.model.object.updateMatrixWorld(true);
+      reference.model.object.updateMatrixWorld(true);
+
+      const pa: THREE.Vector3 = new THREE.Vector3();
+      const pr: THREE.Vector3 = new THREE.Vector3();
+      for (const partId of ["tube", "sibling-strain"] as const) {
+        const aPart: PosedSkinnedMesh = live.model.parts.get(
+          partId,
+        ) as PosedSkinnedMesh;
+        const rPart: PosedSkinnedMesh = reference.model.parts.get(
+          partId,
+        ) as PosedSkinnedMesh;
+        const aPieces: PosedSkinnedMesh[] = [
+          aPart,
+          ...aPart.children.filter(isMorphRegionMesh),
+        ];
+        const rPieces: PosedSkinnedMesh[] = [
+          rPart,
+          ...rPart.children.filter(isMorphRegionMesh),
+        ];
+        assert.equal(aPieces.length, rPieces.length);
+        for (let k: number = 0; k < aPieces.length; ++k) {
+          const ap: PosedSkinnedMesh = aPieces[k]!;
+          const rp: PosedSkinnedMesh = rPieces[k]!;
+          const aNorm = ap.geometry.getAttribute("normal");
+          const rNorm = rp.geometry.getAttribute("normal");
+          for (
+            let local: number = 0;
+            local < ap.geometry.getAttribute("position").count;
+            ++local
+          ) {
+            ap.getVertexPosition(local, pa);
+            rp.getVertexPosition(local, pr);
+            assert.ok(
+              pa.distanceTo(pr) <= 1e-6,
+              `${partId} bent pos ${k}:${local}: ${pa.distanceTo(pr)}`,
+            );
+            assert.ok(
+              Math.abs(aNorm.getX(local) - rNorm.getX(local)) <= 1e-5 &&
+                Math.abs(aNorm.getY(local) - rNorm.getY(local)) <= 1e-5 &&
+                Math.abs(aNorm.getZ(local) - rNorm.getZ(local)) <= 1e-5,
+              `${partId} bent normal ${k}:${local}`,
+            );
+          }
+        }
+      }
+    } finally {
+      live.dispose();
+      reference.dispose();
+      template.dispose(true);
+      refTemplate.dispose(true);
+    }
+  });
+
+  test("preserves zero lazy boxing and stable GPU resources across repeated applyShape + applyPose drags (#5148 + #5154)", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry = model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+
+    const typedPositions: Float32Array = Float32Array.from(mesh.positions);
+    const typedNormals: Float32Array = Float32Array.from(mesh.normals!);
+    const typedIndices: Uint16Array = Uint16Array.from(mesh.indices!);
+    attachPreparedMeshBuffers(mesh, {
+      positions: typedPositions,
+      normals: typedNormals,
+      indices: typedIndices,
+    });
+
+    let boxingCalls: number = 0;
+    for (const key of ["positions", "normals", "indices"] as const) {
+      const desc = Object.getOwnPropertyDescriptor(mesh, key)!;
+      Object.defineProperty(mesh, key, {
+        enumerable: true,
+        configurable: true,
+        get(): unknown {
+          ++boxingCalls;
+          return desc.get!.call(mesh);
+        },
+        set: desc.set,
+      });
+    }
+
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const bent: IAutoMoviePose = {
+      skeleton: "tube-rig",
+      root: null,
+      joints: [{ bone: "spine", flexion: 120, abduction: null, twist: null }],
+    };
+
+    try {
+      const posBuf: Float32Array = typedPositions.slice();
+      const lowerIndices: ArrayLike<number> = mesh.targets![0]!.indices!;
+      const lowerBase: Float32Array = Float32Array.from(
+        mesh.targets![0]!.positions,
+      );
+      const lowerBuf: Float32Array = lowerBase.slice();
+
+      live.applyShape({
+        positions: new Map([["tube", posBuf]]),
+        morphDeltas: new Map([
+          [
+            "tube",
+            [{ name: "lower", indices: lowerIndices, positions: lowerBuf, normals: null }],
+          ],
+        ]),
+        restTransforms: {
+          spine: {
+            translation: { x: 0, y: 1.05, z: 0 },
+            rotation: IDENTITY_ROTATION,
+            scale: UNIT_SCALE,
+          },
+        },
+      });
+      live.applyPose(bent);
+      const detachedGeos: THREE.BufferGeometry[] = piecesOf(live).map(
+        (p: PosedSkinnedMesh): THREE.BufferGeometry => p.geometry,
+      );
+      const detachedLayouts: (ISparseMorphLayout | undefined)[] = piecesOf(
+        live,
+      ).map((p: PosedSkinnedMesh): ISparseMorphLayout | undefined =>
+        readSparseMorphLayout(p.geometry),
+      );
+
+      for (let step: number = 1; step <= 40; ++step) {
+        const s: number = 1 + 0.005 * step;
+        for (let i: number = 0; i < typedPositions.length; i += 3) {
+          posBuf[i] = typedPositions[i]! * s;
+          posBuf[i + 1] = typedPositions[i + 1]!;
+          posBuf[i + 2] = typedPositions[i + 2]! * s;
+        }
+        for (let i: number = 0; i < lowerBase.length; ++i)
+          lowerBuf[i] = lowerBase[i]! * s;
+        live.applyShape({
+          positions: new Map([["tube", posBuf]]),
+          morphDeltas: new Map([
+            [
+              "tube",
+              [
+                {
+                  name: "lower",
+                  indices: lowerIndices,
+                  positions: lowerBuf,
+                  normals: null,
+                },
+              ],
+            ],
+          ]),
+          restTransforms: {
+            spine: {
+              translation: { x: 0, y: 1 + 0.002 * step, z: 0 },
+              rotation: IDENTITY_ROTATION,
+              scale: UNIT_SCALE,
+            },
+          },
+        });
+        live.applyPose(bent);
+        piecesOf(live).forEach((p: PosedSkinnedMesh, k: number): void => {
+          assert.strictEqual(p.geometry, detachedGeos[k]);
+          assert.strictEqual(readSparseMorphLayout(p.geometry), detachedLayouts[k]);
+        });
+      }
+      assert.equal(boxingCalls, 0);
+    } finally {
+      live.dispose();
+      template.dispose(true);
+    }
+  });
 });

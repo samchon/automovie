@@ -187,7 +187,7 @@ export function prepareApplyShape(
           owned,
           scratch,
         );
-        part.contact?.(positions, written);
+        part.contact?.({ positions, normals: written });
         rewritten = true;
       }
     if (shape.morphDeltas !== undefined)
@@ -200,6 +200,7 @@ export function prepareApplyShape(
           ownedMorphLayouts,
           morphDeltaWorkspace,
         );
+        part.contact?.({ morphDeltas: deltas });
         rewritten = true;
       }
     if (rewritten) invalidateSkinnedPose(root);
@@ -229,23 +230,52 @@ export function prepareApplyShape(
           rest.translation.y,
           rest.translation.z,
         );
-        restLocals!.set(object, rest);
         const index: number | undefined = boneIndexByName!.get(bone);
-        if (index !== undefined) {
-          const original: IAutoMovieBone = target.skeleton.bones[index]!;
+        const original: IAutoMovieBone | undefined =
+          index === undefined ? undefined : target.skeleton.bones[index];
+        // Snapshot the caller's transform so scratch reuse before the next
+        // `applyPose` cannot mutate inverse binds, `rebind`, or contact rests.
+        const ownedRest: IAutoMovieTransform =
+          original !== undefined && rest === original.rest
+            ? original.rest
+            : {
+                translation: {
+                  x: rest.translation.x,
+                  y: rest.translation.y,
+                  z: rest.translation.z,
+                },
+                rotation: {
+                  x: rest.rotation.x,
+                  y: rest.rotation.y,
+                  z: rest.rotation.z,
+                  w: rest.rotation.w,
+                },
+                scale: {
+                  x: rest.scale.x,
+                  y: rest.scale.y,
+                  z: rest.scale.z,
+                },
+              };
+        restLocals!.set(object, ownedRest);
+        if (index !== undefined && original !== undefined) {
           patchedBones![index] =
-            rest === original.rest ? original : { ...original, rest };
+            ownedRest === original.rest
+              ? original
+              : { ...original, rest: ownedRest };
         }
         restsChanged = true;
       }
     }
-    if (restsChanged)
+    if (restsChanged) {
       writeRestBoneInverses(
         root,
         restLocals!,
         target.skeletons,
         restBoneInversesWorkspace,
       );
+      for (const part of parts.values())
+        part.contact?.({ skeleton: patchedSkeleton! });
+    }
     target.rebind(patchedSkeleton!, restFrames);
   }
 }

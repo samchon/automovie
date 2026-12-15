@@ -231,3 +231,317 @@ test("a folded polygon skin projects its driven rings independently and clears o
     });
   }
 });
+
+test("refreshes contact projector on morphDeltas, bone-local rigid transport and radial scaling without HRBF rebake (#5154)", (): void => {
+  function buildContactTubeModel(
+    smileShift: number,
+    visemeShift: number,
+    spineY: number,
+    scaleXZ: number,
+    liftY: number,
+  ): IAutoMovieModel {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    const positions: number[] = Array.from(mesh.positions);
+    for (let v: number = 0; v < positions.length; v += 3) {
+      positions[v] = positions[v]! * scaleXZ;
+      positions[v + 1] =
+        positions[v + 1]! + liftY + (positions[v + 1]! >= 1 ? spineY - 1 : 0);
+      positions[v + 2] = positions[v + 2]! * scaleXZ;
+    }
+    mesh.positions = positions;
+    model.skeleton!.bones[1]!.rest = {
+      translation: { x: 0, y: spineY, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    function shift(
+      name: string,
+      ring: number,
+      distance: number,
+    ): IAutoMovieMeshMorphTarget {
+      const indices: number[] = Array.from(
+        { length: 16 },
+        (_: unknown, i: number): number => 16 * ring + i,
+      );
+      return {
+        name,
+        indices,
+        positions: indices.flatMap((): number[] => [distance, 0, 0]),
+        normals: null,
+      };
+    }
+    mesh.targets!.push(
+      shift("mouthSmileLeft", 7, smileShift),
+      shift("viseme_aa", 9, visemeShift),
+    );
+    const vertexRegions: number[] = Array.from(
+      { length: mesh.positions.length / 3 },
+      (_: unknown, i: number): number => (i < 16 * 8 ? 0 : i >= 16 * 9 ? 1 : -1),
+    );
+    const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
+      (r: number): IAutoMovieImplicitRegion => {
+        const members: number[] = vertexRegions.flatMap(
+          (v: number, i: number): number[] => (v === r ? [i] : []),
+        );
+        const y0: number = r === 0 ? liftY : spineY + liftY;
+        const field: IAutoMovieImplicitRegion | null =
+          AutoMovieCoreImplicitSkinning.fitRegion(
+            mesh.positions,
+            mesh.normals!,
+            members,
+            [0, y0, 0, 0, y0 + 1, 0],
+            [r === 1, r === 0],
+            40,
+          );
+        assert.ok(field);
+        return field;
+      },
+    );
+    mesh.contact = {
+      regions,
+      vertexRegions,
+      carriers: ["hips", "spine"],
+      pairs: [[0, 1]],
+      clearance: 0.00025,
+    };
+    return model;
+  }
+
+  function compareInstances(
+    actual: IAutoMovieRenderModelInstance,
+    expected: IAutoMovieRenderModelInstance,
+    tolerance: number,
+    label: string,
+  ): void {
+    actual.model.object.updateMatrixWorld(true);
+    expected.model.object.updateMatrixWorld(true);
+    const pa: THREE.Vector3 = new THREE.Vector3();
+    const pe: THREE.Vector3 = new THREE.Vector3();
+    const actualByVertex: Map<number, THREE.Vector3> = new Map();
+    const expectedByVertex: Map<number, THREE.Vector3> = new Map();
+    actual.model.object.traverse((piece: THREE.Object3D): void => {
+      if (!isAutoMovieSkinnedMesh(piece)) return;
+      const map: Int32Array = piece.geometry.userData.automovieSourceVertices;
+      for (let local: number = 0; local < map.length; ++local) {
+        piece.getVertexPosition(local, pa);
+        actualByVertex.set(map[local]!, pa.clone());
+      }
+    });
+    expected.model.object.traverse((piece: THREE.Object3D): void => {
+      if (!isAutoMovieSkinnedMesh(piece)) return;
+      const map: Int32Array = piece.geometry.userData.automovieSourceVertices;
+      for (let local: number = 0; local < map.length; ++local) {
+        piece.getVertexPosition(local, pe);
+        expectedByVertex.set(map[local]!, pe.clone());
+      }
+    });
+    assert.equal(actualByVertex.size, expectedByVertex.size);
+    for (const [v, point] of actualByVertex) {
+      const ref: THREE.Vector3 = expectedByVertex.get(v)!;
+      assert.ok(
+        point.distanceTo(ref) <= tolerance,
+        `${label} vertex ${v}: ${point.distanceTo(ref)}`,
+      );
+    }
+  }
+
+  const baseModel: IAutoMovieModel = buildContactTubeModel(0.04, 0.03, 1, 1, 0);
+  const morphRefModel: IAutoMovieModel = buildContactTubeModel(
+    0.07,
+    0.05,
+    1,
+    1,
+    0,
+  );
+  const rigidRefModel: IAutoMovieModel = buildContactTubeModel(
+    0.04,
+    0.03,
+    1.15,
+    1,
+    0,
+  );
+
+  const baseTemplate: IAutoMovieRenderPreparedModel =
+    prepareSceneModel(baseModel);
+  const liveMorph: IAutoMovieRenderModelInstance = baseTemplate.instantiate();
+  const liveRigid: IAutoMovieRenderModelInstance = baseTemplate.instantiate();
+  const liveScaled: IAutoMovieRenderModelInstance = baseTemplate.instantiate();
+  const sibling: IAutoMovieRenderModelInstance = baseTemplate.instantiate();
+  const morphRefTemplate: IAutoMovieRenderPreparedModel =
+    prepareSceneModel(morphRefModel);
+  const morphRef: IAutoMovieRenderModelInstance =
+    morphRefTemplate.instantiate();
+  const rigidRefTemplate: IAutoMovieRenderPreparedModel =
+    prepareSceneModel(rigidRefModel);
+  const rigidRef: IAutoMovieRenderModelInstance =
+    rigidRefTemplate.instantiate();
+
+  const skeleton: IAutoMovieSkeleton = baseModel.skeleton!;
+  const neutral: IAutoMoviePose = {
+    skeleton: skeleton.id,
+    root: null,
+    joints: [],
+  };
+  const bent: IAutoMoviePose = {
+    ...neutral,
+    joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+  };
+  const expression: IAutoMovieExpression = {
+    preset: "neutral",
+    intensity: 0,
+    blendshapes: [{ channel: "mouthSmileLeft", weight: 0.5 }],
+  };
+
+  try {
+    // 1. Contact mesh after sparse morphDeltas update + scratch clobbering.
+    const ring7: number[] = Array.from(
+      { length: 16 },
+      (_: unknown, i: number): number => 16 * 7 + i,
+    );
+    const ring9: number[] = Array.from(
+      { length: 16 },
+      (_: unknown, i: number): number => 16 * 9 + i,
+    );
+    const smileScratch: Float32Array = Float32Array.from(
+      ring7.flatMap((): number[] => [0.07, 0, 0]),
+    );
+    const visemeScratch: Float32Array = Float32Array.from(
+      ring9.flatMap((): number[] => [0.05, 0, 0]),
+    );
+    liveMorph.applyShape({
+      morphDeltas: new Map([
+        [
+          "tube",
+          [
+            {
+              name: "mouthSmileLeft",
+              indices: ring7,
+              positions: smileScratch,
+              normals: null,
+            },
+            {
+              name: "viseme_aa",
+              indices: ring9,
+              positions: visemeScratch,
+              normals: null,
+            },
+          ],
+        ],
+      ]),
+    });
+    smileScratch.fill(999);
+    visemeScratch.fill(-999);
+
+    applySceneExpression(liveMorph.model, expression, { aa: 1 });
+    applySceneExpression(morphRef.model, expression, { aa: 1 });
+    liveMorph.applyPose(bent);
+    morphRef.applyPose(bent);
+    compareInstances(liveMorph, morphRef, 1e-6, "contact-morph-deltas");
+
+    // 2. Bone-local rigid transport of spine + region 1 without HRBF re-bake.
+    const rigidGeo: IAutoMovieGeometry = rigidRefModel.parts[0]!.geometry;
+    assert.equal(rigidGeo.type, "mesh");
+    liveRigid.applyShape({
+      positions: new Map([["tube", rigidGeo.mesh.positions]]),
+      normals: new Map([["tube", rigidGeo.mesh.normals!]]),
+      restTransforms: {
+        spine: {
+          translation: { x: 0, y: 1.15, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      },
+    });
+    let neutralMoved: number = -1;
+    liveRigid.applyPose(
+      neutral,
+      (_ms: number, _regions: number, vertices: number): void => {
+        neutralMoved = vertices;
+      },
+    );
+    assert.equal(neutralMoved, 0);
+    liveRigid.applyPose(bent);
+    rigidRef.applyPose(bent);
+    compareInstances(liveRigid, rigidRef, 1e-6, "contact-rigid-transport");
+
+    // 3. Bone-local radial widening + lift without HRBF re-bake: neutral skips
+    //    overlapping work cleanly, bent projects active contact, and neutral
+    //    restores the widened shape cleanly.
+    const baseGeo: IAutoMovieGeometry = baseModel.parts[0]!.geometry;
+    assert.equal(baseGeo.type, "mesh");
+    const widened: number[] = Array.from(baseGeo.mesh.positions);
+    for (let v: number = 0; v < widened.length; v += 3) {
+      widened[v] = widened[v]! * 1.5;
+      widened[v + 1] = widened[v + 1]! + 0.1;
+      widened[v + 2] = widened[v + 2]! * 1.5;
+    }
+    liveScaled.applyShape({ positions: new Map([["tube", widened]]) });
+    let scaledNeutralRegions: number = -1;
+    let scaledNeutralMoved: number = -1;
+    liveScaled.applyPose(
+      neutral,
+      (_ms: number, regions: number, vertices: number): void => {
+        scaledNeutralRegions = regions;
+        scaledNeutralMoved = vertices;
+      },
+    );
+    assert.equal(scaledNeutralRegions, 0);
+    assert.equal(scaledNeutralMoved, 0);
+    let scaledBentMoved: number = 0;
+    liveScaled.applyPose(
+      bent,
+      (_ms: number, regions: number, vertices: number): void => {
+        assert.equal(regions, 2);
+        scaledBentMoved = vertices;
+      },
+    );
+    assert.ok(scaledBentMoved > 0);
+    liveScaled.applyPose(neutral);
+    liveScaled.model.object.updateMatrixWorld(true);
+    const point: THREE.Vector3 = new THREE.Vector3();
+    liveScaled.model.object.traverse((piece: THREE.Object3D): void => {
+      if (!isAutoMovieSkinnedMesh(piece)) return;
+      const map: Int32Array = piece.geometry.userData.automovieSourceVertices;
+      for (let local: number = 0; local < map.length; ++local) {
+        piece.getVertexPosition(local, point);
+        const v: number = map[local]!;
+        assert.ok(
+          point.distanceTo(new THREE.Vector3().fromArray(widened, 3 * v)) <=
+            1e-5,
+          `widened restore vertex ${v}`,
+        );
+      }
+    });
+
+    // Sibling remained isolated on the untouched template.
+    sibling.applyPose(neutral);
+    sibling.model.object.updateMatrixWorld(true);
+    sibling.model.object.traverse((piece: THREE.Object3D): void => {
+      if (!isAutoMovieSkinnedMesh(piece)) return;
+      const map: Int32Array = piece.geometry.userData.automovieSourceVertices;
+      for (let local: number = 0; local < map.length; ++local) {
+        piece.getVertexPosition(local, point);
+        const v: number = map[local]!;
+        assert.ok(
+          point.distanceTo(
+            new THREE.Vector3().fromArray(baseGeo.mesh.positions, 3 * v),
+          ) <= 1e-6,
+          `sibling isolation vertex ${v}`,
+        );
+      }
+    });
+  } finally {
+    liveMorph.dispose();
+    liveRigid.dispose();
+    liveScaled.dispose();
+    sibling.dispose();
+    morphRef.dispose();
+    rigidRef.dispose();
+    baseTemplate.dispose(true);
+    morphRefTemplate.dispose(true);
+    rigidRefTemplate.dispose(true);
+  }
+});

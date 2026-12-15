@@ -258,11 +258,16 @@ export function prepareRebindableApplyPose(
     >,
   ): void {
     if (nextRestFrames !== undefined) activeRestFrames = nextRestFrames;
+    // `indexSkeletonTopology` holds direct `IAutoMovieBone` references, and
+    // `prepareApplyShape` replaces entries inside `patched.bones` in place, so
+    // re-index the topology on every rebind to pick up updated rest translations
+    // and rotations for both `resolve` and `helperLocals`.
+    const nextTopology = AutoMovieCoreKinematics.indexSkeletonTopology(patched);
     resolve = AutoMovieCoreKinematics.prepareResolvePose(
       patched,
       jointAxes,
       activeRestFrames,
-      topology,
+      nextTopology,
     );
     for (let i: number = 0; i < rollHelpers.length; ++i) {
       const entry = rollHelpers[i]!;

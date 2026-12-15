@@ -38,19 +38,34 @@ The [combined test run](https://github.com/samchon/automovie/actions/runs/493504
 
 Check that the head frame carries all three jaw landmarks together, including `facialJaw`. The 1.5 mm surface and caliper limit in the native adapter suite applies to a separate geometric comparison.
 
+## Render rebind and contact transport
+
+[prepareRebindableApplyPose](../../packages/render/src/internal/skeletal-pose/prepareRebindableApplyPose.ts) previously passed the cached template skeleton topology into `prepareResolvePose` on rebind. Because `indexSkeletonTopology` holds direct `IAutoMovieBone` references while `prepareApplyShape` replaces entries inside `patchedSkeleton.bones`, `resolve` and `helperLocals` kept reading template rest translations and rotations. Re-indexing the patched topology inside `rebind` restores rest translation and rotation updates for FK resolution, roll helpers and helper frames.
+
+[prepareApplyShape](../../packages/render/src/internal/scene-assembly/prepareApplyShape.ts) snapshots incoming `restTransforms` before writing inverse binds, notifies every contact or strain part on rig rest updates (including unedited sibling parts bound to moved bones) and forwards `positions`, resolved `normals` and `morphDeltas` to [prepareRenderContact](../../packages/render/src/internal/skeletal-pose/prepareRenderContact.ts).
+
+`prepareRenderContact` shares one immutable `AutoMovieCoreImplicitSkinning.prepareRegionIndex` across the template and its instances so drags never re-bake the 32x32x32 HRBF voxel grids. Each instance holds copy-on-write rest positions, rest normals, compact fixed-support morph target tables (quantizing updated strain normal deltas through `RGBA16F` half-float round-trip to match the shader) and patched skeleton references, then refreshes its projector lazily on the next `applyPose`.
+
+When rest positions change on a contact mesh, [createTransportedRegionIndex](../../packages/render/src/internal/skeletal-pose/createTransportedRegionIndex.ts) bounds each region's template and live member vertices in its carrier bone rest frame to obtain a closed-form bone-local diagonal scale and center shift. Sampling `gridOf(r)` maps points back into template rest coordinates and scales gradients by the inverse diagonal, reducing to exact rigid carrier transport when bone-local bounds are unchanged and delegating verbatim to the base index when rest positions are untouched. `restSurfaceOf(r)` refits the static BVH and fast winding number multipole tree lazily per overlapping region, and [hasContactRegionOverlap](../../packages/render/src/internal/skeletal-pose/hasContactRegionOverlap.ts) lets contact-only meshes skip rebuilding `prepareMeshContact` on non-overlapping drag poses while clearing any prior contact offsets.
+
+Bone-local diagonal scaling preserves contact bounds and isosurface scale across girth and limb-length drags without implicit HRBF re-bake, while extreme non-affine surface warping still waits for the commit-time re-bake in #5150. Rebuilding `prepareMeshContact` during an active overlapping pose on a 60k-vertex body still runs `prepareMeshContact`'s eager per-region restriction and `restExcess` scan; deferring those core loops remains a follow-on only if real-asset drag profiling exceeds 16.6 ms.
+
 ## Design references
 
 The local checkouts under `D:/github/contributions` informed these choices.
 
 | Source | Relevant operation |
 | --- | --- |
-| `anny` at `8f35dc2`, `src/anny/models/rigged_model.py` and `src/anny/skinning/skinning.py` | Update rest vertices and joint positions together on fixed connectivity. |
-| `mpfb2` at `d9648f3`, `src/mpfb/services/targetservice.py` and `humanservice.py` | Map body parameters to sparse vertex targets. |
+| `anny` at `8f35dc2df1c4062fd2fae86734f9705de50c0c2b`, `src/anny/models/rigged_model.py` and `src/anny/skinning/skinning.py` | Update rest vertices and joint rest poses together on fixed connectivity before computing skinning transforms. |
+| `mpfb2` at `d9648f3257a0b9712281d466245f30d656250154`, `src/mpfb/services/targetservice.py` and `humanservice.py` | Map body parameters to sparse vertex targets. |
 | `makehuman` at `a8bc2d5` | Compare shoulder and forefoot motion under macrodetail changes. |
-| `libigl` at `fef4d6da`, `include/igl/local_basis.cpp` | Construct a local frame from triangle edges and normals. |
-| `MetaHuman-DNA-Calibration` at `8297ff1`, `ScaleCommand.cpp` and `RotateCommand.cpp` | Transform target deltas with the neutral mesh. |
-| `three.js` at `7817146e9`, `src/core/BufferGeometry.js` | Accumulate area-weighted normals on indexed geometry. |
+| `libigl` at `fef4d6da6a192c91eed6b269c3e9c420c495907a`, `include/igl/local_basis.cpp` | Construct a local frame from triangle edges and normals. |
+| `MetaHuman-DNA-Calibration` at `8297ff1bd6f1692a6e221aa8395a66486e5a53c9`, `ScaleCommand.cpp` and `RotateCommand.cpp` | Transform target deltas with the neutral mesh. |
+| `three.js` at `7817146e973c0c02deb8f854665f920e9d36a277`, `src/core/BufferGeometry.js` and `src/extras/DataUtils.js` | Accumulate area-weighted normals on indexed geometry and round-trip `RGBA16F` normal deltas between CPU subtraction and GPU addition. |
+| `fcl` at `ae86ecde788086110f8a4cea54ae1949df8a21d3`, `include/fcl/geometry/bvh/BVH_model-inl.h` | Refit fixed-topology deformable BVH hierarchies bottom-up instead of rebuilding splits. |
+| `bullet3` at `d3afe76132fc76b0f9b2359cbaef47a3766e7fbb`, `src/BulletCollision/Gimpact/btGImpactBvh.cpp` | Refit deformed triangle AABBs bottom-up on invariant topology. |
+| `ozz-animation` at `744eb9d99f606eda849acb0b1204f7a3dc20bca1`, `src/animation/runtime/sampling_job.cc` | Gate cache refreshes on dirty state so unchanged reads reuse prepared evaluators. |
 
 ## Pending verification
 
-The parameter suites and the [integrated performance and visual checks](performance-5159.md#skin-preparation-and-rendering) remain unverified on the combined changes. Check that restoring the master reads typed buffers without materializing numeric arrays. During a drag on the actual master, count geometry realizations, body weight transfers and face bindings. Each count must stay at zero. Compare neutral and extreme length and tissue settings, including GPU readback after edits.
+The parameter, render contact, pose rebind and shape-update regression suites were authored without execution during the implementation batch and await the combined verification round, along with the [integrated performance and visual checks](performance-5159.md#skin-preparation-and-rendering). Check that restoring the master reads typed buffers without materializing numeric arrays. During a drag on the actual master, count geometry realizations, body weight transfers and face bindings. Each count must stay at zero. Measure real 60k-vertex body drag latency in both neutral and overlapping contact poses against the 16.6 ms budget, and compare neutral and extreme length and tissue settings, including GPU readback parity within 1e-6 m after edits.

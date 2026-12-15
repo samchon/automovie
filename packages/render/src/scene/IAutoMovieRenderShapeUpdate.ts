@@ -20,10 +20,13 @@ import type { IAutoMovieRenderShapeMorphDelta } from "./IAutoMovieRenderShapeMor
  * template's shape. Later updates overwrite those owned buffers in place with
  * `DynamicDrawUsage` and zero GPU allocations.
  *
- * Contact projection keeps the prepared rest-surface factory of the template
- * during a drag (the bone-local approximation the issue admits) while its
- * position and normal write bases rebase onto the new rest; an exact contact
- * re-bake is the commit-time path of #5150.
+ * Contact and strain projectors refresh lazily on the next `applyPose` from
+ * the instance's updated rest positions, rest normals, transported morph
+ * deltas and patched bone rest transforms without mutating the shared
+ * template. Implicit contact reuses the template's pre-sampled HRBF voxel
+ * grids through closed-form bone-local scaling and rigid carrier transport
+ * rather than re-baking HRBF fields during a drag; an exact HRBF re-bake
+ * belongs to the commit-time path of #5150.
  */
 export interface IAutoMovieRenderShapeUpdate {
   /**

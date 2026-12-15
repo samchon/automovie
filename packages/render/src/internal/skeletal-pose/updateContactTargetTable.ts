@@ -1,0 +1,202 @@
+import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import * as THREE from "three";
+
+import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
+import type { IContactTargetTable } from "./IContactTargetTable";
+
+/**
+ * Copy-on-write update of one instance's contact/strain morph target table
+ * from validated `applyShape.morphDeltas` (#5154).
+ *
+ * On first call, clones each target into a compact fixed-support `Uint32Array`
+ * union of template nonzero position and normal vertices (matching `#5149` CSR
+ * sparsity) with instance-owned `Float32Array` buffers so mutating caller
+ * scratch arrays never corrupts subsequent poses and sibling instances keep
+ * the immutable template targets untouched. Sparse updates zero omitted
+ * support vertices (`writeShapeMorphDeltas` semantics), omitted `delta.normals`
+ * preserves existing target normals without changing `indices.length`, and
+ * strain targets quantize updated normal deltas through `RGBA16F` half-float
+ * round-trip (`three.js` `7817146e9` `DataUtils.toHalfFloat`/`fromHalfFloat`)
+ * so CPU normal subtraction matches GPU shader addition bit-for-bit.
+ */
+export function updateContactTargetTable(
+  existing: IContactTargetTable | null,
+  templateTargets: readonly IAutoMovieMeshMorphTarget[],
+  vertexCount: number,
+  deltas: readonly IAutoMovieRenderShapeMorphDelta[],
+  quantizeNormals: boolean,
+): IContactTargetTable {
+  const table: IContactTargetTable =
+    existing ?? createContactTargetTable(templateTargets, vertexCount);
+  const { targets, indexByName, vertexToOffset }: IContactTargetTable = table;
+
+  for (let d: number = 0; d < deltas.length; ++d) {
+    const delta: IAutoMovieRenderShapeMorphDelta = deltas[d]!;
+    const slot: number | undefined = indexByName.get(delta.name);
+    if (slot === undefined) continue;
+    const target: IAutoMovieMeshMorphTarget = targets[slot]!;
+    const support: Uint32Array = target.indices as Uint32Array;
+    const supportCount: number = support.length;
+    if (supportCount === 0) continue;
+
+    const dstPos: Float32Array = target.positions as Float32Array;
+    const dstNorm: Float32Array | null = target.normals as Float32Array | null;
+    const srcPos: ArrayLike<number> = delta.positions;
+    const srcNorm: ArrayLike<number> | null = delta.normals ?? null;
+    const writeNorm: boolean = srcNorm !== null && dstNorm !== null;
+    const indices: ArrayLike<number> | null = delta.indices ?? null;
+
+    if (indices === null) {
+      for (let k: number = 0; k < supportCount; ++k) {
+        const src: number = 3 * support[k]!;
+        const dst: number = 3 * k;
+        dstPos[dst] = srcPos[src]!;
+        dstPos[dst + 1] = srcPos[src + 1]!;
+        dstPos[dst + 2] = srcPos[src + 2]!;
+      }
+      if (writeNorm) {
+        for (let k: number = 0; k < supportCount; ++k) {
+          const src: number = 3 * support[k]!;
+          const dst: number = 3 * k;
+          if (quantizeNormals) {
+            dstNorm![dst] = THREE.DataUtils.fromHalfFloat(
+              THREE.DataUtils.toHalfFloat(srcNorm![src]!),
+            );
+            dstNorm![dst + 1] = THREE.DataUtils.fromHalfFloat(
+              THREE.DataUtils.toHalfFloat(srcNorm![src + 1]!),
+            );
+            dstNorm![dst + 2] = THREE.DataUtils.fromHalfFloat(
+              THREE.DataUtils.toHalfFloat(srcNorm![src + 2]!),
+            );
+          } else {
+            dstNorm![dst] = srcNorm![src]!;
+            dstNorm![dst + 1] = srcNorm![src + 1]!;
+            dstNorm![dst + 2] = srcNorm![src + 2]!;
+          }
+        }
+      }
+    } else {
+      for (let i: number = 0; i < indices.length; ++i)
+        vertexToOffset[indices[i]!] = 3 * i;
+
+      for (let k: number = 0; k < supportCount; ++k) {
+        const src: number = vertexToOffset[support[k]!]!;
+        const dst: number = 3 * k;
+        if (src < 0) {
+          dstPos[dst] = 0;
+          dstPos[dst + 1] = 0;
+          dstPos[dst + 2] = 0;
+        } else {
+          dstPos[dst] = srcPos[src]!;
+          dstPos[dst + 1] = srcPos[src + 1]!;
+          dstPos[dst + 2] = srcPos[src + 2]!;
+        }
+      }
+      if (writeNorm) {
+        for (let k: number = 0; k < supportCount; ++k) {
+          const src: number = vertexToOffset[support[k]!]!;
+          const dst: number = 3 * k;
+          if (src < 0) {
+            dstNorm![dst] = 0;
+            dstNorm![dst + 1] = 0;
+            dstNorm![dst + 2] = 0;
+          } else if (quantizeNormals) {
+            dstNorm![dst] = THREE.DataUtils.fromHalfFloat(
+              THREE.DataUtils.toHalfFloat(srcNorm![src]!),
+            );
+            dstNorm![dst + 1] = THREE.DataUtils.fromHalfFloat(
+              THREE.DataUtils.toHalfFloat(srcNorm![src + 1]!),
+            );
+            dstNorm![dst + 2] = THREE.DataUtils.fromHalfFloat(
+              THREE.DataUtils.toHalfFloat(srcNorm![src + 2]!),
+            );
+          } else {
+            dstNorm![dst] = srcNorm![src]!;
+            dstNorm![dst + 1] = srcNorm![src + 1]!;
+            dstNorm![dst + 2] = srcNorm![src + 2]!;
+          }
+        }
+      }
+
+      for (let i: number = 0; i < indices.length; ++i)
+        vertexToOffset[indices[i]!] = -1;
+    }
+  }
+
+  return table;
+}
+
+function createContactTargetTable(
+  templateTargets: readonly IAutoMovieMeshMorphTarget[],
+  vertexCount: number,
+): IContactTargetTable {
+  const indexByName: Map<string, number> = new Map();
+  const targets: IAutoMovieMeshMorphTarget[] = new Array<IAutoMovieMeshMorphTarget>(
+    templateTargets.length,
+  );
+
+  for (let t: number = 0; t < templateTargets.length; ++t) {
+    const src: IAutoMovieMeshMorphTarget = templateTargets[t]!;
+    indexByName.set(src.name, t);
+    const srcIndices: ArrayLike<number> | null = src.indices ?? null;
+    const srcPos: ArrayLike<number> = src.positions;
+    const srcNorm: ArrayLike<number> | null = src.normals;
+    const count: number =
+      srcIndices === null ? vertexCount : srcIndices.length;
+
+    let activeCount: number = 0;
+    for (let k: number = 0; k < count; ++k) {
+      const o: number = 3 * k;
+      if (
+        srcPos[o] !== 0 ||
+        srcPos[o + 1] !== 0 ||
+        srcPos[o + 2] !== 0 ||
+        (srcNorm !== null &&
+          (srcNorm[o] !== 0 || srcNorm[o + 1] !== 0 || srcNorm[o + 2] !== 0))
+      )
+        activeCount += 1;
+    }
+
+    const support: Uint32Array = new Uint32Array(activeCount);
+    const positions: Float32Array = new Float32Array(3 * activeCount);
+    const normals: Float32Array | null =
+      srcNorm === null ? null : new Float32Array(3 * activeCount);
+    let at: number = 0;
+    for (let k: number = 0; k < count; ++k) {
+      const o: number = 3 * k;
+      const px: number = srcPos[o]!;
+      const py: number = srcPos[o + 1]!;
+      const pz: number = srcPos[o + 2]!;
+      const nx: number = srcNorm === null ? 0 : srcNorm[o]!;
+      const ny: number = srcNorm === null ? 0 : srcNorm[o + 1]!;
+      const nz: number = srcNorm === null ? 0 : srcNorm[o + 2]!;
+      if (px !== 0 || py !== 0 || pz !== 0 || nx !== 0 || ny !== 0 || nz !== 0) {
+        support[at] = srcIndices === null ? k : srcIndices[k]!;
+        const dst: number = 3 * at;
+        positions[dst] = px;
+        positions[dst + 1] = py;
+        positions[dst + 2] = pz;
+        if (normals !== null) {
+          normals[dst] = nx;
+          normals[dst + 1] = ny;
+          normals[dst + 2] = nz;
+        }
+        at += 1;
+      }
+    }
+
+    targets[t] = {
+      name: src.name,
+      ...(src.driver === undefined ? {} : { driver: src.driver }),
+      indices: support,
+      positions,
+      normals,
+    };
+  }
+
+  return {
+    targets,
+    indexByName,
+    vertexToOffset: new Int32Array(vertexCount).fill(-1),
+  };
+}

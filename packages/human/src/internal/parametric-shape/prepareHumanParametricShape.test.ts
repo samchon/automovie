@@ -292,4 +292,108 @@ describe("AutoMovieHumanParametricShape unified evaluator (#5154)", () => {
     const neutral: IHumanParametricShapeFrame = session.evaluate({});
     assert.equal(neutral.identity, true);
   });
+
+  test("preserves disjoint sparse morph position/normal supports under anisotropic edit and restores bit-exact neutral return", () => {
+    const tube = buildThreeZoneTube();
+    const modeAOwners: Map<string, IHumanModeAOwnerSpec> = new Map([
+      [
+        "wall-lower",
+        { reference: tube.lowerAxis, domain: { minimum: 0, maximum: 100 } },
+      ],
+      [
+        "wall-upper",
+        { reference: tube.upperAxis, domain: { minimum: 0, maximum: 100 } },
+      ],
+    ]);
+    // Vertex 56 carries position-only support; vertex 57 carries normal-only support.
+    const posOnlyVertex: number = 56;
+    const normOnlyVertex: number = 57;
+    const neutralTargetPos: number[] = [
+      0.008 * tube.normals[3 * posOnlyVertex]!,
+      0.003,
+      0.008 * tube.normals[3 * posOnlyVertex + 2]!,
+      0,
+      0,
+      0,
+    ];
+    const neutralTargetNorm: number[] = [
+      0,
+      0,
+      0,
+      0.12 * tube.normals[3 * normOnlyVertex + 2]!,
+      0.15,
+      -0.12 * tube.normals[3 * normOnlyVertex]!,
+    ];
+
+    const session: IHumanParametricShapeEvaluator =
+      AutoMovieHumanParametricShape.prepare({
+        master: {
+          positions: tube.positions,
+          normals: tube.normals,
+          indices: tube.indices,
+          coordinates: tube.coordinates,
+          owners: tube.owners,
+          targets: [
+            {
+              name: "disjointSupport",
+              indices: [posOnlyVertex, normOnlyVertex],
+              positions: neutralTargetPos,
+              normals: neutralTargetNorm,
+            },
+          ],
+        },
+        modeAOwners,
+      });
+
+    const liftedUpper: IAutoMovieViewAxis.IAxis = verticalAxis([0, 350, 0]);
+    const unity = humanNativeScaleProfileCreate([[0, [1, 1]]]);
+    const anisotropic = humanNativeScaleProfileCreate([[0, [1.4, 0.85]]]);
+
+    const edited: IHumanParametricShapeFrame = session.evaluate({
+      modeA: {
+        owners: new Map([
+          ["wall-lower", { axis: tube.lowerAxis, scale: unity }],
+          ["wall-upper", { axis: liftedUpper, scale: anisotropic }],
+        ]),
+      },
+    });
+    assert.equal(edited.identity, false);
+    const delta = edited.morphDeltas![0]!;
+    assert.ok(delta.normals !== null);
+    // Position-only vertex stays strictly zero in normals; normal-only vertex stays strictly zero in positions.
+    assert.equal(delta.normals[0], 0);
+    assert.equal(delta.normals[1], 0);
+    assert.equal(delta.normals[2], 0);
+    assert.equal(delta.positions[3], 0);
+    assert.equal(delta.positions[4], 0);
+    assert.equal(delta.positions[5], 0);
+    // Active channels transported with nonzero deformation.
+    assert.ok(
+      Math.hypot(delta.positions[0]!, delta.positions[1]!, delta.positions[2]!) >
+        0,
+    );
+    assert.ok(
+      Math.hypot(delta.normals[3]!, delta.normals[4]!, delta.normals[5]!) > 0,
+    );
+
+    // Returning to neutral after an edited frame restores bit-exact master buffers.
+    const restored: IHumanParametricShapeFrame = session.evaluate({});
+    assert.equal(restored.identity, true);
+    for (let i: number = 0; i < tube.positions.length; ++i) {
+      assert.equal(Object.is(restored.positions[i], tube.positions[i]), true);
+      assert.equal(Object.is(restored.normals[i], tube.normals[i]), true);
+    }
+    const restoredDelta = restored.morphDeltas![0]!;
+    assert.ok(restoredDelta.normals !== null);
+    for (let i: number = 0; i < neutralTargetPos.length; ++i) {
+      assert.equal(
+        Object.is(restoredDelta.positions[i], Math.fround(neutralTargetPos[i]!)),
+        true,
+      );
+      assert.equal(
+        Object.is(restoredDelta.normals[i], Math.fround(neutralTargetNorm[i]!)),
+        true,
+      );
+    }
+  });
 });
