@@ -89,7 +89,7 @@ export function prepareHumanWalk(
         )
       : undefined;
   if (pitch?.success === false) return pitch;
-  const roll: ((t: number) => readonly number[]) | undefined = pitch?.value;
+  const roll: ((t: number) => readonly number[]) | undefined = pitch?.value.at;
   const left: readonly IHumanWalkFootKey[] = prepareKeyHumanWalkFoot(
     context.body,
     "left",

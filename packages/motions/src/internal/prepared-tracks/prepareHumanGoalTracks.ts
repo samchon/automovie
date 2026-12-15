@@ -3,13 +3,14 @@ import type {
   AutoMovieHumanDigit,
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanGoalJoint } from "../action-preparation/prepareHumanGoalJoint";
 import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb";
 import type { IHumanGoalKey } from "./IHumanGoalKey";
@@ -28,7 +29,21 @@ export function prepareHumanGoalTracks(
   keys: readonly IHumanGoalKey[],
   start: number,
   end: number,
+  channels: readonly AutoMovieMotionHumanChannel[],
 ): IAutoMovieMotionHumanPreparedTrack[] {
+  const first: IAutoMovieMotionHumanPosture = keys[0]!.posture;
+  const limbs: readonly AutoMovieHumanLimb[] =
+    (["leftLeg", "rightLeg", "leftArm", "rightArm"] as const).filter(
+      (limb: AutoMovieHumanLimb): boolean =>
+        channels.includes(limb) && first.limbs[limb] !== undefined,
+    );
+  const bones: readonly AutoMovieHumanoidBone[] =
+    (Object.keys(first.digits ?? {}) as AutoMovieHumanDigit[])
+      .flatMap((digit: AutoMovieHumanDigit): AutoMovieHumanoidBone[] =>
+        AutoMovieCoreKinematics.humanoidDigitBones(digit),
+      )
+      .filter((bone: AutoMovieHumanoidBone): boolean => channels.includes(motionHumanChannel(bone)));
+  if (limbs.length === 0 && bones.length === 0) return [];
   const display: (key: IHumanGoalKey) => IAutoMoviePose =
     prepareDisplayHumanGoalKey(context);
   const shown: readonly IHumanShownGoalKey[] = keys.map(
@@ -37,22 +52,14 @@ export function prepareHumanGoalTracks(
       pose: display(key),
     }),
   );
-  const first: IAutoMovieMotionHumanPosture = keys[0]!.posture;
   return [
-    ...(["leftLeg", "rightLeg", "leftArm", "rightArm"] as const).flatMap(
-      (limb: AutoMovieHumanLimb): IAutoMovieMotionHumanPreparedTrack[] => {
-        const goal: IAutoMovieHumanLimbGoal | undefined = first.limbs[limb];
-        return goal === undefined
-          ? []
-          : [prepareHumanGoalLimb(context, limb, goal.on, shown, start, end)];
-      },
+    ...limbs.map(
+      (limb: AutoMovieHumanLimb): IAutoMovieMotionHumanPreparedTrack =>
+        prepareHumanGoalLimb(context, limb, first.limbs[limb]!.on, shown, start, end),
     ),
-    ...(Object.keys(first.digits ?? {}) as AutoMovieHumanDigit[]).flatMap(
-      (digit: AutoMovieHumanDigit): IAutoMovieMotionHumanPreparedTrack[] =>
-        AutoMovieCoreKinematics.humanoidDigitBones(digit).map(
-          (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack =>
-            prepareHumanGoalJoint(bone, shown, start, end),
-        ),
+    ...bones.map(
+      (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack =>
+        prepareHumanGoalJoint(bone, shown, start, end),
     ),
   ];
 }

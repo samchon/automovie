@@ -124,9 +124,11 @@ export function prepareHumanShuffleRoot(
       ),
     },
     false,
-    (t: number): readonly number[] => {
-      const { x, y, z, w }: IAutoMovieQuaternion = headingAt(t);
-      return [x, y, z, w];
+    {
+      at: (t: number): readonly number[] => {
+        const { x, y, z, w }: IAutoMovieQuaternion = headingAt(t);
+        return [x, y, z, w];
+      },
     },
   );
   const heading: ReturnType<typeof prepareReadPreparedRotation> =

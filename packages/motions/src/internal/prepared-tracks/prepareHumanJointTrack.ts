@@ -1,13 +1,14 @@
 import type { IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
 
 import type { IHumanJointTrackKeys } from "./IHumanJointTrackKeys";
+import type { IHumanKeyReader } from "./IHumanKeyReader";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 
 /** Prepare a joint's keyed flexion, abduction and twist in clinical degrees. */
 export function prepareHumanJointTrack(
   keys: IHumanJointTrackKeys,
-  read?: (t: number) => readonly number[],
+  read?: IHumanKeyReader,
 ): IAutoMovieMotionHumanPreparedJoint {
   return {
     type: "joint",

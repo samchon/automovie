@@ -4,7 +4,8 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
 } from "@automovie/interface";
 
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { prepareHumanTrackBase } from "../prepared-tracks/prepareHumanTrackBase";
 import type { IDigitKey } from "./IDigitKey";
 
 /**
@@ -27,15 +28,18 @@ export function digitTracks(
     (bone: AutoMovieHumanoidBone, i: number): boolean =>
       all.indexOf(bone) === i,
   );
+  if (bones.length === 0) return [];
+  const base: ReturnType<typeof prepareHumanTrackBase> =
+    prepareHumanTrackBase({ ...window, weight });
   return bones.map(
-    (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
-      prepareHumanJointTrack({
-        start: window.start,
-        end: window.end,
-        weight,
-        bone,
-        blend: "replace",
-        angles: shapes.map(
+    (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => ({
+      ...base,
+      type: "joint",
+      bone,
+      blend: "replace",
+      angles: prepareHumanCurve({
+        type: "vector",
+        keys: shapes.map(
           (
             shape: IDigitKey,
             i: number,
@@ -51,5 +55,6 @@ export function digitTracks(
           },
         ),
       }),
+    }),
   );
 }
