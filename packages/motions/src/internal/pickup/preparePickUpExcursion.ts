@@ -48,12 +48,12 @@ export function preparePickUpExcursion(start: number, time: number, end: number,
       );
       // Swivel is a search parameter. Check the resulting joints in playback.
       if (bent === curve || channel === "swivel") return bent;
-      const speed: number = pickUpCurveSpeed(bent, start, end);
+      const speed: number = pickUpCurveSpeed(bent, start, end, rates[channel]);
       if (speed <= rates[channel]) return bent;
       original ??= pickUpCurveSpeed(curve, start, end);
       if (speed <= original) return bent;
       const bound: number = Math.max(rates[channel], original);
-      observe?.((probe): number => Math.max(0, pickUpCurveSpeed(probe, start, end) - bound) * shorter);
+      observe?.((probe): number => Math.max(0, pickUpCurveSpeed(probe, start, end, bound) - bound) * shorter);
       return undefined;
     };
   }

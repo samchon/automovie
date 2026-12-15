@@ -450,6 +450,34 @@ The baseline peak and excess returned to the solver keep their magnitudes.
 The new regressions exercise a later wrist overwrite, shuffled arm reads,
 coefficient visit counts and signed interior extrema.
 
+### Direct excursion peaks
+
+At `f1a17cf58c` all 48 pickup cases in 19 files passed. The tray still
+refused after 29.110 s with the same full diagnostic as `b50d824191`.
+The arm-only change did not establish an improvement. At `d33b8a2256`
+Node 24.18.0's `Worker.startCpuProfile()` sampled the unmodified gallery
+worker from job dispatch through the tray result. Among 19,740 samples,
+80.12% included `pickUpCurveSpeed`, 79.90% included `polynomialUnitRoots`
+and 78.24% included exact root enclosure. The speed constraint callback
+accounted for 73.48%. These inclusive percentages overlap. The initial
+schedule and the later `prepareAgain` pass both paid this cost.
+
+The offset of a direct excursion alone determines its speed. Moving a
+flank, shifting a wrist angle or changing swivel leaves its position
+and twist polynomials unchanged. Retain only the last offset, bent curve
+and scalar excess per independent channel. A repeated failure adds the
+same bound. Reset both channels when moving to another projection.
+Live input and custom projection paths retain the ordered callbacks.
+
+For a scalar rate or squared norm, bound Horner's intermediates over
+each nonnegative subinterval using the two endpoint multipliers and
+the current signs. Apply the same square root to the absolute bounds
+for vector speeds. A certified interval cannot raise the running peak
+or exceed the supplied floor. After six splits an unresolved span uses
+the original [Ruckig-style stationary-point solver](https://github.com/pantor/ruckig/blob/14c9814ff00e683daa3877028b422411d2264653/include/ruckig/roots.hpp)
+including exact Sturm isolation. The subdivision limit controls work
+before fallback and cannot admit an uncertain speed.
+
 ## Verification scope
 
 The fixed-target tests count wrist construction, reach classifications,

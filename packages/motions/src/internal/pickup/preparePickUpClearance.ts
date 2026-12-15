@@ -287,7 +287,7 @@ export function preparePickUpClearance(
       const repair = (): IAutoMovieMotionHumanPreparedLimb | undefined =>
         repairPickUpLimb(
           context, side, track, shown, bones, hit.obstacle, hit.segment,
-          start, time, until, closed, tangle, admitTrial, rejected,
+          start, time, until, closed, tangle, admitTrial, rejected, independent,
         );
       let changed: IAutoMovieMotionHumanPreparedLimb | undefined = repair();
       if (changed === undefined && time < closed) {

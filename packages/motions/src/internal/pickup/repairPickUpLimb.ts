@@ -36,6 +36,7 @@ import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareRea
 import { ZERO } from "../reference-frames/ZERO";
 import { bendPickUpCurve } from "./bendPickUpCurve";
 import { preparePickUpExcursion } from "./preparePickUpExcursion";
+import { preparePickUpProbeChannel } from "./preparePickUpProbeChannel";
 import { preparePickUpWrist } from "./preparePickUpWrist";
 import { projectPickUpApproach } from "./projectPickUpApproach";
 
@@ -65,6 +66,7 @@ export function repairPickUpLimb(
     observe?: (excess: (probe: IAutoMovieMotionHumanPreparedLimb) => number) => void,
   ) => boolean,
   rejected: IRejected,
+  independent: boolean,
 ): IAutoMovieMotionHumanPreparedLimb | undefined {
   if (time <= start || start < track.start || end > track.end)
     return undefined;
@@ -173,12 +175,14 @@ export function repairPickUpLimb(
     function fit(span: ReturnType<typeof excursion>): IAutoMovieMotionHumanPreparedLimb | undefined {
       const report: typeof observe = span === direct ? observe : undefined;
       const rolled: ReturnType<typeof span.bendTwist> = span.bendTwist(
-        [roll], report && ((excess): void => report((probe): number => excess(probe.twist) / radians)),
+        [roll], report && (independent ? rollProbe.observe
+          : (excess): void => report((probe): number => excess(probe.twist) / radians)),
       );
       const moved: ReturnType<typeof span.bendPosition> = rolled === undefined || displacement === undefined
         ? track.position : span.bendPosition(
           [displacement.x, displacement.y, displacement.z],
-          report && ((excess): void => report((probe): number => excess(probe.position) * degreesPerMetre)),
+          report && (independent ? displacementProbe.observe
+            : (excess): void => report((probe): number => excess(probe.position) * degreesPerMetre)),
         );
       const turned: ReturnType<typeof span.bendSwivel> = rolled === undefined || moved === undefined
         ? undefined : span.bendSwivel([turn]);
@@ -261,6 +265,10 @@ export function repairPickUpLimb(
   // Keep each newly exposed velocity or clearance constraint active.
   // A correction on the way in must not undo one on the way out.
   const constraints: ((probe: IAutoMovieMotionHumanPreparedLimb) => number)[] = [];
+  const rollProbe: ReturnType<typeof preparePickUpProbeChannel> =
+    preparePickUpProbeChannel(track.twist, start, time, end);
+  const displacementProbe: ReturnType<typeof preparePickUpProbeChannel> =
+    preparePickUpProbeChannel(track.position, start, time, end);
   function observe(excess: (probe: IAutoMovieMotionHumanPreparedLimb) => number): void {
     constraints.push(excess);
   }
@@ -272,18 +280,23 @@ export function repairPickUpLimb(
   function playback(
     turn: number, roll: number, point: IAutoMovieVector3, tilt: IAutoMovieVector3, flanks: readonly [number, number],
   ): number {
-    if (constraints.length === 0) return 0;
     const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, requested.position);
+    const shift: number[] = [delta.x, delta.y, delta.z];
+    const spin: number[] = [roll];
+    let worst: number = Math.max(
+      rollProbe.excess(spin) / radians,
+      displacementProbe.excess(shift) * degreesPerMetre,
+    );
+    if (constraints.length === 0) return worst;
     // Differentiate the rejected window only. The full curve speed and
     // composed posture checks still apply to every submitted solution.
     const probe: IAutoMovieMotionHumanPreparedLimb = {
       ...track,
       ...(tilt === ZERO ? {} : orientation.bend(tilt)),
-      position: bendPickUpCurve(track.position, start, time, end, [delta.x, delta.y, delta.z]),
+      position: independent ? displacementProbe.curve(shift) : bendPickUpCurve(track.position, start, time, end, shift),
       swivel: via(bendPickUpCurve(track.swivel, start, time, end, [turn]), flanks),
-      twist: bendPickUpCurve(track.twist, start, time, end, [roll]),
+      twist: independent ? rollProbe.curve(spin) : bendPickUpCurve(track.twist, start, time, end, spin),
     };
-    let worst: number = 0;
     for (const constraint of constraints) worst = Math.max(worst, constraint(probe));
     return worst;
   }
@@ -298,6 +311,8 @@ export function repairPickUpLimb(
         if (rotated !== undefined) return rotated;
       }
       constraints.length = 0;
+      rollProbe.clear();
+      displacementProbe.clear();
       const moved: ReturnType<typeof candidate> =
         projectPickUpApproach(hand.worldPosition, radius, turn, true, score, coupledTrial, playback, orientation.free);
       if (moved !== undefined) return moved;
