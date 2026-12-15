@@ -122,7 +122,12 @@ export function prepareResolveHumanArmChain(
         };
       };
     }
-    return Object.assign(compose, {
+    // A coordinate reader is also passed to Array.map. Keep its index and
+    // source array out of the partial-chain arguments.
+    function resolve(c: readonly number[]): IChain {
+      return compose(c);
+    }
+    return Object.assign(resolve, {
       origin, upperAt, proximal, fromProximal: compose, prepareDifference, prepareSwivel,
     });
   };

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
@@ -7,6 +8,9 @@ import type {
  * The posture so far at an instant and its pose without the group's arms.
  */
 export interface IHumanArmTrajectoryAt {
+  /** Goals already sampled with the posture, before family selection. */
+  goals: readonly IAutoMovieHumanLimbGoal[];
+
   /**
    * The posture so far.
    */
