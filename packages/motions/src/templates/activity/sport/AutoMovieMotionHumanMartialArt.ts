@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMartialArt,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { template as prepareMartialArt } from "../../../internal/martial-forms/martial-art/template";
@@ -54,7 +57,11 @@ export namespace AutoMovieMotionHumanMartialArt {
    */
   export function martialArt(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
-  ): ReturnType<typeof prepareMartialArt> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareMartialArt(context);
   }
 }

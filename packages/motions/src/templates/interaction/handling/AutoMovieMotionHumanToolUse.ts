@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanUseTool,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { useTool as toolUseUseTool } from "../../../internal/tool-use/useTool";
@@ -36,7 +39,11 @@ export namespace AutoMovieMotionHumanToolUse {
    */
   export function useTool(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>,
-  ): ReturnType<typeof toolUseUseTool> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return toolUseUseTool(context);
   }
 }

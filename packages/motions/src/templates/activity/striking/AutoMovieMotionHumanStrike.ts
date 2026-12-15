@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCloseStrike,
   IAutoMovieMotionHumanDefend,
@@ -8,8 +9,10 @@ import type {
   IAutoMovieMotionHumanKnee,
   IAutoMovieMotionHumanLexiconBladeParams,
   IAutoMovieMotionHumanLexiconStrikeParams,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { strikeBind } from "../../../internal/strike/strikeBind";
@@ -58,7 +61,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function stageBladeFootwork(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["stageBladeFootwork"]>,
-  ): ReturnType<typeof strikeStageBladeFootwork> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strikeStageBladeFootwork(context);
   }
 
@@ -69,7 +76,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function enGarde(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["enGarde"]>,
-  ): ReturnType<typeof strikeEnGarde> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strikeEnGarde(context);
   }
 
@@ -80,7 +91,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function cut(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["cut"]>,
-  ): ReturnType<typeof strikeCut> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strikeCut(context);
   }
 
@@ -91,7 +106,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function lunge(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["lunge"]>,
-  ): ReturnType<typeof strikeLunge> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strikeLunge(context);
   }
 
@@ -102,7 +121,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function parry(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["parry"]>,
-  ): ReturnType<typeof strikeParry> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strikeParry(context);
   }
 
@@ -113,7 +136,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function bind(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["bind"]>,
-  ): ReturnType<typeof strikeBind> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strikeBind(context);
   }
 
@@ -124,7 +151,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function riposte(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["riposte"]>,
-  ): ReturnType<typeof strikeRiposte> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strikeRiposte(context);
   }
 
@@ -135,7 +166,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function taken(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["taken"]>,
-  ): ReturnType<typeof strikeTaken> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return strikeTaken(context);
   }
 
@@ -155,7 +190,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function step(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
-  ): ReturnType<typeof prepareHumanStrikeStep> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanStrikeStep(context);
   }
 
@@ -181,7 +220,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function guard(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGuard.IParams>,
-  ): ReturnType<typeof prepareHumanStrikeGuard> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanStrikeGuard(context);
   }
 
@@ -239,7 +282,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function defend(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDefend.IParams>,
-  ): ReturnType<typeof prepareHumanStrikeDefend> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanStrikeDefend(context);
   }
 
@@ -276,7 +323,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function knee(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnee.IParams>,
-  ): ReturnType<typeof prepareHumanStrikeKnee> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanStrikeKnee(context);
   }
 
@@ -323,7 +374,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function punch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPunch.IParams>,
-  ): ReturnType<typeof prepareHumanStrikePunch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanStrikePunch(context);
   }
 
@@ -363,7 +418,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function closeStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCloseStrike.IParams>,
-  ): ReturnType<typeof prepareHumanCloseStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanCloseStrike(context);
   }
 
@@ -396,7 +455,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function kick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
-  ): ReturnType<typeof prepareKick> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareKick(context);
   }
 
@@ -432,7 +495,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function footStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFootStrike.IParams>,
-  ): ReturnType<typeof prepareHumanFootStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanFootStrike(context);
   }
 
@@ -446,7 +513,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function jab(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["jab"]>,
-  ): ReturnType<typeof punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return punch({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.jab.params },
@@ -463,7 +534,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function cross(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["cross"]>,
-  ): ReturnType<typeof punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return punch({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.cross.params },
@@ -480,7 +555,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function leadHook(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["leadHook"]>,
-  ): ReturnType<typeof punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return punch({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.leadHook.params },
@@ -497,7 +576,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function rearHook(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["rearHook"]>,
-  ): ReturnType<typeof punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return punch({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.rearHook.params },
@@ -514,7 +597,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function leadUppercut(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["leadUppercut"]>,
-  ): ReturnType<typeof punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return punch({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.leadUppercut.params },
@@ -531,7 +618,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function rearUppercut(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["rearUppercut"]>,
-  ): ReturnType<typeof punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return punch({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.rearUppercut.params },
@@ -549,7 +640,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function chainPunch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["chainPunch"]>,
-  ): ReturnType<typeof punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return punch({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.chainPunch.params },
@@ -567,7 +662,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function rearChainPunch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["rearChainPunch"]>,
-  ): ReturnType<typeof punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return punch({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.rearChainPunch.params },
@@ -585,7 +684,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function backfist(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["backfist"]>,
-  ): ReturnType<typeof punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return punch({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.backfist.params },
@@ -603,7 +706,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function hammerfist(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["hammerfist"]>,
-  ): ReturnType<typeof punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return punch({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.hammerfist.params },
@@ -621,7 +728,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function palmHeel(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["palmHeel"]>,
-  ): ReturnType<typeof punch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return punch({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.palmHeel.params },
@@ -639,7 +750,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function horizontalElbow(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["horizontalElbow"]>,
-  ): ReturnType<typeof closeStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return closeStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.horizontalElbow.params },
@@ -657,7 +772,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function risingElbow(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["risingElbow"]>,
-  ): ReturnType<typeof closeStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return closeStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.risingElbow.params },
@@ -675,7 +794,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function descendingElbow(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["descendingElbow"]>,
-  ): ReturnType<typeof closeStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return closeStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.descendingElbow.params },
@@ -693,7 +816,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function spinningElbow(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["spinningElbow"]>,
-  ): ReturnType<typeof closeStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return closeStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.spinningElbow.params },
@@ -712,7 +839,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function spinningBackfist(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["spinningBackfist"]>,
-  ): ReturnType<typeof closeStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return closeStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.spinningBackfist.params },
@@ -730,7 +861,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function headbutt(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["headbutt"]>,
-  ): ReturnType<typeof closeStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return closeStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.headbutt.params },
@@ -748,7 +883,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function sideKick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["sideKick"]>,
-  ): ReturnType<typeof footStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return footStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.sideKick.params },
@@ -766,7 +905,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function backKick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["backKick"]>,
-  ): ReturnType<typeof footStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return footStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.backKick.params },
@@ -784,7 +927,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function hookKick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["hookKick"]>,
-  ): ReturnType<typeof footStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return footStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.hookKick.params },
@@ -802,7 +949,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function crescentKick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["crescentKick"]>,
-  ): ReturnType<typeof footStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return footStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.crescentKick.params },
@@ -821,7 +972,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function meiaLuaDeFrente(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["meiaLuaDeFrente"]>,
-  ): ReturnType<typeof footStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return footStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.meiaLuaDeFrente.params },
@@ -840,7 +995,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function armada(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["armada"]>,
-  ): ReturnType<typeof footStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return footStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.armada.params },
@@ -858,7 +1017,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function axeKick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["axeKick"]>,
-  ): ReturnType<typeof footStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return footStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.axeKick.params },
@@ -876,7 +1039,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function stomp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["stomp"]>,
-  ): ReturnType<typeof footStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return footStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.stomp.params },
@@ -895,7 +1062,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function legSweep(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["legSweep"]>,
-  ): ReturnType<typeof footStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return footStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.legSweep.params },
@@ -913,7 +1084,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function spinningHookKick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["spinningHookKick"]>,
-  ): ReturnType<typeof footStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return footStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.spinningHookKick.params },
@@ -931,7 +1106,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function jumpingSideKick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["jumpingSideKick"]>,
-  ): ReturnType<typeof footStrike> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return footStrike({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.jumpingSideKick.params },
@@ -948,7 +1127,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function roundKick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["roundKick"]>,
-  ): ReturnType<typeof kick> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return kick({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.roundKick.params },
@@ -966,7 +1149,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function switchKick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["switchKick"]>,
-  ): ReturnType<typeof kick> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return kick({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.switchKick.params },
@@ -983,7 +1170,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function pushKick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["pushKick"]>,
-  ): ReturnType<typeof kick> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return kick({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.pushKick.params },
@@ -1001,7 +1192,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function teep(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["teep"]>,
-  ): ReturnType<typeof kick> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return kick({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.teep.params },
@@ -1018,7 +1213,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function leadKnee(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["leadKnee"]>,
-  ): ReturnType<typeof knee> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return knee({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.leadKnee.params },
@@ -1035,7 +1234,11 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function rearKnee(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconStrikeParams["rearKnee"]>,
-  ): ReturnType<typeof knee> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return knee({
       ...context,
       params: { ...context.params, ...STRIKE_ROWS.rearKnee.params },

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCrabWalk,
   IAutoMovieMotionHumanCrawl,
@@ -6,8 +7,10 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanLieOnSurface,
   IAutoMovieMotionHumanLogRoll,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRoll,
   IAutoMovieMotionHumanTurnOver,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { floorBackwardRoll } from "../../../internal/floor/floorBackwardRoll";
@@ -41,7 +44,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function logRoll(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLogRoll>,
-  ): ReturnType<typeof prepareLogRoll> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareLogRoll(context);
   }
 
@@ -53,7 +60,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function turnOver(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
-  ): ReturnType<typeof prepareTurnOver> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareTurnOver(context);
   }
 
@@ -93,7 +104,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function crawlDown(
     context: IAutoMovieMotionHumanActionContext<ICrawlDown>,
-  ): ReturnType<typeof floorCrawlDown> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorCrawlDown(context);
   }
 
@@ -118,7 +133,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function crawl(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
-  ): ReturnType<typeof floorCrawl> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorCrawl(context);
   }
 
@@ -132,7 +151,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function bearCrawl(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
-  ): ReturnType<typeof floorBearCrawl> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorBearCrawl(context);
   }
 
@@ -146,7 +169,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function inchworm(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
-  ): ReturnType<typeof floorInchworm> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorInchworm(context);
   }
 
@@ -171,7 +198,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function lieDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieDown.IParams>,
-  ): ReturnType<typeof floorLieDown> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorLieDown(context);
   }
 
@@ -184,7 +215,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function lieStill(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanLieDown.IParams, "hold">>,
-  ): ReturnType<typeof floorLieStill> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorLieStill(context);
   }
 
@@ -197,7 +232,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function sitOnFloor(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
-  ): ReturnType<typeof sitOnFloorImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return sitOnFloorImplementation(context);
   }
 
@@ -210,7 +249,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function sitCrossLegged(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
-  ): ReturnType<typeof floorSitCrossLegged> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorSitCrossLegged(context);
   }
 
@@ -223,7 +266,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function sitSideways(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
-  ): ReturnType<typeof floorSitSideways> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorSitSideways(context);
   }
 
@@ -236,7 +283,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function forwardRoll(
     context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<typeof floorForwardRoll> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorForwardRoll(context);
   }
 
@@ -249,7 +300,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function backwardRoll(
     context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<typeof floorBackwardRoll> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorBackwardRoll(context);
   }
 
@@ -276,7 +331,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function getUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGetUp.IParams>,
-  ): ReturnType<typeof floorGetUp> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorGetUp(context);
   }
 
@@ -298,7 +357,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function roll(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRoll.IParams>,
-  ): ReturnType<typeof floorRoll> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorRoll(context);
   }
 
@@ -321,7 +384,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function crabWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrabWalk.IParams>,
-  ): ReturnType<typeof floorCrabWalk> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorCrabWalk(context);
   }
 
@@ -345,7 +412,11 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function lieOnSurface(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieOnSurface>,
-  ): ReturnType<typeof floorLieOnSurface> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return floorLieOnSurface(context);
   }
 }

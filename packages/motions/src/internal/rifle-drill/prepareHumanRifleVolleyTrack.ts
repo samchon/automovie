@@ -4,10 +4,10 @@ import type {
   IAutoMovieMotionHumanCue,
   IAutoMovieRandom,
   IAutoMovieResult,
-  IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCue } from "../../primitives/human/perform/AutoMovieMotionHumanCue";
+import type { AutoMovieMotionHumanRifle } from "../../templates/firearm/rifle/AutoMovieMotionHumanRifle";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -30,11 +30,7 @@ export function prepareHumanRifleVolleyTrack(props: {
   misfireCount?: number;
   seed?: string;
 }): IAutoMovieResult<
-  {
-    drum: readonly IAutoMovieScheduleCue[];
-    commands: readonly IAutoMovieScheduleCue[];
-    misfires: ReadonlySet<string>;
-  },
+  AutoMovieMotionHumanRifle.IVolleyTracked,
   IAutoMovieMotionError,
   null
 > {

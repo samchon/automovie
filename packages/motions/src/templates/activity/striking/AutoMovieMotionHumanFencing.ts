@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
@@ -47,7 +48,11 @@ export namespace AutoMovieMotionHumanFencing {
    */
   export function armedTravel(
     context: IAutoMovieMotionHumanActionContext<IArmedTravel>,
-  ): ReturnType<typeof AutoMovieMotionHumanLocomotion.travel> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHeldTravel(context);
   }
 
@@ -58,7 +63,11 @@ export namespace AutoMovieMotionHumanFencing {
    */
   export function dropWeapon(
     context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IDropObject>,
-  ): ReturnType<typeof AutoMovieMotionHumanHousehold.dropObject> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return AutoMovieMotionHumanHousehold.dropObject(context);
   }
 
@@ -83,7 +92,11 @@ export namespace AutoMovieMotionHumanFencing {
    */
   export function guard(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordGuard.IParams>,
-  ): ReturnType<typeof stage> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return stage(context, { type: "guard", params: context.params });
   }
 
@@ -108,7 +121,11 @@ export namespace AutoMovieMotionHumanFencing {
    */
   export function cut(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.ICut>,
-  ): ReturnType<typeof stage> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return stage(context, { type: "cut", params: context.params });
   }
 
@@ -130,7 +147,11 @@ export namespace AutoMovieMotionHumanFencing {
    */
   export function thrust(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.IAttack>,
-  ): ReturnType<typeof stage> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return stage(context, { type: "riposte", params: context.params });
   }
 }
@@ -140,7 +161,11 @@ function stage(
   context: IAutoMovieMotionHumanActionContext,
   blade: AutoMovieMotionHumanWeapon.StagedBlade,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const staging: ReturnType<typeof AutoMovieMotionHumanWeapon.stageBlade> = AutoMovieMotionHumanWeapon.stageBlade(
+  const staging: IAutoMovieResult<
+    IAutoMovieMotionHumanAuthoring.IPrepare,
+    IAutoMovieMotionError,
+    null
+  > = AutoMovieMotionHumanWeapon.stageBlade(
     context,
     blade,
   );

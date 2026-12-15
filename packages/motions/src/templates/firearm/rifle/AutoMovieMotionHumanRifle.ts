@@ -1,8 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCue,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
@@ -120,6 +123,18 @@ export namespace AutoMovieMotionHumanRifle {
     seed?: string;
   }
 
+  /** A prepared line-volley cue package. */
+  export interface IVolleyTracked {
+    /** Beat and downbeat cadence cues. */
+    drum: readonly IAutoMovieScheduleCue[];
+
+    /** Preparatory caution and execution word cues. */
+    commands: readonly IAutoMovieScheduleCue[];
+
+    /** The soldier subject ids chosen to misfire. */
+    misfires: ReadonlySet<string>;
+  }
+
   /** Prepared drum beat cues, officer command track, and seeded misfire roster. */
   export interface IPreparedVolleyTrack {
     /** Drum cadence cues (`downbeat` and `beat`) for marching and drummer sync. */
@@ -145,7 +160,11 @@ export namespace AutoMovieMotionHumanRifle {
    */
   export function makeReady(
     context: IAutoMovieMotionHumanActionContext<IMakeReady>,
-  ): ReturnType<typeof prepareHumanRifleMakeReady> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanRifleMakeReady(context);
   }
 
@@ -163,7 +182,11 @@ export namespace AutoMovieMotionHumanRifle {
    */
   export function presentRifle(
     context: IAutoMovieMotionHumanActionContext<IPresentRifle>,
-  ): ReturnType<typeof prepareHumanRiflePresent> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanRiflePresent(context);
   }
 
@@ -183,7 +206,11 @@ export namespace AutoMovieMotionHumanRifle {
    */
   export function fireRifle(
     context: IAutoMovieMotionHumanActionContext<IFireRifle>,
-  ): ReturnType<typeof prepareHumanRifleFire> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanRifleFire(context);
   }
 
@@ -197,7 +224,11 @@ export namespace AutoMovieMotionHumanRifle {
    */
   export function misfireRifle(
     context: IAutoMovieMotionHumanActionContext<IMisfireRifle>,
-  ): ReturnType<typeof prepareHumanRifleMisfire> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanRifleMisfire(context);
   }
 
@@ -211,7 +242,7 @@ export namespace AutoMovieMotionHumanRifle {
    */
   export function prepareVolleyTrack(
     props: IVolleyTrack,
-  ): ReturnType<typeof prepareHumanRifleVolleyTrack> {
+  ): IAutoMovieResult<IVolleyTracked, IAutoMovieMotionError, null> {
     return prepareHumanRifleVolleyTrack(props);
   }
 }

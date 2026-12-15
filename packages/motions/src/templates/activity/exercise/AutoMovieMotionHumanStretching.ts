@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFloorStretch,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStretch,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareFloorFold } from "../../../internal/stretching/prepareFloorFold";
@@ -19,7 +22,11 @@ export namespace AutoMovieMotionHumanStretching {
    */
   export function seatedFold(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFloorStretch.IFold>,
-  ): ReturnType<typeof prepareFloorFold> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareFloorFold(context);
   }
 
@@ -33,7 +40,11 @@ export namespace AutoMovieMotionHumanStretching {
    */
   export function hurdlerStretch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFloorStretch.IHurdler>,
-  ): ReturnType<typeof prepareFloorFold> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareFloorFold(context);
   }
 
@@ -54,7 +65,11 @@ export namespace AutoMovieMotionHumanStretching {
    */
   export function pnfHamstring(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFloorStretch.IPnf>,
-  ): ReturnType<typeof preparePnfHamstring> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return preparePnfHamstring(context);
   }
 
@@ -135,7 +150,11 @@ export namespace AutoMovieMotionHumanStretching {
    */
   export function stretch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,
-  ): ReturnType<typeof stretchingStretch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return stretchingStretch(context);
   }
 }

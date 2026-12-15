@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanSelectiveSetDown } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanSelectiveSetDown,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { selectiveSetDownStage } from "../../../internal/selective-set-down/selectiveSetDownStage";
@@ -15,7 +19,7 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
    */
   export function stage(
     input: IAutoMovieMotionHumanSelectiveSetDown.IStage,
-  ): ReturnType<typeof selectiveSetDownStage> {
+  ): IAutoMovieResult<IStaged, IAutoMovieMotionError, null> {
     return selectiveSetDownStage(input);
   }
 

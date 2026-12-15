@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPushPull,
   IAutoMovieMotionHumanRelease,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { pushPull as pushPullPushPull } from "../../../internal/push-pull/pushPull";
@@ -36,7 +39,11 @@ export namespace AutoMovieMotionHumanPropActs {
    */
   export function release(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelease.IParams>,
-  ): ReturnType<typeof throwingRelease> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return throwingRelease(context);
   }
 
@@ -68,7 +75,11 @@ export namespace AutoMovieMotionHumanPropActs {
    */
   export function pushPull(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPushPull.IParams>,
-  ): ReturnType<typeof pushPullPushPull> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return pushPullPushPull(context);
   }
 }

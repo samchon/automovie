@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBrace,
@@ -10,12 +11,14 @@ import type {
   IAutoMovieMotionHumanHeadTilt,
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanShiftStandingWeight,
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanSwipeTouchscreen,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTypeText,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { everydayBrace } from "../../../internal/everyday/everydayBrace";
@@ -59,7 +62,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function seatedHold(
     context: IAutoMovieMotionHumanActionContext<ISeatedHold>,
-  ): ReturnType<typeof prepareSeatedHold> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareSeatedHold(context);
   }
 
@@ -73,7 +80,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function patSurface(
     context: IAutoMovieMotionHumanActionContext<IPatSurface>,
-  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return AutoMovieMotionHumanTouch.touch({
       ...context,
       params: { ...context.params, kind: "pat", effector: "palm" },
@@ -87,7 +98,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function overShoulderGlance(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanLook.IParams, "recruit">>,
-  ): ReturnType<typeof look> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayLook({ ...context, params: { ...context.params, recruit: "trunk" } }, "recruited");
   }
 
@@ -134,7 +149,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function leanOn(
     context: IAutoMovieMotionHumanActionContext<ILeanOn>,
-  ): ReturnType<typeof everydayLeanOn> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayLeanOn(context);
   }
 
@@ -151,7 +170,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function brace(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBrace.IParams>,
-  ): ReturnType<typeof everydayBrace> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayBrace(context);
   }
 
@@ -164,7 +187,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function kneel(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
-  ): ReturnType<typeof everydayKneel> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayKneel(context);
   }
 
@@ -203,7 +230,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function pointAt(
     context: IAutoMovieMotionHumanActionContext<IPointAt>,
-  ): ReturnType<typeof everydayPointAt> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayPointAt(context);
   }
 
@@ -226,7 +257,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function gesture(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams>,
-  ): ReturnType<typeof everydayGesture> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayGesture(context);
   }
 
@@ -244,7 +279,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function sit(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
-  ): ReturnType<typeof everydaySit> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydaySit(context);
   }
 
@@ -263,7 +302,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function typeText(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTypeText.IParams>,
-  ): ReturnType<typeof everydayTypeText> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayTypeText(context);
   }
 
@@ -293,7 +336,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function swipeTouchscreen(
     context: IAutoMovieMotionHumanActionContext<ISwipeTouchscreen>,
-  ): ReturnType<typeof everydaySwipeTouchscreen> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydaySwipeTouchscreen(context);
   }
 
@@ -337,7 +384,11 @@ export namespace AutoMovieMotionHumanEveryday {
   export function stand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
     side: AutoMovieHumanSide = "right",
-  ): ReturnType<typeof everydayStand> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayStand(context, side);
   }
 
@@ -364,7 +415,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function headTilt(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeadTilt>,
-  ): ReturnType<typeof everydayHeadTilt> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayHeadTilt(context);
   }
 
@@ -405,7 +460,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function look(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
-  ): ReturnType<typeof everydayLook> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayLook(context);
   }
 
@@ -436,7 +495,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function shiftStandingWeight(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShiftStandingWeight>,
-  ): ReturnType<typeof everydayShiftStandingWeight> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayShiftStandingWeight(context);
   }
 
@@ -485,7 +548,11 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function crouch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
-  ): ReturnType<typeof everydayCrouch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return everydayCrouch(context);
   }
 }

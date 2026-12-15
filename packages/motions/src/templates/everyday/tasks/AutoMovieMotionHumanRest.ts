@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRest,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { rest as restPlacementRest } from "../../../internal/rest-placement/rest";
@@ -32,7 +35,11 @@ export namespace AutoMovieMotionHumanRest {
    */
   export function rest(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRest.IParams>,
-  ): ReturnType<typeof restPlacementRest> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return restPlacementRest(context);
   }
 }

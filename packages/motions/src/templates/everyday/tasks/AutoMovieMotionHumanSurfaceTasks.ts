@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanWipe,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { wipe as tasksWipe } from "../../../internal/tasks/wipe";
@@ -37,7 +40,11 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
    */
   export function wipe(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
-  ): ReturnType<typeof tasksWipe> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return tasksWipe(context);
   }
 }
