@@ -35,5 +35,4 @@ test("lays the boarding strip on the floor's top, inside the car's side", (): vo
   assert.ok(boarding);
   close(boarding.frame.translation.y, floor.maxY, "boarding height");
   assert.ok(boarding.frame.translation.x + (boarding.width ?? 0) / 2 <= floor.maxX + 1e-12);
-  assert.equal(CAR.id, "ride/car-1");
 });

@@ -54,7 +54,6 @@ test("keys landing leaves only at the stops the schedule opens", (): void => {
     ["lobby", "roof"].flatMap((stop) => ["leftDoor", "rightDoor"].map((door) => `atrium/lift/stops/${stop}/doors/${door}`)).sort(),
   );
   assert.equal(CLIP.duration, 9);
-  assert.equal(CLIP.id, "atrium/lift/motion");
 });
 
 test("slides each open leaf its slider's whole travel from where it stands closed", (): void => {

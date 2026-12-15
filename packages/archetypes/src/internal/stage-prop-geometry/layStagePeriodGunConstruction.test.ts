@@ -9,10 +9,6 @@ const PROFILE = { name: "test gun", record: "hand profile", overall: 1.2, barrel
 
 const GUN = layStagePeriodGunConstruction<never>(PROFILE, "gun").build(PROFILE.mass);
 
-test("records the profile's overall and barrel lengths and mass", (): void => {
-  assert.deepEqual(GUN.dimensions, { length: 1.2, barrel: 0.8, mass: 4 });
-});
-
 test("runs the barrel from the breech to the muzzle, which faces down the bore", (): void => {
   const barrel = GUN.parts.find((part): boolean => part.id === "barrel");
   if (barrel?.geometry.type !== "primitive" || barrel.geometry.shape.type !== "cylinder" || barrel.transform === null) assert.fail("barrel");

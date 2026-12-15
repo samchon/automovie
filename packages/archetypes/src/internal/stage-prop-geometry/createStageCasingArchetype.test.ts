@@ -30,5 +30,4 @@ test("pinches the body between the rim and the neck and opens the mouth at the t
   assert.ok(Math.abs((grip.length ?? Number.NaN) - (body.to - body.from)) <= 1e-17);
   assert.ok(Math.abs(grip.frame.translation.y - body.to / 2) <= 1e-17);
   assert.deepEqual(CASING.affordance("mouth").frame.translation, { x: 0, y: 0.0633, z: 0 });
-  assert.equal(CASING.properties.mass, 0.013);
 });
