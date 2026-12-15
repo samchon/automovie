@@ -149,6 +149,22 @@ the actual FK at contact and the adjacent samples separated three causes.
   pivot reader. Reject a singular solve or lack of improvement. Replay the
   resulting full base and enforce the original foot and reach bounds.
 
+The next 12-file run at `b022f5e551` passed 53 of 55 cases. Both
+acquisition rate errors cleared. The projected stance held, but the
+redirected material point missed by 12.87 mm. The moving hip reached both
+the flexion and twist limits. For a high mark the angle from down to the
+mark plus the material triangle's proximal angle bounds the thigh's swing.
+Use the excess over the rig's actual flexion limit as the initial pelvis
+pitch correction about the placed hip. A successful initial adjustment
+costs one additional local FK read and skips the damped solve.
+
+[Exact reach admission](../../packages/motions/src/internal/limb-chain-placement/prepareAdmitHumanLimbReach.ts)
+also repeated the attachment binding. Bind the unextended chain and each
+distinct attachment only when requested. A toward-only goal binds nothing.
+The [admission regression](../../packages/motions/src/internal/limb-chain-placement/prepareAdmitHumanLimbReach.test.ts)
+requires three bindings for 66 exact reads while the same goal object
+alternates reachable and unreachable positions.
+
 ## Verification still due
 
 - Check [mirrored source counts and placement changes](../../packages/motions/src/internal/arm-pose-planning/prepareFitHumanLimb.test.ts), [the ankle bracket](../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbFit.test.ts), [fixed wrist acceptance](../../packages/motions/src/internal/hand-kinematics/prepareFitHumanFixedWrist.test.ts). The [curve checks](../../packages/motions/src/internal/reach/prepareStrikePosition.test.ts) passed at `aa3bd4c174` and need repeating against the new placement.

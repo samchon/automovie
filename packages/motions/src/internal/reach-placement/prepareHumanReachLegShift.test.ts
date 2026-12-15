@@ -57,6 +57,19 @@ test("a support residual uses bounded local probes on the hip sphere and rejects
     (): IAutoMovieResolvedBone => { ++reads; return displaced; },
   ), undefined);
   assert.equal(reads, 6);
+  reads = 0;
+  const tipped: IAutoMovieMotionHumanPosture | undefined = refineHumanLegBase(
+    base, hip, mark, foot, displaced,
+    (pose: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBone => {
+      ++reads;
+      assert.ok(Math.abs(pose.pitch - (base.pitch - 8)) <= 1e-12);
+      assert.ok(vclose(pose.root, hip, 1e-12));
+      return foot;
+    },
+    8,
+  );
+  assert.ok(tipped);
+  assert.equal(reads, 1);
   assert.equal(refineHumanLegBase(
     base, hip, { ...hip, y: hip.y + 0.7 }, foot, displaced,
     (): never => { throw new Error("vertical reaches have no level tangent"); },

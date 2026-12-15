@@ -7,14 +7,15 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePlantChain,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareCylinderWrist } from "../contact-freedom/prepareCylinderWrist";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { humanLimbChain } from "./humanLimbChain";
+import { prepareHumanAttachmentBones } from "./prepareHumanAttachmentBones";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 
 /**
@@ -51,26 +52,23 @@ export function prepareAdmitHumanLimbReach(
   const effector: number = AutoMovieCoreBoneIndex[chain.effector];
   const world: ReturnType<typeof prepareHumanLimbGoalWorld> =
     prepareHumanLimbGoalWorld(body, limb);
-  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    body,
-    demanded,
-  );
+  const read: ReturnType<typeof prepareHumanAttachmentBones> =
+    prepareHumanAttachmentBones(body, demanded);
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
     filmTime?: number,
   ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> => {
     if (goal.reach !== "exact") return { success: true, value: goal };
-    const bones: ReturnType<typeof read> =
-    goal.on === undefined || demanded.includes(goal.on)
-      ? read(pose)
-      : preparePoseBones(body, [...demanded, goal.on])(pose);
+    const bones: IAutoMovieResolvedBones = read(
+      pose, goal.on !== undefined && !demanded.includes(goal.on) ? goal.on : undefined,
+    );
     const root: IAutoMovieVector3 = bones[upper]!.worldPosition;
     const middle: IAutoMovieVector3 = bones[lower]!.worldPosition;
     const end: IAutoMovieVector3 = bones[effector]!.worldPosition;
     const length: number =
-    AutoMovieCoreVector3.distance(root, middle) +
-    AutoMovieCoreVector3.distance(middle, end);
+      AutoMovieCoreVector3.distance(root, middle) +
+      AutoMovieCoreVector3.distance(middle, end);
     const placed: IAutoMovieHumanLimbGoal = world(pose, goal, () => bones);
     const point: IAutoMovieVector3 = placed.point;
     const distance: number = AutoMovieCoreVector3.distance(root, point);

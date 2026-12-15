@@ -26,6 +26,7 @@ export function refineHumanLegBase(
   support: IAutoMovieResolvedBone,
   first: IAutoMovieResolvedBone,
   read: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBone,
+  excess: number = 0,
 ): IAutoMovieMotionHumanPosture | undefined {
   const linear: number = AutoMovieCoreFilmTolerance.REFINEMENT;
   const angular: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
@@ -77,8 +78,14 @@ export function refineHumanLegBase(
   // correction cost one squared spatial resolution in the normal equations.
   const step: number = angular / 10;
   const damping: number = linear * linear / 10;
-  const values: number[] = [0, 0, 0, 0, 0];
-  let error: number[] = residual(first);
+  function admitted(result: readonly number[]): boolean {
+    return Math.hypot(result[0]!, result[1]!, result[2]!) <= linear &&
+      Math.hypot(result[3]!, result[4]!, result[5]!) <= linear;
+  }
+  const values: number[] = [0, -excess, 0, 0, 0];
+  const initialPose: IAutoMovieMotionHumanPosture = excess === 0 ? base : pose(values);
+  let error: number[] = residual(excess === 0 ? first : read(initialPose));
+  if (admitted(error)) return initialPose;
   for (let pass: number = 0; pass < 2; ++pass) {
     const columns: number[][] = [];
     for (let axis: number = 0; axis < values.length; ++axis) {
@@ -99,8 +106,7 @@ export function refineHumanLegBase(
     for (let i: number = 0; i < values.length; ++i) values[i] = values[i]! + correction[i]!;
     const next: IAutoMovieMotionHumanPosture = pose(values);
     const result: number[] = residual(read(next));
-    if (Math.hypot(result[0]!, result[1]!, result[2]!) <= linear &&
-        Math.hypot(result[3]!, result[4]!, result[5]!) <= linear) return next;
+    if (admitted(result)) return next;
     if (dot(result, result) >= dot(error, error)) return undefined;
     error = result;
   }

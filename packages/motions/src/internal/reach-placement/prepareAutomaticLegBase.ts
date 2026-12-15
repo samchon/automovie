@@ -6,6 +6,7 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieJointConstraint,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
@@ -19,6 +20,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
 import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
+import { humanRangeConstraintOf } from "../reach-range/humanRangeConstraintOf";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IReachDisc } from "./prepare-human-reach-leg-shift/IReachDisc";
 import { nearestInDiscs } from "./prepare-human-reach-leg-shift/nearestInDiscs";
@@ -104,10 +106,26 @@ export function prepareAutomaticLegBase(
           AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE) return { part, posture: shifted.value, observe };
     if (attempt !== 0 || pivot.weight !== undefined || pivot.mask !== undefined) return undefined;
     const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(body, pivot);
+    function plantedFoot(posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBone {
+      return resolve(lay(time, [], posture))[AutoMovieCoreBoneIndex[ankle]]!;
+    }
+    // Give a raised thigh room to flex before solving the other leg.
+    // The angle from down to the mark plus the hip angle of the material
+    // triangle bounds the required flexion. Keep the hip fixed as the
+    // pelvis tips. The actual fit still checks all coupled joint limits.
+    const constraint: IAutoMovieJointConstraint | null =
+      humanRangeConstraintOf(body.bones[AutoMovieCoreBoneIndex[hip]]!);
+    let excess: number = 0;
+    if (constraint?.flexion && mark.y > placed.y) {
+      const span: number = AutoMovieCoreVector3.distance(placed, mark);
+      const cosine: number = (span ** 2 + moving.thigh ** 2 - (share * moving.shank) ** 2) /
+        (2 * moving.thigh * span);
+      const elevation: number = Math.asin(Math.min(1, (mark.y - placed.y) / span));
+      const angle: number = Math.acos(Math.min(1, Math.max(-1, cosine)));
+      excess = Math.max(0, 90 + (elevation + angle) * 180 / Math.PI + base.pitch - constraint.flexion.max);
+    }
     const refined: IAutoMovieMotionHumanPosture | undefined = refineHumanLegBase(
-      changed, placed, mark, support, foot,
-      (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBone =>
-        resolve(lay(time, [], posture))[AutoMovieCoreBoneIndex[ankle]]!,
+      changed, placed, mark, support, foot, plantedFoot, excess,
     );
     if (!refined) return undefined;
     changed = refined;
