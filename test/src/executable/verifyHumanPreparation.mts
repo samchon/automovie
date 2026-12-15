@@ -456,6 +456,11 @@ interface IVerificationReport {
     readonly archiveMaxBytes: number;
   };
   readonly timingBreakdown: IFixedF1TimingBreakdown;
+  readonly realtime: {
+    readonly budgetMs: number;
+    readonly mesh: string;
+    readonly rig: string;
+  };
   readonly cold: IColdMetrics;
   readonly warm: {
     readonly prepareInvocations: number;
@@ -2277,6 +2282,18 @@ async function main(): Promise<void> {
       realizationProfile,
       skinProfile,
     );
+    // Timing remains distinct from the integrity and reproducibility gates.
+    const realtimeMs: number = 16.6;
+    const meshMs: number | null = timingBreakdown.coldConstructionThroughMeshMs;
+    const rigMs: number | null = timingBreakdown.coldRigWallMs;
+    const realtime: IVerificationReport["realtime"] = {
+      budgetMs: realtimeMs,
+      mesh: meshMs === null ? "unmeasured" : meshMs <= realtimeMs ? "met" : "missed",
+      rig: rigMs === null ? "unmeasured" : rigMs <= realtimeMs ? "met" : "missed",
+    };
+    process.stderr.write(
+      `[verify-human] Real-time target ${realtimeMs} ms: mesh ${realtime.mesh} (${meshMs} ms), rig ${realtime.rig} (${rigMs} ms)\n`,
+    );
     const archiveSource: "cold" | "parity-fallback" | null =
       coldArchive !== null
         ? "cold"
@@ -2444,6 +2461,7 @@ async function main(): Promise<void> {
         archiveMaxBytes: ARCHIVE_MAX_BYTES,
       },
       timingBreakdown,
+      realtime,
       cold: coldMetrics,
       warm: {
         prepareInvocations: warmPrepareInvocations,

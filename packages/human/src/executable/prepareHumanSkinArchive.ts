@@ -16,6 +16,7 @@ import { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPrepa
 import type { IHumanPieceTask } from "./IHumanPieceTask";
 import { realizeHumanPiece } from "./realizeHumanPiece";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
+import { summarizeHumanConstruction } from "./summarizeHumanConstruction";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { createHumanSkinArchiveHostBindings } from "./createHumanSkinArchiveHostBindings";
 
@@ -90,12 +91,15 @@ export async function prepareHumanSkinArchive(
       ...(realizationProfile === undefined ? {} : { realizationProfile }),
     },
   );
-  if (profile !== undefined)
+  if (profile !== undefined && realizationProfile !== undefined)
     console.error(
       "human.skin.stage " +
         JSON.stringify({
           phase: "construction.profile",
-          profile,
+          profile: {
+            ...profile,
+            exclusiveBreakdown: summarizeHumanConstruction(profile, realizationProfile),
+          },
         }),
     );
   if (realizationProfile !== undefined)
