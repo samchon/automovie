@@ -35,7 +35,7 @@ export function extractMetaball(
     maxTriangles = 500_000,
     maxBytes = 512 * 1024 * 1024,
   } = options;
-  if (!(spacing > 0 && spacing <= Number.MAX_VALUE))
+  if (!Number.isFinite(spacing) || spacing <= 0)
     throw new RangeError("Metaball spacing must be positive and finite.");
   for (const count of [maxCells, maxEvaluations, maxVertices, maxTriangles, maxBytes])
     if (!Number.isSafeInteger(count) || count < 0)
@@ -96,10 +96,11 @@ export function extractMetaball(
   function bounds(
     low: AutoMovieVector3Tuple,
     high: AutoMovieVector3Tuple,
+    segment: boolean = false,
   ): [number, number] {
     if (++evaluations > maxEvaluations)
       abort("budget", "maxEvaluations exceeded during interval subdivision.");
-    return boundMetaball(root, low, high);
+    return boundMetaball(root, low, high, segment);
   }
   function vertex(a: IMetaballCorner, b: IMetaballCorner): number | null {
     // All simplex edges have componentwise comparable endpoints. Three
@@ -228,16 +229,17 @@ export function extractMetaball(
       if (inside === 0 || inside === 8) {
         if (inside === 0 && max <= 1 + endpoint && corners.some((c) => c.level === 0))
           return;
-        if (!certifyMetaballCell(low, high, inside === 8, bounds, 0, interval))
+        if (!certifyMetaballCell(low, high, inside === 8 ? "inside" : "outside", bounds, 0, interval))
           ++unresolved;
       } else {
-        // A mixed cell may still bridge a narrow gap. Each lattice edge
-        // belongs to the cell starting at its low endpoint. A neighbour
-        // culled by its box has already excluded a crossing on that edge.
+        // The Freudenthal split joins every nonzero bit mask to corner 0.
+        // Check each interior edge once at its low endpoint. A uniform
+        // or culled owner covers the edge with its box. One ball's
+        // superlevel set is convex, so it cannot bridge a gap.
         if (supports.length > 1 && corners[0]!.level > 0)
-          for (const k of [1, 2, 4])
+          for (let k: number = 1; k < 8; ++k)
             if (corners[k]!.level > 0 &&
-              !certifyMetaballCell(low, corners[k]!.point, true, bounds))
+              !certifyMetaballCell(low, corners[k]!.point, "bridge", bounds))
               ++unresolved;
         // A failed crossing invalidates every triangle, including earlier
         // closed components. Later cells can still reveal hidden gaps.

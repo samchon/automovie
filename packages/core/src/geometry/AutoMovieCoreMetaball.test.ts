@@ -110,6 +110,24 @@ describe("AutoMovieCoreMetaball", () => {
     }
   });
 
+  test("rejects malformed triples and coercible values before field arithmetic", () => {
+    const prepared = field(ball("a"));
+    for (const input of ["[0,0]", "[0,0,0,0]", "[0,null,0]", '[0,0,"0"]', "null"]) {
+      const point: AutoMovieVector3Tuple = JSON.parse(input);
+      assert.throws(() => field(ball("a", point)), RangeError);
+      assert.throws(() => prepared.sample(point), RangeError);
+    }
+    const sparse: AutoMovieVector3Tuple = [0, 0, 0];
+    Reflect.deleteProperty(sparse, "1");
+    assert.throws(() => prepared.sample(sparse), RangeError);
+    for (const input of ['"1"', "true"]) {
+      const value: number = JSON.parse(input);
+      assert.throws(() => field(ball("a", [0, 0, 0], value)), RangeError);
+      assert.throws(() => field(ball("a", [0, 0, 0], 1, value)), RangeError);
+      assert.throws(() => prepared.extract({ spacing: value }), RangeError);
+    }
+  });
+
   test("shares exact lattice vertices across tiles and points normals outward", () => {
     // At x=1 the cubic factor is 27/64, placing a regular root at a grid vertex.
     const prepared = field(ball("a", [0, 0, 0], 2, 64 / 27));
@@ -171,6 +189,26 @@ describe("AutoMovieCoreMetaball", () => {
     assert.deepEqual(result.errors.map((e) => e.type), ["unresolved", "unresolved"]);
     assert.match(result.errors[0]!.message, /no surface normal/);
     assert.match(result.errors[1]!.message, /hidden crossing/);
+  });
+
+  test("reports a hidden gap on each face diagonal and the cube diagonal", () => {
+    // Three grid steps separate the centres along each changing axis.
+    // The middle edge joins two interior points across an exterior midpoint.
+    const steps: AutoMovieVector3Tuple[] = [
+      [0.4, 0.4, 0], [0.4, 0, 0.4], [0, 0.4, 0.4], [0.3, 0.3, 0.3],
+    ];
+    for (const [x, y, z] of steps) {
+      const spacing: number = Math.max(x, y, z);
+      const prepared = field(ball("a"), ball("b", [3 * x, 3 * y, 3 * z]));
+      assert.ok(prepared.sample([x, y, z]).density > 1);
+      assert.ok(prepared.sample([2 * x, 2 * y, 2 * z]).density > 1);
+      assert.ok(prepared.sample([1.5 * x, 1.5 * y, 1.5 * z]).density < 1);
+      const result = prepared.extract({ spacing });
+      assert.ok(!result.success);
+      assert.ok(result.errors.some((error) =>
+        error.type === "unresolved" && error.message.includes("hidden crossing"),
+      ));
+    }
   });
 
   test("charges coverage checks after a crossing loses its normal", () => {

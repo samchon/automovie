@@ -14,6 +14,11 @@ import { sampleMetaball } from "./sampleMetaball";
 export function prepareMetaball(
   model: IAutoMovieMetaball,
 ): AutoMovieCoreMetaball.IPrepared {
+  // Read all three slots explicitly. Array.every skips holes in a sparse input.
+  function finitePoint(point: Readonly<AutoMovieVector3Tuple>): boolean {
+    return Array.isArray(point) && point.length === 3 &&
+      Number.isFinite(point[0]) && Number.isFinite(point[1]) && Number.isFinite(point[2]);
+  }
   if (model.version !== 1)
     throw new RangeError("Unsupported metaball version.");
   const balls: IAutoMovieMetaball.IBall[] = model.balls.slice().sort(
@@ -23,13 +28,15 @@ export function prepareMetaball(
   let slope: number = 0;
   const supports: IMetaballSupport[] = balls.map(
     ({ id, center, radius, strength }, index): IMetaballSupport => {
-      if (id.trim().length === 0 || balls[index - 1]?.id === id)
+      if (typeof id !== "string" || id.trim().length === 0 || balls[index - 1]?.id === id)
         throw new RangeError("Metaball IDs must be nonblank and unique.");
+      if (!finitePoint(center) || !Number.isFinite(radius) || radius <= 0 ||
+          !Number.isFinite(strength) || strength <= 0)
+        throw new RangeError("Metaball centres need finite triples and coefficients must be positive and finite.");
       // The largest possible derivative component is bounded by 6w/R.
       peak += strength;
       slope += 6 * (strength / radius);
       if (
-        !(radius > 0 && radius <= Number.MAX_VALUE && strength > 0) ||
         !(peak <= Number.MAX_VALUE && slope <= Number.MAX_VALUE) ||
         !center.every((x: number): boolean => Math.abs(x) + radius <= Number.MAX_VALUE)
       )
@@ -47,7 +54,7 @@ export function prepareMetaball(
     buildMeshQueryHierarchy(supports);
   return {
     sample(point: Readonly<AutoMovieVector3Tuple>): AutoMovieCoreMetaball.ISample {
-      if (!point.every((x: number): boolean => Math.abs(x) <= Number.MAX_VALUE))
+      if (!finitePoint(point))
         throw new RangeError("Metaball point must have finite coordinates.");
       return sampleMetaball(root, point);
     },
