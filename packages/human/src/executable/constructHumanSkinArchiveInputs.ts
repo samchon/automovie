@@ -146,7 +146,7 @@ export function constructHumanSkinArchiveInputs(
     spec.piecesChord,
     profile,
     eyeGrid,
-    groups?.[3]![0],
+    groups === undefined ? undefined : groups[3]![0],
   );
   const mouthPieces: IAutoMovieHumanF1.IPiece[] =
     groups === undefined
