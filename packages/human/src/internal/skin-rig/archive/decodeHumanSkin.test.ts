@@ -465,6 +465,7 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
     for (const skin of [cold, decoded]) {
       const checked: readonly IAutoMovieMesh[] = [
         skin.bodyMesh,
+        ...skin.eyeMeshes.map((eye): IAutoMovieMesh => eye.mesh),
         ...skin.mouthMeshes.map(
           (part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieMesh => part.mesh,
         ),
@@ -488,6 +489,13 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
           typeof Object.getOwnPropertyDescriptor(targetMesh, "indices")?.get,
           "function",
         );
+        if (buffers.colors !== undefined) {
+          assert.ok(buffers.colors instanceof Float32Array);
+          assert.equal(
+            typeof Object.getOwnPropertyDescriptor(targetMesh, "colors")?.get,
+            "function",
+          );
+        }
       }
     }
   });

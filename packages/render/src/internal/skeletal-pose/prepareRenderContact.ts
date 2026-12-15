@@ -5,6 +5,7 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieHelperPose,
   IAutoMovieImplicitRegion,
   IAutoMovieJointAxes,
   IAutoMovieMesh,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -157,19 +159,10 @@ export function prepareRenderContact(
 
   let templateMembersByRegion: Int32Array[] | undefined;
   let templateLocalBounds: (Float64Array | null)[] | undefined;
+  let templateRestVerticesSeparated: boolean | undefined;
 
-  function ensureTemplateRegionLocalBounds(): {
-    readonly members: readonly Int32Array[];
-    readonly localBounds: readonly (Float64Array | null)[];
-  } {
-    if (
-      templateMembersByRegion !== undefined &&
-      templateLocalBounds !== undefined
-    )
-      return {
-        members: templateMembersByRegion,
-        localBounds: templateLocalBounds,
-      };
+  function ensureTemplateRegionMembers(): readonly Int32Array[] {
+    if (templateMembersByRegion !== undefined) return templateMembersByRegion;
     const regionCount: number = contact!.regions.length;
     const vr: ArrayLike<number> = contact!.vertexRegions;
     const counts: Int32Array = new Int32Array(regionCount);
@@ -190,6 +183,21 @@ export function prepareRenderContact(
         cursors[r] = at + 1;
       }
     }
+    templateMembersByRegion = members;
+    return members;
+  }
+
+  function ensureTemplateRegionLocalBounds(): {
+    readonly members: readonly Int32Array[];
+    readonly localBounds: readonly (Float64Array | null)[];
+  } {
+    const members: readonly Int32Array[] = ensureTemplateRegionMembers();
+    if (templateLocalBounds !== undefined)
+      return {
+        members,
+        localBounds: templateLocalBounds,
+      };
+    const regionCount: number = contact!.regions.length;
     const localBounds: (Float64Array | null)[] = new Array<Float64Array | null>(
       regionCount,
     ).fill(null);
@@ -232,7 +240,6 @@ export function prepareRenderContact(
       }
       localBounds[r] = new Float64Array([minX, minY, minZ, maxX, maxY, maxZ]);
     }
-    templateMembersByRegion = members;
     templateLocalBounds = localBounds;
     return { members, localBounds };
   }
@@ -329,12 +336,51 @@ export function prepareRenderContact(
     let dirtyRest: boolean = false;
     let dirtyRegionBounds: boolean = false;
     let dirtyProjector: boolean = false;
+    let dirtyRestSeparation: boolean = false;
+    let instanceRestVerticesSeparated: boolean = false;
     const overlapBoundsScratch: Float64Array | undefined =
       contact === undefined
         ? undefined
         : new Float64Array(6 * contact.regions.length);
     const dirty: Set<THREE.BufferAttribute> = new Set();
     (meshes[0]! as IContactMesh)[CONTACT_BINDING] = instantiate;
+
+    function isRestSeparated(): boolean {
+      const members: readonly Int32Array[] = ensureTemplateRegionMembers();
+      if (!positionsEdited) {
+        templateRestVerticesSeparated ??= areRestRegionsSeparated(
+          contact!,
+          members,
+          sourcePositions,
+          overlapBoundsScratch!,
+        );
+        return templateRestVerticesSeparated;
+      }
+      if (dirtyRestSeparation) {
+        instanceRestVerticesSeparated = areRestRegionsSeparated(
+          contact!,
+          members,
+          restPositions,
+          overlapBoundsScratch!,
+        );
+        dirtyRestSeparation = false;
+      }
+      return instanceRestVerticesSeparated;
+    }
+
+    function clearPreviousCorrections(): void {
+      if (previous.length === 0 && shaded === undefined) return;
+      if (previous.length !== 0) {
+        write(previous, "position", restPositions);
+        previous = EMPTY_INT32;
+      }
+      if (shaded !== undefined && restNormals !== null) {
+        write(shaded, "normal", restNormals);
+        shaded = undefined;
+      }
+      for (const buffer of dirty) buffer.needsUpdate = true;
+      dirty.clear();
+    }
 
     function instantiate(
       axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
@@ -363,6 +409,33 @@ export function prepareRenderContact(
           });
           dirtyRest = false;
         }
+
+        // At effective rest (all resolved bone transforms identical to
+        // `currentRest`, no strain, no driven or expression morph weight, and
+        // no helper deformation), every skinned vertex sits at `restPositions`.
+        // Apply `prepareImplicitRegions.separates` directly to the rest-vertex
+        // AABBs (FCL `ae86ecde7880` `AABB::overlap` / JoltPhysics `7f019b736a52`
+        // `AABox::Overlaps` with `2 * clearance` margin) so overlapping compact
+        // HRBF support boxes skip skinning and projector rebuilds whenever every
+        // paired skin is strictly separated by more than `2 * clearance` and no
+        // field-only obstacle is paired.
+        if (
+          !hasStrain &&
+          contact !== undefined &&
+          sameResolvedBones(currentRest, resolved) &&
+          !hasActiveHelperPose(pose.helpers) &&
+          !hasActiveMorphWeights(driven, expressions) &&
+          isRestSeparated()
+        ) {
+          clearPreviousCorrections();
+          onContact?.(
+            onContact === undefined ? 0 : performance.now() - start,
+            0,
+            0,
+          );
+          return;
+        }
+
         if (
           dirtyRegionBounds &&
           contact !== undefined &&
@@ -410,12 +483,7 @@ export function prepareRenderContact(
             overlapBoundsScratch!,
           )
         ) {
-          if (previous.length !== 0) {
-            write(previous, "position", restPositions);
-            previous = EMPTY_INT32;
-            for (const buffer of dirty) buffer.needsUpdate = true;
-            dirty.clear();
-          }
+          clearPreviousCorrections();
           onContact?.(
             onContact === undefined ? 0 : performance.now() - start,
             0,
@@ -535,6 +603,7 @@ export function prepareRenderContact(
         shaded = undefined;
         positionsEdited = true;
         dirtyRegionBounds = true;
+        dirtyRestSeparation = true;
         dirtyProjector = true;
       }
       if (
@@ -607,6 +676,159 @@ export function prepareRenderContact(
       }
     }
   }
+}
+
+function sameResolvedBones(
+  restBones: readonly IAutoMovieResolvedBone[],
+  posedBones: readonly IAutoMovieResolvedBone[],
+): boolean {
+  if (restBones.length !== posedBones.length) return false;
+  for (let i: number = 0; i < restBones.length; ++i) {
+    const r: IAutoMovieResolvedBone = restBones[i]!;
+    const p: IAutoMovieResolvedBone = posedBones[i]!;
+    if (
+      r.bone !== p.bone ||
+      r.worldPosition.x !== p.worldPosition.x ||
+      r.worldPosition.y !== p.worldPosition.y ||
+      r.worldPosition.z !== p.worldPosition.z ||
+      r.worldRotation.x !== p.worldRotation.x ||
+      r.worldRotation.y !== p.worldRotation.y ||
+      r.worldRotation.z !== p.worldRotation.z ||
+      r.worldRotation.w !== p.worldRotation.w ||
+      r.localRotation.x !== p.localRotation.x ||
+      r.localRotation.y !== p.localRotation.y ||
+      r.localRotation.z !== p.localRotation.z ||
+      r.localRotation.w !== p.localRotation.w
+    )
+      return false;
+  }
+  return true;
+}
+
+function hasActiveHelperPose(
+  helpers: readonly IAutoMovieHelperPose[] | undefined,
+): boolean {
+  if (helpers === undefined || helpers.length === 0) return false;
+  for (let i: number = 0; i < helpers.length; ++i) {
+    const h: IAutoMovieHelperPose = helpers[i]!;
+    if (
+      (h.flexion ?? 0) !== 0 ||
+      (h.abduction ?? 0) !== 0 ||
+      (h.twist ?? 0) !== 0
+    )
+      return true;
+    const t: IAutoMovieVector3 | null | undefined = h.translation;
+    if (t !== undefined && t !== null && (t.x !== 0 || t.y !== 0 || t.z !== 0))
+      return true;
+    const s: IAutoMovieVector3 | null | undefined = h.scale;
+    if (s !== undefined && s !== null && (s.x !== 1 || s.y !== 1 || s.z !== 1))
+      return true;
+  }
+  return false;
+}
+
+function hasActiveMorphWeights(
+  driven: readonly (number | undefined)[],
+  expressions: readonly (readonly [number[], number, number])[],
+): boolean {
+  for (let i: number = 0; i < driven.length; ++i)
+    if ((driven[i] ?? 0) !== 0) return true;
+  for (let i: number = 0; i < expressions.length; ++i) {
+    const [weights, local]: readonly [number[], number, number] =
+      expressions[i]!;
+    if ((weights[local] ?? 0) !== 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether every contact pair's skinned member vertices are strictly separated
+ * by more than `2 * contact.clearance` on at least one world axis at rest.
+ *
+ * Matches `prepareImplicitRegions.separates(a, b) || separates(b, a)` at
+ * identity bone rotations (FCL `ae86ecde7880` `AABB::overlap` / `kDOP-inl.h`,
+ * JoltPhysics `7f019b736a52` `AABox::Overlaps`): any paired field-only
+ * obstacle (zero member vertices) or gap `<= 2 * clearance` returns `false`.
+ */
+function areRestRegionsSeparated(
+  contact: IAutoMovieMeshContact,
+  members: readonly Int32Array[],
+  positions: ArrayLike<number>,
+  bounds: Float64Array,
+): boolean {
+  const pairs: readonly (readonly [number, number])[] = contact.pairs;
+  if (pairs.length === 0) return true;
+  const regionCount: number = contact.regions.length;
+  const needed: Uint8Array = new Uint8Array(regionCount);
+  for (let i: number = 0; i < pairs.length; ++i) {
+    const pair: readonly [number, number] = pairs[i]!;
+    const a: number = pair[0];
+    const b: number = pair[1];
+    if (
+      a < 0 ||
+      a >= regionCount ||
+      b < 0 ||
+      b >= regionCount ||
+      members[a]!.length === 0 ||
+      members[b]!.length === 0
+    )
+      return false;
+    needed[a] = 1;
+    needed[b] = 1;
+  }
+  for (let r: number = 0; r < regionCount; ++r) {
+    if (needed[r] === 0) continue;
+    const list: Int32Array = members[r]!;
+    let minX: number = Infinity;
+    let minY: number = Infinity;
+    let minZ: number = Infinity;
+    let maxX: number = -Infinity;
+    let maxY: number = -Infinity;
+    let maxZ: number = -Infinity;
+    for (let i: number = 0; i < list.length; ++i) {
+      const o: number = 3 * list[i]!;
+      const x: number = positions[o]!;
+      const y: number = positions[o + 1]!;
+      const z: number = positions[o + 2]!;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    const o: number = 6 * r;
+    bounds[o] = minX;
+    bounds[o + 1] = minY;
+    bounds[o + 2] = minZ;
+    bounds[o + 3] = maxX;
+    bounds[o + 4] = maxY;
+    bounds[o + 5] = maxZ;
+  }
+  const gap: number = 2 * contact.clearance;
+  for (let i: number = 0; i < pairs.length; ++i) {
+    const pair: readonly [number, number] = pairs[i]!;
+    const ao: number = 6 * pair[0];
+    const bo: number = 6 * pair[1];
+    let separated: boolean = false;
+    for (let k: number = 0; k < 3; ++k) {
+      const aMin: number = bounds[ao + k]!;
+      const aMax: number = bounds[ao + 3 + k]!;
+      const bMin: number = bounds[bo + k]!;
+      const bMax: number = bounds[bo + 3 + k]!;
+      if (
+        bMax < aMin - gap ||
+        bMin > aMax + gap ||
+        aMax < bMin - gap ||
+        aMin > bMax + gap
+      ) {
+        separated = true;
+        break;
+      }
+    }
+    if (!separated) return false;
+  }
+  return true;
 }
 
 function rotateConjQuat(

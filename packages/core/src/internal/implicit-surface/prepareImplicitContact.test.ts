@@ -700,4 +700,54 @@ describe("prepareImplicitContact", () => {
       prev = cur;
     }
   });
+
+  test("separates paired regions strictly past 2 * clearance but retains exact 2 * clearance touches", (): void => {
+    const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], 0));
+    const lower: IAutoMovieImplicitRegion = {
+      centres: [0, 0, 0],
+      alphas: [25],
+      betas: [0, 0, 0],
+      radius: 0.2,
+      bounds: [-0.2, -0.2, -0.2, 0.2, 0.2, 0.2],
+    };
+    const upper: IAutoMovieImplicitRegion = {
+      centres: [0, 0.1, 0],
+      alphas: [25],
+      betas: [0, 0, 0],
+      radius: 0.2,
+      bounds: [-0.2, -0.1, -0.2, 0.2, 0.3, 0.2],
+    };
+    const gap: number = 2 * CLEARANCE;
+    for (const [delta, expectedReads] of [
+      [0, 3],
+      [1e-6, 1],
+    ] as const) {
+      const points: number[] = [0, 0, 0, 0, gap + delta, 0];
+      const project: ReturnType<typeof prepareImplicitContact> =
+        prepareImplicitContact({
+          regions: [lower, upper],
+          carriers: [0, 1],
+          restBones: [fixed, bone([0, 0.1, 0], fixed.worldRotation)],
+          restPositions: points,
+          vertexRegions: [0, 1],
+          pairs: [[0, 1]],
+          clearance: CLEARANCE,
+        });
+      let reads: number = 0;
+      const observed: ArrayLike<number> = {
+        ...points,
+        length: points.length,
+        get 0(): number {
+          ++reads;
+          return points[0]!;
+        },
+      };
+      const projected: IProjected = project(
+        [fixed, bone([0, 0.1, 0], fixed.worldRotation)],
+        observed,
+      );
+      assert.equal(projected.vertices.length, 0);
+      assert.equal(reads, expectedReads);
+    }
+  });
 });

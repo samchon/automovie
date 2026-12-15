@@ -716,4 +716,36 @@ describe("prepareMeshContact", () => {
       /carrier neck is not a rest bone/,
     );
   });
+
+  test("resolves expression-induced overlap at rest bones when resolved morph weights close the gap", (): void => {
+    const source: IAutoMovieMesh = mesh("linear");
+    const pressOffset: number = 2 * TEST_CAPSULE_RADIUS - 0.008 - LIFT;
+    const offsets: number[] = Array.from(
+      { length: 3 * count },
+      (_: unknown, i: number): number => (i % 3 === 2 ? pressOffset : 0),
+    );
+    source.targets = [
+      {
+        name: "pressDown",
+        indices: Array.from(
+          { length: count },
+          (_: unknown, i: number): number => count + i,
+        ),
+        positions: offsets,
+        normals: null,
+      },
+    ];
+    const project: AutoMovieCoreImplicitSkinning.IProjectMeshContact =
+      prepareMeshContact(source, rest).instantiate();
+    assert.equal(project(rest).vertices.length, 0);
+    const expressed: AutoMovieCoreImplicitSkinning.IDisplacement = project(
+      rest,
+      undefined,
+      undefined,
+      undefined,
+      (): number[] => [1],
+    );
+    assert.equal(expressed.regions, 2);
+    assert.ok(expressed.vertices.length > 0);
+  });
 });

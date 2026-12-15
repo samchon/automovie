@@ -499,7 +499,17 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
       },
     );
     assert.ok(scaledBentMoved > 0);
-    liveScaled.applyPose(neutral);
+    let returnNeutralRegions: number = -1;
+    let returnNeutralMoved: number = -1;
+    liveScaled.applyPose(
+      neutral,
+      (_ms: number, regions: number, vertices: number): void => {
+        returnNeutralRegions = regions;
+        returnNeutralMoved = vertices;
+      },
+    );
+    assert.equal(returnNeutralRegions, 0);
+    assert.equal(returnNeutralMoved, 0);
     liveScaled.model.object.updateMatrixWorld(true);
     const point: THREE.Vector3 = new THREE.Vector3();
     liveScaled.model.object.traverse((piece: THREE.Object3D): void => {
@@ -543,5 +553,354 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
     baseTemplate.dispose(true);
     morphRefTemplate.dispose(true);
     rigidRefTemplate.dispose(true);
+  }
+});
+
+test("gates rest contact separation on exact transforms, clearance, morphs, strain, helpers and field-only obstacles", (): void => {
+  function buildTubeWithContact(options?: {
+    expressionShiftY?: number;
+    restDrivenShiftY?: number;
+    strain?: boolean;
+    helper?: boolean;
+    fieldOnlySecondRegion?: boolean;
+    clearance?: number;
+  }): IAutoMovieModel {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    if (options?.strain)
+      mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+    if (options?.helper) {
+      model.skeleton!.helpers = [
+        {
+          bone: "tongueTip",
+          parent: "spine",
+          rest: {
+            translation: { x: 0, y: 0.125, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          constraint: {
+            flexion: { min: -45, max: 45 },
+            abduction: null,
+            twist: null,
+          },
+          slide: {
+            min: { x: -0.2, y: -0.2, z: -0.2 },
+            max: { x: 0.2, y: 0.2, z: 0.2 },
+          },
+        },
+      ];
+    }
+    const ring7: number[] = Array.from(
+      { length: 16 },
+      (_: unknown, i: number): number => 16 * 7 + i,
+    );
+    if (options?.expressionShiftY !== undefined) {
+      mesh.targets!.push({
+        name: "mouthSmileLeft",
+        indices: ring7,
+        positions: ring7.flatMap((v: number): number[] => [
+          -0.5 * mesh.positions[3 * v]!,
+          options.expressionShiftY!,
+          -0.5 * mesh.positions[3 * v + 2]!,
+        ]),
+        normals: null,
+      });
+    }
+    if (options?.restDrivenShiftY !== undefined) {
+      mesh.targets!.push({
+        name: "restActive",
+        indices: ring7,
+        positions: ring7.flatMap((): number[] => [
+          0,
+          options.restDrivenShiftY!,
+          0,
+        ]),
+        normals: null,
+        driver: {
+          bone: "spine",
+          axis: "flexion",
+          curve: {
+            points: [
+              { source: 0, output: 1 },
+              { source: 10, output: 0 },
+            ],
+          },
+        },
+      });
+    }
+    const fullRegions: number[] = Array.from(
+      { length: mesh.positions.length / 3 },
+      (_: unknown, i: number): number => (i < 16 * 8 ? 0 : i >= 16 * 9 ? 1 : -1),
+    );
+    const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
+      (r: number): IAutoMovieImplicitRegion => {
+        const members: number[] = fullRegions.flatMap(
+          (v: number, i: number): number[] => (v === r ? [i] : []),
+        );
+        const field: IAutoMovieImplicitRegion | null =
+          AutoMovieCoreImplicitSkinning.fitRegion(
+            mesh.positions,
+            mesh.normals!,
+            members,
+            [0, r, 0, 0, r + 1, 0],
+            [r === 1, r === 0],
+            40,
+          );
+        assert.ok(field);
+        return field;
+      },
+    );
+    const vertexRegions: number[] = options?.fieldOnlySecondRegion
+      ? fullRegions.map((r: number): number => (r === 1 ? -1 : r))
+      : fullRegions;
+    mesh.contact = {
+      regions,
+      vertexRegions,
+      carriers: ["hips", "spine"],
+      pairs: [[0, 1]],
+      clearance: options?.clearance ?? 0.00025,
+    };
+    return model;
+  }
+
+  function observePose(
+    instance: IAutoMovieRenderModelInstance,
+    pose: IAutoMoviePose,
+  ): { regions: number; vertices: number } {
+    let regions: number = -1;
+    let vertices: number = -1;
+    instance.applyPose(
+      pose,
+      (_ms: number, r: number, v: number): void => {
+        regions = r;
+        vertices = v;
+      },
+    );
+    return { regions, vertices };
+  }
+
+  // 1. Expression deformation with empty pose.joints must not be skipped, and
+  //    clearing the expression restores prior corrections and reports 0/0.
+  {
+    const model: IAutoMovieModel = buildTubeWithContact({
+      expressionShiftY: 0.3,
+    });
+    const geo: IAutoMovieGeometry = model.parts[0]!.geometry;
+    assert.equal(geo.type, "mesh");
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const neutral: IAutoMoviePose = {
+      skeleton: model.skeleton!.id,
+      root: null,
+      joints: [],
+    };
+    const expression: IAutoMovieExpression = {
+      preset: "neutral",
+      intensity: 0,
+      blendshapes: [{ channel: "mouthSmileLeft", weight: 1 }],
+    };
+    try {
+      assert.deepEqual(observePose(instance, neutral), {
+        regions: 0,
+        vertices: 0,
+      });
+      applySceneExpression(instance.model, expression);
+      const expressed: { regions: number; vertices: number } = observePose(
+        instance,
+        neutral,
+      );
+      assert.equal(expressed.regions, 2);
+      assert.ok(expressed.vertices > 0);
+      applySceneExpression(instance.model, null);
+      assert.deepEqual(observePose(instance, neutral), {
+        regions: 0,
+        vertices: 0,
+      });
+      instance.model.object.updateMatrixWorld(true);
+      const point: THREE.Vector3 = new THREE.Vector3();
+      instance.model.object.traverse((piece: THREE.Object3D): void => {
+        if (!isAutoMovieSkinnedMesh(piece)) return;
+        const map: Int32Array = piece.geometry.userData.automovieSourceVertices;
+        for (let local: number = 0; local < map.length; ++local) {
+          piece.getVertexPosition(local, point);
+          const v: number = map[local]!;
+          assert.ok(
+            point.distanceTo(
+              new THREE.Vector3().fromArray(geo.mesh.positions, 3 * v),
+            ) <= 1e-6,
+            `cleared expression vertex ${v}`,
+          );
+        }
+      });
+    } finally {
+      instance.dispose();
+      prepared.dispose(true);
+    }
+  }
+
+  // 2. Driven morph target active at rest (angle 0 -> output 1) must not skip.
+  {
+    const model: IAutoMovieModel = buildTubeWithContact({
+      restDrivenShiftY: 0.01,
+    });
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      assert.equal(
+        observePose(instance, {
+          skeleton: model.skeleton!.id,
+          root: null,
+          joints: [],
+        }).regions,
+        2,
+      );
+    } finally {
+      instance.dispose();
+      prepared.dispose(true);
+    }
+  }
+
+  // 3. Strain mesh with contact regions must keep the full contact/strain path.
+  {
+    const model: IAutoMovieModel = buildTubeWithContact({ strain: true });
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      assert.deepEqual(
+        observePose(instance, {
+          skeleton: model.skeleton!.id,
+          root: null,
+          joints: [],
+        }),
+        { regions: 2, vertices: 0 },
+      );
+    } finally {
+      instance.dispose();
+      prepared.dispose(true);
+    }
+  }
+
+  // 4. Active helper pose with empty pose.joints must not skip.
+  {
+    const model: IAutoMovieModel = buildTubeWithContact({ helper: true });
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      const neutral: IAutoMoviePose = {
+        skeleton: model.skeleton!.id,
+        root: null,
+        joints: [],
+      };
+      assert.deepEqual(observePose(instance, neutral), {
+        regions: 0,
+        vertices: 0,
+      });
+      assert.equal(
+        observePose(instance, {
+          ...neutral,
+          helpers: [
+            {
+              bone: "tongueTip",
+              flexion: null,
+              abduction: null,
+              twist: null,
+              translation: { x: 0, y: -0.05, z: 0 },
+            },
+          ],
+        }).regions,
+        2,
+      );
+    } finally {
+      instance.dispose();
+      prepared.dispose(true);
+    }
+  }
+
+  // 5. Field-only obstacle (0 member vertices on region 1) must not skip.
+  {
+    const model: IAutoMovieModel = buildTubeWithContact({
+      fieldOnlySecondRegion: true,
+    });
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      assert.equal(
+        observePose(instance, {
+          skeleton: model.skeleton!.id,
+          root: null,
+          joints: [],
+        }).regions,
+        2,
+      );
+    } finally {
+      instance.dispose();
+      prepared.dispose(true);
+    }
+  }
+
+  // 6. Exact 2 * clearance gap is touching (not separated), while strictly
+  //    larger than 2 * clearance separates cleanly with sibling isolation.
+  {
+    // Power-of-two clearance keeps `1 ± clearance` and `± 2 * clearance`
+    // bit-exact in binary64 so boundary equality has no rounding drift.
+    const clearance: number = 1 / 4096;
+    const model: IAutoMovieModel = buildTubeWithContact({ clearance });
+    const geo: IAutoMovieGeometry = model.parts[0]!.geometry;
+    assert.equal(geo.type, "mesh");
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const boundary: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const sibling: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const neutral: IAutoMoviePose = {
+      skeleton: model.skeleton!.id,
+      root: null,
+      joints: [],
+    };
+    const bent: IAutoMoviePose = {
+      ...neutral,
+      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+    };
+    try {
+      const exactGapPositions: number[] = Array.from(geo.mesh.positions);
+      for (let i: number = 0; i < 16; ++i) {
+        exactGapPositions[3 * (16 * 7 + i) + 1] = 1 - clearance;
+        exactGapPositions[3 * (16 * 9 + i) + 1] = 1 + clearance;
+      }
+      boundary.applyShape({ positions: new Map([["tube", exactGapPositions]]) });
+      assert.deepEqual(observePose(boundary, neutral), {
+        regions: 2,
+        vertices: 0,
+      });
+      assert.deepEqual(observePose(sibling, neutral), {
+        regions: 0,
+        vertices: 0,
+      });
+
+      const widerGapPositions: number[] = exactGapPositions.slice();
+      for (let i: number = 0; i < 16; ++i)
+        widerGapPositions[3 * (16 * 9 + i) + 1] = 1 + clearance + 1e-6;
+      boundary.applyShape({ positions: new Map([["tube", widerGapPositions]]) });
+      assert.deepEqual(observePose(boundary, neutral), {
+        regions: 0,
+        vertices: 0,
+      });
+
+      const bentStats: { regions: number; vertices: number } = observePose(
+        boundary,
+        bent,
+      );
+      assert.equal(bentStats.regions, 2);
+      assert.ok(bentStats.vertices > 0);
+      assert.deepEqual(observePose(boundary, neutral), {
+        regions: 0,
+        vertices: 0,
+      });
+    } finally {
+      boundary.dispose();
+      sibling.dispose();
+      prepared.dispose(true);
+    }
   }
 });
