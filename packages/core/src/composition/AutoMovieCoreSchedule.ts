@@ -358,7 +358,8 @@ export namespace AutoMovieCoreSchedule {
       warnings: [],
       previewEnd: 0,
       reserveIndex: (): number => nextIndex++,
-      waiting: [],
+      bySubject: new Map(),
+      byAnchor: new Map(),
       placing: [],
       demanding: 0,
     };
@@ -433,7 +434,8 @@ export namespace AutoMovieCoreSchedule {
     /*
      * The parts not yet placed.
      */
-    waiting: IAutoMovieSchedulePart[];
+    bySubject: PartIndex;
+    byAnchor: PartIndex;
 
     /*
      * The parts being placed, outermost first.
@@ -472,7 +474,7 @@ export namespace AutoMovieCoreSchedule {
       walk.placing.pop();
     }
     part.status = "placed";
-    walk.waiting.splice(walk.waiting.indexOf(part), 1);
+    release(walk, part);
     return { success: true, value: part.end };
   }
 
@@ -499,7 +501,7 @@ export namespace AutoMovieCoreSchedule {
     walk.placing.push(part);
     ++walk.demanding;
     try {
-      const placed: ReturnType<IAdvance> = part.advance!(progress, (named: readonly string[]): boolean =>
+      const placed: ReturnType<IAdvance> = part.advance!(progress, (named: ReadonlySet<string>): boolean =>
         progress.at >= through || waits(walk, named, readers),
       );
       if (!placed.success) return placed;
@@ -511,7 +513,7 @@ export namespace AutoMovieCoreSchedule {
     if (progress.next >= part.node.parts.length) {
       part.status = "placed";
       part.end = progress.at;
-      walk.waiting.splice(walk.waiting.indexOf(part), 1);
+      release(walk, part);
     }
     return { success: true, value: progress.next > first };
   }
@@ -524,16 +526,18 @@ export namespace AutoMovieCoreSchedule {
    */
   function waits(
     walk: IWalking,
-    named: readonly string[],
+    named: ReadonlySet<string>,
     readers: readonly IAutoMovieSchedulePart[],
   ): boolean {
-    return readers.some((reader: IAutoMovieSchedulePart): boolean =>
-      reader.anchors.some(
-        (anchor: string): boolean =>
-          AutoMovieCoreScheduleWalk.anchored(walk, anchor) === undefined &&
-          named.includes(anchor),
-      ),
-    );
+    if (named.size === 0) return false;
+    for (const reader of readers) {
+      const scanNames: boolean = named.size < reader.anchors.size;
+      const lookup: ReadonlySet<string> = scanNames ? reader.anchors : named;
+      for (const anchor of scanNames ? named : reader.anchors)
+        if (lookup.has(anchor) && AutoMovieCoreScheduleWalk.anchored(walk, anchor) === undefined)
+          return true;
+    }
+    return false;
   }
 
   /*
@@ -544,13 +548,8 @@ export namespace AutoMovieCoreSchedule {
   function meeting(walk: IWalking, subject: string): number | undefined {
     for (let i: number = walk.placing.length - 1; i >= 0; --i) {
       const reader: IAutoMovieSchedulePart = walk.placing[i]!;
-      if (
-        reader.siblings.some(
-          (part: IAutoMovieSchedulePart): boolean =>
-            part !== reader && part.subjects.includes(subject),
-        )
-      )
-        return reader.start;
+      const count: number = reader.carriers.get(subject) ?? 0;
+      if (count > (reader.subjects.has(subject) ? 1 : 0)) return reader.start;
     }
     return undefined;
   }
@@ -562,14 +561,8 @@ export namespace AutoMovieCoreSchedule {
    */
   function horizon(walk: IWalking, subject: string): number | undefined {
     const next: IAutoMovieSchedulePart | undefined =
-      walk.waiting.find(
-        (part: IAutoMovieSchedulePart): boolean =>
-          part.status === "pending" && part.subjects.includes(subject),
-      ) ??
-      walk.waiting.find(
-        (part: IAutoMovieSchedulePart): boolean =>
-          part.status === "placing" && part.subjects.includes(subject),
-      );
+      first(walk.bySubject, subject, "pending") ??
+      first(walk.bySubject, subject, "placing");
     return next?.progress?.at ?? next?.start;
   }
 
@@ -580,10 +573,8 @@ export namespace AutoMovieCoreSchedule {
     walk: IWalking,
     anchor: string,
   ): IAutoMovieResult<IAutoMovieScheduleContext.Demand, PlacementError, null> {
-    const next: IAutoMovieSchedulePart | undefined = walk.waiting.find(
-      (part: IAutoMovieSchedulePart): boolean =>
-        part.status === "pending" && part.anchors.includes(anchor),
-    );
+    const next: IAutoMovieSchedulePart | undefined =
+      first(walk.byAnchor, anchor, "pending");
     if (next === undefined) return { success: true, value: "none" };
     ++walk.demanding;
     try {
@@ -602,10 +593,8 @@ export namespace AutoMovieCoreSchedule {
     subject: string,
     through?: number,
   ): IAutoMovieResult<IAutoMovieScheduleContext.Demand, PlacementError, null> {
-    const next: IAutoMovieSchedulePart | undefined = walk.waiting.find(
-      (part: IAutoMovieSchedulePart): boolean =>
-        part.status === "pending" && part.subjects.includes(subject),
-    );
+    const next: IAutoMovieSchedulePart | undefined =
+      first(walk.bySubject, subject, "pending");
     // A part that waits on an anchor a part being placed declares (`waits`)
     // has only its leading actions that do not wait placed (`placePrefix`);
     // past them the two read each other.
@@ -632,10 +621,7 @@ export namespace AutoMovieCoreSchedule {
       }
     }
     const cycle: boolean = walk.demanding > 0 &&
-      walk.waiting.some(
-        (part: IAutoMovieSchedulePart): boolean =>
-          part.status === "placing" && part.subjects.includes(subject),
-      );
+      first(walk.bySubject, subject, "placing") !== undefined;
     return { success: true, value: cycle ? "cycle" : "none" };
   }
 
@@ -649,18 +635,29 @@ export namespace AutoMovieCoreSchedule {
   function prepareAdvance(
     walk: IWalking,
     parts: readonly IAutoMovieComposition[],
+    names?: INames,
+    interruptible: boolean = false,
   ): IAdvance {
     const links: readonly ISequenceLink[] = parts.map(
-      (part: IAutoMovieComposition): ISequenceLink => ({
-        part,
-        place: preparePlace(walk, part),
-        leading: AutoMovieCoreScheduleWalk.leading(part),
-        references: references(part),
-      }),
+      (part: IAutoMovieComposition): ISequenceLink => {
+        // Only a direct parallel child can stop at an individual link.
+        const child: INames | undefined = interruptible
+          ? { subjects: names!.subjects, anchors: names!.anchors, references: new Set() }
+          : names;
+        const place: ReturnType<typeof preparePlace> = preparePlace(walk, part, child);
+        if (interruptible)
+          for (const reference of child!.references) names!.references.add(reference);
+        return {
+          part,
+          place,
+          leading: AutoMovieCoreScheduleWalk.leading(part),
+          references: child?.references ?? EMPTY_REFERENCES,
+        };
+      },
     );
     return (
       progress: IAutoMovieScheduleProgress,
-      until?: (references: readonly string[]) => boolean,
+      until?: (references: ReadonlySet<string>) => boolean,
     ): IAutoMovieResult<undefined, PlacementError, null> => {
       for (; progress.next < links.length; ++progress.next) {
         const { part, place, leading, references }: ISequenceLink =
@@ -696,7 +693,7 @@ export namespace AutoMovieCoreSchedule {
    */
   type IAdvance = (
     progress: IAutoMovieScheduleProgress,
-    until?: (references: readonly string[]) => boolean,
+    until?: (references: ReadonlySet<string>) => boolean,
   ) => IAutoMovieResult<undefined, PlacementError, null>;
 
   /*
@@ -707,7 +704,7 @@ export namespace AutoMovieCoreSchedule {
     part: IAutoMovieComposition;
     place: (start: number) => IAutoMovieResult<number, PlacementError, null>;
     leading: IAutoMovieIntent | undefined;
-    references: readonly string[];
+    references: ReadonlySet<string>;
   }
 
   /*
@@ -716,8 +713,16 @@ export namespace AutoMovieCoreSchedule {
   function preparePlace(
     walk: IWalking,
     node: IAutoMovieComposition,
+    names?: INames,
   ): (start: number) => IAutoMovieResult<number, PlacementError, null> {
-    if (node.type === "intent")
+    if (node.type === "intent") {
+      if (names !== undefined) {
+        names.subjects.add(node.intent.subject);
+        if (node.intent.anchor !== undefined) names.anchors.add(node.intent.anchor);
+        strings(names.references, node.intent.parameters);
+        if (node.intent.until?.type === "anchor-event")
+          names.references.add(node.intent.until.of);
+      }
       return located(
         walk, node, walk.slot++,
         AutoMovieCoreSchedulePlace.prepareIntent(
@@ -726,8 +731,9 @@ export namespace AutoMovieCoreSchedule {
           walk.reserveIndex,
         ),
       );
+    }
     if (node.type === "sequence") {
-      const advance: IAdvance = prepareAdvance(walk, node.parts);
+      const advance: IAdvance = prepareAdvance(walk, node.parts, names);
       return (start: number): IAutoMovieResult<number, PlacementError, null> => {
         const progress: IAutoMovieScheduleProgress = fresh(start);
         const result: ReturnType<IAdvance> = advance(progress);
@@ -735,16 +741,18 @@ export namespace AutoMovieCoreSchedule {
       };
     }
     if (node.type === "parallel") {
+      const carriers: Map<string, number> = new Map();
       const held: readonly IHeldPart[] = node.parts.map(
-        (part: IAutoMovieComposition): IHeldPart => ({
-          node: part,
-          ...(part.type === "sequence"
-            ? { advance: prepareAdvance(walk, part.parts) }
-            : { place: preparePlace(walk, part) }),
-          subjects: subjects(part),
-          anchors: anchors(part),
-          references: references(part),
-        }),
+        (part: IAutoMovieComposition): IHeldPart => {
+          const child: INames = emptyNames();
+          const placement: Pick<IHeldPart, "advance" | "place"> = part.type === "sequence"
+            ? { advance: prepareAdvance(walk, part.parts, child, true) }
+            : { place: preparePlace(walk, part, child) };
+          if (names !== undefined) merge(names, child);
+          for (const subject of child.subjects)
+            carriers.set(subject, (carriers.get(subject) ?? 0) + 1);
+          return { node: part, ...placement, ...child };
+        },
       );
       return (start: number): IAutoMovieResult<number, PlacementError, null> => {
         const group: IAutoMovieSchedulePart[] = [];
@@ -754,10 +762,11 @@ export namespace AutoMovieCoreSchedule {
             start,
             end: start,
             status: "pending",
-            siblings: group,
+            carriers,
           };
           group.push(record);
-          walk.waiting.push(record);
+          register(walk.bySubject, part.subjects, record);
+          register(walk.byAnchor, part.anchors, record);
         }
         let end: number = start;
         for (const part of group) {
@@ -770,6 +779,7 @@ export namespace AutoMovieCoreSchedule {
         return { success: true, value: end };
       };
     }
+    names?.references.add(node.anchor);
     return located(
       walk,
       node,
@@ -778,7 +788,7 @@ export namespace AutoMovieCoreSchedule {
         walk,
         node,
         (part: IAutoMovieComposition): ReturnType<typeof preparePlace> =>
-          preparePlace(walk, part),
+          preparePlace(walk, part, names),
       ),
     );
   }
@@ -847,7 +857,7 @@ export namespace AutoMovieCoreSchedule {
    */
   type IHeldPart = Omit<
     IAutoMovieSchedulePart,
-    "start" | "end" | "status" | "siblings" | "progress"
+    "start" | "end" | "status" | "carriers" | "progress"
   >;
 
   /*
@@ -884,23 +894,23 @@ export namespace AutoMovieCoreSchedule {
     /*
      * The subjects of its intents.
      */
-    subjects: readonly string[];
+    subjects: ReadonlySet<string>;
 
     /*
      * The anchors its intents declare.
      */
-    anchors: readonly string[];
+    anchors: ReadonlySet<string>;
 
     /*
      * The names it may refer an anchor by: its `at` parts' anchors, its cuts'
      * `of` and every string its intents' parameters hold.
      */
-    references: readonly string[];
+    references: ReadonlySet<string>;
 
     /*
-     * Every part of its group, itself included.
+     * The number of distinct parts per subject, including completed siblings.
      */
-    siblings: readonly IAutoMovieSchedulePart[];
+    carriers: ReadonlyMap<string, number>;
 
     /*
      * How far a sequence part is placed, once a demand placed its leading
@@ -942,60 +952,71 @@ export namespace AutoMovieCoreSchedule {
    */
   type AutoMovieSchedulePartStatus = "pending" | "placing" | "placed";
 
-  /*
-   * The subjects of a composition's intents.
-   */
-  function subjects(node: IAutoMovieComposition): string[] {
-    const out: string[] = [];
-    function visit(n: IAutoMovieComposition): void {
-      if (n.type === "intent") out.push(n.intent.subject);
-      else if (n.type === "at") visit(n.part);
-      else n.parts.forEach(visit);
-    }
-    visit(node);
-    return out;
+  /** Names collected once per authored occurrence during placement compilation. */
+  interface INames {
+    subjects: Set<string>;
+    anchors: Set<string>;
+    references: Set<string>;
   }
 
-  /*
-   * The names a composition may refer an anchor by: the anchor of each `at` part,
-   * the `of` of each cut, and every string its intents' parameters hold, where a
-   * law names the anchored action it answers. A string that is no anchor's name
-   * is read only against the anchors of the parts being placed, so it can at most
-   * hold a partner at what they had placed, as a cycle is held.
-   */
-  function references(node: IAutoMovieComposition): string[] {
-    const out: string[] = [];
-    function strings(value: unknown): void {
-      if (typeof value === "string") out.push(value);
-      else if (Array.isArray(value)) value.forEach(strings);
-      else if (typeof value === "object" && value !== null)
-        Object.values(value).forEach(strings);
-    }
-    function visit(n: IAutoMovieComposition): void {
-      if (n.type === "intent") {
-        strings(n.intent.parameters);
-        if (n.intent.until?.type === "anchor-event") out.push(n.intent.until.of);
-      } else if (n.type === "at") {
-        out.push(n.anchor);
-        visit(n.part);
-      } else n.parts.forEach(visit);
-    }
-    visit(node);
-    return out;
+  const EMPTY_REFERENCES: ReadonlySet<string> = new Set();
+
+  function emptyNames(): INames {
+    return { subjects: new Set(), anchors: new Set(), references: new Set() };
   }
 
-  /*
-   * The anchors a composition's intents declare.
-   */
-  function anchors(node: IAutoMovieComposition): string[] {
-    const out: string[] = [];
-    function visit(n: IAutoMovieComposition): void {
-      if (n.type === "intent") {
-        if (n.intent.anchor !== undefined) out.push(n.intent.anchor);
-      } else if (n.type === "at") visit(n.part);
-      else n.parts.forEach(visit);
+  function merge(parent: INames, child: INames): void {
+    for (const subject of child.subjects) parent.subjects.add(subject);
+    for (const anchor of child.anchors) parent.anchors.add(anchor);
+    for (const reference of child.references) parent.references.add(reference);
+  }
+
+  /** Any parameter string can name an anchor handled by a motion law. */
+  function strings(out: Set<string>, value: unknown): void {
+    if (typeof value === "string") out.add(value);
+    else if (Array.isArray(value)) {
+      for (const item of value) strings(out, item);
+    } else if (typeof value === "object" && value !== null)
+      for (const item of Object.values(value)) strings(out, item);
+  }
+
+  /** Insertion order matches the walk across nested parallel groups. */
+  type PartIndex = Map<string, Set<IAutoMovieSchedulePart>>;
+
+  function register(index: PartIndex, keys: ReadonlySet<string>, part: IAutoMovieSchedulePart): void {
+    for (const key of keys) {
+      let bucket: Set<IAutoMovieSchedulePart> | undefined = index.get(key);
+      if (bucket === undefined) {
+        bucket = new Set();
+        index.set(key, bucket);
+      }
+      bucket.add(part);
     }
-    visit(node);
-    return out;
+  }
+
+  /** An interrupted prefix returns to pending in its original position. */
+  function first(
+    index: PartIndex,
+    key: string,
+    status: AutoMovieSchedulePartStatus,
+  ): IAutoMovieSchedulePart | undefined {
+    const bucket: Set<IAutoMovieSchedulePart> | undefined = index.get(key);
+    if (bucket !== undefined)
+      for (const part of bucket) if (part.status === status) return part;
+    return undefined;
+  }
+
+  /** Only completed parts leave the demand indexes. */
+  function release(walk: IWalking, part: IAutoMovieSchedulePart): void {
+    remove(walk.bySubject, part.subjects, part);
+    remove(walk.byAnchor, part.anchors, part);
+  }
+
+  function remove(index: PartIndex, keys: ReadonlySet<string>, part: IAutoMovieSchedulePart): void {
+    for (const key of keys) {
+      const bucket: Set<IAutoMovieSchedulePart> = index.get(key)!;
+      bucket.delete(part);
+      if (bucket.size === 0) index.delete(key);
+    }
   }
 }

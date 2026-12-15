@@ -569,6 +569,69 @@ describe("AutoMovieCoreSchedule.resolveResult index events", (): void => {
   });
 });
 
+test("pending prefixes keep their place through a cycle and read names once", (): void => {
+  const events: unknown[] = [];
+  let scans: number = 0;
+  let reference: string = "trigger";
+  const group: ReturnType<typeof AutoMovieCoreComposition.parallel> = AutoMovieCoreComposition.parallel(
+    AutoMovieCoreComposition.sequence(
+      { subject: "a", capability: "open" },
+      { subject: "a", anchor: "trigger", capability: "ask" },
+    ),
+    AutoMovieCoreComposition.sequence(
+      { subject: "b", capability: "before" },
+      { subject: "b", capability: "middle" },
+      AutoMovieCoreComposition.sequence({
+        subject: "b",
+        capability: "answer",
+        parameters: {
+          get names(): string[] {
+            ++scans;
+            return [reference];
+          },
+        },
+      }),
+    ),
+    { subject: "b", capability: "later", anchor: "last" },
+  );
+  const laws: IAutoMovieScheduleLaws = {
+    timing(
+      intent: IAutoMovieIntent,
+      context: Parameters<IAutoMovieScheduleLaws["timing"]>[1],
+    ): ReturnType<IAutoMovieScheduleLaws["timing"]> {
+      events.push(intent.capability);
+      if (intent.capability === "ask") {
+        events.push(context.meeting!("a"));
+        events.push(context.demand!("b", 2).value);
+        events.push(context.horizon!("b"));
+        events.push(context.demand!("b").value);
+        events.push(context.demandAnchor!("last").value, context.meeting!("b"));
+      }
+      if (intent.capability === "before")
+        events.push(context.demand!("a").value, context.horizon!("b"));
+      // This part is placing at 1. The later pending sibling still starts at 0.
+      if (intent.capability === "middle") events.push(context.horizon!("b"));
+      return { success: true, value: { duration: 1 } };
+    },
+  };
+  assert.ok(AutoMovieCoreSchedule.resolveResult(group, laws).success);
+  assert.equal(scans, 1);
+  assert.deepEqual(events, [
+    "open", "ask", undefined, "before", "cycle", 0, "middle", 0, "placed", 2, "cycle",
+    "later", "placed", 0, "answer",
+  ]);
+
+  // Recompiling the same tree must observe the changed parameter.
+  events.length = 0;
+  reference = "other";
+  assert.ok(AutoMovieCoreSchedule.resolveResult(group, laws).success);
+  assert.equal(scans, 2);
+  assert.deepEqual(events, [
+    "open", "ask", undefined, "before", "cycle", 0, "middle", 0, "placed", 2,
+    "answer", "placed", "later", "placed", 0,
+  ]);
+});
+
 describe("AutoMovieCoreSchedule realized anchors", (): void => {
   /**
    * An anchor exposes its realized cues while retaining the placed plan.

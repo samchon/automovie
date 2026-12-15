@@ -17,7 +17,6 @@ import type {
 import { HUMAN_BODY_FIT_PRICE } from "../body-fit/HUMAN_BODY_FIT_PRICE";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import type { IHumanBodyFitMeritEvaluation } from "../body-fit/IHumanBodyFitMeritEvaluation";
-import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
 import { HumanFitPairs } from "../body-fit/pairs/HumanFitPairs";
 import { prepareBodyFloorShapes } from "../body-fit/prepareBodyFloorShapes";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
@@ -182,7 +181,7 @@ export function prepareSupportKeySolved(
     const allFloor: boolean = points.every(
       (point: ContactPoint): boolean => point === null || supportContactOnFloor(point),
     );
-    const merit: IHumanBodyFitMeritMerit = prepareFastSupportMerit(
+    const merit: ReturnType<typeof prepareFastSupportMerit> = prepareFastSupportMerit(
       body,
       bodyShapes,
       variables,
@@ -205,10 +204,12 @@ export function prepareSupportKeySolved(
           evaluation: IHumanBodyFitMeritEvaluation;
         }
       | undefined;
+    let originalRepeated: IHumanBodyFitMeritEvaluation | undefined;
     if (repeated !== undefined && repeated !== preferred) {
       const previousShape: IHumanBodyFitMeritEvaluation = merit.evaluate(
         vector(repeated),
       );
+      originalRepeated = previousShape;
       if (merit.holds(previousShape.misses))
         return {
           success: true,
@@ -306,7 +307,11 @@ export function prepareSupportKeySolved(
       if (paired !== undefined) return { success: true, value: paired };
     }
     const previous: IHumanBodyFitMeritEvaluation =
-      preferred === from ? stated : merit.evaluate(vector(from));
+      preferred === from
+        ? stated
+        : from === repeated && originalRepeated !== undefined
+          ? originalRepeated
+          : merit.evaluate(vector(from));
     if (held && merit.holds(previous.misses))
       return { success: true, value: admittedSupportPosture(from, previous.r.written) };
     let start: IAutoMovieMotionHumanPosture =
@@ -348,12 +353,12 @@ export function prepareSupportKeySolved(
     // selection, measured on the same merit rows.
     for (const seed of earlier) {
       if (seed === from || seed === preferred) continue;
-      const evaluated: IHumanBodyFitMeritEvaluation = merit.evaluate(
-        vector(seed),
-      );
-      if (evaluated.violation < least) {
+      const score: number = seed === repeated && originalRepeated !== undefined
+        ? originalRepeated.violation
+        : merit.seedViolation(vector(seed), least);
+      if (score < least) {
         start = seed;
-        least = evaluated.violation;
+        least = score;
       }
     }
     if (alignedSeed !== undefined && alignedViolation < least) {

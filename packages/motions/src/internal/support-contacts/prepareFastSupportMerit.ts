@@ -22,7 +22,6 @@ import { HUMAN_BODY_FIT_MM } from "../body-fit/HUMAN_BODY_FIT_MM";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import type { HumanFloorBearing } from "../body-fit/HumanFloorBearing";
 import type { IHumanBodyFitMeritEvaluation } from "../body-fit/IHumanBodyFitMeritEvaluation";
-import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
 import type { IHumanBodyFitMeritMisses } from "../body-fit/IHumanBodyFitMeritMisses";
 import type { IHumanBodyFitRowsReading } from "../body-fit/IHumanBodyFitRowsReading";
 import type { IHumanFitPairsGap } from "../body-fit/pairs/IHumanFitPairsGap";
@@ -33,13 +32,13 @@ import { prepareHumanBodyFitLowest } from "../body-fit/prepareHumanBodyFitLowest
 import { humanFitVariablesWeight } from "../body-fit/variables/humanFitVariablesWeight";
 import { prepareHumanFitVariablesWritten } from "../body-fit/variables/prepareHumanFitVariablesWritten";
 import type { ICandidate } from "../body-kinematics/prepare-human-floor-reading/ICandidate";
-import type { IOfBox } from "../body-kinematics/prepare-human-floor-reading/IOfBox";
 import type { IPad } from "../body-kinematics/prepare-human-floor-reading/IPad";
 import type { ITarget } from "../body-kinematics/prepare-human-floor-reading/ITarget";
 import { prepareAssembleSelectedHumanPosture } from "../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanFitTargetsMisses } from "../fit-targets/prepareHumanFitTargetsMisses";
 import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
+import type { IFastSupportMerit } from "./IFastSupportMerit";
 
 /**
  * Prepare a fast active-segment floor merit for inner reduced-DOF LM steps.
@@ -62,7 +61,7 @@ export function prepareFastSupportMerit(
   positionTolerance: number,
   angleTolerance: number,
   seedEvaluation?: IHumanBodyFitMeritEvaluation,
-): IHumanBodyFitMeritMerit {
+): IFastSupportMerit {
   const n: number = variables.length;
   const BAND: number = Math.min(HUMAN_BODY_FIT_BAND, positionTolerance / 2);
   const MM: number = HUMAN_BODY_FIT_MM;
@@ -258,13 +257,14 @@ export function prepareFastSupportMerit(
     return update(written);
   }
 
-  function floorAt(p: IAutoMovieMotionHumanPosture): IHumanFloorReadingReading {
+  type FloorDetails = Pick<IHumanFloorReadingReading, "lows" | "spots" | "parts">;
+  type FloorSample = Omit<IHumanFloorReadingReading, keyof FloorDetails>;
+
+  /** Only full evaluations expose 3D witnesses and per-collider minima. */
+  function floorAt(p: IAutoMovieMotionHumanPosture, details?: FloorDetails): FloorSample {
     const bones: IAutoMovieResolvedBones = posing(projected(p));
-    const lows: number[] = new Array<number>(ownerCount).fill(Infinity);
     const heights: number[] = [];
-    const spots: IAutoMovieVector3[] = [];
     const of: number[] = [];
-    const parts: number[] = new Array<number>(memberCount).fill(Infinity);
     for (let s: number = 0; s < activeSegments.length; ++s) {
       const seg = activeSegments[s]!;
       const bone = bones[seg.boneIndex]!;
@@ -288,7 +288,7 @@ export function prepareFastSupportMerit(
           // A sphere has one support, independent of its orientation.
           minY = cy - radius;
           heights.push(minY);
-          spots.push({ x: cx, y: cy, z: cz });
+          details?.spots.push({ x: cx, y: cy, z: cz });
           of.push(index);
         } else if (hullCoords !== undefined) {
           // Compose quaternion scalars directly and project only Y across
@@ -333,7 +333,7 @@ export function prepareFastSupportMerit(
             }
             if (y < 0) {
               heights.push(y);
-              spots.push({
+              details?.spots.push({
                 x: cx + m00 * px + m01 * py + m02 * pz,
                 y,
                 z: cz + m20 * px + m21 * py + m22 * pz,
@@ -346,7 +346,7 @@ export function prepareFastSupportMerit(
             const py: number = hullCoords[minO + 1]!;
             const pz: number = hullCoords[minO + 2]!;
             heights.push(minY);
-            spots.push({
+            details?.spots.push({
               x: cx + m00 * px + m01 * py + m02 * pz,
               y: minY,
               z: cz + m20 * px + m21 * py + m22 * pz,
@@ -359,20 +359,21 @@ export function prepareFastSupportMerit(
           scratchCentre.z = cz;
           const rotation: IAutoMovieQuaternion =
             AutoMovieCoreQuaternion.multiply(poseRot, transform.rotation);
-          const box: IOfBox = bounds(scratchCentre, rotation, undefined);
+          minY = details === undefined ? Infinity : bounds(scratchCentre, rotation, undefined).min.y;
           const supports: readonly ICandidate[] = candidates!(scratchCentre, rotation);
           for (let c: number = 0; c < supports.length; ++c) {
             const cand: ICandidate = supports[c]!;
             heights.push(cand.point.y - cand.lift);
-            spots.push(cand.point);
+            details?.spots.push(cand.point);
             of.push(index);
           }
-          minY = box.min.y;
         }
-        lows[index] = minY;
-        for (let b: number = 0; b < bearCount; ++b) {
-          const k: number = bears[b]!;
-          parts[k] = Math.min(parts[k]!, minY);
+        if (details !== undefined) {
+          details.lows[index] = minY;
+          for (let b: number = 0; b < bearCount; ++b) {
+            const k: number = bears[b]!;
+            details.parts[k] = Math.min(details.parts[k]!, minY);
+          }
         }
       }
     }
@@ -401,21 +402,20 @@ export function prepareFastSupportMerit(
     }
     for (const { target, owner, groups } of pads) {
       const pad: IAutoMovieVector3 = points[target]!;
-      spots.push(pad);
+      details?.spots.push(pad);
       heights.push(pad.y);
       of.push(owner);
-      lows[owner] = pad.y;
-      for (const k of groups) parts[k] = Math.min(parts[k]!, pad.y);
+      if (details !== undefined) {
+        details.lows[owner] = pad.y;
+        for (const k of groups) details.parts[k] = Math.min(details.parts[k]!, pad.y);
+      }
     }
     return {
-      parts,
       members,
       points,
       turns,
-      lows,
       owners,
       heights,
-      spots,
       of,
       bones,
     };
@@ -433,9 +433,47 @@ export function prepareFastSupportMerit(
     return true;
   }
 
+  /** Keep the same addition order and millimetre rounding as full evaluation. */
+  function goalCost(g: (typeof goals)[number], j: number, d: number): number {
+    return g.weight * (g.bounded && j === 0
+      ? Math.max(0, d)
+      : g.required
+        ? Math.abs(d)
+        : beyond(Math.abs(d)));
+  }
+
+  const monotone: boolean = goals.every((goal: (typeof goals)[number]): boolean => goal.weight >= 0);
+  let floorScratch: number[] | undefined;
+  function seedViolation(x: Float64Array, incumbent: number): number {
+    if (monotone && incumbent <= 0) return incumbent;
+    const r: FloorSample = floorAt(write(x));
+    const floor: number[] = floorScratch ??= [];
+    for (let i: number = 0; i < r.heights.length; ++i) floor[i] = -r.heights[i]!;
+    for (const i of lowestAt(r)) floor[i] = Math.abs(r.heights[i]!);
+    let violation: number = 0;
+    for (let i: number = 0; i < r.heights.length; ++i)
+      violation += beyond(floor[i]!);
+    for (let i: number = 0; i < gapsAt.length; ++i) {
+      if (monotone && violation * MM >= incumbent) return incumbent;
+      const gap: IHumanFitPairsGap = gapsAt[i] === undefined
+        ? clearGap!
+        : gapsAt[i]!(r.bones);
+      violation += beyond(-gap.distance);
+    }
+    for (const goal of goals) {
+      if (monotone && violation * MM >= incumbent) return incumbent;
+      const misses: number[] = goal.misses(r);
+      for (let j: number = 0; j < misses.length; ++j)
+        violation += goalCost(goal, j, misses[j]!);
+    }
+    const score: number = violation * MM;
+    return score < incumbent ? score : incumbent;
+  }
+
   return {
+    seedViolation,
     supportResidual: (x: Float64Array): number[] => {
-      const r: IHumanFloorReadingReading = floorAt(write(x));
+      const r: FloorSample = floorAt(write(x));
       const residual: number[] = [];
       for (const goal of goals) residual.push(...goal.misses(r));
       for (let i: number = 0; i < gapsAt.length; ++i)
@@ -451,9 +489,14 @@ export function prepareFastSupportMerit(
     },
     evaluate: (x: Float64Array): IHumanBodyFitMeritEvaluation => {
       const written: IAutoMovieMotionHumanPosture = write(x);
-      const base: IHumanFloorReadingReading = floorAt(written);
+      const details: FloorDetails = {
+        lows: new Array<number>(ownerCount).fill(Infinity),
+        spots: [],
+        parts: new Array<number>(memberCount).fill(Infinity),
+      };
       const r: IHumanBodyFitRowsReading = {
-        ...base,
+        ...floorAt(written, details),
+        ...details,
         angles: [],
         written,
       };
@@ -506,13 +549,7 @@ export function prepareFastSupportMerit(
         const gm = goalMisses[k]!;
         for (let j: number = 0; j < gm.length; ++j) {
           const d: number = gm[j]!;
-          const t: number =
-            g.weight *
-            (g.bounded && j === 0
-              ? Math.max(0, d)
-              : g.required
-                ? Math.abs(d)
-                : beyond(Math.abs(d)));
+          const t: number = goalCost(g, j, d);
           violation += t;
           if (t > greatest) greatest = t;
         }
