@@ -357,6 +357,34 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     assert.ok(corrected.frame.dorsal[1] > tilted.dorsal[1]);
   });
 
+  test("a partial final ring block retains level crests across the seam", () => {
+    const skin: IAutoMovieHumanNail.ISkin = syntheticDigitSkin(18, 8, 8, 6);
+    const samples: number = 74;
+    // Move a dorsal crossing into the wrap edge by cycling the same polygon.
+    for (const offset of [0, 10, 65]) {
+      const angle: number = (2 * Math.PI * offset) / samples;
+      const nail: IAutoMovieHumanNail.INail = buildHumanNail(
+        "nail.seam",
+        "nailbed.seam",
+        { origin: [0, 0, 0], distal: [1, 0, 0], dorsal: [0, 1, 0] },
+        {
+          ...skin,
+          point: (
+            station: number,
+            phase: number,
+          ): Readonly<AutoMovieVector3Tuple> => skin.point(station, phase + angle),
+        },
+        SYNTHETIC_PROPORTIONS,
+        0.7,
+        0.2,
+        { ...SYNTHETIC_SOLVER, ringSamples: samples },
+      );
+      // The eccentric cylinder is mirror-symmetric about its dorsal axis.
+      assert.ok(Math.abs(nail.readings.roll) < 1e-3);
+      assert.ok(Math.abs(nail.readings.levelling[12]![1]) < 1e-3);
+    }
+  });
+
   test("grid-accelerated reader matches grid-free bilinear skin and falls back cleanly on mismatched grids", (): void => {
     const analytic: IAutoMovieHumanNail.ISkin = syntheticDigitSkin(
       18,

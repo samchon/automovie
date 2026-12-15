@@ -151,168 +151,148 @@ export function buildHumanNail(
   let conditioning: number = 0;
   const levelling: [number, number][] = [];
 
-  function peakAtPositive(
-    values: Float64Array,
-    length: number,
-    top: number,
-  ): number {
-    const before: number = values[top === 0 ? length - 1 : top - 1]!;
-    const here: number = values[top]!;
-    const after: number = values[top + 1 === length ? 0 : top + 1]!;
-    const bend: number = before - 2 * here + after;
-    return bend < 0 ? here - (after - before) ** 2 / (8 * bend) : here;
-  }
-
-  function peakAtNegative(
-    values: Float64Array,
-    length: number,
-    top: number,
-  ): number {
-    const before: number = -values[top === 0 ? length - 1 : top - 1]!;
-    const here: number = -values[top]!;
-    const after: number = -values[top + 1 === length ? 0 : top + 1]!;
-    const bend: number = before - 2 * here + after;
-    return -(bend < 0 ? here - (after - before) ** 2 / (8 * bend) : here);
-  }
-
-  let crestUpper: number = -Infinity;
-  let crestLower: number = -Infinity;
-
-  function crestPairOnDemand(
-    base: number,
-    c: number,
-    s: number,
-    laterals: Float64Array,
-    length: number,
-    zHi: number,
-    zLo: number,
-  ): void {
-    let bestHi: number = -Infinity;
-    let bestLo: number = -Infinity;
-    for (let k: number = 0; k < length; ++k) {
-      const next: number = k + 1 === length ? 0 : k + 1;
-      const pz: number = laterals[k]!;
-      const qz: number = laterals[next]!;
-      if (pz === qz) continue;
-      const hitHi: boolean = (pz - zHi) * (qz - zHi) <= 0;
-      const hitLo: boolean = (pz - zLo) * (qz - zLo) <= 0;
-      if (!hitHi && !hitLo) continue;
-      const denom: number = qz - pz;
-      const ph: number = ringY[base + k]! * c + ringZ[base + k]! * s;
-      const qh: number = ringY[base + next]! * c + ringZ[base + next]! * s;
-      const dh: number = qh - ph;
-      if (hitHi) {
-        const candidateHi: number = ph + (dh * (zHi - pz)) / denom;
-        if (candidateHi > bestHi) bestHi = candidateHi;
-      }
-      if (hitLo) {
-        const candidateLo: number = ph + (dh * (zLo - pz)) / denom;
-        if (candidateLo > bestLo) bestLo = candidateLo;
-      }
-    }
-    crestUpper = bestHi;
-    crestLower = bestLo;
-  }
-
   const ringY: Float64Array = new Float64Array(bedStations * ringCount);
   const ringZ: Float64Array = new Float64Array(bedStations * ringCount);
-  const turnedZ: Float64Array = new Float64Array(ringCount);
   const middles: Float64Array = new Float64Array(bedStations);
+
+  // A block includes the far endpoint of its last edge, including the seam.
+  // The width balances box tests against edge visits and does not change the grid.
+  const blockSize: number = 12;
+  const blocks: number = Math.ceil(ringCount / blockSize);
+  const bounds: Float64Array = new Float64Array(4 * blocks * bedStations);
+  const lower: Float64Array = new Float64Array(blocks);
+  const upper: Float64Array = new Float64Array(blocks);
+
+  function indexRing(row: number): void {
+    const base: number = row * ringCount;
+    for (let i: number = 0; i < blocks; ++i) {
+      const start: number = i * blockSize;
+      const stop: number = Math.min(start + blockSize, ringCount);
+      const end: number = base + (stop === ringCount ? 0 : stop);
+      let minY: number = ringY[end]!;
+      let maxY: number = minY;
+      let minZ: number = ringZ[end]!;
+      let maxZ: number = minZ;
+      for (let j: number = base + start; j < base + stop; ++j) {
+        const y: number = ringY[j]!;
+        const z: number = ringZ[j]!;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+      const off: number = (row * blocks + i) * 4;
+      bounds[off] = minY;
+      bounds[off + 1] = maxY;
+      bounds[off + 2] = minZ;
+      bounds[off + 3] = maxZ;
+    }
+  }
+
+  function peak(
+    base: number,
+    top: number,
+    c: number,
+    s: number,
+    sign: number,
+  ): number {
+    const prev: number = base + (top === 0 ? ringCount - 1 : top - 1);
+    const next: number = base + (top + 1 === ringCount ? 0 : top + 1);
+    const before: number = sign * (ringZ[prev]! * c - ringY[prev]! * s);
+    const here: number = sign * (ringZ[base + top]! * c - ringY[base + top]! * s);
+    const after: number = sign * (ringZ[next]! * c - ringY[next]! * s);
+    const bend: number = before - 2 * here + after;
+    return sign * (bend < 0 ? here - (after - before) ** 2 / (8 * bend) : here);
+  }
 
   function evaluateTurn(by: number): number {
     const c: number = Math.cos(by);
     const s: number = Math.sin(by);
+    const lowZ: number = c >= 0 ? 2 : 3;
+    const lowY: number = s >= 0 ? 1 : 0;
     let firstSpanWidth: number = 0;
     let turnSum: number = 0;
     for (let k: number = 0; k < bedStations; ++k) {
       const base: number = k * ringCount;
-      const tz0: number = ringZ[base]! * c - ringY[base]! * s;
-      turnedZ[0] = tz0;
-      let minIdx: number = 0;
-      let maxIdx: number = 0;
-      let minVal: number = tz0;
-      let maxVal: number = tz0;
-      for (let j: number = 1; j < ringCount; ++j) {
-        const tz: number = ringZ[base + j]! * c - ringY[base + j]! * s;
-        turnedZ[j] = tz;
-        if (tz < minVal) {
-          minVal = tz;
-          minIdx = j;
-        }
-        if (tz > maxVal) {
-          maxVal = tz;
-          maxIdx = j;
+      let minVal: number = Infinity;
+      let maxVal: number = -Infinity;
+      // Three.js Box3.intersectsPlane (7817146e973c), in the ring's YZ
+      // plane. Project the two supporting corners in the same operation
+      // order as the points to bound the rounded projections as well.
+      for (let i: number = 0; i < blocks; ++i) {
+        const off: number = (k * blocks + i) * 4;
+        lower[i] = bounds[off + lowZ]! * c - bounds[off + lowY]! * s;
+        upper[i] = bounds[off + 5 - lowZ]! * c - bounds[off + 1 - lowY]! * s;
+        const j: number = base + i * blockSize;
+        const z: number = ringZ[j]! * c - ringY[j]! * s;
+        if (z < minVal) minVal = z;
+        if (z > maxVal) maxVal = z;
+      }
+      let minIdx: number = -1;
+      let maxIdx: number = -1;
+      for (let i: number = 0; i < blocks; ++i) {
+        if (lower[i]! > minVal && upper[i]! < maxVal) continue;
+        const start: number = i * blockSize;
+        const stop: number = Math.min(start + blockSize, ringCount);
+        for (let j: number = start; j < stop; ++j) {
+          const z: number = ringZ[base + j]! * c - ringY[base + j]! * s;
+          if (z < minVal || (minIdx < 0 && z === minVal)) {
+            minVal = z;
+            minIdx = j;
+          }
+          if (z > maxVal || (maxIdx < 0 && z === maxVal)) {
+            maxVal = z;
+            maxIdx = j;
+          }
         }
       }
-      const lo: number = peakAtNegative(turnedZ, ringCount, minIdx);
-      const hi: number = peakAtPositive(turnedZ, ringCount, maxIdx);
-      const midVal: number = (lo + hi) / 2;
-      const spanWidth: number = hi - lo;
-      if (k === 0) firstSpanWidth = spanWidth;
-      const e: number = Math.min(
-        half * Math.min(1, spanWidth / firstSpanWidth),
-        0.45 * spanWidth,
-      );
-      crestPairOnDemand(base, c, s, turnedZ, ringCount, midVal + e, midVal - e);
-      turnSum += -Math.atan2(crestUpper - crestLower, 2 * e);
-    }
-    return turnSum / bedStations;
-  }
-
-  function evaluateLevelled(by: number): {
-    readonly turn: number;
-    readonly slope: number;
-    readonly shift: number;
-  } {
-    const c: number = Math.cos(by);
-    const s: number = Math.sin(by);
-    let midSum: number = 0;
-    let firstSpanWidth: number = 0;
-    let turnSum: number = 0;
-    for (let k: number = 0; k < bedStations; ++k) {
-      const base: number = k * ringCount;
-      const tz0: number = ringZ[base]! * c - ringY[base]! * s;
-      turnedZ[0] = tz0;
-      let minIdx: number = 0;
-      let maxIdx: number = 0;
-      let minVal: number = tz0;
-      let maxVal: number = tz0;
-      for (let j: number = 1; j < ringCount; ++j) {
-        const tz: number = ringZ[base + j]! * c - ringY[base + j]! * s;
-        turnedZ[j] = tz;
-        if (tz < minVal) {
-          minVal = tz;
-          minIdx = j;
-        }
-        if (tz > maxVal) {
-          maxVal = tz;
-          maxIdx = j;
-        }
-      }
-      const lo: number = peakAtNegative(turnedZ, ringCount, minIdx);
-      const hi: number = peakAtPositive(turnedZ, ringCount, maxIdx);
+      const lo: number = peak(base, minIdx, c, s, -1);
+      const hi: number = peak(base, maxIdx, c, s, 1);
       const midVal: number = (lo + hi) / 2;
       middles[k] = midVal;
-      midSum += midVal;
       const spanWidth: number = hi - lo;
       if (k === 0) firstSpanWidth = spanWidth;
       const e: number = Math.min(
         half * Math.min(1, spanWidth / firstSpanWidth),
         0.45 * spanWidth,
       );
-      crestPairOnDemand(base, c, s, turnedZ, ringCount, midVal + e, midVal - e);
-      turnSum += -Math.atan2(crestUpper - crestLower, 2 * e);
+      const zHi: number = midVal + e;
+      const zLo: number = midVal - e;
+      let bestHi: number = -Infinity;
+      let bestLo: number = -Infinity;
+      for (let i: number = 0; i < blocks; ++i) {
+        if (
+          (lower[i]! - zHi) * (upper[i]! - zHi) > 0 &&
+          (lower[i]! - zLo) * (upper[i]! - zLo) > 0
+        )
+          continue;
+        const start: number = i * blockSize;
+        const stop: number = Math.min(start + blockSize, ringCount);
+        let qz: number = ringZ[base + start]! * c - ringY[base + start]! * s;
+        for (let j: number = start; j < stop; ++j) {
+          const next: number = base + (j + 1 === ringCount ? 0 : j + 1);
+          const pz: number = qz;
+          qz = ringZ[next]! * c - ringY[next]! * s;
+          if (pz === qz) continue;
+          const hitHi: boolean = (pz - zHi) * (qz - zHi) <= 0;
+          const hitLo: boolean = (pz - zLo) * (qz - zLo) <= 0;
+          if (!hitHi && !hitLo) continue;
+          const ph: number = ringY[base + j]! * c + ringZ[base + j]! * s;
+          const qh: number = ringY[next]! * c + ringZ[next]! * s;
+          const dh: number = qh - ph;
+          if (hitHi) {
+            const h: number = ph + (dh * (zHi - pz)) / (qz - pz);
+            if (h > bestHi) bestHi = h;
+          }
+          if (hitLo) {
+            const h: number = ph + (dh * (zLo - pz)) / (qz - pz);
+            if (h > bestLo) bestLo = h;
+          }
+        }
+      }
+      turnSum += -Math.atan2(bestHi - bestLo, 2 * e);
     }
-    const meanMid: number = midSum / bedStations;
-    let covBedMid: number = 0;
-    for (let k: number = 0; k < bedStations; ++k)
-      covBedMid += (bed0[k]! - meanBed) * (middles[k]! - meanMid);
-    const lean: number = covBedMid / varBed;
-    return {
-      turn: turnSum / bedStations,
-      slope: lean,
-      shift: meanMid - lean * meanBed,
-    };
+    return turnSum / bedStations;
   }
 
   const bedLength: number = tip0 - fold0;
@@ -334,6 +314,7 @@ export function buildHumanNail(
       i === 0 ? first : createReader(skin, frame, ringCount, grid);
     for (let k: number = 0; k < bedStations; ++k) {
       cut.ringYZ(bed0[k]!, ringY, ringZ, k * ringCount);
+      indexRing(k);
     }
 
     const [angle, fewest] = minimizeHumanNailRoll(
@@ -344,15 +325,16 @@ export function buildHumanNail(
     );
     conditioning =
       (evaluateTurn(angle - 0.05) - evaluateTurn(angle + 0.05)) / 0.1;
-    const atAngle: {
-      readonly turn: number;
-      readonly slope: number;
-      readonly shift: number;
-    } = evaluateLevelled(angle);
-    misfit = atAngle.turn;
+    misfit = evaluateTurn(angle);
     objective = fewest;
-    const slope: number = atAngle.slope;
-    const shift: number = atAngle.shift;
+    let midSum: number = 0;
+    for (let k: number = 0; k < bedStations; ++k) midSum += middles[k]!;
+    const meanMid: number = midSum / bedStations;
+    let covBedMid: number = 0;
+    for (let k: number = 0; k < bedStations; ++k)
+      covBedMid += (bed0[k]! - meanBed) * (middles[k]! - meanMid);
+    const slope: number = covBedMid / varBed;
+    const shift: number = meanMid - slope * meanBed;
     residuals.push([angle, slope, shift]);
     last = Math.abs(angle) + Math.abs(slope) + Math.abs(shift);
 
