@@ -96,7 +96,7 @@ export namespace sceneChecks {
       readers: checkLowTableScramble.READERS,
       probe: null,
     },
-    { name: "Golf, baseball and hammer releases", readers: checkSportImpacts.READERS, probe: null },
+    { name: "Ball yard, golf, baseball and hammer releases", readers: checkSportImpacts.READERS, probe: null },
     { name: "Wheel service", readers: [checkWheelService], probe: null },
     { name: "Planted sled pressure and trailing sled custody", readers: checkSledEffort, probe: null },
     { name: "Braced floor aids", readers: checkBracedAidWalk, probe: null },

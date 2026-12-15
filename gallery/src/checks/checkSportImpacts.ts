@@ -7,14 +7,16 @@ import { requireSceneResult } from "./requireSceneResult";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
+import { checkBallYard } from "./checkBallYard";
 
 /** The stock `contact.point` allowance at a displayed strike, in metres. */
 const CONTACT_POINT: number = 0.001;
 
 /** The normal scene job reads actual material contact and ball ownership. */
 export namespace checkSportImpacts {
-  /** Check the bat and glove in all four baseball takes. */
+  /** Check ball transfers and releases on their played takes. */
   export const READERS: readonly checkSceneTakes.IReader[] = [
+    { scene: "ball-yard", takes: [0, 1, 2, 3], read: checkBallYard },
     { scene: "at-bat", takes: [0, 1, 2, 3], read: atBat },
     { scene: "golf", takes: [0], read: golf },
     { scene: "throwing-circle", takes: [0], read: hammer },
