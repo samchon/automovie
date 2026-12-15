@@ -20,7 +20,7 @@ Update dependent text, quotations and values together. Before the next round, re
 
 Return changed or missing causes, choices, outcomes, audience discoveries and fixed requirements to their earliest owner. In an authored screenplay, the writer records scene decisions in action or opening state.
 
-Add new facts to the [subject record](../document-layout.md#canon-records) in the brief or settings. When neither exists, keep the record in `docs/instructions/`.
+Add new facts to the subject record in the brief or settings. When neither exists, keep the record in `docs/instructions/`.
 
 For fixed text, record delegated staging limits in instructions. Refer missing or unperformable story decisions to the user.
 
