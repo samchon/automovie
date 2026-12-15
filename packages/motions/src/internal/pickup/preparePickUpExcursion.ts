@@ -6,36 +6,55 @@ import { HUMAN_ARM_COORDINATE_RATES } from "../arm-trajectory/timing/HUMAN_ARM_C
 import { bendPickUpCurve } from "./bendPickUpCurve";
 import { pickUpCurveSpeed } from "./pickUpCurveSpeed";
 
-/** Restrict a stop-to-stop correction by the faster of its two flanks. */
-export function preparePickUpExcursion(start: number, time: number, end: number) {
+/**
+ * Bound a stop-to-stop correction with a prescribed offset at the obstruction.
+ *
+ * The maximum correction can fall on a neighbouring key when the original
+ * motion needs room to brake. Divide by the minimum-jerk weight at the
+ * obstruction to preserve the fitted offset. Bound the full excursion.
+ */
+export function preparePickUpExcursion(start: number, time: number, end: number, summit: number = time) {
   const step: number = AutoMovieCoreHingedArmSwivel.STEP * Math.PI / 180;
   const rates = {
     twist: HUMAN_ARM_COORDINATE_RATES[5]! * Math.PI / 180,
     position: HUMAN_ARM_PLANNED_PEAK,
   };
-  const shorter: number = Math.min(time - start, time === end ? Infinity : end - time);
-  const scale: number = shorter / AutoMovieCoreMotionSampling.prepareMinimumJerk().rate(0.5);
+  const shorter: number = Math.min(summit - start, summit === end ? Infinity : end - summit);
+  const jerk: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
+  const weight: number = time === summit ? 1 : jerk.share(time < summit
+    ? (time - start) / (summit - start) : (end - time) / (end - summit));
+  const scale: number = shorter * weight / jerk.rate(0.5);
   const limits = {
-    swivel: Math.PI,
+    swivel: Math.PI * weight,
     twist: rates.twist * scale,
     position: rates.position * scale,
   };
   function prepare(
     channel: keyof typeof limits,
     curve: IAutoMovieMotionHumanPreparedCurve,
-  ): (change: readonly number[]) => IAutoMovieMotionHumanPreparedCurve | undefined {
+  ) {
     // A moving goal can already travel faster than a daily reach. Preserve
     // its pace, but never let a new excursion increase that higher peak.
     let original: number | undefined;
-    return (change: readonly number[]): IAutoMovieMotionHumanPreparedCurve | undefined => {
+    return (
+      change: readonly number[],
+      observe?: (excess: (probe: IAutoMovieMotionHumanPreparedCurve) => number) => void,
+    ): IAutoMovieMotionHumanPreparedCurve | undefined => {
       if (Math.hypot(...change) > limits[channel]) return undefined;
-      const bent: IAutoMovieMotionHumanPreparedCurve = bendPickUpCurve(curve, start, time, end, change);
+      const bent: IAutoMovieMotionHumanPreparedCurve = bendPickUpCurve(
+        curve, start, summit, end,
+        weight === 1 ? change : change.map((value: number): number => value / weight),
+      );
       // Swivel is a search parameter. Check the resulting joints in playback.
       if (bent === curve || channel === "swivel") return bent;
       const speed: number = pickUpCurveSpeed(bent, start, end);
       if (speed <= rates[channel]) return bent;
       original ??= pickUpCurveSpeed(curve, start, end);
-      return speed <= original ? bent : undefined;
+      if (speed <= original) return bent;
+      const bound: number = Math.max(rates[channel], original);
+      observe?.((probe): number => Math.max(0, pickUpCurveSpeed(probe, start, end) - bound) * shorter);
+      return undefined;
     };
   }
   return { step, limits, prepare };

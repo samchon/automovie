@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieResolvedBones,
@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparePickUpClearance } from "./preparePickUpClearance";
@@ -37,6 +38,9 @@ test("checks the displayed fingers on the film clock and excludes an abandoned g
   assert.equal(failure?.length, 1);
   assert.equal(failure?.[0]?.location?.filmTime, 9);
   assert.match(failure![0]!.reason, /closure .* into .*mm reference/);
+  const maximum: number = prepareArm(body, "left", undefined, AutoMovieCoreFilmTolerance.SELF)(blocked);
+  assert.ok(maximum > 0);
+  assert.equal(failure![0]!.value, maximum);
   visits.length = 0;
   assert.equal(verifyDisplayed(bind, { start: 8, end: 8.8 }), undefined);
   assert.ok(visits.every((t: number): boolean => t >= 8 && t < 8.8));

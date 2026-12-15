@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { pickUpCurveSpeed } from "./pickUpCurveSpeed";
 import { preparePickUpExcursion } from "./preparePickUpExcursion";
 import { preparePickUpRates } from "./preparePickUpRates";
@@ -23,6 +24,18 @@ test("the shorter outgoing flank bounds a repair, except at the terminal key", (
   assert.ok(held);
   assert.ok(nclose(pickUpCurveSpeed(held, 0, 1), 1.875 * degree, 1e-12));
   assert.equal(terminal.prepare("swivel", still)([Math.PI + degree]), undefined);
+});
+
+test("a neighbouring summit shifts peak speed without moving the fitted key or endpoints", () => {
+  for (const summit of [0.25, 0.75]) {
+    const curve = preparePickUpExcursion(0, 0.5, 1, summit).prepare("twist", still)([0.25]);
+    assert.ok(curve);
+    const read = prepareReadPreparedScalar(curve);
+    assert.ok(nclose(read(0.5), 0.25, 1e-12));
+    assert.ok(read(summit) > 0.25);
+    assert.ok(nclose(read(1), 0, 1e-12));
+    assert.ok(nclose(read(0), 0, 1e-12));
+  }
 });
 
 test("short repairs depend on displayed shoulder and elbow travel in both directions", () => {
@@ -64,6 +77,34 @@ test("sub-frame corrections respect interior peaks on both flanks and preserve f
   }));
 });
 
+test("displayed wrist flexion and deviation obey both secant and peak rates", () => {
+  const duration: number = 0.03;
+  const check = preparePickUpRates(0, duration, duration, () => Array<number>(9).fill(0), {
+    position: still, rotation: still, swivel: still, twist: still,
+  });
+  for (const [axis, limit] of [[6, 579], [7, 260]] as const) {
+    function move(speed: number, smooth: boolean): (t: number) => number[] {
+      return (t: number): number[] => {
+        const values: number[] = Array<number>(9).fill(0);
+        const u: number = t / duration;
+        const share: number = smooth ? u * u * u * (10 - 15 * u + 6 * u * u) / 1.875 : u;
+        values[axis] = duration * speed * share;
+        return values;
+      };
+    }
+    for (const smooth of [false, true]) {
+      assert.ok(check(move(limit - 1, smooth)));
+      let observed: boolean = false;
+      assert.ok(!check(move(-limit - 1, smooth), (excess): void => {
+        observed = true;
+        assert.ok(excess(move(-limit - 1, smooth)) > 0);
+        assert.ok(excess(move(-limit + 1, smooth)) <= 0);
+      }));
+      assert.ok(observed);
+    }
+  }
+});
+
 test("a reversal at an authored key cannot hide inside a frame", () => {
   const key: number = 0.01;
   function moving(t: number): number[] {
@@ -95,6 +136,12 @@ test("a wrist repair respects the vector norm and the speed between knots", () =
   assert.ok(nclose(pickUpCurveSpeed(curve, 0, 1), Math.hypot(1, 1.5), 1e-12));
   assert.ok(nclose(pickUpCurveSpeed(curve, 0.75, 1), Math.hypot(1, 1.125), 1e-12));
   const move = preparePickUpExcursion(0, 1, 1).prepare("position", curve);
-  assert.equal(move([0, 0.01, 0]), undefined);
+  let observed: boolean = false;
+  assert.equal(move([0, 0.01, 0], (excess): void => {
+    observed = true;
+    assert.equal(excess(curve), 0);
+    assert.ok(excess({ ...curve, degree: 1, coefficients: [0, 2, 0, 0, 0, 0] }) > 0);
+  }), undefined);
+  assert.ok(observed);
   assert.ok(move([0, -0.01, 0]));
 });

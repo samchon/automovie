@@ -21,7 +21,7 @@ results cannot establish collision-free motion.
 Keep the grip and finger tracks together. Check the approach quarters,
 closure, separation from the support, lift and outgoing pose with both
 directions of every arm pair, the reference depths and the existing SELF
-allowance. Report the first failed directed pair, reference depth, excess
+allowance. Report the worst directed pair, reference depth, excess
 in millimetres and both clocks. Reuse the pair list across poses and
 recompute the posed colliders for each trial.
 
@@ -68,7 +68,7 @@ Reuse earlier clear samples outside a correction only when the input pose is unc
 
 At `bcfa66d6a6`, the local batch still found the mounted die and walking bottle blocked by upper-arm contact with the spine, exceeding the skin allowance by 3.43 and 4.69 mm. A fingertip also crossed a thigh. Swivelling about the wrist line cannot move the tip of a hand whose frame stays fixed. The free approach can move the wrist until closure. The grip thereafter retains its position and attitude checks.
 
-The original subdivision halved the available movement time each time it halved the probe spacing. On the first approach collision, merge the quarters, midpoints, authored arm keys and arm frame grid. Scan both ways to the nearest clear sample or fixed boundary and choose the largest reported excess in that run. Each sample reports the first offending directed pair. Other pairs can still fail on the next pass. The correction can use the time from the entered arm to closure, bounded by the track and any previously accepted repair keys. Invalidate every interior sample and recheck the changed peak. A closure repair retains its prior incoming interval up to the last fixed key. Later verification still reads the extra excursion probes and checks the composed pose.
+The original subdivision halved the available movement time each time it halved the probe spacing. On the first approach collision, merge the quarters, midpoints, authored arm keys and arm frame grid. Scan both ways to the nearest clear sample or fixed boundary and choose the largest angular excess in that run. The correction can use the time from the entered arm to closure, bounded by the track and any previously accepted repair keys. Invalidate every interior sample and recheck the changed peak. A closure repair retains its prior incoming interval up to the last fixed key. Later verification still reads the extra excursion probes and checks the composed pose.
 
 The local MoveIt2 reference [validateAndImproveInterval at 5399d2990c18](https://github.com/moveit/moveit2/blob/5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b/moveit_core/robot_state/src/cartesian_interpolator.cpp#L63) preserves both endpoint states and refines a failed midpoint. Here the measured peak supplies the new fixed key. This spends extra preparation reads on failed approaches and can miss a feasible path if an earlier repair constrains a later one. A clear approach keeps its original probe count. Diagnostics distinguish unsupported tracks, exhausted candidates, rate rejection and residual contact after composition.
 
@@ -101,3 +101,13 @@ The wrist-only projection reset both rotation changes. In the free approach, a c
 After a failed local repair between fixed keys, allow one more attempt across the free approach bounded by the track, entry and closure. Keep each earlier correction in the source curve. Check its peak again on the trial posture, compare both flanks against the original joint rates and invalidate all changed interior reads. Every successful repair still consumes a distinct site on the finite grid. The coupled fit uses at most eight projection rounds per seed and eight swivel steps in each direction. It adds preparation work only on failed approaches. Refusals distinguish excursion bounds, frame miss, collision, curve speed, earlier peak and replay rejection counts. These count candidate submissions, excluding stalled projections.
 
 Repeat the three unit failures and four ball-yard takes with the unchanged grip and rate checks. Verify the reopened interval and the combined translation and rotation against the synthetic regressions. Cost, successful recovery and visual quality remain unverified pending the batch.
+
+## Approach speed and neighbouring keys
+
+At `7cd72809d2`, session `98587` refused the mounted die and walking pickup. Session `96280` refused all four ball-yard approaches and dinner take 2. The dinner approach exceeded the skin allowance by 7.78 mm and recorded 54 playback rejections. A rejected approach can mask a later grip or transport failure.
+
+Use the arm audit's maximum shoulder angle to select both the instant and the directed pair. On a blocked pose only, revisit the same placed colliders until the first pair reaches that maximum. Project the free wrist against the angular penetration, the wrist position error after joint limits and the available excursion. Divide positional errors by arm length to express them in radians.
+
+[TrajOpt 23335de0a682](https://github.com/tesseract-robotics/trajopt/blob/23335de0a682/trajopt/src/problem_description.cpp#L1212) applies `JointVelTermInfo::hatch` to adjacent waypoints and `CollisionTermInfo::hatch` to free and fixed poses. Here the coupled projection can activate a rejected secant, derivative window or curve speed term within the same eight rounds. Differentiate that term on its own interval. Recheck the full path before accepting the trial. The joint checks include wrist flexion and deviation on both flanks. The elbow abduction and wrist twist remain fixed by the rig.
+
+Following the midpoint subdivision in MoveIt2's `validateAndImproveInterval` at `5399d2990c18`, a rejected free approach can place its correction maximum at either flank midpoint. Divide the fitted offset by the minimum-jerk weight at the obstruction so the wrist still passes through the fitted point. Inspect the added summit, earlier peaks and the full speed and playback grids. Entry, closure and the grasp stay fixed. This can require two more curve trials per clear pose and may still miss a feasible correction when several intervals bind together. The next batch must check preparation cost, contact, reverse reads and all affected takes. No timing improvement or successful recovery is established yet.

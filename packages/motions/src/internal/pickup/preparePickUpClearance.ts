@@ -23,6 +23,7 @@ import { prepareHumanArmSetup } from "../arm-trajectory/kinematics/prepareHumanA
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
@@ -44,6 +45,7 @@ export function preparePickUpClearance(
   const tangle: ReturnType<typeof prepareArm> = prepareArm(
     body, side, undefined, AutoMovieCoreFilmTolerance.SELF,
   );
+  const place: ReturnType<typeof prepareHumanColliderPlacement> = prepareHumanColliderPlacement(body);
   const times: number[] = [...new Set([
     closed / 4, closed / 2, 3 * closed / 4, closed, off, lifted, end,
   ])].sort((a: number, b: number): number => a - b);
@@ -52,7 +54,12 @@ export function preparePickUpClearance(
   }
   function collision(bones: IAutoMovieResolvedBones, time: number, film: number, phase: number): IHit | undefined {
     let hit: IHit | undefined;
-    const degrees: number = tangle(bones, undefined, positive, (probe, solid, base, excess): void => {
+    // The audit only reports the pair that stopped the scan. Locate the
+    // first maximizer with the same poses and threshold as the fit.
+    const placed: ReturnType<typeof place> = place(bones);
+    const degrees: number = tangle(bones, placed);
+    if (degrees === 0) return undefined;
+    tangle(bones, placed, (value: number): boolean => value >= degrees, (probe, solid, base, excess): void => {
       const stage: string = phase < closed ? "approach" : phase === closed ? "closure"
         : phase < off ? "load" : phase <= lifted ? "lift" : "carry";
       const mine: boolean = body.tangle.parts.some((part, i): boolean =>
@@ -60,12 +67,10 @@ export function preparePickUpClearance(
       hit = {
         segment: mine ? probe : solid,
         obstacle: mine ? solid : probe,
-        excess,
         detail: `${stage} at ${time} s (film ${film} s), ${probe} into ${solid}, ${1000 * base} mm reference, ${1000 * excess} mm past skin allowance`,
-        degrees: 0,
+        degrees,
       };
     });
-    if (hit !== undefined) hit.degrees = degrees;
     return hit;
   }
   function finding(hit: IHit, film: number, cause?: string): IAutoMovieMotionError {
@@ -175,7 +180,7 @@ export function preparePickUpClearance(
             const next: ReturnType<typeof inspect> = inspect(site);
             if (!next.success) return next;
             if (next.value.hit === undefined) break;
-            if (next.value.hit.excess > hit.excess) {
+            if (next.value.hit.degrees > hit.degrees) {
               hit = next.value.hit;
               peak = next.value;
             }
@@ -184,26 +189,40 @@ export function preparePickUpClearance(
       }
       const { time, at, posture: shown, bones } = peak;
       const rejected = { bounds: 0, reach: 0, collision: 0, speed: 0, prior: 0, playback: 0 };
-      let withinRates: ReturnType<typeof preparePickUpRates> =
-        preparePickUpRates(start, time, until, coordinates(baseline), track);
+      const originalArm: ReturnType<typeof coordinates> = coordinates(baseline);
+      const rates: Map<number, ReturnType<typeof preparePickUpRates>> = new Map();
       let recheck: number[] = [];
       failures.length = 0;
-      function admitTrial(trial: IAutoMovieMotionHumanPreparedLimb): boolean {
-        const next: IAutoMovieMotionHumanPreparedPart = {
+      function replace(trial: IAutoMovieMotionHumanPreparedLimb): IAutoMovieMotionHumanPreparedPart {
+        return {
           ...part,
           tracks: part.tracks.map((item) => item === track ? trial : item),
         };
+      }
+      function admitTrial(
+        trial: IAutoMovieMotionHumanPreparedLimb,
+        summit: number,
+        observe?: (excess: (probe: IAutoMovieMotionHumanPreparedLimb) => number) => void,
+      ): boolean {
+        const next: IAutoMovieMotionHumanPreparedPart = replace(trial);
         const read: ReturnType<typeof reader> = reader(next);
         // A correction across a previous peak must keep every such peak
         // clear. Reject it here so the fit can try another direction.
-        for (const key of recheck) {
+        for (const key of summit === time ? recheck : [...recheck, summit]) {
           const prior: ReturnType<typeof read> = read(key);
           if (!prior.success || tangle(resolve(assemble(prior.value).pose), undefined, positive) > 0) {
             ++rejected.prior;
             return false;
           }
         }
-        if (!withinRates(coordinates(read))) {
+        let withinRates: ReturnType<typeof preparePickUpRates> | undefined = rates.get(summit);
+        if (withinRates === undefined) {
+          withinRates = preparePickUpRates(start, time, until, originalArm, trial, summit);
+          rates.set(summit, withinRates);
+        }
+        if (!withinRates(coordinates(read), observe === undefined ? undefined : (excess): void => {
+          observe((probe): number => excess(coordinates(reader(replace(probe)))));
+        })) {
           ++rejected.playback;
           return false;
         }
@@ -227,7 +246,7 @@ export function preparePickUpClearance(
           start = from;
           until = to;
           recheck = checks.interior(from, to);
-          withinRates = preparePickUpRates(start, time, until, coordinates(baseline), track);
+          rates.clear();
           changed = repair();
         }
       }
@@ -283,7 +302,6 @@ interface IHit {
   obstacle: AutoMovieHumanoidBone;
   detail: string;
   degrees: number;
-  excess: number;
 }
 
 interface IProbe {

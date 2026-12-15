@@ -28,6 +28,29 @@ test("a free wrist shares clearance with swivel and twist at a constrained key",
   assert.deepEqual(placed.slice(3), [0, 0]);
 });
 
+test("a change of active pair and a failed rate constraint retain earlier clearance", () => {
+  const h: number = AutoMovieCoreFilmTolerance.REFINEMENT;
+  function collision(_turn: number, _roll: number, at: IAutoMovieVector3): number {
+    return Math.max(0, 8 - at.x / h, 4 - at.y / h);
+  }
+  // The previous key sits six units farther along z and admits three
+  // units of travel before impact. The first clear pose is still too fast.
+  function speed(_turn: number, _roll: number, at: IAutoMovieVector3): number {
+    return Math.max(0, Math.abs(6 - at.z / h) - 3);
+  }
+  const attempts: IAutoMovieVector3[] = [];
+  function admit(turn: number, roll: number, at: IAutoMovieVector3): IAutoMovieVector3 | undefined {
+    attempts.push(at);
+    if (collision(turn, roll, at) > 0 || speed(turn, roll, at) > 0) return undefined;
+    return at;
+  }
+  const result = projectPickUpApproach(origin, 0.04, 0, true, collision, admit, speed);
+  assert.ok(result);
+  assert.ok(attempts[0]!.z < 3 * h);
+  assert.ok(result.x >= 8 * h && result.y >= 4 * h);
+  assert.ok(result.z >= 3 * h && result.z <= 9 * h);
+});
+
 test("a blocked flat region and a rejected replay both refuse a projection", () => {
   assert.equal(projectPickUpApproach(origin, 0.04, 0, true, () => 1, () => true), undefined);
   assert.equal(projectPickUpApproach(origin, 0.04, 0, true, () => 0, () => undefined), undefined);

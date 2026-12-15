@@ -6,6 +6,7 @@ import { derivative } from "../trace-timing/human-trace-keyed/derivative";
 import { peak as absolutePeak } from "../trace-timing/human-trace-keyed/peak";
 
 type Read = (time: number) => readonly number[] | undefined;
+type Observe = (excess: (read: Read) => number) => void;
 
 /** Check displayed travel and the interior velocity peaks of local fits. */
 export function preparePickUpRates(
@@ -14,8 +15,9 @@ export function preparePickUpRates(
   end: number,
   original: Read,
   track: Pick<IAutoMovieMotionHumanPreparedLimb, "position" | "rotation" | "swivel" | "twist" | "wrist">,
-): (candidate: Read) => boolean {
-  const knots: Set<number> = new Set([start, peak, end]);
+  summit: number = peak,
+): (candidate: Read, observe?: Observe) => boolean {
+  const knots: Set<number> = new Set([start, peak, end, summit]);
   for (const curve of [track.position, track.rotation, track.swivel, track.twist, track.wrist])
     for (const key of curve?.times ?? [])
       if (start < key && key < end) knots.add(key);
@@ -24,6 +26,8 @@ export function preparePickUpRates(
   const times: number[] = readHumanArmFrameGrid(...[
     ...ordered, start + (peak - start) / 3, peak - (peak - start) / 3,
     peak + (end - peak) / 3, end - (end - peak) / 3,
+    start + (summit - start) / 3, summit - (summit - start) / 3,
+    summit + (end - summit) / 3, end - (end - summit) / 3,
   ].sort((a: number, b: number): number => a - b));
   // The prepared curves have degree at most six. Fit seven displayed poses
   // at most one frame apart, never across a key or the excursion summit.
@@ -42,7 +46,7 @@ export function preparePickUpRates(
   }
   const prior: Read = memoize(original);
   const reference: number[][] = windows.map((): number[] => []);
-  return (candidate: Read): boolean => {
+  return (candidate: Read, observe?: Observe): boolean => {
     const read: Read = memoize(candidate);
     let previous: ReturnType<Read> = read(start);
     if (previous === undefined) return false;
@@ -50,12 +54,24 @@ export function preparePickUpRates(
       const next: ReturnType<Read> = read(times[i]!);
       if (next === undefined) return false;
       const duration: number = times[i]! - times[i - 1]!;
-      for (let axis: number = 0; axis < 6; ++axis) {
+      for (let axis: number = 0; axis < next.length; ++axis) {
+        if (HUMAN_ARM_COORDINATE_RATES[axis] === Infinity) continue;
         const travel: number = Math.abs(next[axis]! - previous[axis]!);
         if (travel <= HUMAN_ARM_COORDINATE_RATES[axis]! * duration) continue;
         const a: ReturnType<Read> = prior(times[i - 1]!);
         const b: ReturnType<Read> = prior(times[i]!);
-        if (!a || !b || travel > Math.abs(b[axis]! - a[axis]!)) return false;
+        if (!a || !b) return false;
+        const bound: number = Math.max(
+          HUMAN_ARM_COORDINATE_RATES[axis]! * duration, Math.abs(b[axis]! - a[axis]!),
+        );
+        if (travel > bound) {
+          observe?.((probe: Read): number => {
+            const left: ReturnType<Read> = probe(times[i - 1]!);
+            const right: ReturnType<Read> = probe(times[i]!);
+            return left && right ? Math.max(0, Math.abs(right[axis]! - left[axis]!) - bound) : Infinity;
+          });
+          return false;
+        }
       }
       previous = next;
     }
@@ -64,7 +80,7 @@ export function preparePickUpRates(
       if (!values) return false;
       const duration: number = window[6]! - window[0]!;
       let baseline: ReturnType<typeof samples>;
-      for (let axis: number = 0; axis < 6; ++axis) {
+      for (let axis: number = 0; axis < values[0]!.length; ++axis) {
         if (HUMAN_ARM_COORDINATE_RATES[axis] === Infinity) continue;
         const travel: number = peakDerivative(values, axis);
         if (travel <= HUMAN_ARM_COORDINATE_RATES[axis]! * duration) continue;
@@ -74,7 +90,14 @@ export function preparePickUpRates(
           if (!baseline) return false;
           limits[axis] = peakDerivative(baseline, axis);
         }
-        if (travel > limits[axis]!) return false;
+        const bound: number = Math.max(HUMAN_ARM_COORDINATE_RATES[axis]! * duration, limits[axis]!);
+        if (travel > bound) {
+          observe?.((probe: Read): number => {
+            const sample: ReturnType<typeof samples> = samples(window, probe);
+            return sample ? Math.max(0, peakDerivative(sample, axis) - bound) : Infinity;
+          });
+          return false;
+        }
       }
     }
     return true;

@@ -33,6 +33,7 @@ import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlac
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { bendPickUpCurve } from "./bendPickUpCurve";
 import { preparePickUpExcursion } from "./preparePickUpExcursion";
 import { projectPickUpApproach } from "./projectPickUpApproach";
 
@@ -56,7 +57,11 @@ export function repairPickUpLimb(
   end: number,
   closed: number,
   tangle: ReturnType<typeof prepareArm>,
-  withinRates: (changed: IAutoMovieMotionHumanPreparedLimb) => boolean,
+  withinRates: (
+    changed: IAutoMovieMotionHumanPreparedLimb,
+    summit: number,
+    observe?: (excess: (probe: IAutoMovieMotionHumanPreparedLimb) => number) => void,
+  ) => boolean,
   rejected: IRejected,
 ): IAutoMovieMotionHumanPreparedLimb | undefined {
   if (time <= start || start < track.start || end > track.end)
@@ -78,10 +83,20 @@ export function repairPickUpLimb(
   const swivel: number = prepareReadPreparedScalar(track.swivel)(time);
   const twist: number = prepareReadPreparedScalar(track.twist)(time);
   const radians: number = Math.PI / 180;
-  const { step, limits, prepare } = preparePickUpExcursion(start, time, end);
-  const bendSwivel = prepare("swivel", track.swivel);
-  const bendTwist = prepare("twist", track.twist);
-  const bendPosition = prepare("position", track.position);
+  const reach: number = body.measure.upperArm + body.measure.forearm;
+  const degreesPerMetre: number = 1 / (radians * reach);
+  function excursion(summit: number) {
+    const { step, limits, prepare } = preparePickUpExcursion(start, time, end, summit);
+    return {
+      summit, step, limits,
+      bendSwivel: prepare("swivel", track.swivel),
+      bendTwist: prepare("twist", track.twist),
+      bendPosition: prepare("position", track.position),
+    };
+  }
+  const direct: ReturnType<typeof excursion> = excursion(time);
+  const { step, limits } = direct;
+  let neighbours: ReturnType<typeof excursion>[] | undefined;
   const trial: IAutoMovieMotionHumanPosture = { ...posture, joints: { ...posture.joints } };
   function write(joint: IAutoMovieJointPose): void {
     trial.joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
@@ -103,6 +118,7 @@ export function repairPickUpLimb(
     turn: number,
     roll: number,
     displacement?: IAutoMovieVector3,
+    observe?: (excess: (probe: IAutoMovieMotionHumanPreparedLimb) => number) => void,
   ): IAutoMovieMotionHumanPreparedLimb | undefined {
     if (Math.abs(turn) > limits.swivel || Math.abs(roll) > limits.twist ||
         (displacement !== undefined && AutoMovieCoreVector3.length(displacement) > limits.position)) {
@@ -127,19 +143,38 @@ export function repairPickUpLimb(
       ++rejected.collision;
       return undefined;
     }
-    const rolled: ReturnType<typeof bendTwist> = bendTwist([roll]);
-    const moved: ReturnType<typeof bendPosition> = rolled === undefined || displacement === undefined
-      ? track.position : bendPosition([displacement.x, displacement.y, displacement.z]);
-    if (rolled === undefined || moved === undefined) {
-      ++rejected.speed;
-      return undefined;
+    function fit(span: ReturnType<typeof excursion>): IAutoMovieMotionHumanPreparedLimb | undefined {
+      const report: typeof observe = span === direct ? observe : undefined;
+      const rolled: ReturnType<typeof span.bendTwist> = span.bendTwist(
+        [roll], report && ((excess): void => report((probe): number => excess(probe.twist) / radians)),
+      );
+      const moved: ReturnType<typeof span.bendPosition> = rolled === undefined || displacement === undefined
+        ? track.position : span.bendPosition(
+          [displacement.x, displacement.y, displacement.z],
+          report && ((excess): void => report((probe): number => excess(probe.position) * degreesPerMetre)),
+        );
+      const turned: ReturnType<typeof span.bendSwivel> = rolled === undefined || moved === undefined
+        ? undefined : span.bendSwivel([turn]);
+      if (rolled === undefined || moved === undefined || turned === undefined) {
+        ++rejected.speed;
+        return undefined;
+      }
+      const changed: IAutoMovieMotionHumanPreparedLimb = {
+        ...track, swivel: turned, twist: rolled, position: moved,
+      };
+      return withinRates(changed, span.summit, report) ? changed : undefined;
     }
-    const turned: ReturnType<typeof bendSwivel> = bendSwivel([turn]);
-    if (turned === undefined) return undefined;
-    const changed: IAutoMovieMotionHumanPreparedLimb = {
-      ...track, swivel: turned, twist: rolled, position: moved,
-    };
-    return withinRates(changed) ? changed : undefined;
+    const centered: ReturnType<typeof fit> = fit(direct);
+    if (centered !== undefined || time >= closed || end > closed) return centered;
+    // MoveIt2 5399d2990c18 validateAndImproveInterval bisects a failed
+    // span. Use each flank midpoint as a free correction key. The
+    // obstruction itself still has exactly the fitted offset.
+    neighbours ??= [excursion(start + (time - start) / 2), excursion(time + (end - time) / 2)];
+    for (const span of neighbours) {
+      const adjusted: ReturnType<typeof fit> = fit(span);
+      if (adjusted !== undefined) return adjusted;
+    }
+    return undefined;
   }
   const proximal: boolean = segment === chain.upper || segment === chain.lower;
   // Only a proximal collision can be resolved by swivelling a fixed hand.
@@ -176,7 +211,17 @@ export function repairPickUpLimb(
 
   function score(turn: number, roll: number, point: IAutoMovieVector3): number {
     place(turn, roll, point);
-    return tangle(bones(assemble(trial).pose));
+    // A clamped limb can clear by missing the requested point. Include
+    // that miss and the available travel in the same angular residual.
+    const miss: number = AutoMovieCoreVector3.distance(wrist(trial).position, point);
+    const travel: number = AutoMovieCoreVector3.distance(requested.position, point);
+    return Math.max(
+      tangle(bones(assemble(trial).pose)),
+      (miss - AutoMovieCoreFilmTolerance.REFINEMENT) * degreesPerMetre,
+      (travel - limits.position) * degreesPerMetre,
+      (Math.abs(turn) - limits.swivel) / radians,
+      (Math.abs(roll) - limits.twist) / radians,
+    );
   }
   function admit(turn: number, roll: number, point: IAutoMovieVector3): ReturnType<typeof candidate> {
     return candidate(turn, roll, AutoMovieCoreVector3.subtract(point, requested.position));
@@ -189,8 +234,28 @@ export function repairPickUpLimb(
   // A clamped wrist or an authored clinical wrist can move a fingertip
   // with the elbow. Project translation, swivel and forearm twist
   // together, also for distal collisions.
+  let rate: ((probe: IAutoMovieMotionHumanPreparedLimb) => number) | undefined;
+  function observe(excess: (probe: IAutoMovieMotionHumanPreparedLimb) => number): void {
+    rate = excess;
+  }
+  function coupledTrial(turn: number, roll: number, point: IAutoMovieVector3): ReturnType<typeof candidate> {
+    rate = undefined;
+    return candidate(turn, roll, AutoMovieCoreVector3.subtract(point, requested.position), observe);
+  }
+  function playback(turn: number, roll: number, point: IAutoMovieVector3): number {
+    if (rate === undefined) return 0;
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, requested.position);
+    // Differentiate the rejected window only. The full curve speed and
+    // composed posture checks still apply to every submitted solution.
+    return rate({
+      ...track,
+      position: bendPickUpCurve(track.position, start, time, end, [delta.x, delta.y, delta.z]),
+      swivel: bendPickUpCurve(track.swivel, start, time, end, [turn]),
+      twist: bendPickUpCurve(track.twist, start, time, end, [roll]),
+    });
+  }
   const coupled: ReturnType<typeof candidate> =
-    projectPickUpApproach(hand.worldPosition, radius, 0, true, score, admit);
+    projectPickUpApproach(hand.worldPosition, radius, 0, true, score, coupledTrial, playback);
   if (coupled !== undefined) return coupled;
   for (let i: number = 1; i <= HUMAN_CLEARANCE_ROUNDS; ++i) {
     for (const turn of [i * step, -i * step]) {
@@ -210,7 +275,6 @@ export function repairPickUpLimb(
   );
   if (AutoMovieCoreVector3.length(away) === 0 || radius <= 0) return undefined;
   const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(away);
-  const reach: number = body.measure.upperArm + body.measure.forearm;
   for (let step: number = 1; step <= HUMAN_CLEARANCE_ROUNDS; ++step) {
     const distance: number = step * radius;
     if (distance > reach || distance > limits.position) break;
