@@ -30,12 +30,59 @@ export namespace AutoMovieHumanF1MouthConstruction {
     host: IAutoMovieConstructionNode,
     hostFace: string,
     sources: Map<string, IAutoMovieViewPart>,
-    params: IHumanMouthConstructionParams = HUMAN_F1_MOUTH_PARAMS,
+    params?: IHumanMouthConstructionParams,
     hostSurface?: IAutoMovieSolidSurface,
     lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
+    includeAperture?: true,
   ): {
     node: IAutoMovieConstructionNode;
     mouth: IAutoMovieHumanMouthConstruction.IOutput;
+  };
+  export function cut(
+    placed: IAutoMovieHumanF1.IAssembly,
+    chart: (p: readonly number[]) => IHumanTrunkChartPoint,
+    host: IAutoMovieConstructionNode,
+    hostFace: string,
+    sources: Map<string, IAutoMovieViewPart>,
+    params: IHumanMouthConstructionParams | undefined,
+    hostSurface: IAutoMovieSolidSurface | undefined,
+    lofts: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult> | undefined,
+    includeAperture: false,
+  ): {
+    node: IAutoMovieConstructionNode;
+    mouth: { readonly mouth: IAutoMovieHumanOralAnatomy };
+  };
+  export function cut(
+    placed: IAutoMovieHumanF1.IAssembly,
+    chart: (p: readonly number[]) => IHumanTrunkChartPoint,
+    host: IAutoMovieConstructionNode,
+    hostFace: string,
+    sources: Map<string, IAutoMovieViewPart>,
+    params?: IHumanMouthConstructionParams,
+    hostSurface?: IAutoMovieSolidSurface,
+    lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
+    includeAperture?: boolean,
+  ): {
+    node: IAutoMovieConstructionNode;
+    mouth:
+      | IAutoMovieHumanMouthConstruction.IOutput
+      | { readonly mouth: IAutoMovieHumanOralAnatomy };
+  };
+  export function cut(
+    placed: IAutoMovieHumanF1.IAssembly,
+    chart: (p: readonly number[]) => IHumanTrunkChartPoint,
+    host: IAutoMovieConstructionNode,
+    hostFace: string,
+    sources: Map<string, IAutoMovieViewPart>,
+    params: IHumanMouthConstructionParams = HUMAN_F1_MOUTH_PARAMS,
+    hostSurface?: IAutoMovieSolidSurface,
+    lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
+    includeAperture: boolean = true,
+  ): {
+    node: IAutoMovieConstructionNode;
+    mouth:
+      | IAutoMovieHumanMouthConstruction.IOutput
+      | { readonly mouth: IAutoMovieHumanOralAnatomy };
   } {
     return cutHumanMouth(
       { point: placed.point, chart },
@@ -45,6 +92,7 @@ export namespace AutoMovieHumanF1MouthConstruction {
       params,
       hostSurface,
       lofts,
+      includeAperture,
     );
   }
 

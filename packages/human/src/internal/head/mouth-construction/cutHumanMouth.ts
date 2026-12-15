@@ -2,6 +2,7 @@ import { AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieHumanMouthConstruction,
+  IAutoMovieHumanOralAnatomy,
   IAutoMovieSolidSurface,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
@@ -49,9 +50,56 @@ export function cutHumanMouth(
   params: IHumanMouthConstructionParams,
   hostSurface?: IAutoMovieSolidSurface,
   lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
+  includeAperture?: true,
 ): {
   node: IAutoMovieConstructionNode;
   mouth: IAutoMovieHumanMouthConstruction.IOutput;
+};
+
+export function cutHumanMouth(
+  placed: IHumanMouthPlacement,
+  host: IAutoMovieConstructionNode,
+  hostFace: string,
+  sources: Map<string, IAutoMovieViewPart>,
+  params: IHumanMouthConstructionParams,
+  hostSurface: IAutoMovieSolidSurface | undefined,
+  lofts: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult> | undefined,
+  includeAperture: false,
+): {
+  node: IAutoMovieConstructionNode;
+  mouth: { readonly mouth: IAutoMovieHumanOralAnatomy };
+};
+
+export function cutHumanMouth(
+  placed: IHumanMouthPlacement,
+  host: IAutoMovieConstructionNode,
+  hostFace: string,
+  sources: Map<string, IAutoMovieViewPart>,
+  params: IHumanMouthConstructionParams,
+  hostSurface?: IAutoMovieSolidSurface,
+  lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
+  includeAperture?: boolean,
+): {
+  node: IAutoMovieConstructionNode;
+  mouth:
+    | IAutoMovieHumanMouthConstruction.IOutput
+    | { readonly mouth: IAutoMovieHumanOralAnatomy };
+};
+
+export function cutHumanMouth(
+  placed: IHumanMouthPlacement,
+  host: IAutoMovieConstructionNode,
+  hostFace: string,
+  sources: Map<string, IAutoMovieViewPart>,
+  params: IHumanMouthConstructionParams,
+  hostSurface?: IAutoMovieSolidSurface,
+  lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
+  includeAperture: boolean = true,
+): {
+  node: IAutoMovieConstructionNode;
+  mouth:
+    | IAutoMovieHumanMouthConstruction.IOutput
+    | { readonly mouth: IAutoMovieHumanOralAnatomy };
 } {
   const trunk: IAutoMovieViewPart | undefined = sources.get(hostFace);
   if (trunk === undefined)
@@ -70,10 +118,15 @@ export function cutHumanMouth(
     surface = trunkLoft.surface;
   }
   if (surface === null) throw new Error("mouth port requires the host's surface");
-  const { inputs, valley } = readHumanMouthInputs(placed, surface, params);
-  const mouth: IAutoMovieHumanMouthConstruction.IOutput = humanMouthCreate(
-    inputs,
-  );
+  const { inputs, valley }: {
+    inputs: IAutoMovieHumanMouthConstruction.IInputs;
+    valley: IHumanMouthValleyRow[];
+  } = readHumanMouthInputs(placed, surface, params);
+  const mouth:
+    | IAutoMovieHumanMouthConstruction.IOutput
+    | { readonly mouth: IAutoMovieHumanOralAnatomy } = includeAperture
+    ? humanMouthCreate(inputs)
+    : humanMouthCreate(inputs, { aperture: false });
 
   const sac = humanOralSac(mouth.mouth, params);
   const sacLoft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(

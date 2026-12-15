@@ -431,4 +431,151 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
       assert.ok(!Object.is(row.phase, -0), `row ${k} phase must not be -0`);
     }
   });
+
+  test("cutHumanMouth internal includeAperture=false skips 512 aperture projections with bit-identical node and oral anatomy", (): void => {
+    const trunk: IAutoMovieViewPart = syntheticFace();
+    const preLoft: IAutoMovieViewLoft.IResult =
+      AutoMovieCoreViewLoft.create(trunk);
+    assert.ok(preLoft.surface !== null);
+    const rawSurface: IAutoMovieSolidSurface = preLoft.surface;
+
+    let eagerJets: number = 0;
+    let demandJets: number = 0;
+    function wrapSurface(onJet: () => void): IAutoMovieSolidSurface {
+      return {
+        ...rawSurface,
+        jet: (
+          u: number,
+          v: number,
+        ): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+          onJet();
+          return rawSurface.jet(u, v);
+        },
+      };
+    }
+
+    const eager: ReturnType<typeof cutHumanMouth> = cutHumanMouth(
+      PLACEMENT,
+      { type: "source", name: "face", source: "face" },
+      "face",
+      new Map<string, IAutoMovieViewPart>([["face", syntheticFace()]]),
+      PARAMS,
+      wrapSurface((): void => {
+        ++eagerJets;
+      }),
+    );
+    const demand: {
+      node: ReturnType<typeof cutHumanMouth>["node"];
+      mouth: { readonly mouth: ReturnType<typeof cutHumanMouth>["mouth"]["mouth"] };
+    } = cutHumanMouth(
+      PLACEMENT,
+      { type: "source", name: "face", source: "face" },
+      "face",
+      new Map<string, IAutoMovieViewPart>([["face", syntheticFace()]]),
+      PARAMS,
+      wrapSurface((): void => {
+        ++demandJets;
+      }),
+      undefined,
+      false,
+    );
+
+    assert.ok(
+      eagerJets - demandJets >= 512,
+      `expected includeAperture=false to save at least 512 jet calls (${eagerJets} vs ${demandJets})`,
+    );
+    assert.equal("aperture" in demand.mouth, false);
+    assert.deepEqual(demand.node, eager.node);
+    assert.deepEqual(demand.mouth.mouth, eager.mouth.mouth);
+  });
+
+  test("readHumanMouthInputs branch continuation stays scale-invariant across 0.25x and 3x head scales", (): void => {
+    for (const scale of [0.25, 3.0]) {
+      const scaledFloor: number = FLOOR * scale;
+      const valleyY: number = 0.6 * scale;
+      const labraleY: number = 8.0 * scale;
+      const sigmaV: number = 0.8 * scale;
+      const sigmaL: number = 1.6 * scale;
+      const cylWidth: number = 60 * scale;
+      const baseR: number = 88 * scale;
+      function scaledRadiusAndDeriv(y: number): [number, number] {
+        const ev: number = Math.exp(-((y - valleyY) ** 2) / (2 * sigmaV * sigmaV));
+        const el: number = Math.exp(-((y - labraleY) ** 2) / (2 * sigmaL * sigmaL));
+        const r: number = baseR - 3 * scale * ev + 4 * scale * el;
+        const dr: number =
+          3 * scale * ((y - valleyY) / (sigmaV * sigmaV)) * ev -
+          4 * scale * ((y - labraleY) / (sigmaL * sigmaL)) * el;
+        return [r, dr];
+      }
+      const scaledSurface: IAutoMovieSolidSurface = {
+        name: `analytic.scale.${scale}`,
+        period: 2 * Math.PI,
+        domain: [0, 120 * scale],
+        orientation: 1,
+        point: (
+          u: number,
+          v: number,
+        ): ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> => {
+          const y: number = u + scaledFloor;
+          const [r]: [number, number] = scaledRadiusAndDeriv(y);
+          return {
+            success: true,
+            value: [r * Math.cos(v), y, cylWidth * Math.sin(v)],
+          };
+        },
+        jet: (
+          u: number,
+          v: number,
+        ): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+          const y: number = u + scaledFloor;
+          const [r, dr]: [number, number] = scaledRadiusAndDeriv(y);
+          const c: number = Math.cos(v);
+          const s: number = Math.sin(v);
+          return {
+            success: true,
+            value: {
+              p: [r * c, y, cylWidth * s],
+              u: [dr * c, 1, 0],
+              v: [-r * s, 0, cylWidth * c],
+              uu: [0, 0, 0],
+              uv: [0, 0, 0],
+              vv: [0, 0, 0],
+            },
+          };
+        },
+      };
+      const scaledPlacement: IHumanMouthPlacement = {
+        point: (name: string): AutoMovieVector3Tuple => {
+          const p: AutoMovieVector3Tuple | undefined = LANDMARKS.get(name);
+          if (p === undefined) throw new Error(`missing landmark ${name}`);
+          return [p[0] * scale, p[1] * scale, p[2] * scale];
+        },
+        chart: (p: readonly number[]) => ({
+          station: p[1]! - scaledFloor,
+          u: p[0]!,
+          v: p[2]!,
+        }),
+      };
+      const res: ReturnType<typeof readHumanMouthInputs> = readHumanMouthInputs(
+        scaledPlacement,
+        scaledSurface,
+        {
+          ...PARAMS,
+          contactSamples: 4,
+          valleyReachMm: 6 * scale,
+          mentonStationMm: 0,
+        },
+      );
+      assert.ok(
+        Math.abs(res.valley[0]!.y - valleyY) < 1e-5 * scale,
+        `scale=${scale}: valley ${res.valley[0]!.y} vs ${valleyY}`,
+      );
+      assert.ok(res.valley[0]!.x > 0, `scale=${scale}: must stay on front sheet`);
+      const foundLabrale: number = res.inputs.stomion + res.inputs.upper;
+      assert.ok(
+        Math.abs(foundLabrale - labraleY) < 1e-5 * scale,
+        `scale=${scale}: labrale ${foundLabrale} vs ${labraleY}`,
+      );
+    }
+  });
 });

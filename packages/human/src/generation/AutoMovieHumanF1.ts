@@ -21,6 +21,7 @@ import type {
   IAutoMovieHumanF1Placement,
   IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanMouthConstruction,
+  IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
   IAutoMovieLoftSectionFrame,
@@ -424,7 +425,15 @@ export namespace AutoMovieHumanF1 {
   ): IAutoMovieHumanF1.IAssembly {
     const original: IAutoMovieHumanF1.IAssembly = assemble();
     const originals: ReadonlyMap<string, IAutoMovieViewPart> =
-      constructionFrom(original).sources;
+      constructionFrom(
+        original,
+        PARAMS.sampling.layerMm,
+        undefined,
+        PARAMS,
+        undefined,
+        undefined,
+        false,
+      ).sources;
     const prepared = AutoMovieHumanF1NativeLaw.prepare(original, originals);
     return nativeFrom(
       {
@@ -449,7 +458,15 @@ export namespace AutoMovieHumanF1 {
       fields,
       AutoMovieHumanF1NativeLaw.prepare(
         original,
-        constructionFrom(original).sources,
+        constructionFrom(
+          original,
+          PARAMS.sampling.layerMm,
+          undefined,
+          PARAMS,
+          undefined,
+          undefined,
+          false,
+        ).sources,
       ),
     );
   }
@@ -1162,12 +1179,37 @@ export namespace AutoMovieHumanF1 {
    */
   export function constructionFrom(
     placed: IAutoMovieHumanF1.IAssembly,
+    layer?: number,
+    neutralShoulder?: 1 | -1,
+    params?: IHumanBodyConstructionParams,
+    profile?: IHumanConstructionProfile,
+    overriddenPhaseFaces?: ReadonlySet<string>,
+    includeMouthAperture?: true,
+  ): IAutoMovieHumanF1.IConstruction;
+  export function constructionFrom(
+    placed: IAutoMovieHumanF1.IAssembly,
+    layer: number | undefined,
+    neutralShoulder: 1 | -1 | undefined,
+    params: IHumanBodyConstructionParams | undefined,
+    profile: IHumanConstructionProfile | undefined,
+    overriddenPhaseFaces: ReadonlySet<string> | undefined,
+    includeMouthAperture: false,
+  ): Omit<IAutoMovieHumanF1.IConstruction, "mouth"> & {
+    readonly mouth?: { readonly mouth: IAutoMovieHumanOralAnatomy };
+  };
+  export function constructionFrom(
+    placed: IAutoMovieHumanF1.IAssembly,
     layer: number = PARAMS.sampling.layerMm,
     neutralShoulder?: 1 | -1,
     params: IHumanBodyConstructionParams = PARAMS,
     profile?: IHumanConstructionProfile,
     overriddenPhaseFaces?: ReadonlySet<string>,
-  ): IAutoMovieHumanF1.IConstruction {
+    includeMouthAperture: boolean = true,
+  ):
+    | IAutoMovieHumanF1.IConstruction
+    | (Omit<IAutoMovieHumanF1.IConstruction, "mouth"> & {
+        readonly mouth?: { readonly mouth: IAutoMovieHumanOralAnatomy };
+      }) {
     const stageStart: number =
       profile === undefined ? 0 : performance.now();
     const phaseTimer: ReturnType<typeof createHumanConstructionPhaseTimer> =
@@ -2296,12 +2338,16 @@ export namespace AutoMovieHumanF1 {
     const mouthLoftsBefore: number = lofts.size;
     const mouth: {
       node: IAutoMovieConstructionNode;
-      mouth: IAutoMovieHumanMouthConstruction.IOutput;
+      mouth:
+        | IAutoMovieHumanMouthConstruction.IOutput
+        | { readonly mouth: IAutoMovieHumanOralAnatomy };
     } = phaseTimer.measure(
       "mouth.cut",
       (): {
         node: IAutoMovieConstructionNode;
-        mouth: IAutoMovieHumanMouthConstruction.IOutput;
+        mouth:
+          | IAutoMovieHumanMouthConstruction.IOutput
+          | { readonly mouth: IAutoMovieHumanOralAnatomy };
       } =>
         AutoMovieHumanF1MouthConstruction.cut(
           placed,
@@ -2322,6 +2368,7 @@ export namespace AutoMovieHumanF1 {
               },
           trunkSurface,
           lofts,
+          includeMouthAperture,
         ),
     );
     if (profile !== undefined)
@@ -2412,7 +2459,9 @@ export namespace AutoMovieHumanF1 {
    *   without a mouth.
    */
   export function mouthPieces(
-    declared: IAutoMovieHumanF1.IConstruction,
+    declared: {
+      readonly mouth?: { readonly mouth: IAutoMovieHumanOralAnatomy };
+    },
     profile?: IHumanConstructionProfile,
     lod?: IHumanMasterLodMouthProfile,
   ): IAutoMovieHumanF1.IPiece[] {
@@ -2465,7 +2514,9 @@ export namespace AutoMovieHumanF1 {
    * @returns The landmarks, millimetres; bilateral ones on the right (+Z).
    */
   export function faceLandmarks(
-    declared: IAutoMovieHumanF1.IConstruction,
+    declared: {
+      readonly mouth?: { readonly mouth: IAutoMovieHumanOralAnatomy };
+    },
   ): IAutoMovieHumanFaceLandmarks {
     if (declared.mouth === undefined)
       throw new Error("F1's face landmarks need its mouth for the menton");
@@ -2583,7 +2634,17 @@ export namespace AutoMovieHumanF1 {
     chord: number = 0.001,
   ): IAutoMovieHumanF1.IPiece[] {
     const placed: IAutoMovieHumanF1.IAssembly = assemble();
-    const declared: IAutoMovieHumanF1.IConstruction = constructionFrom(placed);
+    const declared: Omit<IAutoMovieHumanF1.IConstruction, "mouth"> & {
+      readonly mouth?: { readonly mouth: IAutoMovieHumanOralAnatomy };
+    } = constructionFrom(
+      placed,
+      PARAMS.sampling.layerMm,
+      undefined,
+      PARAMS,
+      undefined,
+      undefined,
+      false,
+    );
     const real: IAutoMovieConstructionRealization.IRealization =
       AutoMovieCoreConstruction.realize(
         { name: "f1.body", root: declared.root, fills: declared.fills },

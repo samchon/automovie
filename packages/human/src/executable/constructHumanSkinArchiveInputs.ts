@@ -54,15 +54,17 @@ export function constructHumanSkinArchiveInputs(
             )
             .map(([name]: [string, unknown]): string => name),
         );
-  const declared: IAutoMovieHumanF1.IConstruction =
-    AutoMovieHumanF1.constructionFrom(
-      placed,
-      spec.construction.sampling.layerMm,
-      undefined,
-      spec.construction,
-      profile,
-      overriddenPhaseFaces,
-    );
+  const declared: Omit<IAutoMovieHumanF1.IConstruction, "mouth"> & {
+    readonly mouth?: { readonly mouth: IAutoMovieHumanOralAnatomy };
+  } = AutoMovieHumanF1.constructionFrom(
+    placed,
+    spec.construction.sampling.layerMm,
+    undefined,
+    spec.construction,
+    profile,
+    overriddenPhaseFaces,
+    false,
+  );
   hooks?.phase?.("realization");
   const chords: Map<string, number> | undefined =
     spec.chords === undefined

@@ -45,35 +45,46 @@ export function readHumanMouthInputs(
     return value === 0 ? 0 : value;
   }
 
-  function wrappedPhaseDistance(a: number, b: number): number {
-    const twoPi: number = 2 * Math.PI;
-    let delta: number = (a - b) % twoPi;
-    if (delta > Math.PI) delta -= twoPi;
-    else if (delta < -Math.PI) delta += twoPi;
-    return Math.abs(delta);
-  }
-
   /**
-   * Verify that a warm-started Newton root stayed on the same surface branch
-   * as `fallbackSeed` rather than jumping across a closed-surface sheet (for
-   * example, from the face front onto the back of the head or a far crease).
+   * Verify that a warm-started Newton root stayed on the same smooth surface
+   * branch as the continuation anchor without relying on model-scale magic
+   * thresholds:
+   * - Jacobian sign preservation (`sample.det * refDet > 0`): by the Implicit
+   *   Function Theorem, `(s, p) -> (y, z)` cannot cross a silhouette fold (for
+   *   example from the face front onto the back of the head or an inverted
+   *   overhang) without `det` vanishing and reversing sign.
+   * - Open forward hemisphere (`Math.cos(sample.phase - localSeedPhase) > 0`):
+   *   requires `|wrap(phase - localSeedPhase)| < pi / 2` around `seedOf(y, z)`,
+   *   rejecting full-half-turn wrap jumps onto an antipodal same-sign sheet.
+   * - Step-proportional continuation bound (`|s - sPred| <= max(|ds|, step)`):
+   *   requires the nonlinear station correction from the exact first-order
+   *   tangent predictor `sPred` not to exceed the continuation step itself,
+   *   scaling linearly with model size and scan spacing.
+   *
+   * Limitation: two distinct same-orientation folds both inside the open
+   * forward hemisphere and within one continuation step of `sPred` cannot be
+   * distinguished by local first-order checks alone; any failure falls back
+   * directly to solving from the un-warmed `fallbackSeed`.
    */
   function sameBranch(
     sample: IProjectedSample,
-    fallbackSeed: readonly [number, number],
+    refDet: number,
+    localSeedPhase: number,
+    sPred: number,
+    dsPred: number,
+    stepNorm: number,
   ): boolean {
-    return (
-      Math.abs(sample.station - fallbackSeed[0]) <= 20 &&
-      wrappedPhaseDistance(sample.phase, fallbackSeed[1]) <= Math.PI / 3
-    );
+    if (!(sample.det * refDet > 0)) return false;
+    if (!(Math.cos(sample.phase - localSeedPhase) > 0)) return false;
+    const stepBound: number = Math.max(Math.abs(dsPred), stepNorm);
+    return Math.abs(sample.station - sPred) <= stepBound;
   }
 
   /**
    * Solve the skin point at height `y` and lateral coordinate `z` via 2D
    * Newton on `surface.jet`, returning the exact implicit constant-`z` slope
-   * `dx/dy = (x_s z_p - x_p z_s) / (y_s z_p - z_s y_p)` from the converged
-   * 1-jet. Warm starts fall back automatically to `fallbackSeed` on any
-   * non-convergent, singular, or off-branch step.
+   * `dx/dy = (x_s z_p - x_p z_s) / (y_s z_p - z_s y_p)` and the inverse
+   * Jacobian partials `(ds/dy, ds/dz, dp/dy, dp/dz)` from the converged 1-jet.
    */
   function solveProject(
     y: number,
@@ -95,11 +106,20 @@ export function readHumanMouthInputs(
       if (Math.hypot(dy, dz) < 1e-10) {
         const dxdy: number =
           det !== 0 ? (j.u[0] * j.v[2] - j.v[0] * j.u[2]) / det : NaN;
+        const dsdy: number = det !== 0 ? j.v[2] / det : NaN;
+        const dsdz: number = det !== 0 ? -j.v[1] / det : NaN;
+        const dpdy: number = det !== 0 ? -j.u[2] / det : NaN;
+        const dpdz: number = det !== 0 ? j.u[1] / det : NaN;
         return {
           x: normalizeZero(j.p[0]),
           station: normalizeZero(s),
           phase: normalizeZero(p),
           dxdy: normalizeZero(dxdy),
+          det,
+          dsdy,
+          dsdz,
+          dpdy,
+          dpdz,
         };
       }
       if (det === 0) return null;
@@ -109,21 +129,13 @@ export function readHumanMouthInputs(
     return null;
   }
 
-  function project(
+  function projectFromSeed(
     y: number,
     z: number,
-    seed: readonly [number, number],
-    fallbackSeed: readonly [number, number] = seed,
+    fallbackSeed: readonly [number, number],
   ): IProjectedSample {
-    const isWarm: boolean =
-      seed[0] !== fallbackSeed[0] || seed[1] !== fallbackSeed[1];
-    const primary: IProjectedSample | null = solveProject(y, z, seed);
-    if (primary !== null && (!isWarm || sameBranch(primary, fallbackSeed)))
-      return primary;
-    if (isWarm) {
-      const retry: IProjectedSample | null = solveProject(y, z, fallbackSeed);
-      if (retry !== null) return retry;
-    }
+    const solved: IProjectedSample | null = solveProject(y, z, fallbackSeed);
+    if (solved !== null) return solved;
     // Preserve exact error diagnostics when the surface itself refused a point.
     const check: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
       fallbackSeed[0],
@@ -134,6 +146,41 @@ export function readHumanMouthInputs(
         `mouth host sample failed at (${fallbackSeed[0]}, ${fallbackSeed[1]}): ${check.errors.map((e: { readonly reason: string }): string => e.reason).join("; ")}`,
       );
     throw new Error(`mouth found no host point at height ${y} and side ${z}`);
+  }
+
+  function projectContinued(
+    y: number,
+    z: number,
+    anchor: IContinuationAnchor,
+    fallbackSeed: readonly [number, number],
+    localSeedPhase: number,
+  ): IProjectedSample {
+    const dy: number = y - anchor.y;
+    const dz: number = z - anchor.z;
+    const dsPred: number =
+      Number.isFinite(anchor.sample.dsdy) && Number.isFinite(anchor.sample.dsdz)
+        ? anchor.sample.dsdy * dy + anchor.sample.dsdz * dz
+        : 0;
+    const dpPred: number =
+      Number.isFinite(anchor.sample.dpdy) && Number.isFinite(anchor.sample.dpdz)
+        ? anchor.sample.dpdy * dy + anchor.sample.dpdz * dz
+        : 0;
+    const sPred: number = anchor.sample.station + dsPred;
+    const pPred: number = anchor.sample.phase + dpPred;
+    const primary: IProjectedSample | null = solveProject(y, z, [sPred, pPred]);
+    if (
+      primary !== null &&
+      sameBranch(
+        primary,
+        anchor.sample.det,
+        localSeedPhase,
+        sPred,
+        dsPred,
+        Math.hypot(dy, dz),
+      )
+    )
+      return primary;
+    return projectFromSeed(y, z, fallbackSeed);
   }
 
   function seedOf(y: number, z: number): [number, number] {
@@ -211,10 +258,11 @@ export function readHumanMouthInputs(
   }
 
   /**
-   * Scan `[startY, endY]` at the exact original `step` with branch-guarded
-   * linear warm-starting, then refine `[bestY - step, bestY + step]` via
-   * strict 3-point stencil slope root-finding with automatic `golden` fallback
-   * for boundaries, inflections, or multiple roots.
+   * Scan `[startY, endY]` at the exact original `step` with Implicit Function
+   * Theorem tangent continuation guarded by `sameBranch`, then refine
+   * `[bestY - step, bestY + step]` via strict 3-point stencil slope
+   * root-finding with automatic `golden` fallback for boundaries, inflections,
+   * or multiple roots.
    */
   function findExtremum(
     z: number,
@@ -224,38 +272,13 @@ export function readHumanMouthInputs(
     fallbackSeed: readonly [number, number],
     sense: 1 | -1,
   ): IScanSample {
-    let warmSeed: [number, number] = [fallbackSeed[0], fallbackSeed[1]];
-    let prev1: IProjectedSample | null = null;
-    let prev2: IProjectedSample | null = null;
-    function sampleAt(y: number, useLinearPredictor: boolean): IProjectedSample {
-      let guess: readonly [number, number] = warmSeed;
-      if (useLinearPredictor && prev1 !== null && prev2 !== null) {
-        const predicted: readonly [number, number] = [
-          2 * prev1.station - prev2.station,
-          2 * prev1.phase - prev2.phase,
-        ];
-        const linearHit: IProjectedSample | null = solveProject(
-          y,
-          z,
-          predicted,
-        );
-        if (linearHit !== null && sameBranch(linearHit, fallbackSeed)) {
-          prev2 = prev1;
-          prev1 = linearHit;
-          warmSeed = [linearHit.station, linearHit.phase];
-          return linearHit;
-        }
-        guess = [prev1.station, prev1.phase];
-      }
-      const q: IProjectedSample = project(y, z, guess, fallbackSeed);
-      if (useLinearPredictor) {
-        prev2 = prev1;
-        prev1 = q;
-      } else {
-        prev2 = null;
-        prev1 = null;
-      }
-      warmSeed = [q.station, q.phase];
+    let anchor: IContinuationAnchor | null = null;
+    function sampleAt(y: number): IProjectedSample {
+      const q: IProjectedSample =
+        anchor === null
+          ? projectFromSeed(y, z, fallbackSeed)
+          : projectContinued(y, z, anchor, fallbackSeed, seedOf(y, z)[1]);
+      anchor = { y, z, sample: q };
       return q;
     }
 
@@ -263,7 +286,7 @@ export function readHumanMouthInputs(
     let bestIdx: number = 0;
     let bestScore: number = -Infinity;
     for (let y: number = startY; y <= endY; y += step) {
-      const sample: IProjectedSample = sampleAt(y, true);
+      const sample: IProjectedSample = sampleAt(y);
       const idx: number = scanned.length;
       scanned.push({ y: normalizeZero(y), sample });
       const score: number = sense * sample.x;
@@ -273,7 +296,7 @@ export function readHumanMouthInputs(
       }
     }
     const center: IScanSample = scanned[bestIdx]!;
-    warmSeed = [center.sample.station, center.sample.phase];
+    anchor = { y: center.y, z, sample: center.sample };
 
     if (bestIdx > 0 && bestIdx + 1 < scanned.length) {
       const left: IScanSample = scanned[bestIdx - 1]!;
@@ -292,7 +315,7 @@ export function readHumanMouthInputs(
         const bracketLow: IScanSample = sc < 0 ? left : center;
         const bracketHigh: IScanSample = sc < 0 ? center : right;
         const refined: IScanSample | null = refineSlopeRoot(
-          (y: number): IProjectedSample => sampleAt(y, false),
+          (y: number): IProjectedSample => sampleAt(y),
           bracketLow,
           bracketHigh,
           sense,
@@ -309,14 +332,14 @@ export function readHumanMouthInputs(
     // whenever `bestIdx` lies on a boundary, has non-finite slope, or exhibits
     // a multiple-root / non-unimodal stencil.
     const bestY: number = center.y;
-    warmSeed = [center.sample.station, center.sample.phase];
+    anchor = { y: center.y, z, sample: center.sample };
     const yOpt: number = golden(
-      (y: number): number => sampleAt(y, false).x,
+      (y: number): number => sampleAt(y).x,
       bestY - step,
       bestY + step,
       sense,
     );
-    return { y: normalizeZero(yOpt), sample: sampleAt(yOpt, false) };
+    return { y: normalizeZero(yOpt), sample: sampleAt(yOpt) };
   }
 
   // The valley at a lateral place, searched about a neighbour's height.
@@ -378,28 +401,18 @@ export function readHumanMouthInputs(
   const labrale: number = labraleResult.y;
   const labraleX: number = labraleResult.sample.x;
 
-  let frontWarm: {
-    y: number;
-    z: number;
-    station: number;
-    phase: number;
-  } | null = null;
+  let frontAnchor: IContinuationAnchor | null = null;
   function front(y: number, z: number): number {
     if (z === 0) {
       if (y === middle.y) return middle.x;
       if (y === labrale) return labraleX;
     }
     const fallback: [number, number] = seedOf(y, z);
-    const useWarm: boolean =
-      frontWarm !== null &&
-      Math.hypot(y - frontWarm.y, z - frontWarm.z) <= 6;
-    const q: IProjectedSample = project(
-      y,
-      z,
-      useWarm ? [frontWarm!.station, frontWarm!.phase] : fallback,
-      fallback,
-    );
-    frontWarm = { y, z, station: q.station, phase: q.phase };
+    const q: IProjectedSample =
+      frontAnchor === null
+        ? projectFromSeed(y, z, fallback)
+        : projectContinued(y, z, frontAnchor, fallback, fallback[1]);
+    frontAnchor = { y, z, sample: q };
     return q.x;
   }
 
@@ -462,6 +475,17 @@ interface IProjectedSample {
   readonly station: number;
   readonly phase: number;
   readonly dxdy: number;
+  readonly det: number;
+  readonly dsdy: number;
+  readonly dsdz: number;
+  readonly dpdy: number;
+  readonly dpdz: number;
+}
+
+interface IContinuationAnchor {
+  readonly y: number;
+  readonly z: number;
+  readonly sample: IProjectedSample;
 }
 
 interface IScanSample {
