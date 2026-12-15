@@ -12,6 +12,14 @@ The [campaign index](performance-5159.md) separates historical timings from veri
 | Gallery | Check placement, bird walking, refused subjects and an uninstalled law through the playground entry point. | `f221fc996d`, `00d42951b4` |
 | Website | Refuse an unseated shift in the profile worker. Bake and hydrate from the same profiled tracks. Check the ESM entry point separately from the CommonJS build. | `ee553685f4`, `ccade843c1`, `087473b6c0` |
 
+## Launcher and host tests
+
+At `b022f5e551`, the launcher had 38 cases in 11 files and the host had 464 in 110 files. At `b071f23ced`, the launcher had 30 in 10 files and the host had 454 in 108 files. These source counts expand each row of `test.each`. They do not count successful runs.
+
+Use the [launcher resolution tests](../../packages/cli/src/internal/command/loadProductionHost.test.ts) for missing installations and errors thrown by an installed executable. The [host argument tests](../../packages/host/src/executable/run.test.ts) check the preflight alias and a second invocation after a refusal. The [physics archive tests](../../packages/host/src/internal/physics/runProductionPhysics.test.ts) compare the published protocol with the cache protocol and decode the archive under the published identity.
+
+Preserve failure isolation if moving process tests to the end-to-end runner. The [contact worker tests](../../packages/host/src/internal/page/createHumanSkinContactWorkerPool.test.ts) exercise worker exits and late replies. The [preparation tests](../../packages/host/src/internal/page/runHumanSkinPreparation.test.ts) cover stalled children and split diagnostics. The [FFmpeg runner tests](../../packages/host/src/internal/ffmpeg/runFfmpeg.test.ts) use Node children to exercise stream consumption and termination.
+
 ## Human geometry
 
 An exact secant root exposed a failure in `humanHeadMathOutermost`. Keeping the root as the outer endpoint made every later step return to it. The inner endpoint remained about 0.000003 mm short of the crossing, outside the 0.0000000001 mm tolerance. The fix in `2eb6f49a8c` returns the root immediately, as SciPy does in [Brent's method](https://github.com/scipy/scipy/blob/e29dcb65a2/scipy/optimize/Zeros/brentq.c). The ellipsoid case derives the far crossing independently.
