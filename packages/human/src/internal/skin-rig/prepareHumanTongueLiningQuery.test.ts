@@ -337,5 +337,57 @@ describe("prepareHumanTongueLiningQuery", (): void => {
       restPositions: basePositions,
     });
     assert.ok(indexReads > readsAfterCold);
+
+    // Signed-zero weld parity: vertex 0 (-0,-0,-0) and vertex 4 (+0,+0,+0) must
+    // weld into one interior diagonal edge (boundary === false) and match
+    // createSignedMeshQuery bit-for-bit on signed-zero probes.
+    const signedZeroRest: Float64Array = Float64Array.of(
+      -0, -0, -0,
+      1, -0, -0,
+      1, 1, -0,
+      -0, 1, -0,
+      0, 0, 0,
+    );
+    const signedZeroIndices: readonly number[] = [0, 1, 2, 4, 2, 3];
+    const qSignedZero: ReturnType<typeof prepareHumanTongueLiningQuery> =
+      prepareHumanTongueLiningQuery(signedZeroRest, signedZeroIndices);
+    const refSignedZero: ReturnType<
+      typeof AutoMovieCoreGeometry.createSignedMeshQuery
+    > = AutoMovieCoreGeometry.createSignedMeshQuery(
+      {
+        positions: Array.from(signedZeroRest),
+        normals: null,
+        uvs: null,
+        indices: [...signedZeroIndices],
+        skin: null,
+      },
+      { boundary: "open" },
+    );
+    const diagHit: ReturnType<typeof qSignedZero.query> = qSignedZero.query([
+      0.5, 0.5, 0.25,
+    ]);
+    assert.equal(diagHit.boundary, false);
+    assert.ok(Math.abs(diagHit.signedDistance - 0.25) <= 1e-12);
+    for (const probe of [
+      [0.5, 0.5, -0],
+      [0.5, 0.5, 0],
+    ] as const) {
+      const actualHit: ReturnType<typeof qSignedZero.query> =
+        qSignedZero.query(probe);
+      const expectedHit: ReturnType<typeof refSignedZero> = refSignedZero(probe);
+      assert.equal(actualHit.distance, 0);
+      assert.equal(
+        Object.is(actualHit.signedDistance, expectedHit.signedDistance),
+        true,
+      );
+      assert.equal(Object.is(actualHit.normal[0], expectedHit.normal[0]), true);
+      assert.equal(Object.is(actualHit.normal[1], expectedHit.normal[1]), true);
+      assert.equal(Object.is(actualHit.normal[2], expectedHit.normal[2]), true);
+    }
+
+    // Out-of-range vertex index must throw instead of silently aliasing vertex 0.
+    assert.throws((): void => {
+      prepareHumanTongueLiningQuery(basePositions, [0, 1, 99]);
+    });
   });
 });

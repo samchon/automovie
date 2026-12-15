@@ -113,7 +113,7 @@ export function prepareHumanThinPlateSpline(
   const a21: number = s2[n + 1]!;
   const a22: number = s2[n + 2]!;
   const a23: number = s2[n + 3]!;
-  const linear: readonly number[] = [
+  const linear: readonly number[] = Object.freeze([
     a01,
     a02,
     a03,
@@ -123,7 +123,7 @@ export function prepareHumanThinPlateSpline(
     a21,
     a22,
     a23,
-  ];
+  ]);
 
   return {
     map: (point: readonly number[], out: number[]): number[] => {

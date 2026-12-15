@@ -684,10 +684,13 @@ export function prepareHumanTongueLiningQuery(
 
     recentTri = bestTri;
     const nLen: number = Math.hypot(bestNx, bestNy, bestNz);
-    const invN: number = nLen > 0 ? 1 / nLen : 0;
+    const normal: [number, number, number] =
+      nLen > 0
+        ? [bestNx * (1 / nLen), bestNy * (1 / nLen), bestNz * (1 / nLen)]
+        : [0, 0, 0];
     return {
       point: [bestPx, bestPy, bestPz],
-      normal: [bestNx * invN, bestNy * invN, bestNz * invN],
+      normal,
       distance,
       signedDistance,
       triangle: bestTri,
@@ -813,10 +816,16 @@ export function prepareHumanTongueLiningQuery(
     recentTri = bestTri;
     if (outNormal !== undefined) {
       const nLen: number = Math.hypot(bestNx, bestNy, bestNz);
-      const invN: number = nLen > 0 ? 1 / nLen : 0;
-      outNormal[0] = bestNx * invN;
-      outNormal[1] = bestNy * invN;
-      outNormal[2] = bestNz * invN;
+      if (nLen > 0) {
+        const invN: number = 1 / nLen;
+        outNormal[0] = bestNx * invN;
+        outNormal[1] = bestNy * invN;
+        outNormal[2] = bestNz * invN;
+      } else {
+        outNormal[0] = 0;
+        outNormal[1] = 0;
+        outNormal[2] = 0;
+      }
     }
     return distance;
   }
@@ -990,6 +999,17 @@ function buildOpenSheetTopology(
     const s0: number = indices[base]!;
     const s1: number = indices[base + 1]!;
     const s2: number = indices[base + 2]!;
+    if (
+      s0 < 0 ||
+      s0 >= vertexCount ||
+      s1 < 0 ||
+      s1 >= vertexCount ||
+      s2 < 0 ||
+      s2 >= vertexCount
+    )
+      throw new Error(
+        `Signed mesh triangle ${t} references out-of-range vertex (${s0}, ${s1}, ${s2}) for ${vertexCount} vertices.`,
+      );
     const w0: number = vertexToWelded[s0]!;
     const w1: number = vertexToWelded[s1]!;
     const w2: number = vertexToWelded[s2]!;

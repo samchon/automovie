@@ -171,9 +171,32 @@ describe("prepareHumanMouthLiningBinding", (): void => {
         expected: { share: 1, bound: false },
       },
     ];
+    const firstResult: { share: 0 | 1; bound: boolean } = boundQuery(
+      probes[0]!.point,
+    );
     for (const probe of probes) {
-      assert.deepEqual(boundQuery(probe.point), probe.expected);
+      const actual: { share: 0 | 1; bound: boolean } = boundQuery(probe.point);
+      assert.deepEqual(actual, probe.expected);
     }
+    // Output non-aliasing and signed-zero lateral parity (-0 vs +0).
+    const posZero: { share: 0 | 1; bound: boolean } = boundQuery([
+      lingual(upperCentral!) - 3,
+      above,
+      0,
+    ]);
+    const negZero: { share: 0 | 1; bound: boolean } = boundQuery([
+      lingual(upperCentral!) - 3,
+      above,
+      -0,
+    ]);
+    assert.notEqual(posZero, firstResult);
+    assert.notEqual(posZero, negZero);
+    posZero.bound = false;
+    assert.deepEqual(negZero, { share: 0, bound: true });
+    assert.deepEqual(boundQuery([lingual(upperCentral!) - 3, above, 0]), {
+      share: 0,
+      bound: true,
+    });
 
     assert.equal(mouthReads, mouthAfter);
     assert.equal(contactReads, contactAfter);
