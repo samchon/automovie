@@ -20,11 +20,24 @@ export function solidJoinCrossing(
   for (let i: number = 0; i < edges; i++) {
     const a: [number, number] = points[i]!;
     const b: [number, number] = points[(i + 1) % n]!;
+    const left: number = Math.min(a[0], b[0]);
+    const right: number = Math.max(a[0], b[0]);
+    const bottom: number = Math.min(a[1], b[1]);
+    const top: number = Math.max(a[1], b[1]);
     for (let j: number = i + 2; j < edges; j++) {
       if (closed && i === 0 && j === n - 1) continue;
-      if (!same(i, j)) continue;
       const c: [number, number] = points[j]!;
       const d: [number, number] = points[(j + 1) % n]!;
+      // Reject disjoint chart bounds before resolving the faces. Retain
+      // equality for vertical or horizontal edges.
+      if (
+        (c[0] < left && d[0] < left) ||
+        (c[0] > right && d[0] > right) ||
+        (c[1] < bottom && d[1] < bottom) ||
+        (c[1] > top && d[1] > top) ||
+        !same(i, j)
+      )
+        continue;
       if (
         AutoMovieCoreMath.orient2d(a, b, c) *
           AutoMovieCoreMath.orient2d(a, b, d) <
