@@ -64,6 +64,11 @@ describe("prepareHumanRootVectorJet", (): void => {
     const h: number = 1e-4;
     const clocks: number[] = [0.13, 1.9, 4.4, -2.7];
     const expected: IHumanRootVectorJet[] = clocks.map(jetA);
+    // Callers keep jets row by row: earlier results must keep their values.
+    const copies: number[][] = clocks.map((clock: number): number[] => {
+      const jet: IHumanRootVectorJet = jetA(clock);
+      return [...jet.p, ...jet.first, ...jet.second];
+    });
     for (const [k, clock] of clocks.entries()) {
       const jet: IHumanRootVectorJet = expected[k]!;
       const before: IHumanRootVectorJet = jetA(clock - h);
@@ -87,6 +92,9 @@ describe("prepareHumanRootVectorJet", (): void => {
       assert.ok(!nclose(fromB.p[2], fromA.p[2], 1e-3));
     }
     assert.deepEqual([a.reads(), b.reads()], [3 * count, 3 * count]);
+    expected.forEach((jet: IHumanRootVectorJet, k: number): void => {
+      assert.ok(close([...jet.p, ...jet.first, ...jet.second], copies[k]!, 0));
+    });
 
     // Moving a sample after preparation leaves the prepared jet alone; a jet
     // prepared on the moved sample passes through it.

@@ -201,6 +201,40 @@ describe("prepareHumanThinPlateSpline", (): void => {
     }
   });
 
+  test("keeps its map and affine part when the caller replaces, truncates or writes", (): void => {
+    const source: number[][] = SOURCE.map((p: number[]): number[] => [...p]);
+    const target: number[][] = SOURCE.map((p: number[], i: number): number[] => [
+      1.2 * p[0]! + 0.1 * p[2]!,
+      p[1]! - 0.04 * i,
+      0.8 * p[2]! + 0.3,
+    ]);
+    const images: number[][] = target.map((p: number[]): number[] => [...p]);
+    const spline = prepareHumanThinPlateSpline(source, target);
+    const probe: number[] = [0.35, 0.55, 0.15];
+    const image: number[] = spline.map(probe, [0, 0, 0]);
+    const linear: number[] = [...spline.linear];
+
+    // Replaced rows and a truncated landmark list change nothing prepared.
+    source[2] = [5, 5, 5];
+    target[3] = [-9, -9, -9];
+    source.length = 4;
+    target.length = 4;
+    assert.ok(near(spline.map(probe, [0, 0, 0]), image, 0));
+    SOURCE.forEach((p: number[], i: number): void => {
+      assert.ok(near(spline.map(p, [0, 0, 0]), images[i]!, 1e-9));
+    });
+
+    // The affine part refuses writes, so no caller can alias another's.
+    assert.throws((): void => {
+      (spline.linear as number[])[0] = 7;
+    }, TypeError);
+    assert.ok(near(spline.linear, linear, 0));
+    assert.ok(near(spline.map(probe, [0, 0, 0]), image, 0));
+    const twin = prepareHumanThinPlateSpline(SOURCE, images);
+    assert.notEqual(twin.linear, spline.linear);
+    assert.ok(near(twin.linear, linear, 1e-12));
+  });
+
   test("refuses fewer than four landmark pairs", (): void => {
     assert.throws(() =>
       prepareHumanThinPlateSpline(SOURCE.slice(0, 3), SOURCE.slice(0, 3)),
