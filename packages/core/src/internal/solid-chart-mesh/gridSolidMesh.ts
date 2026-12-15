@@ -393,16 +393,12 @@ export function gridSolidMesh(
       // line ran across the face (f1's upper lip).
       // A cell neither of whose splits is clearly flatter takes the diagonal its face's other such cells take, decided once for the face
       // below (`DIAGONAL`), so the rule reads the geometry alone and a chart and its mirror image cut mirror-image cells.
-      const [pa, pb, pc, pd]: AutoMovieVector3Tuple[] = [
-        points[i]![j]!,
-        points[i + 1]![j]!,
-        points[i + 1]![next]!,
-        points[i]![next]!,
-      ];
-      const [first, other]: number[] = [
-        gridSolidMeshBend(pa, pb, pc, pd),
-        gridSolidMeshBend(pb, pc, pd, pa),
-      ];
+      const pa: AutoMovieVector3Tuple = points[i]![j]!;
+      const pb: AutoMovieVector3Tuple = points[i + 1]![j]!;
+      const pc: AutoMovieVector3Tuple = points[i + 1]![next]!;
+      const pd: AutoMovieVector3Tuple = points[i]![next]!;
+      const first: number = gridSolidMeshBend(pa, pb, pc, pd);
+      const other: number = gridSolidMeshBend(pb, pc, pd, pa);
       cuts.push({
         a,
         b,
@@ -416,22 +412,23 @@ export function gridSolidMesh(
             : first < GRID_SOLID_MESH_BEND * other
               ? "first"
               : "tie",
-        first: AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(pc, pa)),
-        other: AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(pd, pb)),
+        first: Math.hypot(pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]),
+        other: Math.hypot(pd[0] - pb[0], pd[1] - pb[1], pd[2] - pb[2]),
       });
-      for (const edge of [
-        { a, b, turn: 0 },
-        { a: b, b: c, turn: wrap },
-        { a: c, b: d, turn: 0 },
-        { a: d, b: a, turn: -wrap },
-      ]) {
-        const key: number | string =
-          edge.a < edge.b
-            ? keyed(edge.a, edge.b, edge.turn)
-            : keyed(edge.b, edge.a, -edge.turn);
-        if (boundary.has(key)) boundary.delete(key);
-        else boundary.set(key, edge);
-      }
+      const k0: number | string = a < b ? keyed(a, b, 0) : keyed(b, a, 0);
+      if (boundary.has(k0)) boundary.delete(k0);
+      else boundary.set(k0, { a, b, turn: 0 });
+      const k1: number | string =
+        b < c ? keyed(b, c, wrap) : keyed(c, b, -wrap);
+      if (boundary.has(k1)) boundary.delete(k1);
+      else boundary.set(k1, { a: b, b: c, turn: wrap });
+      const k2: number | string = c < d ? keyed(c, d, 0) : keyed(d, c, 0);
+      if (boundary.has(k2)) boundary.delete(k2);
+      else boundary.set(k2, { a: c, b: d, turn: 0 });
+      const k3: number | string =
+        d < a ? keyed(d, a, -wrap) : keyed(a, d, wrap);
+      if (boundary.has(k3)) boundary.delete(k3);
+      else boundary.set(k3, { a: d, b: a, turn: -wrap });
     }
 
   // The face's undecided cells all take the diagonal family that is the shorter in sum over them (`DIAGONAL`). The sums are compared

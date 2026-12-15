@@ -9,12 +9,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain";
+import { CHAIN_RAY_HIT } from "../../conic/engineViewChain/CHAIN_RAY_HIT";
+import type { ICompiledChainSection } from "../../conic/engineViewChain/ICompiledChainSection";
+import { compileChainSection } from "../../conic/engineViewChain/compileChainSection";
+import { solveChainRay } from "../../conic/engineViewChain/solveChainRay";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { cartesian } from "./cartesian";
+import { controls0 } from "./controls0";
 import { declares } from "./declares";
 import { locate } from "./locate";
 import { prepare } from "./prepare";
-import { valued } from "./valued";
 
 /**
  * Prepare a native section's point-only (`D0`) reader.
@@ -32,32 +36,32 @@ export function point(
 > {
   if (declares(inputs)) {
     const mapped: IAutoMovieResult<
-      IAutoMovieViewChain.IFieldInput,
+      IAutoMovieViewChain.IInput,
       IAutoMovieGeometryError,
       null
-    > = valued(inputs);
+    > = controls0(inputs);
     if (!mapped.success) return mapped;
     const section: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(
-      AutoMovieCoreViewChain.primal(mapped.value),
+      mapped.value,
     );
     if (section.fault !== null) return refuseGeometry("surface", section.fault);
+    const compiled: ICompiledChainSection | null = compileChainSection(section);
+    if (compiled === null)
+      return refuseGeometry("surface", "The split-quarter chain is faulted.");
     return {
       ...mapped,
       value(
         phi: number,
       ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> {
-        const at: IAutoMovieViewChain.IRead | null = AutoMovieCoreViewChain.read(
-          section,
-          phi,
-        );
-        if (at === null)
+        if (!solveChainRay(compiled, phi))
           return refuseGeometry(
             "surface",
             "The split-quarter chain has no admitted phase reading.",
             { path: "$input.phase", value: phi },
           );
-        const arc: IAutoMovieViewChain.IArc = section.arcs[at.index]!;
-        const t: number = at.t;
+        const arc: IAutoMovieViewChain.IArc =
+          section.arcs[CHAIN_RAY_HIT.index]!;
+        const t: number = CHAIN_RAY_HIT.t;
         const u: number = 1 - t;
         const b0: number = u * u;
         const b1: number = 2 * arc.weight * u * t;
@@ -79,14 +83,14 @@ export function point(
             "The split-quarter chain has no admitted phase reading.",
             { path: "$input.phase", value: phi },
           );
-        const px: number = at.point[0];
-        const py: number = at.point[1];
+        const px: number = CHAIN_RAY_HIT.x;
+        const py: number = CHAIN_RAY_HIT.y;
         const normSq: number = px * px + py * py;
         if (!(normSq > 0) && Math.hypot(px, py) <= 0)
           return refuseGeometry(
             "surface",
             "The native primal point has no positive norm.",
-            { path: "$input.point", value: at.point },
+            { path: "$input.point", value: [px, py] },
           );
         return { success: true, value: [px, py] };
       },

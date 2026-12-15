@@ -3,7 +3,6 @@ import type {
   IAutoMovieLoftSectionNative,
   IAutoMovieLoftViewRead,
   IAutoMovieResult,
-  IAutoMovieViewChain,
   IAutoMovieViewConic,
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
@@ -12,19 +11,18 @@ import { AutoMovieCoreConicFieldJet } from "../../../geometry/AutoMovieCoreConic
 import { AutoMovieCoreConicPreparation } from "../../../geometry/AutoMovieCoreConicPreparation";
 import { AutoMovieCoreViewSectionField } from "../../../geometry/AutoMovieCoreViewSectionField";
 import { AutoMovieCoreViewSectionReading } from "../../../geometry/AutoMovieCoreViewSectionReading";
-import type { IChainReading1 } from "../../conic/engineViewChain/IChainReading1";
-import { jet1 as chainJet1 } from "../../conic/engineViewChain/jet1";
+import type { IChainFieldInput1 } from "../../conic/engineViewChain/IChainFieldInput1";
+import { jet1Into as chainJet1Into } from "../../conic/engineViewChain/jet1Into";
 import { evaluate1 } from "../../conic/engineViewSectionReading/evaluate1";
 import { evaluate1Conic } from "../../conic/engineViewSectionReading/evaluate1Conic";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { Direction } from "./Direction";
 import type { ISectionJet1 } from "./ISectionJet1";
-import { controls } from "./controls";
+import { controls1 } from "./controls1";
 import { declares } from "./declares";
 import { lists } from "./lists";
 import { locate } from "./locate";
-import { towards } from "./towards";
 import { direction } from "./types/direction";
 
 function cartesianJet1(
@@ -72,41 +70,60 @@ export function jet1(
         (reason: string): string => `Native split-quarter chain: ${reason}`,
       );
     const controlled: IAutoMovieResult<
-      IAutoMovieViewChain.IFieldInput,
+      IChainFieldInput1,
       IAutoMovieGeometryError,
       null
-    > = controls(inputs.extents, inputs.shoulders, inputs.touch, split.value);
+    > = controls1(inputs.extents, inputs.shoulders, inputs.touch, split.value);
     if (!controlled.success)
       return mapGeometryFailureReason(
         controlled,
         (reason: string): string => `Native split-quarter chain: ${reason}`,
       );
-    const read: ReturnType<typeof chainJet1> = chainJet1(controlled.value);
+    const read: ReturnType<typeof chainJet1Into> = chainJet1Into(
+      controlled.value,
+    );
     if (!read.success)
       return mapGeometryFailureReason(
         read,
         (reason: string): string => `Native split-quarter chain: ${reason}`,
       );
-    const readChain1: (phi: number) => IChainReading1 | null = read.value;
+    const readInto: (phi: number, out: Float64Array, offset: number) => boolean =
+      read.value;
+    const scratch: Float64Array = new Float64Array(5);
     return {
       ...read,
       value(
         phi: number,
       ): IAutoMovieResult<ISectionJet1, IAutoMovieGeometryError, null> {
-        const at: IChainReading1 | null = readChain1(phi);
-        if (at === null)
+        if (!readInto(phi, scratch, 0))
           return refuseGeometry(
             "surface",
             "The split-quarter chain has no admitted phase reading.",
             { path: "$input.phase", value: phi },
           );
-        const axis: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> =
-          towards(at.point);
-        if (!axis.success) return axis;
-        const radial: readonly [number, number, number] = at.radial;
+        const px: number = scratch[0]!;
+        const py: number = scratch[1]!;
+        const size: number = Math.hypot(px, py);
+        if (size <= 0)
+          return refuseGeometry(
+            "surface",
+            "The native primal point has no positive norm.",
+            { path: "$input.point", value: [px, py] },
+          );
+        const rx: number = px / size;
+        const ry: number = py / size;
+        const tx: number = -ry;
+        const ty: number = rx;
+        const r0: number = scratch[2]!;
+        const rS: number = scratch[3]!;
+        const rPhi: number = scratch[4]!;
         return {
-          ...axis,
-          value: cartesianJet1(axis.value, radial[0], radial[1], radial[2]),
+          success: true,
+          value: {
+            p: [px, py],
+            s: [rS * rx, rS * ry],
+            t: [rPhi * rx + r0 * tx, rPhi * ry + r0 * ty],
+          },
         };
       },
     };

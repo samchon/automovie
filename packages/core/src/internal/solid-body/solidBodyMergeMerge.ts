@@ -24,6 +24,7 @@ import { solidJoinCreate } from "../solid-join/solidJoinCreate";
 import { solidMergeCreate } from "../solid-join/solidMergeCreate";
 import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { solidClipRail } from "../solid-rail/solidClipRail";
 import { solidClipTrim } from "../solid-rail/solidClipTrim";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
@@ -399,10 +400,11 @@ export function solidBodyMergeMerge(
     profiler === undefined
       ? ((): IAutoMovieResult<null, IAutoMovieGeometryError, null> => {
           for (const c of blend.part.chart) {
-            const jet = partSurface.jet(c[0], c[1]);
-            if (!jet.success) return jet;
+            const point: ReturnType<typeof solidSurfacePoint> =
+              solidSurfacePoint(partSurface, c[0], c[1]);
+            if (!point.success) return point;
             partVertices.push(
-              solidMeshWriteVertex(body.mesh, jet.value.p, partOwner, c[0], c[1]),
+              solidMeshWriteVertex(body.mesh, point.value, partOwner, c[0], c[1]),
             );
           }
           return { success: true, value: null };
@@ -413,12 +415,13 @@ export function solidBodyMergeMerge(
           op,
           (): IAutoMovieResult<null, IAutoMovieGeometryError, null> => {
             for (const c of blend.part.chart) {
-              const jet = partSurface.jet(c[0], c[1]);
-              if (!jet.success) return jet;
+              const point: ReturnType<typeof solidSurfacePoint> =
+                solidSurfacePoint(partSurface, c[0], c[1]);
+              if (!point.success) return point;
               partVertices.push(
                 solidMeshWriteVertex(
                   body.mesh,
-                  jet.value.p,
+                  point.value,
                   partOwner,
                   c[0],
                   c[1],

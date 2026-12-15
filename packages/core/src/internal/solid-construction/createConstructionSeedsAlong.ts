@@ -9,8 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidFootJet } from "../solid-join/ISolidFootJet";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidFootOf } from "../solid-join/solidFootOf";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import { createConstructionSeedsMeet } from "./createConstructionSeedsMeet";
 import { createConstructionSeedsNearest } from "./createConstructionSeedsNearest";
@@ -51,14 +52,14 @@ export function createConstructionSeedsAlong(
     if (!result.success) failure ??= result;
   }
   for (const s of steps) {
-    const sampled: ReturnType<typeof solidDomainJet> = solidDomainJet(
+    const sampled: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
       part,
       s,
       phase,
     );
     observe(sampled);
     if (!sampled.success) continue;
-    const at: IAutoMovieSolidSurface.IJet | null = sampled.value;
+    const at: ISolidSurfaceJet1 | null = sampled.value;
     if (at === null) continue;
     const p: AutoMovieVector3Tuple = at.p;
     const closest: ReturnType<typeof createConstructionSeedsNearest> =

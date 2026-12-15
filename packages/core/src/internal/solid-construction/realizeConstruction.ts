@@ -45,6 +45,7 @@ import { bisect as bisectLoftStations } from "../loft/engineLoftStations/bisect"
 import type { Ring as LoftStationRing } from "../loft/engineLoftStations/Ring";
 import { solidBodyDraw } from "../solid-body/solidBodyDraw";
 import { solidBodyMergeMerge } from "../solid-body/solidBodyMergeMerge";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
@@ -839,7 +840,8 @@ export function realizeConstruction(
       );
       const points: AutoMovieVector3Tuple[] = [];
       for (const [u, v] of chart) {
-        const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
+        const sampled: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(
+          surface,
           u,
           v,
         );
@@ -848,7 +850,7 @@ export function realizeConstruction(
             report(node.name, "trim", warning.reason, [warning]);
         if (!sampled.success)
           return report(node.name, "trim", readGeometryFailureReason(sampled), sampled.errors);
-        points.push(sampled.value.p);
+        points.push(sampled.value);
       }
       const owner: number = AutoMovieCoreSolidMeshWrite.owner(body.mesh, surface);
       const vertices: number[] = points.map(

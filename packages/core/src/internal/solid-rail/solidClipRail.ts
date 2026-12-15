@@ -11,6 +11,7 @@ import type { AutoMovieCoreSolidClip } from "../../geometry/AutoMovieCoreSolidCl
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { SOLID_CLIP_BISECTIONS } from "./SOLID_CLIP_BISECTIONS";
 import { SOLID_CLIP_CROSSING } from "./SOLID_CLIP_CROSSING";
 import { solidClipSeam } from "./solidClipSeam";
@@ -41,7 +42,11 @@ export function solidClipRail(
     across?: [number, number],
   ): IAutoMovieResult<IPreparedRailPoint, IAutoMovieGeometryError, null> {
     const surface: IAutoMovieSolidSurface = body.faces[face]!.surface;
-    const sampled = surface.jet(chart[0], chart[1]);
+    const sampled: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(
+      surface,
+      chart[0],
+      chart[1],
+    );
     if (!sampled.success) return sampled;
     if (sampled.warnings !== undefined) warnings.push(...sampled.warnings);
     return {
@@ -53,7 +58,7 @@ export function solidClipRail(
           chart: new Map([[face, chart]]),
           ...(across !== undefined ? { across } : {}),
         },
-        position: [...sampled.value.p],
+        position: [sampled.value[0], sampled.value[1], sampled.value[2]],
         surface,
         uv: chart,
       },

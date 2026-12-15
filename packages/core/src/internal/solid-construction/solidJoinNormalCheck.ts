@@ -11,6 +11,27 @@ import { readGeometryFailureReason } from "../geometry-result/readGeometryFailur
 import { solidBlendBasis } from "../solid-join/solidBlendBasis";
 import type { ISolidJoinNormalCheckFailure } from "./ISolidJoinNormalCheckFailure";
 
+const BLEND_BASIS_BY_SHARES: Map<
+  number,
+  readonly (readonly [readonly number[], readonly number[]])[]
+> = new Map();
+
+function readBlendBasisRows(
+  shares: number,
+): readonly (readonly [readonly number[], readonly number[]])[] {
+  const cached:
+    | readonly (readonly [readonly number[], readonly number[]])[]
+    | undefined = BLEND_BASIS_BY_SHARES.get(shares);
+  if (cached !== undefined) return cached;
+  const rows: (readonly [readonly number[], readonly number[]])[] = [];
+  for (let k: number = 0; k <= shares; ++k) {
+    const basis: number[][] = solidBlendBasis(k / shares);
+    rows.push([basis[0]!, basis[1]!]);
+  }
+  if (BLEND_BASIS_BY_SHARES.size < 16) BLEND_BASIS_BY_SHARES.set(shares, rows);
+  return rows;
+}
+
 function evalBlendRow(
   row: readonly number[],
   start: IAutoMovieBlendCrossJet,
@@ -70,6 +91,8 @@ export function solidJoinNormalCheck(
   mode: IAutoMovieSolidRail.Mode,
 ): ISolidJoinNormalCheckFailure | null {
   const step: number = period / (16 * curve.points.length);
+  const basisRows: readonly (readonly [readonly number[], readonly number[]])[] =
+    readBlendBasisRows(shares);
   for (let index: number = 0; index < columns.length; index++) {
     const c: IAutoMovieSolidJoin.IColumn = columns[index]!;
     const earlier: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> = column(
@@ -105,9 +128,10 @@ export function solidJoinNormalCheck(
     let previousFirst: AutoMovieVector3Tuple | null = null;
     for (let k: number = 0; k <= shares; k++) {
       const w: number = k / shares;
-      const basis: number[][] = solidBlendBasis(w);
-      const b0: readonly number[] = basis[0]!;
-      const b1: readonly number[] = basis[1]!;
+      const basisRow: readonly [readonly number[], readonly number[]] =
+        basisRows[k]!;
+      const b0: readonly number[] = basisRow[0];
+      const b1: readonly number[] = basisRow[1];
       const afterPoint: AutoMovieVector3Tuple = evalBlendRow(
         b0,
         after.start,

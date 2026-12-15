@@ -13,7 +13,7 @@ import { AutoMovieCoreSplineCurve } from "../../geometry/AutoMovieCoreSplineCurv
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidFootOf } from "../solid-join/solidFootOf";
 import { solidRibbonOf } from "../solid-join/solidRibbonOf";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
 import { SOLID_TRIM_DENSITY } from "./SOLID_TRIM_DENSITY";
 import { solidTrimSelfCrossing } from "./solidTrimSelfCrossing";
@@ -144,7 +144,11 @@ export function solidTrimCreate(
     t: number,
   ): IAutoMovieResult<ITrimDirection | null, IAutoMovieGeometryError, null> {
     const [u, v, du, dv]: [number, number, number, number] = at(t);
-    const sampled = solidDomainJet(surface, u, v);
+    const sampled: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+      surface,
+      u,
+      v,
+    );
     if (!sampled.success) return sampled;
     const j = sampled.value;
     if (j === null) return { ...sampled, value: null };

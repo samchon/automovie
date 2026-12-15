@@ -14,12 +14,14 @@ import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreS
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { ISolidIntersectionWalkAdaptiveWalk } from "./ISolidIntersectionWalkAdaptiveWalk";
 import { SOLID_INTERSECTION_WALK_CLOSING } from "./SOLID_INTERSECTION_WALK_CLOSING";
 import { SOLID_TRACE_SOLVE_HALVINGS } from "./SOLID_TRACE_SOLVE_HALVINGS";
 import { formatSolidTraceFailure } from "./formatSolidTraceFailure";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidDomainJet } from "./solidDomainJet";
+import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidTraceLawArc } from "./solidTraceLawArc";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
 
@@ -42,6 +44,29 @@ export function solidIntersectionWalkCreate(
     along: AutoMovieVector3Tuple | null,
     observation?: AutoMovieCoreSolidTraceSolve.IObservation,
   ): AutoMovieVector3Tuple | null {
+    if (observation === undefined) {
+      const a1: ISolidSurfaceJet1 | null = solidDomainJet1(
+        part,
+        p.s,
+        p.phi,
+      ).value;
+      const b1: ISolidSurfaceJet1 | null = solidDomainJet1(
+        host.faces[p.face]!,
+        p.y,
+        p.theta,
+      ).value;
+      if (a1 === null || b1 === null) return null;
+      const t1: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
+        AutoMovieCoreSolidVector.cross(
+          AutoMovieCoreSolidVector.cross(a1.u, a1.v),
+          AutoMovieCoreSolidVector.cross(b1.u, b1.v),
+        ),
+      );
+      if (t1 === null) return null;
+      return along !== null && AutoMovieCoreSolidVector.dot(t1, along) < 0
+        ? AutoMovieCoreSolidVector.scale(t1, -1)
+        : t1;
+    }
     /*
      * Part partials at this accepted preimage.
      */
@@ -124,7 +149,7 @@ export function solidIntersectionWalkCreate(
   /*
    * Part jet used by the original seed plane and initial chord.
    */
-  const a0: IAutoMovieSolidSurface.IJet | null = solidDomainJet(
+  const a0: ISolidSurfaceJet1 | null = solidDomainJet1(
     part,
     x0[0],
     x0[1],
@@ -133,7 +158,7 @@ export function solidIntersectionWalkCreate(
   /*
    * Host jet used by the seed-plane tangent.
    */
-  const b0: IAutoMovieSolidSurface.IJet | null = solidDomainJet(
+  const b0: ISolidSurfaceJet1 | null = solidDomainJet1(
     host.faces[face0]!,
     x0[2],
     x0[3],
@@ -358,19 +383,26 @@ export function solidIntersectionWalkCreate(
 
       /*
        * Candidate retained through the original failed-halving loop.
+       * Run without observation on the hot path so D1 Newton runs; replay
+       * only the last failing halving with observation if all halvings fail.
        */
       let next: IAutoMovieSolidIntersection.IPoint | null = null;
+      let lastTriedH: number = h;
+      let lastHalving: number = 0;
       for (
         let halving: number = 0;
         halving < SOLID_TRACE_SOLVE_HALVINGS && next === null;
         halving++
       ) {
-        attempt = { failure: null, trial: null, meeting: null, step: null };
-        next = step(p, T, h, previous, attempt, halving);
+        lastTriedH = h;
+        lastHalving = halving;
+        next = step(p, T, h, previous, undefined, halving);
         if (next === null) h /= 2;
       }
       if (next === null) {
-        retain(attempt?.failure?.reason ?? "walk-step-failed");
+        attempt = { failure: null, trial: null, meeting: null, step: null };
+        step(p, T, lastTriedH, previous, attempt, lastHalving);
+        retain(attempt.failure?.reason ?? "walk-step-failed");
         return refuseGeometry(
           "mesh",
           `lost after ${length} mm of the walk, at [${p.point.map((x: number): string => x.toFixed(1)).join(", ")}] mm on host face ${p.face}`,
@@ -389,13 +421,11 @@ export function solidIntersectionWalkCreate(
       /*
        * Continue the first walk with the same tangent orientation.
        */
-      const t: AutoMovieVector3Tuple | null = tangent(
-        p,
-        T,
-        attempt ?? undefined,
-      );
+      const t: AutoMovieVector3Tuple | null = tangent(p, T);
       if (t === null) {
-        retain(attempt?.failure?.reason ?? "singular-tangent");
+        attempt = { failure: null, trial: null, meeting: null, step: null };
+        tangent(p, T, attempt);
+        retain(attempt.failure?.reason ?? "singular-tangent");
         return refuseGeometry(
           "mesh",
           `the surfaces touch ${length} mm along the walk`,

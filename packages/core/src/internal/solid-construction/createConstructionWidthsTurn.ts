@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 /*
  * The turn between the outward normals of the result's two faces at a traced
@@ -21,12 +23,30 @@ export function createConstructionWidthsTurn(
   p: IAutoMovieSolidIntersection.IPoint,
 ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
   const face: IAutoMovieSolidSurface = curve.host.faces[p.face]!;
-  const host = face.jet(p.y, p.theta);
+  const readHostJet1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(face);
+  const readPartJet1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(curve.part);
+  const host: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
+    readHostJet1 !== undefined
+      ? readHostJet1(p.y, p.theta)
+      : face.jet(p.y, p.theta);
   if (!host.success) return host;
-  const part = curve.part.jet(p.s, p.phi);
+  const part: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
+    readPartJet1 !== undefined
+      ? readPartJet1(p.s, p.phi)
+      : curve.part.jet(p.s, p.phi);
   if (!part.success) return part;
-  const h = host.value;
-  const q = part.value;
+  const h: ISolidSurfaceJet1 = host.value;
+  const q: ISolidSurfaceJet1 = part.value;
   const nh: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
     AutoMovieCoreSolidVector.cross(h.u, h.v),
     face.orientation,

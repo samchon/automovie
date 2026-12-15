@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { CONSTRUCTION_CONTACT_PORT_TURN } from "./CONSTRUCTION_CONTACT_PORT_TURN";
 import type { ConstructionContactPortPoint } from "./ConstructionContactPortPoint";
 import type { ConstructionContactPortVec2 } from "./ConstructionContactPortVec2";
@@ -36,10 +38,23 @@ export function constructionContactPort(
   // A median local metric puts the station and phase radii on comparable
   // scales. The chart and its trims still use the original station and phase.
   const speeds: number[] = [];
+  const readHostJet1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(host);
   for (const p of points) {
-    const sampled = host.jet(p.y, p.theta);
+    const sampled: IAutoMovieResult<
+      ISolidSurfaceJet1,
+      IAutoMovieGeometryError,
+      null
+    > =
+      readHostJet1 !== undefined
+        ? readHostJet1(p.y, p.theta)
+        : host.jet(p.y, p.theta);
     if (!sampled.success) return sampled;
-    const jet = sampled.value;
+    const jet: ISolidSurfaceJet1 = sampled.value;
     const along: number = Math.hypot(...jet.u);
     speeds.push(along === 0 ? Infinity : Math.hypot(...jet.v) / along);
   }
