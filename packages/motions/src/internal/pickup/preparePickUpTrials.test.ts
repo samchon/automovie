@@ -51,8 +51,9 @@ test("one pickup repair binds each unchanged joint once across arm trials", asyn
   function grip(trial: IAutoMovieMotionHumanPreparedLimb, count: boolean): IAutoMovieMotionHumanPreparedPart {
     return preparedMotion.part({ tracks: [joint("head", count), trial, joint("leftIndexProximal", count)] });
   }
-  const bind: ReturnType<typeof preparePickUpTrials> = preparePickUpTrials(context, base, grip(arm, true), arm, 1);
-  assert.ok(bind);
+  const trials: ReturnType<typeof preparePickUpTrials> = preparePickUpTrials(context, base, grip(arm, true), arm, 1);
+  assert.ok(trials);
+  const { bind, probe } = trials;
   assert.equal(bindings, 2);
   const first: ReturnType<typeof bind> = bind(arm);
   const second: ReturnType<typeof bind> = bind(moved);
@@ -72,6 +73,34 @@ test("one pickup repair binds each unchanged joint once across arm trials", asyn
         }
     }
   }
-  assert.notEqual(first(0.5).value.joints.leftHand![0], second(0.5).value.joints.leftHand![0]);
+  assert.ok(nclose(first(0.5).value.joints.leftHand?.[0] ?? 0, 0, 0));
+  assert.ok(nclose(second(0.5).value.joints.leftHand![0], 10, 0));
+  let setups: number = 0;
+  let reads: number = 0;
+  const position: IAutoMovieMotionHumanPreparedCurve = {
+    ...arm.position,
+    coefficients: [hand.x, hand.y, hand.z],
+  };
+  Object.defineProperty(position.coefficients, 0, {
+    get(): number {
+      ++reads;
+      return hand.x;
+    },
+  });
+  const candidate: IAutoMovieMotionHumanPreparedLimb = {
+    ...moved,
+    get position(): IAutoMovieMotionHumanPreparedCurve {
+      ++setups;
+      return position;
+    },
+  };
+  for (const time of [0.5, 1, 0.5, 0.25, 1])
+    assert.ok(nclose(probe(candidate)(time).value.joints.leftHand![0], 10, 0));
+  assert.equal(setups, 1);
+  assert.equal(reads, 3);
+  assert.ok(nclose(probe(arm)(0.5).value.joints.leftHand?.[0] ?? 0, 0, 0));
+  assert.ok(nclose(probe(candidate)(0.5).value.joints.leftHand![0], 10, 0));
+  assert.equal(setups, 2);
+  assert.equal(reads, 4);
   assert.equal(bindings, 2);
 });

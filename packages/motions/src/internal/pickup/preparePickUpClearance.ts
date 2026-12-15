@@ -171,7 +171,7 @@ export function preparePickUpClearance(
       return { success: true, value: { time, at, posture: observed.value, bones, hit } };
     }
     let bound: IAutoMovieMotionHumanPreparedLimb | undefined;
-    let bind: ReturnType<typeof preparePickUpTrials>;
+    let trials: ReturnType<typeof preparePickUpTrials>;
     for (let check: ReturnType<typeof checks.nextWithRepairs> = checks.nextWithRepairs(closed);
       check !== undefined; check = checks.nextWithRepairs(closed)) {
       if (inspected.has(check.time)) continue;
@@ -224,7 +224,7 @@ export function preparePickUpClearance(
         };
       }
       function trialReader(trial: IAutoMovieMotionHumanPreparedLimb): ReturnType<typeof reader> {
-        return bind === undefined ? reader(replace(trial)) : bind(trial);
+        return trials === undefined ? reader(replace(trial)) : trials.probe(trial);
       }
       function admitTrial(
         trial: IAutoMovieMotionHumanPreparedLimb,
@@ -234,13 +234,13 @@ export function preparePickUpClearance(
         // A different arm interval changes which surrounding tracks are fixed.
         if (bound !== track) {
           bound = track;
-          bind = independent && !("work" in context) &&
+          trials = independent && !("work" in context) &&
             Object.getOwnPropertyDescriptor(context, "beneath")?.get === undefined
             ? preparePickUpTrials(context, base, part, track!, end)
             : undefined;
         }
-        const next: IAutoMovieMotionHumanPreparedPart | undefined = bind === undefined ? replace(trial) : undefined;
-        const read: ReturnType<typeof reader> = next === undefined ? bind!(trial) : reader(next);
+        const next: IAutoMovieMotionHumanPreparedPart | undefined = trials === undefined ? replace(trial) : undefined;
+        const read: ReturnType<typeof reader> = next === undefined ? trials!.bind(trial) : reader(next);
         // A correction across a previous peak must keep every such peak
         // clear. Reject it here so the fit can try another direction.
         const anchors: number[] = summit === time ? recheck : [...recheck, summit];

@@ -367,7 +367,12 @@ binds its own changed limb curves. Replacing that arm leaves the window
 and terminal rule intact. Switching to another interval invalidates the
 split because the previous arm now belongs to the fixed steps. External
 layers, input frames, work observers and custom projections keep the
-ordinary reader and its error order. No sampled posture survives a read.
+ordinary reader and its error order. Ordinary reads own fresh postures.
+Within a finite difference, all active constraints read the same private
+probe. Bind it once and evaluate each distinct time once, distinguishing
+signed zeros. Switching probes drops that cache. The test expects three
+pose evaluations for five overlapping reads and a fresh evaluation after
+a switch back.
 Following the [Ceres evaluation callback tests](https://github.com/ceres-solver/ceres-solver/blob/70d6efc7c7562865e8939afae5ef15846369b6b1/internal/ceres/evaluation_callback_test.cc#L76-L155),
 the regression counts two fixed joint bindings across two wrist curves
 and compares interleaved samples against independent full evaluations.

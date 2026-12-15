@@ -14,6 +14,7 @@ import { prepareWritePreparedLimb } from "../prepared-track-sampling/prepareWrit
 import { humanBeneathPosed } from "../reference-frames/humanBeneathPosed";
 
 type Read = (time: number) => { success: true; value: IAutoMovieMotionHumanPosture };
+type Bind = (trial: IAutoMovieMotionHumanPreparedLimb) => Read;
 
 /**
  * Bind the fixed steps around a single world-space arm. Only root, joint
@@ -27,7 +28,7 @@ export function preparePickUpTrials(
   part: IAutoMovieMotionHumanPreparedPart,
   track: IAutoMovieMotionHumanPreparedLimb,
   end: number,
-): ((trial: IAutoMovieMotionHumanPreparedLimb) => Read) | undefined {
+): { bind: Bind; probe: Bind } | undefined {
   const { body, entry } = context;
   const ordered: IAutoMovieMotionHumanPreparedTrack[] =
     orderHumanTracks([...base.tracks, ...part.tracks], []);
@@ -43,7 +44,7 @@ export function preparePickUpTrials(
     slot + 1 === ordered.length ? undefined : slice(ordered.slice(slot + 1));
   const active: ReturnType<typeof prepareReadsPreparedTrack> = prepareReadsPreparedTrack(track, terminal);
   const plant: ReturnType<typeof preparePlantPreparedPosture> = preparePlantPreparedPosture(body);
-  return (trial: IAutoMovieMotionHumanPreparedLimb): Read => {
+  function bind(trial: IAutoMovieMotionHumanPreparedLimb): Read {
     const write: ReturnType<typeof prepareWritePreparedLimb> = prepareWritePreparedLimb(body, trial);
     return (time: number): { success: true; value: IAutoMovieMotionHumanPosture } => {
       // The evaluator allocates a fresh joint table for every time read.
@@ -53,5 +54,25 @@ export function preparePickUpTrials(
         after === undefined ? initial : after(time, [], undefined, initial).posture;
       return { success: true, value: plant(final, [], true).posture };
     };
-  };
+  }
+  // The derivative loop applies all active constraints to the very same
+  // private probe. Their overlapping windows consume its poses read-only.
+  let last: IAutoMovieMotionHumanPreparedLimb | undefined;
+  let cached: Read | undefined;
+  function probe(trial: IAutoMovieMotionHumanPreparedLimb): Read {
+    if (last === trial && cached !== undefined) return cached;
+    const read: Read = bind(trial);
+    const samples: Map<number | "-0", ReturnType<Read>> = new Map();
+    last = trial;
+    cached = (time: number): ReturnType<Read> => {
+      const key: number | "-0" = Object.is(time, -0) ? "-0" : time;
+      const previous: ReturnType<Read> | undefined = samples.get(key);
+      if (previous !== undefined) return previous;
+      const sample: ReturnType<Read> = read(time);
+      samples.set(key, sample);
+      return sample;
+    };
+    return cached;
+  }
+  return { bind, probe };
 }
