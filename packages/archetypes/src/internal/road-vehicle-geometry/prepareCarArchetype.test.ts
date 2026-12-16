@@ -31,6 +31,46 @@ test("selected wheel contacts and sites match the published rest model across bo
     }
 });
 
+test("seeded edits retain only unchanged band samples and keep catalogue inputs authoritative", (): void => {
+  const original: Car.ISedanParams = { kind: "sedan", model: "corolla", steeringDiameter: 0.35 };
+  const prior: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(original, 42));
+  let retained: number = 0;
+  const observed: ICarSnapshot = {
+    car: {
+      ...prior.car,
+      d: {
+        ...prior.car.d,
+        get height(): number { ++retained; return prior.car.d.height!; },
+        get steeringDiameter(): never { throw new Error("removed override"); },
+        get wheelbase(): never { throw new Error("catalogue figure"); },
+        get doorSwing(): never { throw new Error("new override"); },
+      },
+    },
+  };
+  const changed: Car.ISedanParams = { kind: "sedan", model: "corolla", doorSwing: 64 };
+  const next: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(changed, 42, observed));
+  assert.equal(retained, 1);
+  const direct: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(changed, 42));
+  // Replayed samples and authored values must match bit for bit.
+  assert.ok(Object.is(next.car.d.height, prior.car.d.height));
+  assert.ok(Object.is(next.car.d.steeringDiameter, direct.car.d.steeringDiameter));
+  assert.ok(Object.is(next.car.d.wheelbase, 2.7));
+  assert.ok(Object.is(next.car.d.doorSwing, 64));
+  assert.deepEqual(next.car.draw.provenance, direct.car.draw.provenance);
+  for (const [params, seed] of [[changed, 43], [{ ...changed, model: "camry" }, 42]] as const) {
+    const other: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(params, seed, observed));
+    const clean: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(params, seed));
+    assert.ok(Object.is(other.car.d.height, clean.car.d.height));
+    assert.ok(Object.is(other.car.d.steeringDiameter, clean.car.d.steeringDiameter));
+  }
+  assert.equal(retained, 1);
+  const invalid: Car.ISedanParams = { ...changed, wheelbase: 2.7, height: -1 };
+  const refusal: ReturnType<typeof prepareCarSnapshot> = prepareCarSnapshot(invalid, 42, observed);
+  assert.ok(!refusal.success);
+  assert.deepEqual(refusal, prepareCarSnapshot(invalid, 42));
+  assert.equal(retained, 1);
+});
+
 test("a tyre edit moves the axis without rebuilding steering rows or publishing a body", (): void => {
   const van: Car.IVanParams = { kind: "van", model: "transitL1", tyre: "r16c" };
   const first: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(van, 31));
@@ -144,6 +184,9 @@ test("independent car publications retain their own geometry, colours and suspen
   const view: Car.IView = reader.edit(params, 42);
   const current: Car.IOutputs["model"] = requireArchetypeFixture(view.read({ type: "model" }));
   const sibling: Car.IOutputs["model"] = requireArchetypeFixture(Car.prepare().edit(params, 42).read({ type: "model" }));
+  assert.notEqual(current.provenance.bands.steeringDiameter, sibling.provenance.bands.steeringDiameter);
+  current.provenance.bands.steeringDiameter!.minimum = -1;
+  assert.ok(Object.is(sibling.provenance.bands.steeringDiameter!.minimum, 0.35));
   current.parts[0]!.transform!.translation.y += 1;
   current.materials[0]!.baseColor.r = 0.73;
   current.affordance("frontLeftSpin").parts!.pop();

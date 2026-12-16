@@ -36,6 +36,11 @@ export function prepareAssemblyContacts(
     const relation: IAssemblyContactRelation = type === "join"
       ? { type, surface, a, b, inset: input.inset }
       : { type, surface, a, b, minimum: input.minimum };
+    const threshold: number = relation.type === "join" ? relation.inset : relation.minimum;
+    if ((type !== "join" && type !== "clearance") ||
+      (surface !== "solid" && surface !== "collider") ||
+      !Number.isFinite(threshold) || threshold < 0 || a === b)
+      return { relation, slot: null, reversed: false };
     paths.add(a);
     paths.add(b);
     const reversed: boolean = b < a;
@@ -53,12 +58,12 @@ export function prepareAssemblyContacts(
       throw new RangeError("A contact budget must be a nonnegative safe integer");
     const producer: string = model.archetype;
     const parts: Map<string, IAutoMovieModelPart | null> = new Map();
-    if (plan.length !== 0 && maxPairs > 0)
+    if (paths.size !== 0 && maxPairs > 0)
       for (const part of model.parts) {
         const { id } = part;
         if (paths.has(id)) parts.set(id, parts.has(id) ? null : part);
       }
-    const cells: typeof model.convexCells | undefined = parts.size === 0 ? undefined : model.convexCells;
+    let cells: typeof model.convexCells | undefined;
     const selected: Map<string, IAssemblyContactPart | string> = new Map();
     const placed: Map<string, IAssemblyContactPlaced> = new Map();
     const measured: Map<number, IAssemblyContactEvidence | null> = new Map();
@@ -70,9 +75,9 @@ export function prepareAssemblyContacts(
     function bind(path: string): IAssemblyContactPart | string {
       const known: IAssemblyContactPart | string | undefined = selected.get(path);
       if (known !== undefined) return known;
-      const owner: IAssemblyContactPart | string = readAssemblyContactPart(
-        path, parts.get(path), cells,
-      );
+      const part: IAutoMovieModelPart | null | undefined = parts.get(path);
+      if (part !== undefined && part !== null) cells ??= model.convexCells;
+      const owner: IAssemblyContactPart | string = readAssemblyContactPart(path, part, cells);
       selected.set(path, owner);
       return owner;
     }
@@ -97,10 +102,7 @@ export function prepareAssemblyContacts(
     for (const step of plan) {
       const relation: IAssemblyContactRelation = { ...step.relation };
       const { slot, reversed } = step;
-      const threshold: number = relation.type === "join" ? relation.inset : relation.minimum;
-      if ((relation.type !== "join" && relation.type !== "clearance") ||
-        (relation.surface !== "solid" && relation.surface !== "collider") ||
-        !Number.isFinite(threshold) || threshold < 0 || relation.a === relation.b) {
+      if (slot === null) {
         results.push({ relation, status: "unsupported", reasons: ["Invalid contact relation"] });
         complete = false;
         continue;

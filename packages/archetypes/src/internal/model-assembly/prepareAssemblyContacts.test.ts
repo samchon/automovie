@@ -36,6 +36,44 @@ function measured(
 }
 
 describe("prepareAssemblyContacts", (): void => {
+  test("rejected declarations cannot demand parts, cells or a measurement slot", (): void => {
+    const invalid: IAssemblyContactRelation[] = [
+      clearance("a", "a"), clearance("a", "b", Infinity),
+      { type: "join", a: "a", b: "b", surface: "solid", inset: -1 },
+    ];
+    const absent: Parameters<IAssemblyContactReader>[0] = {
+      archetype: "unused",
+      get parts(): never { throw new Error("unused parts"); },
+      get convexCells(): never { throw new Error("unused cells"); },
+    };
+    const reject: IAssemblyContactReader = prepareAssemblyContacts(invalid);
+    for (const limit of [0, 1]) {
+      const report: ReturnType<IAssemblyContactReader> = reject(absent, limit);
+      assert.equal(report.clean, false);
+      assert.equal(report.complete, false);
+      assert.equal(report.measurements, 0);
+      assert.equal(report.preparations, 0);
+      assert.deepEqual(report.results.map((row: IAssemblyContactResult): string => row.status),
+        ["unsupported", "unsupported", "unsupported"]);
+    }
+    const a: IAutoMovieModelPart = part("a", { type: "sphere", radius: 1 }, 0);
+    const b: IAutoMovieModelPart = part("b", { type: "sphere", radius: 1 }, 3);
+    const mixed: IAssemblyContactReader = prepareAssemblyContacts([...invalid, clearance("b", "a")]);
+    const report: ReturnType<IAssemblyContactReader> = mixed({
+      archetype: "round", parts: [a, b], convexCells: new Map(),
+    }, 1);
+    assert.equal(report.measurements, 1);
+    // Unit spheres with centres three metres apart have an exact one-metre gap.
+    assert.ok(Object.is(measured(report.results[3]).contact.distance, 1));
+    const duplicate: ReturnType<IAssemblyContactReader> = mixed({
+      archetype: "round", parts: [a, a],
+      get convexCells(): never { throw new Error("no unique binding"); },
+    });
+    const issue: IAssemblyContactResult = duplicate.results[3]!;
+    assert.ok(issue.status === "unsupported");
+    assert.deepEqual(issue.reasons, ["Missing part b", "Ambiguous part a"]);
+  });
+
   test("exhaustive sphere pairs separate box candidates from signed surface gaps in both orders", (): void => {
     const shape: IAutoMoviePrimitiveShape = { type: "sphere", radius: 0.5 };
     const parts: IAutoMovieModelPart[] = [

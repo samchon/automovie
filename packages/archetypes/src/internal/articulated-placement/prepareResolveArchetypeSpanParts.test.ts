@@ -229,6 +229,31 @@ test("line outputs follow the current part ids even when every part is a cylinde
   assert.ok(plan.value([post, cord], read).success);
 });
 
+test("live carrier swaps rebind the retained index and ambiguous names fail before a span read", (): void => {
+  const post: IAutoMovieModelPart = cylinder("post");
+  const cord: IAutoMovieModelPart = cylinder("cord");
+  const base: IAutoMovieModelPart = cylinder("base");
+  const plan: ReturnType<typeof prepareResolveArchetypeSpanParts> =
+    prepareResolveArchetypeSpanParts("rig", [line("cord", "post")], [post, cord, base]);
+  assert.ok(plan.success);
+  const slots: (number | undefined)[] = [];
+  function read(
+    span: AutoMovieArchetypeSpan.ISpan,
+    parts: readonly IAutoMovieModelPart[],
+    indices: ReadonlyMap<string, number>,
+  ): ReturnType<typeof state> {
+    assert.equal(span.id, "cord");
+    slots.push(indices.get("post"));
+    assert.equal(parts[indices.get("post")!], post);
+    return state({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+  }
+  assert.ok(plan.value([base, cord, post], read).success);
+  assertArchetypeRefused(plan.value([post, cord, cylinder("post")], read), { axis: "post" });
+  assertArchetypeRefused(plan.value([post, cord, base, cylinder("cord")], read), { axis: "cord" });
+  assert.ok(plan.value([post, cord, base], read).success);
+  assert.deepEqual(slots, [2, 0]);
+});
+
 test("reports independent cylinder and carrier errors in declaration order", (): void => {
   const result: ReturnType<typeof prepareResolveArchetypeSpanParts> =
     prepareResolveArchetypeSpanParts("rig", [

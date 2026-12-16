@@ -6,23 +6,30 @@ import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchety
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CAR_BANDS } from "./CAR_BANDS";
 import { CAR_MODELS } from "./CAR_MODELS";
+import { CAR_RECIPE_DIMENSIONS } from "./CAR_RECIPE_DIMENSIONS";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
 import type { ICarDraw } from "./ICarDraw";
 import type { ICreateCarFitted } from "./ICreateCarFitted";
 import type { ICreateCarModel } from "./ICreateCarModel";
 
-/** Admit kind, drive, model, tyre and selected bands in the producer's order. */
+/**
+ * Admit kind, drive, model, tyre and selected bands in the producer's order.
+ * A previous seeded draw must have the same seed, kind and catalogue inputs.
+ */
 export function drawCarArchetype(
   params: ICarDraw["fields"],
   seed: number | undefined,
+  previous?: ICarDraw,
 ): AutoMovieArchetype.IAdmission<ICarDraw> {
   const errors: IAutoMovieArchetypeError[] = [];
+  const fixed: Partial<Record<AutoMovieArchetypeCar.Dimension, number | undefined>> =
+    previous === undefined ? params : { ...params };
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>(
       "car",
       CAR_RECIPE_UNITS,
       seed,
-      params,
+      fixed,
       errors,
     );
   const kind: AutoMovieArchetypeCar.Kind | undefined = draw.model(
@@ -37,16 +44,23 @@ export function drawCarArchetype(
     ? undefined
     : draw.model<AutoMovieArchetypeCar.Model>(
         "model",
-        params.model,
+        previous === undefined ? params.model : previous.model,
         CAR_MODELS.figures[kind],
       );
   const fitted: ICreateCarFitted | undefined = model?.name === undefined
     ? undefined
     : draw.model<AutoMovieArchetypeCar.Tyre>(
         "tyre",
-        params.tyre,
+        previous === undefined ? params.tyre : previous.tyre,
         CAR_MODELS.tyres[model.name],
       );
+  // Reuse only an unedited band sample after the catalogue has validated
+  // author fields. Never replay an earlier override or a catalogue figure.
+  if (previous !== undefined && model !== undefined && fitted !== undefined)
+    for (const axis of CAR_RECIPE_DIMENSIONS)
+      if (params[axis] === undefined && previous.fields[axis] === undefined && Object.hasOwn(previous.d, axis) &&
+        !Object.hasOwn(model.figures, axis) && !Object.hasOwn(fitted.figures, axis))
+        fixed[axis] = previous.d[axis];
   const drawn: Partial<Record<AutoMovieArchetypeCar.Dimension, number>> =
     kind === undefined
       ? {}
@@ -66,5 +80,7 @@ export function drawCarArchetype(
     ...model.figures,
     ...fitted?.figures,
   };
-  return { success: true, value: { fields: params, seed, kind, side, draw, d } };
+  return { success: true, value: {
+    fields: params, seed, kind, model: model.name, tyre: fitted?.name, side, draw, d,
+  } };
 }

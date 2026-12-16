@@ -111,21 +111,33 @@ export function prepareResolveArchetypeSpanParts(
     parts: IAutoMovieModelPart[],
     read: Parameters<ResolveArchetypeSpanParts>[1],
   ): ReturnType<ResolveArchetypeSpanParts> => {
-    const current: IAutoMovieModelPart[] = [...parts];
+    if (places.length === 0) return { success: true, value: { parts: [...parts], states: [] } };
+    const current: IAutoMovieModelPart[] = [];
     const states: AutoMovieArchetypeSpan.IState[] = [];
-    let rebound: Map<string, number> | undefined;
+    // An output can stay in place while its carrier moves or becomes
+    // ambiguous. Check all live names while copying, before reading any end.
+    let rebound: Map<string, number> | undefined = parts.length === partIndices.size ? undefined : new Map();
+    for (const part of parts) {
+      const i: number = current.length;
+      const id: string = part.id;
+      if (rebound === undefined && partIndices.get(id) !== i) {
+        rebound = new Map();
+        // The matching prefix already has the prepared declaration order.
+        for (const [name, index] of partIndices) {
+          if (index === i) break;
+          rebound.set(name, index);
+        }
+      }
+      if (rebound !== undefined) {
+        if (rebound.has(id)) return refuse(id, "a span carrier must have a unique part id");
+        rebound.set(id, i);
+      }
+      current.push(part);
+    }
     for (let cursor: number = 0; cursor < places.length; ++cursor) {
       const index: number = ready === undefined ? cursor : ready[cursor]!;
       const span: AutoMovieArchetypeSpan.ISpan = spans[index]!;
       const place: number = places[index]!;
-      if (rebound === undefined && current[place]?.id !== span.id) {
-        rebound = new Map();
-        for (const [i, candidate] of current.entries()) {
-          if (rebound.has(candidate.id))
-            return refuse(candidate.id, "a span carrier must have a unique part id");
-          rebound.set(candidate.id, i);
-        }
-      }
       const partIndex: number | undefined = rebound === undefined ? place : rebound.get(span.id);
       const part: IAutoMovieModelPart | undefined = partIndex === undefined ? undefined : current[partIndex];
       if (

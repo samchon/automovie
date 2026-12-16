@@ -12,17 +12,20 @@ export function prepareCarSnapshot(
   prior?: ICarSnapshot,
 ): AutoMovieArchetype.IAdmission<ICarSnapshot> {
   const before: ICarDraw | undefined = prior?.car;
-  if (
+  const retained: ICarDraw | undefined =
     before !== undefined &&
     Object.is(seed, before.seed) &&
     fields.kind === before.fields.kind &&
-    fields.drive === before.fields.drive &&
     fields.model === before.fields.model &&
-    fields.tyre === before.fields.tyre &&
-    CAR_RECIPE_DIMENSIONS.every((axis) => Object.is(fields[axis], before.fields[axis]))
+    fields.tyre === before.fields.tyre ? before : undefined;
+  if (
+    retained !== undefined && fields.drive === retained.fields.drive &&
+    CAR_RECIPE_DIMENSIONS.every((axis) => Object.is(fields[axis], retained.fields[axis]))
   )
-    return { success: true, value: { ...prior, car: before } };
-  const result: ReturnType<typeof drawCarArchetype> = drawCarArchetype(fields, seed);
+    return { success: true, value: { ...prior, car: retained } };
+  const result: ReturnType<typeof drawCarArchetype> = drawCarArchetype(
+    fields, seed, seed === undefined ? undefined : retained,
+  );
   if (!result.success) return result;
   const car: ICarDraw = result.value;
   const next: ICarSnapshot = { car };

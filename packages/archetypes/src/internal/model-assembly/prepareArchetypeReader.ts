@@ -55,9 +55,7 @@ export function prepareArchetypeReader<Params, Fields, Snapshot extends object, 
           request: AutoMovieArchetype.IRequest<Id, K>,
         ): AutoMovieArchetype.IAdmission<AutoMovieArchetype.IOutputs<Id, D>[K]> {
           if (refusal !== undefined) return refused(refusal);
-          let candidate: Snapshot;
-          if (selected !== undefined) candidate = { ...selected };
-          else {
+          if (selected === undefined) {
             const admitted: AutoMovieArchetype.IAdmission<Snapshot> = prepare(fields, seed, prior);
             if (!admitted.success) {
               // Untyped callers can supply executable or mutable evidence.
@@ -69,10 +67,16 @@ export function prepareArchetypeReader<Params, Fields, Snapshot extends object, 
               refusal = admitted;
               return refused(refusal);
             }
-            candidate = admitted.value;
+            // Admission belongs to this view. Even a reentrant first request
+            // can share it without observing any staged output.
+            selected = admitted.value;
           }
+          const base: Snapshot = selected;
+          const candidate: Snapshot = { ...base };
           const output: AutoMovieArchetype.IAdmission<AutoMovieArchetype.IOutputs<Id, D>[K]> = evaluate(candidate, fields, request);
-          if (output.success) {
+          // A request getter may have published a newer snapshot on this very
+          // view. Never replace it with an extension of the obsolete base.
+          if (output.success && selected === base) {
             selected = candidate;
             if (ordinal >= accepted) {
               accepted = ordinal;

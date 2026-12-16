@@ -9,6 +9,10 @@ export interface ICarDraw {
   readonly seed: number | undefined;
   /** Selected body layout. */
   readonly kind: AutoMovieArchetypeCar.Kind;
+  /** Actual catalogue picks, including choices drawn from an omitted input. */
+  readonly model: AutoMovieArchetypeCar.Model;
+  /** Selected tyre when the model offers a separate fitment. */
+  readonly tyre: AutoMovieArchetypeCar.Tyre | undefined;
   /** Driver's side, signed along the X axis. */
   readonly side: number;
   /** Resolved SI dimensions and angular travel in declared units. */

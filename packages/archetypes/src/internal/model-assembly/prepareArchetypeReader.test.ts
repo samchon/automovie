@@ -71,6 +71,43 @@ test("interleaved readers keep separate generations and admit a rejected edit on
   assert.equal(previous.length, 8);
 });
 
+test("a reentrant read on the same view cannot lose a later committed mass reduction", (): void => {
+  const previous: (ITableSnapshot | undefined)[] = [];
+  const reader: Table.IReader = prepareArchetypeReader<
+    Table.IParams, Table.IParams, ITableSnapshot, Table.Affordance, Table.Dimension
+  >(
+    (params: Table.IParams): Table.IParams => ({ ...params }),
+    (fields: Table.IParams, seed: number | undefined, prior: ITableSnapshot | undefined):
+      ReturnType<typeof prepareTableSnapshot> => {
+      previous.push(prior);
+      return prepareTableSnapshot(fields, seed, prior);
+    },
+    readTableOutput,
+  );
+  const params: Table.IParams = { kind: "dining", mass: 30 };
+  const first: Table.IView = reader.edit(params);
+  let tags: number = 0;
+  const request: Table.IRequest<"totalMass"> = {
+    get type(): "totalMass" {
+      ++tags;
+      assert.ok(first.read({ type: "properties" }).success);
+      return "totalMass";
+    },
+  };
+  // The explicit 30 kg input is returned without arithmetic.
+  assert.ok(Object.is(first.read(request).value, 30));
+  assert.equal(tags, 1);
+  assert.ok(reader.edit(params).read({ type: "totalMass" }).success);
+  assert.equal(previous.length, 2);
+  assert.ok(previous[1]?.properties);
+  const failed: Table.IView = reader.edit({ ...params, mass: 31 });
+  assert.ok(!failed.read({ type: "partMass", part: "absent" }).success);
+  assert.ok(!failed.read({ type: "partMass", part: "absent" }).success);
+  assert.ok(reader.edit(params).read({ type: "totalMass" }).success);
+  assert.equal(previous.length, 4);
+  assert.equal(previous[2], previous[3]);
+});
+
 test("untyped requests cannot dispatch inherited methods or choose a second tag", (): void => {
   for (const view of [
     Table.prepare().edit({ kind: "dining" }),

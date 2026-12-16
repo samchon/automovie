@@ -39,6 +39,10 @@ test("moves a derived dimension's provenance off its band or figure, keeping the
   const before = draw.provenance;
   assert.deepEqual(before.bands, BANDS);
   assert.deepEqual(before.figures, { height: "size" });
+  assert.notEqual(before.bands.depth, BANDS.depth);
+  before.bands.depth!.minimum = -1;
+  assert.ok(Object.is(draw.provenance.bands.depth!.minimum, 0.25));
+  assert.ok(Object.is(BANDS.depth.minimum, 0.25));
 
   assert.equal(draw.derive("width", 1.75), 1.75);
   assert.equal(draw.derive("height", 1.2), 1.2);
