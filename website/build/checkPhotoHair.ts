@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import type { Page, Worker } from "playwright-core";
 
-/** Exercise the public hair action with an opaque, textured synthetic portrait. */
+/** Exercise the public action with both textured and tied synthetic pixels. */
 export async function checkPhotoHair(page: Page, root: URL, timeout: number): Promise<void> {
-  const png: string = await page.evaluate((): string => {
+  await checkMask(page, root, timeout, true);
+  await checkMask(page, root, timeout, false);
+}
+
+async function checkMask(page: Page, root: URL, timeout: number, texture: boolean): Promise<void> {
+  const png: string = await page.evaluate((texture: boolean): string => {
     const canvas: HTMLCanvasElement = document.createElement("canvas");
     canvas.width = canvas.height = 512;
     const context = canvas.getContext("2d")!;
@@ -19,13 +24,13 @@ export async function checkPhotoHair(page: Page, root: URL, timeout: number): Pr
       const rgb: number[] = fringe ? [46, 29, 25]
         : face ? detail ? [46, 21, 21] : [230, 174, 153] : [240, 240, 240];
       for (let c = 0; c < 3; ++c)
-        frame.data[4 * i + c] = rgb[c]! + (i * 419 + c * 167 + i * i) % 17 - 8;
+        frame.data[4 * i + c] = rgb[c]! + (texture ? (i * 419 + c * 167 + i * i) % 17 - 8 : 0);
       frame.data[4 * i + 3] = 255;
     }
     context.putImageData(frame, 0, 0);
     return canvas.toDataURL("image/png").split(",")[1]!;
-  });
-  const name = "negative-control-textured.png";
+  }, texture);
+  const name: string = texture ? "negative-control-textured.png" : "negative-control-flat.png";
   await page.getByLabel("Front photos").setInputFiles({
     name, mimeType: "image/png", buffer: Buffer.from(png, "base64"),
   });
@@ -33,7 +38,7 @@ export async function checkPhotoHair(page: Page, root: URL, timeout: number): Pr
   await page.getByRole("checkbox", { name: /Edit hair and include/ }).check();
   const start = performance.now();
   const finished: Promise<void> = page.waitForEvent("worker", {
-    predicate: (worker: Worker): boolean => worker.url() === new URL("PhotoHair.js", root).href, timeout,
+    predicate: (worker: Worker): boolean => worker.url() === new URL("PhotoHairWorker-v1.js", root).href, timeout,
   }).then((worker: Worker) => worker.waitForEvent("close", { timeout })).then(() => undefined);
   await Promise.all([
     finished,
@@ -47,8 +52,11 @@ export async function checkPhotoHair(page: Page, root: URL, timeout: number): Pr
       const result = new Uint8Array(await crypto.subtle.digest("SHA-256", mask));
       return Array.from(result, (byte: number): string => byte.toString(16).padStart(2, "0")).join("");
     });
-  // Independent LiteRT 2.6.0 XNNPACK run of the original pinned float32
-  // model, zero previous mask. Compare every pixel, including background.
-  assert.equal(digest, "3d22a582f7d3d9257cb41acda49ed32e26bb29124aa4792292e284ab1d489fa1");
-  console.log("  photo hair", { elapsedMs: performance.now() - start, digest });
+  // Textured matches LiteRT 2.6.0 XNNPACK on the pinned float32 model.
+  // Flat locks MediaPipe's row-first argmax (6,899 foreground pixels).
+  // Column-first XNNPACK changes three pixels and leaves 6,898 foreground.
+  assert.equal(digest, texture
+    ? "3d22a582f7d3d9257cb41acda49ed32e26bb29124aa4792292e284ab1d489fa1"
+    : "be4f3f8f6dc32c4071a69d3ff09df12421c92606fc2b085ae64b478a782908e7");
+  console.log("  photo hair", { texture, elapsedMs: performance.now() - start, digest });
 }

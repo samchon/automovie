@@ -9,7 +9,7 @@ export async function runPhotoHairWorker(
 ): Promise<IPhotoHairResult> {
   signal?.throwIfAborted();
   if (frame.width !== 512 || frame.height !== 512) throw new Error("Invalid hair input");
-  const worker: Worker = new Worker(photoRuntimeUrl(models, "PhotoHair.js"), { type: "module" });
+  const worker: Worker = new Worker(photoRuntimeUrl(models, "PhotoHairWorker-v1.js"), { type: "module" });
   let stop: (() => void) | undefined;
   try {
     return await new Promise<IPhotoHairResult>((resolve, reject): void => {

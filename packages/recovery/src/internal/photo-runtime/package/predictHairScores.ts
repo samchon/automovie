@@ -9,8 +9,9 @@ import type { IHairPlan } from "../photo-hair/IHairPlan";
  * max_unpooling,transpose_conv_bias}.cc (Google, Apache-2.0). Their 2x2
  * nonoverlapping windows have a single winning pixel per channel. TFJS
  * returns its absolute NHWC index instead of a local offset, so scatter
- * directly. As in MediaPipe, TFJS CPU updates the index only on a strict
- * increase. WebGL uses >= and selects a different pixel for tied scores.
+ * directly. The MediaPipe reference kernel and TFJS CPU scan rows first,
+ * keeping the first maximum. XNNPACK can scan columns first. TFJS WebGL
+ * uses >=, so it can choose the last maximum instead.
  */
 export function predictHairScores(model: ArrayBuffer, pixels: Float32Array): tf.Tensor {
   const length: number = new DataView(model).getUint32(0, true);

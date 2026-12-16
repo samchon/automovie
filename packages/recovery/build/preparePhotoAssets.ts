@@ -12,7 +12,7 @@ async function main(): Promise<void> {
   await build({
     entryPoints: {
       PhotoWorker: path.join(__dirname, "photoWorker.ts"),
-      PhotoHair: path.join(__dirname, "photoHairWorker.ts"),
+      "PhotoHairWorker-v1": path.join(__dirname, "photoHairWorker.ts"),
     },
     bundle: true,
     format: "esm",

@@ -32,11 +32,11 @@ describe("resolvePhotoModelUrl", () => {
       assert.equal(resolvePhotoModelUrl(models, "model.json", PAGE), null);
       assert.throws(() => photoRuntimeUrl(models, "PhotoWorker.js", PAGE));
     }
-    assert.throws(() => photoRuntimeUrl("assets", "PhotoHair.js", PAGE, "https://example.org/"));
+    assert.throws(() => photoRuntimeUrl("assets", "PhotoHairWorker-v1.js", PAGE, "https://example.org/"));
   });
 
   it("requires an HTTP directory for executable assets", () => {
     for (const models of ["blob:https://automovie.dev/id", "/file?query", "/file#fragment"])
-      assert.throws(() => photoRuntimeUrl(models, "PhotoHair.js", PAGE));
+      assert.throws(() => photoRuntimeUrl(models, "PhotoHairWorker-v1.js", PAGE));
   });
 });

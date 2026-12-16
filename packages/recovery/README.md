@@ -21,7 +21,7 @@ node node_modules/@automovie/recovery/lib/photo-assets/install.cjs public
 
 The installer puts model files and browser modules in `public/models/photo/`. Serve that directory intact, including the source and license notices. Set `models` to a same-origin directory such as `"/demo/models/photo"` for a different mount.
 
-Run the installer again and allow same-origin module workers in your content security policy (`worker-src 'self'`). Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. Each `PhotoDetector.hair` call owns a `PhotoHair.js` worker until completion or cancellation. The installer verifies the original MediaPipe model and converts it to `hair/hair-v1.bin` for TensorFlow.js CPU. The worker checks the converted file before inference. Deploy a fresh output directory to omit obsolete LiteRT files. Floating-point differences between backends can move the boundary of the predicted mask. Check the overlay before accepting a color.
+Run the installer again and allow same-origin module workers in your content security policy (`worker-src 'self'`). Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. Each `PhotoDetector.hair` call owns a `PhotoHairWorker-v1.js` worker until completion or cancellation. The installer verifies the original MediaPipe model and converts it to `hair/hair-v1.bin` for TensorFlow.js CPU. The worker checks the converted file before inference. Deploy a fresh output directory to omit obsolete LiteRT files. The MediaPipe reference kernel and TensorFlow.js CPU pick the first maximum in row order. LiteRT with XNNPACK can break ties in column order. This changed three mask pixels on a synthetic flat-color portrait. Check the overlay before accepting a color.
 
 The installer includes the synthetic face projection model with its decoder. Custom `PhotoModelLoader` implementations must now handle `face-v2.json.gz` in place of `face-v1.json.gz`. The new training target spans the full lower vermilion. Renaming an old file leaves its training target unchanged. Serve both `face-v2.json.gz` and `body-v1.json.gz` as the exact gzip bytes from the installer. Each SDK version pins its own body preview, independent of subsequent training runs.
 
@@ -62,6 +62,14 @@ For an existing detector or a non-browser host, pass an `IPhotoReader` in `reade
 To validate a plain or versioned document and inspect resolved defaults, install `@automovie/human` and call `AutoMovieRecoveryHumanPhoto.resolve(json, await import("@automovie/human"))` from the photo entry. Pass a proposal with `baseline`, `measurement` and `prior` to estimate missing fields from survey data.
 
 Keep `value.author.identity` as the editable record. Save `value.estimate.identity` separately when a survey estimate exists. Call `AutoMovieHumanParameters.replay(authorIdentity, estimateIdentity)` to check the measurements and regenerate predictions. An edit to a survey measurement invalidates the old evidence. Saving the resolved `value.parameters` as the editable record would turn predicted measurements into author inputs.
+
+### Check the regenerated subject
+
+Use `compareMarks(views, measures, observedStature)` with dimensions measured on the regenerated geometry. Keep the original stature or reference fixed when editing. A direct span reports projected minus observed pixels. For a clothing outline, set `evidence: "envelope"` and supply `edgeError` in pixels per edge. Only excess over that upper bound counts. Use `evidence: "unknown"` for an unconfirmed silhouette. Neither kind supplies a body measurement.
+
+A correct width can occur at the wrong height. For a waist span with a floor mark and a model waist height, `rowResidual` gives the projected row minus the marked row, positive downward. An absent height leaves this comparison unavailable.
+
+For a held-out perspective view, call `AutoMovieRecoveryHumanPhoto.project(view, candidate)` with corrected pixels, camera calibration and a fixed pose. Use the same units for translation and posed 3D sites. Keep the observed visible sites fixed across candidates. The result gives unweighted pixel errors and optional silhouette overlap. Mark excluded pixels with 255 only on the observation. Empty point sets and empty foreground unions yield null scores.
 
 ## Example
 

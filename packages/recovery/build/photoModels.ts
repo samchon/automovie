@@ -115,7 +115,7 @@ provisionPhotoModels(
   false,
 ).then(
   (result: IPhotoModelProvision): void => {
-    for (const file of ["PhotoWorker.js", "PhotoHair.js"])
+    for (const file of ["PhotoWorker.js", "PhotoHairWorker-v1.js"])
       fs.copyFileSync(path.join(__dirname, file), path.join(output, file));
     console.log(
       `models: ${sources.length} verified files, ${result.fetched.length} downloaded, ${result.removed.length} removed`,
