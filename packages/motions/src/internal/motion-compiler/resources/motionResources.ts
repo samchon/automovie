@@ -151,6 +151,12 @@ export function motionResources(
     case "solve": {
       const law: typeof command.law = command.law;
       switch (law.type) {
+        case "pickUpLift":
+          return plan([input(law.action, "pickUp", "record", "mixed", "action")],
+            result("outcome", "record", "action", "mixed"), "barrier", "validation", "outcome");
+        case "pickUp":
+          return plan([slot(law.lift, "action", "mixed")],
+            result("outcome", "record", "action", "mixed"), "barrier", "composition", "outcome");
         case "ackermannDrive":
           // A course can defer slip and surface reads until after validation.
           // Capturing either binding must not force those observations.

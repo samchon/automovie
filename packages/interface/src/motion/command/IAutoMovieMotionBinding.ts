@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionPlacementInput } from "./IAutoMovieMotionPlacementInput";
+import type { IAutoMovieMotionPickUpBinding } from "./IAutoMovieMotionPickUpBinding";
 import type { IAutoMovieMotionAckermannVehicleBinding } from "./IAutoMovieMotionAckermannVehicleBinding";
 import type { IAutoMovieMotionDraftCartBinding } from "./IAutoMovieMotionDraftCartBinding";
 import type { IAutoMovieMotionFlightBounceBinding } from "./IAutoMovieMotionFlightBounceBinding";
@@ -15,6 +16,7 @@ import type { IAutoMovieMotionVehicleCourseBinding } from "./IAutoMovieMotionVeh
 
 /** One value or live handle in a prepared program environment. */
 export type IAutoMovieMotionBinding =
+  | IAutoMovieMotionPickUpBinding
   | IAutoMovieMotionPlacementInput
   | IAutoMovieMotionAckermannVehicleBinding
   | IAutoMovieMotionVehicleCourseBinding

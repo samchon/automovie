@@ -11,6 +11,8 @@ import type {
   IAutoMovieMotionOccurrence,
   IAutoMovieMotionOperand,
   IAutoMovieMotionOutput,
+  IAutoMovieMotionPickUpBinding,
+  IAutoMovieMotionPickUpLiftOutput,
   IAutoMovieMotionProgramError,
   IAutoMovieMotionPreparedClock,
   IAutoMovieMotionSecondsInput,
@@ -19,8 +21,10 @@ import type {
 } from "@automovie/interface";
 
 import { finishAnimalDraft } from "../animal-leading/finishAnimalDraft";
+import { admitPickUpLift } from "../pickup/admitPickUpLift";
 import { bindMotionEntity } from "./bindMotionEntity";
 import { bindMotionFrame } from "./bindMotionFrame";
+import { bindPickUp } from "./composition/bindPickUp";
 import type { IHumanCompositionPlan } from "./composition/IHumanCompositionPlan";
 import { executeFlightLaw } from "./flight/executeFlightLaw";
 import type { IFlightImpact } from "./flight/IFlightImpact";
@@ -96,6 +100,11 @@ export function executeMotionBlock(
       run.trace !== undefined || block.graph !== undefined || (selected !== undefined && !requested)
         ? new Set() : undefined;
     let timings: Map<number, ILeggedTimingGeneration> | undefined;
+    let lifts: Map<number, {
+      readonly input: IAutoMovieMotionPickUpBinding;
+      readonly context: IAutoMovieMotionPickUpBinding["context"];
+      readonly result: IAutoMovieMotionPickUpLiftOutput["value"];
+    }> | undefined;
     let movements: Map<number, ILeggedSupportGeneration> | undefined;
     let launches: Map<number, IFlightLaunch> | undefined;
     let impacts: Map<number, IFlightImpact | null> | undefined;
@@ -615,6 +624,27 @@ export function executeMotionBlock(
           case "solve": {
             const law: typeof command.law = command.law;
             const address: IAutoMovieMotionOccurrence = motionOccurrence(scope, slot);
+            if (law.type === "pickUpLift") {
+              const input: IAutoMovieMotionBinding = env.get(law.action)!;
+              if (input.type !== "pickUp") break;
+              observations?.input(law.action, input);
+              if (run.trace !== undefined) countMotionWork(run.trace, run.generation, address, "prepare");
+              const context: IAutoMovieMotionPickUpBinding["context"] = input.context;
+              const result: ReturnType<typeof admitPickUpLift> = admitPickUpLift(context);
+              (lifts ??= new Map()).set(slot, { input, context, result });
+              if (!result.success) recordRefusal(slot);
+              if (publish) outputs.set(slot, [{ type: "pickUpLift", occurrence: address, value: result }]);
+              break;
+            }
+            if (law.type === "pickUp") {
+              const lift = lifts!.get(law.lift)!;
+              if (run.trace !== undefined && lift.result.success)
+                countMotionWork(run.trace, run.generation, address, "prepare");
+              const result: ReturnType<typeof bindPickUp> = bindPickUp(lift.context, lift.input, lift.result);
+              if (!result.success) recordRefusal(slot);
+              if (publish) outputs.set(slot, [{ type: "human", occurrence: address, value: result }]);
+              break;
+            }
             const key: string = `${address.root}:${address.path.join(".")}:${address.iterations.join(".")}`;
             if (law.type === "ackermannDrive") {
               const vehicle: IAutoMovieMotionBinding = env.get(law.vehicle)!;

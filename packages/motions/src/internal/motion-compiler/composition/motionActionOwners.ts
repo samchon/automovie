@@ -1,5 +1,4 @@
 import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
-import { requestPickUp } from "./requestPickUp";
 import { custodyPreparePutDown } from "../../custody/custodyPreparePutDown";
 import { custodyPreparePutDownAperture } from "../../custody/custodyPreparePutDownAperture";
 import { prepareHumanKissAction } from "../../kiss/prepareHumanKissAction";
@@ -24,7 +23,6 @@ export const motionActionOwners: {
 } = {
   selectivePlacement: { prepare: requestSelectivePlacement, interrupts: "binding" },
   snowGlide: { prepare: requestSnowGlide, interrupts: "binding" },
-  pickUp: { prepare: requestPickUp, interrupts: "binding", decisive: "source" },
   putDown: { prepare: custodyPreparePutDown, interrupts: "binding", decisive: "source" },
   putDownAperture: { prepare: custodyPreparePutDownAperture, interrupts: "binding", decisive: "source" },
   touch: { prepare: requestTouch, interrupts: "source", decisive: "source" },

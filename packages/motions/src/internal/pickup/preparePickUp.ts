@@ -22,7 +22,6 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
@@ -34,7 +33,7 @@ import type { IPickUpLift } from "./IPickUpLift";
 import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
 import { preparePickUpClearance } from "./preparePickUpClearance";
 import { preparePickUpReplacement } from "./preparePickUpReplacement";
-import { resolvePickUpLift } from "./resolvePickUpLift";
+import { admitPickUpLift } from "./admitPickUpLift";
 
 /**
  * Reaching for a prop's grip, grasping it, lifting it clear and bringing it in
@@ -81,17 +80,11 @@ export function preparePickUp(
     verifyAcquisition: boolean,
     retainSteadyGrip: boolean,
   ) => IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>,
+  lifted: ReturnType<typeof admitPickUpLift> = admitPickUpLift(context),
 ): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
-  const params: IAutoMovieMotionHumanPickUp.IParams = context.params;
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
-    context,
-    params.hand,
-  );
-  const lifted: ReturnType<typeof resolvePickUpLift> = resolvePickUpLift(
-    context,
-    side,
-  );
   if (!lifted.success) return lifted;
+  const params: IAutoMovieMotionHumanPickUp.IParams = context.params;
+  const side: AutoMovieHumanSide = lifted.value.side;
   const liftPlan: IPickUpLift = lifted.value;
   const calibrated: ReturnType<typeof planCalibratedPickUpGrasp> =
     planCalibratedPickUpGrasp(context, side, liftPlan);
@@ -189,11 +182,11 @@ export function preparePickUp(
   if (!width.success) return beforeCarry.length === 0 ? width : { ...width, warnings: beforeCarry };
   // Where the grip lies as the action enters, the lifted place straight above
   // it, and how far the carrying place lies from there.
-  const raised: IAutoMovieVector3 = AutoMovieCoreVector3.add(taken.position, {
+  const raised: IAutoMovieVector3 = lifting ? AutoMovieCoreVector3.add(taken.position, {
     x: 0,
     y: lift,
     z: 0,
-  });
+  }) : taken.position;
   const carry: IAutoMovieMotionFrameTarget = {
     type: "place",
     name: "carry",

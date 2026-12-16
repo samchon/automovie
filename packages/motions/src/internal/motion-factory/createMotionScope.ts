@@ -42,6 +42,12 @@ export function createMotionScope<P extends Factory.IParameters, Scope extends s
   ): Factory.ISlot<L["type"], Scope> {
     let value: IAutoMovieMotionLaw;
     switch (law.type) {
+      case "pickUpLift":
+        value = { type: "pickUpLift", action: law.action };
+        break;
+      case "pickUp":
+        value = { type: "pickUp", lift: ordinal(law.lift, "law.lift", source) };
+        break;
       case "ackermannDrive":
         value = { type: "ackermannDrive", vehicle: law.vehicle, course: law.course };
         break;
