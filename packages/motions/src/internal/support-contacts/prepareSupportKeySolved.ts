@@ -29,6 +29,8 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { type ISupportKeyHeelsPlaced } from "../locomotion/ISupportKeyHeelsPlaced";
 import { SUPPORT_KEY_BRACED } from "../locomotion/SUPPORT_KEY_BRACED";
 import { admittedSupportPosture } from "../locomotion/admittedSupportPosture";
+import { DOWN } from "../reference-frames/DOWN";
+import { ZERO } from "../reference-frames/ZERO";
 import type { ContactPoint } from "./ContactPoint";
 import { type ISupportContactForm } from "./ISupportContactForm";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
@@ -165,11 +167,31 @@ export function prepareSupportKeySolved(
       placedHeels,
       stancePrefer,
     );
+    // A toe can stay level as the heel rises. When both feet remain on
+    // the floor and the stance explicitly returns to neutral toes, level
+    // the soles too. Otherwise the next plant inherits a raised sole
+    // point even though the toes were bearing on the floor.
+    const levelSoles: boolean =
+      stancePrefer && contacts.length === 2 && floorFootBones.size === 4 &&
+      swings.length === 0 && preferred.pitch === 0 && preferred.roll === 0 &&
+      preferred.joints.leftToes?.[0] === 0 && preferred.joints.rightToes?.[0] === 0 &&
+      contacts.every((c) => c.target === undefined && c.step !== true);
     const holding: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...forms.map(
         (f: ISupportContactForm): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
           f.target,
       ),
+      ...(levelSoles
+        ? [body.surfaces.sockets.soleLeft, body.surfaces.sockets.soleRight].map(
+            (sole): IAutoMovieMotionHumanBodyFitTypes.ITarget => ({
+              bone: sole.bone,
+              point: sole.point,
+              axes: [],
+              goal: ZERO,
+              normal: { local: sole.normal, world: DOWN },
+            }),
+          )
+        : []),
       // Omit redundant skin-socket y-only rows on feet that already carry a
       // rigid floor collider bearing, avoiding skin-vs-collider datum conflict.
       ...resolvedHeels.filter(
