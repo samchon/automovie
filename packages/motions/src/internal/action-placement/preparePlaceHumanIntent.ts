@@ -742,10 +742,17 @@ export function preparePlaceHumanIntent(
     );
     const placedMotion: IAutoMovieMotionHumanPrepared = located(motion);
     const propReads = first.readProps();
+    const recheck: (() => boolean) | undefined = first.recheckReads();
+    // The preview strips effects. Inspect the producer before deciding whether
+    // to reuse it, and keep reworded pace and event diagnostics on the replay path.
+    const originalErrors: readonly IAutoMovieMotionError[] | undefined =
+      !authored.success && paced.originalRefusal && admittedEvents.success && recheck !== undefined &&
+      firstEntry === 0 && !over && proposed.weapons.length === 0
+        ? authored.errors : undefined;
     // Record the first failed guard where it is evaluated. Replaying checks
     // for a trace could observe a different live dependency.
     const blocked: MotionSettlementCause | undefined =
-      attempted ? "attempted" :
+      attempted && originalErrors === undefined ? "attempted" :
       settledRead ? "settledRead" :
       first.basisRead() ? "basis" :
       results.dependent === true ? "dependentPlan" :
@@ -806,9 +813,8 @@ export function preparePlaceHumanIntent(
     // An admitted action whose only live inputs were other performers settles
     // again only when a read its placement journaled changed: under the
     // guards above, those reads are all the preparation can see differently,
-    // so the placed motion stands while they hold. A refusal settles again,
-    // since pacing can restate it at placement.
-    const recheck: (() => boolean) | undefined = first.recheckReads();
+    // so the placed motion stands while they hold. Only a native refusal
+    // with no pacing or admission changes can carry its findings forward.
     if (
       recheck !== undefined &&
       !over &&
@@ -852,6 +858,7 @@ export function preparePlaceHumanIntent(
         authored.warnings,
         settlementTrace,
         cause,
+        originalErrors,
       ),
     };
     const custody: ReturnType<typeof humanPerformanceContactsHold> =

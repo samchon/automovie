@@ -19,6 +19,8 @@ export interface IFixedHumanHandover extends IAutoMovieMotionHumanActionContext.
   placing?: boolean;
   /** Set when placement deferred work to settlement (e.g. `plan.prepare` or `plan.stop`). */
   dependent?: boolean;
+  /** Whether preparation selected a path based on the right to move a placed cue. */
+  paceRead?: boolean;
   /** Search builders can interleave. Count each reached support in this pass only. */
   gripOrdinals?: Partial<Record<"pushGrips" | "affordanceGrips" | "pickupGrips", number>>;
   /** The unique sequence spanning the placed action, for settlement only. */

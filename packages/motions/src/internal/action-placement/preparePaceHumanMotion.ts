@@ -90,10 +90,24 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       function finish(result: Outcome): IPreparePaceHumanMotionPaced<Outcome> {
         for (const finding of notices ?? [])
           if (finding.severity === "warning") paced.notice?.(finding);
+        const results: IPreparePaceHumanMotionResults = preparePaceHumanMotionResults(handover);
+        // The arm group reports every failure, including geometric misses.
+        // Only duration findings can change the pace. Retain no refusal if
+        // settlement would inherit a seed, clock, fit or deferred admission.
+        const fixed: IPreparePaceHumanMotionResults["fixed"] = results.fixed;
+        const original: boolean = !result.success && result === motion && earlier === undefined &&
+          handover.paceRead !== true && result.errors.every((error) => span(error) === undefined) &&
+          results.arms.length === 0 && results.seats === undefined && results.mount === undefined &&
+          (fixed === undefined || (
+            fixed.walk.placed === undefined && fixed.support.placed === undefined &&
+            fixed.mount.placed === undefined &&
+            Reflect.ownKeys(fixed).every((key) => key === "walk" || key === "support" || key === "mount")
+          ));
         return {
           context: paced,
           motion: result,
-          results: preparePaceHumanMotionResults(handover),
+          ...(original && { originalRefusal: true as const }),
+          results,
         };
       }
       if (motion.success || motion.errors.length !== 1) return finish(motion);

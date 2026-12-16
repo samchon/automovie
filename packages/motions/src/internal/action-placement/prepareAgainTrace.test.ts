@@ -82,6 +82,41 @@ test("the inclusive warning window and order survive a skipped settlement and a 
   assert.deepEqual(checked.warnings, first.warnings);
 });
 
+test("a reusable refusal preserves its warning window and rechecks changed custody", (): void => {
+  const context: IAutoMovieMotionHumanActionContext =
+    motionActionContext(motionHumanBody("m-average"), {}, { offset: 2 });
+  const original: IAutoMovieMotionHumanPrepared = { ...preparedMotion.of([]), physicalWindow: null };
+  const events: IMotionTraceEvent[] = [];
+  let calls: number = 0;
+  const template: IAutoMovieMotionHumanTemplate = () => {
+    ++calls;
+    return { success: true, value: { ...original, cues: [{ entity: "platform", name: "move", time: 0.25 }] } };
+  };
+  const read = prepareAgain(
+    (placed, run) => run({ ...placed, settled: true }), { name: "pickUp", params: {}, template },
+    context, original, (motion) => motion, { arms: [], seats: undefined }, true,
+    (finding) => ({ ...finding, instance: 7 }), 2, 3, () => true, original,
+    [warning("early", 1.99), warning("start", 2)], {
+      trace: (event) => events.push(event), slot: 1, generation: 1,
+      address: { root: 0, path: [0], iterations: [], stage: "placement", attempt: 0, consumer: 1 },
+    }, undefined, [{ ...warning("grip", 2.5), severity: "error" }],
+  );
+  const first: ReturnType<typeof read> = read([]);
+  assert.ok(!first.success);
+  assert.equal(first.value, original);
+  assert.deepEqual(first.warnings?.map((item) => item.axis), ["start"]);
+  assert.equal(first.errors[0]?.instance, 7);
+  assert.deepEqual(events.filter((event) => event.type === "published")
+    .map((event) => [event.severity, event.previewEnd]), [["warning", undefined], ["error", 3]]);
+  assert.equal(calls, 0);
+  context.entry.holds.right = "bottle";
+  const changed: ReturnType<typeof read> = read([]);
+  assert.ok(changed.success);
+  assert.equal(calls, 1);
+  assert.deepEqual(changed.value.cues, []);
+  assert.equal(changed.value.physicalWindow, null);
+});
+
 test("a settlement diagnostic retains its upstream cause even if the sink fails", (): void => {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(motionHumanBody("m-average"), {}, { offset: 2 });
   const original: IAutoMovieMotionHumanPrepared = preparedMotion.of([]);

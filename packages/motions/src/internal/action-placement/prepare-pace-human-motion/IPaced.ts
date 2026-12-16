@@ -13,6 +13,9 @@ export interface IPaced<Motion = IAutoMovieMotionHumanPrepared> {
   /** The motion. */
   motion: Motion;
 
+  /** An unchanged refusal from the first preparation, before any pacing retry. */
+  originalRefusal?: true;
+
   /** Prepared results for another preparation of this occurrence. */
   results: IPreparePaceHumanMotionResults;
 }

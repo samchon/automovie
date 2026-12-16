@@ -28,6 +28,10 @@ import {
   AutoMovieMotionHumanRest,
   AutoMovieMotionHumanTouch,
 } from "../../index";
+import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
+import { HUMAN_ARM_PREPARATION_ABORT } from "../arm-pose-planning/HUMAN_ARM_PREPARATION_ABORT";
+import type { IHumanArmPreparationAbort } from "../arm-pose-planning/IHumanArmPreparationAbort";
+import { canRepaceHumanReach } from "../reach-placement/canRepaceHumanReach";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import type { MotionSettlementCause } from "../motion-compiler/trace/MotionSettlementCause";
@@ -149,6 +153,70 @@ test("skips redundant settlement re-preparation for an independent action while 
   });
   assert.equal(independentCalls, 1, "independent action should prepare once");
   assert.equal(dependentCalls, 2, "action reading context.settled must settle again");
+});
+
+test("an independent refusal keeps its preview and findings without repeating the attempt", () => {
+  const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  const counts: number[] = [];
+  for (const dependent of [true, false]) {
+    let calls: number = 0;
+    const reach: IAutoMovieMotionHumanTemplate = (context) => {
+      ++calls;
+      if (dependent) assert.equal(context.settled === true, calls > 1);
+      return {
+        success: false,
+        value: { ...preparedMotion.of([]), end: 1 },
+        errors: [toHumanMotionError({
+          kind: "reach", axis: "grip", value: "bottle",
+          reason: "The grip is beyond the wrist.", fix: "Move closer.",
+        }, context.offset + 0.5)],
+      };
+    };
+    const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+      seed: "refused-grip",
+      performers: [{ subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level", level: "trained" } }],
+      composition: AutoMovieMotionHumanChain.subject("a").play({ name: "pickUp", template: reach, params: {} }).node,
+    });
+    assert.deepEqual(performance.errors.map((finding) => [finding.axis, finding.location?.filmTime, finding.performer]),
+      [["grip", 0.5, "a"]]);
+    counts.push(calls);
+  }
+  assert.deepEqual(counts, [2, 1]);
+});
+
+test("an arm miss reuses a verified target only without a pace decision or inherited fit", () => {
+  const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  const counts: number[] = [];
+  for (const dependency of ["pace", "fit", "none"]) {
+    let calls: number = 0;
+    const photograph: IAutoMovieMotionHumanTemplate = (context) => {
+      ++calls;
+      const target = context.performer("b").root(context.offset).position;
+      const handover: IFixedHumanHandover & IHumanArmPreparationAbort = context.handover!;
+      const chosen: boolean = dependency === "pace" && canRepaceHumanReach(handover);
+      const inherits: boolean = dependency === "fit" && handover.fixed?.grasp !== undefined;
+      if (dependency === "fit") handover.fixed!.grasp = [];
+      const error = toHumanMotionError({
+        kind: "reach", axis: "aim", value: target.x, reason: "The lens misses its target.",
+        fix: "Aim nearer the face.",
+      }, context.offset);
+      handover[HUMAN_ARM_PREPARATION_ABORT]?.("right", error, true);
+      if ((dependency === "pace" && !chosen) || inherits)
+        return { success: true, value: preparedMotion.of([]) };
+      return { success: false, value: preparedMotion.of([]), errors: [error] };
+    };
+    new HumanPerformanceState({
+      seed: "aimed-arm",
+      performers: ["a", "b"].map((subject, x) => ({
+        subject, body, at: { x, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level" as const, level: "trained" as const },
+      })),
+      composition: AutoMovieMotionHumanChain.subject("a").play({ name: "photograph", template: photograph, params: {} }).node,
+    });
+    counts.push(calls);
+  }
+  assert.deepEqual(counts, [2, 2, 1]);
 });
 
 test("settlement repeats lookahead only when it ran a demand callback", () => {
@@ -404,10 +472,14 @@ test("settlement reads a prop held into the action under its own grip on the pos
  */
 test("settlement prepares an action that read only another performer again only when the read changed", () => {
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
-  function settle(moves: boolean): number[] {
+  function settle(moves: boolean, refused: boolean = false): number[] {
     const reads: number[] = [];
     const watch: IAutoMovieMotionHumanTemplate = (context) => {
       reads.push(Number(context.performer("b").root(context.offset + 0.5).position.x.toFixed(9)));
+      if (refused && reads.at(-1) === 1)
+        return { success: false, value: preparedMotion.of([]), errors: [toHumanMotionError({
+          kind: "reach", axis: "partner", value: "b", reason: "The partner has not arrived.", fix: "Wait for the partner.",
+        }, context.offset)] };
       return { success: true, value: preparedMotion.of([]) };
     };
     // The other performer moves only on its settled preparation, after the
@@ -453,9 +525,12 @@ test("settlement prepares an action that read only another performer again only 
         ],
       },
     });
-    assert.deepEqual(performance.errors, []);
+    if (refused) assert.equal(performance.errors[0]?.axis, "partner");
+    else assert.deepEqual(performance.errors, []);
     return reads;
   }
+  assert.deepEqual(settle(false, true), [1]);
+  assert.deepEqual(settle(true, true), [1, 1.1]);
   assert.deepEqual(settle(false), [1]);
   assert.deepEqual(settle(true), [1, 1.1]);
 });
@@ -486,12 +561,16 @@ test("re-prepares an independent prop reader only when a later prop track opens 
     position: { times: [0, 1], width: 3, degree: 1, coefficients: [0, 0.5, 0, 0, 1, 0] },
     rotation: { times: [0, 1], width: 4, degree: 0, coefficients: [0, 0, 0], origins: [0, 0, 0, 1] },
   };
-  function readerCalls(readAt: number): number {
+  function readerCalls(readAt: number, refused: boolean = false): number {
     let calls: number = 0;
     const causes: (MotionSettlementCause | undefined)[] = [];
     const reader: IAutoMovieMotionHumanTemplate = (context) => {
       ++calls;
-      context.prop("box").frame(readAt);
+      const frame = context.prop("box").frame(readAt);
+      if (refused && frame.position.x === 0)
+        return { success: false, value: preparedMotion.of([]), errors: [toHumanMotionError({
+          kind: "reach", axis: "box", value: readAt, reason: "The box has not moved.", fix: "Wait for the box.",
+        }, context.offset)] };
       return { success: true, value: { ...preparedMotion.of([]), end: 1 } };
     };
     const writer: IAutoMovieMotionHumanTemplate = () => ({
@@ -522,6 +601,8 @@ test("re-prepares an independent prop reader only when a later prop track opens 
     assert.deepEqual(causes, readAt < 1 ? [] : ["propRecheck"]);
     return calls;
   }
+  assert.equal(readerCalls(0.5, true), 1);
+  assert.equal(readerCalls(1.5, true), 2);
   assert.equal(readerCalls(0.5), 1, "a read before the track opens must not settle again");
   assert.equal(readerCalls(1), 2, "a read at the track's opening must settle again");
   assert.equal(readerCalls(1.5), 2, "a read after the track opens must settle again");

@@ -42,8 +42,10 @@ export function prepareAgain(
   originalWarnings?: readonly IAutoMovieMotionError[],
   explanation?: IMotionSettlementBinding,
   settlementCause?: MotionSettlementCause,
+  originalErrors?: readonly IAutoMovieMotionError[],
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   const { end, events, decisive, launches } = original;
+  const held = originalErrors === undefined ? undefined : { ...context.entry.holds };
   const explain: ReturnType<typeof prepareSettlementTrace> | undefined =
     explanation && prepareSettlementTrace(explanation, startTime, endTime);
   // Only the occurrence's own clock can govern the placed tracks. Auxiliary
@@ -72,18 +74,22 @@ export function prepareAgain(
     const ordinary: boolean = stops.length === 0;
     if (
       ordinary &&
-      !attempted &&
+      (!attempted || (held !== undefined && held.left === context.entry.holds.left &&
+        held.right === context.entry.holds.right)) &&
       locatedMotion !== undefined &&
       canSkip?.() === true
     ) {
       fixed = undefined;
       seats = undefined;
       mount = undefined;
-      return {
-        success: true,
-        value: locatedMotion,
-        ...filterWarnings(originalWarnings, explain?.(true)),
-      };
+      const report: IMotionSettlementReport | undefined = explain?.(true);
+      const metadata = filterWarnings(originalWarnings, report);
+      if (attempted && originalErrors !== undefined) {
+        const errors: IAutoMovieMotionError[] = originalErrors.map(locateFinding);
+        report?.errors(errors, end);
+        return { success: false, value: locatedMotion, errors, ...metadata };
+      }
+      return { success: true, value: locatedMotion, ...metadata };
     }
     const report: IMotionSettlementReport | undefined = explain?.(false, ordinary ? settlementCause : undefined);
     const handover: IPreparePaceHumanMotionHandover =
