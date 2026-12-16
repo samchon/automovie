@@ -23,6 +23,5 @@ export function fitMotionSurfaceSwim(
     (value: NonNullable<typeof fit.value>): IFittedStepBinding => ({
       base: prepareHumanPlan({ ...value, base: { kind: "immersed" } }), ...cuts,
     }),
-    "part",
   );
 }

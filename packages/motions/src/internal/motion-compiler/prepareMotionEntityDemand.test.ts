@@ -154,6 +154,72 @@ test("a descendant of an omitted joint must request the complete pose", (): void
   run.demand?.close();
 });
 
+test("mixed stages admit one rig and a full pose also supplies the root", (): void => {
+  const reads: string[] = [];
+  const source: IMotionPoseProjection = platform(reads);
+  const { entity }: IAutoMovieMotionEntityPlan = source.plan;
+  let admissions: number = 0;
+  source.plan.entity = {
+    ...entity,
+    get slots(): typeof entity.slots {
+      ++admissions;
+      return entity.slots;
+    },
+  };
+  const run: Run = {};
+  const binding: IMotionEntityDemand = bindMotionEntity(run, source.plan, {
+    ...source, omitted: [["tip"]],
+  })!;
+  assert.equal(admissions, 0);
+  const reader: IAutoMovieMotionEntityReader = binding.reader();
+  const mast: Read = reader.link("mast");
+  const flag: Read = reader.site("flag");
+  const middle: Read = reader.segment("mast", 0.5, undefined);
+  checkOrigin(flag(0), 3);
+  checkOrigin(binding.root(0), 0);
+  checkOrigin(mast(0), 0);
+  // The axis from the mast origin to the tip is two metres high.
+  checkOrigin(middle(0), 1);
+  for (const t of [2, -1, 2, 0, -1]) {
+    assert.ok(vclose(flag(t).position, { x: t, y: 3, z: t * t }, 0));
+    const root: IAutoMovieRigidTransform = reader.root(t);
+    assert.ok(vclose(root.position, { x: t, y: 0, z: t * t }, 0));
+    root.position.y = 12;
+  }
+  assert.deepEqual(reads, ["full", "partial", "full", "full", "full"]);
+  assert.equal(admissions, 1);
+  run.demand?.close();
+  reads.length = 0;
+  checkOrigin(flag(0), 3);
+  checkOrigin(reader.root(0), 0);
+  assert.deepEqual(reads, ["full", "root"]);
+  assert.equal(admissions, 1);
+});
+
+test("a projected frame may reenter a complete segment and fail before retry", (): void => {
+  const reads: string[] = [];
+  const source: IMotionPoseProjection = platform(reads);
+  const run: Run = {};
+  const failure: Error = new Error("interrupted projection");
+  let interrupted: boolean = true;
+  const reader: IAutoMovieMotionEntityReader = bindMotionEntity(run, source.plan, {
+    ...source,
+    pose(time: number): IAutoMovieMotionPose {
+      checkOrigin(middle(time), 1);
+      if (interrupted) throw failure;
+      return source.pose(time);
+    },
+  })!.reader();
+  const middle: Read = reader.segment("mast", 0.5, undefined);
+  const mast: Read = reader.link("mast");
+  assert.throws((): IAutoMovieRigidTransform => mast(0), (error: unknown): boolean => error === failure);
+  interrupted = false;
+  checkOrigin(middle(0), 1);
+  checkOrigin(mast(0), 0);
+  assert.deepEqual(reads, ["full", "full", "full", "partial"]);
+  run.demand?.close();
+});
+
 test("a borrowed trajectory buffer can change between equal root requests", (): void => {
   const source: IMotionPoseProjection = platform([]);
   const buffer: IAutoMovieRigidTransform = source.plan.root!(0);

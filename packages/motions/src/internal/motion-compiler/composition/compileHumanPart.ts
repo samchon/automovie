@@ -66,7 +66,17 @@ export function compileHumanPart<Instant extends string>(
     case "handSequence":
       return (context: Context, phases: Clock): Outcome =>
         prepareHumanHandSequence(context, { ...part.props, phases });
-    case "input":
+    case "input": {
+      const { operation, index, over, requires, skipEmpty, context: receiver } = part;
+      if (over === undefined && receiver === undefined && !skipEmpty && requires === undefined)
+        return (context: Context, phases: Clock, binding: Binding): Outcome =>
+          prepareHumanOperand(
+            context, phases, operation, binding?.operands?.[index], index, undefined, supportedBase,
+          );
+      // An explicit empty list still requests a fresh layer. Only the last
+      // guard can consume a successful value before the receiver is bound.
+      const eager: boolean = !skipEmpty && receiver === undefined;
+      const extend: boolean = operation !== "gestureBind" && operation !== "gripOn";
       return (
         context: Context,
         phases: Clock,
@@ -75,35 +85,36 @@ export function compileHumanPart<Instant extends string>(
         parts: readonly Slot[],
       ): Slot => {
         type Success = Extract<IAutoMovieMotionHumanAuthoring.IPartOutcome, { success: true }>;
-        if (part.requires !== undefined && !admitsHumanSlots(part.requires, base, parts)) return undefined;
+        if (requires !== undefined && !admitsHumanSlots(requires, base, parts)) return undefined;
         let pending: [number, Success][] | undefined;
         let beneath: IAutoMovieMotionHumanPreparedPart[] | undefined;
-        if (part.over !== undefined) {
+        if (over !== undefined) {
           beneath = [];
-          for (const [index, slot] of part.over.entries()) {
+          for (let i: number = 0; i < over.length; ++i) {
+            const slot: number = over[i]!;
             const outcome: Slot = slot === 0 ? base : parts[slot - 1];
             if (outcome === undefined) return undefined;
             if ("success" in outcome) {
               if (!outcome.success) return undefined;
               // A later guard may refuse. A successful suffix can still
               // carry a live value that no other operation will consume.
-              if (!part.skipEmpty && part.context === undefined && pending === undefined && index + 1 === part.over.length)
-                beneath[index] = outcome.value;
-              else (pending ??= []).push([index, outcome]);
-            } else beneath[index] = outcome;
+              if (eager && pending === undefined && i + 1 === over.length)
+                beneath[i] = outcome.value;
+              else (pending ??= []).push([i, outcome]);
+            } else beneath[i] = outcome;
           }
         }
         type Sequence = IAutoMovieMotionHumanPartHandSequence<Instant>["props"];
         let sequence: Sequence | undefined;
         let keys: Sequence["keys"] | undefined;
-        if (part.skipEmpty) {
-          const input: IAutoMovieMotionHumanOperand<Instant> | undefined = binding?.operands?.[part.index];
-          if (input === undefined) return prepareHumanOperand(context, phases, part.operation, input, part.index);
+        if (skipEmpty) {
+          const input: IAutoMovieMotionHumanOperand<Instant> | undefined = binding?.operands?.[index];
+          if (input === undefined) return prepareHumanOperand(context, phases, operation, input, index);
           const { type } = input;
           if (type !== "handSequence")
             return refuseHumanMotion({
               kind: "parameter",
-              axis: `operands[${part.index}]`,
+              axis: `operands[${index}]`,
               value: type,
               reason: "the binding does not supply the requested operation",
               fix: "supply a handSequence operand at this index",
@@ -112,13 +123,13 @@ export function compileHumanPart<Instant extends string>(
           keys = sequence.keys;
           if (keys.length === 0) return undefined;
         }
-        if (part.context !== undefined) {
-          const selected: IAutoMovieMotionHumanActionContext | undefined = binding?.contexts?.[part.context];
+        if (receiver !== undefined) {
+          const selected: IAutoMovieMotionHumanActionContext | undefined = binding?.contexts?.[receiver];
           if (selected === undefined)
             return refuseHumanMotion({
               kind: "parameter",
-              axis: `contexts[${part.context}]`,
-              value: part.context,
+              axis: `contexts[${receiver}]`,
+              value: receiver,
               reason: "the binding supplies no action context at this index",
               fix: "supply the requested action context in the binding",
             }, context.offset);
@@ -126,18 +137,18 @@ export function compileHumanPart<Instant extends string>(
         }
         if (beneath !== undefined) {
           if (pending !== undefined)
-            for (const [index, outcome] of pending) beneath[index] = outcome.value;
-          if (part.operation !== "gestureBind" && part.operation !== "gripOn")
-            context = extendHumanAuthoringContext(context, beneath);
+            for (const [i, outcome] of pending) beneath[i] = outcome.value;
+          if (extend) context = extendHumanAuthoringContext(context, beneath);
         }
         if (sequence !== undefined) {
           const { side, prop, start, back }: Sequence = sequence;
           return prepareHumanHandSequence(context, { phases, side, prop, start, back, keys: keys! });
         }
         return prepareHumanOperand(
-          context, phases, part.operation, binding?.operands?.[part.index], part.index, undefined, supportedBase, beneath,
+          context, phases, operation, binding?.operands?.[index], index, undefined, supportedBase, beneath,
         );
       };
+    }
     case "claim":
       return (context: Context, phases: Clock): Outcome =>
         prepareHumanSlotClaim(context, { ...part.props, phases });

@@ -8,6 +8,7 @@ import type {
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanOperand } from "./prepareHumanOperand";
+import { prepareHumanGroupContext } from "./prepareHumanGroupContext";
 
 /** Read a reached group once. Publish every outcome, including independent later refusals. */
 export function appendHumanGroup<Instant extends string>(
@@ -16,8 +17,11 @@ export function appendHumanGroup<Instant extends string>(
   phases: IAutoMovieMotionHumanPhases<Instant>,
   each: IAutoMovieMotionHumanEach,
   inputs: readonly IAutoMovieMotionHumanOperand<Instant>[] | undefined,
+  base?: IAutoMovieMotionHumanAuthoring.IPartOutcome,
+  prior: readonly (IAutoMovieMotionHumanAuthoring.IPartOutcome | undefined)[] = outcomes,
 ): void {
   const length: number | undefined = inputs?.length;
+  if (length === 0) return;
   const width: number = each.operations.length;
   if (inputs === undefined || length === undefined || length % width !== 0) {
     outcomes.push(refuseHumanMotion({
@@ -29,6 +33,10 @@ export function appendHumanGroup<Instant extends string>(
     }, context.offset));
     return;
   }
+  // Admission forbids layers before the base. Only a complete row needs
+  // its prerequisites' payloads, shared by all subsequent rows.
+  if (each.over !== undefined && base !== undefined)
+    context = prepareHumanGroupContext(context, base, prior, each.over);
   for (let row: number = 0; row < length; row += width)
     for (let column: number = 0; column < width; ++column) {
       const index: number = row + column;

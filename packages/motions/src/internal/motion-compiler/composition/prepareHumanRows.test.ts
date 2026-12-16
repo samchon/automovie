@@ -224,6 +224,45 @@ test("pre-base reads keep their declared guard slots and publish in composition 
   assert.equal(prior.value.contacts.length, 4);
 });
 
+test("only complete nonempty rows share one layer after group admission", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
+  const run: ReturnType<typeof AutoMovieMotionCompiler.human<"hold">> = AutoMovieMotionCompiler.human<"hold">({
+    type: "human", timing: { type: "sequence", props: { phases: [{ name: "hold", length: 1, fixed: true }] } },
+    base: { type: "prepared", index: 0 }, parts: [],
+    each: { index: 0, operations: ["contact", "contact"], over: [0] }, policy: {},
+  });
+  const order: string[] = [];
+  Object.defineProperty(context, "beneath", {
+    enumerable: false,
+    get(): readonly IAutoMovieMotionHumanPreparedPart[] {
+      order.push("layer");
+      return [];
+    },
+  });
+  for (const count of [0, 1, 4, 0]) {
+    order.length = 0;
+    const inputs: Operand[] = Array.from(
+      { length: count }, (_: unknown, i: number): Operand => contact(String(i), order),
+    );
+    const result: ReturnType<typeof run> = run(context, {
+      parts: [prepareHumanPart({})],
+      get groups(): Operand[][] {
+        order.push("group");
+        return [inputs];
+      },
+    });
+    assert.deepEqual(order, count === 4 ? ["group", "layer", "0", "1", "2", "3"] : ["group"]);
+    if (count === 1) {
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.axis), ["groups[0]"]);
+    } else {
+      assert.ok(result.success);
+      assert.deepEqual(result.value.contacts.map(({ support }: IAutoMovieMotionHumanPreparedContact): string =>
+        support.kind === "person" ? support.subject : ""), count === 4 ? ["0", "1", "2", "3"] : []);
+    }
+  }
+});
+
 test("a repeated row admits its width before native operations and keeps suffix findings", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
   const run: ReturnType<typeof AutoMovieMotionCompiler.human<"hold">> = AutoMovieMotionCompiler.human<"hold">({

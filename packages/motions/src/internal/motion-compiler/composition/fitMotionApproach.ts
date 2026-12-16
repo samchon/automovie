@@ -19,6 +19,6 @@ export function fitMotionApproach(
   const fit: ReturnType<typeof stepApproach> = stepApproach(context, request);
   return fitMotionDuration<NonNullable<typeof fit.value>>(compose, context, "travel", fit,
     (value: NonNullable<typeof fit.value>): number => value.end,
-    (value: NonNullable<typeof fit.value>): IFittedStepBinding => ({ base: value, ...cuts }),
+    (value: NonNullable<typeof fit.value>): IFittedStepBinding => ({ base: value, ...(fit.success && cuts) }),
   );
 }

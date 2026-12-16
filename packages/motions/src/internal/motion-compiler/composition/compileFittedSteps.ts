@@ -4,10 +4,7 @@ import type {
   IAutoMovieMotionHumanComposition,
 } from "@automovie/interface";
 
-import { prepareHumanBaseOnly } from "../../part-composition/prepareHumanBaseOnly";
-import { prepareHumanBaseWithTail } from "../../part-composition/prepareHumanBaseWithTail";
-import { prepareBuiltinMotion } from "../prepareBuiltinMotion";
-import { compileHumanComposition } from "./compileHumanComposition";
+import { compileFittedPublication } from "./compileFittedPublication";
 import { fittedStepOwners } from "./fittedStepOwners";
 import type { IFittedStepCuts } from "./IFittedStepCuts";
 import type { IFittedStepRequests } from "./IFittedStepRequests";
@@ -27,31 +24,18 @@ export function compileFittedSteps<Kind extends keyof IFittedStepRequests>(
   cuts: IFittedStepCuts<Kind>,
 ) => ReturnType<IHumanCompositionPlan<string, never>["prepare"]> {
   const { fit, timing, tail, overlay: overlap }: (typeof fittedStepOwners)[Kind] = fittedStepOwners[kind];
-  const layers: Pick<IAutoMovieMotionHumanComposition, "timing" | "base" | "parts" | "tail"> = {
-    timing: { type: timing, index: 0 },
-    base: { type: "prepared", index: 0 },
-    parts: [],
-    ...(tail !== undefined && { tail: { type: tail, index: 0 } }),
-  };
-  const compose: IHumanCompositionPlan<string, never>["prepare"] = prepareBuiltinMotion<string>(
-    (): IHumanCompositionPlan<string, never>["prepare"] => {
-      if (timing === "prepared" && Object.keys(policy).length === 0)
-        return tail === undefined ? prepareHumanBaseOnly : prepareHumanBaseWithTail;
-      return compileHumanComposition<string>({ type: "human", ...layers, policy });
-    },
-  );
+  const compose: IHumanCompositionPlan<string, never>["prepare"] =
+    compileFittedPublication(timing, tail, policy);
   if (overlap === "carrier") {
-    const overlay: IHumanCompositionPlan<string, never>["prepare"] = prepareBuiltinMotion<string>(
-      (): IHumanCompositionPlan<string, never>["prepare"] => compileHumanComposition<string>({
-        type: "human", ...layers,
-        policy: { ...policy, overlay: true },
-      }),
-    );
+    let overlay: typeof compose | undefined;
     const activate: typeof compose = (
       receiver: IAutoMovieMotionHumanActionContext,
       binding?: IAutoMovieMotionHumanBinding,
-    ): ReturnType<typeof compose> =>
-      (receiver.carrier === undefined ? compose : overlay)(receiver, binding);
+    ): ReturnType<typeof compose> => {
+      if (receiver.carrier === undefined) return compose(receiver, binding);
+      overlay ??= compileFittedPublication(timing, tail, { ...policy, overlay: true });
+      return overlay(receiver, binding);
+    };
     return (
       context: IAutoMovieMotionHumanActionContext,
       request: IFittedStepRequests[Kind],

@@ -37,7 +37,15 @@ test("a projected layer follows the settled span and leaves the opposite hand fr
         : { success: false, value: settled, errors: [blocked] },
     };
     let calls: number = 0;
-    const result: ReturnType<typeof place> = place(context, { success: true, value: source }, {
+    let reads: number = 0;
+    const result: ReturnType<typeof place> = place(context, {
+      success: true,
+      warnings: [{ ...blocked, severity: "warning" }],
+      get value(): IAutoMovieMotionHumanActionPlan {
+        ++reads;
+        return source;
+      },
+    }, {
       project(
         entry: IAutoMovieMotionHumanActionContext,
         action: IAutoMovieMotionHumanActionPlan,
@@ -53,6 +61,7 @@ test("a projected layer follows the settled span and leaves the opposite hand fr
       },
     });
     assert.equal(calls, 1);
+    assert.deepEqual(result.warnings?.map((item: IAutoMovieMotionError): string => item.axis), ["span"]);
     assert.equal(result.success, accepted);
     if (!result.success) assert.equal(result.errors[0], blocked);
     assert.ok(result.value);
@@ -65,6 +74,7 @@ test("a projected layer follows the settled span and leaves the opposite hand fr
     track.read(0.25);
     track.read(0);
     assert.equal(calls, 1);
+    assert.equal(reads, 1);
   }
 });
 
@@ -116,12 +126,18 @@ test("a fixed family can keep a contact event without selecting it as decisive",
 test("an independently placed prefix keeps its contact and reports source findings before settlement", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = { ...await motionCompilerEntry(), settled: true };
   const place: PlaceMotion = compilePlacedMotion({
-    type: "fixed", phase: "travel", merge: "part", decisive: "contact", prefix: "placed",
+    type: "fixed", phase: "travel", merge: "part", decisive: "contact", prefix: "placed", offers: "source",
   }, prepareHumanBaseSummary);
   const source: IAutoMovieMotionHumanActionPlan = {
     ...humanBaseUnder(context, 1), events: [{ name: "push", time: 0.25 }], contact: "push",
   };
-  const partial: ReturnType<typeof place> = place(context, { success: false, value: source, errors: [blocked] }, {
+  const partial: ReturnType<typeof place> = place(context, {
+    success: false, errors: [blocked],
+    value: {
+      ...source,
+      get offers(): never { throw new Error("A prefix cannot offer a later transfer."); },
+    },
+  }, {
     get event(): never { throw new Error("A prefix cannot add an arrival."); },
     get interrupts(): never { throw new Error("A prefix cannot offer cuts."); },
   });
@@ -144,4 +160,37 @@ test("an independently placed prefix keeps its contact and reports source findin
   assert.ok(!unavailable.success);
   assert.equal(unavailable.value, null);
   assert.deepEqual(unavailable.errors, [blocked, lost]);
+});
+
+test("a refused prefix settles once before the clock refuses and no layer is prepared", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = { ...await motionCompilerEntry(), settled: true };
+  const place: PlaceMotion = compilePlacedMotion({
+    type: "fixed", phase: "travel", merge: "part", decisive: "contact", prefix: "placed",
+    overlay(): never { throw new Error("A refused clock has no layer."); },
+  }, prepareHumanBaseSummary);
+  const empty: IAutoMovieMotionHumanActionPlan = humanBaseUnder(context, 0);
+  const lost: IAutoMovieMotionError = toHumanMotionError({
+    kind: "parameter", axis: "support", value: 0, reason: "Lost support.", fix: "Restore support.",
+  }, 0);
+  let reads: number = 0;
+  let settlements: number = 0;
+  const result: ReturnType<typeof place> = place(context, {
+    success: false, errors: [blocked], warnings: [{ ...blocked, severity: "warning" }],
+    get value(): IAutoMovieMotionHumanActionPlan {
+      ++reads;
+      return {
+        ...humanBaseUnder(context, 1),
+        prepare: (): ReturnType<NonNullable<IAutoMovieMotionHumanActionPlan["prepare"]>> => {
+          ++settlements;
+          return { success: false, value: empty, errors: [lost], warnings: [{ ...lost, severity: "warning" }] };
+        },
+      };
+    },
+  });
+  assert.equal(reads, 1);
+  assert.equal(settlements, 1);
+  assert.ok(!result.success);
+  assert.equal(result.value, null);
+  assert.deepEqual(result.errors.map((item: IAutoMovieMotionError): string => item.axis), ["span", "support", "phases"]);
+  assert.deepEqual(result.warnings?.map((item: IAutoMovieMotionError): string => item.axis), ["span", "support"]);
 });

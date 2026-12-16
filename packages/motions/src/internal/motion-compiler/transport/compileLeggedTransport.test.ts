@@ -715,12 +715,25 @@ test("tow uses only the carriage for a neck hitch and keeps the displayed limbs 
     });
     assert.ok(other.result.success && other.projection !== undefined);
     const otherPlan: IAutoMovieMotionEntityPlan = other.result.value.plan;
+    let rootReads: number = 0;
+    const owner: IAutoMovieMotionEntityPlan = {
+      ...otherPlan,
+      root(time: number): IAutoMovieRigidTransform {
+        ++rootReads;
+        return otherPlan.root!(time);
+      },
+    };
     const next: Pick<IMotionRun, "demand" | "entities"> = {};
-    const dependent: IAutoMovieMotionEntityReader = bindMotionEntity(next, otherPlan, {
-      ...other.projection, pose: (): never => assert.fail("projection omits the requested joint"),
+    const dependent: IAutoMovieMotionEntityReader = bindMotionEntity(next, owner, {
+      ...other.projection, plan: owner,
+      pose: (): never => assert.fail("projection omits the requested joint"),
     })!.reader();
     assertReplay(dependent.site("hitch")(1.125), AutoMovieCoreEntity.prepareReader(otherPlan).site("hitch")(1.125));
+    assertReplay(dependent.root(1.125), otherPlan.pose(1.125).root);
+    assert.equal(rootReads, 0);
     next.demand?.close();
+    assertReplay(dependent.root(1.125), otherPlan.pose(1.125).root);
+    assert.equal(rootReads, 1);
   }
 });
 

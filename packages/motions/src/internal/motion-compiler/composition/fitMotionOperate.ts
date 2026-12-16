@@ -19,6 +19,8 @@ export function fitMotionOperate(
   const fit: ReturnType<typeof prepareGripOperate> = prepareGripOperate(context, request);
   return fitMotionDuration<NonNullable<typeof fit.value>>(compose, context, "operate", fit,
     (value: NonNullable<typeof fit.value>): number => value.end,
-    (value: NonNullable<typeof fit.value>): IFittedStepBinding => ({ base: value, ...cuts, decisive: value.decisive }),
+    (value: NonNullable<typeof fit.value>): IFittedStepBinding => ({
+      base: value, ...(fit.success && { ...cuts, decisive: value.decisive }),
+    }),
   );
 }

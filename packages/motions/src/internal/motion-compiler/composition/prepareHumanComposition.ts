@@ -19,7 +19,6 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
 import { prepareHumanAuthoringResult } from "../../part-composition/prepareHumanAuthoringResult";
 import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
-import { prepareHumanGroupContext } from "./prepareHumanGroupContext";
 import { appendHumanGroup } from "./appendHumanGroup";
 import { prepareHumanPolicyPublication } from "./prepareHumanPolicyPublication";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -258,9 +257,9 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     if (early !== undefined) {
       for (const part of early) parts.push(part);
     } else if (each !== undefined) {
-      const receiver: IAutoMovieMotionHumanActionContext | undefined = each.over === undefined
-        ? current : prepareHumanGroupContext(current, under, slots ?? parts, each.over);
-      if (receiver !== undefined) appendHumanGroup(parts, receiver, phases, each, binding?.groups?.[each.index]);
+      const prior: readonly (IOutcome | undefined)[] = slots ?? parts;
+      if (each.over === undefined || admitsHumanSlots(each.over, under, prior))
+        appendHumanGroup(parts, current, phases, each, binding?.groups?.[each.index], under, prior);
     }
     if (program.tail !== undefined) appendHumanTail(parts, context, binding, program.tail.index);
     if (program.bindBaseDefaults) {

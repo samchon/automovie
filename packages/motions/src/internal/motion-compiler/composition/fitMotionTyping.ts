@@ -18,6 +18,5 @@ export function fitMotionTyping(
   return fitMotionDuration<NonNullable<typeof fit.value>>(compose, context, "typing", fit,
     (value: NonNullable<typeof fit.value>): number => value.end,
     (value: NonNullable<typeof fit.value>): IFittedStepBinding => ({ base: value.part }),
-    "part",
   );
 }

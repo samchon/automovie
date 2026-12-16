@@ -9,12 +9,15 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { prepareHumanBaseOnly } from "../../part-composition/prepareHumanBaseOnly";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { compileFittedSteps } from "./compileFittedSteps";
+import { fitMotionDuration } from "./fitMotionDuration";
 
 test("a refused fall keeps entry findings and times the retained descent once", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -115,4 +118,70 @@ test("a short route retains its own fitted clock when a later occurrence travels
   assert.equal(placed.decisive, "arrived");
   // The alias refers to the exact fitted end, with no second measurement.
   assert.equal(placed.events.find(({ name }: (typeof placed.events)[number]): boolean => name === "arrived")?.time, placed.end);
+});
+
+test("shared fitted publication isolates names, resolves defaults once and preserves the part's own event", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
+  let reads: number = 0;
+  const first: ReturnType<typeof compileFittedSteps<"support">> = compileFittedSteps("support", {
+    get family(): string { ++reads; return "balance"; },
+    decisive: "settled",
+  });
+  const second: typeof first = compileFittedSteps("support", { family: "rest", decisive: "still" });
+  const refused: ReturnType<typeof first> = first(context, { stances: [] }, {});
+  assert.ok(!refused.success && refused.value === null);
+  assert.equal(reads, 0);
+  for (const event of ["settled", "still", "settled"]) {
+    const apply: typeof first = event === "still" ? second : first;
+    const value: IAutoMovieMotionHumanPrepared = requireMotionValue(apply(context, {
+      stances: [{
+        duration: 0.75, event,
+        contacts: [{ part: "leftFoot", kind: "bear" }, { part: "rightFoot", kind: "bear" }],
+      }],
+    }, {}));
+    assert.equal(value.family, event === "still" ? "rest" : "balance");
+    assert.equal(value.decisive, event);
+    assert.equal(value.events.filter(({ name }: (typeof value.events)[number]): boolean => name === event).length, 1);
+    assert.ok(!value.events.some(({ name }: (typeof value.events)[number]): boolean => name === "support"));
+  }
+  assert.equal(reads, 1);
+});
+
+test("a missing end and an invalid retained interval keep the fit's findings without placing a part", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
+  const warning: IAutoMovieMotionError = toHumanMotionError({
+    kind: "parameter", axis: "entry", value: 0, reason: "Late entry.", fix: "Allow time.",
+  }, 0, undefined, "warning");
+  const refusal: IAutoMovieMotionError = toHumanMotionError({
+    kind: "parameter", axis: "route", value: 0, reason: "Short route.", fix: "Extend the route.",
+  });
+  const part: ReturnType<typeof prepareHumanPart> = prepareHumanPart({});
+  for (const success of [true, false]) {
+    const result: ReturnType<typeof fitMotionDuration> = fitMotionDuration(
+      prepareHumanBaseOnly, context, "interval",
+      success
+        ? { success: true, value: part, warnings: [warning] }
+        : { success: false, value: part, errors: [refusal], warnings: [warning] },
+      (): number | undefined => success ? undefined : -1,
+      (): never => { throw new Error("An absent interval has no placement."); },
+    );
+    assert.ok(!result.success && result.value === null);
+    assert.deepEqual(result.errors.map(({ axis }: IAutoMovieMotionError): string => axis),
+      success ? ["end"] : ["route", "phases[0].length"]);
+    assert.equal(result.warnings?.length, 1);
+    assert.equal(result.warnings?.[0], warning);
+  }
+});
+
+test("a refused seat does not read the dependent movement or hide the seating diagnostic", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
+  const ride: ReturnType<typeof compileFittedSteps<"drivenRide">> = compileFittedSteps("drivenRide", {});
+  const result: ReturnType<typeof ride> = ride(context, {
+    context, props: { on: "absent", duration: 1 },
+    get driven(): never { throw new Error("No seat for the driven part."); },
+    get phases(): never { throw new Error("No seat for the clock."); },
+    get decisive(): never { throw new Error("No seat for the decisive cue."); },
+  }, {});
+  assert.ok(!result.success && result.value === null);
+  assert.ok(result.errors.length > 0);
 });

@@ -9,7 +9,7 @@ import { fitMotionDuration } from "./fitMotionDuration";
 import type { IFittedStepBinding } from "./IFittedStepBinding";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
 
-/** The everyday seat owns its events. Transition seats retain their clock and earlier fit findings. */
+/** A refused seat transition keeps only the channels the retained support yields. */
 export function fitHumanSeating(
   transition: boolean,
   compose: IHumanCompositionPlan<string, never>["prepare"],
@@ -25,6 +25,5 @@ export function fitHumanSeating(
       ...(transition && !fit.success ? { yields: cuts.yields } : cuts),
       ...(fit.success && fit.value.decisive !== undefined && { decisive: fit.value.decisive }),
     }),
-    transition ? "clock" : "part",
   );
 }

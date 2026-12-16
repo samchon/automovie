@@ -1,7 +1,6 @@
 import type {
   AutoMovieMotionHumanChannelClaim,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedContact,
 } from "@automovie/interface";
 
 import { baseSupport } from "../../base/baseSupport";
@@ -23,11 +22,16 @@ export function fitMotionSupport(
     (value: NonNullable<typeof fit.value>): number | undefined => value.end,
     (value: NonNullable<typeof fit.value>): IFittedStepBinding => {
       const yields: AutoMovieMotionHumanChannelClaim[] = ["head"];
-      if (!value.contacts.some(({ part }: IAutoMovieMotionHumanPreparedContact): boolean => part === "leftHand"))
-        yields.push("leftArm", "leftHand");
-      if (!value.contacts.some(({ part }: IAutoMovieMotionHumanPreparedContact): boolean => part === "rightHand"))
-        yields.push("rightArm", "rightHand");
-      return { base: value, ...cuts, yields };
+      let left: boolean = false;
+      let right: boolean = false;
+      for (const { part } of value.contacts) {
+        if (part === "leftHand") left = true;
+        else if (part === "rightHand") right = true;
+        if (left && right) break;
+      }
+      if (!left) yields.push("leftArm", "leftHand");
+      if (!right) yields.push("rightArm", "rightHand");
+      return { base: value, yields, balance: cuts.balance, ...(fit.success && { interrupts: cuts.interrupts }) };
     },
   );
 }

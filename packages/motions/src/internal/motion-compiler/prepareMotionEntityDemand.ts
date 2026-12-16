@@ -16,7 +16,7 @@ import type { IMotionDemandProjection } from "./demand/IMotionDemandProjection";
 /**
  * Select a producer stage by walking the requested world frame's ancestors.
  * A scalar travel can follow a channel outside that path. Such paths and
- * segment surfaces stay on the complete reader. Derivatives retain their
+ * segment surfaces need the complete pose. Derivatives retain their
  * original law and can reuse only the exact frames they request.
  */
 export function prepareMotionEntityDemand(
@@ -75,20 +75,31 @@ export function prepareMotionEntityDemand(
   }
 
   function prepare(): IAutoMovieMotionEntityReader {
-    const partial: IAutoMovieMotionEntityReader = AutoMovieCoreEntity.prepareReader({
+    // Both stages place the same admitted rig. Core reads its pose synchronously
+    // inside a frame request, so only the choice of producer is call-local.
+    let projected: boolean = false;
+    const reader: IAutoMovieMotionEntityReader = AutoMovieCoreEntity.prepareReader({
       ...plan,
       root: root.read,
       pose(time: number): IAutoMovieMotionPose {
-        const sample: IAutoMovieMotionPose = projection.pose(time);
+        const sample: IAutoMovieMotionPose = projected ? projection.pose(time) : plan.pose(time);
         root.offer(time, sample.root);
         return sample;
       },
       rate: (time: number): IAutoMovieMotionFrameSample | null => plan.rate(time),
     });
-    let complete: IAutoMovieMotionEntityReader | undefined;
-    function full(): IAutoMovieMotionEntityReader {
-      complete ??= AutoMovieCoreEntity.prepareReader(plan);
-      return complete;
+    function stage(read: Read, partial: boolean): Read {
+      return (time: number): IAutoMovieRigidTransform => {
+        // A nested request may need the other stage, even during playback
+        // after the admission's sample tables have been released.
+        const previous: boolean = projected;
+        projected = partial;
+        try {
+          return read(time);
+        } finally {
+          projected = previous;
+        }
+      };
     }
     function channel(role: "link" | "site"): (name: string) => Read {
       return (name: string): Read => {
@@ -98,8 +109,8 @@ export function prepareMotionEntityDemand(
         const link: string | undefined = role === "link" ? name : plan.entity.sites.find(
           (site: (typeof plan.entity.sites)[number]): boolean => site.id === name,
         )?.link;
-        const source: IAutoMovieMotionEntityReader = supports(link) ? partial : full();
-        const frame: Read = demand.sample({ type: "snapshot", read: source[role](name), copy }).read;
+        const read: Read = stage(reader[role](name), supports(link));
+        const frame: Read = demand.sample({ type: "snapshot", read, copy }).read;
         if (active) {
           if (role === "link") (links ??= new Map()).set(name, frame);
           else (sites ??= new Map()).set(name, frame);
@@ -108,11 +119,11 @@ export function prepareMotionEntityDemand(
       };
     }
     return {
-      ...partial,
+      ...reader,
       site: channel("site"),
       link: channel("link"),
       segment: (...args: Parameters<IAutoMovieMotionEntityReader["segment"]>): Read =>
-        full().segment(...args),
+        stage(reader.segment(...args), false),
     };
   }
 }
