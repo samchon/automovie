@@ -738,6 +738,9 @@ export namespace ArchetypeRegistry {
      */
     archetype?: archetypes.AutoMovieArchetype<string, string>;
 
+    /** Contact on the admitted link pose before publishing the model. */
+    frame?: (id: string) => IAutoMovieTransform;
+
     /** Evidence retained when posed articulation uses its admitted fallback. */
     articulation?: archetypes.AutoMovieArchetypeRide.ISample<string, string>["articulation"];
   }

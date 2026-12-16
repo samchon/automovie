@@ -4,11 +4,13 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieArticulationSite,
   IAutoMovieBody,
+  IAutoMovieEntity,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,6 +18,7 @@ import type {
 import type { IArchetypePose } from "../internal/articulated-placement/IArchetypePose";
 import type { IPreparedArchetypePose } from "../internal/articulated-placement/IPreparedArchetypePose";
 import { prepareArchetypeContactReader } from "../internal/articulated-placement/prepareArchetypeContactReader";
+import { prepareLinkedArchetypeParts } from "../internal/articulated-placement/prepareLinkedArchetypeParts";
 import { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
 import { readModelArticulationTravel } from "../internal/articulated-placement/readModelArticulationTravel";
 import { reposeArchetype } from "../internal/articulated-placement/reposeArchetype";
@@ -487,6 +490,53 @@ export class AutoMovieArchetype<
       this.#pose.project,
       this.affordances,
     );
+  }
+
+  /**
+   * Bind a link-driven model whose rig supplies every contact frame.
+   * Each read admits all spans and held axes before returning. Only model()
+   * needs the remaining rigid placements and a published archetype.
+   * Keep the model and link frames unchanged while reading the pose.
+   *
+   * @returns A reader for this rest pose, or undefined for an articulated
+   *   source that needs the full articulation graph.
+   */
+  public prepareLinkedPose<Link extends string>(
+    entity: IAutoMovieEntity<Link>,
+    rest: Readonly<Record<Link, IAutoMovieRigidTransform>>,
+  ): ((links: Readonly<Record<Link, IAutoMovieRigidTransform>>, frames: readonly IAutoMovieTransform[]) => {
+    frame(id: Id): IAutoMovieTransform;
+    model(): AutoMovieArchetype<Id, Dimension, Physical>;
+  }) | undefined {
+    if (this.reposed !== AutoMovieArchetype.prototype.reposed ||
+        Object.keys(this.#state).length !== 0 ||
+        this.parts.length !== this.#rest.parts.length ||
+        this.parts.some((part, i) => part.id !== this.#rest.parts[i]!.id)) return undefined;
+    for (const travel of this.#travels.values()) if (travel !== 0) return undefined;
+    const place = prepareLinkedArchetypeParts(this, entity, rest, this.#rest.spans);
+    return (links, frames) => {
+      const { parts, complete } = place(links);
+      const props = reposeArchetype(this.#rest, parts, frames);
+      const pose = preparePoseArchetype(props, this.#pose.spans, this.#travels);
+      const admitted = readArchetypeOperation(pose(AutoMovieArchetype.#EMPTY_TRAVELS));
+      let published: AutoMovieArchetype<Id, Dimension, Physical> | undefined;
+      const model = (): AutoMovieArchetype<Id, Dimension, Physical> => {
+        if (published === undefined) {
+          complete(admitted.parts);
+          published = new AutoMovieArchetype<Id, Dimension, Physical>(
+            props, {}, this.#readShapes, pose, admitted,
+          );
+        }
+        return published;
+      };
+      return {
+        frame: (id) => {
+          const contact = admitted.affordances.find((a) => a.id === id);
+          return AutoMovieArchetypeFrame.copy((contact ?? model().affordance(id)).frame);
+        },
+        model,
+      };
+    };
   }
 
   /**

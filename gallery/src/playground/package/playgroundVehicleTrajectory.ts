@@ -194,11 +194,13 @@ export function playgroundVehicleTrajectory(
       return { position: pose.translation, rotation: pose.rotation };
     },
     contact: (id: string) =>
-      (seconds: number, given: Readonly<Record<string, number>>): IAutoMovieTransform =>
-        archetypes.AutoMovieArchetypeFrame.compose(
-          at(seconds).placement,
-          posed(seconds, given).affordance(id).frame,
-        ),
+      (seconds: number, given: Readonly<Record<string, number>>): IAutoMovieTransform => {
+        const sample = at(seconds);
+        const local = sample.frame !== undefined && keyed.size === 0 && Object.keys(given).length === 0
+          ? sample.frame(id)
+          : posed(seconds, given).affordance(id).frame;
+        return archetypes.AutoMovieArchetypeFrame.compose(sample.placement, local);
+      },
     model: posed,
     gaits: (begins === undefined ? [] : ride.instants)
       .filter((instant: ArchetypeRegistry.IInstant): boolean =>
