@@ -26,9 +26,24 @@ async function main(): Promise<void> {
     "entity:AutoMovieMotionFrog.hop",
     "--case",
     "scene:chariot:0",
+    "--case",
+    "compiler:bounce",
+    "--case",
+    "compiler:pause",
   ], { encoding: "utf8" });
   const rows: IProfileRow[] = output.trim().split(/\r?\n/).map((line: string): IProfileRow => JSON.parse(line));
-  assert.equal(rows.length, 7);
+  assert.equal(rows.length, 9);
+  for (const [id, motions] of [
+    ["compiler:bounce", ["AutoMovieMotionFactory.scope", "AutoMovieMotionCompiler.compile"]],
+    ["compiler:pause", ["AutoMovieMotionCompiler.human"]],
+  ] as const) {
+    const study: IProfileRow | undefined = rows.find((item: IProfileRow): boolean => item.id === id);
+    assert.ok(study, id);
+    assert.deepEqual(study.motions, motions);
+    assert.ok(study.timing, study.reason);
+    assert.ok(study.timing.durationSeconds > 0 && study.timing.frames > 1);
+    assert.equal(study.timing.packingMs, null);
+  }
   const seatedShift: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "trial:shift")!;
   assert.ok(seatedShift.timing, seatedShift.reason);
   assert.ok(seatedShift.status === "measured" || seatedShift.status === "slow");

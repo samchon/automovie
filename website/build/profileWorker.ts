@@ -10,6 +10,8 @@ import { MotionInventory, PlaygroundChain } from "@automovie/gallery/compute";
 
 import { MotionUsage } from "../src/motions/MotionUsage";
 import { digestSceneComposition } from "../src/scenes/internal/scene-take-key/digestSceneComposition";
+import { profileCompiledBall } from "./profileCompiledBall";
+import { profileCompiledPause } from "./profileCompiledPause";
 import { profileEntityFixtures } from "./profileEntityFixtures";
 import { profileHumanFixtures, profileHumanPlans } from "./profile-human";
 import { profileActivityFixtures } from "./profileActivityFixtures";
@@ -113,16 +115,17 @@ function inventory(): IProfileJob[] {
     covered.add(name);
     jobs.push({ id: "entity:" + id, motions: [name], fps: FILM_FPS, composition: null, prepare });
   }
-  // One round trip exercises both archive operations on the same samples.
-  const tracks: string[] = ["AutoMovieMotionTracks.bake", "AutoMovieMotionTracks.hydrate"];
-  for (const name of tracks) covered.add(name);
-  jobs.push({
-    id: "archive:walk",
-    motions: tracks,
-    fps: FILM_FPS,
-    composition: null,
-    prepare: profileMotionTracks,
-  });
+  // Keep each shared SDK workload inside one preparation and sampling clock.
+  function sdk(id: string, motions: string[], prepare: NonNullable<IProfileJob["prepare"]>, actionCount?: number): void {
+    for (const name of motions) covered.add(name);
+    jobs.push({
+      id, motions, fps: FILM_FPS, composition: null, prepare,
+      ...(actionCount === undefined ? {} : { actionCount }),
+    });
+  }
+  sdk("archive:walk", ["AutoMovieMotionTracks.bake", "AutoMovieMotionTracks.hydrate"], profileMotionTracks);
+  sdk("compiler:bounce", ["AutoMovieMotionFactory.scope", "AutoMovieMotionCompiler.compile"], profileCompiledBall);
+  sdk("compiler:pause", ["AutoMovieMotionCompiler.human"], profileCompiledPause, 3);
   for (const name of [
     ...MotionInventory.templates.keys(),
     ...Object.keys(MotionInventory.mutuals).map((key: string): string => "mutual:" + key),
