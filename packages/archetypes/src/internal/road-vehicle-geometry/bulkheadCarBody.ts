@@ -8,6 +8,6 @@ import type { ICarBodyLayout } from "./ICarBodyLayout";
  * @param l The layout.
  * @returns The station, metres along `+Z`.
  */
-export function bulkheadCarBody(l: ICarBodyLayout): number {
+export function bulkheadCarBody(l: Pick<ICarBodyLayout, "pillar">): number {
   return l.pillar;
 }

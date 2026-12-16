@@ -1,6 +1,7 @@
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
+import type { CarEmission } from "./CarEmission";
 import { bedCarRear } from "./bedCarRear";
 import { bootCarRear } from "./bootCarRear";
 import { vanCarRear } from "./vanCarRear";
@@ -17,9 +18,10 @@ export function buildCarRear(
     AutoMovieArchetypeCar.Affordance,
     AutoMovieArchetypeCar.Dimension
   >,
-  l: ICarBodyLayout,
+  l: Pick<ICarBodyLayout, "kind" | "d" | "half" | "back" | "rear" | "floor" | "belt" | "top" | "side" | "pillar">,
+  emission: CarEmission = "both",
 ): void {
-  if (l.kind === "sedan" || l.kind === "hatchback") bootCarRear(builder, l);
-  else if (l.kind === "van") vanCarRear(builder, l);
-  else bedCarRear(builder, l);
+  if (l.kind === "sedan" || l.kind === "hatchback") bootCarRear(builder, l, emission);
+  else if (l.kind === "van") vanCarRear(builder, l, emission);
+  else bedCarRear(builder, l, emission);
 }

@@ -33,7 +33,7 @@ export function prepareCarSnapshot(
   const next: ICarSnapshot = { car };
   if (prior !== undefined) {
     if (prior.car.kind === car.kind) {
-      if (prior.sedan !== undefined) next.sedan = prior.sedan;
+      if (prior.plan !== undefined) next.plan = prior.plan;
       if (prior.shell !== undefined &&
         CAR_SHELL_DIMENSIONS.every((axis) => Object.is(prior.car.d[axis], car.d[axis])))
         next.shell = prior.shell;

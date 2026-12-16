@@ -9,75 +9,77 @@ import { captureArchetypeInventory } from "../model-assembly/captureArchetypeInv
 import { compileArchetypePlan } from "../model-assembly/compileArchetypePlan";
 import type { IArchetypeCylinderRim } from "../path-clearance/IArchetypeCylinderRim";
 import type { IPlacedArchetypeSolid } from "../physical-properties/IPlacedArchetypeSolid";
+import { normalizationArchetypeMassArithmetic } from "../physical-properties/normalizationArchetypeMassArithmetic";
 import { preparePlacedArchetypeSolids } from "../physical-properties/preparePlacedArchetypeSolids";
+import { vectorMeanArchetypeMassArithmetic } from "../physical-properties/vectorMeanArchetypeMassArithmetic";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
 import { CAR_WHEEL_SOURCE } from "./CAR_WHEEL_SOURCE";
 import type { ICarWheelFacts } from "./ICarWheelFacts";
-import type { ISedanInputs } from "./ISedanInputs";
-import type { ISedanOutputs } from "./ISedanOutputs";
-import type { ISedanParts } from "./ISedanParts";
-import { bootCarRear } from "./bootCarRear";
+import type { ICarPlanInputs } from "./ICarPlanInputs";
+import type { ICarPlanOutputs } from "./ICarPlanOutputs";
+import type { ICarPlanParts } from "./ICarPlanParts";
+import { buildCarRear } from "./buildCarRear";
 import { carFirewall } from "./carFirewall";
 import { demandCarWheelContact } from "./demandCarWheelContact";
 import { frontCarBody } from "./frontCarBody";
-import { hingedCarDoors } from "./hingedCarDoors";
+import { doorsCarCabin } from "./doorsCarCabin";
 import { layoutCarCabin } from "./layoutCarCabin";
-import { mergeSedanParts } from "./mergeSedanParts";
+import { mergeCarParts } from "./mergeCarParts";
 import { pedalsCarCabin } from "./pedalsCarCabin";
-import { resolveSedanMasses } from "./resolveSedanMasses";
+import { resolveCarMasses } from "./resolveCarMasses";
 import { roofCarBody } from "./roofCarBody";
 import { seatsCarCabin } from "./seatsCarCabin";
 import { steeringCarCabin } from "./steeringCarCabin";
 import { wheelsCarBody } from "./wheelsCarBody";
 
 /**
- * Capture only known sedan recipes after their catalogue draw. The capture
+ * Capture one body layout after its catalogue draw. The capture
  * builder needs the producer name for diagnostics and never draws or publishes.
  * Each binding owns its results. Travel changes leave rest solids intact.
  */
-export function compileSedanPlan(): IArchetypePlan<ISedanInputs, ISedanOutputs> {
+export function compileCarPlan(kind: Car.Kind): IArchetypePlan<ICarPlanInputs, ICarPlanOutputs> {
   const draw: AutoMovieArchetypeDrawSession<Car.Dimension> =
     new AutoMovieArchetypeDrawSession("car", CAR_RECIPE_UNITS, undefined);
   function capture(
     emit: (builder: AutoMovieArchetypeBuilder<Car.Affordance, Car.Dimension>) => void,
   ): IArchetypeInventory<Car.Affordance> {
     return captureArchetypeInventory<Car.Affordance, Car.Dimension>(
-      { name: "sedan", material: "composite", acoustic: "metal", draw }, emit,
+      { name: kind, material: "composite", acoustic: "metal", draw }, emit,
     );
   }
   function parts(
     emit: (builder: AutoMovieArchetypeBuilder<Car.Affordance, Car.Dimension>) => void,
-  ): ISedanParts {
+  ): ICarPlanParts {
     const { inventory } = capture(emit);
     const solids: IPlacedArchetypeSolid[] = preparePlacedArchetypeSolids(
       inventory.parts, inventory.density, inventory.shares, inventory.cells,
     );
     if (solids.length !== inventory.parts.length)
-      throw new Error("car.sedan.parts: expected every part to be a closed solid");
+      throw new Error("car.parts: expected every part to be a closed solid");
     return { ...inventory, solids };
   }
   function rim(group: IArchetypeBuilderParts, id: string): IArchetypeCylinderRim {
     const geometry: IArchetypeBuilderParts["parts"][number]["geometry"] | undefined =
       group.parts.find((part) => part.id === id)?.geometry;
     if (geometry?.type !== "primitive" || geometry.shape.type !== "cylinder")
-      throw new Error(`car.sedan.rim: expected a cylinder at ${id}`);
+      throw new Error(`car.rim: expected a cylinder at ${id}`);
     return { radius: geometry.shape.radius, height: geometry.shape.height };
   }
-  const solids = ["front", "roof", "boot", "wheels", "doors", "seats", "steering", "pedals"] as const;
+  const solids = ["front", "roof", "rearBody", "wheels", "doors", "seats", "steering", "pedals"] as const;
   const groups = [
-    "bonnetContacts", "bootContacts", "wheelContacts", "doorContacts",
+    "bonnetContacts", "rearContacts", "wheelContacts", "doorContacts",
     "seatContacts", "steeringContacts", "pedalContacts",
   ] as const;
-  return compileArchetypePlan<ISedanInputs, ISedanOutputs>([
+  return compileArchetypePlan<ICarPlanInputs, ICarPlanOutputs>([
     {
       id: "firewall", source: "carFirewall", unit: "m", frame: "model",
       inputs: ["door"], dependencies: [],
-      evaluate: (d) => carFirewall("sedan", d.door),
+      evaluate: (d) => carFirewall(kind, d.door),
     },
     {
       id: "cabin", source: "layoutCarCabin", unit: "m, degrees", frame: "model",
-      inputs: ["floor", "pillar", "side", "seatHeight"], dependencies: [],
-      evaluate: (d) => layoutCarCabin("sedan", d.side, d, d),
+      inputs: ["floor", kind === "pickup" ? "back" : "pillar", "side", "seatHeight"], dependencies: [],
+      evaluate: (d) => layoutCarCabin(kind, d.side, d, d),
     },
     {
       id: "front", source: "frontCarBody.parts", unit: "m", frame: "model",
@@ -92,14 +94,18 @@ export function compileSedanPlan(): IArchetypePlan<ISedanInputs, ISedanOutputs> 
       inputs: ["width", "half", "top", "back", "belt"], dependencies: ["firewall"],
       evaluate: (d, read) => parts((builder) =>
         roofCarBody(builder, {
-          d, kind: "sedan", half: d.half, top: d.top, back: d.back, belt: d.belt, firewall: read("firewall"),
+          d, kind, half: d.half, top: d.top, back: d.back, belt: d.belt, firewall: read("firewall"),
         })),
     },
     {
-      id: "boot", source: "bootCarRear.parts", unit: "m", frame: "model",
-      inputs: ["width", "half", "back", "rear", "floor", "belt"], dependencies: [],
+      id: "rearBody", source: "buildCarRear.parts", unit: "m", frame: "model",
+      inputs: kind === "van"
+        ? ["width", "half", "back", "rear", "floor", "belt", "top", "side", "pillar", "cargoFloor", "sideDoorWidth"]
+        : kind === "pickup"
+          ? ["width", "back", "rear", "floor", "belt", "top", "bedLength", "bedWidth", "bedFloor"]
+          : ["width", "half", "back", "rear", "floor", kind === "sedan" ? "belt" : "top"], dependencies: [],
       evaluate: (d) => parts((builder) =>
-        bootCarRear(builder, d, "parts")),
+        buildCarRear(builder, d, "parts")),
     },
     {
       id: "wheels", source: "wheelsCarBody.parts", unit: "m", frame: "model",
@@ -108,15 +114,15 @@ export function compileSedanPlan(): IArchetypePlan<ISedanInputs, ISedanOutputs> 
         wheelsCarBody(builder, { d, half: d.half }, { centres: d.centres }, false)),
     },
     {
-      id: "doors", source: "hingedCarDoors.parts", unit: "m", frame: "model",
-      inputs: ["side", "half", "door", "pillar", "back", "belt", "floor", "top", "window"], dependencies: [],
-      evaluate: (d) => parts((builder) => hingedCarDoors(builder, d, "parts")),
+      id: "doors", source: "doorsCarCabin.parts", unit: "m", frame: "model",
+      inputs: ["side", "half", "door", "pillar", "back", "belt", "floor", "top", "window", "sideDoorWidth", "sideDoorHeight"], dependencies: [],
+      evaluate: (d) => parts((builder) => doorsCarCabin(builder, d, "parts")),
     },
     {
       id: "seats", source: "seatsCarCabin.parts", unit: "m", frame: "model",
       inputs: ["width"], dependencies: ["cabin"],
       evaluate: (d, read) => parts((builder) =>
-        seatsCarCabin(builder, { ...read("cabin"), d, kind: "sedan" }, "parts")),
+        seatsCarCabin(builder, { ...read("cabin"), d, kind }, "parts")),
     },
     {
       id: "steering", source: "steeringCarCabin.parts", unit: "m", frame: "model",
@@ -141,14 +147,33 @@ export function compileSedanPlan(): IArchetypePlan<ISedanInputs, ISedanOutputs> 
       evaluate: (_, read) => rim(read("steering"), "steering-rim"),
     },
     {
-      id: "inventory", source: "mergeSedanParts", unit: "m", frame: "model",
+      id: "inventory", source: "mergeCarParts", unit: "m", frame: "model",
       inputs: [], dependencies: solids,
-      evaluate: (_, read) => mergeSedanParts(solids.map((key) => read(key))),
+      evaluate: (_, read) => mergeCarParts(solids.map((key) => read(key))),
     },
     {
-      id: "mass", source: "resolveSedanMasses", unit: "kg, m, kg m^2", frame: "model",
-      inputs: ["mass"], dependencies: ["inventory"],
-      evaluate: (d, read) => resolveSedanMasses(read("inventory"), d.mass!),
+      id: "weights", source: "car.solids", unit: "relative", frame: "scalar",
+      inputs: [], dependencies: ["inventory"],
+      evaluate: (_, read) => read("inventory").solids.map((solid) => solid.share),
+    },
+    {
+      id: "normalization", source: "car.weights", unit: "relative", frame: "scalar",
+      inputs: [], dependencies: ["weights"],
+      evaluate: (_, read) => normalizationArchetypeMassArithmetic(read("weights")),
+    },
+    {
+      id: "centre", source: "car.centerOfMass", unit: "m", frame: "model",
+      inputs: [], dependencies: ["inventory", "weights"],
+      evaluate: (_, read) => vectorMeanArchetypeMassArithmetic(
+        read("inventory").solids.map((solid) => solid.centre), read("weights"),
+      ),
+    },
+    {
+      id: "mass", source: "resolveCarMasses", unit: "kg, m, kg m^2", frame: "model",
+      inputs: ["mass"], dependencies: ["inventory", "normalization", "centre"],
+      evaluate: (d, read) => resolveCarMasses(
+        read("inventory"), d.mass!, read("normalization"), read("centre"),
+      ),
     },
     {
       id: "bonnetContacts", source: "frontCarBody.contacts", unit: "m, degrees", frame: "model",
@@ -159,10 +184,14 @@ export function compileSedanPlan(): IArchetypePlan<ISedanInputs, ISedanOutputs> 
         }, "contacts")).affordances,
     },
     {
-      id: "bootContacts", source: "bootCarRear.contacts", unit: "m, degrees", frame: "model",
-      inputs: ["width", "back", "rear", "belt", "floor", "bootSwing"], dependencies: [],
+      id: "rearContacts", source: "buildCarRear.contacts", unit: "m, degrees", frame: "model",
+      inputs: kind === "van"
+        ? ["width", "back", "rear", "belt", "top", "pillar", "cargoFloor"]
+        : kind === "pickup"
+          ? ["back", "rear", "belt", "bedLength", "bedWidth", "bedFloor"]
+          : ["width", "back", "rear", kind === "sedan" ? "belt" : "top", "floor", "bootSwing"], dependencies: [],
       evaluate: (d) => capture((builder) =>
-        bootCarRear(builder, d, "contacts")).affordances,
+        buildCarRear(builder, d, "contacts")).affordances,
     },
     {
       id: "wheelContacts", source: "CAR_WHEEL_SOURCE.contacts", unit: "m, degrees", frame: "model",
@@ -175,15 +204,15 @@ export function compileSedanPlan(): IArchetypePlan<ISedanInputs, ISedanOutputs> 
       },
     },
     {
-      id: "doorContacts", source: "hingedCarDoors.contacts", unit: "m, degrees", frame: "model",
-      inputs: ["side", "half", "door", "pillar", "back", "belt", "floor", "window", "doorSwing"], dependencies: [],
-      evaluate: (d) => capture((builder) => hingedCarDoors(builder, d, "contacts")).affordances,
+      id: "doorContacts", source: "doorsCarCabin.contacts", unit: "m, degrees", frame: "model",
+      inputs: ["side", "half", "door", "pillar", "back", "belt", "floor", "window", "doorSwing", "sideDoorWidth", "sideDoorHeight"], dependencies: [],
+      evaluate: (d) => capture((builder) => doorsCarCabin(builder, d, "contacts")).affordances,
     },
     {
       id: "seatContacts", source: "seatsCarCabin.contacts", unit: "m, degrees", frame: "model",
       inputs: ["width", "recline"], dependencies: ["cabin"],
       evaluate: (d, read) => capture((builder) =>
-        seatsCarCabin(builder, { ...read("cabin"), d, kind: "sedan" }, "contacts")).affordances,
+        seatsCarCabin(builder, { ...read("cabin"), d, kind }, "contacts")).affordances,
     },
     {
       id: "steeringContacts", source: "steeringCarCabin.contacts", unit: "m, degrees", frame: "model",

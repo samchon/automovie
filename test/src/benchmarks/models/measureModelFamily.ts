@@ -22,6 +22,14 @@ export function measureModelFamily<P, A extends string, D extends string>(
   assert.ok(retained.read({ type: "site", id: site }).success);
   const resident: AutoMovieArchetype.IView<A, D> = prepare().edit(fixture, 0);
   assert.ok(resident.read({ type: "model" }).success);
+  const part: string = fixed.value.parts[0]!.id;
+  const selected: AutoMovieArchetype.IView<A, D> = prepare().edit(fixture, 0);
+  assert.deepEqual(selected.read({ type: "partMass", part }), {
+    success: true, value: fixed.value.masses[part],
+  });
+  assert.deepEqual(selected.read({ type: "centerOfMass" }), {
+    success: true, value: fixed.value.properties.centerOfMass,
+  });
   const evicting: AutoMovieArchetype.IReader<P, A, D> = prepare();
   assert.ok(evicting.edit(replacement, 0).read({ type: "model" }).success);
   const varying: AutoMovieArchetype.IReader<P, A, D> = prepare();
@@ -32,6 +40,14 @@ export function measureModelFamily<P, A extends string, D extends string>(
     directModel: (): unknown => create(fixture, 0),
     firstModel: (): unknown => prepare().edit(fixture, 0).read({ type: "model" }),
     residentViewModel: (): unknown => resident.read({ type: "model" }),
+    directPartMass: (): unknown => create(fixture, 0).value!.masses[part],
+    firstPartMass: (): unknown => prepare().edit(fixture, 0).read({ type: "partMass", part }),
+    selectedPartMass: (): unknown => selected.read({ type: "partMass", part }),
+    publishedPartMass: (): unknown => resident.read({ type: "partMass", part }),
+    directCentre: (): unknown => create(fixture, 0).value!.properties.centerOfMass,
+    firstCentre: (): unknown => prepare().edit(fixture, 0).read({ type: "centerOfMass" }),
+    selectedCentre: (): unknown => selected.read({ type: "centerOfMass" }),
+    publishedCentre: (): unknown => resident.read({ type: "centerOfMass" }),
     evictingDirect: (index: number): unknown => create(index % 2 ? replacement : fixture, 0),
     evictingView: (index: number): unknown =>
       evicting.edit(index % 2 ? replacement : fixture, 0).read({ type: "model" }),

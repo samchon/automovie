@@ -35,7 +35,8 @@ test("sedan cabin, mass and site reads need no publication or steering rows", ()
   assert.deepEqual(cabin.contacts?.get("bed"), model.affordanceResult("bed"));
   assert.deepEqual(cabin.sites, [model.siteResult("driverSeat"), model.siteResult("wheel")]);
   assert.equal(cabin.parts?.get("wheel-front-left")?.value, model.masses["wheel-front-left"]);
-  assert.deepEqual(Object.keys(snapshot).sort((a: string, b: string): number => a.localeCompare(b)), ["car", "centres", "mass", "sedan", "shell"]);
+  assert.deepEqual(Object.keys(snapshot).sort((a: string, b: string): number => a.localeCompare(b)), ["car", "centres", "plan", "shell"]);
+  assert.equal(snapshot.plan?.slots.has("mass"), false);
   assert.deepEqual(Object.keys(snapshot.centres!), ["front-left", "rear-left", "front-right", "rear-right"]);
   assert.equal(snapshot.rows, undefined);
   cabin.centerOfMass!.value!.x = 10;

@@ -10,6 +10,7 @@ import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
 import { CAR_RECIPE_REAR_PANEL } from "./CAR_RECIPE_REAR_PANEL";
 import { CAR_RECIPE_TAILGATE } from "./CAR_RECIPE_TAILGATE";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
+import type { CarEmission } from "./CarEmission";
 
 /**
  * A pickup's bed behind its cab: the floor at the lift-in height, the sides
@@ -21,21 +22,23 @@ export function bedCarRear(
     AutoMovieArchetypeCar.Affordance,
     AutoMovieArchetypeCar.Dimension
   >,
-  l: ICarBodyLayout,
+  l: Pick<ICarBodyLayout, "d" | "back" | "rear" | "floor" | "belt" | "top">,
+  emission: CarEmission = "both",
 ): void {
+  const parts: typeof builder | undefined = emission === "contacts" ? undefined : builder;
   const inner: number = l.d.bedWidth!;
   const floor: number = l.d.bedFloor!;
   const length: number = l.d.bedLength!;
   const pivot: number = l.rear + CAR_RECIPE_REAR_PANEL;
   const middle: number = (l.back + pivot) / 2;
   const rail: number = l.belt;
-  builder.box(
+  parts?.box(
     "cab-back",
     AutoMovieCoreVector3.create(l.d.width!, l.top - l.floor, CAR_RECIPE_PARTITION),
     AutoMovieCoreVector3.create(0, (l.top + l.floor) / 2, l.back + CAR_RECIPE_PARTITION / 2),
     { color: CAR_BODY_PAINT },
   );
-  builder.box(
+  parts?.box(
     "bed-floor",
     AutoMovieCoreVector3.create(inner, 0.06, length),
     AutoMovieCoreVector3.create(0, floor - 0.03, middle),
@@ -47,7 +50,7 @@ export function bedCarRear(
     ["bed-left", (inner + l.d.width!) / 4],
     ["bed-right", -(inner + l.d.width!) / 4],
   ] as const)
-    builder.box(
+    parts?.box(
       name,
       AutoMovieCoreVector3.create(
         (l.d.width! - inner) / 2,
@@ -57,7 +60,7 @@ export function bedCarRear(
       AutoMovieCoreVector3.create(x, (rail + floor - 0.06) / 2, (l.back + l.rear) / 2),
       { color: CAR_BODY_PAINT },
     );
-  builder.box(
+  parts?.box(
     "tailgate",
     AutoMovieCoreVector3.create(inner, rail - floor, CAR_RECIPE_REAR_PANEL),
     AutoMovieCoreVector3.create(
@@ -68,6 +71,7 @@ export function bedCarRear(
     { color: CAR_BODY_PAINT },
   );
 
+  if (emission === "parts") return;
   // Rotate about the inner bottom edge. The entire panel stays aft of
   // the floor and its inner face becomes flush with the floor at 90 degrees.
   builder.affordance({

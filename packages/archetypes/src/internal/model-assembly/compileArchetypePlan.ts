@@ -53,10 +53,18 @@ export function compileArchetypePlan<I, O>(
   function create(
     inputs: Readonly<I>,
     slots: Map<keyof O, O[keyof O]>,
+    shared: boolean = false,
   ): IArchetypeBinding<I, O> {
     return {
-      owner, inputs, slots,
-      fork: () => create(inputs, new Map(slots)),
+      owner, inputs,
+      get slots(): ReadonlyMap<keyof O, O[keyof O]> {
+        return slots;
+      },
+      fork(): IArchetypeBinding<I, O> {
+        // Either side may extend the plan first. A hit needs no copy.
+        shared = true;
+        return create(inputs, slots, true);
+      },
       read<K extends keyof O>(key: K): O[K] {
         if (!slots.has(key))
           for (const index of schedule(key)) {
@@ -67,7 +75,12 @@ export function compileArchetypePlan<I, O>(
                 throw new Error(`${op.source}: undeclared dependency ${String(id)}`);
               return slots.get(id) as O[P];
             }
-            slots.set(op.id, op.evaluate(inputs, operand));
+            const value: O[keyof O] = op.evaluate(inputs, operand);
+            if (shared) {
+              slots = new Map(slots);
+              shared = false;
+            }
+            slots.set(op.id, value);
           }
         return slots.get(key) as O[K];
       },

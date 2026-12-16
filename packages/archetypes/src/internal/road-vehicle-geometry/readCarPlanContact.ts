@@ -5,18 +5,20 @@ import { detachArchetypeContacts } from "../model-assembly/detachArchetypeContac
 import { refuseArchetypeAffordance } from "../model-assembly/refuseArchetypeAffordance";
 import { CAR_WHEEL_SOURCE } from "./CAR_WHEEL_SOURCE";
 import type { ICarSnapshot } from "./ICarSnapshot";
-import type { SedanBinding } from "./SedanBinding";
-import { prepareSedan } from "./prepareSedan";
+import type { CarPlanBinding } from "./CarPlanBinding";
+import { prepareCarPlan } from "./prepareCarPlan";
 
 /** Select one rest contact. A miss lists alternatives in the direct model's order. */
-export function readSedanContact(
+export function readCarPlanContact(
   snapshot: ICarSnapshot,
   id: Car.Affordance,
 ): AutoMovieArchetype.IAdmission<Car.IOutputs["affordance"]> {
-  const binding: SedanBinding = prepareSedan(snapshot, "contact");
+  const binding: CarPlanBinding = prepareCarPlan(snapshot, "contact");
   function group(): Car.IOutputs["affordance"][] {
     if (id === "bonnet" || id === "bonnetGrip") return binding.read("bonnetContacts");
-    if (id === "boot" || id === "bootGrip" || id === "load") return binding.read("bootContacts");
+    if (id === "boot" || id === "bootGrip" || id === "load" || id === "tailgate" || id === "tailgateGrip" ||
+      id === "bed" || id === "cargo" || id === "cargoLeftDoor" || id === "cargoRightDoor" ||
+      id === "cargoLeftDoorHandle" || id === "cargoRightDoorHandle") return binding.read("rearContacts");
     if (id === "wheel" || id === "rightSteeringGrip") return binding.read("steeringContacts");
     if (id === "accelerator" || id === "driverLeftRest" ||
       id === "passengerLeftRest" || id === "passengerRightRest")
@@ -26,7 +28,7 @@ export function readSedanContact(
       id === "rearSeat" || id === "rearSeatBack")
       return binding.read("seatContacts");
     // The caller handles wheel stations directly. Door contacts include
-    // openings and sills, and a non-sedan selector falls through to refusal.
+    // openings and sills, and an unsupported selector falls through to refusal.
     return binding.read("doorContacts");
   }
   const contact: Car.IOutputs["affordance"] | undefined = group().find((value) => value.id === id);
@@ -38,9 +40,9 @@ export function readSedanContact(
     detachArchetypeContacts([value]);
     return { success: true, value };
   }
-  return refuseArchetypeAffordance("car", "sedan", id, [
+  return refuseArchetypeAffordance("car", snapshot.car.kind, id, [
     ...binding.read("bonnetContacts").map((a) => a.id),
-    ...binding.read("bootContacts").map((a) => a.id),
+    ...binding.read("rearContacts").map((a) => a.id),
     ...CAR_WHEEL_SOURCE.flatMap(({ contacts }) => contacts),
     ...binding.read("doorContacts").map((a) => a.id),
     ...binding.read("seatContacts").map((a) => a.id),

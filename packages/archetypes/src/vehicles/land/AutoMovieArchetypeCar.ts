@@ -74,8 +74,12 @@ export namespace AutoMovieArchetypeCar {
    * Prepare selected reads for one car across edits. Each edit captures kind,
    * drive, model, tyre, the dimensions in unit declaration order, then ID.
    * Use the existing spin contacts for wheel axes. Front wheel contacts also
-   * include the signed steering table. Use `create` for a complete car in
-   * one call. A model request builds a fresh publication.
+   * include the signed steering table.
+   *
+   * Use `create` for a complete car in one call. A reader retains the latest
+   * accepted construction for reuse. A part mass or centre needs the rest
+   * solids but skips the inertia tensor. Each model request returns a fresh
+   * publication. Release older views to free their construction data.
    *
    * @example
    *   const reader = AutoMovieArchetypeCar.prepare();

@@ -286,7 +286,8 @@ test("one private reduction serves the tensor, centre and part masses without re
     ));
   }
   const tensor: Car.IOutputs["properties"] = read();
-  assert.equal(publications, 1);
+  assert.equal(publications, 0);
+  assert.equal(snapshot.rows, undefined);
   assert.deepEqual(tensor, direct.properties);
   tensor.inertia.xx = -1;
   tensor.centerOfMass.x = -1;
@@ -305,7 +306,7 @@ test("one private reduction serves the tensor, centre and part masses without re
   }
   assert.ok(nclose(sum, direct.body.mass, 1e-9));
   assert.deepEqual(read(), direct.properties);
-  assert.equal(publications, 1);
+  assert.equal(publications, 0);
   assert.ok(snapshot.mass);
   assert.deepEqual(Object.keys(snapshot.mass).sort((a: string, b: string): number => a.localeCompare(b)), ["masses", "properties"]);
   const repeat: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot({ ...van, id: "alias" }, 42, snapshot));
@@ -315,5 +316,6 @@ test("one private reduction serves the tensor, centre and part masses without re
   assert.deepEqual(requireArchetypeFixture(readCarOutput<"properties">(
     changed, fields, { type: "properties" },
   )), requireArchetypeFixture(Car.create({ ...van, tyre: "r17c" }, 42)).properties);
-  assert.equal(publications, 2);
+  assert.equal(publications, 0);
+  assert.equal(changed.rows, undefined);
 });

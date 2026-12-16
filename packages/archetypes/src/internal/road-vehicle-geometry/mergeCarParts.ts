@@ -1,16 +1,16 @@
 import type { IArchetypeBuilderParts } from "../model-assembly/IArchetypeBuilderParts";
 import { createArchetypeBuilderParts } from "../model-assembly/createArchetypeBuilderParts";
 import type { IPlacedArchetypeSolid } from "../physical-properties/IPlacedArchetypeSolid";
-import type { ISedanParts } from "./ISedanParts";
+import type { ICarPlanParts } from "./ICarPlanParts";
 
 /** Preserve first-use material order and reject collisions across recipes. */
-export function mergeSedanParts(groups: readonly ISedanParts[]): ISedanParts {
+export function mergeCarParts(groups: readonly ICarPlanParts[]): ICarPlanParts {
   const inventory: IArchetypeBuilderParts = createArchetypeBuilderParts("car");
   const solids: IPlacedArchetypeSolid[] = [];
   const ids: Set<string> = new Set();
   for (const group of groups) {
     for (const part of group.parts) {
-      if (ids.has(part.id)) throw new Error(`car.sedan.parts: duplicate part "${part.id}"`);
+      if (ids.has(part.id)) throw new Error(`car.parts: duplicate part "${part.id}"`);
       ids.add(part.id);
       inventory.parts.push(part);
     }

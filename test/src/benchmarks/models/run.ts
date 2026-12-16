@@ -84,8 +84,10 @@ export function run(revision: string, time: boolean): void {
     measureModelFamily<Table.IParams, Table.Affordance, Table.Dimension>(
       "table", table, counter, "front", Table.create, Table.prepare,
     );
-    measureModelFamily<Car.IParams, Car.Affordance, Car.Dimension>(
-      "car", sedan, van, "frontLeftSpin", Car.create, Car.prepare,
-    );
+    for (const kind of Car.KINDS)
+      measureModelFamily<Car.IParams, Car.Affordance, Car.Dimension>(
+        kind, kind === "sedan" ? sedan : kind === "van" ? van : { kind },
+        kind === "van" ? sedan : van, "frontLeftSpin", Car.create, Car.prepare,
+      );
   }
 }

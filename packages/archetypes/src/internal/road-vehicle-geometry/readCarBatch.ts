@@ -5,29 +5,22 @@ import type { IArchetypeBatchResult } from "../model-assembly/IArchetypeBatchRes
 import { readArchetypeBatch } from "../model-assembly/readArchetypeBatch";
 import type { ICarDraw } from "./ICarDraw";
 import type { ICarSnapshot } from "./ICarSnapshot";
-import { buildCarArchetype } from "./buildCarArchetype";
 import { readCarOutput } from "./readCarOutput";
 
 /**
- * Share the first required body across mass and cabin fallbacks in one call.
- * A wheel-only selection never builds a body. The caller stages a private
- * snapshot and retains only successful facts, never the publication closure.
+ * Evaluate the batch against one private candidate. A model request supplies
+ * the other results through the shared batch projection.
  */
 export function readCarBatch(
   snapshot: ICarSnapshot,
   fields: ICarDraw["fields"],
   demand: IArchetypeBatch<Car.Affordance>,
 ): IArchetypeBatchResult<Car.Affordance, Car.Dimension> {
-  let body: Car.IOutputs["model"] | undefined;
-  function publish(): Car.IOutputs["model"] {
-    body ??= buildCarArchetype(snapshot.car, fields.id, snapshot);
-    return body;
-  }
   return readArchetypeBatch<Car.Affordance, Car.Dimension>({
     read<K extends keyof Car.IOutputs>(
       request: Car.IRequest<K>,
     ): AutoMovieArchetype.IAdmission<Car.IOutputs[K]> {
-      return readCarOutput(snapshot, fields, request, publish);
+      return readCarOutput(snapshot, fields, request);
     },
   }, "car", demand);
 }

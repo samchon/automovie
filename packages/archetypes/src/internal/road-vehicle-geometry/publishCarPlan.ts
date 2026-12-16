@@ -9,16 +9,16 @@ import type { IArchetypeCylinderRim } from "../path-clearance/IArchetypeCylinder
 import { prepareArchetypeShapes } from "../path-clearance/prepareArchetypeShapes";
 import { CAR_WHEEL_SOURCE } from "./CAR_WHEEL_SOURCE";
 import type { ICarSnapshot } from "./ICarSnapshot";
-import type { SedanBinding } from "./SedanBinding";
-import { prepareSedan } from "./prepareSedan";
+import type { CarPlanBinding } from "./CarPlanBinding";
+import { prepareCarPlan } from "./prepareCarPlan";
 
 /**
  * Publish fresh geometry and mass records. The model constructor already
  * detaches placements, colours and nested contact fields. Each bonnet mesh
  * must still be the geometry of its own copied cell.
  */
-export function publishSedan(snapshot: ICarSnapshot, id: string | undefined): Car.IOutputs["model"] {
-  const binding: SedanBinding = prepareSedan(snapshot, "model");
+export function publishCarPlan(snapshot: ICarSnapshot, id: string | undefined): Car.IOutputs["model"] {
+  const binding: CarPlanBinding = prepareCarPlan(snapshot, "model");
   const inventory: IArchetypeBuilderParts = binding.read("inventory");
   const { properties, masses } = snapshot.mass = binding.read("mass");
   const cells: IArchetypeBuilderParts["cells"] = new Map();
@@ -28,7 +28,7 @@ export function publishSedan(snapshot: ICarSnapshot, id: string | undefined): Ca
       return { ...part, geometry: { ...geometry, shape: { ...geometry.shape } } };
     const cell: AutoMovieArchetypeConvexCell.ICell | undefined = inventory.cells.get(part.id);
     if (cell === undefined || cell.geometry !== geometry)
-      throw new Error(`car.sedan.parts.${part.id}: missing convex cell`);
+      throw new Error(`car.parts.${part.id}: missing convex cell`);
     const { mesh } = cell.geometry;
     const copy: AutoMovieArchetypeConvexCell.ICell = {
       ...cell,
@@ -56,7 +56,7 @@ export function publishSedan(snapshot: ICarSnapshot, id: string | undefined): Ca
   for (const { station } of CAR_WHEEL_SOURCE) rims.set(`wheel-${station.name}`, tyre);
   rims.set("steering-rim", binding.read("steeringRim"));
   return buildArchetypeModel<Car.Affordance, Car.Dimension>(
-    { name: "sedan", material: "composite", acoustic: "metal", id, draw: snapshot.car.draw },
+    { name: snapshot.car.kind, material: "composite", acoustic: "metal", id, draw: snapshot.car.draw },
     { ...inventory, parts, cells },
     binding.read("contacts"),
     [], [], undefined, properties.mass, { rests: "rubber", ground: "asphalt" },

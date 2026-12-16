@@ -1,11 +1,17 @@
 import type { IPlacedArchetypeSolid } from "../physical-properties/IPlacedArchetypeSolid";
 import type { IResolvedArchetypeMasses } from "../physical-properties/IResolvedArchetypeMasses";
+import { finishPlacedArchetypeMass } from "../physical-properties/finishPlacedArchetypeMass";
 import { massArchetypeMassRecord } from "../physical-properties/massArchetypeMassRecord";
-import { reducePlacedArchetypeSolids } from "../physical-properties/reducePlacedArchetypeSolids";
-import type { ISedanParts } from "./ISedanParts";
+import type { ICarPlanOutputs } from "./ICarPlanOutputs";
+import type { ICarPlanParts } from "./ICarPlanParts";
 
 /** Allocate fresh mass destinations while sharing only immutable placement data. */
-export function resolveSedanMasses(inventory: ISedanParts, mass: number): IResolvedArchetypeMasses {
+export function resolveCarMasses(
+  inventory: ICarPlanParts,
+  mass: number,
+  normalization: ICarPlanOutputs["normalization"],
+  centre: ICarPlanOutputs["centre"],
+): IResolvedArchetypeMasses {
   massArchetypeMassRecord(mass);
   const entries: [string, number][] = [];
   const solids: IPlacedArchetypeSolid[] = inventory.solids.map((solid, index) => {
@@ -14,7 +20,7 @@ export function resolveSedanMasses(inventory: ISedanParts, mass: number): IResol
     return { ...solid, entry };
   });
   return {
-    properties: reducePlacedArchetypeSolids(mass, solids),
+    properties: finishPlacedArchetypeMass(mass, solids, normalization, centre),
     masses: Object.fromEntries(entries),
   };
 }

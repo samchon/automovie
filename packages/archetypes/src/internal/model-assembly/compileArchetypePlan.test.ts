@@ -90,6 +90,36 @@ test("a diamond shares demand and invalidates unread descendants across successi
   assert.equal(other.slots.size, 0);
 });
 
+test("read-only requests share prepared slots until either side extends its own results", (): void => {
+  const original: Binding = compileArchetypePlan<IInputs, IOutputs>([
+    {
+      id: "volume", source: "beam.volume", inputs: ["length"], dependencies: [],
+      frame: "local", unit: "m³", evaluate: ({ length }) => length,
+    },
+    {
+      id: "mass", source: "beam.mass", inputs: ["density"], dependencies: ["volume"],
+      frame: "local", unit: "kg", evaluate: ({ density }, read) => density * read("volume"),
+    },
+    {
+      id: "centre", source: "beam.centre", inputs: ["length"], dependencies: [],
+      frame: "local", unit: "m", evaluate: ({ length }) => length / 2,
+    },
+  ]).bind({ length: 3, density: 4 });
+  assert.equal(original.read("volume"), 3);
+  const left: Binding = original.fork();
+  const right: Binding = left.fork();
+  assert.equal(right.read("volume"), 3);
+  assert.equal(right.slots, original.slots);
+  assert.equal(original.read("mass"), 12);
+  assert.equal(left.slots.has("mass"), false);
+  assert.equal(right.slots, left.slots);
+  assert.equal(left.read("centre"), 1.5);
+  assert.equal(right.slots.has("centre"), false);
+  assert.equal(original.slots.has("centre"), false);
+  assert.equal(right.read("mass"), 12);
+  assert.equal(left.slots.has("mass"), false);
+});
+
 test("disconnected structural defects report source paths without running any kernel", (): void => {
   let calls: number = 0;
   const common = {

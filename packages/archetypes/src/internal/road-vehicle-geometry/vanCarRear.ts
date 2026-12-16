@@ -13,6 +13,7 @@ import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
 import { CAR_RECIPE_REAR_PANEL } from "./CAR_RECIPE_REAR_PANEL";
 import { CAR_RECIPE_VAN_WALL } from "./CAR_RECIPE_VAN_WALL";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
+import type { CarEmission } from "./CarEmission";
 import { bulkheadCarBody } from "./bulkheadCarBody";
 
 /**
@@ -25,15 +26,17 @@ export function vanCarRear(
     AutoMovieArchetypeCar.Affordance,
     AutoMovieArchetypeCar.Dimension
   >,
-  l: ICarBodyLayout,
+  l: Pick<ICarBodyLayout, "d" | "half" | "back" | "rear" | "floor" | "belt" | "top" | "side" | "pillar">,
+  emission: CarEmission = "both",
 ): void {
+  const parts: typeof builder | undefined = emission === "contacts" ? undefined : builder;
   const width: number = l.d.width!;
   const bulkhead: number = bulkheadCarBody(l);
   const opening: number = l.d.sideDoorWidth!;
   const cargo: number = l.d.cargoFloor!;
   const kerb: number = -l.side;
   const wall: number = CAR_RECIPE_VAN_WALL;
-  builder.box(
+  parts?.box(
     "bulkhead",
     AutoMovieCoreVector3.create(width, l.top - l.floor, CAR_RECIPE_PARTITION),
     AutoMovieCoreVector3.create(0, (l.top + l.floor) / 2, bulkhead + CAR_RECIPE_PARTITION / 2),
@@ -43,7 +46,7 @@ export function vanCarRear(
   );
   // Leave the chassis floor exposed at the sliding threshold. The raised
   // deck still supports the entire clear width between the walls.
-  builder.box(
+  parts?.box(
     "cargo-floor",
     AutoMovieCoreVector3.create(width - wall, cargo - l.floor, bulkhead - l.rear),
     AutoMovieCoreVector3.create(
@@ -53,7 +56,7 @@ export function vanCarRear(
     ),
     { color: CAR_BODY_PAINT },
   );
-  builder.box(
+  parts?.box(
     "cargo-floor-kerb",
     AutoMovieCoreVector3.create(wall, cargo - l.floor, bulkhead - opening - l.rear),
     AutoMovieCoreVector3.create(
@@ -72,7 +75,7 @@ export function vanCarRear(
     const leaf: string = `rear-door-${side.toLowerCase()}`;
     const grip: string = `rear-door-handle-${side.toLowerCase()}`;
     const mounts: string[] = [];
-    builder.box(
+    parts?.box(
       leaf,
       AutoMovieCoreVector3.create(width / 2, l.top - cargo, CAR_RECIPE_REAR_PANEL),
       AutoMovieCoreVector3.create(
@@ -87,7 +90,7 @@ export function vanCarRear(
       l.belt - CAR_RECIPE_HANDLE.drop,
       l.rear - 0.03,
     );
-    builder.rod(
+    parts?.rod(
       grip,
       0.01,
       AutoMovieCoreVector3.create(
@@ -107,7 +110,7 @@ export function vanCarRear(
     for (const end of [-1, 1] as const) {
       const id: string = `${grip}-${end < 0 ? "right" : "left"}`;
       const stand: number = l.rear - handle.z + 0.01;
-      builder.box(
+      parts?.box(
         id,
         AutoMovieCoreVector3.create(0.02, 0.02, stand),
         AutoMovieCoreVector3.create(
@@ -119,6 +122,7 @@ export function vanCarRear(
       );
       mounts.push(id);
     }
+    if (emission === "parts") continue;
     builder.affordance({
       id: `cargo${side}Door`,
       kind: "hinge",
@@ -157,7 +161,7 @@ export function vanCarRear(
     ["side-driver", l.side * (l.half - wall / 2), bulkhead, l.back],
     ["side-kerb-rear", kerb * (l.half - wall / 2), bulkhead - opening, l.back],
   ] as const)
-    builder.box(
+    parts?.box(
       name,
       AutoMovieCoreVector3.create(wall, l.top - cargo, from - to),
       AutoMovieCoreVector3.create(
@@ -167,6 +171,7 @@ export function vanCarRear(
       ),
       { color: CAR_BODY_PAINT },
     );
+  if (emission === "parts") return;
   builder.affordance({
     id: "cargo",
     kind: "surface",

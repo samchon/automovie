@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { ICarDraw } from "./ICarDraw";
 import type { ICarShell } from "./ICarShell";
 import type { ICarWheelFacts } from "./ICarWheelFacts";
-import type { SedanBinding } from "./SedanBinding";
+import type { CarPlanBinding } from "./CarPlanBinding";
 
 /** Private immutable facts retained for one successfully read car edit. */
 export interface ICarSnapshot extends ICarWheelFacts {
@@ -11,7 +11,7 @@ export interface ICarSnapshot extends ICarWheelFacts {
   /** Scalar planes shared by selected doors and later body publication. */
   shell?: ICarShell;
   /** Rebind before reading so an edit cannot extend a preceding view. */
-  sedan?: SedanBinding;
+  plan?: CarPlanBinding;
   /** Private reductions of the admitted model. No published model is retained. */
   mass?: {
     readonly properties: AutoMovieArchetypeMass.IProperties;
