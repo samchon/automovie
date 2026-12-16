@@ -1,7 +1,7 @@
 import type { IAutoMovieExportFile } from "@automovie/interface";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
-import { copyFile, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -27,6 +27,11 @@ export async function test_e2e_export_browser(): Promise<void> {
       entryPoints: [path.join(__dirname, "writeExportSubject.ts")],
       platform: "browser", format: "iife", globalName: "Writer", bundle: true, write: false,
     })).outputFiles[0]!.text;
+    // The detached production has no node_modules. Include its shape capture dependency.
+    const expression: Uint8Array = (await build({
+      entryPoints: [path.join(__dirname, "exportExpression.ts")],
+      platform: "node", format: "esm", bundle: true, write: false,
+    })).outputFiles[0]!.contents;
     for (const format of ["glb", "gltf"] as const) {
       let files: readonly IAutoMovieExportFile[] = await createExportCard(format, "Three r187", true);
       const page: Page = await browser.newPage();
@@ -44,7 +49,8 @@ export async function test_e2e_export_browser(): Promise<void> {
       });
       await page.goto(origin);
       await page.addScriptTag({ content: writer });
-      await compareExportHosts(page, format);
+      await compareExportHosts(page, format, null);
+      await compareExportHosts(page, format, expression);
       await page.addScriptTag({ content });
       const pixels: number[][] = await page.evaluate<number[][]>(`Reader.readExportCard("moved/scene.${format}")`);
       // WebGL reads the bottom row first. The lower-left blue and upper-right
@@ -71,28 +77,37 @@ export async function test_e2e_export_browser(): Promise<void> {
 }
 
 /** Compare a browser SDK, a Node SDK and the production command on one input. */
-async function compareExportHosts(page: Page, format: "glb" | "gltf"): Promise<void> {
-  const output: string = await writeExportSubject(format);
-  const browser: string = await page.evaluate<string>(`Writer.writeExportSubject("${format}")`);
-  assert.equal(browser, output);
+async function compareExportHosts(page: Page, format: "glb" | "gltf", expression: Uint8Array | null): Promise<void> {
+  const subject: "tile" | "expression" = expression ? "expression" : "tile";
+  const output: string = await writeExportSubject(format, subject);
   const node: { files: [string, number[]][]; report: unknown } = JSON.parse(output);
   const root: string = await mkdtemp(path.join(tmpdir(), "automovie-parity-"));
   try {
-    for (const module of ["exportSubject.ts", "exportRequest.ts", "exportSource.ts"])
-      await copyFile(path.join(__dirname, module), path.join(root, module));
-    const argv: string[] = [
-      "node", "automovie", "export", "--module", "exportSubject.ts", "--format", format,
-      "--out", "delivery", "--report", "audit.json",
-    ];
+    const entry: string = subject === "tile" ? "exportSubject.ts" : "expression.mjs";
+    if (expression) await writeFile(path.join(root, entry), expression, { flag: "wx" });
+    else {
+      for (const module of ["exportSubject.ts", "exportRequest.ts", "exportSource.ts"])
+        await copyFile(path.join(__dirname, module), path.join(root, module));
+    }
     const executable: IExecutable = createRequire(__filename)("@automovie/host/executable");
-    assert.equal(await executable.run(argv, root, __dirname), 0);
-    const destination: string = path.join(root, "delivery");
-    const names: string[] = await readdir(destination);
-    assert.equal(names.length, node.files.length + 1);
-    assert.deepEqual(new Set(names), new Set([...node.files.map(([name]: [string, number[]]): string => name), "audit.json"]));
-    for (const [name, bytes] of node.files)
-      assert.deepEqual(await readFile(path.join(destination, name)), Buffer.from(bytes));
-    assert.deepEqual(JSON.parse(await readFile(path.join(destination, "audit.json"), "utf8")), node.report);
+    for (const attempt of [0, 1]) {
+      if (attempt) assert.equal(await writeExportSubject(format, subject), output);
+      const browser: string = await page.evaluate<string>(`Writer.writeExportSubject("${format}", "${subject}")`);
+      assert.equal(browser, output);
+      const folder: string = "delivery-" + attempt;
+      const argv: string[] = [
+        "node", "automovie", "export", "--module", entry, "--format", format,
+        "--out", folder, "--report", "audit.json",
+      ];
+      assert.equal(await executable.run(argv, root, __dirname), 0);
+      const destination: string = path.join(root, folder);
+      const names: string[] = await readdir(destination);
+      assert.equal(names.length, node.files.length + 1);
+      assert.deepEqual(new Set(names), new Set([...node.files.map(([name]: [string, number[]]): string => name), "audit.json"]));
+      for (const [name, bytes] of node.files)
+        assert.deepEqual(await readFile(path.join(destination, name)), Buffer.from(bytes));
+      assert.deepEqual(JSON.parse(await readFile(path.join(destination, "audit.json"), "utf8")), node.report);
+    }
   } finally {
     await rm(root, { recursive: true });
   }

@@ -1,10 +1,12 @@
 import type { IAutoMovieExportFile } from "@automovie/interface";
 import { AutoMovieExport } from "@automovie/exchange";
 
-import { exportRequest, exportSource } from "./exportSubject";
+import * as expression from "./exportExpression";
+import * as tile from "./exportSubject";
 
 /** Serialize the entire small file set so the orchestrator compares every byte. */
-export async function writeExportSubject(format: "glb" | "gltf"): Promise<string> {
+export async function writeExportSubject(format: "glb" | "gltf", subject: "tile" | "expression"): Promise<string> {
+  const { exportRequest, exportSource } = subject === "tile" ? tile : expression;
   const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
     request: { ...exportRequest, target: { ...exportRequest.target, format } }, source: exportSource,
   });

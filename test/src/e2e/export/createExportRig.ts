@@ -3,18 +3,39 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieExportFile,
+  IAutoMovieExportSelection,
   IAutoMovieExportSource,
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
+
+interface IRigSubject {
+  exportRequest: IAutoMovieExportSelection;
+  exportSource: IAutoMovieExportSource;
+}
 
 /** Exercise an off-origin pivot or a dominant joint in the second skin bank. */
 export async function createExportRig(
   format: "glb" | "gltf",
   kind: "part" | "skeleton" | "eight" | "turn" | "expression",
 ): Promise<readonly IAutoMovieExportFile[]> {
+  const { exportRequest, exportSource } = createRigSubject(format, kind);
+  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+    request: exportRequest, source: exportSource,
+  });
+  if (!admitted.success) throw new Error(JSON.stringify(admitted));
+  const plan: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
+  if (!plan.success) throw new Error(JSON.stringify(plan));
+  const delivery: ReturnType<typeof plan.value.write> = plan.value.write();
+  if (!delivery.success || delivery.value.cleanupError) throw new Error(JSON.stringify(delivery));
+  return delivery.value.files;
+}
+
+export function createRigSubject(
+  format: "glb" | "gltf",
+  kind: "part" | "skeleton" | "eight" | "turn" | "expression",
+): IRigSubject {
   const rest: IAutoMovieTransform = {
     translation: { x: 2, y: 0, z: 0 }, scale: { x: 1, y: 1, z: 1 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -27,8 +48,10 @@ export async function createExportRig(
     parts: [{ id: "surface", name: null, attachedBone: null, material: null, transform: null,
       geometry: { type: "mesh", mesh } }],
   };
-  if (kind === "expression")
-    mesh.targets = [{ name: "lift", indices: [1], positions: [0.5, 0, 0], normals: null }];
+  if (kind === "expression") {
+    mesh.positions = [0, 0, 0, 0.75, 0, 0, 0, 1, 0];
+    mesh.targets = [{ name: "lift", indices: [1], positions: [0.25, 0, 0], normals: null }];
+  }
   const weights: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
   const boneIndices: number[] = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0];
   const pivot: IAutoMovieTransform = { ...rest, translation: { x: 2, y: 1, z: 0 } };
@@ -57,7 +80,7 @@ export async function createExportRig(
     mesh.skin = { joints: ["hips", "spine"], weights, boneIndices };
     model.skeleton = { id: "rig", bones: [
       { bone: "hips", parent: null, rest, constraint: null },
-      { bone: "spine", parent: "hips", rest: { ...rest, translation: { x: 0, y: 1, z: 0 } }, constraint: null },
+      { bone: "spine", parent: "hips", rest: { ...rest, translation: { x: 0, y: kind === "expression" ? 0.75 : 1, z: 0 } }, constraint: null },
     ] };
   }
   const source: string[] = ["scene", "stage", "placement", "actor",
@@ -78,8 +101,8 @@ export async function createExportRig(
       return [[(kind === "part" ? 2 : 0) + second, 1, 0], [0, 0, Math.sin(half), Math.cos(half)]];
     },
   };
-  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
-    request: {
+  return {
+    exportRequest: {
       type: "selection", scene: "stage", revision: "rig-v1", placements: [{ id: "actor", parts: ["surface"] }],
       evaluation: { type: "clips", clips: [{ id: "slide", start: 0, end: 1 }] },
       target: { format, recipient: "Blender 5.2.6 and Godot 4.8", extensions: [], influences: kind === "eight" ? 8 : 4 },
@@ -89,21 +112,35 @@ export async function createExportRig(
       budgets: kind === "eight" ? [] : [{ feature: "animation", metric: "angle-rad", maximum: 1 / 8388608, coverage: "sampled" }],
       limits: { captureBytes: 4096, outputBytes: 65536, samples: 4 },
     },
-    source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
-      revision: "rig-v1", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
-      models: [model], clips: [clip], production: null, resources: [], outcomes: [],
-      scenes: [{
-        id: "stage", name: null, cameras: [], lights: [],
-        nodes: [{ id: "actor", model: "prop", transform: { ...rest, translation: { x: 0, y: 0, z: 0 } },
-          pose: null, motion: null }],
-      }],
-      release(): void {},
-    }) },
-  });
-  assert.ok(admitted.success, JSON.stringify(admitted));
-  const plan: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
-  assert.ok(plan.success, JSON.stringify(plan));
-  const delivery: ReturnType<typeof plan.value.write> = plan.value.write();
-  assert.ok(delivery.success && !delivery.value.cleanupError);
-  return delivery.value.files;
+    exportSource: { acquire(): IAutoMovieExportSource.IGeneration {
+      const generation: IAutoMovieExportSource.IGeneration = {
+        revision: "rig-v1", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+        models: [model], clips: [clip], production: null, resources: [], outcomes: [],
+        scenes: [{
+          id: "stage", name: null, cameras: [], lights: [],
+          nodes: [{ id: "actor", model: "prop", transform: { ...rest, translation: { x: 0, y: 0, z: 0 } },
+            pose: null, motion: null }],
+        }],
+        release(): void {},
+      };
+      if (kind !== "expression") return generation;
+      const edit: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape({
+        revision: generation.revision, model, parts: [{ id: "surface", vertices: null }],
+        weights: Float64Array.of(0), captureBytes: 4096,
+        frame: {
+          positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0),
+          normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
+          restTransforms: { spine: { ...rest, translation: { x: 0, y: 1, z: 0 } } },
+          morphDeltas: [{
+            name: "lift", indices: Uint32Array.of(1), positions: Float32Array.of(0.5, 0, 0), normals: null,
+          }],
+        },
+      });
+      if (!edit.success) throw new Error(JSON.stringify(edit));
+      return {
+        ...generation, models: [edit.value.model], captureBytes: edit.value.captureBytes,
+        morphWeights: (): Float64Array => edit.value.weights,
+      };
+    } },
+  };
 }
