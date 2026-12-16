@@ -156,8 +156,10 @@ export function prepareAffordance<Instant extends string>(
   const carried: ReturnType<typeof placements> = placements(t);
   if (!carried.success) return withContactWarnings(carried, support, placedAlong, fitting);
   const rides: IAutoMovieRigidTransform[] = carried.value;
+  // A presentation constrains how the tool is held. The next action can
+  // constrain the same grasp further, at the working points of its stroke.
   const demands: IAutoMovieMotionHumanActionContext.Demands | undefined =
-    take && props.use === undefined && props.place === undefined
+    take && props.place === undefined
       ? context.prepareDemands?.(prop, props.side)
       : undefined;
   const options: IHumanGripChoiceProps = {
