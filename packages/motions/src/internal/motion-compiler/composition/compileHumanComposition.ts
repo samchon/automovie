@@ -11,10 +11,12 @@ import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/au
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { prepareHumanAuthoringResult } from "../../part-composition/prepareHumanAuthoringResult";
 import { lowerMotionProgram } from "../lowerMotionProgram";
+import type { IMotionSourceScope } from "../IMotionSourceScope";
 
 /** Lower the ordered part producers once. Only a reached attempt binds handles or prepares motion. */
 export function compileHumanComposition<Phase extends string, Alias extends string = never>(
   declaration: IAutoMovieMotionHumanComposition<Phase, Alias>,
+  options?: Pick<IMotionSourceScope, "bindSupportedEnds">,
 ): (
   context: IAutoMovieMotionHumanActionContext,
   binding?: IAutoMovieMotionHumanBinding<Phase, Alias>,
@@ -28,7 +30,7 @@ export function compileHumanComposition<Phase extends string, Alias extends stri
       commands: [{ type: "compose", source: "human", input: "action", law: declaration }],
       outputs: [0],
     }],
-  }, { source: declaration });
+  }, { source: declaration, ...options });
   if (!lowered.success)
     return (context: IAutoMovieMotionHumanActionContext): ReturnType<typeof prepareHumanAuthoringResult> => {
       const offset: number = context.offset;

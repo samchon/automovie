@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartMoveHeld,
   IAutoMovieMotionHumanPhases,
@@ -15,6 +16,7 @@ import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
+import { compileHumanComposition } from "./compileHumanComposition";
 
 type Instant = "start" | "hold" | "end";
 type Clock = IAutoMovieMotionHumanPhases<Instant>;
@@ -35,6 +37,48 @@ function clockFor(context: IAutoMovieMotionHumanActionContext): Clock {
   assert.ok(timing.success);
   return timing.value;
 }
+
+test("a transfer binds the seat only after support and keeps it through a refused clasp", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
+  const clock: Clock = clockFor(context);
+  const run: ReturnType<typeof compileHumanComposition<"hold">> = compileHumanComposition<"hold">({
+    type: "human", timing: { type: "supported", index: 0 }, base: { type: "prepared", index: 0 },
+    parts: [{ type: "input", operation: "contact", index: 0 }], policy: {},
+  }, { bindSupportedEnds: true });
+  const origin: IAutoMovieMotionHumanBase = { kind: "seated", seat: { at: { x: 0, y: 0.4, z: 0 }, yaw: 0 } };
+  const destination: IAutoMovieMotionHumanBase = { kind: "seated", seat: { at: { x: 1, y: 0.4, z: 0 }, yaw: 90 } };
+  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({ ends: origin });
+  const warning: IAutoMovieMotionError = finding("support");
+  for (const stop of ["null", "partial", "clasp", "none"] as const) {
+    const admitted: boolean = stop === "clasp" || stop === "none";
+    const reads: string[] = [];
+    const result: ReturnType<typeof run> = run(context, {
+      clocks: [clock],
+      parts: [admitted
+        ? { success: true, value: base, warnings: [warning] }
+        : { success: false, errors: [finding("feet", "error")], value: stop === "partial" ? base : null, warnings: [warning] }],
+      get ends(): IAutoMovieMotionHumanBase { reads.push("seat"); return destination; },
+      get operands(): Operand[] {
+        reads.push("clasp");
+        return [{ type: "contact", props: {
+          part: "rightHand", kind: "grip", start: stop === "clasp" ? "end" : "start",
+          end: stop === "clasp" ? "start" : "end",
+          support: { kind: "person", subject: "helper", type: "region", region: "palmRight" },
+        } }];
+      },
+    });
+    assert.deepEqual(reads, admitted ? ["seat", "clasp"] : []);
+    assert.equal(result.success, stop === "none");
+    assert.deepEqual(result.warnings, [warning]);
+    if (!result.success) assert.equal(result.errors[0]!.axis, admitted ? "operands[0].props.end" : "feet");
+    if (stop === "null") assert.equal(result.value, null);
+    else {
+      assert.equal(result.value?.ends, admitted ? destination : origin);
+      assert.equal(result.value?.contacts.length, stop === "none" ? 1 : 0);
+    }
+    assert.equal(base.ends, origin);
+  }
+});
 
 test("support, temporary layers and the entry hold gate the implement path in order", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();

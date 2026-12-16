@@ -28,6 +28,7 @@ import { resolveHumanCompositionTiming } from "./resolveHumanCompositionTiming";
 /** Lower the ordered part producers once. Only a reached attempt binds handles or prepares motion. */
 export function prepareHumanComposition<Phase extends string, Alias extends string = never>(
   program: IAutoMovieMotionHumanComposition<Phase, Alias>,
+  bindSupportedEnds: boolean = false,
 ): (
   context: IAutoMovieMotionHumanActionContext,
   binding?: IAutoMovieMotionHumanBinding<Phase, Alias>,
@@ -36,6 +37,9 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
   type IOutcome = IAutoMovieMotionHumanAuthoring.IPartOutcome;
   type Reader = ReturnType<typeof compileHumanPart<Instant>>;
   const { timing, policy }: IAutoMovieMotionHumanComposition<Phase, Alias> = program;
+  if (bindSupportedEnds && (timing.type !== "supported" ||
+      (program.base.type !== "input" && program.base.type !== "prepared")))
+    throw new Error("A terminal posture requires a supported input or prepared base.");
   // Scalar policies cannot leak references to the immutable declaration.
   const copyPolicy: boolean = Object.values(policy).some(
     (value: unknown): boolean => typeof value === "object" && value !== null,
@@ -147,12 +151,27 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
       }, include ? binding : undefined, include && copyPolicy ? prepareHumanPolicyPublication() : undefined);
       return timing.type === "sequence" ? withContactWarnings(result, timed) : result;
     }
-    if (timing.type === "supported")
+    if (timing.type === "supported") {
+      let support: Exclude<IOutcome, IAutoMovieMotionHumanPreparedPart> =
+        "success" in under ? under : { success: true, value: under };
+      // Retain the destination even if the continuation refuses without a
+      // value. An unfinished support keeps its own final posture instead.
+      if (bindSupportedEnds && support.success) {
+        const ends: IAutoMovieMotionHumanBinding["ends"] = binding?.ends;
+        if (ends === undefined)
+          return refuseHumanMotion({
+            kind: "parameter", axis: "ends", value: undefined,
+            reason: "the accepted support requires a terminal posture",
+            fix: "supply the admitted posture in the binding",
+          }, context.offset);
+        support = { ...support, value: { ...support.value, ends } };
+      }
       return prepareHumanSupportedAction(
-        context, phases, "success" in under ? under : { success: true, value: under },
-        (support: IAutoMovieMotionHumanPreparedPart): Result =>
-          compose(context, binding, timed, phases, support, parts, early, pending),
+        context, phases, support,
+        (accepted: IAutoMovieMotionHumanPreparedPart): Result =>
+          compose(context, binding, timed, phases, accepted, parts, early, pending),
       );
+    }
     return compose(context, binding, timed, phases, under, parts, early, pending);
   };
 

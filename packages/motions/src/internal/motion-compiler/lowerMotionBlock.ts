@@ -9,6 +9,7 @@ import type { IAutoMovieMotionArgument, IAutoMovieMotionDefinition } from "@auto
 import type { IHumanCompositionPlan } from "./composition/IHumanCompositionPlan";
 import { lowerHumanComposition } from "./composition/lowerHumanComposition";
 import type { IMotionBlock } from "./IMotionBlock";
+import type { IMotionSourceScope } from "./IMotionSourceScope";
 import type { IMotionSignature } from "./IMotionSignature";
 import { motionScalarGroups } from "./motionScalarGroups";
 
@@ -18,6 +19,7 @@ export function lowerMotionBlock(
   signatures: readonly IMotionSignature[],
   blocks: ReadonlyMap<IAutoMovieMotionDefinition, IMotionBlock>,
   selectable: boolean,
+  scope?: IMotionSourceScope,
 ): IMotionBlock {
   const edges: number[][] = [];
   const mandatory: number[] = [];
@@ -52,7 +54,7 @@ export function lowerMotionBlock(
     }
     if (observed) (events ??= []).push(slot);
     if (command.type === "compose")
-      humans.set(slot, lowerHumanComposition(command.law));
+      humans.set(slot, lowerHumanComposition(command.law, scope?.owned === command.law && scope.bindSupportedEnds === true));
     edges.push(row);
   }
   const requested: Set<number> = new Set(definition.outputs);

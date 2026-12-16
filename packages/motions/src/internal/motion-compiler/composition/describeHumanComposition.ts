@@ -5,6 +5,7 @@ import type { IHumanCompositionSignature } from "./IHumanCompositionSignature";
 /** Only an inspector needs a separate index over the already ordered execution. */
 export function describeHumanComposition<Phase extends string, Alias extends string>(
   program: IAutoMovieMotionHumanComposition<Phase, Alias>,
+  bindSupportedEnds: boolean = false,
 ): readonly IHumanCompositionSignature[] {
   const signatures: IHumanCompositionSignature[] = [
     program.timing.type !== "sequence"
@@ -43,6 +44,7 @@ export function describeHumanComposition<Phase extends string, Alias extends str
     signatures.push(part.type === "input"
       ? {
           type: part.operation,
+          ...(i === 0 && bindSupportedEnds && { bindEnds: true as const }),
           ...(part.stopOnRefusal && { stopOnRefusal: true as const }),
           ...(part.abortOnRefusal && { abortOnRefusal: true as const }),
           ...(part.skipEmpty && { skipEmpty: true as const }),
@@ -56,6 +58,7 @@ export function describeHumanComposition<Phase extends string, Alias extends str
       : part.type === "prepared"
       ? {
           type: "prepared", index: part.index, operands: [], guard: "timed", previous,
+          ...(i === 0 && bindSupportedEnds && { bindEnds: true as const }),
           ...(part.requires !== undefined && { requires: part.requires.map((slot: number): number => positions[slot]!) }),
         }
       : { type: part.type, operands: [0], guard: "timed", previous,

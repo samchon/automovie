@@ -24,7 +24,7 @@ export interface IHumanCompositionSignature {
   /** Read accumulated defaults only at final publication. */
   readonly bindBaseDefaults?: true;
 
-  /** Bind the terminal posture after entering. */
+  /** Bind the terminal posture after entry or successful support. */
   readonly bindEnds?: true;
 
   /** Skip the hand layer when the reached sequence has no digit keys. */

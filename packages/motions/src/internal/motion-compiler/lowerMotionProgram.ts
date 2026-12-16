@@ -95,7 +95,7 @@ export function lowerMotionProgram(
   if (calls.every((edges: number[]): boolean => edges.length === 0)) {
     if (errors.length !== 0) return { success: false, value: null, errors };
     for (const [slot, definition] of definitions.entries())
-      blocks.set(definition, lowerMotionBlock(definition, signatures[slot]!, blocks, selectable.has(definition)));
+      blocks.set(definition, lowerMotionBlock(definition, signatures[slot]!, blocks, selectable.has(definition), scope));
     return { success: true, value: { roots, blocks } };
   }
   const graph: ReturnType<typeof AutoMovieCoreDependency.prepare> = AutoMovieCoreDependency.prepare(calls);
@@ -117,7 +117,7 @@ export function lowerMotionProgram(
   if (!order.success) throw new Error("The admitted definition graph lost a declared root.");
   for (const slot of order.value) {
     const definition: IAutoMovieMotionDefinition = definitions[slot]!;
-    blocks.set(definition, lowerMotionBlock(definition, signatures[slot]!, blocks, selectable.has(definition)));
+    blocks.set(definition, lowerMotionBlock(definition, signatures[slot]!, blocks, selectable.has(definition), scope));
   }
   return { success: true, value: { roots, blocks } };
 }

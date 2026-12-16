@@ -12,12 +12,13 @@ import { prepareHumanComposition } from "./prepareHumanComposition";
  */
 export function lowerHumanComposition<Phase extends string, Alias extends string>(
   program: IAutoMovieMotionHumanComposition<Phase, Alias>,
+  bindSupportedEnds: boolean = false,
 ): IHumanCompositionPlan<Phase, Alias> {
   let signatures: readonly IHumanCompositionSignature[] | undefined;
   return {
-    prepare: prepareHumanComposition(program),
+    prepare: prepareHumanComposition(program, bindSupportedEnds),
     get signatures(): readonly IHumanCompositionSignature[] {
-      signatures ??= describeHumanComposition(program);
+      signatures ??= describeHumanComposition(program, bindSupportedEnds);
       return signatures;
     },
   };

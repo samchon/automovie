@@ -1,22 +1,22 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { compileHumanComposition } from "../motion-compiler/composition/compileHumanComposition";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { TransferInstant } from "./prepare-assisted-transfer-role/TransferInstant";
 
 /**
- * The clasping hand over the prepared support: the arm reaches the clasp, and
+ * The destination seat binds once the support succeeds. The arm reaches the clasp, and
  * its palm grips the partner's only once the reach succeeds.
  */
 export const compileAssistedTransferClasp: ReturnType<
-  typeof AutoMovieMotionCompiler.human<Exclude<TransferInstant, "start" | "end">>
+  typeof compileHumanComposition<Exclude<TransferInstant, "start" | "end">>
 > = prepareBuiltinMotion<Exclude<TransferInstant, "start" | "end">>(() =>
-  AutoMovieMotionCompiler.human<Exclude<TransferInstant, "start" | "end">>({
+  compileHumanComposition<Exclude<TransferInstant, "start" | "end">>({
     type: "human",
-    timing: { type: "prepared", index: 0 },
-    base: { type: "prepared", index: 0 },
+    timing: { type: "supported", index: 0 },
+    base: { type: "input", operation: "hang", index: 0 },
     parts: [
-      { type: "input", operation: "reachArm", index: 0 },
-      { type: "input", operation: "contact", index: 1, requires: [1] },
+      { type: "input", operation: "reachArm", index: 1 },
+      { type: "input", operation: "contact", index: 2, requires: [1] },
     ],
     policy: { yields: ["head"] },
-  }),
+  }, { bindSupportedEnds: true }),
 );
