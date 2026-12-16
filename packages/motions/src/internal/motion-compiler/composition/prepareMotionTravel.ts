@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieResult,
@@ -12,6 +11,7 @@ import { prepareRoutedHumanTravel } from "../../gait-admission/prepareRoutedHuma
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { isFixedWorldFrameTarget } from "../../reference-frames/isFixedWorldFrameTarget";
 import type { IMotionTravel } from "./IMotionTravel";
 
 /**
@@ -27,12 +27,11 @@ export function prepareMotionTravel(
     readHumanValidation(context, (): Walk => prepareRoutedHumanTravel(context, route)(0));
   const walked: Walk = read.success ? read.value : read;
   // Live frames, moving supports and formations are read at placement.
-  const fixed: boolean = walked.value !== null && route.target.type === "world" &&
-    (route.via === undefined || route.via.every(
-      (frame: IAutoMovieMotionFrameTarget): boolean => frame.type === "world",
-    )) &&
+  const fixed: boolean = walked.value !== null && isFixedWorldFrameTarget(route.target) &&
+    (route.via === undefined || route.via.every(isFixedWorldFrameTarget)) &&
     route.on === undefined && route.station === undefined &&
-    (route.facing === undefined || route.facing === "path" || route.facing.type === "yaw");
+    (route.facing === undefined || route.facing === "path" || route.facing.type === "yaw" ||
+      isFixedWorldFrameTarget(route.facing));
   return {
     measured: walked.value === null
       ? noHumanMotionValue(walked)
@@ -44,8 +43,10 @@ export function prepareMotionTravel(
       if (walked.value === null) return noHumanMotionValue(walked);
       const { phases, start, end } = window;
       const placed: ReturnType<typeof baseTravel<Instant>> = withContactWarnings(
-        baseTravel(context, { ...route, phases, start, end },
-          fixed ? { plan: walked.value, complete: walked.success } : undefined),
+        baseTravel(context, { ...route, phases, start, end }, {
+          measured: walked,
+          ...(fixed && { fixed: { plan: walked.value, complete: walked.success } }),
+        }),
         walked,
         clock,
       );

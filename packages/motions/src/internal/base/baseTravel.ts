@@ -9,7 +9,7 @@ import type {
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import type { IPlannedHumanRouteLeg } from "../locomotion/IPlannedHumanRouteLeg";
+import type { IHumanTravelOpening } from "../locomotion/IHumanTravelOpening";
 import { planHumanTravel } from "../locomotion/planHumanTravel";
 
 /**
@@ -20,7 +20,7 @@ import { planHumanTravel } from "../locomotion/planHumanTravel";
 export function baseTravel<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ITravel<Instant>,
-  opening?: IPlannedHumanRouteLeg,
+  opening?: IHumanTravelOpening,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const entered: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(
     context,
