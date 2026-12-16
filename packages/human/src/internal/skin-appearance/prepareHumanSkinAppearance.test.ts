@@ -1,0 +1,247 @@
+import { nclose } from "@automovie/config";
+import type {
+  AutoMovieHumanIrisColor,
+  AutoMovieSkinJoint,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanPigmentation,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHumanSkinAppearanceProfile } from "./IHumanSkinAppearanceProfile";
+import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
+import type { IHumanSkinPaint } from "./IHumanSkinPaint";
+import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
+
+/** Prepared base colour and oral tint of the fixture, linear RGB. */
+const BASE: AutoMovieVector3Tuple = [0.85, 0.72, 0.64];
+const TINT: AutoMovieVector3Tuple = [0.78, 0.42, 0.45];
+
+interface IFixture {
+  readonly skin: IHumanSkinAppearanceSkin;
+  readonly at: Readonly<Record<string, number>>;
+}
+
+/**
+ * A mouth port whose upper rim advances in host phase, labelled probes around
+ * it, one palm per hand and a right foot, in metres with +X forward, +Y up
+ * and +Z wearer right. Upper and lower vermilion heights are 8 and 9 mm.
+ */
+function fixture(): IFixture {
+  const owners: string[] = ["trunk", "band.mouth", "mouth.sac", "arm", "leg"];
+  const joints: AutoMovieSkinJoint[] = ["head", "rightHand", "rightLowerArm", "leftIndexProximal", "rightFoot", "rightToes"];
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const coordinates: number[] = [];
+  const colors: number[] = [];
+  const boneIndices: number[] = [];
+  const weights: number[] = [];
+  const indices: number[] = [];
+  const at: Record<string, number> = {};
+  function vertex(
+    owner: number, phase: number, point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple,
+    binding: [AutoMovieSkinJoint, number][] = [["head", 1]], tint: AutoMovieVector3Tuple = [1, 1, 1],
+  ): number {
+    coordinates.push(owner, 0, phase);
+    normals.push(...normal);
+    colors.push(...tint);
+    for (let s: number = 0; s < 4; ++s) {
+      boneIndices.push(joints.indexOf(binding[s]?.[0] ?? "head"));
+      weights.push(binding[s]?.[1] ?? 0);
+    }
+    return positions.push(...point) / 3 - 1;
+  }
+  const count: number = 16;
+  const rim: number[] = [];
+  const band: number[] = [];
+  for (let i: number = 0; i < count; ++i) {
+    const angle: number = (2 * Math.PI * i) / count;
+    const z: number = 0.025 * Math.cos(angle);
+    rim.push(vertex(0, -10 * z, [0.1, 0.004 * Math.sin(angle), z], [1, 0, 0]));
+    band.push(vertex(1, angle, [0.095, 0.003 * Math.sin(angle), 0.02 * Math.cos(angle)], [1, 0, 0], undefined, TINT));
+  }
+  for (let i: number = 0; i < count; ++i) indices.push(rim[i]!, rim[(i + 1) % count]!, band[i]!);
+  at.band = band[4]!;
+  at.sac = vertex(2, 0, [0.08, 0, 0], [1, 0, 0], undefined, TINT);
+  at.upper = vertex(0, 0, [0.1, 0.008, 0], [1, 0, 0]);
+  at.border = vertex(0, 0, [0.1, 0.012, 0], [1, 0, 0]);
+  at.philtrum = vertex(0, 0, [0.1, 0.0125, 0], [1, 0, 0]);
+  at.lower = vertex(0, 0, [0.1, -0.009, 0], [1, 0, 0]);
+  at.cheek = vertex(0, 0, [0.1, 0.03, 0.05], [1, 0, 0]);
+  at.palm = vertex(3, 0, [0.01, 0.76, 0.3], [1, 0, 0], [["rightHand", 1]]);
+  at.back = vertex(3, 0, [-0.01, 0.76, 0.3], [-1, 0, 0], [["rightHand", 1]]);
+  at.border2 = vertex(3, 0, [0, 0.76, 0.31], [0, 0, 1], [["rightHand", 1]]);
+  at.wrist = vertex(3, 0, [0.01, 0.8, 0.3], [1, 0, 0], [["rightHand", 0.6], ["rightLowerArm", 0.4]]);
+  at.left = vertex(3, 0, [0.01, 0.72, -0.3], [1, 0, 0], [["leftIndexProximal", 1]]);
+  at.sole = vertex(4, 0, [0.05, 0, 0.1], [0, -1, 0], [["rightFoot", 1]]);
+  at.top = vertex(4, 0, [0.05, 0.06, 0.1], [0, 1, 0], [["rightFoot", 1]]);
+  at.toe = vertex(4, 0, [0.18, 0, 0.1], [0, -0.8, 0.6], [["rightToes", 1]]);
+  function bone(name: IAutoMovieResolvedBone["bone"], position: AutoMovieVector3Tuple): IAutoMovieResolvedBone {
+    return {
+      bone: name,
+      worldPosition: { x: position[0], y: position[1], z: position[2] },
+      localRotation: { x: 0, y: 0, z: 0, w: 1 },
+      worldRotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+  }
+  return {
+    at,
+    skin: {
+      revision: "fixture",
+      owners,
+      coordinates: Float64Array.from(coordinates),
+      bodyMesh: {
+        positions, normals, colors, indices, uvs: null,
+        skin: { joints, boneIndices, weights },
+      },
+      eyeMeshes: [{
+        bone: "rightEye", name: "eye.globe",
+        // Pupil, a stroma vertex 4 mm off the gaze axis, equator and back.
+        mesh: {
+          positions: [0.012, 0, 0, Math.sqrt(0.012 ** 2 - 0.004 ** 2), 0.004, 0, 0, 0.012, 0, -0.012, 0, 0],
+          normals: null, uvs: null, indices: null, skin: null,
+        },
+      }],
+      restBones: [
+        bone("rightHand", [0, 0.8, 0.3]), bone("rightIndexProximal", [0, 0.72, 0.31]),
+        bone("rightLittleProximal", [0, 0.72, 0.27]), bone("leftHand", [0, 0.8, -0.3]),
+        bone("leftIndexProximal", [0, 0.72, -0.31]), bone("leftLittleProximal", [0, 0.72, -0.27]),
+      ],
+      mouth: { upper: 8, lower: 9 },
+      model: {
+        materials: [{
+          id: "human.skin", name: "human.skin", metallic: 0, roughness: 0.75, emissive: null,
+          opacity: 1, baseColorTexture: null, baseColor: { r: BASE[0], g: BASE[1], b: BASE[2], a: 1, hex: null },
+        }],
+      },
+    },
+  };
+}
+
+function pigment(melanin: number, iris: AutoMovieHumanIrisColor = "brown", share: number = 0.7): IAutoMovieHumanPigmentation {
+  return { melanin, eumelaninShare: share, haemoglobin: 0.012, iris };
+}
+
+/** Drawn colour of one vertex: the base times its listed or unit factor. */
+function drawn(paint: IHumanSkinPaint, vertex: number): AutoMovieVector3Tuple | undefined {
+  const row: number = paint.vertices.indexOf(vertex);
+  if (row < 0) return undefined;
+  return [0, 1, 2].map((k: number): number => paint.base![k]! * paint.factors[3 * row + k]!) as AutoMovieVector3Tuple;
+}
+
+function redness(color: readonly number[]): number {
+  return color[0]! / color[1]!;
+}
+
+function luminance(color: readonly number[]): number {
+  return 0.2126 * color[0]! + 0.7152 * color[1]! + 0.0722 * color[2]!;
+}
+
+test("omitted groups keep the prepared appearance without scanning the surface", (): void => {
+  const profile: IHumanSkinAppearanceProfile = { regions: 0, tones: 0, irises: 0 };
+  const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(fixture().skin, profile);
+  assert.equal(read(), undefined);
+  const dry: IHumanSkinPaint = read(undefined, { oiliness: 0 })!;
+  const oily: IHumanSkinPaint = read(undefined, { oiliness: 1 })!;
+  for (const paint of [dry, oily]) {
+    assert.equal(paint.base, null);
+    assert.equal(paint.vertices.length + paint.factors.length + paint.eyes.length, 0);
+  }
+  // Dry skin continues the prepared material's roughness.
+  assert.equal(dry.roughness, 0.75);
+  assert.ok(oily.roughness! < dry.roughness);
+  assert.equal(read(undefined, { oiliness: 1 }), oily);
+  assert.deepEqual(profile, { regions: 0, tones: 0, irises: 0 });
+});
+
+test("a changed base keeps the oral lining's drawn colour", (): void => {
+  const { skin, at }: IFixture = fixture();
+  const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(skin);
+  for (const melanin of [0, 0.43]) {
+    const paint: IHumanSkinPaint = read(pigment(melanin))!;
+    for (const vertex of [at.band!, at.sac!]) {
+      const color: AutoMovieVector3Tuple = drawn(paint, vertex)!;
+      // One binary32 factor rounding: relative 2^-24 of a value below 2.
+      for (let k: number = 0; k < 3; ++k) assert.ok(nclose(color[k]!, BASE[k]! * TINT[k]!, 2e-7), `${melanin} ${k}`);
+    }
+  }
+});
+
+test("vermilion and glabrous skin blend at their anatomical boundaries", (): void => {
+  const { skin, at }: IFixture = fixture();
+  const paint: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(pigment(0.43))!;
+  const base: readonly number[] = paint.base!;
+  const upper: AutoMovieVector3Tuple = drawn(paint, at.upper!)!;
+  const lower: AutoMovieVector3Tuple = drawn(paint, at.lower!)!;
+  const border: AutoMovieVector3Tuple = drawn(paint, at.border!)!;
+  // Blood absorbs green, and the vermilion holds four times the cheek's.
+  assert.ok(redness(upper) > redness(base) && redness(lower) > redness(base));
+  // The upper border lies exactly at its 8 mm height: half vermilion.
+  for (let k: number = 0; k < 3; ++k) assert.ok(nclose(border[k]!, (base[k]! + upper[k]!) / 2, 1e-6));
+  for (const outside of ["philtrum", "cheek", "back", "border2", "top"])
+    assert.equal(drawn(paint, at[outside]!), undefined, outside);
+  // Palmoplantar skin keeps a fifth of the melanin, so it is lighter.
+  const palm: AutoMovieVector3Tuple = drawn(paint, at.palm!)!;
+  for (const glabrous of ["left", "sole", "toe"]) assert.deepEqual(drawn(paint, at[glabrous]!), palm, glabrous);
+  assert.ok(luminance(palm) > luminance(base));
+  const wrist: number = luminance(drawn(paint, at.wrist!)!);
+  assert.ok(wrist > luminance(base) && wrist < luminance(palm));
+});
+
+test("zero melanin ignores the eumelanin share across every output", (): void => {
+  const { skin }: IFixture = fixture();
+  const first: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(pigment(0, "blue", 0))!;
+  const second: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(pigment(0, "blue", 1))!;
+  assert.deepEqual(second.base, first.base);
+  assert.deepEqual(second.factors, first.factors);
+  assert.deepEqual(second.eyes, first.eyes);
+});
+
+test("iris, oil and pigment edits recompute only their own output", (): void => {
+  const profile: IHumanSkinAppearanceProfile = { regions: 0, tones: 0, irises: 0 };
+  const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(fixture().skin, profile);
+  const first: IHumanSkinPaint = read(pigment(0.11), { oiliness: 0.25 })!;
+  assert.equal(read(pigment(0.11), { oiliness: 0.25 }), first);
+  const hazel: IHumanSkinPaint = read(pigment(0.11, "hazel"), { oiliness: 0.25 })!;
+  assert.equal(hazel.base, first.base);
+  assert.equal(hazel.vertices, first.vertices);
+  assert.equal(hazel.factors, first.factors);
+  assert.notDeepEqual(hazel.eyes[0]!.factors, first.eyes[0]!.factors);
+  const oily: IHumanSkinPaint = read(pigment(0.11, "hazel"), { oiliness: 0.9 })!;
+  assert.equal(oily.factors, hazel.factors);
+  assert.equal(oily.eyes, hazel.eyes);
+  assert.ok(oily.roughness! < hazel.roughness!);
+  const darker: IHumanSkinPaint = read(pigment(0.3, "hazel"), { oiliness: 0.9 })!;
+  assert.equal(darker.eyes, hazel.eyes);
+  assert.equal(darker.vertices, hazel.vertices);
+  assert.deepEqual(profile, { regions: 1, tones: 2, irises: 2 });
+});
+
+test("interleaved identities never return a stale result", (): void => {
+  const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(fixture().skin);
+  const a: IHumanSkinPaint = read(pigment(0.05, "gray"))!;
+  const b: IHumanSkinPaint = read(pigment(0.4, "darkBrown"))!;
+  const again: IHumanSkinPaint = read(pigment(0.05, "gray"))!;
+  assert.notDeepEqual(b.base, a.base);
+  assert.deepEqual(again.base, a.base);
+  assert.deepEqual(again.factors, a.factors);
+  assert.deepEqual(again.eyes, a.eyes);
+});
+
+test("values outside the contracts and a replaced generation are refused", (): void => {
+  const { skin }: IFixture = fixture();
+  const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(skin);
+  for (const value of [
+    { ...pigment(0.51) },
+    { ...pigment(0.1), eumelaninShare: -0.1 },
+    { ...pigment(0.1), haemoglobin: Number.NaN },
+    { ...pigment(0.1), haemoglobin: 0 },
+    { ...pigment(0.1), iris: "violet" as AutoMovieHumanIrisColor },
+  ])
+    assert.throws((): unknown => read(value), RangeError);
+  assert.throws((): unknown => read(undefined, { oiliness: 1.01 }), RangeError);
+  const replaced: { revision: string } = skin as { revision: string };
+  replaced.revision = "next";
+  assert.throws((): unknown => read(pigment(0.1)), /Stale skin appearance generation/u);
+});
