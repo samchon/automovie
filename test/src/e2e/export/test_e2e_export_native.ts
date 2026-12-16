@@ -11,6 +11,7 @@ import { promisify } from "node:util";
 import { createExportCard } from "./createExportCard";
 import { createExportRig } from "./createExportRig";
 import { createExportTimeline } from "./createExportTimeline";
+import { createExportVehicle } from "./createExportVehicle";
 import { damageExportFiles } from "./damageExportFiles";
 
 interface IValidator {
@@ -88,6 +89,10 @@ interface IBlenderRig {
   meshes: (IRig & { weights: number[][] })[];
 }
 
+interface IBlenderVehicle {
+  meshes: number[][][];
+}
+
 interface IGodotRig extends IMesh {
   shapes: { normalized: boolean; mixes: number[][][] }[];
   groups: number;
@@ -104,8 +109,8 @@ export async function test_e2e_export_native(): Promise<void> {
   const validator: IValidator = createRequire(__filename)("gltf-validator");
   for (const format of ["gltf", "glb"] as const) {
     await inspectTimeline(format, blender, godot, validator);
-    for (const kind of ["part", "skeleton", "eight", "turn", "expression"] as const)
-      await inspectRig(await createExportRig(format, kind), kind, blender, godot, validator);
+    for (const kind of ["part", "skeleton", "eight", "turn", "expression", "vehicle"] as const)
+      await inspectRig(format, kind, blender, godot, validator);
     const start: number = performance.now();
     const files: readonly IAutoMovieExportFile[] = await createExportCard(format, "Blender 5.2.6 and Godot 4.8");
     const elapsed: number = performance.now() - start;
@@ -187,14 +192,20 @@ export async function test_e2e_export_native(): Promise<void> {
   }
 }
 
-/** Exercise the same motion through a part palette and a skeletal palette. */
+/** Inspect relocated skeletal, part-skinned and articulated deliveries. */
 async function inspectRig(
-  files: readonly IAutoMovieExportFile[],
-  kind: "part" | "skeleton" | "eight" | "turn" | "expression",
+  format: "glb" | "gltf",
+  kind: "part" | "skeleton" | "eight" | "turn" | "expression" | "vehicle",
   blender: string,
   godot: string,
   validator: IValidator,
 ): Promise<void> {
+  let delivery: Awaited<ReturnType<typeof createExportVehicle>> | undefined;
+  let files: readonly IAutoMovieExportFile[];
+  if (kind === "vehicle") {
+    delivery = await createExportVehicle(format);
+    files = delivery.files;
+  } else files = await createExportRig(format, kind);
   const eight: boolean = kind === "eight";
   const root: string = await mkdtemp(path.join(tmpdir(), "automovie-export-rig-"));
   let directory: string = root;
@@ -224,6 +235,17 @@ async function inspectRig(
     });
     assert.equal(validated.issues.truncated, false);
     assert.equal(validated.issues.numErrors + validated.issues.numWarnings, 0, JSON.stringify(validated));
+    if (delivery) {
+      const args: string[] = [main, "vehicle"];
+      const author: IBlenderVehicle = JSON.parse(await observe(blender, [
+        "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+        "--python", path.join(__dirname, "inspect_blender.py"), "--", ...args,
+      ], directory));
+      const runtime: IGodot<number[][]> = await observeGodot(godot, directory, args, ["roll"], delivery.parts);
+      verifyRoll(author.meshes, delivery, true);
+      verifyRoll(runtime.meshes, delivery, false);
+      return;
+    }
     const author: IBlenderRig = JSON.parse(await observe(blender, [
       "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
       "--python", path.join(__dirname, "inspect_blender.py"), "--", main,
@@ -359,6 +381,47 @@ async function inspectRig(
   } finally {
     await rm(directory, { recursive: true });
   }
+}
+
+/** Track every carried centre and measure tyre and hub rotation independently of node order. */
+function verifyRoll(
+  meshes: number[][][],
+  { parts, chassis }: Awaited<ReturnType<typeof createExportVehicle>>,
+  blender: boolean,
+): void {
+  assert.equal(meshes.length, parts);
+  const radius: number = chassis.wheels[0]!.radius;
+  // Eight binary32 steps at two metres cover interpolation and world composition.
+  const limit: number = 8 * 2 ** -22;
+  const rolling: Set<string> = new Set();
+  for (const frames of meshes) {
+    assert.equal(frames.length, 3);
+    const initial: number[] = frames[0]!;
+    const x: number = initial[0]!;
+    const y: number = blender ? initial[2]! : initial[1]!;
+    const z: number = blender ? -initial[1]! : initial[2]!;
+    const side: number = Math.sign(x);
+    const wheel: boolean = Math.abs(Math.abs(x) - chassis.track / 2) <= limit;
+    const axle: boolean = Math.abs(y - radius) <= limit && Math.abs(Math.abs(z) - chassis.wheelbase / 2) <= limit;
+    const hub: boolean = axle && Math.abs(x) > chassis.track / 2 + limit;
+    if (axle && (wheel || hub)) rolling.add([side, Math.sign(z), wheel].join("/"));
+    for (const [index, sample] of frames.entries()) {
+      const angle: number = index * Math.PI / 4;
+      const forward: number = z + radius * angle;
+      assert.ok(Math.hypot(sample[0]! - x, sample[1]! - (blender ? -forward : y),
+        sample[2]! - (blender ? y : forward)) <= limit, JSON.stringify(frames));
+      if (!axle || !(wheel || hub)) continue;
+      // The cylinder's local X points down on the left and up on the right.
+      // A hub starts upright on local Y. Both turn about the world X axle.
+      const offset: number = wheel ? 3 : 6;
+      const sign: number = wheel ? -side : 1;
+      const up: number = sign * Math.cos(angle);
+      const depth: number = sign * Math.sin(angle);
+      assert.ok(Math.hypot(sample[offset]!, sample[offset + 1]! - (blender ? -depth : up),
+        sample[offset + 2]! - (blender ? up : depth)) <= limit, JSON.stringify(frames));
+    }
+  }
+  assert.equal(rolling.size, 8);
 }
 
 function verifyPlaybackRate(rig: IBlenderRig): void {
@@ -526,6 +589,7 @@ async function observeGodot<T>(
   directory: string,
   args: string[],
   animations: string[],
+  meshes: number = 1,
 ): Promise<IGodot<T>> {
   const observation: IGodot<T> = JSON.parse(await observe(godot, [
     "--headless", "--path", __dirname, "--script", "res://inspect_godot.gd", "--", ...args,
@@ -538,9 +602,9 @@ async function observeGodot<T>(
   // the build in parentheses. The CLI's dotted --version includes a hash.
   assert.equal(observation.version, "4.8-stable (official)", details);
   assert.equal(observation.editor, false, details);
-  assert.equal(observation.parsedMeshes, 1, details);
+  assert.equal(observation.parsedMeshes, meshes, details);
   assert.equal(observation.classes.includes("ImporterMeshInstance3D"), false, details);
-  assert.equal(observation.meshes.length, 1, details);
+  assert.equal(observation.meshes.length, meshes, details);
   assert.deepEqual(observation.animations, animations, details);
   return observation;
 }

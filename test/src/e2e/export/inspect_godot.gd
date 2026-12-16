@@ -15,6 +15,7 @@ func _observe() -> void:
 		return
 	var arguments := OS.get_cmdline_user_args()
 	var timeline := arguments.size() > 1 and arguments[1] == "timeline"
+	var vehicle := arguments.size() > 1 and arguments[1] == "vehicle"
 	var scene := document.generate_scene(state, 30.0, false, false) if timeline else document.generate_scene(state)
 	var optics := []
 	var view: SubViewport
@@ -30,6 +31,7 @@ func _observe() -> void:
 		player = child
 		break
 	var readings := []
+	var parts: Array[MeshInstance3D] = []
 	var classes := []
 	var pending := [scene]
 	while not pending.is_empty():
@@ -37,6 +39,10 @@ func _observe() -> void:
 		classes.append(node.get_class())
 		pending.append_array(node.get_children())
 		if node is MeshInstance3D:
+			if vehicle:
+				parts.append(node)
+				readings.append([])
+				continue
 			var mesh: Mesh = node.mesh
 			var arrays := mesh.surface_get_arrays(0)
 			var vertices := []
@@ -133,6 +139,16 @@ func _observe() -> void:
 				"metallicChannel": material.metallic_texture_channel,
 				"roughnessChannel": material.roughness_texture_channel,
 			})
+	if vehicle:
+		player.play("roll")
+		for seconds in [0.0, 0.5, 1.0]:
+			player.seek(seconds, true)
+			for i in range(parts.size()):
+				var world := parts[i].global_transform
+				var sample := []
+				for axis in [world.origin, world.basis.x, world.basis.y]:
+					sample.append_array([axis.x, axis.y, axis.z])
+				readings[i].append(sample)
 	print("AUTOMOVIE_OBSERVATION " + JSON.stringify({
 		"version": Engine.get_version_info().string,
 		"editor": Engine.is_editor_hint(),

@@ -12,14 +12,26 @@ scene = bpy.context.scene
 scene.render.fps = 24
 args = sys.argv[sys.argv.index("--") + 1:]
 timeline = len(args) > 1 and args[1] == "timeline"
-scene.render.fps_base = float(args[1]) if len(args) == 2 and not timeline else 1.0
+vehicle = len(args) > 1 and args[1] == "vehicle"
+scene.render.fps_base = float(args[1]) if len(args) == 2 and not (timeline or vehicle) else 1.0
 actions = set(bpy.data.actions)
 # Blender otherwise adds a hidden display icosphere for bones. Keep every file mesh in the probe.
 bpy.ops.import_scene.gltf(filepath=args[0], disable_bone_shape=True)
 objects = [obj for obj in bpy.data.objects if obj not in before and obj.type == "MESH"]
 readings = []
 optics = []
+if vehicle:
+    readings = [[] for obj in objects]
+    for frame in (0, 12, 24):
+        scene.frame_set(frame)
+        graph = bpy.context.evaluated_depsgraph_get()
+        for obj, samples in zip(objects, readings):
+            world = obj.evaluated_get(graph).matrix_world
+            basis = world.to_3x3()
+            samples.append(list(world.translation) + list(basis.col[0]) + list(basis.col[2]))
 for obj in objects:
+    if vehicle:
+        continue
     if timeline:
         camera, = [item for item in bpy.data.objects if item not in before and item.type == "CAMERA"]
         light, = [item for item in bpy.data.objects if item not in before and item.type == "LIGHT" and item.data.type == "POINT"]
