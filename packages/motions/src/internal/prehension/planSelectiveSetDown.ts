@@ -613,9 +613,9 @@ export function planSelectiveSetDown(
   // MoveIt Grasps e70b88f9, src/two_finger_grasp_generator.cpp,
   // TwoFingerGraspGenerator::generateCuboidAxisGrasps samples positions
   // along opposing faces. Only that sliding freedom applies here. Moving
-  // by d along the unit table normal adds d to every palm gap, so the
-  // largest positive deficit gives the minimum shift. Both pads must
-  // still touch their finite faces after the shift.
+  // by d along the unit table normal adds d to every plane gap. Include
+  // the fingers in the required lift and recheck the finite solids, since
+  // a slide normal to the top need not separate a finger from a side.
   interface IPalmSegment {
     frame: IAutoMovieRigidTransform;
     gaps: readonly ReturnType<typeof preparePlaneGap>[];
@@ -688,20 +688,13 @@ export function planSelectiveSetDown(
           axis: way.axis,
           wrist: AutoMovieCoreRigidTransform.prepareParent(offset)(item.frame),
         };
-        if (
-          clearance(
-            digits,
-            {
-              point: candidate.wrist.position,
-              rotation: candidate.wrist.rotation,
-            },
-            SELECTIVE_SET_DOWN_CONTACT,
-          ) < SELECTIVE_SET_DOWN_CONTACT
-        )
-          continue;
+        const fingers = clearance(digits, {
+          point: candidate.wrist.position,
+          rotation: candidate.wrist.rotation,
+        });
         const place: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> =
           AutoMovieCoreRigidTransform.prepareCompose(candidate.wrist);
-        let slide: number = 0;
+        let slide: number = Math.max(0, SELECTIVE_SET_DOWN_CONTACT - fingers);
         for (const part of palm) {
           const frame: IAutoMovieRigidTransform = place(part.frame);
           for (const gap of part.gaps)
@@ -712,6 +705,11 @@ export function planSelectiveSetDown(
             position: AutoMovieCoreVector3.addScaled(candidate.wrist.position, normal, slide),
             rotation: candidate.wrist.rotation,
           };
+          if (clearance(digits, {
+            point: candidate.wrist.position,
+            rotation: candidate.wrist.rotation,
+          }, SELECTIVE_SET_DOWN_CONTACT) < SELECTIVE_SET_DOWN_CONTACT)
+            continue;
           candidate.offset = AutoMovieCoreRigidTransform.prepareRelative(candidate.wrist)(item.frame);
           const shifted: IAutoMovieRigidTransform = inRest(candidate.offset);
           const pinch: ReturnType<typeof placed.selected> =
@@ -723,6 +721,13 @@ export function planSelectiveSetDown(
             return { success: false, value: null, errors: pinch.errors.map((source) => geometry(source)), warnings };
           if (!pinch.value || !placed.clear(item.shape, shifted, pressing)) continue;
         }
+        // During the first pinch the second item is still on the table,
+        // inside the sweep of the tucked ring and little fingers.
+        if (item === keeper && !placed.clear(
+          chosen.shape,
+          inRest(AutoMovieCoreRigidTransform.prepareRelative(candidate.wrist)(chosen.frame)),
+          pressing,
+        )) continue;
         if (!admits(candidate)) continue;
         // A later spin around this item's centre preserves the new contact.
         const centre: IAutoMovieVector3 =
@@ -1753,12 +1758,27 @@ export function planSelectiveSetDown(
     support: { kind: "prop", subject: keeper.id, point: stage.retained.grip },
   };
   const retainedSpan: number = duration - retainedClosed;
+  // Only the selected arm trajectory fixes the actual pinch in the wrist.
+  // Bind it once for both playback and verification. Starting the transfer
+  // from the requested key instead would carry its residual into the palm.
+  let pocketMotion: ReturnType<typeof preparePocketMotion> | undefined;
+  function preparePocketMotion() {
+    const posed = resolve(value.posture(retainedClosed));
+    const wrist = AutoMovieCoreRigidTransform.bone(
+      wristAt(posed.pose)[AutoMovieCoreBoneIndex[wristName]]!,
+    );
+    const pinched = AutoMovieCoreRigidTransform.prepareRelative(wrist)(keeper.frame);
+    const pocket = pocketFor(pinched);
+    return { moved: prepareMoved(pinched, pocket.frame), axis: pocket.axis };
+  }
+  function motion(): ReturnType<typeof preparePocketMotion> {
+    pocketMotion ??= preparePocketMotion();
+    return pocketMotion;
+  }
   const readWithoutAim: IAutoMovieMotionHumanActionPlan.Read = preparePosture();
   const preparePlan = (
     posture: IAutoMovieMotionHumanActionPlan.Read,
-    moved: ReturnType<typeof prepareMoved>,
     keys: IKeys,
-    pocketAxis: IAxisEntry,
   ): IAutoMovieMotionHumanActionPlan => ({
     ...metadata,
     contacts: [
@@ -1770,7 +1790,7 @@ export function planSelectiveSetDown(
         // Playback applies the displacement at the grip socket. The fitted
         // trajectory measures it at the wrist, whose origin is different.
         inHand: (share: number): IAutoMovieRigidTransform =>
-          displacement(moved(retainedClosed + share * retainedSpan)),
+          displacement(motion().moved(retainedClosed + share * retainedSpan)),
       },
     ],
     posture,
@@ -1818,6 +1838,7 @@ export function planSelectiveSetDown(
         keeper,
         retainedBones,
       );
+      const { moved, axis: pocketAxis } = motion();
       function secondOffset(t: number): IAutoMovieRigidTransform {
         const d: IAutoMovieMotionHumanContactWindow.IInHandResult = moved(t);
         return {
@@ -1982,9 +2003,7 @@ export function planSelectiveSetDown(
   });
   const plan: IAutoMovieMotionHumanActionPlan = preparePlan(
     preparePosture(prepareAimedAt(preferredChoice, preferred)),
-    prepareMoved(preferred.retainedOffset, preferredPocket.frame),
     preferred,
-    preferredPocket.axis,
   );
   // Each transport is the arm planner's own admitted trajectory, as a pick up's
   // reach is (`trajectoryArmGoal`): the reach from the arm as entered to the
@@ -2016,12 +2035,9 @@ export function planSelectiveSetDown(
         } else if (family.key === landingKey) selected.heading = angles[0]!;
       }
       const keys: IKeys = keysAt(selected);
-      const pocket: IBoxTurn = pocketFor(keys.retainedOffset);
       return preparePlan(
         preparePosture(prepareAimedAt(selected, keys)),
-        prepareMoved(keys.retainedOffset, pocket.frame),
         keys,
-        pocket.axis,
       );
     },
     side: hand,
