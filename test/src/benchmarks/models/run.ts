@@ -32,7 +32,7 @@ export function run(revision: string, time: boolean): void {
   );
   qualifyModelFamily<Car.IParams, Car.Affordance, Car.Dimension>(
     revision, [
-      sedan, van, { ...sedan, drive: "right" },
+      sedan, van, { kind: "pickup" }, { kind: "hatchback" }, { ...sedan, drive: "right" },
       { ...sedan, steeringDiameter: diameter.minimum },
       { ...sedan, steeringDiameter: diameter.maximum },
     ], [{ ...sedan, steeringDiameter: 0 }, { ...sedan, steeringDiameter: -1, pedalTravel: 0 }],

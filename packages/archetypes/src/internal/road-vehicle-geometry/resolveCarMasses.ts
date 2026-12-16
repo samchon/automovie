@@ -10,11 +10,12 @@ export function resolveCarMasses(
   mass: number,
   normalization: ICarPlanOutputs["normalization"],
   centre: ICarPlanOutputs["centre"],
+  axes: ICarPlanOutputs["axes"],
 ): IResolvedArchetypeMasses {
   massArchetypeMassRecord(mass);
   const entries: [string, number][] = inventory.parts.map(({ id }) => [id, 0]);
   return {
-    properties: finishPlacedArchetypeMass(mass, inventory.solids, normalization, centre, entries),
+    properties: finishPlacedArchetypeMass(mass, inventory.solids, normalization, centre, entries, axes),
     masses: Object.fromEntries(entries),
   };
 }

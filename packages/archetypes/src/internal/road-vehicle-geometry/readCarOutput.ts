@@ -30,13 +30,6 @@ export function readCarOutput<K extends keyof Car.IOutputs>(
   request: Car.IRequest<K>,
 ): AutoMovieArchetype.IAdmission<Car.IOutputs[K]> {
   const car: ICarDraw = candidate.car;
-  // A hit is read-only. A miss must fork before extending an accepted view.
-  function prepared(key: "centre" | "normalization"): CarPlanBinding {
-    const plan: CarPlanBinding | undefined = candidate.plan;
-    if (plan !== undefined && plan.inputs.d === car.d && plan.inputs.side === car.side &&
-      plan.inputs.kind === car.kind && plan.slots.has(key)) return plan;
-    return prepareCarPlan(candidate, "mass");
-  }
   function mass(): NonNullable<ICarSnapshot["mass"]> {
     candidate.mass ??= prepareCarPlan(candidate, "mass").read("mass");
     return candidate.mass;
@@ -81,13 +74,13 @@ export function readCarOutput<K extends keyof Car.IOutputs>(
     properties: () => ({ success: true, value: properties() }),
     centerOfMass: () => {
       const centre: Car.IOutputs["centerOfMass"] = candidate.mass === undefined
-        ? prepared("centre").read("centre")
+        ? prepareCarPlan(candidate, "mass", "centre").read("centre")
         : mass().properties.centerOfMass;
       return { success: true, value: { ...centre } };
     },
     partMass: ({ part }) => {
       if (candidate.mass === undefined) {
-        const binding: CarPlanBinding = prepared("normalization");
+        const binding: CarPlanBinding = prepareCarPlan(candidate, "mass", "normalization");
         const { parts } = binding.read("inventory");
         const index: number = parts.findIndex(({ id }) => id === part);
         if (index < 0) return refuseArchetypeVariant("car", "part", part, parts.map(({ id }) => id));

@@ -19,10 +19,10 @@ export interface IPlacedArchetypeSolid {
   centre: IAutoMovieVector3;
 
   /** Private principal-to-model rotation for deferred axes. Omission means identity. */
-  rotation?: IAutoMovieQuaternion;
+  readonly rotation?: IAutoMovieQuaternion;
 
-  /** Principal axes in model space, retained after the first tensor read. */
-  axes?: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+  /** Eager axes for live inputs. A prepared plan supplies its own ordered bases. */
+  readonly axes?: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
 
   /**
    * Central moments about those axes per unit mass, square metres.

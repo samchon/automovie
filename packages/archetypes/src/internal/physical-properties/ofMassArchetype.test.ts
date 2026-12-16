@@ -13,11 +13,20 @@ import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetype
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import { ofConvexCellArchetype } from "../path-clearance/ofConvexCellArchetype";
+import { MASS_BASIS } from "./MASS_BASIS";
 import { aboutMassArchetype } from "./aboutMassArchetype";
 import { ofMassArchetype } from "./ofMassArchetype";
+import { principalArchetypeAxes } from "./principalArchetypeAxes";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const COMPONENTS: (keyof AutoMovieArchetypeMass.IInertia)[] = ["xx", "yy", "zz", "xy", "xz", "yz"];
+
+test("the shared identity basis preserves all signed-zero rotation inputs", (): void => {
+  for (const x of [0, -0])
+    for (const y of [0, -0])
+      for (const z of [0, -0])
+        assert.deepEqual(principalArchetypeAxes({ x, y, z, w: 1 }), MASS_BASIS);
+});
 
 test("a live part's orientation is consumed before the next part changes it", (): void => {
   const shape: IAutoMoviePrimitiveShape = { type: "box", width: 1, height: 2, depth: 3 };

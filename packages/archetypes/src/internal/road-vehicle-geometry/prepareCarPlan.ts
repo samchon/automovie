@@ -1,5 +1,6 @@
 import { CAR_RECIPE_WINDOW } from "./CAR_RECIPE_WINDOW";
 import { CAR_WHEEL_SOURCE } from "./CAR_WHEEL_SOURCE";
+import type { ICarPlanOutputs } from "./ICarPlanOutputs";
 import type { ICarSnapshot } from "./ICarSnapshot";
 import { carPlanFor } from "./carPlanFor";
 import type { CarPlanBinding } from "./CarPlanBinding";
@@ -9,14 +10,19 @@ import { layoutCarShell } from "./layoutCarShell";
 
 /**
  * Extend a private candidate. Only a whole model needs the steering laws.
- * A mass read needs all four centres and no contacts.
+ * A mass read needs all four centres and no contacts. A previously filled
+ * result can be borrowed if its caller will not extend that binding.
  */
 export function prepareCarPlan(
   snapshot: ICarSnapshot,
   demand: "contact" | "mass" | "model",
+  borrow?: keyof ICarPlanOutputs,
 ): CarPlanBinding {
   const { d, side, kind } = snapshot.car;
   const previous: CarPlanBinding | undefined = snapshot.plan;
+  if (borrow !== undefined && previous !== undefined && previous.inputs.d === d &&
+    previous.inputs.side === side && previous.inputs.kind === kind && previous.slots.has(borrow))
+    return previous;
   if (demand !== "contact")
     for (const { station } of CAR_WHEEL_SOURCE) {
       const centre: ReturnType<typeof demandCarWheelCentre> = demandCarWheelCentre(d, snapshot, station);

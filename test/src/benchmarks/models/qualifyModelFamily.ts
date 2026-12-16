@@ -45,6 +45,11 @@ export function qualifyModelFamily<P, A extends string, D extends string>(
       const view: View = reader.edit(input, seed);
       const projected: ReturnType<typeof direct.value.siteResult> = view.read({ type: "site", id: site });
       assert.deepEqual(projected, direct.value.siteResult(site), `${label} site`);
+      const part: string = direct.value.parts[seed % direct.value.parts.length]!.id;
+      assert.deepEqual(view.read({ type: "partMass", part }),
+        { success: true, value: direct.value.masses[part] }, `${label} selected mass of ${part}`);
+      assert.deepEqual(view.read({ type: "centerOfMass" }),
+        { success: true, value: direct.value.properties.centerOfMass }, `${label} centre`);
       const planned: Model = view.read({ type: "model" });
       assert.ok(planned.success, label);
       assert.deepEqual(planned, direct, `${label} model`);

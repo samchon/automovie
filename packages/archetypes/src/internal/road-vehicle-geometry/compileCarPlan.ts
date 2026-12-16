@@ -4,13 +4,16 @@ import type { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovie
 import { prepareModelArticulation } from "../articulated-placement/prepareModelArticulation";
 import type { IArchetypeBuilderParts } from "../model-assembly/IArchetypeBuilderParts";
 import type { IArchetypeInventory } from "../model-assembly/IArchetypeInventory";
+import type { IArchetypeOperation } from "../model-assembly/IArchetypeOperation";
 import type { IArchetypePlan } from "../model-assembly/IArchetypePlan";
 import { captureArchetypeInventory } from "../model-assembly/captureArchetypeInventory";
 import { compileArchetypePlan } from "../model-assembly/compileArchetypePlan";
 import type { IArchetypeCylinderRim } from "../path-clearance/IArchetypeCylinderRim";
 import type { IPlacedArchetypeSolid } from "../physical-properties/IPlacedArchetypeSolid";
+import { MASS_BASIS } from "../physical-properties/MASS_BASIS";
 import { normalizationArchetypeMassArithmetic } from "../physical-properties/normalizationArchetypeMassArithmetic";
 import { preparePlacedArchetypeSolids } from "../physical-properties/preparePlacedArchetypeSolids";
+import { principalArchetypeAxes } from "../physical-properties/principalArchetypeAxes";
 import { vectorMeanArchetypeMassArithmetic } from "../physical-properties/vectorMeanArchetypeMassArithmetic";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
 import { CAR_WHEEL_SOURCE } from "./CAR_WHEEL_SOURCE";
@@ -66,6 +69,14 @@ export function compileCarPlan(kind: Car.Kind): IArchetypePlan<ICarPlanInputs, I
     return { radius: geometry.shape.radius, height: geometry.shape.height };
   }
   const solids = ["front", "roof", "rearBody", "wheels", "doors", "seats", "steering", "pedals"] as const;
+  const bases: IArchetypeOperation<ICarPlanInputs, ICarPlanOutputs>[] = solids.map(
+    (group): IArchetypeOperation<ICarPlanInputs, ICarPlanOutputs> => ({
+      id: `${group}Axes`, source: `car.${group}.principalAxes`, unit: "unit vector", frame: "model",
+      inputs: [], dependencies: [group],
+      evaluate: (_, read) => read(group).solids.map(({ rotation }) =>
+        rotation === undefined ? MASS_BASIS : principalArchetypeAxes(rotation)),
+    }),
+  );
   const groups = [
     "bonnetContacts", "rearContacts", "wheelContacts", "doorContacts",
     "seatContacts", "steeringContacts", "pedalContacts",
@@ -168,11 +179,17 @@ export function compileCarPlan(kind: Car.Kind): IArchetypePlan<ICarPlanInputs, I
         read("inventory").solids.map((solid) => solid.centre), read("weights"),
       ),
     },
+    ...bases,
+    {
+      id: "axes", source: "car.principalAxes", unit: "unit vector", frame: "model",
+      inputs: [], dependencies: bases.map(({ id }) => id),
+      evaluate: (_, read) => solids.flatMap((group) => read(`${group}Axes`)),
+    },
     {
       id: "mass", source: "resolveCarMasses", unit: "kg, m, kg m^2", frame: "model",
-      inputs: ["mass"], dependencies: ["inventory", "normalization", "centre"],
+      inputs: ["mass"], dependencies: ["inventory", "normalization", "centre", "axes"],
       evaluate: (d, read) => resolveCarMasses(
-        read("inventory"), d.mass!, read("normalization"), read("centre"),
+        read("inventory"), d.mass!, read("normalization"), read("centre"), read("axes"),
       ),
     },
     {

@@ -5,11 +5,9 @@ import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { IArchetypeMassArithmeticNormalizationResult } from "./IArchetypeMassArithmeticNormalizationResult";
 import type { IPlacedArchetypeSolid } from "./IPlacedArchetypeSolid";
 import { MASS_AXES } from "./MASS_AXES";
-import { MASS_BASIS } from "./MASS_BASIS";
 import type { MassAxis } from "./MassAxis";
 import { contributionsMass } from "./contributionsMass";
 import { finishArchetypeMassRecord } from "./finishArchetypeMassRecord";
-import { principalArchetypeAxes } from "./principalArchetypeAxes";
 import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
 import { weightedProductArchetypeMassArithmetic } from "./weightedProductArchetypeMassArithmetic";
 
@@ -23,6 +21,7 @@ export function finishPlacedArchetypeMass(
   normalized: IArchetypeMassArithmeticNormalizationResult,
   centre: IAutoMovieVector3,
   destinations?: [string, number][],
+  bases?: readonly NonNullable<IPlacedArchetypeSolid["axes"]>[],
 ): AutoMovieArchetypeMass.IProperties {
   // Sum R diag(i) R^T m + m (|d|² E - d d^T) about the common centre.
   const tensor: Record<keyof AutoMovieArchetypeMass.IInertia, number[]> =
@@ -39,8 +38,8 @@ export function finishPlacedArchetypeMass(
       );
     const destination: [string, number] | undefined = destinations?.[index] ?? solid.entry;
     if (destination !== undefined) destination[1] = product(1);
-    solid.axes ??= solid.rotation === undefined ? MASS_BASIS : principalArchetypeAxes(solid.rotation);
-    const axes: NonNullable<IPlacedArchetypeSolid["axes"]> = solid.axes;
+    const axes: IPlacedArchetypeSolid["axes"] = bases?.[index] ?? solid.axes;
+    if (axes === undefined) throw new Error(`Missing principal axes at solid ${index}`);
     const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       solid.centre,
       centre,

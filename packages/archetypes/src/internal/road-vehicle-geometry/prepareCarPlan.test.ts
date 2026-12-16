@@ -9,6 +9,8 @@ import type { IArchetypeRoundHull } from "../path-clearance/IArchetypeRoundHull"
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import type { ICarSnapshot } from "./ICarSnapshot";
 import type { ICarPlanParts } from "./ICarPlanParts";
+import type { CarPlanBinding } from "./CarPlanBinding";
+import { carPlanFor } from "./carPlanFor";
 import { prepareCarSnapshot } from "./prepareCarSnapshot";
 import { prepareCarPlan } from "./prepareCarPlan";
 import { readCarOutput } from "./readCarOutput";
@@ -158,6 +160,84 @@ test("a cold centre skips allocation and a cold part skips the first moment", ()
   assert.equal(part.plan.slots.has("mass"), false);
 });
 
+test("a repeated rear contact borrows only filled slots and misses extend a private fork", (): void => {
+  const params: Car.IVanParams = { kind: "van" };
+  const snapshot: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(params, 42));
+  const model: Car.IOutputs["model"] = requireArchetypeFixture(Car.create(params, 42));
+  for (const id of ["cargo", "cargoLeftDoor", "cargoRightDoorHandle"] as const) {
+    const prior: CarPlanBinding | undefined = snapshot.plan;
+    assert.deepEqual(readCarOutput(snapshot, params, { type: "affordance", id }), model.affordanceResult(id));
+    if (prior !== undefined) assert.equal(snapshot.plan, prior);
+  }
+  assert.ok(snapshot.plan);
+  const retained: CarPlanBinding = snapshot.plan;
+  const before: string[] = [...retained.slots.keys()];
+  const missing: ICarSnapshot = { ...snapshot };
+  assert.deepEqual(readCarOutput(missing, params, { type: "affordance", id: "bed" }), model.affordanceResult("bed"));
+  assert.deepEqual([...retained.slots.keys()], before);
+  assert.equal(snapshot.mass, undefined);
+  assert.equal(snapshot.rows, undefined);
+});
+
+test("rear and sliding door declarations invalidate on each resolved dimension alone", (): void => {
+  // Catalogue changes can move several planes together. Isolate one resolved
+  // input below admission, including the fixed-height van aperture.
+  for (const [kind, axis, group] of [
+    ["van", "cargoFloor", "rearContacts"],
+    ["van", "sideDoorHeight", "doorContacts"],
+    ["pickup", "bedFloor", "rearContacts"],
+    ["hatchback", "top", "rearBody"],
+  ] as const) {
+    const params: Car.IParams = { kind };
+    const snapshot: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(params, 42));
+    const original: CarPlanBinding = prepareCarPlan(snapshot, "contact");
+    const initial: ReturnType<CarPlanBinding["read"]> = original.read(group);
+    const value: number = original.inputs[axis]! - 0.001;
+    const d: typeof snapshot.car.d = { ...snapshot.car.d, [axis === "top" ? "height" : axis]: value };
+    const inputs: CarPlanBinding["inputs"] = { ...original.inputs, [axis]: value, d };
+    const edited: CarPlanBinding = carPlanFor(kind).bind(inputs, original);
+    const fresh: CarPlanBinding = carPlanFor(kind).bind(inputs);
+    assert.notDeepEqual(fresh.read(group), initial, axis);
+    assert.deepEqual(edited.read(group), fresh.read(group), axis);
+    assert.equal(original.read(group), initial);
+  }
+});
+
+test("every body allocates selected masses before a tensor and keeps earlier contacts isolated", (): void => {
+  const reader: Car.IReader = Car.prepare();
+  for (const [before, after, id] of [
+    [{ kind: "sedan", model: "corolla" }, { kind: "sedan", model: "camry" }, "boot"],
+    [{ kind: "van", cargoFloor: 0.575 }, { kind: "van", cargoFloor: 0.593 }, "cargo"],
+    [{ kind: "pickup", model: "ranger4x2" }, { kind: "pickup", model: "ranger4x4" }, "bed"],
+    [{ kind: "hatchback", model: "jazzElegance" }, { kind: "hatchback", model: "civicSport" }, "boot"],
+  ] as const) {
+    const earlier: Car.IView = reader.edit(before, 42);
+    const first: Car.IOutputs["model"] = requireArchetypeFixture(Car.create(before, 42));
+    assert.deepEqual(earlier.read({ type: "affordance", id }), first.affordanceResult(id));
+    assert.deepEqual(earlier.read({ type: "model" }), { success: true, value: first });
+    const current: Car.IView = reader.edit(after, 42);
+    const direct: Car.IOutputs["model"] = requireArchetypeFixture(Car.create(after, 42));
+    assert.notDeepEqual(direct.affordanceResult(id), first.affordanceResult(id));
+    const cold: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(after, 42));
+    const partId: string = direct.parts[0]!.id;
+    assert.deepEqual(readCarOutput(cold, after, { type: "partMass", part: partId }),
+      { success: true, value: direct.masses[partId] });
+    assert.ok(cold.plan);
+    assert.equal(cold.plan.slots.has("normalization"), true);
+    assert.equal(cold.plan.slots.has("centre"), false);
+    assert.equal(cold.plan.slots.has("axes"), false);
+    assert.equal(cold.mass, undefined);
+    for (const part of direct.parts.slice().reverse())
+      assert.deepEqual(current.read({ type: "partMass", part: part.id }),
+        { success: true, value: direct.masses[part.id] });
+    assert.deepEqual(current.read({ type: "affordance", id }), direct.affordanceResult(id));
+    assert.deepEqual(earlier.read({ type: "affordance", id }), first.affordanceResult(id));
+    assert.deepEqual(current.read({ type: "model" }), { success: true, value: direct });
+  }
+  const invalid: Car.IVanParams = { kind: "van", sideDoorHeight: 1.3 };
+  assert.deepEqual(reader.edit(invalid, 42).read({ type: "affordance", id: "slidingDoor" }), Car.create(invalid, 42));
+});
+
 test("selected sedan masses and centres skip tensor terms until full publication", (): void => {
   const params: Car.ISedanParams = { kind: "sedan", model: "corolla" };
   const snapshot: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(params, 42));
@@ -180,16 +260,19 @@ test("selected sedan masses and centres skip tensor terms until full publication
   const next: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(edit, 42, snapshot));
   assert.deepEqual(readCarOutput(next, edit, { type: "model" }), Car.create(edit, 42));
   assert.ok(reads > 0);
+  assert.ok(inventory.solids.every((solid) => solid.axes === undefined));
+  assert.ok(snapshot.plan && next.plan);
+  assert.equal(snapshot.plan.slots.has("axes"), false);
+  const frames: ReturnType<typeof next.plan.read<"axes">> = next.plan.read("axes");
   const floor: number = direct.parts.findIndex(({ id }) => id === "floor");
   const wheel: number = direct.parts.findIndex(({ id }) => id === "wheel-front-left");
-  assert.ok(inventory.solids[wheel]!.axes);
-  assert.notEqual(inventory.solids[wheel]!.axes, inventory.solids[floor]!.axes);
-  const frames: ICarPlanParts["solids"][number]["axes"][] = inventory.solids.map((solid) => solid.axes);
+  assert.notEqual(frames[wheel], frames[floor]);
   const heavier: Car.ISedanParams = { ...params, mass: 1400 };
   const again: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(heavier, 42, next));
   assert.deepEqual(readCarOutput(again, heavier, { type: "properties" }),
     { success: true, value: requireArchetypeFixture(Car.create(heavier, 42)).properties });
-  for (const [index, solid] of inventory.solids.entries()) assert.equal(solid.axes, frames[index]);
+  assert.ok(again.plan);
+  assert.equal(again.plan.read("axes"), frames);
   const after: number = reads;
   assert.deepEqual(readCarOutput(next, edit, { type: "properties" }),
     { success: true, value: requireArchetypeFixture(Car.create(edit, 42)).properties });
@@ -222,6 +305,8 @@ test("a wheel edit reduces the unchanged bonnet without reading its local inerti
   assert.equal(retained, front);
   assert.equal(retained.solids, front.solids);
   assert.notEqual(wheels.solids, first.plan.read("wheels").solids);
+  assert.equal(next.plan.read("frontAxes"), first.plan.read("frontAxes"));
+  assert.notEqual(next.plan.read("wheelsAxes"), first.plan.read("wheelsAxes"));
 });
 
 test("sedan edits rebuild only dependent operations and preserve direct assembly order", (): void => {
