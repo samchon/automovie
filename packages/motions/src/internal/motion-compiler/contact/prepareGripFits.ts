@@ -28,13 +28,16 @@ export function prepareGripFits(
   source: "pushGrips" | "affordanceGrips" | "pickupGrips",
 ): ((pose: IAutoMoviePose, fit: GraspStance) => GraspStance) | undefined {
   const fixed: IFixedHumanHandover["fixed"] = handover?.fixed;
-  if (fixed === undefined) return undefined;
-  const placing: boolean = handover?.placing === true;
+  if (handover === undefined || fixed === undefined) return undefined;
+  const placing: boolean = handover.placing === true;
   if (!placing && fixed[source] === undefined) return undefined;
   const stances: IGripFits[] = (fixed[source] ??= []);
-  let index: number = 0;
+  // Ordinary and widened searches can alternate while trying successive
+  // stances. Keep their cursor on the pass, separate from the shared fits.
+  const cursors: NonNullable<IFixedHumanHandover["gripOrdinals"]> = handover.gripOrdinals ??= {};
   return (pose: IAutoMoviePose, fit: GraspStance): GraspStance => {
-    const ordinal: number = index++;
+    const ordinal: number = cursors[source] ?? 0;
+    cursors[source] = ordinal + 1;
     if (placing) {
       const current: IGripFits = { body, pose, arms: { left: [], right: [] } };
       stances[ordinal] = current;

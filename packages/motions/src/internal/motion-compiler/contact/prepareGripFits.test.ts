@@ -103,7 +103,7 @@ test("two hands rank the same turns as exhaustive fitting and only share solved 
   // Change material admission alone. Previously excluded candidates
   // must be reached, and every closure still observes the current input.
   checks.length = 0;
-  const changed: GraspStance = bind(settled);
+  const changed: GraspStance = bind(handover({ fixed: placed.fixed, arms: [], seats: undefined }));
   assert.equal(rank("left", changed, 2), 30);
   assert.equal(rank("right", changed, 0), 30);
   assert.deepEqual(checks, ["left0", "left1", "right0", "right1"]);
@@ -114,7 +114,7 @@ test("an altered support, elbow or opening reference invalidates the arm fit", a
   const posture: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
   const pose: IAutoMoviePose = motionActionContext.prepareDisplay(body)(posture).pose;
   const placed: ReturnType<typeof handover> = handover(undefined, undefined, true);
-  const settled: ReturnType<typeof handover> = handover({ fixed: placed.fixed, arms: [], seats: undefined });
+  const settled = (): ReturnType<typeof handover> => handover({ fixed: placed.fixed, arms: [], seats: undefined });
   const arm: IAutoMovieHumanLimbGoal = {
     point: { x: 0.3, y: 1, z: 0.3 },
     bend: { x: 0, y: 1, z: 0 },
@@ -131,14 +131,46 @@ test("an altered support, elbow or opening reference invalidates the arm fit", a
     })(limbs);
   }
   read(placed, pose, { leftArm: arm });
-  read(settled, structuredClone(pose), { leftArm: structuredClone(arm) });
+  read(settled(), structuredClone(pose), { leftArm: structuredClone(arm) });
   assert.equal(calls, 1);
-  read(settled, pose, { leftArm: { ...arm, bend: { ...arm.bend, z: -0 } } });
-  read(settled, pose, { leftArm: { ...arm, reference: { upper: [0, 0, 0], lower: [0, 1, 0] } } });
-  read(settled, pose, { rightArm: arm });
-  read(settled, pose, { leftArm: arm, rightArm: arm });
+  read(settled(), pose, { leftArm: { ...arm, bend: { ...arm.bend, z: -0 } } });
+  read(settled(), pose, { leftArm: { ...arm, reference: { upper: [0, 0, 0], lower: [0, 1, 0] } } });
+  read(settled(), pose, { rightArm: arm });
+  read(settled(), pose, { leftArm: arm, rightArm: arm });
   const moved: IAutoMoviePose = structuredClone(pose);
   moved.root!.translation.z += 0.1;
-  read(settled, moved, { leftArm: arm });
+  read(settled(), moved, { leftArm: arm });
   assert.equal(calls, 6);
+});
+
+test("interleaved ordinary and wider grip searches retain each reached support", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const { posture, pose } = motionActionContext(body, {}).entry;
+  const placed: ReturnType<typeof handover> = handover(undefined, undefined, true);
+  const fit: GraspStance = prepareGraspStance(body)(posture, pose);
+  let calls: number = 0;
+  function search(owner: typeof placed, shift: number): IAutoMoviePose[] {
+    const ordinary = prepareGripFits(body, owner, "pickupGrips")!;
+    const wider = prepareGripFits(body, owner, "pickupGrips")!;
+    const poses: IAutoMoviePose[] = [];
+    for (const [bind, x] of [[ordinary, 0.3], [wider, 0.306 + shift], [ordinary, 0.32], [wider, 0.326]] as const) {
+      const candidate: GraspStance = bind(pose, (limbs): ReturnType<GraspStance> => {
+        ++calls;
+        return fit(limbs);
+      });
+      poses.push(candidate({ rightArm: {
+        point: { x, y: 1, z: 0.3 }, bend: { x: 0, y: 1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 }, elbow: "strain",
+      } }).pose);
+    }
+    return poses;
+  }
+  const initial: IAutoMoviePose[] = search(placed, 0);
+  assert.equal(calls, 4);
+  assert.deepEqual(search(handover({ fixed: placed.fixed, arms: [], seats: undefined }), 0), initial);
+  assert.equal(calls, 4);
+  const changed: IAutoMoviePose[] = search(handover({ fixed: placed.fixed, arms: [], seats: undefined }), 0.05);
+  assert.equal(calls, 5);
+  assert.notDeepEqual(changed[1], initial[1]);
+  assert.deepEqual(changed.slice(2), initial.slice(2));
 });
