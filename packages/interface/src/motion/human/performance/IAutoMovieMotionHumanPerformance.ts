@@ -57,6 +57,14 @@ export namespace IAutoMovieMotionHumanPerformance {
     /** The people. */
     performers: IAutoMovieMotionHumanPerformer[];
 
+    /**
+     * Align disjoint pairs before fitting initial holds or planning actions.
+     * Omit to keep the authored roots. Each role keeps its floor height.
+     * Later actions can move either performer. A group anchor cannot also
+     * place a member of a pair.
+     */
+    pairAlignments?: readonly IPairAlignment[];
+
     /** The props actions aim at. */
     props?: IAutoMovieMotionHumanProp[];
 
@@ -138,6 +146,44 @@ export namespace IAutoMovieMotionHumanPerformance {
      * `props`. None when absent.
      */
     entities?: readonly IEntity[];
+  }
+
+  /** Relative starting pose for two performers sharing a contact. */
+  export interface IPairAlignment {
+    /** Reference performer, such as the giver in a handover. */
+    first: IPairRole;
+    /** Partner, such as the receiver. */
+    second: IPairRole;
+    /** Second root left of the first in metres, after turning. */
+    x: number;
+    /** Second root forward of the first in metres, after turning. */
+    z: number;
+    /** Second heading relative to the first, in degrees about +Y. */
+    yaw: number;
+  }
+
+  /**
+   * Relative weights split the shortest yaw correction, then the floor
+   * displacement. Zero fixes that channel. Each channel needs at least
+   * one positive weight across the pair.
+   */
+  export interface IPairRole {
+    /** Performer id. */
+    subject: string;
+    /**
+     * Share of the floor correction before normalization.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    translation: number;
+    /**
+     * Share of the turn before normalization.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    rotation: number;
   }
 
   /**

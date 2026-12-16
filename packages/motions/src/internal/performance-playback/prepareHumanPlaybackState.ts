@@ -35,6 +35,7 @@ import { flushDirtyPerformers } from "./prepare-human-playback-state/flushDirtyP
 import { refuseShiftingCues } from "./prepare-human-playback-state/refuseShiftingCues";
 import { refuseShiftingForces } from "./prepare-human-playback-state/refuseShiftingForces";
 import { sameTracks } from "./prepare-human-playback-state/sameTracks";
+import { prepareHumanPairAlignments } from "./prepareHumanPairAlignments";
 
 /**
  * Resolve entity cues and action-exerted forces in one coordinated reconciliation
@@ -48,15 +49,19 @@ import { sameTracks } from "./prepare-human-playback-state/sameTracks";
  * performers reuse their first-pass placements when reconciled.
  */
 export function prepareHumanPlaybackState(
-  input: IAutoMovieMotionHumanPerformance.IInput,
+  authored: IAutoMovieMotionHumanPerformance.IInput,
   explanation?: IMotionScheduleBinding,
 ): IHumanPerformanceState {
+  const aligned: ReturnType<typeof prepareHumanPairAlignments> | undefined =
+    authored.pairAlignments?.length ? prepareHumanPairAlignments(authored) : undefined;
+  const input: IAutoMovieMotionHumanPerformance.IInput = aligned?.value ?? authored;
   let pass: number = 0;
   const rawEntities: readonly IAutoMovieMotionHumanPerformance.IEntity[] =
     input.entities ?? [];
-  const initialProps: IInitialHumanPropCustody = prepareInitialHumanPropCustody(
-    input,
-  );
+  const custody: IInitialHumanPropCustody = prepareInitialHumanPropCustody(input);
+  const initialProps: IInitialHumanPropCustody = aligned?.success === false
+    ? { ...custody, diagnostics: [...aligned.errors, ...custody.diagnostics] }
+    : custody;
   function build(
     entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[],
     forces: readonly IAutoMovieMotionHumanForce[],

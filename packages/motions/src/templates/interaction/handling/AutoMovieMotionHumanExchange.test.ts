@@ -176,16 +176,23 @@ function shake(
 }
 
 describe("AutoMovieMotionHumanExchange", () => {
-  test("a transfer opens the giver's hand after the receiver's grip has held, and the receiver takes the prop", async () => {
+  test.each([false, true])("a transfer opens the giver's hand after the receiver's grip has held, and the receiver takes the prop (fixed giver alignment %s)", async (align) => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const performance: IAutoMovieMotionHumanPerformance.IView =
       new AutoMovieMotionHumanPerformance({
         seed: "exchange-transfer",
+        ...(align ? {
+          pairAlignments: [{
+            first: { subject: "a", translation: 0, rotation: 0 },
+            second: { subject: "b", translation: 1, rotation: 1 },
+            x: 0, z: 0.85, yaw: 180,
+          }],
+        } : {}),
         performers: (["a", "b"] as const).map((subject, i) => ({
           subject,
           body,
-          at: { x: 0, y: 0, z: 0.85 * i },
-          yaw: 180 * i,
+          at: align && i === 1 ? { x: 0.25, y: 0, z: 1.25 } : { x: 0, y: 0, z: 0.85 * i },
+          yaw: align && i === 1 ? 150 : 180 * i,
           proficiency: { type: "level" as const, level: "trained" as const },
         })),
         props: [bottle()],
@@ -242,6 +249,21 @@ describe("AutoMovieMotionHumanExchange", () => {
       `both hands hold for the overlap: ${release - closed} s`,
     );
     assert.ok(taken > release, `taken ${taken} after release ${release}`);
+    if (align) {
+      for (const [subject, z, yaw] of [["a", 0, 0], ["b", 0.85, 180]] as const) {
+        const read = performance.posture(subject);
+        const start = read(0);
+        const lean = yaw === 0 ? body.upright.lean : -body.upright.lean;
+        assert.ok(nclose(start.root.x, 0, 1e-9) && nclose(start.root.z, z + lean, 1e-9));
+        assert.ok(nclose(start.yaw, yaw, 1e-9));
+        const entry = read(giving.offset);
+        for (const time of [release, offered, (offered + release) / 2]) {
+          const pose = read(time);
+          assert.ok(vclose(pose.root, entry.root, AutoMovieCoreFilmTolerance.SITE));
+          assert.ok(nclose(pose.yaw, entry.yaw, 1e-9));
+        }
+      }
+    }
   });
 
   test("a shake clasps at ready, pumps its cycles at the studied rate and releases at relax", async () => {
