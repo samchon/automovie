@@ -7,17 +7,19 @@ description: Derives an execution plan from the dependencies and observable effe
 
 ## Declare work before doing it
 
-Give the compiler the choice and both candidate fits. If a template solves both and passes their poses, selecting one saves no fitting work.
+Declare expensive work before running it. If a template fits two poses before asking the compiler to choose, neither fit can be skipped.
 
 Use public commands to expose each operation's inputs, outputs, frame, interval and effects. Keep live observations explicit. Treat an opaque callback as an observation whose hidden dependencies prevent reuse.
 
 ## Derive the plan
 
-Represent primitives, nested calls, choices and repeats in one discriminated tree. Give each occurrence its own bindings and clock. Validate all branches in source order without running templates to discover dependencies.
+Use one discriminated tree for primitives, nested calls, choices and repeats. Keep domain equations in the leaves. Split results where a consumer can stop or an edit can preserve earlier work.
+
+Give each occurrence its own bindings and clock. Report independent structural errors across all branches in source order without running templates to discover dependencies.
 
 1. Trace requested results and required effects back to the writes they observe. Drop unused work, including arguments of discarded outputs.
 2. Propagate constants and the stage at which each field becomes known through calls. Schedule work when its inputs and demand are known. Defer branch-specific work until selection.
-3. Share pure calculations only when inputs, frame, time and lifetime agree and identity is unobservable. Two calls can share a pose and still emit two events.
+3. Share pure work only when all relevant inputs, frames and lifetimes agree and identity is unobservable. Repeated steps can share a root-relative pose at the same local phase. World contacts and events remain separate.
 4. Order producers before consumers. Preserve observable reads, overlapping writes, blends and refusal order. Solve coupled constraints together.
 
 ## Reuse across edits
