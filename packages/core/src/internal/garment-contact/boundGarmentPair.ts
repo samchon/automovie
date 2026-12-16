@@ -76,8 +76,10 @@ export function boundGarmentPair(
       finding = witness(0, 1, 0, initial, false);
     } else finding = visit(0, 1, sample(1));
   }
-  const first: Contact.IWitness | null = !report.first || (finding && finding.from < report.first.from)
-    ? finding : report.first;
+  const prior: Contact.IWitness | null = report.first;
+  const first: Contact.IWitness | null = !prior || (finding && (finding.from < prior.from ||
+    (finding.from === prior.from && finding.pair === prior.pair && finding.clothFace < prior.clothFace)))
+    ? finding : prior;
   return {
     first, candidates: report.candidates + 1, intervals: report.intervals + intervals,
     unresolved: report.unresolved + (finding?.kind === "unresolved" ? 1 : 0),

@@ -17,6 +17,20 @@ const trial: Contact.ITrial = {
   activation: 0.025, timeTolerance: 1e-6, budget: 128,
 };
 
+test("streamed skin triangles preserve cloth-first order for simultaneous contacts", () => {
+  const layer = sheet(0).start;
+  const shifted = Array.from(layer, (x, i) => i % 3 ? x : x + 5);
+  const cloth = [...Array.from(layer), ...shifted];
+  const skin = [...shifted, ...shifted, ...Array.from(layer)];
+  const hit = refused({
+    ...trial, cloth: { start: cloth, end: cloth, indices: [0, 1, 2, 3, 4, 5], deviation: 0 },
+    wearer: { start: skin, end: skin, indices: [0, 1, 2, 3, 4, 5, 6, 7, 8], deviation: 0 },
+  });
+  assert.equal(hit.pair, "wearer");
+  assert.equal(hit.clothFace, 0);
+  assert.equal(hit.otherFace, 2);
+});
+
 function refused(input: Contact.ITrial): Contact.IWitness {
   const result: Contact.Result = Contact.check(input);
   assert.ok(!result.success && result.value?.first, JSON.stringify(result));

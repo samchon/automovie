@@ -23,6 +23,7 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
   const count: number = cloth.start.length / 3;
   const maximum: number = powBinary64(Number.MAX_VALUE, 1 / 8) / 16;
   let scale: number = 1;
+  const stream: boolean = !!wearer && wearer.indices.length > cloth.indices.length;
   function faces(motion: Contact.IMotion, path: string, offset: number): number[][] {
     const { start, end, indices, deviation } = motion;
     if (!(deviation >= 0 && Number.isFinite(deviation))) reject(path + ".deviation", "Invalid chord error.");
@@ -47,7 +48,7 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
       if (a === b || b === c || c === a || ![a, b, c].every((j: number): boolean =>
         Number.isInteger(j) && j >= 0 && j < start.length / 3))
         reject(path + ".indices[" + i + "]", "Invalid physical triangle.");
-      else result.push([a + offset, b + offset, c + offset]);
+      else if (!stream || path === "cloth") result.push([a + offset, b + offset, c + offset]);
     }
     return result;
   }
@@ -60,8 +61,10 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
     if (wearer) out.set(wearer[key], cloth.start.length);
     return out;
   }
+  const position: Float64Array = pack("start");
+  const stationary: boolean = cloth.start === cloth.end && wearer?.start === wearer?.end;
   const moment: IndexedClothMoment = {
-    position: pack("start"), predicted: pack("end"), inverseMass: new Float64Array(0),
+    position, predicted: stationary ? position : pack("end"), inverseMass: new Float64Array(0),
   };
   // Outward padding for binary64 subtraction, interpolation and distance tests.
   const guard: number = 128 * Number.EPSILON * scale;
@@ -92,7 +95,25 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
       });
     }
   }
-  if (wearer) inspect(bodyFaces, false);
+  if (wearer && stream) {
+    // A detailed body can have millions of triangles. Index the smaller
+    // cloth bank and stream all skin triangles through that tree. Preserve
+    // the cloth-first witness order independently of traversal direction.
+    const margin: number = clearance + activation + guard + cloth.deviation + wearer.deviation;
+    const query: IndexedClothSweptQuery = prepareIndexedClothSweptTree(clothFaces, margin)()(moment);
+    const triangle: number[] = [0, 0, 0];
+    let other: number = 0;
+    function visit(i: number): void {
+      report = boundGarmentPair(trial, moment, clothFaces[i]!, triangle, i, other, false, guard, report);
+    }
+    for (let j: number = 0; j < wearer.indices.length; j += 3) {
+      triangle[0] = count + wearer.indices[j]!;
+      triangle[1] = count + wearer.indices[j+1]!;
+      triangle[2] = count + wearer.indices[j+2]!;
+      other = j / 3;
+      query(triangle, 0, visit);
+    }
+  } else if (wearer) inspect(bodyFaces, false);
   if (clothFaces.length > 1) inspect(clothFaces, true);
   if (!report.first) return { success: true, value: report };
   return { ...refuseGeometry("measurement", "The proposed garment interval is unsafe or unresolved.",
