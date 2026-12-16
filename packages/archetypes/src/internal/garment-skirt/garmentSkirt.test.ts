@@ -10,6 +10,8 @@ import { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchety
 import { checkSkirtSupport } from "./checkSkirtSupport";
 import { prepareSkirtProjection } from "./prepareSkirtProjection";
 import { skirtEdges } from "./skirtEdges";
+import { skirtGap } from "./skirtGap";
+import { skirtSkinPlanes } from "./skirtSkinPlanes";
 
 /** Synthetic four-arc control from the garment-patterns drafting study, in metres. */
 const input: Skirt.IDraft = {
@@ -210,6 +212,21 @@ test("a correction can activate a distant plane within the same projection", () 
     const expected: number = Math.max(0.5, p[1]!);
     assert.ok(project(p));
     assert.ok(nclose(p[0]!, 1, 1e-14) && nclose(p[1]!, expected, 1e-14));
+  }
+});
+
+test("a frozen contact on two edges is insensitive to motion of either opposite corner", () => {
+  const indices = [0, 1, 2];
+  const edge = { face: 0, weights: [0.5, 0.5, 0] as const };
+  const witness = { cloth: edge, wearer: edge, gap: 0, normal: { x: 0, y: 1, z: 0 } };
+  const { waist, clearance } = hanger;
+  for (const tilt of [-64, 0, 64]) {
+    const dy = tilt * Number.EPSILON;
+    const skin = { indices, joints: {},
+      positions: [-1, 1, 0, 1, 1, 0, 0, 1+dy, 1] };
+    const cloth = Float64Array.of(0, clearance, -1, 0, clearance, 1, -1, clearance-dy, 0);
+    const planes = skirtSkinPlanes([witness], indices, waist, skin);
+    assert.equal(skirtGap(planes, cloth), clearance);
   }
 });
 

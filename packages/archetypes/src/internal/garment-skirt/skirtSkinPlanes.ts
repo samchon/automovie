@@ -17,10 +17,14 @@ export function skirtSkinPlanes(
   const { positions } = skin;
   return pairs.map(({ cloth, wearer, normal }): ISkirtPlane => {
     const { x, y, z } = normal;
-    let offset: number = -Infinity;
+    // Differentiate the distance at the two material witnesses. Choosing
+    // an extremal vertex instead can move a near-parallel edge contact
+    // outside the load recovery window. The full triangles still have
+    // to clear one another in the independent sweep and final pose.
+    let offset: number = 0;
     for (let j: number = 0; j < 3; ++j) {
       const i: number = 3 * skin.indices[3 * wearer.face + j]!;
-      offset = Math.max(offset, x * (positions[i]! - waist.x) +
+      offset += wearer.weights[j]! * (x * (positions[i]! - waist.x) +
         y * (positions[i+1]! - waist.y) + z * (positions[i+2]! - waist.z));
     }
     return { x, y, z, offset, corners: indices.slice(3 * cloth.face, 3 * cloth.face + 3),
