@@ -52,19 +52,31 @@ export function buildSceneSoftProps(
           const projection: IAutoMovieRenderSoftBodyObject =
             buildSoftBodyObject(drawable);
           projection.object.name = `soft:${subject}`;
-          entry = { projection, topology: undefined };
+          entry = { projection, topology: undefined, plain: undefined };
           mounted.set(subject, entry);
           applyShadowParticipation(projection.object);
           scene.add(projection.object);
         } else entry.projection.update(drawable);
 
         const material: THREE.Material | THREE.Material[] = entry.projection.object.material;
-        if (frame.finish && "isMeshStandardMaterial" in material) {
+        if ((frame.finish || entry.plain) && "isMeshStandardMaterial" in material) {
           const standard: THREE.MeshStandardMaterial = material as THREE.MeshStandardMaterial;
-          const { baseColor, metallic, roughness } = frame.finish;
-          standard.color.setRGB(baseColor.r, baseColor.g, baseColor.b);
-          standard.metalness = metallic;
-          standard.roughness = roughness;
+          if (frame.finish) {
+            entry.plain ??= {
+              color: standard.color.clone(),
+              metalness: standard.metalness,
+              roughness: standard.roughness,
+            };
+            const { baseColor, metallic, roughness } = frame.finish;
+            standard.color.setRGB(baseColor.r, baseColor.g, baseColor.b);
+            standard.metalness = metallic;
+            standard.roughness = roughness;
+          } else if (entry.plain) {
+            standard.color.copy(entry.plain.color);
+            standard.metalness = entry.plain.metalness;
+            standard.roughness = entry.plain.roughness;
+            entry.plain = undefined;
+          }
         }
 
         // Keep the last visible topology through a fully collapsed frame.
