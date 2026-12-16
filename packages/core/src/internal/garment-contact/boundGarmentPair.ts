@@ -9,6 +9,12 @@ import type { IGarmentDistance } from "./IGarmentDistance";
 import { garmentDistance } from "./garmentDistance";
 import { separateGarmentPair } from "./separateGarmentPair";
 
+function extent(motion: Contact.IMotion, face: readonly number[], offset: number): number {
+  const d = motion.vertexDeviations;
+  return d === undefined ? motion.deviation
+    : Math.max(d[face[0]! - offset]!, d[face[1]! - offset]!, d[face[2]! - offset]!);
+}
+
 /**
  * Interval inclusion as in Wang et al., A Large-scale Benchmark and an
  * Inclusion-based Algorithm for Continuous Collision Detection (2021).
@@ -32,11 +38,15 @@ export function boundGarmentPair(
     subtract(readIndexedClothPoint(moment.predicted, i), p[j]!));
   const stationary: boolean = v.every((u: Vector): boolean =>
     u.x === v[0]!.x && u.y === v[0]!.y && u.z === v[0]!.z);
-  const deviation: number = trial.cloth.deviation + (self ? trial.cloth : trial.wearer!).deviation;
+  // A triangle point is a convex combination. The same barycentric point
+  // on its chord triangle is within the largest local vertex bound.
+  const deviation: number = extent(trial.cloth, a, 0) + (self
+    ? extent(trial.cloth, b, 0)
+    : extent(trial.wearer!, b, trial.cloth.start.length / 3));
   const clearance: number = self ? trial.selfClearance : trial.clearance;
   let intervals: number = 0;
   function sample(time: number): IGarmentDistance {
-    const q: Vector[] = p.map((x: Vector, i: number): Vector => addScaled(x, v[i]!, time));
+    const q: Vector[] = at(time);
     return garmentDistance(q.slice(0, 3), q.slice(3));
   }
   function witness(
@@ -48,11 +58,17 @@ export function boundGarmentPair(
       edgeOn: hit.edgeOn, edge: hit.edge,
     };
   }
-  function visit(from: number, to: number, right: IGarmentDistance): Contact.IWitness | null {
+  function at(t: number): Vector[] {
+    return p.map((x: Vector, i: number): Vector => addScaled(x, v[i]!, t));
+  }
+  const margin: number = clearance + deviation + guard;
+  function visit(
+    from: number, to: number, right: IGarmentDistance, unresolved?: Vector[],
+  ): Contact.IWitness | null {
     ++intervals;
     const mid: number = (from + to) / 2;
-    const points: Vector[] = p.map((x: Vector, i: number): Vector => addScaled(x, v[i]!, mid));
-    if (separateGarmentPair(points, v, (to - from) / 2, clearance + deviation + guard)) return null;
+    const points: Vector[] = unresolved ?? at(mid);
+    if (unresolved === undefined && separateGarmentPair(points, v, (to - from) / 2, margin)) return null;
     const hit: IGarmentDistance = garmentDistance(points.slice(0, 3), points.slice(3));
     if (to - from <= trial.timeTolerance || intervals >= trial.budget ||
         !(mid > from && mid < to) || stationary) {
@@ -67,14 +83,17 @@ export function boundGarmentPair(
     return visit(mid, to, right);
   }
   let finding: Contact.IWitness | null = null;
-  if (stationary && separateGarmentPair(p, v, 0, clearance + deviation + guard)) ++intervals;
+  // Try the full swept interval before either exact endpoint distance.
+  // Reuse its midpoint if the projection cannot establish separation.
+  const centre: Vector[] = stationary ? p : at(0.5);
+  if (separateGarmentPair(centre, v, stationary ? 0 : 0.5, margin)) ++intervals;
   else {
     const initial: IGarmentDistance = sample(0);
     if (initial.distance <= clearance) finding = witness(0, 0, 0, initial, true);
     else if (stationary) {
       ++intervals;
       finding = witness(0, 1, 0, initial, false);
-    } else finding = visit(0, 1, sample(1));
+    } else finding = visit(0, 1, sample(1), centre);
   }
   const prior: Contact.IWitness | null = report.first;
   const first: Contact.IWitness | null = !prior || (finding && (finding.from < prior.from ||

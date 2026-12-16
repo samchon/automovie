@@ -94,6 +94,30 @@ test("disjoint folds collide while a sewn neighbor can share a hinge", () => {
   assert.ok(folded.from <= first && folded.to >= first, JSON.stringify(folded));
 });
 
+test("a remote curved triangle cannot inflate or hide a nearby vertex sweep", () => {
+  const near = Array.from(sheet(0.08).start);
+  const skin = [...near.map((x, i) => i % 3 === 0 ? x + 5 : x), ...near];
+  function check(vertexDeviations: number[]): Contact.Result {
+    return Contact.check({
+      ...trial,
+      wearer: { start: skin, end: skin, indices: [0, 1, 2, 3, 4, 5], deviation: 0.1, vertexDeviations },
+    });
+  }
+  // Streaming the larger wearer bank uses indices offset by the cloth vertex count.
+  assert.ok(check([0.1, 0.1, 0.1, 0, 0, 0]).success);
+  for (const i of [3, 4, 5]) {
+    const d = [0, 0, 0, 0, 0, 0];
+    d[i] = 0.1;
+    const result = check(d);
+    assert.ok(!result.success && result.value?.first?.kind === "unresolved");
+    assert.equal(result.value.first.otherFace, 1);
+  }
+  for (const d of [[], [0, 0, 0, 0, 0, -1], [0, 0, 0, 0, 0, NaN], [0, 0, 0, 0, 0, 0.11]]) {
+    const result = check(d);
+    assert.ok(!result.success && result.value === null);
+  }
+});
+
 test("curved trajectories and exhausted interval budgets cannot certify an advance", () => {
   // Radius 0.1 m, half turn. The chord misses the arc by 0.1 m at its midpoint.
   const uncertain: Contact.IWitness = refused({ ...trial, wearer: { ...sheet(0.08), deviation: 0.1 } });
