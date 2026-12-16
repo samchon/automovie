@@ -57,4 +57,3 @@ export function prepareLinkedArchetypeParts<Link extends string>(
     };
   };
 }
-
