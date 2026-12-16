@@ -15,8 +15,13 @@ export function lowerHumanComposition<Phase extends string, Alias extends string
   bindSupportedEnds: boolean = false,
 ): IHumanCompositionPlan<Phase, Alias> {
   let signatures: readonly IHumanCompositionSignature[] | undefined;
+  let prepare: IHumanCompositionPlan<Phase, Alias>["prepare"] | undefined;
   return {
-    prepare: prepareHumanComposition(program, bindSupportedEnds),
+    // A dormant choice arm needs neither part readers nor a policy copier.
+    get prepare(): IHumanCompositionPlan<Phase, Alias>["prepare"] {
+      prepare ??= prepareHumanComposition(program, bindSupportedEnds);
+      return prepare;
+    },
     get signatures(): readonly IHumanCompositionSignature[] {
       signatures ??= describeHumanComposition(program, bindSupportedEnds);
       return signatures;

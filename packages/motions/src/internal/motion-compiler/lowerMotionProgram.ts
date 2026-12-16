@@ -37,10 +37,12 @@ export function lowerMotionProgram(
   // dependency closure after lowering. A shared definition can play both roles.
   const selectable: Set<IAutoMovieMotionDefinition> = new Set();
   const declarations: Map<IAutoMovieMotionCommand, IMotionSignature> = new Map();
+  let observations: boolean = false;
   function signatureOf(command: IAutoMovieMotionCommand): IMotionSignature {
     const known: IMotionSignature | undefined = declarations.get(command);
     if (known !== undefined) return known;
     const signature: IMotionSignature = motionSignature(command);
+    if (command.type === "opaque") observations = true;
     declarations.set(command, signature);
     return signature;
   }
@@ -115,6 +117,41 @@ export function lowerMotionProgram(
   if (errors.length !== 0) return { success: false, value: null, errors };
   const order: ReturnType<typeof graph.value.select> = graph.value.select([...index.values()]);
   if (!order.success) throw new Error("The admitted definition graph lost a declared root.");
+  if (observations) {
+    // Follow data edges only. An unrelated mandatory observation in a
+    // callee does not make every return port depend on that observation.
+    const live: Map<IAutoMovieMotionDefinition, Set<number>> = new Map();
+    for (const index of order.value) {
+      const definition: IAutoMovieMotionDefinition = definitions[index]!;
+      let slots: Set<number> | undefined;
+      for (const [slot, signature] of signatures[index]!.entries()) {
+        const command: IAutoMovieMotionCommand = definition.commands[slot]!;
+        let observed: boolean = signature.inputs.some((input: IMotionSignature["inputs"][number]): boolean =>
+          input[3] === "live");
+        for (const [operand] of signature.operands)
+          if (slots?.has(operand)) observed = true;
+        for (const [i, call] of (signature.children ?? []).entries()) {
+          if (call.port !== undefined && live.get(call.definition)?.has(call.definition.outputs[call.port]!))
+            observed = true;
+          if (slots === undefined) continue;
+          for (const [j, pair] of call.bindings.entries()) {
+            if (pair.type !== "slot" || !slots.has(pair.slot))
+              continue;
+            const stem: string = command.type === "choice" ? `.cases[${i}].call`
+              : command.type === "repeat" ? ".body" : "";
+            errors.push(motionProgramError(
+              `${paths[index]}.commands[${slot}]${stem}.bindings[${j}].slot`, command.source, pair.slot,
+              "A live observation cannot supply a fixed scalar argument.",
+              "Bind a fixed scalar or pass the observation as an opaque input.",
+            ));
+          }
+        }
+        if (observed && signature.result === "scalar") (slots ??= new Set()).add(slot);
+      }
+      if (slots !== undefined) live.set(definition, slots);
+    }
+    if (errors.length !== 0) return { success: false, value: null, errors };
+  }
   for (const slot of order.value) {
     const definition: IAutoMovieMotionDefinition = definitions[slot]!;
     blocks.set(definition, lowerMotionBlock(definition, signatures[slot]!, blocks, selectable.has(definition), scope));

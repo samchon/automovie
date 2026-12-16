@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionDefinition,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanComposition,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionOutput,
   IAutoMovieMotionPlan,
@@ -15,6 +16,45 @@ import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
 import type { IHumanCompositionSignature } from "./IHumanCompositionSignature";
 import { lowerHumanComposition } from "./lowerHumanComposition";
+
+test("policy structure is read once while publication owns fresh rows and live overrides", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
+  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({});
+  let scans: number = 0;
+  const cuts: IAutoMovieMotionHumanPreparedCuts = new Proxy<IAutoMovieMotionHumanPreparedCuts>({
+    any: [{ kind: "inertialize", entry: 0, window: { start: 0, end: 1 } }],
+  }, {
+    ownKeys(target): (string | symbol)[] {
+      ++scans;
+      return Reflect.ownKeys(target);
+    },
+  });
+  const { prepare } = lowerHumanComposition({
+    type: "human", timing: { type: "summary", index: 0 },
+    base: { type: "prepared", index: 0 }, parts: [],
+    policy: { interrupts: cuts, accepts: cuts },
+  });
+  const summaries = [{ end: 1, events: (): [] => [] }];
+  const live: IAutoMovieMotionHumanPreparedCuts = {};
+  let reads: number = 0;
+  for (const override of [undefined, live, undefined]) {
+    const result = prepare(context, {
+      summaries, parts: [base],
+      get interrupts(): IAutoMovieMotionHumanPreparedCuts | undefined {
+        ++reads;
+        return override;
+      },
+    });
+    assert.ok(result.success);
+    const { interrupts, accepts } = result.value;
+    assert.equal(interrupts, override ?? accepts);
+    assert.ok(accepts?.any);
+    assert.equal(accepts.any[0]!.entry, 0);
+    Reflect.set(accepts.any[0]!, "entry", 3);
+  }
+  assert.equal(reads, 3);
+  assert.equal(scans, 1);
+});
 
 test("a layered input depends on its selected aliases and follows the last observable producer", (): void => {
   const plan: ReturnType<typeof lowerHumanComposition> = lowerHumanComposition({

@@ -40,10 +40,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
   if (bindSupportedEnds && (timing.type !== "supported" ||
       (program.base.type !== "input" && program.base.type !== "prepared")))
     throw new Error("A terminal posture requires a supported input or prepared base.");
-  // Scalar policies cannot leak references to the immutable declaration.
-  const copyPolicy: boolean = Object.values(policy).some(
-    (value: unknown): boolean => typeof value === "object" && value !== null,
-  );
+  const publication: ReturnType<typeof prepareHumanPolicyPublication> = prepareHumanPolicyPublication(policy);
   if (timing.type === "summary") {
     // Admission guarantees this reduced clock never reaches a timed solver.
     // Keep native event and variation readers intact, including a refusal's
@@ -83,7 +80,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
       if (program.tail !== undefined) appendHumanTail(outcomes, context, binding, program.tail.index);
       const result: ReturnType<typeof prepareHumanAuthoringResult> = prepareHumanAuthoringResult(context, {
         ...policy, phases, base: under, parts: outcomes,
-      }, binding, copyPolicy ? prepareHumanPolicyPublication() : undefined);
+      }, binding, publication?.());
       return finish(result, binding);
     };
   }
@@ -148,7 +145,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
           },
         },
         base: under, parts,
-      }, include ? binding : undefined, include && copyPolicy ? prepareHumanPolicyPublication() : undefined);
+      }, include ? binding : undefined, include ? publication?.() : undefined);
       return timing.type === "sequence" ? withContactWarnings(result, timed) : result;
     }
     if (timing.type === "supported") {
@@ -299,7 +296,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         phases: omit ? { end: phases.end, uses: phases.uses, events: (): [] => [] } : phases,
         base: under,
         parts,
-      }, binding, copyPolicy ? prepareHumanPolicyPublication() : undefined);
+      }, binding, publication?.());
     const assembled: Result = finish(result, binding);
     if (independent !== 0) return admitted(assembled, binding);
     if (earlier !== undefined) return withContactWarnings(assembled, ...earlier);
