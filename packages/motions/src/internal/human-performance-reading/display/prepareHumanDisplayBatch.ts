@@ -35,6 +35,7 @@ import { prepareDisplayContacts } from "./prepareDisplayContacts";
 import { prepareDisplayEffector } from "./prepareDisplayEffector";
 import { prepareDisplayEvents } from "./prepareDisplayEvents";
 import { prepareDisplayPerson } from "./prepareDisplayPerson";
+import { prepareBoneDemands } from "../../body-kinematics/prepareBoneDemands";
 import { prepareDisplayPersonSupport } from "./prepareDisplayPersonSupport";
 import { prepareDisplayProp } from "./prepareDisplayProp";
 
@@ -315,12 +316,14 @@ export function prepareHumanDisplayBatch(
       });
     }
   }
+  const bindBones: ReturnType<typeof prepareBoneDemands> = prepareBoneDemands();
   const readPeople: (IDisplayPersonReader | undefined)[] = people.map(
     (person: IPersonDemand | undefined): IDisplayPersonReader | undefined => {
       if (person === undefined) return undefined;
       const prepared: ReturnType<typeof prepareDisplayPerson> = prepareDisplayPerson(
         person,
         show,
+        bindBones,
       );
       if (!prepared.success) errors.push(...prepared.errors);
       return prepared.value;

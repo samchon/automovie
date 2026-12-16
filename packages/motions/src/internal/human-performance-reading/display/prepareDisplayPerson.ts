@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import type { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanBones } from "../../frame-composition/prepareReadHumanBones";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
 import { prepareReadSettledHumanPose } from "../../frame-composition/prepareReadSettledHumanPose";
@@ -33,6 +33,7 @@ import { canonicalBoneSlots } from "./prepare-display-person/canonicalBoneSlots"
 export function prepareDisplayPerson(
   demand: IPersonDemand,
   show: (subject: string) => Show | undefined,
+  bindBones: typeof preparePoseBones,
 ): IAutoMovieResult<IDisplayPersonReader, IAutoMovieMotionError> {
   const errors: IAutoMovieMotionError[] = [];
   const { body, subject }: IAutoMovieMotionHumanPerformer =
@@ -72,23 +73,23 @@ export function prepareDisplayPerson(
     ...demand.world,
   ]);
   const bones: IHumanPoseBones | undefined = demand.all
-    ? preparePoseBones(body)
+    ? bindBones(body)
     : baseSlots.length === 0
       ? undefined
-      : preparePoseBones(
+      : bindBones(
           body,
           baseSlots.map((index) => AutoMovieCoreBoneNames[index]!),
         );
   const contactBones: IHumanPoseBones | undefined =
     demand.all || contactSlots.length === baseSlots.length
       ? bones
-      : preparePoseBones(
+      : bindBones(
           body,
           contactSlots.map((index) => AutoMovieCoreBoneNames[index]!),
         );
   const carrierBones: IHumanPoseBones[] = [];
   for (const bone of demand.carrierBones ?? [])
-    carrierBones[AutoMovieCoreBoneIndex[bone]] = preparePoseBones(body, [bone]);
+    carrierBones[AutoMovieCoreBoneIndex[bone]] = bindBones(body, [bone]);
   const apply: Show | undefined =
     demand.pose || contactBones !== undefined ? show(subject) : undefined;
   const demandOnly: boolean =

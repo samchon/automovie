@@ -23,5 +23,5 @@ export function prepareHumanPlaybackBones(
     findHumanPerson(state, subject);
   return person === undefined
     ? prepareMissingHumanPerformanceRead(state, subject)
-    : prepareHumanPlaybackBoneDemand(person, windows)();
+    : prepareHumanPlaybackBoneDemand(state, person, windows)();
 }
