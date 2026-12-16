@@ -227,13 +227,17 @@ export namespace AutoMovieHumanParametricShape {
     return extractHumanNativeSkeleton(fields, reference, provider);
   }
 
-  /** Derive synchronized humanoid bone rest transforms and clinical rest frames. */
+  /**
+   * Derive bone rest transforms and clinical rest frames. Use the prepared
+   * skin's left frame convention when the two sides are measured separately.
+   */
   export function syncSkeleton(
     frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
     jaw: IJawRig,
     baseFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
     skeletonId?: string,
+    leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   ): ISkeletonUpdate {
-    return syncHumanParametricSkeleton(frames, jaw, baseFrames, skeletonId);
+    return syncHumanParametricSkeleton(frames, jaw, baseFrames, skeletonId, leftFrames);
   }
 }

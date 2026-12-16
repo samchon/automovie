@@ -29,12 +29,14 @@ import type { IHumanParametricSkeletonUpdate } from "./IHumanParametricSkeletonU
  * @param jaw Neutral jaw rig (pivot and incisor in metres).
  * @param baseFrames Optional neutral segment frames for rigid jaw transport.
  * @param skeletonId Optional skeleton identifier (default `"human-realistic"`).
+ * @param leftFrames Independent left eye and limb frames in world millimetres.
  */
 export function syncHumanParametricSkeleton(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   jaw: IHumanJawRig,
   baseFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   skeletonId: string = "human-realistic",
+  leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
 ): IHumanParametricSkeletonUpdate {
   const effectiveJaw: IHumanJawRig = transportJawWithHead(
     jaw,
@@ -45,6 +47,7 @@ export function syncHumanParametricSkeleton(
     frames,
     effectiveJaw,
     skeletonId,
+    leftFrames,
   );
   const restTransforms: Partial<
     Record<AutoMovieHumanoidBone, IAutoMovieTransform>

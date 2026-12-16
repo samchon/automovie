@@ -29,6 +29,13 @@ export interface IHumanParametricShapeRequest {
   readonly skeletonFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
 
   /**
+   * Replace only the left eye, limb and digit frames in world millimetres.
+   * Omit to reuse the neutral left measurements or, on a symmetric master,
+   * to reflect the updated right frames.
+   */
+  readonly leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+
+  /**
    * Complete native inputs for configured wall and skeleton consumers.
    * Explicit updates take precedence for each consumer. Nose and breast
    * root edits and changes to breast projection require full construction.

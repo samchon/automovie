@@ -125,6 +125,7 @@ export function prepareHumanParametricShape(
           skeletonConfig.jaw,
           skeletonConfig.baseFrames,
           skeletonConfig.skeletonId,
+          skeletonConfig.baseLeftFrames,
         )
       : null;
 
@@ -471,10 +472,13 @@ export function prepareHumanParametricShape(
         );
     }
 
+    const leftFrames = skeletonConfig === undefined
+      ? undefined
+      : request.leftFrames ?? skeletonConfig.baseLeftFrames;
     const hasJointOffsets: boolean =
       modeBResult !== null && modeBResult.jointOffsets.size > 0;
     const skeletonChanged: boolean =
-      explicitFrames !== undefined || hasJointOffsets;
+      explicitFrames !== undefined || leftFrames !== skeletonConfig?.baseLeftFrames || hasJointOffsets;
 
     let skeletonUpdate: IHumanParametricSkeletonUpdate | null = null;
     let skeletonResynced: boolean = false;
@@ -491,6 +495,7 @@ export function prepareHumanParametricShape(
           skeletonConfig.jaw,
           skeletonConfig.baseFrames,
           skeletonConfig.skeletonId,
+          leftFrames,
         );
         skeletonResynced = true;
       } else {

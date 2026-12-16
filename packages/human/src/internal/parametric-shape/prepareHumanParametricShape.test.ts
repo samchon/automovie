@@ -10,8 +10,12 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanParametricShape } from "../../skeleton/body/AutoMovieHumanParametricShape";
+import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
 import { humanNativeScaleProfileCreate } from "../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
+import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
+import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
 import type { IHumanModeBBasis } from "./IHumanModeBBasis";
 import type { IHumanParametricShapeDiagnostics } from "./IHumanParametricShapeDiagnostics";
@@ -19,6 +23,45 @@ import type { IHumanParametricShapeEvaluator } from "./IHumanParametricShapeEval
 import type { IHumanParametricShapeFrame } from "./IHumanParametricShapeFrame";
 import type { IHumanParametricShapePrepareDiagnostics } from "./IHumanParametricShapePrepareDiagnostics";
 import { computeHumanAreaWeightedNormals } from "./computeHumanAreaWeightedNormals";
+
+test("live bilateral edits keep each measured forearm and recover the neutral bind", () => {
+  const baseFrames = createHumanSkinTubeFrames();
+  const baseLeftFrames = new Map(
+    [...baseFrames].map(([key, frame]) => [key, humanSegmentFrameMirror(frame)] as const),
+  );
+  baseLeftFrames.set("hand", { ...baseLeftFrames.get("hand")!, origin: [110, 940, -400] });
+  const jaw = deriveHumanJawRig(baseFrames.get("eye")!.origin, createHumanSkinTubeFace().mouth);
+  const session = AutoMovieHumanParametricShape.prepare({
+    master: buildThreeZoneTube(),
+    skeleton: { baseFrames, baseLeftFrames, jaw },
+  });
+  const neutral = session.evaluate({});
+  const leftFrames = new Map(baseLeftFrames);
+  leftFrames.set("hand", { ...leftFrames.get("hand")!, origin: [150, 920, -410] });
+  const edited = session.evaluate({ leftFrames });
+  assert.equal(edited.identity, false);
+  assert.deepEqual(edited.restTransforms!.rightHand, neutral.restTransforms!.rightHand);
+  assert.notDeepEqual(edited.restFrames!.leftLowerArm, neutral.restFrames!.leftLowerArm);
+  const span = (state: IHumanParametricShapeFrame): number => {
+    const { x, y, z } = state.restTransforms!.leftHand!.translation;
+    return 1000 * Math.hypot(x, y, z);
+  };
+  assert.ok(Math.abs(span(neutral) - Math.hypot(110, 160, 110)) < 1e-10);
+  assert.ok(Math.abs(span(edited) - Math.hypot(150, 180, 120)) < 1e-10);
+  const standalone = AutoMovieHumanParametricShape.syncSkeleton(
+    baseFrames, jaw, baseFrames, undefined, leftFrames,
+  );
+  assert.deepEqual(standalone.restTransforms, edited.restTransforms);
+  const right = new Map(baseFrames);
+  right.set("hand", { ...right.get("hand")!, origin: [145, 920, 408] });
+  const independent = session.evaluate({ skeletonFrames: right });
+  assert.notDeepEqual(independent.restTransforms!.rightHand, neutral.restTransforms!.rightHand);
+  assert.equal(span(independent), span(neutral));
+  const restored = session.evaluate({ leftFrames: baseLeftFrames });
+  assert.equal(restored.identity, true);
+  assert.equal(restored.restTransforms, neutral.restTransforms);
+  assert.deepEqual(session.evaluate({ leftFrames }).restTransforms, edited.restTransforms);
+});
 
 /** Straight vertical synthetic axis along +Y in millimetres. */
 function verticalAxis(originMm: readonly [number, number, number]): IAutoMovieViewAxis.IAxis {
