@@ -38,11 +38,14 @@ export async function checkPhotoEdits(page: Page, timeout: number): Promise<void
   const edited: IAutoMovieHumanParameters = JSON.parse(saved);
   assert.equal(edited.body.anatomy.waistBreadth, undefined);
   edited.body.anatomy.waistBreadth = 320;
+  edited.body.anatomy.waistHeight = 1000;
   await text.fill(JSON.stringify(edited));
   await page.getByRole("button", { name: "Apply edits" }).click();
   // A 24 px prediction exceeds the 23 px upper bound by 1 px.
   const bound: Locator = waist.filter({ hasText: "At most 23.00 px" });
   await bound.getByText("1.00 px", { exact: true }).waitFor({ timeout });
+  // The 75 px height from the floor at 124 falls one row above 50.
+  await bound.getByText("-1.00 px", { exact: true }).waitFor({ timeout });
   await evidence.selectOption("surface");
   await measure.click();
   await waist.getByText(/280\.0 mm/).waitFor({ timeout });

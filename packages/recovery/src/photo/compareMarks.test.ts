@@ -54,6 +54,28 @@ test("a garment can bound an edit without supplying a hidden waist or biasing an
   }
 });
 
+test("an exact waist width can still occupy the wrong anatomical row", () => {
+  const side: IPhotoMarks = {
+    type: "side",
+    marks: {
+      levels: { floor: 500, stature: 100 },
+      spans: {
+        waistDepth: { left: 225, right: 275, y: 250 },
+        chestDepth: { left: 220, right: 280, y: 210 },
+      },
+    },
+  };
+  for (const [waistHeight, rowResidual] of [[1000, 0], [980, 5], [1020, -5], [undefined, null]] as const) {
+    const result = compareMarks([side], { waistDepth: 200, chestDepth: 240, waistHeight }, 1600);
+    assert.ok(result.success);
+    const waist = result.value.find((item) => item.field === "waistDepth");
+    assert.equal(waist?.residual, 0);
+    assert.equal(waist?.rowResidual, rowResidual);
+    assert.equal(result.value.find((item) => item.field === "chestDepth")?.rowResidual, null);
+  }
+  assert.ok(!compareMarks([side], { waistDepth: 200, waistHeight: NaN }, 1600).success);
+});
+
 test("editing stature preserves the observed scale and counts the common floor once", () => {
   const result = compareMarks([FRONT], { stature: 2000, waistHeight: 1000, chestBreadth: 400 }, 1600);
   assert.ok(result.success);

@@ -41,13 +41,20 @@ export function comparePhotoMarks(
     }
     const scale: IPhotoComparison["scale"] = input.reference !== undefined ? "reference"
       : observedStature === undefined ? "relative" : "stature";
+    // Reuse the same millimetres-per-pixel factor as the measurement
+    // reader. Forming each ratio separately can perturb integral rows.
+    const mmPerPixel: number = prepared.value.reference ?? length / pixels;
+    if (!isRecoveryHumanPhotoRepresentable(mmPerPixel)) {
+      errors.push(refuseRecoveryHumanPhotoOverflow(path, mmPerPixel));
+      continue;
+    }
     for (const mark of prepared.value.marks) {
       // A span cannot measure the scale that it establishes.
       if (mark === span && !input.reference) continue;
       const value: number | undefined = measures[mark.field];
       if (value === undefined) continue;
       const ratio: number = value / length;
-      const projected: number = pixels * ratio;
+      const projected: number = value / mmPerPixel;
       if (!isRecoveryHumanPhotoRepresentable(projected)) {
         errors.push(refuseRecoveryHumanPhotoOverflow(`$input.measures.${mark.field}`, projected));
         continue;
@@ -55,6 +62,19 @@ export function comparePhotoMarks(
       const upperBound: number | null = bounds.get(mark.field) ?? null;
       const residual: number = upperBound === null
         ? projected - mark.pixels : Math.max(0, projected - upperBound);
+      // Only the natural waist has a matching anatomical height in the
+      // photo contract. A chest or hip caliper is not a height landmark.
+      let rowResidual: number | null = null;
+      if ((mark.field === "waistBreadth" || mark.field === "waistDepth") &&
+        measures.waistHeight !== undefined && input.floor !== undefined) {
+        const row: number = marks.marks.spans[mark.field]!.y!;
+        const height: number = measures.waistHeight / mmPerPixel;
+        rowResidual = (input.floor.y - row) - height;
+        if (!isRecoveryHumanPhotoRepresentable(height) || !Number.isFinite(rowResidual)) {
+          errors.push(refuseRecoveryHumanPhotoOverflow("$input.measures.waistHeight", height));
+          continue;
+        }
+      }
       // |a - r b| divided by the L1 norm of the endpoint coefficients is
       // the least uniform endpoint shift. Independent spans have coefficients
       // (1, -1, -r, r). With a common floor they become (1-r, -1, r).
@@ -64,7 +84,10 @@ export function comparePhotoMarks(
         errors.push(refuseRecoveryHumanPhotoOverflow(mark.path, minimumShift));
         continue;
       }
-      rows.push({ view, field: mark.field, scale, observed: mark.pixels, projected, upperBound, residual, minimumShift });
+      rows.push({
+        view, field: mark.field, scale, observed: mark.pixels, projected,
+        upperBound, residual, rowResidual, minimumShift,
+      });
     }
   }
   return errors.length ? { success: false, errors, value: null } : { success: true, value: rows };
