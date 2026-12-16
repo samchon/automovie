@@ -7,6 +7,45 @@ import { interruptedProfile } from "../../build/profileRun.mjs";
 import { type IProfileSummary, summarizeProfiles, summarizeTests } from "../../build/profileSummary.mjs";
 import type { IProfileCheckpoint, IProfileResult, IProfileRow, IProfileTiming } from "../../build/profileTypes.mjs";
 
+test("nested settlement probes preserve elapsed time, parent resumption and interrupted prefixes", () => {
+  const checkpoints: IProfileCheckpoint[] = [];
+  let now = 0;
+  const { phase, completed } = profilePlacements((event) => checkpoints.push(event), () => now);
+  const finish = phase("settlement", "a", "pickUp");
+  now = 2;
+  const replan = phase("replanning", "a", "pickUp");
+  now = 4;
+  const align = phase("alignment", "b", "stand");
+  now = 8;
+  align();
+  now = 9;
+  replan();
+  now = 10;
+  finish();
+  assert.equal(completed.count, 0);
+  assert.equal(completed.elapsedMs, 0);
+  assert.deepEqual({ ...completed.phases }, {
+    alignment: { count: 1, elapsedMs: 4, exclusiveMs: 4 },
+    replanning: { count: 1, elapsedMs: 7, exclusiveMs: 3 },
+    settlement: { count: 1, elapsedMs: 10, exclusiveMs: 3 },
+  });
+  assert.deepEqual(checkpoints.map((event) => event.phase), [
+    "settlement", "replanning", "alignment", "replanning", "settlement", "settlement",
+  ]);
+  const deadline = new Error("timeout", { cause: "timeout" });
+  const interrupted = interruptedProfile(deadline, 0, 15, undefined, checkpoints[3]);
+  assert.deepEqual(interrupted.lastObserved, { placement: "a.pickUp", phase: "replanning", ageMs: 7 });
+  assert.deepEqual(interrupted.placements?.phases, {
+    alignment: { count: 1, elapsedMs: 4, exclusiveMs: 4 },
+  });
+  assert.equal(checkpoints[5]?.finished, true);
+  const close = phase("proximity", "a", "walk");
+  now = 20;
+  close();
+  assert.equal(checkpoints[5]?.completed.phases?.proximity, undefined);
+  assert.equal(completed.phases?.proximity?.elapsedMs, 10);
+});
+
 test("placement totals count nested intervals once and preserve the checkpoint prefix", (): void => {
   const checkpoints: IProfileCheckpoint[] = [];
   const { observe, completed }: IProfileObserver = profilePlacements(

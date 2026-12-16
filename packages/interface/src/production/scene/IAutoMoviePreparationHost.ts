@@ -2,12 +2,22 @@ import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 
 /** Optional progress port installed by a preparation host for its own realm. */
 export interface IAutoMoviePreparationHost {
+  /** Start an optional synchronous phase span. Call its closer even on refusal. */
+  __automovieMotionPhase?(
+    phase: IAutoMoviePreparationHost.Phase,
+    performer: string,
+    act: string,
+  ): () => void;
+
   /** Report preparation events synchronously without changing the playback. */
   __automovieMotionProgress?: (event: IAutoMoviePreparationHost.IEvent) => void;
 }
 
 /** Progress messages shared by the Node and browser preparation hosts. */
 export namespace IAutoMoviePreparationHost {
+  /** Work outside an ordinary placement, including nested partner requests. */
+  export type Phase = "state" | "proximity" | "alignment" | "settlement" | "replanning";
+
   /** A preparation stage, a timed placement or the performance's findings. */
   export type IEvent = IAction | IStage | IFindings;
 

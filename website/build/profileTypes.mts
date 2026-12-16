@@ -1,5 +1,5 @@
 import type { IPlaygroundRefusal } from "@automovie/gallery";
-import type { IAutoMovieMotionError } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMoviePreparationHost } from "@automovie/interface";
 
 /** One trial or scene take. A shared take is timed once for all its motions. */
 export interface IProfileCase {
@@ -34,22 +34,33 @@ export interface IProfilePlacement {
 export interface IProfilePlacements {
   count: number;
   elapsedMs: number;
+  /** Separate phase spans. Exclusive time excludes all nested phase spans. */
+  phases?: Partial<Record<IAutoMoviePreparationHost.Phase, {
+    count: number;
+    elapsedMs: number;
+    exclusiveMs: number;
+  }>>;
   /** Longest outer placement by elapsed time. */
   longest?: IProfilePlacement;
   /** Longest placement at any depth by exclusive time. */
   longestExclusive?: IProfilePlacement;
 }
 
-/** The last outer action to start and the prefix completed before it. */
-export interface IProfileCheckpoint {
+/** The last reported preparation boundary. */
+export interface IProfileBoundary {
   placement: string;
+  phase?: IAutoMoviePreparationHost.Phase;
+  finished?: true;
+}
+
+/** A start, parent resumption or final phase exit, and its completed prefix. */
+export interface IProfileCheckpoint extends IProfileBoundary {
   observedMs: number;
   completed: IProfilePlacements;
 }
 
-/** Age of the last reported placement at interruption. */
-export interface IProfileObservation {
-  placement: string;
+/** Age of the last reported boundary at interruption. */
+export interface IProfileObservation extends IProfileBoundary {
   ageMs: number;
 }
 

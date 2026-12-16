@@ -114,19 +114,23 @@ export function serveProfile(jobs: IProfileJob[]): void {
   process.on("message", async (index: number): Promise<void> => {
     const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
     const previous: IAutoMoviePreparationHost["__automovieMotionProgress"] = host.__automovieMotionProgress;
-    const { observe, completed }: IProfileObserver = profilePlacements(
+    const previousPhase = host.__automovieMotionPhase;
+    const { observe, phase, completed }: IProfileObserver = profilePlacements(
       (checkpoint: IProfileCheckpoint): void => {
         process.send!(checkpoint);
       },
     );
     PROFILE_WORK?.start(jobs[index]!.id, PROFILE_MODE);
+    host.__automovieMotionPhase = phase;
     host.__automovieMotionProgress = PROFILE_WORK?.listen(observe) ?? observe;
     try {
       const result: IProfileResult = await measure(jobs[index]!);
-      if (completed.count) result.placements = completed;
+      if (completed.count || completed.phases !== undefined) result.placements = completed;
       PROFILE_WORK?.finish(result);
       process.send!(result);
     } finally {
+      if (previousPhase) host.__automovieMotionPhase = previousPhase;
+      else delete host.__automovieMotionPhase;
       if (previous) host.__automovieMotionProgress = previous;
       else delete host.__automovieMotionProgress;
     }

@@ -75,8 +75,10 @@ function incomplete(row: IProfileRow): string {
     line += ", " + row.stoppedIn;
     if (row.stageElapsedMs !== undefined) line += ` ${row.stageElapsedMs.toFixed(1)} ms`;
   }
-  if (row.lastObserved)
-    line += `, last observed ${cell(row.lastObserved.placement)} ${row.lastObserved.ageMs.toFixed(1)} ms earlier`;
+  if (row.lastObserved) {
+    const { phase, placement, ageMs, finished } = row.lastObserved;
+    line += `, last observed ${phase ? phase + " " : ""}${cell(placement)}${finished ? " finished" : ""} ${ageMs.toFixed(1)} ms earlier`;
+  }
   line += ")";
   const first = row.firstFinding;
   const located = first ?? row.refusal;

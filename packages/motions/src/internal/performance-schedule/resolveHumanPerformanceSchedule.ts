@@ -65,6 +65,7 @@ export function resolveHumanPerformanceSchedule(
   composition: IAutoMovieComposition = input.composition,
   explanation?: IMotionScheduleBinding,
 ): IAutoMovieSchedule {
+  const observe = (globalThis as IAutoMoviePreparationHost).__automovieMotionPhase;
   const tracing: IMotionScheduleTrace | undefined =
     explanation && prepareScheduleTrace(explanation);
   const certifiedStops: Map<IAutoMovieIntent, IAutoMovieMotionHumanSegment> =
@@ -182,6 +183,7 @@ export function resolveHumanPerformanceSchedule(
     ): number | undefined => {
       if (self.placement?.recorded !== undefined)
         self.placement.unrecordedSubjects?.add(intent.subject);
+      const finish = observe?.("proximity", intent.subject, intent.capability);
       try {
         return readHumanScheduleProximity(
           self,
@@ -197,9 +199,12 @@ export function resolveHumanPerformanceSchedule(
         );
         tracing?.refused();
         return undefined;
+      } finally {
+        finish?.();
       }
     },
     state: (entry: IAutoMovieScheduleEntry): void => {
+      const finish = observe?.("state", entry.subject, entry.intent.capability);
       try {
         const stopped: IAutoMovieMotionHumanSegment | undefined =
           certifiedStops.get(entry.intent);
@@ -240,6 +245,8 @@ export function resolveHumanPerformanceSchedule(
           entry.end,
         );
         tracing?.refused();
+      } finally {
+        finish?.();
       }
     },
     realizedEnd: (entry: IAutoMovieScheduleEntry): number | undefined =>
@@ -259,6 +266,7 @@ export function resolveHumanPerformanceSchedule(
     ): number | undefined => {
       const where: IHumanMotionAbortPlace =
         readHumanPerformanceWhere(self, intent);
+      const finish = observe?.("alignment", intent.subject, intent.capability);
       try {
         const aligned = prepareHumanScheduleAlignment(
           self,
@@ -281,6 +289,8 @@ export function resolveHumanPerformanceSchedule(
         recordHumanRefusal(self, error.locate(where), target);
         tracing?.refused();
         return undefined;
+      } finally {
+        finish?.();
       }
     },
   }, tracing?.callback);

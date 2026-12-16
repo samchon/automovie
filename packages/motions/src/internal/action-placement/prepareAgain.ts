@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionWeaponContact,
+  IAutoMoviePreparationHost,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -28,7 +29,7 @@ import { readAuthoredHumanMotion } from "./readAuthoredHumanMotion";
  */
 export function prepareAgain(
   settle: IPrepareHumanContextResult["settle"],
-  { template }: IAutoMovieMotionHumanPlaying,
+  playing: IAutoMovieMotionHumanPlaying,
   context: IAutoMovieMotionHumanActionContext,
   original: IAutoMovieMotionHumanPrepared,
   located: ReturnType<ReturnType<typeof prepareLocate>>,
@@ -44,6 +45,7 @@ export function prepareAgain(
   settlementCause?: MotionSettlementCause,
   originalErrors?: readonly IAutoMovieMotionError[],
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
+  const { template } = playing;
   const { end, events, decisive, launches } = original;
   const held = originalErrors === undefined ? undefined : { ...context.entry.holds };
   const explain: ReturnType<typeof prepareSettlementTrace> | undefined =
@@ -95,17 +97,25 @@ export function prepareAgain(
     const handover: IPreparePaceHumanMotionHandover =
       preparePaceHumanMotionHandover({ arms, seats, mount, fixed });
     if (placed !== undefined) handover.placedSequence = placed;
-    const prepared: ReturnType<typeof readAuthoredHumanMotion> = settle(
-      context,
-      ({ notice: _notice, ...settled }) => readAuthoredHumanMotion(
-        {
-          ...settled,
-          handover,
-          ...(stops.length === 0 ? {} : { stops }),
-        },
-        template,
-      ),
+    const finish = (globalThis as IAutoMoviePreparationHost).__automovieMotionPhase?.(
+      "replanning", context.subject, playing.name,
     );
+    let prepared: ReturnType<typeof readAuthoredHumanMotion>;
+    try {
+      prepared = settle(
+        context,
+        ({ notice: _notice, ...settled }) => readAuthoredHumanMotion(
+          {
+            ...settled,
+            handover,
+            ...(stops.length === 0 ? {} : { stops }),
+          },
+          template,
+        ),
+      );
+    } finally {
+      finish?.();
+    }
     const value: IAutoMovieMotionHumanPrepared = prepared.value ?? original;
     const preview: IAutoMovieMotionHumanPrepared | undefined = attempted || !prepared.success
       ? previewHumanMotion(value, attempted ? events : [])

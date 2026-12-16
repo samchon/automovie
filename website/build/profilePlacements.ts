@@ -1,28 +1,60 @@
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
 
-import type { IProfileCheckpoint, IProfilePlacement, IProfilePlacements } from "./profileTypes.mjs";
+import type { IProfileBoundary, IProfileCheckpoint, IProfilePlacement, IProfilePlacements } from "./profileTypes.mjs";
 
 /** A synchronous observer and its running totals for one take. */
 export interface IProfileObserver {
   observe(event: IAutoMoviePreparationHost.IEvent): void;
+  phase: NonNullable<IAutoMoviePreparationHost["__automovieMotionPhase"]>;
   completed: IProfilePlacements;
 }
 
 /** Track direct child time at each active depth of a synchronous take. */
-export function profilePlacements(send: (checkpoint: IProfileCheckpoint) => void): IProfileObserver {
+export function profilePlacements(
+  send: (checkpoint: IProfileCheckpoint) => void,
+  now: () => number = () => Number(process.hrtime.bigint()) / 1e6,
+): IProfileObserver {
   const completed: IProfilePlacements = { count: 0, elapsedMs: 0 };
   const childrenMs: number[] = [];
+  const phases: number[] = [];
+  let active: IProfileBoundary | undefined;
+  let beforeAction: IProfileBoundary | undefined;
+  function report(boundary: IProfileBoundary, observedMs: number): void {
+    send({ ...boundary, observedMs, completed: { ...completed } });
+  }
+  const phase: IProfileObserver["phase"] = (name, performer, act) => {
+    const outer = active;
+    const own: IProfileBoundary = { phase: name, placement: performer + "." + act };
+    active = own;
+    phases.push(0);
+    const start = now();
+    report(own, start);
+    return () => {
+      const end = now();
+      const elapsedMs = end - start;
+      const exclusiveMs = Math.max(0, elapsedMs - phases.pop()!);
+      if (phases.length > 0) phases[phases.length - 1]! += elapsedMs;
+      const prior = completed.phases?.[name];
+      // Replace the changed total. Earlier checkpoints retain their prefix.
+      completed.phases = {
+        ...completed.phases,
+        [name]: {
+          count: (prior?.count ?? 0) + 1,
+          elapsedMs: (prior?.elapsedMs ?? 0) + elapsedMs,
+          exclusiveMs: (prior?.exclusiveMs ?? 0) + exclusiveMs,
+        },
+      };
+      active = outer;
+      report(outer ?? { ...own, finished: true }, end);
+    };
+  };
   function observe(event: IAutoMoviePreparationHost.IEvent): void {
     if (event.type !== "action") return;
     if (event.milliseconds === undefined) {
       if (childrenMs.push(0) !== 1) return;
-      // A synchronous placement can block the process before its next event.
-      // Publish every outer start, never nested calls, completions or frames.
-      send({
-        placement: event.performer + "." + event.act,
-        observedMs: Number(process.hrtime.bigint()) / 1e6,
-        completed: { ...completed },
-      });
+      beforeAction = active;
+      active = { placement: event.performer + "." + event.act };
+      report(active, now());
       return;
     }
     const elapsedMs: number = event.milliseconds;
@@ -42,6 +74,10 @@ export function profilePlacements(send: (checkpoint: IProfileCheckpoint) => void
       if (longest) completed.longest = placement;
       if (longestExclusive) completed.longestExclusive = placement;
     }
+    if (outer) {
+      active = beforeAction;
+      if (active !== undefined) report(active, now());
+    }
   }
-  return { observe, completed };
+  return { observe, phase, completed };
 }

@@ -205,7 +205,11 @@ export function interruptedProfile(
     ...(marker && { stoppedIn: marker.stage, stageElapsedMs: stoppedMs - marker.enteredMs }),
     ...(checkpoint && {
       placements: checkpoint.completed,
-      lastObserved: { placement: checkpoint.placement, ageMs: stoppedMs - checkpoint.observedMs },
+      lastObserved: {
+        placement: checkpoint.placement, ageMs: stoppedMs - checkpoint.observedMs,
+        ...(checkpoint.phase && { phase: checkpoint.phase }),
+        ...(checkpoint.finished && { finished: true }),
+      },
     }),
   };
 }

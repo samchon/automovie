@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionWeaponContact,
+  IAutoMoviePreparationHost,
   IAutoMovieResult,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
@@ -81,6 +82,7 @@ export function settleHumanSegments(
     if (own === undefined) byAction.set(strike.segment, [strike]);
     else own.push(strike);
   }
+  const observe = (globalThis as IAutoMoviePreparationHost).__automovieMotionPhase;
   const placed: IPlacedAction[] = [];
   let active: boolean = true;
   for (const person of people) {
@@ -95,8 +97,14 @@ export function settleHumanSegments(
       if (index <= through) return;
       const first: number = through + 1;
       through = index;
-      for (let i: number = first; i <= index; ++i)
-        solve(self, person, changed, noStops, i, strikes);
+      for (let i: number = first; i <= index; ++i) {
+        const finish = observe?.("settlement", person.performer.subject, segments[i]!.name);
+        try {
+          solve(self, person, changed, noStops, i, strikes);
+        } finally {
+          finish?.();
+        }
+      }
     }
     for (const segment of segments) {
       if (segment.stops.length !== 0) noStops = false;
