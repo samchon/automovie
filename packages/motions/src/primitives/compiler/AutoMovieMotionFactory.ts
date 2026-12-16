@@ -7,13 +7,10 @@ import type {
 
 import { createMotionScope } from "../../internal/motion-factory/createMotionScope";
 
+declare const slotScope: unique symbol;
+
 /** Build a motion definition using references to earlier solves. */
 export namespace AutoMovieMotionFactory {
-  /** A spread loses this nominal type. Runtime identity also distinguishes namesakes. */
-  declare abstract class SlotScope<Scope extends string> {
-    protected abstract readonly scope: Scope;
-  }
-
   /** Require a decision for each field, including future numeric literals. */
   type OperandKey<L extends IAutoMovieMotionLaw = IAutoMovieMotionLaw> =
     L extends IAutoMovieMotionLaw ? `${L["type"]}.${Exclude<keyof L, "type"> & string}` : never;
@@ -27,9 +24,11 @@ export namespace AutoMovieMotionFactory {
     readonly type: Kind;
   }
 
-  /** Reference valid only in the scope that returned it. */
+  /** The scope name is checked statically. The issuing scope checks object identity. */
   export interface ISlot<Kind extends IAutoMovieMotionLaw["type"], Scope extends string = string>
-    extends SlotScope<Scope>, IProducer<Kind> {}
+    extends IProducer<Kind> {
+    readonly [slotScope]: Scope;
+  }
 
   /** Parameter names that can supply this input. */
   export type Name<P extends IParameters, Kind extends IAutoMovieMotionParameter["type"]> = {
