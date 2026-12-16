@@ -10,6 +10,9 @@ import type {
 
 /** Complete 55-bone humanoid skeleton and 6 twist helpers derived from rest frames. */
 export interface IHumanDerivedSkinRig {
+  /** The left limb and eye frames were independently measured. */
+  bilateral?: true;
+
   /** Canonical 55-bone skeleton in parent-before-child order, metres. */
   skeleton: IAutoMovieSkeleton;
 

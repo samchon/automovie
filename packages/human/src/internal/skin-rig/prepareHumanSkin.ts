@@ -159,8 +159,15 @@ export function prepareHumanSkin(
   const eye: IAutoMovieHumanSegmentFrame | undefined = frames.get("eye");
   if (eye === undefined)
     throw new Error('prepareHumanSkin: missing segment frame "eye".');
+  const leftEye: IAutoMovieHumanSegmentFrame | undefined = options.leftFrames?.get("eye");
+  if (options.leftFrames !== undefined && leftEye === undefined)
+    throw new Error('prepareHumanSkin: missing left segment frame "eye".');
   const jaw: IHumanJawRig = options.jaw === undefined
-    ? deriveHumanJawRig(eye.origin, options.mouth)
+    ? deriveHumanJawRig(leftEye === undefined ? eye.origin : [
+        (eye.origin[0] + leftEye.origin[0]) / 2,
+        (eye.origin[1] + leftEye.origin[1]) / 2,
+        0,
+      ], options.mouth)
     : deriveRegisteredHumanJaw(options.mouth, options.jaw);
   let mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
   if (jaw.registration) {
@@ -180,6 +187,7 @@ export function prepareHumanSkin(
     frames,
     jaw,
     skeletonId,
+    options.leftFrames,
   );
   const resolveRest: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> = AutoMovieCoreKinematics.prepareResolvePose(
     rig.skeleton,

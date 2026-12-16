@@ -10,6 +10,7 @@ import type { IHumanSkinWeightKernel } from "./IHumanSkinWeightKernel";
 import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
 import { prepareHumanSkinProjection } from "./prepareHumanSkinProjection";
 import { smoothstep5 } from "./smoothstep5";
+import { swapSkinJointSide } from "./swapSkinJointSide";
 
 const J_HIPS: number = 0;
 const J_SPINE: number = 1;
@@ -123,8 +124,111 @@ export function prepareHumanSkinWeightKernel(
   rig: IHumanDerivedSkinRig,
   mouth: IAutoMovieHumanOralAnatomy,
 ): IHumanSkinWeightKernel {
-  const pos = (j: AutoMovieSkinJoint): AutoMovieVector3Tuple =>
-    rig.jointPositions.get(j)!;
+  // The analytic weights only use the side of the occlusal plane.
+  // The harmonic lining pass owns tooth attachment and gum clearance.
+  const height: ReturnType<typeof prepareHumanOcclusalHeight> =
+    prepareHumanOcclusalHeight(mouth);
+  const right = prepareCanonicalSide(
+    (joint: AutoMovieSkinJoint): AutoMovieVector3Tuple => rig.jointPositions.get(joint)!,
+    height,
+  );
+  const left = rig.bilateral
+    ? prepareCanonicalSide((joint: AutoMovieSkinJoint): AutoMovieVector3Tuple => {
+        const point: AutoMovieVector3Tuple = rig.jointPositions.get(swapSkinJointSide(joint))!;
+        return [point[0], point[1], -point[2]];
+      }, height)
+    : right;
+
+  return {
+    canonicalJoints: CANONICAL_JOINTS,
+    classifyOwner: (owner: string): number => classifyOwner(owner, rig.bilateral === true),
+    evaluateIntoSlots(
+      ownerCode: number,
+      px: number,
+      py: number,
+      pz: number,
+      directSlot: Int32Array,
+      reflectedSlot: Int32Array,
+      outAccum: Float64Array,
+      outUsed: Int32Array,
+    ): number {
+      const declared: number = ownerCode & 3;
+      const kind: number = ownerCode >>> 2;
+      const midline: boolean = declared === 0 && Math.abs(pz) <= 1e-6;
+      const isLeft: boolean = declared === 1 || (declared === 0 && !midline && pz < 0);
+      const side = isLeft ? left : right;
+      const { rightAccum, rightUsed } = side;
+      const rightCount: number = side.evaluate(kind, px, py, isLeft ? -pz : pz);
+
+      let outCount: number = 0;
+      if (midline && right !== left) {
+        // Each projection contributes half. Axial joints share their output
+        // slots, even when the two limb ramps reach them at different rates.
+        const leftCount: number = left.evaluate(kind, px, py, -pz);
+        for (let pass: number = 0; pass < 2; ++pass) {
+          const source = pass === 0 ? right : left;
+          const table: Int32Array = pass === 0 ? directSlot : reflectedSlot;
+          const count: number = pass === 0 ? rightCount : leftCount;
+          for (let i: number = 0; i < count; ++i) {
+            const s: number = source.rightUsed[i]!;
+            const weight: number = 0.5 * source.rightAccum[s]!;
+            source.rightAccum[s] = 0;
+            if (weight > 1e-9) {
+              const dst: number = table[s]!;
+              if (outAccum[dst] === 0) outUsed[outCount++] = dst;
+              outAccum[dst] = outAccum[dst]! + weight;
+            }
+          }
+        }
+        return outCount;
+      }
+      if (midline) {
+        for (let i: number = 0; i < rightCount; ++i) {
+          const s: number = rightUsed[i]!;
+          const w: number = rightAccum[s]!;
+          rightAccum[s] = 0;
+          if (s < J_FIRST_SIDED) {
+            if (w > 1e-9) {
+              const dst: number = directSlot[s]!;
+              if (outAccum[dst] === 0) outUsed[outCount++] = dst;
+              outAccum[dst] = outAccum[dst]! + w;
+            }
+          } else {
+            const half: number = 0.5 * w;
+            if (half > 1e-9) {
+              const dSlot: number = directSlot[s]!;
+              if (outAccum[dSlot] === 0) outUsed[outCount++] = dSlot;
+              outAccum[dSlot] = outAccum[dSlot]! + half;
+              const rSlot: number = reflectedSlot[s]!;
+              if (outAccum[rSlot] === 0) outUsed[outCount++] = rSlot;
+              outAccum[rSlot] = outAccum[rSlot]! + half;
+            }
+          }
+        }
+        return outCount;
+      }
+
+      const table: Int32Array = isLeft ? reflectedSlot : directSlot;
+      for (let i: number = 0; i < rightCount; ++i) {
+        const s: number = rightUsed[i]!;
+        const w: number = rightAccum[s]!;
+        rightAccum[s] = 0;
+        if (w > 1e-9) {
+          const dst: number = table[s]!;
+          if (outAccum[dst] === 0) outUsed[outCount++] = dst;
+          outAccum[dst] = outAccum[dst]! + w;
+        }
+      }
+      return outCount;
+    },
+  };
+}
+
+/** Project one anatomical side into +Z once for all of its skin samples. */
+function prepareCanonicalSide(
+  pos: (joint: AutoMovieSkinJoint) => AutoMovieVector3Tuple,
+  height: ReturnType<typeof prepareHumanOcclusalHeight>,
+) {
   const pelvis: AutoMovieVector3Tuple = pos("hips");
   const chest: AutoMovieVector3Tuple = pos("chest");
   const neck: AutoMovieVector3Tuple = pos("neck");
@@ -179,10 +283,6 @@ export function prepareHumanSkinWeightKernel(
     chest[1] - 0.18 * trunkSpan,
     0,
   ];
-  // The analytic weights only use the side of the occlusal plane.
-  // The harmonic lining pass owns tooth attachment and gum clearance.
-  const height: ReturnType<typeof prepareHumanOcclusalHeight> =
-    prepareHumanOcclusalHeight(mouth);
   const projectArm: ReturnType<typeof prepareHumanSkinProjection> =
     prepareHumanSkinProjection(upperArm, lowerArm);
   const projectForearm: ReturnType<typeof prepareHumanSkinProjection> =
@@ -529,69 +629,17 @@ export function prepareHumanSkinWeightKernel(
   }
 
   return {
-    canonicalJoints: CANONICAL_JOINTS,
-    classifyOwner,
-    evaluateIntoSlots(
-      ownerCode: number,
-      px: number,
-      py: number,
-      pz: number,
-      directSlot: Int32Array,
-      reflectedSlot: Int32Array,
-      outAccum: Float64Array,
-      outUsed: Int32Array,
-    ): number {
-      const isMirrorOwner: boolean = (ownerCode & 1) !== 0;
-      const kind: number = ownerCode >>> 1;
-      const midline: boolean = !isMirrorOwner && Math.abs(pz) <= 1e-6;
-      const isLeft: boolean = isMirrorOwner || (!midline && pz < 0);
-      evaluateCanonicalRight(kind, px, py, isLeft ? -pz : pz);
-
-      let outCount: number = 0;
-      if (midline) {
-        for (let i: number = 0; i < rightCount; ++i) {
-          const s: number = rightUsed[i]!;
-          const w: number = rightAccum[s]!;
-          rightAccum[s] = 0;
-          if (s < J_FIRST_SIDED) {
-            if (w > 1e-9) {
-              const dst: number = directSlot[s]!;
-              if (outAccum[dst] === 0) outUsed[outCount++] = dst;
-              outAccum[dst] = outAccum[dst]! + w;
-            }
-          } else {
-            const half: number = 0.5 * w;
-            if (half > 1e-9) {
-              const dSlot: number = directSlot[s]!;
-              if (outAccum[dSlot] === 0) outUsed[outCount++] = dSlot;
-              outAccum[dSlot] = outAccum[dSlot]! + half;
-              const rSlot: number = reflectedSlot[s]!;
-              if (outAccum[rSlot] === 0) outUsed[outCount++] = rSlot;
-              outAccum[rSlot] = outAccum[rSlot]! + half;
-            }
-          }
-        }
-        return outCount;
-      }
-
-      const table: Int32Array = isLeft ? reflectedSlot : directSlot;
-      for (let i: number = 0; i < rightCount; ++i) {
-        const s: number = rightUsed[i]!;
-        const w: number = rightAccum[s]!;
-        rightAccum[s] = 0;
-        if (w > 1e-9) {
-          const dst: number = table[s]!;
-          if (outAccum[dst] === 0) outUsed[outCount++] = dst;
-          outAccum[dst] = outAccum[dst]! + w;
-        }
-      }
-      return outCount;
+    rightAccum,
+    rightUsed,
+    evaluate(kind: number, px: number, py: number, pz: number): number {
+      evaluateCanonicalRight(kind, px, py, pz);
+      return rightCount;
     },
   };
 }
 
-/** Pre-classify one surface owner name into `(kind << 1) | mirrorBit`. */
-function classifyOwner(owner: string): number {
+/** Two low bits carry side provenance. Unlabelled charts use world Z. */
+function classifyOwner(owner: string, bilateral: boolean): number {
   const isMirror: boolean = owner.endsWith(".mirror");
   const baseOwner: string = isMirror ? owner.slice(0, -7) : owner;
   const low: string = baseOwner.toLowerCase();
@@ -643,7 +691,12 @@ function classifyOwner(owner: string): number {
         : KIND_LEG;
   else if (HUMAN_MOUTH_LINING_OWNERS.has(baseOwner)) kind = KIND_TRUNK_LINING;
   else kind = KIND_TRUNK;
-  return (kind << 1) | (isMirror ? 1 : 0);
+  // A labelled limb can cross the midsagittal plane. Keep its material
+  // attached to the same skeleton branch on either side of that plane.
+  const side: number = isMirror || (bilateral && /(?:^|\.)left(?:\.|$)/u.test(low))
+    ? 1
+    : bilateral && /(?:^|\.)right(?:\.|$)/u.test(low) ? 2 : 0;
+  return (kind << 2) | side;
 }
 
 /** Quintic step centered at `at` with half-width `half`. */

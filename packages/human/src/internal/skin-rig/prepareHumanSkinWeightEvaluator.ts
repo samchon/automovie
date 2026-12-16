@@ -14,13 +14,12 @@ import { prepareHumanSkinWeightKernel } from "./prepareHumanSkinWeightKernel";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 
 /**
- * Prepare a shape-invariant, bilaterally symmetric skin weight evaluator for a
- * derived Human rig.
+ * Prepare the skin weight evaluator from the measured joint positions.
  *
  * Weight transition curves follow MPFB2 CC0 `weights.default.json` measured on
- * HM08 (`mpfb2@d9648f3`, `LICENSE.md` section C). Evaluating on canonical `+Z`
- * (anatomical right) and swapping `right* <-> left*` on `-Z` / `.mirror`
- * guarantees exact bilateral mirror symmetry.
+ * HM08 (`mpfb2@d9648f3`, `LICENSE.md` section C). The `+Z` projection uses each
+ * limb’s own joints when both sides are measured. Symmetric rigs reuse one
+ * projection and swap left and right joint slots.
  *
  * The head's subtree takes the skin above the neck's ramp whole, on `head`;
  * the skin's preparation divides the face between the head and the jaw by

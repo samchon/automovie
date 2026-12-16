@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkinJaw,
+  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
@@ -10,6 +11,13 @@ import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 
 /** Inputs when preparing a realistic Human skin for posing. */
 export interface IPrepareHumanSkinOptions {
+  /**
+   * Complete left eye, limb and digit frames, keyed like the right side.
+   * Use world millimetres with +X forward, +Y up and +Z anatomical right.
+   * Omission reflects the right side across the midsagittal plane.
+   */
+  leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+
   /** Revision key identifying the shape input (default `"default"`). */
   revision?: string;
 

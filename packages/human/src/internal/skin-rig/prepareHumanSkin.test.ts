@@ -21,6 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
@@ -1101,4 +1102,37 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       },
     );
   });
+});
+
+test("preparation and archive preserve unilateral rest landmarks and invalidate edited frames", (): void => {
+  const frames = createHumanSkinTubeFrames();
+  const mesh = createHumanSkinTubeMesh();
+  const leftFrames = new Map<string, IAutoMovieHumanSegmentFrame>();
+  for (const [key, frame] of frames) leftFrames.set(key, humanSegmentFrameMirror(frame));
+  const options = { ...createHumanSkinTubeFace(), contact: false, leftFrames };
+  const symmetric = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
+  leftFrames.set("forearm", { ...leftFrames.get("forearm")!, origin: [30, 1170, -300] });
+  leftFrames.set("eye", { ...leftFrames.get("eye")!, origin: [79, 1579, -31] });
+  const identity = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
+  assert.notEqual(identity, symmetric);
+  assert.equal(identity, AutoMovieHumanPreparedSkin.identity(mesh, frames, {
+    ...options, leftFrames: new Map([...leftFrames].reverse()),
+  }));
+  const prepared = AutoMovieHumanPreparedSkin.prepare(mesh, frames, options);
+  const maximum = 64 * 1024 ** 2;
+  const bytes = AutoMovieHumanPreparedSkin.encode(prepared, identity, maximum);
+  const loaded = AutoMovieHumanPreparedSkin.decode(bytes, identity, maximum);
+  assert.throws(() => AutoMovieHumanPreparedSkin.decode(bytes, symmetric, maximum));
+  for (const skin of [prepared, loaded]) {
+    for (const [bone, frame] of [
+      ["leftLowerArm", leftFrames.get("forearm")!],
+      ["rightLowerArm", frames.get("forearm")!],
+      ["leftEye", leftFrames.get("eye")!],
+      ["rightEye", frames.get("eye")!],
+    ] as const) {
+      const p = skin.restBones.find((entry) => entry.bone === bone)!.worldPosition;
+      const [x, y, z] = frame.origin;
+      assert.ok(Math.hypot(p.x * 1000 - x, p.y * 1000 - y, p.z * 1000 - z) < 1e-9, bone);
+    }
+  }
 });

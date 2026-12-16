@@ -103,7 +103,10 @@ export namespace AutoMovieHumanPreparedSkin {
 
   /**
    * Prepare one immutable skinned realistic Human from its realized neutral
-   * skin mesh and anatomical segment frames.
+   * skin mesh and anatomical segment frames. Supply axial and right frames
+   * in millimetres (+X forward, +Y up, +Z right). For asymmetric anatomy,
+   * pass the left eye, limb and digit frames in `options.leftFrames` using
+   * the same keys and world basis. Otherwise the right side is mirrored.
    *
    * A trim can leave points without incident triangles. The skin retains
    * only referenced vertices in source order, so locate attachments by their

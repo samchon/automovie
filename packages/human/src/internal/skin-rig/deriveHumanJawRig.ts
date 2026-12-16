@@ -47,7 +47,7 @@ import { humanJawAngles } from "./humanJawAngles";
  * (docs/sources/mehl-2025-jaw-centre-of-rotation.md);
  * docs/sources/metahuman-face-rig.md.
  *
- * @param eye The right eye's globe centre, millimetres.
+ * @param eye The eye midpoint in sagittal projection, millimetres.
  * @param mouth The mouth, millimetres.
  * @param law MetaHuman's jaw.
  * @returns The jaw's joint and channels, metres and degrees.

@@ -37,7 +37,11 @@ export function digestHumanSkin(
     // prepareHumanSkin reads bodyRig truthily, so every truthy value prepares
     // the same skin. Hash the normalized flag so equivalent inputs share one
     // identity and a false flag stops invalidating the cache.
-    options: { ...options, bodyRig: options.bodyRig ? true : undefined },
+    options: {
+      ...options,
+      leftFrames: options.leftFrames && Object.fromEntries(options.leftFrames),
+      bodyRig: options.bodyRig ? true : undefined,
+    },
     data: digestHumanSkinTables({
       tongueContact,
       contact: options.contact !== false,
