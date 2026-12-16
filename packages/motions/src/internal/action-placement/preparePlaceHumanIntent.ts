@@ -19,6 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanOverlayChannels } from "../action-channels/humanOverlayChannels";
+import { same } from "../arm-trajectory/clearance/human-arm-seed/same";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
 import {
@@ -34,6 +35,7 @@ import { place as humanPerformanceOverlaysPlace } from "../human-performance-rea
 import { requireUnclaimed } from "../human-performance-reading/human-performance-overlays/requireUnclaimed";
 import { requireYielded } from "../human-performance-reading/human-performance-overlays/requireYielded";
 import { params as humanPerformanceStyleParams } from "../human-performance-reading/human-performance-style/params";
+import { prepareHeld } from "../human-performance-reading/prepare-read-human-entry/prepareHeld";
 import { prepareReadHumanEntry } from "../human-performance-reading/prepareReadHumanEntry";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
@@ -827,6 +829,18 @@ export function preparePlaceHumanIntent(
     ) {
       cause = "readRecheck";
       canSkipSettle = recheck;
+    }
+    // A placement can replace the person's hold array after an earlier
+    // refusal. Reconstruct both hands at this entry, including grip, roll
+    // and intended use. Later acquisitions outside the entry do not matter.
+    if (originalErrors !== undefined && canSkipSettle !== undefined) {
+      const verify = canSkipSettle;
+      const { holds, holdSites, uses } = placedContext.entry;
+      canSkipSettle = (): boolean => {
+        const current = prepareHeld(person.holds)(start);
+        return same(current.holds, holds) && same(current.holdSites, holdSites) &&
+          same(current.uses, uses) && verify();
+      };
     }
     const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
       index: over ? person.overlays.length : person.segments.length,

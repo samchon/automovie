@@ -982,6 +982,10 @@ export function prepare(
       : undefined;
   // The legs planned once over the sit, and when each hand leaves its hang
   // and rests on the thighs they place (`sitHandSpans`).
+  // With no adjustment or balance window, travel is the minimum-jerk
+  // share of a fixed fraction of the descent. The two shoulder releases
+  // compare the entry joints to the same body's relaxed upright joints.
+  // The arm group ordinal affects the later solve, never these spans.
   const scheduled: ReturnType<typeof prepareSitHandSpans> =
     stage?.earlier?.scheduled ?? prepareSitHandSpans({
       body,

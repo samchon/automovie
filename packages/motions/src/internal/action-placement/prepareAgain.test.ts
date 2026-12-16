@@ -155,6 +155,55 @@ test("skips redundant settlement re-preparation for an independent action while 
   assert.equal(dependentCalls, 2, "action reading context.settled must settle again");
 });
 
+test("a receiver's refused preview observes the giver's later custody just like fresh settlement", () => {
+  const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  function perform(fresh: boolean): (string | undefined)[] {
+    const seen: (string | undefined)[] = [];
+    const receive: IAutoMovieMotionHumanTemplate = (context) => {
+      if (fresh) void context.settled;
+      const holder = context.prop("bottle").holderAt!(context.offset + 0.5);
+      seen.push(holder?.subject);
+      const value = { ...preparedMotion.of([]), end: 1 };
+      return holder === undefined ? {
+        success: false, value,
+        errors: [toHumanMotionError({
+          kind: "reach", axis: "giver", value: "bottle",
+          reason: "The bottle has no giver.", fix: "Offer the bottle first.",
+        }, context.offset + 0.5)],
+      } : { success: true, value };
+    };
+    const offer: IAutoMovieMotionHumanTemplate = () => ({
+      success: true,
+      value: {
+        ...preparedMotion.of([]), end: 1,
+        holds: [{ side: "right", prop: "bottle", start: 0.25 }],
+      },
+    });
+    new HumanPerformanceState({
+      seed: "receiver-first",
+      performers: ["receiver", "giver"].map((subject, x) => ({
+        subject, body, at: { x, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level" as const, level: "trained" as const },
+      })),
+      props: [{
+        subject: "bottle", points: {},
+        frame: { position: { x: 0.5, y: 1, z: 0.3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      }],
+      composition: {
+        type: "parallel",
+        parts: [
+          AutoMovieMotionHumanChain.subject("receiver").play({ name: "receive", template: receive, params: {} }).node,
+          AutoMovieMotionHumanChain.subject("giver").play({ name: "handOver", template: offer, params: {} }).node,
+        ],
+      },
+    });
+    return seen;
+  }
+  const fresh = perform(true);
+  assert.deepEqual(fresh, [undefined, "giver"]);
+  assert.deepEqual(perform(false), fresh);
+});
+
 test("an independent refusal keeps its preview and findings without repeating the attempt", () => {
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
   const counts: number[] = [];
