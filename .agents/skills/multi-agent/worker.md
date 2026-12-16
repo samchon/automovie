@@ -10,6 +10,8 @@ Fix [type errors](../development/testing/SKILL.md#type-checking) first. Read all
 
 Run independent checks as soon as inputs and phase permit. For other failures, collect the round's findings before repairing related causes together. Retain deferred checks and repairs.
 
+Run focused local unit tests yourself without waiting for supervisor approval. Repair failures and rerun the affected checks. While another check runs, review your changes and callers for missed paths, repeated work and avoidable costs. Fix confirmed defects within scope. Send the supervisor concrete optimization options with their tradeoffs and a way to measure them.
+
 ## Delivery
 
 When authorized, commit promptly with `git commit --only -- <owned-paths>`. Retry if Git locks the index.
@@ -23,6 +25,8 @@ Report required progress, check results, blockers and reserved decisions to the 
 Once every exit condition holds, request permission to stop. Give completed scope, decisions, resolved gaps, revisions, results, limits and remaining work.
 
 End the turn only after explicit supervisor permission.
+
+If the runtime cannot receive a reply while you wait, tell the supervisor immediately. Identify the pending decision, the next check and what will let you resume. Keep the assignment open.
 
 ## Shared checkout
 

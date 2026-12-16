@@ -57,6 +57,8 @@ Verify claims through counts or excerpts from diffs, commits, checks, logs and p
 
 At milestones and turn ends, immediately return related work to its owner. Restore deferred tasks as dependencies resolve.
 
+Workers own [focused local unit tests and repairs](worker.md#verification). Let them select and run those tests independently without a slot or approval. Send results from shared checks to the owner as soon as the round finishes.
+
 Decide [stop requests](worker.md#reports) immediately. Grant only after verifying completion, checks and repairs. Otherwise continue the assignment. Permission frees capacity and preserves ownership.
 
 ### Departures
@@ -70,6 +72,8 @@ Only the supervisor may resume agents. Immediately resume the same inactive owne
 1. Confirm ownership, capacity and no duplicate run.
 2. Send the updated brief with [context instructions](continuing.md) for Claude Code.
 3. Verify new activity. Report failures and keep uncovered work visible.
+
+When the runtime ends a turn before it can receive a decision, retain the pending check and its owner. Resume with the missing input or independent work. Report running, waiting and approved departures separately.
 
 ### Transfers
 
