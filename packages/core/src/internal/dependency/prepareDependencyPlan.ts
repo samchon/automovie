@@ -13,11 +13,12 @@ import { visitDependencyEntries } from "./visitDependencyEntries";
 /**
  * Snapshot each prerequisite once. Build the reverse index on first use.
  *
- * With only backward references, the least remaining ordinal is always
- * ready. Its declaration index already gives its topological rank.
+ * With declaration priority and only backward references, the least
+ * remaining ordinal is always ready. FIFO can still put another slot first.
  */
 export function prepareDependencyPlan(
   prerequisites: readonly (readonly number[])[],
+  priority: "declaration" | "fifo",
 ): IAutoMovieResult<IAutoMovieDependencyPlan, IAutoMovieDependencyError, null> {
   const count: number = prerequisites.length;
   const inputs: number[][] = [];
@@ -61,8 +62,8 @@ export function prepareDependencyPlan(
       errors: ordered ? errors : errors.concat(dependencyCycleErrors(inputs, reverseSparse())),
     };
   let rank: Uint32Array | undefined;
-  if (!ordered) {
-    const order: ReturnType<typeof orderDependencySlots> = orderDependencySlots(inputs, reverse());
+  if (!ordered || priority === "fifo") {
+    const order: ReturnType<typeof orderDependencySlots> = orderDependencySlots(inputs, reverse(), priority);
     if (!order.success) return order;
     rank = order.value;
   }

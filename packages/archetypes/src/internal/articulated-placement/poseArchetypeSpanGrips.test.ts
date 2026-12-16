@@ -66,3 +66,12 @@ test("refuses a held grip whose frame is scaled", (): void => {
   const scaled: IAutoMovieAffordance = { ...GRIP, frame: { ...GRIP.frame, scale: { x: 2, y: 1, z: 1 } } };
   assertArchetypeRefused(poseArchetypeSpanGrips("rope", [span("line", 0.1)], [UPRIGHT], [scaled]), { axis: "grip" });
 });
+
+test("rejects nonfinite held grip lengths and nonunit frames with a NaN component", (): void => {
+  const rotated: IAutoMovieAffordance = {
+    ...GRIP,
+    frame: { ...GRIP.frame, rotation: { ...GRIP.frame.rotation, w: NaN } },
+  };
+  for (const contact of [rotated, { ...GRIP, kind: "rein", length: NaN }] satisfies IAutoMovieAffordance[])
+    assertArchetypeRefused(poseArchetypeSpanGrips("rope", [span("line", 0.1)], [UPRIGHT], [contact]), { axis: "grip" });
+});

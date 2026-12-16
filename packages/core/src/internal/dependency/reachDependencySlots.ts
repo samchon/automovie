@@ -37,6 +37,14 @@ export function reachDependencySlots(
   );
   if (errors.length !== 0) return { success: false, value: null, errors };
   if (reached.size === 0) return { success: true, value: [] };
+  // A complete construction already demands every output. Invert the ranks
+  // once without revisiting any edges or sorting the requested slots.
+  if (reached.size === edges.length) {
+    const value: number[] = new Array<number>(edges.length);
+    for (let i: number = 0; i < edges.length; ++i)
+      value[rank === undefined ? i : rank[i]!] = i;
+    return { success: true, value };
+  }
   const neighbors: readonly (readonly number[])[] = reverse === undefined ? edges : reverse();
   for (const slot of reached)
     for (const next of neighbors[slot]!) reached.add(next);

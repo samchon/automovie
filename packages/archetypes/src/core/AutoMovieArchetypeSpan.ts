@@ -61,6 +61,8 @@ export namespace AutoMovieArchetypeSpan {
     /**
      * Metres beyond the grip away from the opposite anchor. When present, the
      * grip's +X follows the span's unoriented line.
+     *
+     * @minimum 0
      */
     overhang?: number;
   }
@@ -76,12 +78,18 @@ export namespace AutoMovieArchetypeSpan {
     /** The other end. */
     to: IEnd;
 
-    /** The line's radius, metres. */
+    /**
+     * The line's radius, metres.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
     /**
      * The line's rest length, metres, or null when it states none and is never
      * slack.
+     *
+     * @minimum 0
      */
     length: number | null;
   }
@@ -201,7 +209,14 @@ export namespace AutoMovieArchetypeSpan {
     affordances: IAutoMovieAffordance[],
   ) => AutoMovieArchetype.IAdmission<IPose>;
 
-  /** Prepare the fixed line attachment order for the same model's poses. */
+  /**
+   * Prepare the line attachment order for the same model's poses.
+   *
+   * Capture the declared endpoints, radius and rest length at preparation.
+   * The returned reader uses the current part and affordance frames. It
+   * reports structural faults before reading the pose and resolves lines in
+   * first-ready order, with ties broken by declaration order.
+   */
   export function preparePose(
     archetype: string,
     spans: readonly ISpan[],

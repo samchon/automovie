@@ -51,6 +51,20 @@ test("a newly ready lower ordinal precedes an older ready slot", (): void => {
   assert.deepEqual(refusal(empty.affected([0])).witness, [0]);
 });
 
+test("FIFO preserves the front of the ready queue even for backward-only edges", (): void => {
+  // Slot 1 becomes ready while 2 and 4 are already waiting. Slot 1 must
+  // not jump them. Repeated edges release their consumer only once.
+  const rows: number[][] = [[], [0], [], [0, 0], [], [3, 1], [2]];
+  const plan: IAutoMovieDependencyPlan = use(AutoMovieCoreDependency.prepare(rows, "fifo"));
+  assert.deepEqual(use(plan.select([4, 6, 5])), [0, 2, 4, 1, 3, 6, 5]);
+  assert.deepEqual(use(plan.select([6, 3])), [0, 2, 3, 6]);
+  assert.deepEqual(use(plan.affected([0, 2])), [0, 2, 1, 3, 6, 5]);
+  assert.deepEqual(use(use(AutoMovieCoreDependency.prepare(rows)).select([4, 6, 5])),
+    [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(refusal(AutoMovieCoreDependency.prepare([[2], [], [0]], "fifo")).witness,
+    [0, 2, 0]);
+});
+
 test("admission collects independent references and cycles without activating getters", (): void => {
   const rows: number[][] = [[0], [], [1, 4], []];
   Object.defineProperty(rows, 3, {

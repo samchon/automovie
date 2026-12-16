@@ -16,10 +16,14 @@ export function laySpanArchetype(
   affordances: readonly IAutoMovieAffordance[],
 ): AutoMovieArchetype.IAdmission<IAutoMovieModelPart[]> {
   if (spans.length === 0) return { success: true, value: parts };
-  const plan = prepareResolveArchetypeSpanParts(archetype, spans, parts);
+  const plan: ReturnType<typeof prepareResolveArchetypeSpanParts> =
+    prepareResolveArchetypeSpanParts(archetype, spans, parts);
   if (!plan.success) return plan;
-  const state = plan.value(parts, (span, current) =>
-    stateSpanArchetype(archetype, span, current, affordances),
-  );
+  const state: ReturnType<typeof plan.value> = plan.value(parts, (
+    span: AutoMovieArchetypeSpan.ISpan,
+    current: readonly IAutoMovieModelPart[],
+    partIndices: ReadonlyMap<string, number>,
+  ): ReturnType<typeof stateSpanArchetype> =>
+    stateSpanArchetype(archetype, span, current, affordances, partIndices));
   return state.success ? { success: true, value: state.value.parts } : state;
 }
