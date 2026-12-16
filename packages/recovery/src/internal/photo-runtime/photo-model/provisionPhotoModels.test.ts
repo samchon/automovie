@@ -89,6 +89,36 @@ const SERVED: Record<string, string> = {
 };
 
 describe("provisionPhotoModels", () => {
+  it("checks both the digest and decoder, including cached bytes", async () => {
+    await inFolder(async (root: string): Promise<void> => {
+      const graph: IPhotoModelSource = SOURCES[0]!;
+      assert.ok("sha256" in graph.file);
+      const source: IPhotoModelSource = {
+        ...graph,
+        file: {
+          ...graph.file,
+          async validate(bytes: ArrayBuffer): Promise<void> {
+            assert.equal(new TextDecoder().decode(bytes), ABC);
+            throw new Error("Unsupported model schema");
+          },
+        },
+      };
+      const server: IHost = host({ [source.url]: "abd" });
+      const install = (): Promise<IPhotoModelProvision> =>
+        provisionPhotoModels(root, [source], NOTICE, server.download, verifyPhotoModelFile);
+      await assert.rejects(install(), /differs from its pin/);
+      assert.equal(read(root, "graph/1/model.json"), null);
+      await assert.rejects(
+        provisionPhotoModels(root, [source], NOTICE, host(SERVED).download, verifyPhotoModelFile),
+        /Unsupported model schema/,
+      );
+      assert.equal(read(root, "graph/1/model.json"), null);
+      put(root, "graph/1/model.json", ABC);
+      await assert.rejects(install(), /Unsupported model schema/);
+      assert.equal(server.calls.length, 1);
+    });
+  });
+
   it("installs the pinned face projection offline and refuses a damaged package", async () => {
     await inFolder(async (root: string): Promise<void> => {
       const output: string = path.join(root, "public");

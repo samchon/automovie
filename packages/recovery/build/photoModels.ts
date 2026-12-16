@@ -12,10 +12,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { BODY_FIT_PIN } from "../src/internal/photo-runtime/photo-fit/BODY_FIT_PIN";
 import { decodePhotoFit } from "../src/internal/photo-runtime/photo-fit/decodePhotoFit";
 import { FACE_FIT_FILE } from "../src/internal/photo-runtime/face-fit/FACE_FIT_FILE";
 import { faceModelSource } from "./faceModelSource";
-import { HAIR_MODEL_NOTICE, HAIR_MODEL_SOURCES } from "./HAIR_MODEL_SOURCES";
+import { HAIR_MODEL } from "../src/internal/photo-runtime/photo-hair/HAIR_MODEL";
+import { HAIR_PLAN } from "../src/internal/photo-runtime/photo-hair/HAIR_PLAN";
+import { HAIR_MODEL_NOTICE } from "./HAIR_MODEL_NOTICE";
+import { convertHairModel } from "./convertHairModel";
 import type { IPhotoModelFile } from "../src/internal/photo-runtime/photo-model/IPhotoModelFile";
 import type { IPhotoModelGraph } from "../src/internal/photo-runtime/photo-model/IPhotoModelGraph";
 import { verifyPhotoModelFile } from "../src/internal/photo-runtime/photo-model/verifyPhotoModelFile";
@@ -42,17 +46,18 @@ const LICENSE: IPhotoModelSource = {
 
 /** How long one download may take, in milliseconds. */
 const TIMEOUT: number = 120_000;
+const hair: string = `https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/1/${HAIR_MODEL.name}`;
 
 const sources: IPhotoModelSource[] = [
   {
     folder: "",
     file: {
-      name: "body-v1.json.gz",
+      ...BODY_FIT_PIN,
       async validate(bytes: ArrayBuffer): Promise<void> {
         await decodePhotoFit(bytes, "preview");
       },
     },
-    url: "https://raw.githubusercontent.com/samchon/automovie/photo-models/preview/body-v1.json.gz",
+    url: `https://raw.githubusercontent.com/samchon/automovie/76dee2632687111869a976e65abd4b6faa506df5/preview/${BODY_FIT_PIN.name}`,
   },
   faceModelSource(__dirname),
   ...Object.values(PHOTO_MODEL_GRAPHS).flatMap(
@@ -65,7 +70,7 @@ const sources: IPhotoModelSource[] = [
         }),
       ),
   ),
-  ...HAIR_MODEL_SOURCES,
+  { folder: "hair", file: HAIR_PLAN, url: hair },
   LICENSE,
 ];
 
@@ -74,7 +79,7 @@ const notice: string = [
   `${FACE_FIT_FILE} was trained locally on synthetic MPFB2 face landmarks with the full preview split.`,
   "CC0 body and targets https://github.com/makehumancommunity/mpfb2/blob/d9648f3257a0b9712281d466245f30d656250154/LICENSE.md",
   "",
-  "These TensorFlow.js graphs are MediaPipe's models as published on Kaggle,",
+  "The face and pose graphs are MediaPipe's models as published on Kaggle,",
   "unmodified. Kaggle's record of each model instance names the Apache",
   `License, Version 2.0, whose text is ${LICENSE.file.name}.`,
   "",
@@ -96,7 +101,8 @@ async function download(url: string): Promise<ArrayBuffer> {
     signal: AbortSignal.timeout(TIMEOUT),
   });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-  return response.arrayBuffer();
+  const bytes: ArrayBuffer = await response.arrayBuffer();
+  return url === hair ? convertHairModel(bytes) : bytes;
 }
 
 const output: string = path.resolve(process.argv[2] ?? "public", "models", "photo");

@@ -1,5 +1,6 @@
 import { openPhotoDetector } from "../../internal/photo-runtime/photo-detector/openPhotoDetector";
 import { openPhotoWorker } from "../../internal/photo-runtime/photo-detector/openPhotoWorker";
+import { runPhotoHairWorker } from "../../internal/photo-runtime/photo-hair/runPhotoHairWorker";
 import { photoRuntimeUrl } from "../../internal/photo-runtime/photo-model/photoRuntimeUrl";
 import type { IPhotoDetectorResult } from "./structures/IPhotoDetectorResult";
 import type { IPhotoDetectorSession } from "./structures/IPhotoDetectorSession";
@@ -23,17 +24,11 @@ export namespace PhotoDetector {
   }
 
   /** Segment a 512 by 512 still. A null reading means no opaque hair was found. */
-  export async function hair(
+  export function hair(
     frame: ImageData,
     models: string = "/models/photo",
     signal?: AbortSignal,
   ): Promise<IPhotoHairResult> {
-    signal?.throwIfAborted();
-    if (frame.width !== 512 || frame.height !== 512) throw new Error("Invalid hair input");
-    const url: URL = photoRuntimeUrl(models, "PhotoHair.js");
-    const runtime: typeof import("../../internal/photo-runtime/package/detectPhotoHair") =
-      await import(/* webpackIgnore: true */ /* @vite-ignore */ url.href);
-    signal?.throwIfAborted();
-    return runtime.detectPhotoHair(frame, new URL("hair/", url), signal);
+    return runPhotoHairWorker(frame, models, signal);
   }
 }

@@ -1,12 +1,13 @@
 import type { IPhotoControlEstimate } from "./IPhotoControlEstimate";
 export type { IPhotoControlEstimate } from "./IPhotoControlEstimate";
 
+import { BODY_FIT_PIN } from "../../internal/photo-runtime/photo-fit/BODY_FIT_PIN";
 import { PHOTO_FIT_LEVELS } from "../../internal/photo-runtime/photo-fit/PHOTO_FIT_LEVELS";
 import { photoCoefficientReader } from "../../internal/photo-runtime/photo-fit/photoCoefficientReader";
 import { preparePhotoFit } from "../../internal/photo-runtime/photo-fit/preparePhotoFit";
 import type { PhotoModelLoader } from "./structures/PhotoModelLoader";
 
-const coefficients = photoCoefficientReader("body-v1.json.gz", preparePhotoFit);
+const coefficients = photoCoefficientReader("body-v1.json.gz", preparePhotoFit, BODY_FIT_PIN);
 
 /** Estimate synthetic mesh controls, keeping observed Human measures separate. */
 export async function estimatePhotoControls(

@@ -108,8 +108,8 @@ jobs:
           path: website/.bake-cache/results
           key: ${{ steps.gallery-cache.outputs.cache-primary-key }}
 
-      # Verify pinned detector graphs and decode the latest body coefficients
-      # from photo-models before serving both from the site's own origin.
+      # Verify pinned detector graphs and coefficients, then convert the hair
+      # model before serving the workers and assets from the site's origin.
       - name: Provision photo models
         timeout-minutes: 5
         run: pnpm --filter @automovie/website models

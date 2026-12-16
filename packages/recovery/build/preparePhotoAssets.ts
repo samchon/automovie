@@ -4,16 +4,15 @@ import path from "node:path";
 
 import { prepareFaceAsset } from "./prepareFaceAsset";
 
-// Package two browser modules and a Node installer. The installer is self-contained
+// Package two module workers and a Node installer. The installer is self-contained
 // so an application can provision static assets without installing a bundler.
 async function main(): Promise<void> {
   const outdir: string = path.resolve(__dirname, "../lib/photo-assets");
   const installer: string = path.join(outdir, "install.cjs");
-  const source: string = path.resolve(__dirname, "../src/internal/photo-runtime/package");
   await build({
     entryPoints: {
       PhotoWorker: path.join(__dirname, "photoWorker.ts"),
-      PhotoHair: path.join(source, "detectPhotoHair.ts"),
+      PhotoHair: path.join(__dirname, "photoHairWorker.ts"),
     },
     bundle: true,
     format: "esm",

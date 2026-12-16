@@ -4,6 +4,7 @@ import type { Locator, Page, Request, Worker } from "playwright-core";
 
 import { SITE_BASE } from "../src/SITE_BASE";
 import { checkPhotoEdits } from "./checkPhotoEdits";
+import { checkPhotoHair } from "./checkPhotoHair";
 
 /** Submit an unmarked negative control through the exported page and its actual worker. */
 export async function checkPhotoWorker(page: Page, timeout: number): Promise<void> {
@@ -20,7 +21,7 @@ export async function checkPhotoWorker(page: Page, timeout: number): Promise<voi
     const url: URL = new URL(request.url());
     if (url.protocol === "blob:" || url.protocol === "data:") return;
     if (request.method() !== "GET" || url.origin !== root.origin ||
-        url.href.includes("negative-control-") || request.postDataBuffer() !== null)
+        url.href.includes("negative-control-") || url.pathname.endsWith(".wasm") || request.postDataBuffer() !== null)
       unwanted.push(request.resourceType());
   }
   async function detect(index: number): Promise<number> {
@@ -66,6 +67,7 @@ export async function checkPhotoWorker(page: Page, timeout: number): Promise<voi
         entry instanceof PerformanceResourceTiming && entry.initiatorType === "fetch").length);
     assert.equal(requests, graphs.requests, "A repeated detection fetched model data.");
     await checkPhotoEdits(page, timeout);
+    await checkPhotoHair(page, root, timeout);
     const close: number = performance.now();
     await Promise.all([
       worker.waitForEvent("close", { timeout }),
