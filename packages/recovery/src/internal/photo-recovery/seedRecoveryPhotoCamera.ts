@@ -17,6 +17,7 @@ import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
 import type { IRecoveryPhotoAnchor } from "./IRecoveryPhotoAnchor";
 import type { IRecoveryPhotoSeed } from "./IRecoveryPhotoSeed";
+import { checkPhotoRotation } from "./checkPhotoRotation";
 import { isRecoveryPhotoNumericalError } from "./isRecoveryPhotoNumericalError";
 
 /**
@@ -72,14 +73,8 @@ export function seedRecoveryPhotoCamera(
   )
     return refuse("Seed points and orientation must be finite.");
   try {
-    // Each three-term dot of unit rows has at most five rounded
-    // operations. Allow one additional rounded input per product.
-    const precision: number = 8 * Number.EPSILON;
-    const gram: number[] = AutoMovieCoreMatrix3.multiply(rotation, AutoMovieCoreMatrix3.transpose(rotation));
-    if (gram.some((value: number, i: number): boolean => Math.abs(value - (i % 4 === 0 ? 1 : 0)) > precision))
-      return refuse("The camera rotation must have orthonormal rows.");
-    if (AutoMovieCoreMatrix3.determinantOfRows([rotation.slice(0, 3), rotation.slice(3, 6), rotation.slice(6)]) <= 0)
-      return refuse("The camera rotation must preserve orientation.");
+    const problem: string | null = checkPhotoRotation(rotation);
+    if (problem) return refuse(problem);
     const [first, second] = anchors;
     const r: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(chart.inverse, [...first.pixel, 1]);
     const s: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(chart.inverse, [...second.pixel, 1]);

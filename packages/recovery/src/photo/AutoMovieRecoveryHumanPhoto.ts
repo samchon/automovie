@@ -1,5 +1,7 @@
 import type {
   AutoMovieHumanSex,
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
   IAutoMovieHumanAppearance,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
@@ -7,18 +9,79 @@ import type {
   IAutoMovieHumanMeasurements,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
+  IAutoMovieRecoveryCameraCalibration,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryHumanPhotoInput,
   IAutoMovieRecoveryHumanPhotoMeasurement,
+  IAutoMovieRecoveryMapPose,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
+import { projectHumanPhoto } from "../internal/human-photo/projectHumanPhoto";
 import { resolvePhotoParameters } from "../internal/human-photo/resolvePhotoParameters";
 import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
 
 /** Editable human body measures read from front and side photos. */
 export namespace AutoMovieRecoveryHumanPhoto {
+  /** A confirmed visible anatomical correspondence in corrected pixel centres. */
+  export interface IVisibleSite {
+    pixel: Readonly<AutoMovieVector2Tuple>;
+    /** Detector score in [0,1], or null when absent. Never an error bound. */
+    confidence: number | null;
+  }
+
+  /** Supply one immutable observation support for all candidates in a comparison. */
+  export interface IProjectionView {
+    width: number;
+    height: number;
+    camera: IAutoMovieRecoveryCameraCalibration;
+    /** R X + t, in the same length unit as the posed sites. */
+    pose: IAutoMovieRecoveryMapPose;
+    /** Include only correspondences confirmed visible in the observation. */
+    visible: ReadonlyMap<string, IVisibleSite>;
+    /** Row-major background 0, foreground 1 and excluded pixels 255. */
+    mask?: Uint8Array;
+  }
+
+  /** Regenerated geometry in this observation's posture. */
+  export interface IProjectionCandidate {
+    /** Every confirmed site must remain visible and in front of the camera. */
+    visible: ReadonlyMap<string, Readonly<AutoMovieVector3Tuple>>;
+    /** Binary silhouette rendered with the same pose, chart and crop. */
+    mask?: Uint8Array;
+  }
+
+  export interface IProjectedSite {
+    pixel: AutoMovieVector2Tuple;
+    errorPx: number;
+    confidence: number | null;
+  }
+
+  /** Unweighted image errors on fixed support, never a metric calibration. */
+  export interface IProjection {
+    sites: ReadonlyMap<string, IProjectedSite>;
+    /** Null when no visible points were supplied. */
+    rmsPx: number | null;
+    validPixels: number;
+    intersection: number;
+    union: number;
+    /** Null without a foreground union on valid pixels. */
+    iou: number | null;
+  }
+
+  /**
+   * Reproject one generated candidate without refitting its camera or
+   * excluding inconvenient observations. Keep evaluation views out of
+   * fitting. Compare the baseline and edited subject in the same view.
+   */
+  export function project(
+    view: IProjectionView,
+    candidate: IProjectionCandidate,
+  ): IAutoMovieResult<IProjection, IAutoMovieRecoveryError, null> {
+    return projectHumanPhoto(view, candidate);
+  }
+
   /**
    * Reads landmark heights, the inseam, and silhouette breadths and depths
    * from marked photos, each photo at its own scale.
