@@ -11,6 +11,9 @@ export interface IRegeneration {
   /** Height of the spine pivot above the ground in metres. */
   spineHeight: number;
 
+  /** Chest pivot above the ground in metres, independent of the cap pole. */
+  chestHeight: number;
+
   /** World XYZ triples in metres in each polygon part's vertex order. */
   parts: Record<string, number[]>;
 }

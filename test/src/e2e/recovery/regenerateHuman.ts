@@ -24,10 +24,11 @@ export function regenerateHuman({ parameters }: AutoMovieHumanParameters.IAdmiss
       parts[id] = vertices;
     }
     const spine = body.joints.find(({ bone }) => bone === "spine");
-    assert.ok(spine);
+    const chest = body.joints.find(({ bone }) => bone === "chest");
+    assert.ok(spine && chest);
     return {
       parameters, joints: body.joints.flatMap((joint) => joint.position),
-      spineHeight: spine.position[1], parts,
+      spineHeight: spine.position[1], chestHeight: chest.position[1], parts,
     };
   } finally {
     drawing.dispose();

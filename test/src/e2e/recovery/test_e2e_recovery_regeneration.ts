@@ -8,6 +8,8 @@ import { execFileSync } from "node:child_process";
 import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 import type { IRegeneration } from "./IRegeneration";
 import { checkEditedExport } from "./checkEditedExport";
+import { checkObliqueProjection } from "./checkObliqueProjection";
+import { checkPolygonMarks } from "./checkPolygonMarks";
 import { checkWaistProjection } from "./checkWaistProjection";
 import { createRecoveryPortrait } from "./createRecoveryPortrait";
 import { regenerateHuman } from "./regenerateHuman";
@@ -115,6 +117,7 @@ export async function test_e2e_recovery_regeneration(): Promise<void> {
       assert.ok(nclose(anatomy.chestBreadth!, 360, 1e-9));
       assert.ok(nclose(anatomy.chestDepth!, 240, 1e-9));
       checkChestContour(anatomy.chestDepth!, anatomy.chestBreadth!);
+      checkPolygonMarks(restored[index]!);
       checkWaistProjection(parameters);
     } else {
       assert.equal(anatomy.stature, undefined);
@@ -129,6 +132,7 @@ export async function test_e2e_recovery_regeneration(): Promise<void> {
     assert.ok(nclose(eyes.left.palpebralFissureHeight, 7.5, 1e-9));
     assert.ok(nclose(eyes.right.palpebralFissureHeight, 6, 1e-9));
     compare(joints, original.joints, "bind");
+    checkObliqueProjection(original.joints, joints);
     assert.deepEqual(Object.keys(parts), Object.keys(original.parts));
     for (const [id, vertices] of Object.entries(original.parts)) compare(parts[id]!, vertices, id);
   }

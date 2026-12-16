@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { checkAssembledWaist } from "./checkAssembledWaist";
+
 /** Project the published trunk source, before assembly or skin deformation. */
 export function checkWaistProjection(parameters: IAutoMovieHumanParameters): void {
   const defined = AutoMovieHumanBodyLaw.define(parameters);
@@ -38,4 +40,5 @@ export function checkWaistProjection(parameters: IAutoMovieHumanParameters): voi
   // Exact synthetic marks allow only floating-point error in the projection.
   assert.ok(Math.abs(Math.max(...front) - Math.min(...front) - 140) < 1e-9);
   assert.ok(Math.abs(Math.max(...side) - Math.min(...side) - 50) < 1e-9);
+  checkAssembledWaist(lane, scale);
 }
