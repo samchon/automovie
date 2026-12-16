@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -26,10 +25,11 @@ import { hangFrictionBone } from "./hangFrictionBone";
 import { hangHoldPart } from "./hangHoldPart";
 
 /**
- * A hang plan checked against its holds' friction cones: every window of a
- * hold that states a friction, while it bears before any grip takes the body,
- * is read at its middle, and the line from the effector to the hips there must
- * lean off the hold's outward normal by no more than `atan(friction)`.
+ * A hang plan checked against its holds' friction cones: each stretch in which
+ * a window of a hold that states a friction carries the body alone, with no
+ * other window of the plan bearing beside it, is read at its middle, and the
+ * line from the effector to the hips there must lean off the hold's outward
+ * normal by no more than `atan(friction)`.
  * Parameter context: The act's context.
  * Parameter props: The hang.
  * Parameter plan: The planned hang.
@@ -40,29 +40,6 @@ export function frictionalHang(
   props: IAutoMovieMotionHumanBase.IHang<string>,
   plan: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, null> {
-  const rubbing: readonly IHangRubbing[] = props.stances.flatMap(
-    (
-      stance: IAutoMovieMotionHumanBase.IHangStance<string>,
-      i: number,
-    ): IHangRubbing[] =>
-      stance.holds.flatMap(
-        (hold: IAutoMovieMotionHumanBase.IHold, j: number): IHangRubbing[] =>
-          hold.friction === undefined
-            ? []
-            : [
-                {
-                  time: props.phases.time(stance.time),
-                  part: hangHoldPart(hold.effector),
-                  bone: hangFrictionBone(hold.effector),
-                  friction: hold.friction,
-                  frame: AutoMovieMotionHumanFrame.prepareAt(context, {
-                    target: hold.target,
-                  }),
-                  axis: `stances[${i}].holds[${j}].friction`,
-                },
-              ],
-      ),
-  );
   function place(warnings: readonly IAutoMovieMotionError[]): ReturnType<typeof frictionalHang> {
     const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
       plan,
@@ -79,41 +56,98 @@ export function frictionalHang(
       ? { ...placed, ...findings }
       : { ...placed, ...findings, value: null };
   }
-  if (rubbing.length === 0) return place([]);
+  // A hang whose holds state no friction has no cone to check.
+  if (
+    props.stances.every(
+      (stance: IAutoMovieMotionHumanBase.IHangStance<string>): boolean =>
+        stance.holds.every(
+          (hold: IAutoMovieMotionHumanBase.IHold): boolean =>
+            hold.friction === undefined,
+        ),
+    )
+  )
+    return place([]);
+  const instants: readonly number[] = props.stances.map(
+    (stance: IAutoMovieMotionHumanBase.IHangStance<string>): number =>
+      props.phases.time(stance.time),
+  );
+  // A stance makes its contacts after the previous stance's instant and by its
+  // own, as the support law spans each stance; the last spans to the end.
+  const rubbing: readonly IHangRubbing[] = props.stances.flatMap(
+    (
+      stance: IAutoMovieMotionHumanBase.IHangStance<string>,
+      i: number,
+    ): IHangRubbing[] =>
+      stance.holds.flatMap(
+        (hold: IAutoMovieMotionHumanBase.IHold, j: number): IHangRubbing[] =>
+          hold.friction === undefined
+            ? []
+            : [
+                {
+                  from: i === 0 ? -Infinity : instants[i - 1]!,
+                  to: i === instants.length - 1 ? Infinity : instants[i]!,
+                  part: hangHoldPart(hold.effector),
+                  bone: hangFrictionBone(hold.effector),
+                  friction: hold.friction,
+                  target: hold.target,
+                  axis: `stances[${i}].holds[${j}].friction`,
+                },
+              ],
+      ),
+  );
+  // Each stretch to read: the rubbing hold it bears and its middle second.
+  const reads: (readonly [hold: number, middle: number])[] = [];
+  for (const window of plan.contacts) {
+    if (window.kind === "grip") continue;
+    // The rubbing hold this window bears: its part's in the stance that made
+    // the contact, the one spanning the window's start; it is kept after that
+    // stance's instant until released. A frictionless hold there (the floor)
+    // rubs nothing.
+    const made: number = window.start * plan.end;
+    const hold: number = rubbing.findIndex(
+      (next: IHangRubbing): boolean =>
+        next.part === window.part && next.from < made && made <= next.to,
+    );
+    // A seat bears the pelvis itself: no limb leans off its normal.
+    if (hold === -1 || rubbing[hold]!.bone === undefined) continue;
+    // While another window bears beside it (a grip, the other foot on the
+    // floor), the load divides between them and the line to the hips is no
+    // longer this effector's force: only the stretches it bears alone are read.
+    let alone: (readonly [number, number])[] = [[window.start, window.end]];
+    for (const other of plan.contacts) {
+      if (other === window || other.end <= other.start) continue;
+      alone = alone.flatMap(
+        ([start, end]: readonly [number, number]): (readonly [number, number])[] =>
+          [
+            [start, Math.min(end, other.start)] as const,
+            [Math.max(start, other.end), end] as const,
+          ].filter(
+            ([from, to]: readonly [number, number]): boolean => to > from,
+          ),
+      );
+    }
+    for (const [start, end] of alone)
+      reads.push([hold, ((start + end) / 2) * plan.end]);
+  }
+  if (reads.length === 0) return place([]);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(context.body);
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
     context.body,
   );
-  // Once a grip holds the body, the line to the hips is no longer the bearing
-  // effector's force.
-  const gripped: number = plan.contacts.reduce(
-    (least: number, window: IAutoMovieMotionHumanContactWindow): number =>
-      window.kind === "grip" ? Math.min(least, window.start) : least,
-    1,
-  );
+  // Each read hold's frame reader, prepared at its first read.
+  const frames: (
+    | ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>
+    | undefined
+  )[] = [];
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
-  for (const window of plan.contacts) {
-    if (window.kind === "grip" || window.start >= gripped) continue;
-    const middle: number =
-      ((window.start + Math.min(window.end, gripped)) / 2) * plan.end;
-    // The rubbing hold this window bears: its part's, stanced nearest.
-    const own: IHangRubbing | undefined = rubbing.reduce(
-      (
-        nearest: IHangRubbing | undefined,
-        next: IHangRubbing,
-      ): IHangRubbing | undefined =>
-        next.part === window.part &&
-        (nearest === undefined ||
-          Math.abs(next.time - middle) < Math.abs(nearest.time - middle))
-          ? next
-          : nearest,
-      undefined,
-    );
-    // A seat bears the pelvis itself: no limb leans off its normal.
-    if (own === undefined || own.bone === undefined) continue;
-    const frame: ReturnType<IHangRubbing["frame"]> = own.frame(middle);
+  for (const [hold, middle] of reads) {
+    const own: IHangRubbing = rubbing[hold]!;
+    const frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
+      (frames[hold] ??= AutoMovieMotionHumanFrame.prepareAt(context, {
+        target: own.target,
+      }))(middle);
     warnings.push(...(frame.warnings ?? []));
     if (!frame.success) {
       errors.push(...frame.errors);
@@ -124,7 +158,7 @@ export function frictionalHang(
     );
     const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
-      bones[own.bone]!.worldPosition,
+      bones[own.bone!]!.worldPosition,
     );
     const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.value.rotation,
@@ -149,7 +183,7 @@ export function frictionalHang(
           maximum: null,
           unit: "",
         },
-        reason: `the ${window.part} leans ${lean.toFixed(1)} degrees off its hold's normal, outside its friction cone of ${((Math.atan(own.friction) * 180) / Math.PI).toFixed(1)} degrees`,
+        reason: `the ${own.part} leans ${lean.toFixed(1)} degrees off its hold's normal, outside its friction cone of ${((Math.atan(own.friction) * 180) / Math.PI).toFixed(1)} degrees`,
         fix: "set the hold nearer under the hips, or bear on a rougher surface",
       }, context.offset + middle, frame.value.position));
   }
