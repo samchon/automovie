@@ -7,10 +7,14 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import type { IArchetypeRoundHull } from "../path-clearance/IArchetypeRoundHull";
+import type { IAssemblyContactPart } from "./IAssemblyContactPart";
 import type { IAssemblyContactReader } from "./IAssemblyContactReader";
 import type { IAssemblyContactRelation } from "./IAssemblyContactRelation";
 import type { IAssemblyContactResult } from "./IAssemblyContactResult";
+import { prepareAssemblyContactKernel } from "./prepareAssemblyContactKernel";
 import { prepareAssemblyContacts } from "./prepareAssemblyContacts";
+import { readAssemblyContactPart } from "./readAssemblyContactPart";
 
 function part(id: string, shape: IAutoMoviePrimitiveShape, x: number, y: number = 0): IAutoMovieModelPart {
   return {
@@ -36,6 +40,47 @@ function measured(
 }
 
 describe("prepareAssemblyContacts", (): void => {
+  test("equal rims at different placements build one hull per distinct size", (): void => {
+    let builds: number = 0;
+    const rims: Map<string, IArchetypeRoundHull> = new class extends Map<string, IArchetypeRoundHull> {
+      public override set(key: string, value: IArchetypeRoundHull): this {
+        ++builds;
+        return super.set(key, value);
+      }
+    }();
+    for (const [x, radius] of [[0, 1], [4, 0.5], [8, 1]] as const) {
+      const wheel: IAutoMovieModelPart = part(String(x), { type: "cylinder", radius, height: 0.25 }, x);
+      const bound: IAssemblyContactPart | string = readAssemblyContactPart(wheel.id, wheel, undefined);
+      assert.ok(typeof bound !== "string");
+      const kernel: ReturnType<typeof prepareAssemblyContactKernel> = prepareAssemblyContactKernel(bound, rims);
+      assert.ok(kernel);
+      assert.equal(kernel.contact.bounds(bound.pose).max.x, x + radius);
+    }
+    assert.equal(builds, 2);
+  });
+
+  test("fresh publications rebuild only the primitive whose dimensions changed", (): void => {
+    const relations: IAssemblyContactRelation[] = [clearance("a", "b")];
+    const read: IAssemblyContactReader = prepareAssemblyContacts(relations);
+    for (const [radius, x, preparations] of [[1, 4, 2], [1, 5, 0], [2, 5, 1], [1, 4, 1]] as const) {
+      const model: Parameters<IAssemblyContactReader>[0] = {
+        archetype: "round",
+        parts: [
+          part("a", { type: "sphere", radius }, 0),
+          part("b", { type: "sphere", radius: 1 }, x),
+        ],
+        convexCells: new Map(),
+      };
+      const report: ReturnType<IAssemblyContactReader> = read(model);
+      const direct: ReturnType<IAssemblyContactReader> = prepareAssemblyContacts(relations)(model);
+      assert.equal(report.preparations, preparations);
+      assert.equal(report.measurements, 1);
+      // Axis-aligned sphere gaps are exact integers for these placements.
+      assert.equal(measured(report.results[0]).contact.distance, measured(direct.results[0]).contact.distance);
+      assert.equal(measured(report.results[0]).contact.distance, x - radius - 1);
+    }
+  });
+
   test("rejected declarations cannot demand parts, cells or a measurement slot", (): void => {
     const invalid: IAssemblyContactRelation[] = [
       clearance("a", "a"), clearance("a", "b", Infinity),

@@ -144,79 +144,6 @@ export function humanLegProximalCreate(
     throw new Error(
       "Actual hip contact is outside the unmeasured straight proximal leg interval",
     );
-  const jet: ReturnType<
-    NonNullable<IAutoMovieHumanFootSource.IStation["jet"]>
-  > = section.jet(phase);
-  const pp: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-    parentFrame.first.origin,
-    [jet.s[0], 0, jet.s[1]],
-  );
-  const ppp: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-    parentFrame.second.origin,
-    [jet.ss[0], 0, jet.ss[1]],
-  );
-  const pt: AutoMovieVector3Tuple = [jet.t[0], 0, jet.t[1]];
-  const pst: AutoMovieVector3Tuple = [jet.st[0], 0, jet.st[1]];
-  const ptt: AutoMovieVector3Tuple = [jet.tt[0], 0, jet.tt[1]];
-  const ds: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
-    childFrame.first.v,
-    outward,
-  );
-  const dss: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
-    childFrame.second.v,
-    outward,
-  );
-  const qs: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-    childFrame.first.origin,
-    AutoMovieCoreSolidVector.scale(ds, radius),
-  );
-  const fr: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-    AutoMovieCoreSolidVector.scale(pp, d[1]),
-    d,
-  );
-  const fs: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-    AutoMovieCoreSolidVector.scale(pp, qs[1]),
-    qs,
-  );
-  const first: [number, number] = solve(
-    fr,
-    pt,
-    AutoMovieCoreSolidVector.scale(fs, -1),
-  );
-  const yFirst: number = qs[1] + d[1] * first[0];
-  const known: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-    AutoMovieCoreSolidVector.add(
-      childFrame.second.origin,
-      AutoMovieCoreSolidVector.scale(dss, radius),
-    ),
-    AutoMovieCoreSolidVector.scale(ds, 2 * first[0]),
-  );
-  const parentKnown: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-    AutoMovieCoreSolidVector.add(
-      AutoMovieCoreSolidVector.scale(ppp, yFirst * yFirst),
-      AutoMovieCoreSolidVector.scale(pst, 2 * yFirst * first[1]),
-    ),
-    AutoMovieCoreSolidVector.add(
-      AutoMovieCoreSolidVector.scale(ptt, first[1] * first[1]),
-      AutoMovieCoreSolidVector.scale(pp, known[1]),
-    ),
-  );
-  const second: [number, number] = solve(
-    fr,
-    pt,
-    AutoMovieCoreSolidVector.sub(known, parentKnown),
-  );
-  const contact: IAutoMovieHumanLegProximal.IContact = {
-    parent,
-    owner,
-    phase,
-    point: contactPoint,
-    station,
-    outward,
-    radius: [radius, first[0], second[0]],
-    parentFrame,
-    childFrame,
-  };
   const originalResult: IAutoMovieViewOutline.IResult =
     AutoMovieCoreViewOutline.create(
       outward === 1 ? child.side.positive : child.side.negative,
@@ -242,21 +169,36 @@ export function humanLegProximalCreate(
       "Proximal contact has no regular source-parameter change",
     );
   const span: number = original.spline.xs.at(-1)! - original.spline.xs[0]!;
-  const firstParameter: number = (outward * first[0]) / change[0];
+  // Derived: the trunk fixes the crossing point. Copying its derivatives
+  // makes the lateral guide tangent to the trunk and can invert the dome.
+  // A straight radius in the leg's pole parameter stays positive up to
+  // contact. The next Hermite span joins it C2 to the measured thigh.
+  const slope: number =
+    radius /
+    (AutoMovieCoreViewParameter.at(original.parameter, station) -
+      original.spline.xs[0]!);
+  const contact: IAutoMovieHumanLegProximal.IContact = {
+    parent,
+    owner,
+    phase,
+    point: contactPoint,
+    station,
+    outward,
+    radius: [radius, slope * change[0], slope * change[1]],
+    parentFrame,
+    childFrame,
+  };
+  const jet: IAutoMovieViewPart.IKnot["jet"] = {
+    first: outward * slope * span,
+    second: 0,
+  };
   const knots: IAutoMovieViewPart.IKnot[] = [
-    original.knots[0]!,
+    { ...original.knots[0]!, jet },
     {
       site: "actual hip parent lateral contact",
       station,
       value: outward * radius,
-      jet: {
-        first: firstParameter * span,
-        second:
-          ((outward * second[0] - firstParameter * change[1]) /
-            (change[0] * change[0])) *
-          span *
-          span,
-      },
+      jet,
     },
   ];
   for (const knot of original.knots.filter(
@@ -278,28 +220,4 @@ export function humanLegProximalCreate(
     });
   }
   return { outline: { knots, parameter: original.parameter }, contact };
-}
-
-/**
- * Solve the same implicit X/Z contact equations, rejecting degeneracy.
- */
-function solve(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-  rhs: AutoMovieVector3Tuple,
-): [number, number] {
-  const determinant: number = a[0] * b[2] - a[2] * b[0];
-  const result: [number, number] = [
-    (rhs[0] * b[2] - rhs[2] * b[0]) / determinant,
-    (a[0] * rhs[2] - a[2] * rhs[0]) / determinant,
-  ];
-  if (
-    determinant === 0 ||
-    Math.abs(determinant) === Infinity ||
-    !result.every((value: number): boolean => Math.abs(value) !== Infinity)
-  )
-    throw new Error(
-      "Actual parent lateral contact has no implicit physical2",
-    );
-  return result;
 }

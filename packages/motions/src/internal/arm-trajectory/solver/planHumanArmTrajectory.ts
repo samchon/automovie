@@ -54,7 +54,7 @@ import { repairHumanArmTrajectory } from "./repairHumanArmTrajectory";
  * Parameter read: The problem on given waypoints' seconds.
  * Parameter times: The first knots' seconds, ascending, on the frame grid.
  * Parameter trajectory: A laid trajectory the model refused, when one was read.
- * Parameter warm: An earlier solution of this action on this span's seconds.
+ * Parameter readWarm: Retimes a prior solution only when a seed is needed.
  * Parameter stretches: Whether the span is its law's own, lengthened by a replan.
  * Parameter told: Set when the problem is solved in its mirror image.
  * Returns: Each arm's admitted trajectory, or the first terminal finding.
@@ -63,7 +63,7 @@ export function planHumanArmTrajectory(
   read: (times: readonly number[]) => IHumanArmTrajectoryProblem,
   times: readonly number[],
   trajectory: IAdmittedHumanArmTrajectory | undefined,
-  warm: IAutoMovieMotionHumanArmTrajectory.IState | undefined,
+  readWarm: (() => IAutoMovieMotionHumanArmTrajectory.IState | undefined) | undefined,
   stretches: boolean,
   told: IHumanArmTrajectoryMirrorTold,
 ): IAutoMovieResult<IHumanArmTrajectorySolved, IAutoMovieMotionError, null> {
@@ -122,13 +122,21 @@ export function planHumanArmTrajectory(
   if (inside !== undefined) return refused(inside);
   // An earlier trajectory can suggest the constrained poses where no lay
   // exists, even if the changed sites prevent using that trajectory directly.
-  const warmCurves: readonly ReturnType<ReturnType<typeof prepareHumanArmHermite>>[] | undefined =
-    warm !== undefined && warm.x.length === problem.arms.length
-      ? warm.x.map(prepareHumanArmHermite(warm.times))
-      : undefined;
+  type Seed = {
+    state: IAutoMovieMotionHumanArmTrajectory.IState;
+    curves: readonly ReturnType<ReturnType<typeof prepareHumanArmHermite>>[];
+  };
+  function prepareSeed(): Seed | undefined {
+    const state: Seed["state"] | undefined = readWarm?.();
+    if (state === undefined || state.x.length !== problem.arms.length) return undefined;
+    return { state, curves: state.x.map(prepareHumanArmHermite(state.times)) };
+  }
+  const hasLayout: boolean = trajectory !== undefined;
+  let prior: Seed | undefined;
   if (trajectory === undefined) {
+    prior = prepareSeed();
     const proposed: number[][][] | undefined =
-      warmCurves?.map((curve, a: number): number[][] => {
+      prior?.curves.map((curve, a: number): number[][] => {
         const ranged: ReturnType<typeof humanArmTrajectoryModelPrepareRanged> =
           humanArmTrajectoryModelPrepareRanged(context, a);
         return grid.map((t: number): number[] => ranged(curve(t).coordinates));
@@ -258,20 +266,18 @@ export function planHumanArmTrajectory(
         return solved(solvedAt(retimed.x));
     }
     // A fixed cue has no later clock. A free layout can also remove a
-    // local speed peak without stretching the whole action. Once we have
-    // repaired a moving obstruction, pass that detour intact to replanning.
-    // With every interior station pinned, admission has already read
-    // each interval's pace. There is no free waypoint to smooth.
+    // local speed peak after clearance repair. Only a free waypoint on
+    // a speeding interval can change that interval's travel. The repair
+    // starts from the cleared path and checks placement again at both joins.
     if (
       !stretches ||
-      (path.x === laidTrajectory.read.x &&
-        fine.sites.some(
-          (sites: typeof fine.sites[number]): boolean =>
-            sites.some(
-              (site: typeof sites[number], k: number): boolean =>
-                k > 0 && k < fine.n - 1 && site === undefined,
-            ),
-        ))
+      fine.sites.some(
+        (sites: typeof fine.sites[number]): boolean =>
+          sites.some(
+            (site: typeof sites[number], k: number): boolean =>
+              k > 0 && k < fine.n - 1 && site === undefined && path.evaluation.failing[k]!,
+          ),
+      )
     ) {
       const smoothed: IHumanArmTrajectoryReading | undefined =
         repairHumanArmTrajectory(
@@ -330,13 +336,16 @@ export function planHumanArmTrajectory(
   // An earlier plan's solution of this action, read on its own knots as it
   // stands, is the plan where the model admits it there and on the frame
   // grid.
-  if (warm !== undefined && warmCurves !== undefined) {
+  // A supplied layout can decide the retry on its own. Only now does it
+  // need the old spline. Without a layout the proposal already built it.
+  if (hasLayout) prior = prepareSeed();
+  if (prior !== undefined) {
     const knotted: IHumanArmTrajectoryStretchKnots = placeHumanArmTrajectoryKnots(
       whole,
-      prepareSnapHumanArmTrajectory(grid)(warm.times),
+      prepareSnapHumanArmTrajectory(grid)(prior.state.times),
     );
     const c: IHumanArmTrajectoryModelContext = knotted.context;
-    const seed: number[][][] = warmCurves.map(
+    const seed: number[][][] = prior.curves.map(
       (curve, a: number): number[][] => {
         const ranged = humanArmTrajectoryModelPrepareRanged(c, a);
         return knotted.knots.map((g: number, k: number): number[] =>
@@ -349,7 +358,7 @@ export function planHumanArmTrajectory(
       },
     );
     const earlier: IHumanArmTrajectorySolved | undefined =
-      playKnots(knotted, seed, warm.penalty);
+      playKnots(knotted, seed, prior.state.penalty);
     if (earlier !== undefined) return solved(earlier);
   }
 
@@ -393,11 +402,24 @@ export function planHumanArmTrajectory(
       ? solved(solvedAt(joined.x))
       : slower(clear);
   }
+  // The refusal reads the path the plan stands at; the repair's nearest
+  // refused trial is told apart from it.
   const { axis, value, what }: IHumanArmTrajectoryModelEvaluation["placement"] = evaluation.placement;
+  const nearest: IHumanArmTrajectoryModelEvaluation["placement"] | undefined =
+    repaired.nearest?.()?.evaluation.placement;
   return refused(toHumanMotionError({
     kind: "reach",
     axis,
     ...(repaired.quadratic === undefined ? {} : { quadratic: repaired.quadratic }),
+    ...(nearest === undefined
+      ? {}
+      : {
+          nearest: {
+            axis: nearest.axis,
+            value: nearest.value,
+            reason: nearest.what,
+          },
+        }),
     value,
     reason: what,
     fix: "give the obstructed span a clear waypoint or move its obstructing surface",

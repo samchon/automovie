@@ -11,8 +11,6 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { createHumanEyePieceTask } from "../../../executable/createHumanEyePieceTask";
-import { realizeHumanPiece } from "../../../executable/realizeHumanPiece";
 import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
 import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
 import { createHumanConstructionPhaseTimer } from "../../construction-cache/createHumanConstructionPhaseTimer";
@@ -27,6 +25,7 @@ import { buildHumanEyeGlobes } from "./buildHumanEyeGlobes";
 import { cutHumanEyeOrbit } from "./cutHumanEyeOrbit";
 import { humanEyeGlobeProfile } from "./humanEyeGlobeProfile";
 import { readHumanEyeChamberLandmarks } from "./readHumanEyeChamberLandmarks";
+import { realizeHumanEyeGlobe } from "./realizeHumanEyeGlobe";
 import { realizeHumanEyePieces } from "./realizeHumanEyePieces";
 
 const IDENTITY: AutoMovieMatrix3Tuple = [
@@ -150,14 +149,8 @@ describe("humanEyeGlobeProfile", () => {
     frames.set("foot", { axes: IDENTITY, origin: [0, -900, 120] });
     for (const diameter of [20, 26, 20]) {
       const params: IHumanEyeConstructionParams = syntheticEyeParams(diameter);
-      const task: ReturnType<typeof createHumanEyePieceTask> = structuredClone(
-        createHumanEyePieceTask({ frames }, params, 0.001),
-      );
-      assert.equal(task.frames.size, 2);
-      assert.ok(task.frames.has("eye") && task.frames.has("head"));
-      assert.equal("eyelidPort" in task.params, false);
-      const [piece]: ReturnType<typeof realizeHumanPiece> = realizeHumanPiece(task);
-      assert.ok(piece);
+      const piece: ReturnType<typeof realizeHumanEyeGlobe> =
+        realizeHumanEyeGlobe({ frames }, params, 0.001);
       assert.deepEqual(piece.diagnostics, []);
       let min: number = Infinity;
       let max: number = -Infinity;

@@ -6,8 +6,11 @@ import type { IFaceSample } from "../../photo-training/IFaceSample";
 import { sampleFace } from "../../photo-training/sampleFace";
 import { evaluateFaceFit } from "../../photo-training/evaluateFaceFit";
 import { trainFaceFit } from "../../photo-training/trainFaceFit";
+import { createPhotoFace } from "../../test/createPhotoFace";
 import { correctFaceSpans, decodeFaceFit } from "./faceModel";
 import { FACE_AXES, FACE_INPUTS } from "./faceProjection";
+import { loadFaceFit } from "./loadFaceFit";
+import { predictFaceFit } from "./predictFaceFit";
 
 test("HM08 labels include depth while the projection sees only the front plane", () => {
   const vertices = new Float64Array(3 * 7205);
@@ -24,7 +27,7 @@ test("HM08 labels include depth while the projection sees only the front plane",
   point(5072, 0, 0, 6);
   point(474, 0, 0, 4);
   point(493, 0, 0, 2);
-  point(495, 0, 0, 1);
+  point(492, 0, 0, 1);
   const sample = sampleFace(vertices);
   // A 3:4:5 triangle at the left eye and a lip midpoint at height three.
   assert.ok(Math.abs(sample.projection.inputs[0] - 0.3) < 1e-12);
@@ -52,7 +55,7 @@ test("select only improved axes, replay held-out predictions and reject incompat
   const pair = [row(false), row(true)];
   const fit = await trainFaceFit(pair, pair.concat(pair), pair);
   assert.deepEqual(fit.model.enabled, [true, false, false, false, false, false]);
-  const document = { version: 1, stage: "preview", ...fit };
+  const document = { stage: "preview", ...fit };
   const bytes = gzip(document);
   const model = await decodeFaceFit(bytes, "preview");
   const result = evaluateFaceFit(model, pair);
@@ -67,11 +70,51 @@ test("select only improved axes, replay held-out predictions and reject incompat
   face.inputs[0] = 100;
   assert.equal(correctFaceSpans(model, face)[0], null);
   await assert.rejects(decodeFaceFit(bytes, "release"), /incompatible/);
+  await assert.rejects(decodeFaceFit(gzip({ ...document, inputs: [...fit.inputs].reverse() }), "preview"), /incompatible/);
   await assert.rejects(decodeFaceFit(gzip({ ...document, axes: [...fit.axes].reverse() }), "preview"), /incompatible/);
   for (const broken of [
     { weights: model.weights.slice(1) }, { scale: model.scale.map(() => 0) },
     { maximum: model.maximum.map(() => 1) }, { enabled: model.enabled.map(() => false) },
+    // A mean loss above the maximum forces abstention even at the mean input.
+    { intercept: [0.5, ...model.intercept.slice(1)] },
   ]) {
     await assert.rejects(decodeFaceFit(gzip({ ...document, model: { ...model, ...broken } }), "preview"), /incompatible/);
   }
+});
+
+test("retry stale face coefficients and predict MediaPipe 17 from the v2 HM08 lip target", async () => {
+  // The only change is vertex 492. Its two chords lose 0 and 2/5 of their
+  // spatial lengths in projection (6 mm flat and a 9:12:15 mm triangle).
+  const vertices: Float64Array = new Float64Array(3 * 7205);
+  for (const [id, x, z] of [
+    [23, -50, 80], [6807, 50, 80], [71, -20, 80], [6855, 20, 80],
+    [444, -20, 0], [7204, 20, 0], [132, 0, 80], [5072, 0, 20],
+    [492, 0, -6],
+  ] as const) vertices.set([x / 1000, 0, z / 1000], 3 * id);
+  const pair: IFaceSample[] = [sampleFace(vertices)];
+  vertices.set([0, 0.012, -0.009], 3 * 492);
+  pair.push(sampleFace(vertices));
+  const fit = await trainFaceFit(pair, pair.concat(pair), pair);
+  const document = { ...fit, stage: "preview" };
+  assert.equal(document.version, 2);
+  const stale: ArrayBuffer = gzip({ ...document, version: 1 });
+  const current: ArrayBuffer = gzip(document);
+  let reads: number = 0;
+  async function read(): Promise<ArrayBuffer> {
+    return ++reads === 1 ? stale : current;
+  }
+  await assert.rejects(loadFaceFit(read), /incompatible/);
+  const model = await loadFaceFit(read);
+  assert.equal(await loadFaceFit(read), model);
+  assert.equal(reads, 2);
+  const face = createPhotoFace({
+    pixelsPerCentimetre: 10,
+    sites: { 33: [-5, 2, 0], 263: [5, 2, 0], 133: [-2, 2, 0], 362: [2, 2, 0] },
+  });
+  // At the upper row the ridge fit restores a fraction 1/5 + (2/3)(1/5)
+  // of the spatial span, so 9 projected pixels represent 13.5 pixels.
+  const predicted = predictFaceFit(model, face);
+  assert.ok(predicted && predicted[2] !== null);
+  assert.ok(Math.abs(predicted[2] - 13.5) < 1e-6);
+  await assert.rejects(decodeFaceFit(gzip({ ...document, version: 3 }), "preview"), /incompatible/);
 });

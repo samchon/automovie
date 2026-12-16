@@ -26,13 +26,14 @@ export function humanTrunkFeaturesAll(
   col: IAutoMovieHumanTrunkColumn.IColumn,
   sites: IAutoMovieHumanTrunkFeatures.ISites,
   diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [],
+  onBustSeat?: (z: number) => void,
 ): IAutoMovieLoftRelief[] {
   return [
     ...humanTrunkFeaturesGuarded(
       "trunk.breast",
       ADDITIVE,
       diagnostics,
-      (): IAutoMovieLoftRelief[] => humanTrunkFeaturesBreasts(col, sites),
+      (): IAutoMovieLoftRelief[] => humanTrunkFeaturesBreasts(col, sites, onBustSeat),
     ),
     ...humanTrunkFeaturesGuarded(
       "trunk.scapula",

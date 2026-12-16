@@ -12,7 +12,7 @@ import type {
 export function resolveUnderwearSeams(
   wearer: IAutoMovieGarmentWearer,
   accepted: Uint8Array | undefined,
-): Uint32Array | undefined {
+): [rows: Uint32Array, split: Uint8Array] | undefined {
   const { physicalVertices, positions } = wearer;
   if (physicalVertices === undefined) return undefined;
   const { vertices, sources } = physicalVertices;
@@ -41,6 +41,7 @@ export function resolveUnderwearSeams(
       positions: points,
       physicalVertices: { sources, vertices: references },
     });
+  if (physical.labels.length === rows.length) return undefined;
   // A material vertex is in the pattern if at least one incidence is.
   // Prefer an accepted skin row so its motion remains available at the cut.
   const representative: number[] = [];
@@ -52,8 +53,12 @@ export function resolveUnderwearSeams(
       representative[id] = row;
   }
   const mapped: Uint32Array = new Uint32Array(vertices.length);
+  const split: Uint8Array = new Uint8Array(vertices.length);
   for (let i: number = 0; i < vertices.length; ++i) mapped[i] = i;
-  for (let i: number = 0; i < rows.length; ++i)
-    mapped[rows[i]!] = representative[physical.vertices[i]!]!;
-  return mapped;
+  for (let i: number = 0; i < rows.length; ++i) {
+    const root: number = representative[physical.vertices[i]!]!;
+    mapped[rows[i]!] = root;
+    if (rows[i] !== root) split[root] = 1;
+  }
+  return [mapped, split];
 }

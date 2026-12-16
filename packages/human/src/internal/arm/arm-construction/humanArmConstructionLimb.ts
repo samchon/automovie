@@ -14,6 +14,7 @@ import type {
 import { AutoMovieHumanHandConstruction } from "../../../generation/hand/palm/AutoMovieHumanHandConstruction";
 import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
 import "../../../generation/hand/palm/AutoMovieHumanHandSide";
+import type { IHumanHandTerminals } from "../../hand/hand-construction/IHumanHandTerminals";
 import { humanHandSideSided } from "../../hand/hand-side/humanHandSideSided";
 import { HUMAN_ARM_BONES_ACROMION } from "../arm-bones/HUMAN_ARM_BONES_ACROMION";
 import { humanArmLawCentreOf } from "../arm-law/humanArmLawCentreOf";
@@ -42,6 +43,7 @@ export function humanArmConstructionLimb(
   side: "left" | "right",
   skeleton?: readonly IAutoMovieHumanCalibrationBone[],
   lofted: boolean = true,
+  terminals?: IHumanHandTerminals,
 ): IHumanArmConstructionLimb {
   const sign: 1 | -1 = side === "left" ? 1 : -1;
   const ring: IAutoMovieHumanArmScye.IRing = humanArmScyeOf(calibration, side);
@@ -90,6 +92,7 @@ export function humanArmConstructionLimb(
         lofted,
       },
       form,
+      terminals,
     );
   const landmarks: IAutoMovieHumanArmConstruction.IBones = {
     elbow: humanHandSideSided(built.law.elbow, sign),

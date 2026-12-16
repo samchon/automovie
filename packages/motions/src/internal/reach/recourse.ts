@@ -38,6 +38,9 @@ import { prepareFixedHumanReachLower } from "../reach-placement/prepareFixedHuma
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { humanTracePlace } from "../trace-placement/humanTracePlace";
+import type { IHumanTrunkCrouchRoom } from "../trunk-crouch/IHumanTrunkCrouchRoom";
+import { prepareHumanTrunkCrouchRoom } from "../trunk-crouch/prepareHumanTrunkCrouchRoom";
+import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
 import { prepareHumanTrunkReachLower } from "../trunk-pose/prepareHumanTrunkReachLower";
 import type { IClimb } from "./IClimb";
 import type { IGap } from "./IGap";
@@ -58,7 +61,9 @@ import { withParts } from "./withParts";
  * trunk's one lean of the arm's goals (`AutoMovieMotionHumanTrunk.within`), from the stage's reach to the upright instant (the arm's return,
  * or the action's end), held to the action's end at the need read at the
  * arrival for a last stage the arm stays on; a lowering is the least upright crouch
- * (`AutoMovieMotionHumanTrunk.crouch`) that sinks the shoulder within reach;
+ * (`AutoMovieMotionHumanTrunk.crouch`) that sinks the shoulder within reach,
+ * if the planted flat feet let the hips sink that far
+ * (`prepareHumanTrunkCrouchRoom`);
  * a turn the least turn of the trunk about the vertical
  * (`AutoMovieMotionHumanTrunk.turn`) that swings it within reach; a rise the
  * least heel rise onto both balls (`AutoMovieMotionHumanFoot.rock`) that
@@ -68,9 +73,10 @@ import { withParts } from "./withParts";
  * (`AutoMovieMotionHumanStep.stance`, walked by
  * `AutoMovieMotionHumanStep.toward`) within the approach, taken once. A rung that
  * cannot close the gap where the target lies (a lowering for a target above
- * the shoulder or too far out, a turn beyond the trunk's twist, a rise for a
- * target below the shoulder) is passed; a ladder with no rung left refuses
- * the goal.
+ * the shoulder, too far out or deeper than the legs allow, a turn beyond the
+ * trunk's twist, a rise for a target below the shoulder) is passed; a ladder
+ * with no rung left refuses the goal, naming the crouch a passed lowering
+ * would have needed.
  */
 export function recourse(
   context: IAutoMovieMotionHumanActionContext,
@@ -100,6 +106,15 @@ export function recourse(
 
     /** Whether the endpoint targets the performer's own body. */
     own: boolean;
+  }
+
+  /** A lowering passed because the planted feet do not let the hips sink as far. */
+  interface IShallow {
+    /** The drop the lowering needed, metres. */
+    needed: number;
+
+    /** How far the planted feet let the hips sink, and which joint stops them. */
+    room: IHumanTrunkCrouchRoom;
   }
   const arm: IAutoMovieMotionHumanReach.Limb =
     props.side === "left" ? "leftArm" : "rightArm";
@@ -158,6 +173,30 @@ export function recourse(
       : undefined;
   const rising: (gap: IGap) => number | null = prepareRising(context);
   const turning: (gap: IGap) => number | null = prepareTurning(context);
+  // How far the upright crouch of a lowering may sink the hips over a
+  // posture's planted feet, prepared when a lower rung first needs it.
+  let crouchRoom:
+    | ((posture: IAutoMovieMotionHumanPosture) => IHumanTrunkCrouchRoom | undefined)
+    | undefined;
+  function roomBelow(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IHumanTrunkCrouchRoom | undefined {
+    if (crouchRoom === undefined) {
+      const footing: ReturnType<typeof prepareHumanTrunkPoseFooting> =
+        prepareHumanTrunkPoseFooting(context.body);
+      const room: ReturnType<typeof prepareHumanTrunkCrouchRoom> =
+        prepareHumanTrunkCrouchRoom(context.body, ["left", "right"]);
+      crouchRoom = (
+        at: IAutoMovieMotionHumanPosture,
+      ): IHumanTrunkCrouchRoom | undefined => room(at, footing(at));
+    }
+    return crouchRoom(posture);
+  }
+  function shallowly(shallow: IShallow | undefined): string {
+    return shallow === undefined
+      ? ""
+      : `; a crouch would sink the hips ${mm(shallow.needed)} mm, past the ${mm(Math.max(0, shallow.room.drop))} mm the planted ${shallow.room.side} ${shallow.room.joint} allows over the flat feet`;
+  }
   function climbed(so: IClimb): IClimb {
     return { ...so, climbed: true };
   }
@@ -361,6 +400,7 @@ export function recourse(
           (miss: IStrokeMiss): boolean => miss.own,
         );
         const on: IClimb = own ? passed : climbed(passed);
+        let shallow: IShallow | undefined;
         for (const rung of own ? [] : ladder) {
           if (rung === "lean")
             return {
@@ -382,6 +422,11 @@ export function recourse(
               drop = Math.max(drop, needed);
             }
             if (drop === null) continue;
+            const room: IHumanTrunkCrouchRoom | undefined = roomBelow(posture);
+            if (room !== undefined && drop > room.drop) {
+              shallow = { needed: drop, room };
+              continue;
+            }
             return {
               ...on,
               lower: recruit(
@@ -484,7 +529,7 @@ export function recourse(
             maximum: worst.gap.reach,
             unit: "m",
           },
-          reason: `at ${reachTime} s the ${props.side} arm reaches ${mm(worst.gap.reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(worst.distance)} mm away with no recourse left to close the gap`,
+          reason: `at ${reachTime} s the ${props.side} arm reaches ${mm(worst.gap.reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(worst.distance)} mm away with no recourse left to close the gap${shallowly(shallow)}`,
           fix: "bring the target nearer, widen the margin, or add a rung such as lean to the recourse",
         });
       }
@@ -544,6 +589,7 @@ export function recourse(
       const goalMisses: {
         time: number;
         baseTime: number;
+        posture: IAutoMovieMotionHumanPosture;
         gap: IGap;
         distance: number;
         fixed: IAutoMovieHumanLimbGoal | undefined;
@@ -624,6 +670,7 @@ export function recourse(
         goalMisses.push({
           time: sampleTime,
           baseTime,
+          posture,
           gap: { shoulder, target, reach, pivot: posture.root },
           distance,
           fixed,
@@ -636,6 +683,7 @@ export function recourse(
           : best,
       );
       const on: IClimb = own ? passed : climbed(passed);
+      let shallow: IShallow | undefined;
       for (const rung of own ? [] : ladder) {
         if (rung === "lean")
           return {
@@ -673,6 +721,12 @@ export function recourse(
                 ? null
                 : prepareHumanTrunkReachLower(miss.gap.reach)(miss.gap);
             if (needed === null) {
+              drop = null;
+              break;
+            }
+            const room: IHumanTrunkCrouchRoom | undefined = roomBelow(miss.posture);
+            if (room !== undefined && needed > room.drop) {
+              shallow = { needed, room };
               drop = null;
               break;
             }
@@ -769,7 +823,7 @@ export function recourse(
           : { kind: "range", minimum: 0, maximum: worst.gap.reach, unit: "m" },
         reason: attitude
           ? `at ${worst.time} s no available recourse places the ${props.side} wrist at the fixed contact's attitude`
-          : `at ${worst.time} s the ${props.side} arm reaches ${mm(worst.gap.reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(worst.distance)} mm away with no recourse left to close the gap`,
+          : `at ${worst.time} s the ${props.side} arm reaches ${mm(worst.gap.reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(worst.distance)} mm away with no recourse left to close the gap${shallowly(shallow)}`,
         fix: attitude
           ? "allow a supporting body adjustment or choose another contact"
           : "bring the target nearer, widen the margin, or add a rung such as lean to the recourse",

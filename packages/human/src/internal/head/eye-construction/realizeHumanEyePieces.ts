@@ -26,7 +26,6 @@ export function realizeHumanEyePieces(
   chord: number = 0.001,
   profile?: IHumanConstructionProfile,
   grid?: ReadonlyMap<string, IAutoMovieConstructionRealization.IFaceGrid>,
-  prepared?: IAutoMovieHumanF1.IPiece,
 ): IAutoMovieHumanF1.IPiece[] {
   const published: Set<string> = new Set<string>(
     faces.map(({ name }: { readonly name: string }): string => name),
@@ -38,7 +37,7 @@ export function realizeHumanEyePieces(
   if (admitted.length === 0) return [];
   const start: number = profile === undefined ? 0 : performance.now();
   const piece: IAutoMovieHumanF1.IPiece =
-    prepared ?? realizeHumanEyeGlobe(placed, params, chord, profile, grid);
+    realizeHumanEyeGlobe(placed, params, chord, profile, grid);
   const pieces: IAutoMovieHumanF1.IPiece[] = [];
   if (admitted.includes("eye.pocket")) pieces.push(piece);
   if (admitted.includes("eye.pocket.mirror"))

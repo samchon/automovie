@@ -782,7 +782,7 @@ describe("deriveHumanLidRig", (): void => {
         { name: downName, indices: [6, 7], positions: [...downShift, ...downShift], normals: null },
       ],
       shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
-    }).finish();
+    });
     const downBlinkTarget: IAutoMovieMeshMorphTarget | undefined = targets.find(
       (t: IAutoMovieMeshMorphTarget): boolean => t.name === `${side.eye}_downBlink`,
     );
@@ -880,7 +880,7 @@ describe("deriveHumanLidRig", (): void => {
       eyes: restBones, resolve, follow, skeleton,
       carried: [{ name, indices: [1], positions: [0.002, 0, 0], normals: null }],
       shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
-    }).finish();
+    });
     const pose: IAutoMoviePose = follow(
       AutoMovieCoreKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints)(
         { skeleton: skeleton.id, root: null, joints: [] },
@@ -1283,7 +1283,7 @@ describe("deriveHumanLidRig", (): void => {
       Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
     );
     let stored: number = 0;
-    const batch: ReturnType<typeof prepareHumanLidTargets> = prepareHumanLidTargets({
+    const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
       rig: lids,
       positions,
       palette,
@@ -1311,17 +1311,7 @@ describe("deriveHumanLidRig", (): void => {
         };
       },
     });
-    // The jaw can re-pack a skin row after the lid shares have been read.
-    const original: number[] = weights.slice();
-    weights.fill(0);
-    batch.advance((): boolean => false);
-    assert.equal(stored, 0);
-    let budget: number = 1;
-    batch.advance((): boolean => budget-- > 0);
-    assert.equal(stored, 1);
-    const targets: IAutoMovieMeshMorphTarget[] = batch.finish();
-    assert.equal(batch.finish(), targets);
-    for (let i: number = 0; i < weights.length; ++i) weights[i] = original[i]!;
+    assert.ok(stored > 0);
     const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
       AutoMovieCoreSkinning.prepareSkinMeshInto(
         {

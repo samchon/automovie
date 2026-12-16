@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
+import { AutoMovieCoreImplicitSkinning } from "@automovie/core";
 import type {
+  IAutoMovieImplicitRegion,
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMoviePose,
@@ -2607,6 +2609,133 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       compareRest(live, Array.from(subF32Rest));
     } finally {
       live.dispose();
+      template.dispose(true);
+    }
+  });
+
+  test("advances the shape revision on committed rest changes alone, never on contact projection", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry: IAutoMovieModel["parts"][number]["geometry"] =
+      model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    // Rings 0 to 7 ride the hips and rings 9 to 16 the spine, which a
+    // 150 degree flexion presses together.
+    const vertexRegions: number[] = Array.from(
+      { length: mesh.positions.length / 3 },
+      (_: unknown, i: number): number => (i < 16 * 8 ? 0 : i >= 16 * 9 ? 1 : -1),
+    );
+    mesh.contact = {
+      regions: [0, 1].map((r: number): IAutoMovieImplicitRegion => {
+        const field: IAutoMovieImplicitRegion | null =
+          AutoMovieCoreImplicitSkinning.fitRegion(
+            mesh.positions,
+            mesh.normals!,
+            vertexRegions.flatMap((v: number, i: number): number[] => (v === r ? [i] : [])),
+            [0, r, 0, 0, r + 1, 0],
+            [r === 1, r === 0],
+            40,
+          );
+        assert.ok(field);
+        return field;
+      }),
+      vertexRegions,
+      carriers: ["hips", "spine"],
+      pairs: [[0, 1]],
+      clearance: 0.00025,
+    };
+    const neutral: IAutoMoviePose = { skeleton: "tube-rig", root: null, joints: [] };
+    const bent: IAutoMoviePose = {
+      ...neutral,
+      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+    };
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const sibling: IAutoMovieRenderModelInstance = template.instantiate();
+    try {
+      assert.equal(live.shapeRevision, 0);
+      const prepared: Map<PosedSkinnedMesh, THREE.BufferGeometry> = new Map(
+        piecesOf(live).map(
+          (piece: PosedSkinnedMesh): [PosedSkinnedMesh, THREE.BufferGeometry] => [piece, piece.geometry],
+        ),
+      );
+
+      // Contact copies the pieces it writes, as a rest write would, and
+      // leaves the revision; so do empty and unchanged updates.
+      let moved: number = 0;
+      live.applyPose(bent, (_ms: number, _regions: number, vertices: number): void => {
+        moved += vertices;
+      });
+      assert.ok(moved > 0);
+      const copied: PosedSkinnedMesh[] = piecesOf(live).filter(
+        (piece: PosedSkinnedMesh): boolean => piece.geometry !== prepared.get(piece),
+      );
+      assert.ok(copied.length > 0);
+      assert.equal(live.detachedGpuBytes!.detachedGeometryCount, copied.length);
+      assert.equal(live.shapeRevision, 0);
+      live.applyPose(neutral);
+      live.applyShape({});
+      live.applyShape({ restTransforms: { spine: model.skeleton!.bones[1]!.rest } });
+      assert.equal(live.shapeRevision, 0);
+
+      // A rest write after contact keeps the contact copies, so geometry
+      // identity cannot reveal it; the revision does.
+      live.applyPose(bent);
+      const copies: THREE.BufferGeometry[] = copied.map(
+        (piece: PosedSkinnedMesh): THREE.BufferGeometry => piece.geometry,
+      );
+      const widened: number[] = widenedPositions(mesh);
+      live.applyShape({ positions: new Map([["tube", widened]]) });
+      copied.forEach((piece: PosedSkinnedMesh, i: number): void => assert.equal(piece.geometry, copies[i]));
+      assert.equal(live.shapeRevision, 1);
+      live.applyShape({ positions: new Map([["tube", widened]]) });
+      assert.equal(live.shapeRevision, 1);
+
+      // Normals, morph deltas and bone rests each advance it once.
+      live.applyShape({
+        positions: new Map([["tube", widened]]),
+        normals: new Map([["tube", radialNormals(widened)]]),
+      });
+      assert.equal(live.shapeRevision, 2);
+      live.applyShape({
+        morphDeltas: new Map([["tube", mesh.targets!.map(
+          (target: NonNullable<IAutoMovieMesh["targets"]>[number]): IAutoMovieRenderShapeMorphDelta => ({
+            name: target.name,
+            indices: target.indices ?? null,
+            positions: Float32Array.from(target.positions, (value: number): number => 2 * value),
+            normals: null,
+          }),
+        )]]),
+      });
+      assert.equal(live.shapeRevision, 3);
+      live.applyShape({
+        restTransforms: {
+          spine: { translation: { x: 0, y: 1.05, z: 0 }, rotation: IDENTITY_ROTATION, scale: UNIT_SCALE },
+        },
+      });
+      assert.equal(live.shapeRevision, 4);
+
+      // A refused update writes nothing and keeps it. A write that fails
+      // after validation may be partial, so it advances it.
+      assert.throws(
+        (): void => live.applyShape({ positions: new Map([["tube", [0, 0, 0]]]) }),
+        /position components/,
+      );
+      assert.equal(live.shapeRevision, 4);
+      const pieces: PosedSkinnedMesh[] = piecesOf(live);
+      pieces[pieces.length - 1]!.geometry.deleteAttribute("position");
+      assert.throws(
+        (): void => live.applyShape({ positions: new Map([["tube", mesh.positions]]) }),
+        /must be a buffer attribute/,
+      );
+      assert.equal(live.shapeRevision, 5);
+      assert.equal(sibling.shapeRevision, 0);
+
+      live.dispose();
+      assert.throws((): number => live.shapeRevision, /disposed/);
+    } finally {
+      live.dispose();
+      sibling.dispose();
       template.dispose(true);
     }
   });

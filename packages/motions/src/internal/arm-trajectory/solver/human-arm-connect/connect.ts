@@ -61,9 +61,6 @@ import { repair as humanArmConnectRepair } from "./repair";
  */
 export function connect<State>(query: IHumanArmConnectQuery<State>): number[][] | null {
   const space: IHumanArmConnectSpace = humanArmConnectPrepareSpace(query);
-  const grow: ReturnType<typeof humanArmConnectPrepareGrow> = humanArmConnectPrepareGrow(
-    space,
-  );
 
   // Each generator draws its own local seed from OMPL's seed generator,
   // in the order a MoveIt request creates them: the simplifier with the
@@ -120,13 +117,13 @@ export function connect<State>(query: IHumanArmConnectQuery<State>): number[][] 
     const drawn: IHumanArmConnectSampled = space.sample(sampling);
     sampling = drawn.state;
     const sample: number[] = drawn.sample;
-    const grown: IHumanArmConnectGrowth = grow(tree, sample, false);
+    const grown: IHumanArmConnectGrowth = humanArmConnectPrepareGrow(space, tree, sample, false)();
     if (grown.node === undefined) continue;
     tree.nodes.push(grown.node);
-    const target: number[] = [...grown.node.q];
+    const advance = humanArmConnectPrepareGrow(space, other, grown.node.q, true);
     let connected: IHumanArmConnectGrowth = { state: "advanced" };
     while (!fired(++calls) && connected.state === "advanced") {
-      connected = grow(other, target, true);
+      connected = advance();
       if (connected.node !== undefined) other.nodes.push(connected.node);
     }
     if (connected.state !== "reached") continue;

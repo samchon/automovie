@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
-import { realizeHumanPiece } from "../../../executable/realizeHumanPiece";
 import { createSyntheticHumanConstructionParams } from "../../test/skin-rig/createSyntheticHumanConstructionParams";
 import { humanMouthCreate } from "../mouth/humanMouthCreate";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
@@ -63,7 +62,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
     assert.throws((): void => read({ contactSamples: 1 }), /unexpected geometric/);
   });
 
-  test("a detached tongue preserves the chosen axial sampling and chord", (): void => {
+  test("tongue geometry is identical with and without the dental arches", (): void => {
     const mouth: IAutoMovieHumanOralAnatomy = humanMouthCreate(syntheticMouthInputs()).mouth;
     const step: number = 1.25;
     const chord: number = 0.00035;
@@ -78,16 +77,15 @@ describe("prepareHumanMouthParts LOD options", (): void => {
     const expected: IHumanMouthPiece = prepareHumanMouthParts(
       mouth, humanMouthParts(mouth, step, "tongue"), chord,
     ).tongue();
-    const [actual]: ReturnType<typeof realizeHumanPiece> = realizeHumanPiece(
-      structuredClone({ group: "tongue" as const, mouth, partStepMm: step, chord }),
-    );
-    assert.ok(actual);
+    const actual: IHumanMouthPiece = prepareHumanMouthParts(
+      mouth, humanMouthParts(mouth, step), chord,
+    ).tongue();
     assert.deepEqual(expected.diagnostics, []);
     assert.equal(actual.positions.length, expected.positions.length);
     assert.equal(actual.name, expected.name);
     assert.deepEqual(actual.diagnostics, expected.diagnostics);
     assert.deepEqual(actual.indices, expected.indices);
-    // Wire parity must also preserve the sign of zero. Compare the packed
+    // Sampling a single part must also preserve the sign of zero. Compare the packed
     // bytes separately from the numeric reconstruction tests below.
     assert.deepEqual(
       new Uint8Array(Float64Array.from(actual.positions).buffer),

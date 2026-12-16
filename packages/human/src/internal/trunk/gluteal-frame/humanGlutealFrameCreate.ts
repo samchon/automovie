@@ -15,9 +15,13 @@ import { HUMAN_GLUTEAL_FRAME_TILT } from "./HUMAN_GLUTEAL_FRAME_TILT";
 export function humanGlutealFrameCreate(
   input: IAutoMovieHumanGlutealFrame.IInput,
 ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-  // The tangent turned a quarter back points backward and outward on the back wall.
-  const nx: number = input.tangent[1];
-  const nz: number = -input.tangent[0];
+  // Turn a unit tangent before pitching the frame. A derivative in
+  // mm/radian changes speed with the wall size and chart parameter.
+  const speed: number = Math.hypot(...input.tangent);
+  if (!(speed > 0 && Number.isFinite(speed)))
+    throw new RangeError("The gluteal frame requires a finite nonzero wall tangent.");
+  const nx: number = input.tangent[1] / speed;
+  const nz: number = -input.tangent[0] / speed;
 
   return humanTrunkFeatureFrameCreate(input.apex, [
     nx * Math.cos(HUMAN_GLUTEAL_FRAME_TILT),

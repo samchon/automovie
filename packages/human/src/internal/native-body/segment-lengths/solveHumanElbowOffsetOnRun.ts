@@ -10,20 +10,21 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * - Ray-sphere intersection `||T + t (E - T)||^2 = L^2` yields the quadratic
  *   `a t^2 + b t + c = 0` with `a = ||E - T||^2`, `b = 2 T · (E - T)`, and
  *   `c = ||T||^2 - L^2`.
- * - Selecting the positive-direction root `t = (-b + sqrt(b^2 - 4 a c)) / (2 a)`
+ * - Selecting the farther root `t = (-b + sqrt(b^2 - 4 a c)) / (2 a)` with `t > 0`
  *   preserves the arm path's shoulder-turn heading `E - T` (keeping the
  *   armscye caliper frame unrotated) while matching the glenohumeral-to-elbow
  *   bone length `||P|| = L` exactly.
- * - Refuses non-positive `targetLength`, degenerate `E === T`, or unreachable
- *   `L` where the discriminant `b^2 - 4 a c < 0` (i.e. `L` shorter than the
- *   perpendicular distance from the glenohumeral centre to the run line).
+ * - A line intersection alone does not establish reach. If the turn is on
+ *   or outside the sphere (`c >= 0`) and the ray starts tangent or outward
+ *   (`b >= 0`), the quadratic is strictly positive for every `t > 0`.
  */
 export function solveHumanElbowOffsetOnRun(
   referenceOffset: AutoMovieVector3Tuple,
   turnLocal: AutoMovieVector3Tuple,
   targetLength: number,
 ): AutoMovieVector3Tuple {
-  if (!(targetLength > 0)) throw new Error("upper arm length must be positive");
+  if (!(targetLength > 0 && Number.isFinite(targetLength)))
+    throw new Error("upper arm length must be positive and finite");
   const run: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     referenceOffset,
     turnLocal,
@@ -36,12 +37,15 @@ export function solveHumanElbowOffsetOnRun(
     AutoMovieCoreSolidVector.dot(turnLocal, turnLocal) -
     targetLength * targetLength;
   const disc: number = b * b - 4 * a * c;
-  if (disc < 0)
+  const t: number = disc >= 0 && (b < 0 || c < 0)
+    ? (-b + Math.sqrt(disc)) / (2 * a)
+    : NaN;
+  if (!(t > 0 && Number.isFinite(t)))
     throw new Error(
       "upper arm " + targetLength + " mm cannot reach the shoulder turn's run",
     );
   return AutoMovieCoreSolidVector.add(
     turnLocal,
-    AutoMovieCoreSolidVector.scale(run, (-b + Math.sqrt(disc)) / (2 * a)),
+    AutoMovieCoreSolidVector.scale(run, t),
   );
 }

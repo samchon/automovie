@@ -13,6 +13,7 @@ import type {
 import { archetypeSpanAnchor } from "../internal/articulated-placement/archetypeSpanAnchor";
 import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
 import type { IArchetypeBuilderParts } from "../internal/model-assembly/IArchetypeBuilderParts";
+import { BUILDER_INVENTORY } from "../internal/model-assembly/BUILDER_INVENTORY";
 import type { IArchetypeBuilderTypesOptions } from "../internal/model-assembly/IArchetypeBuilderTypesOptions";
 import type { IArchetypeBuilderTypesProps } from "../internal/model-assembly/IArchetypeBuilderTypesProps";
 import { NEUTRAL_ARCHETYPE_COLOR } from "../internal/model-assembly/NEUTRAL_ARCHETYPE_COLOR";
@@ -71,6 +72,17 @@ export class AutoMovieArchetypeBuilder<
 
   /** What the producer builds the model from, when it publishes it. */
   #record: IAutoMovieArchetypeRecord | undefined;
+
+  static {
+    BUILDER_INVENTORY.read = (builder) => ({
+      inventory: builder.#inventory,
+      affordances: builder.#affordances,
+      spans: builder.#spans,
+      fractures: builder.#fractures,
+      record: builder.#record,
+    });
+    Object.freeze(BUILDER_INVENTORY);
+  }
 
   /**
    * An empty archetype under construction.

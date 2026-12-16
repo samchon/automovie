@@ -328,7 +328,17 @@ export function solidRailSolveAtlas(
               current.v + lo * dx[1],
               false,
             );
-          if (clipped !== null && lower(clipped)) {
+          // At a trim the normal coordinate can round back to its old
+          // value while the tangential coordinate still moves by a few
+          // ulps. Give the neighbour a turn when that decrease is below
+          // the solve's rounding scale. Preserve a last step to a root.
+          const reduced: number = clipped === null ? Infinity : residual(clipped);
+          if (
+            clipped !== null &&
+            reduced < merit &&
+            (merit - reduced > rounding * scale ||
+              reduced <= Math.SQRT2 * rounding * scale)
+          ) {
             current = clipped;
             classifiedKept = held;
             accepted = true;

@@ -29,8 +29,9 @@ export function wheelsCarBody(
     AutoMovieArchetypeCar.Affordance,
     AutoMovieArchetypeCar.Dimension
   >,
-  l: ICarBodyLayout,
+  l: Pick<ICarBodyLayout, "d" | "half">,
   facts: ICarWheelFacts = {},
+  emitContacts: boolean = true,
 ): void {
   const cap: number = 0.01;
   const outside: number = l.half + CAR_RECIPE_HUB_PROJECTION;
@@ -50,6 +51,7 @@ export function wheelsCarBody(
       AutoMovieCoreVector3.create(x * (outside - cap / 2), radius, z),
       { color: CAR_BRIGHT_METAL },
     );
+    if (!emitContacts) continue;
     for (const id of contacts)
       builder.affordance(demandCarWheelContact(l.d, facts, station, id, false));
   }

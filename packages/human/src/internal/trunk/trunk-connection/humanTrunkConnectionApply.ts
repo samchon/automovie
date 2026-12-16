@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstructionViews } from "@automovie/core";
+import { AutoMovieCoreViewOutline, AutoMovieCoreViewParallelAxis } from "@automovie/core";
 import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanTrunkConnection,
@@ -86,7 +86,25 @@ export function humanTrunkConnectionApply(
         ]),
       },
     };
-    const evaluated = AutoMovieCoreConstructionViews.frame(axis);
+    // The native part queries the original mm station. Its metre round trip
+    // can land one ulp inside the previous quintic, where the neighbouring
+    // curvature is already different. Retain the actual shared knot in mm.
+    const x: IAutoMovieViewPart.IOutline = AutoMovieCoreViewOutline.scale(
+      axis.origin.x, 1000, 1000,
+    );
+    const index: number = axis.origin.x.knots.findIndex(
+      (k: IAutoMovieViewPart.IKnot): boolean => k.station === at * c,
+    );
+    x.knots[index]!.station = at;
+    const evaluated = AutoMovieCoreViewParallelAxis.create(
+      {
+        x,
+        y: AutoMovieCoreViewOutline.scale(axis.origin.y, 1000, 1000),
+        z: AutoMovieCoreViewOutline.scale(axis.origin.z, 1000, 1000),
+      },
+      [axis.u.x, axis.u.y, axis.u.z],
+      [axis.v.x, axis.v.y, axis.v.z],
+    );
     if (!evaluated.success) throw new Error(humanResultReason(evaluated));
     const common: IAutoMovieViewPart.IOutline = original.fullness.shoulder;
     const shoulders: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> =
@@ -104,7 +122,7 @@ export function humanTrunkConnectionApply(
           : original.pole === "top"
             ? undefined
             : original.pole,
-      axis: evaluated.value,
+      axis: { ...evaluated.value, parallel: axis },
       front: {
         positive: edge(original.front.positive, 0),
         negative: edge(original.front.negative, 2),

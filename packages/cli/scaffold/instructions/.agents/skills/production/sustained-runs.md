@@ -8,7 +8,7 @@ Before dispatch or resumption, inspect the current inputs, outputs and run recor
 
 ## Execution
 
-Coordinate [authorized workers](../multi-agent/SKILL.md) and use [independent readers](../review/independent-reading.md) for narrative reviews. Send entity, motion and sound defects to their module owners.
+Coordinate [authorized subagents](../multi-agent/SKILL.md) and use [independent readers](../review/independent-reading.md) for narrative reviews. Send entity, motion and sound defects to their module owners.
 
 Before declaring a stall, check processes, artifacts and errors. Record failures and resume from the last valid output, repeating the original drawn capture with `--resume` if interrupted. When inputs change, start a new result and repeat affected checks.
 

@@ -27,9 +27,38 @@ test("placement totals count nested intervals once and preserve the checkpoint p
   assert.equal(checkpoints[1]!.completed.count, 1);
   assert.equal(checkpoints[1]!.completed.elapsedMs, 10);
   assert.equal(checkpoints[1]!.completed.longest?.act, "carry");
+  assert.equal(checkpoints[1]!.completed.longestExclusive?.act, "hold");
   assert.equal(completed.count, 2);
   assert.equal(completed.elapsedMs, 14);
   assert.equal(completed.longest?.act, "carry");
+  assert.equal(completed.longest?.exclusiveMs, 1);
+  assert.equal(completed.longestExclusive?.exclusiveMs, 9);
+});
+
+test("recursive placements charge only direct children and separate simultaneous takes", (): void => {
+  const first: IProfileObserver = profilePlacements(() => {});
+  const second: IProfileObserver = profilePlacements(() => {});
+  const look: IAutoMoviePreparationHost.IAction = { type: "action", performer: "a", act: "look" };
+  const pick: IAutoMoviePreparationHost.IAction = { type: "action", performer: "b", act: "pickUp" };
+  first.observe(look);
+  second.observe(look);
+  first.observe(pick);
+  first.observe(pick);
+  first.observe({ ...pick, milliseconds: 3 });
+  first.observe({ ...pick, milliseconds: 10 });
+  second.observe({ ...look, milliseconds: 40 });
+  first.observe(pick);
+  first.observe({ ...pick, milliseconds: 4 });
+  first.observe({ ...look, milliseconds: 16 });
+  assert.equal(second.completed.longestExclusive?.exclusiveMs, 40);
+  assert.equal(first.completed.longest?.exclusiveMs, 2);
+  assert.equal(first.completed.longestExclusive?.performer, "b");
+  assert.equal(first.completed.longestExclusive?.exclusiveMs, 7);
+  const report: IProfileSummary = summarizeProfiles([{
+    id: "scene:nested", motions: ["look", "pickUp"], index: 0, total: 1, revision: "local",
+    status: "refused", elapsedMs: 18, timing: null, placements: first.completed,
+  }], "local");
+  assert.ok(report.lines.includes("| scene:nested | refused | a.look | 16.00 | 2.00 | b.pickUp | 7.00 | 1 | 16.00 |"));
 });
 
 test("a placement checkpoint leaves the case and stage clocks intact on timeout", (): void => {
@@ -67,6 +96,7 @@ test("a blocked second placement preserves the short first interval at the deadl
   assert.equal(stopped.lastObserved?.placement, "a.reach");
   assert.equal(stopped.placements?.count, 1);
   assert.equal(stopped.placements?.elapsedMs, 100);
+  assert.equal(stopped.placements?.longestExclusive?.act, "stand");
 });
 
 test("profile coverage, film overruns and failure costs are independent", (): void => {
@@ -117,6 +147,65 @@ test("profile coverage, film overruns and failure costs are independent", (): vo
   const gaps: string = missing.lines.join("\n");
   assert.ok(gaps.includes("Scenes without takes 1. Motion names without fixtures 2."));
   assert.ok(gaps.includes("Planned scenes 1. Entity laws without standalone takes 1. Other motion fixtures needed 1."));
+});
+
+test("each incomplete case keeps the first finding and its final outcome, with one count per case", (): void => {
+  const refused: IProfileRow = {
+    id: "scene:handoff", index: 0, total: 4, revision: "local", motions: ["reach", "carry"],
+    timing: null, elapsedMs: 20, status: "refused", reason: "carry needs the dropped action",
+    firstFinding: {
+      performer: "a", act: "reach", instance: 2, kind: "reach", axis: "hands[1]",
+      reason: "wrist outside range", value: 5.001, maximum: 5, unit: "degrees", filmTime: 0,
+    },
+    refusal: {
+      performer: "a", act: "carry", instance: 1, kind: "dependency", axis: "entry",
+      feasible: null, fix: "restore reach",
+    },
+  };
+  const report = summarizeProfiles([
+    refused,
+    { ...refused, id: "trial:blocked", index: 1, status: "timeout", reason: "deadline",
+      refusal: undefined, firstFinding: { kind: "reach", axis: "hands[7]", reason: "off target" },
+      stoppedIn: "preparation", lastObserved: { placement: "a.hold", ageMs: 23 } },
+    { ...refused, id: "trial:error", index: 2, status: "error", reason: "process exited",
+      refusal: undefined, firstFinding: { reason: "no floor" } },
+    { ...refused, id: "trial:solo", index: 3, firstFinding: undefined },
+  ], "local");
+  assert.equal(report.status, 1);
+  assert.ok(report.lines.includes("- reach hands[] (2)"));
+  assert.ok(report.lines.includes("- dependency entry (1)"));
+  const handoff = report.lines.find((line) => line.startsWith("- scene:handoff "))!;
+  assert.match(handoff, /a\.reach#2.*hands\[1\].*wrist outside range.*5\.001.*5 degrees.*0 s.*carry needs the dropped action/);
+  assert.ok(report.lines.some((line) => /trial:blocked.*timeout.*preparation.*a\.hold.*hands\[7\].*off target.*deadline/.test(line)));
+  assert.ok(report.lines.some((line) => /trial:error.*no floor.*process exited/.test(line)));
+});
+
+test("a short refusal and a missing fixture survive a long list of timeouts", (): void => {
+  const rows = Array.from({ length: 30 }, (_, index): IProfileRow => ({
+    id: "trial:" + index, index, total: 34, revision: "local", motions: ["hold"],
+    status: "timeout", elapsedMs: 120000, timing: null, reason: "deadline",
+  }));
+  const report = summarizeProfiles([
+    ...rows,
+    { ...rows[0]!, index: 30, id: "trial:short", status: "refused", elapsedMs: 1, reason: "no grip" },
+    { ...rows[0]!, index: 33, id: "missing:wait", status: "missing", elapsedMs: 0,
+      gap: "fixture", reason: undefined, missing: "no staged trial" },
+  ], "local");
+  assert.equal(report.status, 1);
+  assert.ok(report.lines.some((line) => /trial:short.*no grip/.test(line)));
+  assert.ok(report.lines.some((line) => /missing:wait.*no staged trial/.test(line)));
+  assert.ok(report.lines.includes("Missing inventory indices (zero-based) 31-32."));
+});
+
+test("a partial placement checkpoint cannot suppress a timeout diagnosis", (): void => {
+  const report = summarizeProfiles([{
+    id: "scene:partial", index: 0, total: 1, revision: "local", motions: ["hold"],
+    status: "timeout", timing: null, elapsedMs: 13, reason: "deadline",
+    placements: { count: 1, elapsedMs: 4,
+      longest: { performer: "a", act: "hold", elapsedMs: 4, exclusiveMs: 3 } },
+  }], "local");
+  assert.ok(report.lines.includes("| scene:partial | timeout | a.hold | 4.00 | 3.00 | n/a | n/a | 1 | 4.00 |"));
+  assert.ok(report.lines.some((line) => /scene:partial.*timeout.*deadline/.test(line)));
 });
 
 test("motion test costs rank all timed verdicts and retain untimed counts", (): void => {

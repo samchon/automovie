@@ -2,6 +2,10 @@
 
 These conventions apply to `packages/`, and every public SDK follows them without exception. Moved, split and renamed code meets them too: remove each construct they forbid in the same change.
 
+## Package runtime
+
+Keep direct WebAssembly dependencies out of package runtimes. Transitive dependencies and development tools may use WebAssembly.
+
 ## Names
 
 Prefix top-level public names with `AutoMovie` and the owning package's name in PascalCase, unless the package's `AGENTS.md` sets another prefix.
@@ -45,18 +49,13 @@ Keep no legacy, deprecated or compatibility form, since AutoMovie has never been
 
 ## Inputs
 
-Trust declared types; callers match the contract.
+Trust SDK callers' declared types and shapes. Narrow unions and select integer-specific calculations when the algorithm distinguishes integers. Decode external bytes and text by their grammar.
 
-- Never test a typed value for its type, shape or `NaN`.
-- Never reject `Infinity`.
-- Decode external bytes or text by their grammar alone.
-- Never test decoded numbers for `NaN` or `Infinity`.
+Enforce domain conditions that types leave open on inputs, decoded values and computed results as soon as the required data exists. Preserve documented sentinels such as infinite search bounds.
 
-Branch at runtime only to:
-
-- narrow a declared union;
-- choose an integer-dependent calculation;
-- enforce a domain condition the types cannot express.
+- Require proof that each value satisfies its bounds. For finite coordinates, intervals or error limits, use `Number.isFinite` or a range that excludes infinities and `NaN`. Rejecting only `error > limit` admits `NaN`.
+- Check converted components for overflow before publishing, including glTF `FLOAT` values. Include rounding in the error budget.
+- Reject non-finite JSON numbers or use the documented encoding. Use `Number.isNaN` when the encoding distinguishes `NaN` from infinities.
 
 ## Algorithms
 
@@ -70,13 +69,24 @@ Model a new SDK operation on an open-source API when one solves the same problem
 
 Export every SDK operation and its types from its package's entry point. Land the interface before the implementation, so callers can compose against it first.
 
-Use `IAutoMovieResult<T, ErrorT>` for an operation that returns a value and recoverable findings. Both outcomes share `T` by default. Use `IAutoMovieResult<T, ErrorT, FallbackT>` when failure actually returns a different value type. The failure branch always carries its value in `value`. Retain usable partial values and use `null` when failure produces no value. Put failure reasons in `errors`. Use the result type directly and keep payload types that belong to a single operation in its namespace.
+Use [IAutoMovieResult](../../../packages/interface/src/errors/IAutoMovieResult.ts) directly for recoverable findings unless the contract requires a structure it cannot express. Narrow by `success`. Specify the third type argument only for a distinct fallback. Preserve usable partial values and return `null` when none exists.
 
-Put shared SDK result and error declarations in `packages/interface/src/errors/`. Keep `IAutoMovieError` as the union of concrete error types and export shared error metadata as standalone types. Return recoverable findings as data. Reserve thrown exceptions for unrecoverable structural failures.
+Report all independent static errors in a documented, deterministic order. Identify the offending input at its source. Skip checks whose prerequisites failed and continue checking unrelated inputs. Preserve the order of live observations and effects. Never invoke a live operation just to collect more static findings.
+
+Keep operation-specific payload types in the operation's namespace. Put shared SDK result and error declarations in `packages/interface/src/errors/`. Keep `IAutoMovieError` as the union of concrete error types and export shared error metadata as standalone types. Reserve exceptions for unrecoverable structural failures.
 
 ## Comments
 
-Write JSDoc under the [writing rules](../prompting/documentation.md).
+Follow the [writing rules](../prompting/documentation.md), including [numeric bounds](../prompting/documentation.md#numeric-bounds-in-jsdoc). Use typia JSDoc tags for each field constraint they can express exactly. Check the tag's meaning against the installed version.
+
+| Constraint | Tags |
+| --- | --- |
+| Numeric representation or step | `@type`, `@multipleOf` |
+| String length in Unicode code points | `@length`, `@minLength`, `@maxLength` |
+| String syntax | `@format` or `@pattern` |
+| Array size or uniqueness | `@items`, `@minItems`, `@maxItems`, `@uniqueItems` |
+
+Use `@type uint32` only for an unsigned 32-bit integer. A nonnegative count alone establishes no upper limit. Enforce the [domain conditions](#inputs) in the operation that owns them.
 
 Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid.
 
@@ -84,4 +94,6 @@ Private declarations take the same form.
 
 ## Tooling
 
-Use only the editor, git, search tools, TypeScript and repository scripts for repository work. Write no Python or other non-TypeScript script, even for a bulk edit. Ephemeral in-memory Node or TypeScript diagnostics may be run for profiling and CI artifact comparison without writing files to disk.
+Use only the editor, git, search tools, TypeScript and repository scripts for repository work. Run shell commands only in PowerShell. Keep repository scripts in TypeScript, including bulk edits. Ephemeral in-memory Node or TypeScript diagnostics may be run for profiling and CI artifact comparison without writing files to disk.
+
+The only native script exceptions are [inspect_blender.py](../../../test/src/e2e/export/inspect_blender.py) and [inspect_godot.gd](../../../test/src/e2e/export/inspect_godot.gd). Use the importer's own API only where TypeScript cannot observe the imported state directly. Limit each probe to loading the test asset, exercising it in memory and reporting JSON observations on standard output. The [TypeScript scenario](../../../test/src/e2e/export/test_e2e_export_native.ts) owns fixtures, direct invocation without a shell, comparisons, assertions and cleanup.

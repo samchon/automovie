@@ -33,7 +33,9 @@ import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../material-textures/createDefaultRenderMaterial";
 import type { IPreparedRenderContact } from "../skeletal-pose/IPreparedRenderContact";
 import type { IRebindableApplyPose } from "../skeletal-pose/IRebindableApplyPose";
+import type { ISkinPoseTemplate } from "../skeletal-pose/ISkinPoseTemplate";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { SKIN_POSE_TEMPLATE } from "../skeletal-pose/SKIN_POSE_TEMPLATE";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
@@ -149,7 +151,7 @@ export function prepareSceneModel(
           sharedGeometries.push(geometry);
           normalizeGeometrySkinWeights(geometry, piece.skin?.weights);
           morphBytes += readSparseMorphLayout(geometry)?.bytes ?? 0;
-          return { geometry, driven: listDrivenMorphTargets(piece.targets) };
+          return { geometry, joints: { geometry }, driven: listDrivenMorphTargets(piece.targets) };
         });
       const colored: boolean = geo.hasAttribute("color");
       const weighted: boolean = geo.hasAttribute("reliefWeight");
@@ -237,6 +239,7 @@ export function prepareSceneModel(
               ])
             : undefined,
         geometry: geo,
+        joints: skin !== null || partSkin !== undefined ? { geometry: geo } : undefined,
         material: mat,
         skin,
         partSkin,
@@ -379,6 +382,8 @@ export function prepareSceneModel(
                   deformation.method ?? "linear",
                 )
               : new THREE.Mesh(tpl.geometry, tpl.material);
+          if (tpl.joints !== undefined)
+            Object.assign(mesh, { [SKIN_POSE_TEMPLATE]: tpl.joints });
           bindSparseMorphTargets(mesh);
           if ((tpl.dualQuaternion || readSparseMorphMesh(mesh)) && tpl.skin === null) {
             const depth: THREE.MeshDepthMaterial =
@@ -437,7 +442,10 @@ export function prepareSceneModel(
               mesh,
               ...tpl.regions.map(
                 (region: IPreparedRegionTemplate): PosedSkinnedMesh =>
-                  attachMorphRegionMesh(mesh, region.geometry, region.driven),
+                  Object.assign(
+                    attachMorphRegionMesh(mesh, region.geometry, region.driven),
+                    { [SKIN_POSE_TEMPLATE]: region.joints },
+                  ),
               ),
             ];
             const restUpdate: ReturnType<IPreparedRenderContact> | undefined =
@@ -571,6 +579,7 @@ export function prepareSceneModel(
                 poseWriter!.rebind(patched, nextRestFrames);
               },
             };
+      let shapeRevision: number = 0;
       const shapeFn: (shape: IAutoMovieRenderShapeUpdate) => void =
         prepareApplyShape(
           group,
@@ -580,6 +589,9 @@ export function prepareSceneModel(
           shapeRig,
           (): IAutoMovieRenderDetachedGpuBytes =>
             measureDetachedGpuBytes(shapeParts, ownedMorphLayouts),
+          (): void => {
+            ++shapeRevision;
+          },
         );
 
       let instanceDisposed: boolean = false;
@@ -596,6 +608,11 @@ export function prepareSceneModel(
           if (instanceDisposed)
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
           return measureDetachedGpuBytes(shapeParts, ownedMorphLayouts);
+        },
+        get shapeRevision(): number {
+          if (instanceDisposed)
+            throw new Error("IAutoMovieRenderModelInstance has been disposed");
+          return shapeRevision;
         },
         applyPose(
           pose: IAutoMoviePose,
@@ -636,6 +653,11 @@ export function prepareSceneModel(
         );
       for (const inst of [...liveInstances]) inst.dispose();
       disposed = true;
+      for (const tpl of templates) {
+        if (tpl.geometry === null || tpl.joints === undefined) continue;
+        delete tpl.joints.skinSnapshot;
+        for (const region of tpl.regions) delete region.joints.skinSnapshot;
+      }
       for (const geo of sharedGeometries) geo.dispose();
       for (const mat of sharedMaterials) mat.dispose();
     },
@@ -643,6 +665,7 @@ export function prepareSceneModel(
 }
 
 interface IPreparedPartTemplate {
+  readonly joints: ISkinPoseTemplate | undefined;
   readonly contact: IPreparedRenderContact | undefined;
   readonly part: IAutoMovieModelPart;
   readonly geometry: THREE.BufferGeometry;
@@ -659,6 +682,7 @@ interface IPreparedPartTemplate {
 }
 
 interface IPreparedRegionTemplate {
+  readonly joints: ISkinPoseTemplate;
   readonly geometry: THREE.BufferGeometry;
   readonly driven: readonly Pick<
     IAutoMovieMeshMorphTarget,

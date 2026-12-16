@@ -632,7 +632,7 @@ describe("AutoMovieHumanParametricShape unified evaluator (#5154)", () => {
       {
         name: "lowerTarget",
         indices: [0, 1],
-        positions: [0.005, 0.002, 0, -0.003, 0.004, 0.001],
+        positions: [0.005, 0.002, -0, -0.003, 0.004, 0.001],
         normals: null,
       },
       {
@@ -726,6 +726,16 @@ describe("AutoMovieHumanParametricShape unified evaluator (#5154)", () => {
     );
     assert.equal(lastDiag!.morphActiveVerticesEvaluated, 2);
     assert.equal(lastDiag!.morphTargetsReconstructed, 1);
+
+    // Refusing a second candidate must preserve the untouched target's
+    // original bits, even when the first failure invalidated scratch normals.
+    const published: IHumanParametricShapeFrame = evaluateFresh(req2);
+    assert.throws(() => session.evaluate({ modeB: { missing: 1 } }), /missing/);
+    assert.throws(() => session.evaluate({
+      modeB: { lowerNudge: 1 },
+      onDiagnostics(): never { throw new Error("refused candidate"); },
+    }), /refused candidate/);
+    assertMatchesFresh(step2, published);
 
     // Step 3: partial Mode-A edit on wall-upper (wall-lower verbatim)
     const liftedUpper: IAutoMovieViewAxis.IAxis = verticalAxis([0, 480, 0]);

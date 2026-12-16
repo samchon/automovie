@@ -21,6 +21,19 @@ if (chair.success) {
 
 The seed draws the dimensions the parameters leave free, so the same parameters and seed make the same chair.
 
+## Garments
+
+Keep a cut independent of its wearer. Work in metres with +Y up. On the neutral individual, +X points to the wearer's left and +Z to the front.
+
+1. Call `AutoMovieHumanGarmentWearer.prepare(skin)` from `@automovie/human`. Use the binding's `section(center)` at waist and hip height. Each cut must give one closed loop around the supplied centre. The four arcs exclude ease.
+2. Pass those sections and a style to `AutoMovieArchetypeSkirt.fromSections`. Retain the resulting cut for every placement. Call `fit` with a prescribed waist for a hanger, or add the selected wearer surface for a static fit. A refusal carries the original findings. Changing the style or sections requires a new cut.
+3. For custom panels, check the stitch loops with `AutoMovieArchetypePattern.validate`. Join reversed spans with `AutoMovieCoreGarmentSeams.compile` from `@automovie/core`. Each free run needs an opening name. The generic compiler retains folded material flat. The skirt recipe builds the folds. Inspect strain with `AutoMovieCoreGarmentFabric` and check swept trial gaps with `AutoMovieCoreGarmentContact`.
+4. For articulated cuts, use `AutoMovieArchetypeShirt.prepare` or `AutoMovieArchetypeTrousers.prepare`. Supply performed arm directions or leg bends. Use `AutoMovieMotionGarmentDressing` and `AutoMovieMotionGarmentClosures` from `@automovie/motions` to check transfers and fasteners. `AutoMovieCoreGarmentLayers` handles declared local contacts. Check the complete surface separately.
+5. Preflight concurrent tracks with `AutoMovieCoreGarmentBudget.check`. Record each instance with `AutoMovieMotionGarmentPose.prepare`. Evaluate the displayed pose in `fit` and admit each entire linear interval in `check`. A failed interval ends the accepted prefix. Reprepare when its pose, support, material, cut or clock changes.
+6. Pair each accepted history with its opaque finish. Bind `AutoMovieRenderGarment.prepare(layers)` from `@automovie/render` to the film's `softPropsAt`. Pass the same layers to `AutoMovieExport.garment(request, layers, t)` from `@automovie/exchange` for a static snapshot. The loss policy must allow unsupported animation and physics. No snapshot carries the editable cut.
+
+For a fitted sports set, use `AutoMovieArchetypeUnderwear.preparePose` with the neutral wearer. Update both Float32 layers from the displayed skin after deformation. Reveal them only when coverage succeeds. For a single public pose, `verifyPresentation` supplies sports layers when the selection is absent and refuses explicit omissions. The check covers the measured pose and samples. Elastic retention, full-body collisions and motion between poses require separate evidence.
+
 ## Learn more
 
 [Archetypes](https://automovie.dev/archetypes/) draws every object. The [API documents](https://automovie.dev/api/modules/_automovie_archetypes.html) list each producer and its parameters.

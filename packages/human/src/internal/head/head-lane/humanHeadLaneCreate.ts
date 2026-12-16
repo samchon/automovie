@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadComposerCompose } from "../head-composer/humanHeadComposerCompose";
+import { humanHeadMassPartFrontAt } from "../head-mass-part/humanHeadMassPartFrontAt";
 import { humanHeadTreeOf } from "../head-tree/humanHeadTreeOf";
 import { humanHeadLanePrepare } from "./humanHeadLanePrepare";
 
@@ -63,8 +64,8 @@ export function humanHeadLaneCreate(
 }
 
 /**
- * The colour border reads the upper source's front-positive knot points from
- * one corner to the other, then the lower's front-negative points back. The
+ * The colour border follows the exposed chord edges to the shared cheek
+ * contact at each mouth corner. The buried roots contribute no colour. The
  * appearance Hermite spans use neighbouring chord differences; this
  * approximation is not the engine source's exact continuous curve. Empty when
  * either source lip is missing.
@@ -96,20 +97,31 @@ function vermilion(
     upper: boolean,
   ): [number, number, number][] {
     const part: IAutoMovieViewPart = placed.feature.part;
-    return (upper ? part.front.positive : part.front.negative).knots.map(
-      (k: IAutoMovieViewPart.IKnot): [number, number, number] => {
-        const frame: IAutoMovieLoftSectionFrame = part.axis.at(k.station);
-        return [
-          frame.origin[0] + k.value * frame.u[0],
-          frame.origin[1] + k.value * frame.u[1],
-          frame.origin[2] + k.value * frame.u[2],
-        ];
-      },
-    );
+    const knots = (upper ? part.front.positive : part.front.negative).knots;
+    const root: number = knots.find((k) => k.site === "lip.root.left")!.station;
+    const points: [number, number, number][] = [];
+    for (const k of knots) {
+      if (k.site.startsWith("cheilion.")) {
+        if (upper) {
+          const y: number = placed.feature.seed[1];
+          const x: number = humanHeadMassPartFrontAt(placed.feature.material!, y, k.station);
+          points.push([x, y, k.station]);
+        }
+        continue;
+      }
+      if (Math.abs(k.station) > root) continue;
+      const frame: IAutoMovieLoftSectionFrame = part.axis.at(k.station);
+      points.push([
+        frame.origin[0] + k.value * frame.u[0],
+        frame.origin[1] + k.value * frame.u[1],
+        frame.origin[2] + k.value * frame.u[2],
+      ]);
+    }
+    return points;
   }
   const points: [number, number, number][] = [
     ...half(upper, true),
-    ...half(lower, false).reverse().slice(1, -1),
+    ...half(lower, false).reverse(),
   ];
   const n: number = points.length;
   function chord(i: number, j: number): number {

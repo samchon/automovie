@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -35,6 +36,15 @@ describe("humanSurfaceSnowGlide", async () => {
   test("cues one edge change at the transfer's authored second", () => {
     for (const time of [1, 0.6])
       assert.deepEqual(edgeChanges({ duration: 2, speed: 1, type: "alpine", edgeTransfer: transfer(time) }), [time]);
+  });
+
+  test("refuses a transfer at the glide's end before publishing any glide", () => {
+    const result: ReturnType<typeof humanSurfaceSnowGlide> = humanSurfaceSnowGlide(
+      context({ duration: 2, speed: 1, type: "alpine", edgeTransfer: transfer(2) }),
+    );
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map((finding: IAutoMovieMotionError): string => finding.axis), ["edgeTransfer.at"]);
   });
 
   test("cues a saved untagged glide's edge change at the same second as the tagged alpine one", () => {

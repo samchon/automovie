@@ -98,7 +98,7 @@ jobs:
       - name: Bake gallery
         id: bake
         timeout-minutes: 40
-        run: pnpm --filter @automovie/website bake --jobs 3
+        run: pnpm --filter @automovie/website bake
 
       - name: Save retained gallery results
         if: ${{ !cancelled() && (steps.bake.outcome == 'success' || steps.bake.outcome == 'failure') }}

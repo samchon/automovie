@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { Session } from "node:inspector/promises";
 
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
+import { AutoMovieCoreConstruction, AutoMovieCoreGeometry, AutoMovieCoreLoftViewFullSource } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewFullSource,
+  IAutoMovieSignedMeshQueryHit,
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -17,6 +19,8 @@ import { describe, test } from "vitest";
 
 import { AutoMovieHumanConicSection } from "../../generation/body/surface/AutoMovieHumanConicSection";
 import { AutoMovieHumanParametricShape } from "../../skeleton/body/AutoMovieHumanParametricShape";
+import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
+import { makeCylinderPart } from "../test/geometry/makeCylinderPart";
 import { humanF1NativeCalibrationRatio } from "../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
 import { humanNativeCalipersRead } from "../calibration/native-calipers/humanNativeCalipersRead";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
@@ -33,7 +37,6 @@ import { humanNativeScaleProfileCreate } from "../shape-curves/native-scale-prof
 import { humanNativeScaleProfileHandoff } from "../shape-curves/native-scale-profile/humanNativeScaleProfileHandoff";
 import { humanNativeScaleProfileOf } from "../shape-curves/native-scale-profile/humanNativeScaleProfileOf";
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
-import type { IHumanModeAMaster } from "./IHumanModeAMaster";
 import type { IHumanNativeModeACalibration } from "./IHumanNativeModeACalibration";
 import type { IHumanNativeModeAConfig } from "./IHumanNativeModeAConfig";
 import type { IHumanParametricShapeEvaluator } from "./IHumanParametricShapeEvaluator";
@@ -605,7 +608,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       assert.throws(() => session.evaluate({ nativeFields }), /reference/);
   });
 
-  test("matches real humanNativeSourceLawCreate surface and calipers within <= 1.5 mm across trunk, limbs, hand, and mirrored twins", () => {
+  test("matches real humanNativeSourceLawCreate surface and calipers within <= 1.5 mm across trunk, limbs, hand, and mirrored twins", async (): Promise<void> => {
     const zero: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
     const original = createSyntheticAssembly(zero);
 
@@ -645,6 +648,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       "hand",
       "leg",
       "leg.mirror",
+      "hand.mirror",
     ];
     const sampledParts = [
       samplePartToMesh({ part: trunkPart, ownerIndex: 0, stations: trunkStations, phases }),
@@ -653,6 +657,10 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       samplePartToMesh({ part: handPart, ownerIndex: 3, stations: handStations, phases }),
       samplePartToMesh({ part: legPart, ownerIndex: 4, stations: legStations, phases }),
       samplePartToMesh({ part: legMirrorPart, ownerIndex: 5, stations: legStations, phases }),
+      samplePartToMesh({
+        part: humanConicLoftPartReflect(handPart, "hand.mirror"),
+        ownerIndex: 6, stations: handStations, phases,
+      }),
     ];
 
     const allPositions: number[] = [];
@@ -668,6 +676,25 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       vertexOffset += partMesh.positions.length / 3;
     }
 
+    // A seven-cell opening along a trunk ring has sixteen boundary edges,
+    // one for each limb meridian. Replace the cells in descending index order.
+    const sides: number = phases.length;
+    function stitch(rim: number[], start: number): void {
+      for (let i: number = 0; i < sides; ++i) {
+        const j: number = (i + 1) % sides;
+        allIndices.push(rim[i]!, start + i, rim[j]!, rim[j]!, start + i, start + j);
+      }
+    }
+    for (const [ring, phase, limb] of [[3, 8, 2], [3, 0, 1], [1, 8, 5], [1, 0, 4]] as const) {
+      const first: number = ring * sides + phase;
+      allIndices.splice(6 * first, 7 * 6);
+      const edge: number[] = Array.from({ length: 8 }, (_, i: number): number => first + i);
+      stitch([...edge, ...edge.map((v: number): number => v + sides).reverse()], ownerVertexStart[limb]!);
+    }
+    for (const [arm, hand] of [[1, 3], [2, 6]] as const) {
+      const wrist: number = ownerVertexStart[arm]! + (armStations.length - 1) * sides;
+      stitch(phases.map((_, i: number): number => wrist + i), ownerVertexStart[hand]!);
+    }
     const masterPositions: Float64Array = Float64Array.from(allPositions);
     const masterIndices: Uint32Array = Uint32Array.from(allIndices);
     const masterNormals: Float64Array = new Float64Array(masterPositions.length);
@@ -676,10 +703,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     // Master does NOT supply explicit stationDomains — adapter searchDomain
     // must recover exact trimmed observed domains automatically.
     let topologyReads: number = 0;
-    const master: IHumanModeAMaster & {
-      readonly normals: Float64Array;
-      readonly indices: Uint32Array;
-    } = {
+    const master: AutoMovieHumanParametricShape.IInput["master"] = {
       positions: masterPositions,
       normals: masterNormals,
       get indices(): Uint32Array {
@@ -688,6 +712,12 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       },
       coordinates: Float64Array.from(allCoordinates),
       owners: ownerOrder,
+      targets: [{
+        name: "wall",
+        indices: [33],
+        positions: [0.002, 0.004, 0.003],
+        normals: [0.01, -0.02, 0.03],
+      }],
     };
 
     let bindings: number = 0;
@@ -736,6 +766,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       nativeFields: zero,
     });
     assert.equal(neutralFrame.identity, true);
+    const neutralMorph: typeof neutralFrame.morphDeltas = structuredClone(neutralFrame.morphDeltas);
     for (let i: number = 0; i < masterPositions.length; ++i) {
       assert.equal(Object.is(neutralFrame.positions[i], masterPositions[i]), true);
       assert.equal(Object.is(neutralFrame.normals[i], masterNormals[i]), true);
@@ -1000,6 +1031,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     for (const [primaryIdx, mirrorIdx] of [
       [1, 2],
       [4, 5],
+      [3, 6],
     ] as const) {
       const pStart: number = ownerVertexStart[primaryIdx]!;
       const mStart: number = ownerVertexStart[mirrorIdx]!;
@@ -1034,33 +1066,94 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     const normBufRef: Float64Array = editedFrame.normals;
     const beforeDrag: number[] = [topologyReads, bindings, placements];
     assert.ok(beforeDrag.every((count: number): boolean => count > 0));
-    const saved: Float64Array = posBufRef.slice();
-    assert.throws(() => session.evaluate({
-      nativeFields: { ...editedFields, breastProjection: 45 },
-    }), /breastProjection/);
-    assert.deepEqual(posBufRef, saved);
-    assert.equal(editedFrame.nativeEdits?.get("wall.headSkin.depth")?.type, "approximated");
-    for (let step: number = 1; step <= 20; ++step) {
-      const f: IHumanParametricShapeFrame = session.evaluate({
-        nativeFields: {
-          ...zero,
-          wall: {
-            ...zero.wall,
-            bustWall: { depth: 210 + step, breadth: 280 + step },
-          },
-        },
-      });
-      assert.strictEqual(f.positions, posBufRef);
-      assert.strictEqual(f.normals, normBufRef);
-      assert.equal(f.identity, false);
+    const saved: IHumanParametricShapeFrame = structuredClone(editedFrame);
+    assert.notDeepEqual(saved.morphDeltas, neutralMorph);
+    assert.notDeepEqual(saved.restTransforms, neutralFrame.restTransforms);
+    assert.notDeepEqual(saved.restFrames, neutralFrame.restFrames);
+    const probe: AutoMovieVector3Tuple = [
+      posBufRef[99]!, posBufRef[100]!, posBufRef[101]!,
+    ];
+    function contact(positions: Float64Array): IAutoMovieSignedMeshQueryHit {
+      return AutoMovieCoreGeometry.createSignedMeshQuery({
+        positions: Array.from(positions), indices: allIndices,
+        normals: null, skin: null, uvs: null,
+      }, { boundary: "open" })(probe);
     }
-    const reverted: IHumanParametricShapeFrame = session.evaluate({ nativeFields: zero });
-    assert.deepEqual([topologyReads, bindings, placements], beforeDrag);
-    assert.equal(reverted.nativeEdits?.size, 0);
-    assert.strictEqual(reverted.restFrames, neutralFrame.restFrames);
-    assert.strictEqual(reverted.restTransforms, neutralFrame.restTransforms);
-    assert.deepEqual(reverted.positions, Float64Array.from(masterPositions));
-    assert.deepEqual(reverted.normals, Float64Array.from(masterNormals));
+    const witness: IAutoMovieSignedMeshQueryHit = contact(posBufRef);
+    assert.ok(witness.distance <= 1e-12);
+    assert.ok(contact(masterPositions).distance > 1e-6);
+    assert.throws(() => session.evaluate({
+      nativeFields: { ...editedFields, wall: zero.wall, breastProjection: 45 },
+    }), /breastProjection/);
+    assert.deepEqual(editedFrame, saved);
+    assert.deepEqual(contact(posBufRef), witness);
+    assert.throws(() => session.evaluate({
+      nativeFields: { ...zero, wall: editedFields.wall },
+      onDiagnostics(): never { throw new Error("refused after transport"); },
+    }), /refused after transport/);
+    assert.deepEqual(editedFrame, saved);
+    assert.deepEqual(contact(posBufRef), witness);
+    assert.equal(editedFrame.nativeEdits?.get("wall.headSkin.depth")?.type, "approximated");
+    const profiler: Session = new Session();
+    profiler.connect();
+    async function coldCalls(): Promise<number[]> {
+      const { result } = await profiler.post("Profiler.takePreciseCoverage");
+      let realizations: number = 0;
+      let transfers: number = 0;
+      for (const script of result)
+        for (const fn of script.functions) {
+          if (fn.functionName === "realizeConstruction")
+            realizations += fn.ranges[0]!.count;
+          if (fn.functionName === "transferHumanBodyWeights")
+            transfers += fn.ranges[0]!.count;
+        }
+      return [realizations, transfers];
+    }
+    try {
+      await profiler.post("Profiler.enable");
+      await profiler.post("Profiler.startPreciseCoverage", { callCount: true });
+      // Prove the counters can see both cold entry points in this test runtime.
+      const part: IAutoMovieViewPart = makeCylinderPart(
+        "trunk", [0, 950, 0], [0, 1040, 0], [1, 0, 0], 25, [0, 40, 90],
+      );
+      AutoMovieCoreConstruction.realize({
+        name: "shell", root: { type: "source", name: part.name, source: "shell" },
+      }, { sources: new Map([["shell", part]]), chord: 0.001 });
+      transferHumanBodyWeights({
+        positions: [0, 0, 0], weights: [1, 0, 0, 0], indices: [], normals: [],
+        coincident: Int32Array.of(0), jointPositions: new Map(), palette: ["head"],
+        paletteIndex: new Map([["head", 0]]), boneIndices: [0, 0, 0, 0],
+      });
+      assert.deepEqual(await coldCalls(), [1, 1]);
+      for (let step: number = 1; step <= 20; ++step) {
+        const f: IHumanParametricShapeFrame = session.evaluate({
+          nativeFields: {
+            ...zero,
+            wall: {
+              ...zero.wall,
+              bustWall: { depth: 210 + step, breadth: 280 + step },
+            },
+          },
+        });
+        assert.strictEqual(f.positions, posBufRef);
+        assert.strictEqual(f.normals, normBufRef);
+        assert.equal(f.identity, false);
+        assert.deepEqual(Array.from(f.nativeEdits!.keys()), [
+          "wall.bustWall.depth", "wall.bustWall.breadth",
+        ]);
+      }
+      const reverted: IHumanParametricShapeFrame = session.evaluate({ nativeFields: zero });
+      assert.deepEqual(await coldCalls(), [0, 0]);
+      assert.deepEqual([topologyReads, bindings, placements], beforeDrag);
+      assert.equal(reverted.nativeEdits?.size, 0);
+      assert.strictEqual(reverted.restFrames, neutralFrame.restFrames);
+      assert.strictEqual(reverted.restTransforms, neutralFrame.restTransforms);
+      assert.deepEqual(reverted.positions, Float64Array.from(masterPositions));
+      assert.deepEqual(reverted.normals, Float64Array.from(masterNormals));
+      assert.deepEqual(reverted.morphDeltas, neutralMorph);
+    } finally {
+      profiler.disconnect();
+    }
   });
 
   test("refuses cold-only controls rather than returning a neutral preview", () => {

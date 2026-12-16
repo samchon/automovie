@@ -1,13 +1,79 @@
 import assert from "node:assert/strict";
+import { AutoMovieCorePopulationRuntime } from "@automovie/core";
+import type { IAutoMovieCompiledInstanceSet, IAutoMovieModel } from "@automovie/interface";
+import { AutoMovieRenderInstanceSet } from "@automovie/render";
+import * as THREE from "three";
 import { test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
 import { addArchetypeBuilderPart } from "./addArchetypeBuilderPart";
 import { buildArchetypeModel } from "./buildArchetypeModel";
 import { createArchetypeBuilderParts } from "./createArchetypeBuilderParts";
+
+test("direct and planned sedans share rigid buffers only in the same pose", (): void => {
+  const instanceSet: IAutoMovieCompiledInstanceSet =
+    AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+      instanceSet: {
+        id: "traffic", model: "first", count: 8, seed: 7, facingDeg: 0,
+        layout: { kind: "grid", rows: 1, columns: 8, spacing: { x: 4, z: 4 } },
+        anchor: { x: 0, y: 0, z: -12 },
+        variation: { scale: { min: 1, max: 1 }, palette: ["#ff0000", "#00ff00"], traits: [] },
+        prototypes: [{ id: "sibling", model: "second", weight: 1 }],
+      },
+      world: { routes: [] },
+    });
+  const params: Car.ISedanParams = { kind: "sedan", model: "corolla" };
+  const direct: Car.IOutputs["model"] = requireArchetypeFixture(Car.create(params, 42));
+  const planned: Car.IOutputs["model"] = requireArchetypeFixture(
+    Car.prepare().edit(params, 42).read({ type: "model" }),
+  );
+  for (const steered of [false, true]) {
+    const second: typeof planned = steered ? requireArchetypeFixture(planned.articulate({ wheel: 30 })) : planned;
+    const models: Map<string, IAutoMovieModel> = new Map([
+      [instanceSet.prototypes[0]!.lod[0]!.runtimeModel, direct],
+      [instanceSet.prototypes[1]!.lod[0]!.runtimeModel, second],
+    ]);
+    const set: ReturnType<typeof AutoMovieRenderInstanceSet.buildInstancedInstanceSet> =
+      AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet, models });
+    const retired: Map<THREE.Material, number> = new Map();
+    try {
+      const batches: THREE.InstancedMesh[] = set.object.children as THREE.InstancedMesh[];
+      assert.equal(batches.length, 2);
+      const [a, b] = batches;
+      const position = a!.geometry.getAttribute("position");
+      const other = b!.geometry.getAttribute("position");
+      if (steered) {
+        assert.notEqual(position, other);
+        assert.notDeepEqual(position.array, other.array);
+      } else {
+        for (const [name, attr] of Object.entries(a!.geometry.attributes))
+          assert.equal(attr, b!.geometry.getAttribute(name));
+        assert.equal(a!.geometry.index, b!.geometry.index);
+        assert.deepEqual(a!.geometry.groups, b!.geometry.groups);
+        assert.notEqual(a!.geometry.boundingBox, b!.geometry.boundingBox);
+      }
+      assert.notEqual(a!.instanceMatrix, b!.instanceMatrix);
+      assert.notEqual(a!.instanceColor, b!.instanceColor);
+      const first: THREE.Material[] = a!.material as THREE.Material[];
+      const sibling: THREE.Material[] = b!.material as THREE.Material[];
+      assert.notEqual(first[0], sibling[0]);
+      first[0]!.visible = false;
+      assert.ok(sibling[0]!.visible);
+      for (const material of new Set([...first, ...sibling])) {
+        retired.set(material, 0);
+        material.addEventListener("dispose", () => { retired.set(material, retired.get(material)! + 1); });
+      }
+    } finally {
+      set.dispose();
+      set.dispose();
+    }
+    assert.ok(retired.size > 0 && [...retired.values()].every((count) => count === 1));
+  }
+});
 
 /** A crate of two boxes, the lid twice as dense as the body. */
 function crate(): IArchetypeBuilderParts {

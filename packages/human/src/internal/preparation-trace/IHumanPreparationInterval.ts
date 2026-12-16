@@ -1,4 +1,4 @@
-/** Caller interval since the previous boundary. Worker clocks are separate. */
+/** Caller interval since the previous boundary. */
 export interface IHumanPreparationInterval {
   readonly stage: string;
   /**

@@ -3,7 +3,7 @@
  *
  * @param models The models root, such as `/models/photo`, resolved against `base`.
  * @param path The file's path under the root.
- * @param base The worker's own URL, whose origin every file must share.
+ * @param base The page URL, whose origin every file must share.
  * @returns The file's URL, or null when it would leave that origin.
  */
 export function resolvePhotoModelUrl(

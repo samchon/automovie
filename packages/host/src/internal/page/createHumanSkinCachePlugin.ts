@@ -24,6 +24,7 @@ import type { IHumanSkinCacheServer } from "./IHumanSkinCacheServer";
 import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
 import type { IHumanSkinPrepareRequest } from "./IHumanSkinPrepareRequest";
 import type { IHumanSkinPrepareRunner } from "./IHumanSkinPrepareRunner";
+import { humanSkinCacheFailureStatus } from "./humanSkinCacheFailureStatus";
 import { loadProductionEsbuild } from "./loadProductionEsbuild";
 import { publishHumanSkinArchive } from "./publishHumanSkinArchive";
 import { resolveHumanSkinArchive } from "./resolveHumanSkinArchive";
@@ -114,11 +115,7 @@ export function createHumanSkinCachePlugin(
         else if (signal.aborted) refuse(res, 503, "skin cache closed");
         else if (prepare) refuse(res, 500, messageOf(error));
         else {
-          res.statusCode =
-            req.method === "GET" &&
-            (error as NodeJS.ErrnoException).code === "ENOENT"
-              ? 204
-              : 500;
+          res.statusCode = humanSkinCacheFailureStatus(req.method, error);
           res.end();
         }
       })
@@ -168,6 +165,7 @@ export function createHumanSkinCachePlugin(
         return;
       }
       // Measure and stream the same file even if another page replaces it.
+      const fill = skinArchives?.beginFill(key);
       let entry: FileHandle;
       try {
         entry = await open(file, "r");
@@ -191,13 +189,13 @@ export function createHumanSkinCachePlugin(
         }
         res.setHeader("Content-Type", "application/octet-stream");
         res.setHeader("Content-Length", size);
-        if (skinArchives === undefined)
+        if (fill === undefined)
           await pipeline(entry.createReadStream(), res, { signal });
         else {
           // Fill the host's memory once; later pages read no disk.
           const bytes: Buffer = await entry.readFile({ signal });
           signal.throwIfAborted();
-          skinArchives.write(key, bytes);
+          fill(bytes);
           res.end(bytes);
         }
       } finally {
@@ -222,14 +220,7 @@ export function createHumanSkinCachePlugin(
     const upload: string = path.join(folder, randomUUID());
     try {
       await pipeline(req, createWriteStream(upload, { flags: "wx" }), { signal });
-      const written: number = (await stat(upload)).size;
-      if (written !== length || !acceptableHumanSkinArchiveSize(written)) {
-        res.statusCode = 400;
-        res.end();
-        return;
-      }
-      signal.throwIfAborted();
-      await publishHumanSkinArchive(upload, file);
+      await publishHumanSkinArchive(upload, file, key, length, signal);
       skinArchives?.delete(key);
     } finally {
       await rm(upload, { force: true });
@@ -441,25 +432,9 @@ export function createHumanSkinCachePlugin(
           type: "run",
           message: `the preparation reported identity ${outcome.identity}, not ${identity}`,
         };
-      // Verify the staged archive stays inside the store's budget before
-      // publishing so an invalid output never clobbers a prior valid archive.
-      const stagedHandle: FileHandle = await open(staged, "r");
-      let size: number;
-      try {
-        size = (await stagedHandle.stat()).size;
-      } finally {
-        await stagedHandle.close();
-      }
-      if (!acceptableHumanSkinArchiveSize(size))
-        return {
-          success: false,
-          type: "run",
-          message: `the prepared archive holds ${size} bytes, outside the store's budget`,
-        };
-      signal.throwIfAborted();
-      await publishHumanSkinArchive(staged, file);
+      await publishHumanSkinArchive(staged, file, key, outcome.bytes, signal);
       skinArchives?.delete(key);
-      return { success: true, identity, bytes: size };
+      return outcome;
     } catch (error) {
       return { success: false, type: "run", message: messageOf(error) };
     } finally {

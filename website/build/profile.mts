@@ -40,11 +40,11 @@ async function main(): Promise<void> {
   assert(Number.isInteger(timeoutMs) && timeoutMs > 0 && timeoutMs <= 2147483647);
   // Node strips the sibling's types only under its own `.mts` name.
   const folder: string = dirname(process.argv[1]!);
-  const { bundleProfileWorker, runProfile }: typeof ProfileRun = await import(
+  const { bundleProfile, runProfile }: typeof ProfileRun = await import(
     pathToFileURL(join(folder, "profileRun.mts")).href
   );
-  const source: string = await bundleProfileWorker(
-    { entryPoints: [join(folder, "profileWorker.ts")] },
+  const source: string = await bundleProfile(
+    { entryPoints: [join(folder, "profileCases.ts")] },
     values.work || values.explain ? join(folder, "profileWork.ts") : undefined,
     values.explain ? (values.work ? "both" : "explain") : "work",
   );

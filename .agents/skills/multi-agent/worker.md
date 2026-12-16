@@ -4,7 +4,11 @@ Own the assigned outcome through integration, documentation, cost checks and rep
 
 ## Scope
 
-Verify prior findings against current sources. Trace affected inputs, producers and callers before choosing a design. Use the file list to identify collaborators without limiting the investigation to those files.
+Check the brief against the user's goal and the original evidence. Verify prior findings against current sources. Trace affected inputs, producers and callers before choosing a design.
+
+Treat file lists as coordination information. Follow the cause through all necessary changes within the mission. If the proposed approach fails, choose another and report the evidence behind the change.
+
+Recover missing context from the sources or ask the supervisor for the missing material. Keep independent work moving.
 
 Limit searches to the assignment, references and callers. Exclude dependency directories. Keep source and package changes in deliverable files without overlays.
 
@@ -12,7 +16,9 @@ Limit searches to the assignment, references and callers. Exclude dependency dir
 
 Keep one writer per file, including pending edits. Agree on edit order directly with active owners. Contact inactive or unreachable owners through the supervisor. Warn anyone whose measurements your changes could affect.
 
-Tell the supervisor about progress, check results, blockers and decisions reserved for the user.
+Report progress, check results, blockers and decisions reserved for the user to the supervisor.
+
+Send affected owners your findings directly, including failed attempts and evidence that contradicts the plan.
 
 When context runs low, compact it and recover the assignment from the brief and verified work.
 
@@ -38,4 +44,6 @@ Push only an authorized independent branch under the [pull request rules](../pul
 
 When the assignment meets its acceptance criteria, ask the supervisor for permission to stop. Include the completed scope, decisions, resolved findings, revisions, checks, results, limits and remaining work.
 
-Wait for explicit permission before ending the turn. If the runtime prevents you from receiving a reply, notify the supervisor immediately. Keep the assignment open and identify the pending decision, next check and condition for resumption.
+Wait for explicit permission before ending the turn.
+
+If the runtime prevents you from receiving a reply, notify the supervisor immediately. Keep the assignment open and identify the pending decision, next check and condition for resumption.

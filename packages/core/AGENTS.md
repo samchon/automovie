@@ -4,7 +4,7 @@
 
 ## Kernels
 
-Parameterize every motion kernel by entity links, effectors and typed data, never by an action. Stage kernels so only live inputs remain at sample time. Check [the motion exports](src/motion/index.ts) before porting a kernel, and extend the existing owner first. [Pose by time](../../.agents/skills/motion/laws/law-design.md#pose-by-time) · [Time](../../.agents/skills/motion/laws/time.md) · [Algorithms](../../.agents/skills/development/convention.md#algorithms) · [Public SDK](../../.agents/skills/development/convention.md#public-sdk)
+Parameterize every motion kernel by entity links, effectors and typed data, never by an action. Stage kernels so only live inputs remain at sample time. Check [the motion exports](src/motion/index.ts) before porting a kernel, and extend the existing owner first. [Pose by time](../motions/.agents/skills/optimization/SKILL.md#prepare-by-input) · [Algorithms](../../.agents/skills/development/convention.md#algorithms) · [Public SDK](../../.agents/skills/development/convention.md#public-sdk)
 
 Pre-pack immutable hull coordinates, bounds, precomputed matrices and extreme-vertex tables into typed arrays at construction or preparation rather than rebuilding or rotating vertices per query. Define any internal symbol attached to a public geometric object as non-enumerable (`Object.defineProperty` with `enumerable: false`) so structural equality checks and object inspections ignore it.
 
@@ -16,4 +16,4 @@ Depend at runtime only on `@automovie/interface`, with no `three` or React impor
 
 ## Verify
 
-Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/core test <path>` from the root. [Primitive testing](../../.agents/skills/motion/primitives/testing.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
+Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/core test <path>` from the root. [Motion verification](../motions/.agents/skills/verification/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

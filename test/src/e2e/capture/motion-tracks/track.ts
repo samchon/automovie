@@ -6,13 +6,11 @@ import {
   AutoMovieMotionTracks,
 } from "@automovie/motions";
 import assert from "node:assert/strict";
-import { isMainThread } from "node:worker_threads";
 
 import { motionHumanBody } from "../../../internal/human/motionHumanBody";
 
 /** Bake a real standing performer and a prop that reuses its coordinate buffer. */
 async function prepareTrack(): Promise<AutoMovieMotionTracks.IBaked> {
-  if (isMainThread) throw new Error("The motion module must execute in its own worker");
   const buffer: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -54,6 +52,6 @@ async function prepareTrack(): Promise<AutoMovieMotionTracks.IBaked> {
   return result;
 }
 
-/** The worker must await the archive before serializing its pose and verdict data. */
+/** The host must await the archive before serializing its pose and verdict data. */
 const track: Promise<AutoMovieMotionTracks.IBaked> = prepareTrack();
 export default track;

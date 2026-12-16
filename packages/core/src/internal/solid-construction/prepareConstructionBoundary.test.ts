@@ -23,6 +23,70 @@ import { prepareConstructionBoundary } from "./prepareConstructionBoundary";
 import { queryConstruction } from "./queryConstruction";
 import { realizeConstruction } from "./realizeConstruction";
 
+test("a reordered plane trim reuses exact samples without welding coincident seam rows", (): void => {
+  let calls: number = 0;
+  function plane(z: number): IAutoMovieSolidSurface {
+    return {
+      name: "panel", orientation: 1,
+      jet(u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> {
+        ++calls;
+        return { success: true, value: {
+          p: [u, v, z], u: [1, 0, 0], v: [0, 1, 0],
+          uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0],
+        } };
+      },
+    };
+  }
+  const first: IAutoMovieSolidSurface = plane(3);
+  const moved: IAutoMovieSolidSurface = plane(4);
+  const pure: ReadonlySet<IAutoMovieSolidSurface> = new Set([first, moved]);
+  function trim(surface: IAutoMovieSolidSurface, charts: [number, number][]): IConstructionBoundary {
+    return {
+      surfaces: [surface],
+      body: {
+        name: "sheet",
+        points: charts.map((chart) => ({ chain: surface.name, chart })),
+        faces: [{ chain: surface.name, cycles: [{
+          kind: "hole", chart: charts, points: charts.map((_, i) => i),
+        }] }],
+      },
+    };
+  }
+  const reader: IConstructionBoundaryReader = prepareConstructionBoundary();
+  const initial: IConstructionBoundary = trim(first, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+  const view: ReturnType<IConstructionBoundaryReader> = reader(initial, [0, 1, 2, 3], pure);
+  assert.ok(view.success);
+  assert.equal(calls, 4);
+  const reversed: IConstructionBoundary = trim(first, [[0, 1], [1, 1], [1, 0], [0, 0]]);
+  const opposite: ReturnType<IConstructionBoundaryReader> = reader(reversed, [0, 1, 2, 3], pure);
+  assert.ok(opposite.success);
+  assert.deepEqual(opposite.value, view.value.slice().reverse());
+  assert.equal(calls, 4);
+  // Changing a camera selects another traversal of the same immutable body.
+  assert.deepEqual(reader(reversed, [3, 2, 1, 0], pure), view);
+  assert.equal(calls, 4);
+  const seam: IConstructionBoundary = trim(first, [[1, 1], [1, 1], [1, -0], [-0, 1], [0, 1]]);
+  const selected: number[] = [0, 1, 2, 3, 4];
+  const split: ReturnType<IConstructionBoundaryReader> = reader(seam, selected, pure);
+  assert.ok(split.success);
+  assert.equal(calls, 6);
+  assert.deepEqual(split.value, [[1, 1, 3], [1, 1, 3], [1, -0, 3], [-0, 1, 3], [0, 1, 3]]);
+  split.value[0]![2] = -1;
+  assert.equal(split.value[1]![2], 3);
+  const raised: IConstructionBoundary = { ...seam, surfaces: [moved] };
+  assert.deepEqual(reader(raised, [], pure), { success: true, value: [] });
+  const rejected: ReturnType<IConstructionBoundaryReader> = reader(raised, [0, 7, 1], pure);
+  assert.ok(!rejected.success);
+  assert.equal(rejected.errors[0]!.reason, "No such boundary point");
+  assert.equal(calls, 7);
+  const retry: ReturnType<IConstructionBoundaryReader> = reader(seam, selected, pure);
+  assert.equal(calls, 7);
+  assert.ok(retry.success && retry.value[0]![2] === 3);
+  const changed: ReturnType<IConstructionBoundaryReader> = reader(raised, selected, pure);
+  assert.equal(calls, 11);
+  assert.deepEqual(changed, prepareConstructionBoundary()(raised, selected));
+});
+
 test("a changed cut moves the post rail while a moved frame invalidates even an identical chart", (): void => {
   const tree: IAutoMovieConstructionNode = ConstructionShapes.assembly(1, "left");
   assert.ok(tree.type === "join" && tree.host.type === "join");

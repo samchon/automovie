@@ -5,6 +5,7 @@ import type { IModelTrial } from "./IModelTrial";
 import { compareModelTrials } from "./compareModelTrials";
 import { modelTrial } from "./modelTrial";
 import { verifyModelTrials } from "./verifyModelTrials";
+import { verifyModelReuse } from "./verifyModelReuse";
 
 /**
  * Alternate independent scopes, extremes and rejected edits before timing.
@@ -13,7 +14,7 @@ import { verifyModelTrials } from "./verifyModelTrials";
  */
 export function qualifyModelFamily<P, A extends string, D extends string>(
   revision: string,
-  inputs: readonly P[],
+  inputs: readonly [P, P, ...P[]],
   invalid: readonly P[],
   site: A,
   create: (params: P, seed?: number) => AutoMovieArchetype.IConstruction<A, D>,
@@ -22,6 +23,7 @@ export function qualifyModelFamily<P, A extends string, D extends string>(
   type Reader = AutoMovieArchetype.IReader<P, A, D>;
   type View = AutoMovieArchetype.IView<A, D>;
   type Model = AutoMovieArchetype.IConstruction<A, D>;
+  verifyModelReuse(revision, inputs[0], inputs[1], create, prepare);
   const readers: readonly [Reader, Reader] = [prepare(), prepare()];
   let accepted: number = 0;
   let refused: number = 0;
@@ -47,6 +49,10 @@ export function qualifyModelFamily<P, A extends string, D extends string>(
       assert.ok(planned.success, label);
       assert.deepEqual(planned, direct, `${label} model`);
       assert.deepEqual(planned.value.provenance, direct.value.provenance, `${label} draw`);
+      assert.deepEqual(planned.value.dimensions, direct.value.dimensions, `${label} dimensions`);
+      assert.deepEqual(planned.value.record, direct.value.record, `${label} record`);
+      assert.deepEqual(planned.value.convexCells, direct.value.convexCells, `${label} cells`);
+      assert.deepEqual(planned.value.spans, direct.value.spans, `${label} spans`);
       assert.deepEqual(planned.value.masses, direct.value.masses, `${label} masses`);
       assert.deepEqual(planned.value.properties, direct.value.properties, `${label} inertia`);
       assert.deepEqual(planned.value.shapes(), direct.value.shapes(), `${label} colliders`);

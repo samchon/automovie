@@ -15,6 +15,7 @@ import { HUMAN_FOOT_PLACES_TOES } from "../../foot/foot-places/HUMAN_FOOT_PLACES
 import { HUMAN_FOOT_PRIOR_CASCADE_FOOT } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_CASCADE_FOOT";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { humanFootSourceFromControls } from "../../foot/foot-source/humanFootSourceFromControls";
+import { humanFootSourceAt } from "../../foot/foot-source/humanFootSourceAt";
 import { humanDigitInterimWalk } from "../digit-interim/humanDigitInterimWalk";
 import { humanToeVerticalCreate } from "../toe-vertical/humanToeVerticalCreate";
 import { humanFootToeSourcesNames } from "./humanFootToeSourcesNames";
@@ -104,7 +105,18 @@ export function humanFootToeSourcesCreate(
         -region.supports.medial +
         HUMAN_FOOT_PRIOR_PRIOR.toes[k]!.head *
           (region.supports.lateral + region.supports.medial);
-      const root: AutoMovieVector3Tuple = at(stations[k]!, rootAcross);
+      // The head prior uses group supports. Fit its width to this actual
+      // section before projecting the shaft back into the foot.
+      const section: IAutoMovieHumanFootSource.IStation =
+        humanFootSourceAt(owner, stations[k]!);
+      const medial: number = -sign * section.phase(sign * Math.PI / 2).p[1];
+      const outer: number = -sign * section.phase(-sign * Math.PI / 2).p[1];
+      if (!(outer - medial >= breadth))
+        throw new Error(`The ${foot.side} toe ${k + 1} exceeds its foot section`);
+      const root: AutoMovieVector3Tuple = at(
+        stations[k]!,
+        Math.max(medial + breadth / 2, Math.min(rootAcross, outer - breadth / 2)),
+      );
       const apex: AutoMovieVector3Tuple = at(
         terminal * L,
         t.across * transverse,
@@ -164,6 +176,7 @@ export function humanFootToeSourcesCreate(
           stations[k]!,
           rootChart,
           slope,
+          section,
         );
       const hiddenChord: IAutoMovieHumanFootConnection.IChord =
         humanFootConnectionChord(
@@ -176,12 +189,17 @@ export function humanFootToeSourcesCreate(
         throw new Error(
           `The ${foot.side} toe ${k + 1} needs positive actual parent and distal depths`,
         );
+      // ESTIMATE for a buried root. Reserve half the local chord depth
+      // for the surrounding foot. Matching both wall jets here would
+      // make the two surfaces tangent instead of crossing at the dome.
+      const reach: number = 0.5;
       const vertical: IAutoMovieHumanToeVertical.ISource =
         humanToeVerticalCreate(
           sourceStations,
           rootChord,
           hiddenChord,
           distalDepth,
+          reach,
         );
       [inside, root, mid, tip, apex].forEach(
         (point: AutoMovieVector3Tuple, index: number): void => {
@@ -196,7 +214,12 @@ export function humanFootToeSourcesCreate(
           shoulder: Math.SQRT2 - 1,
         };
       }
-      const near: IAutoMovieHumanDigitWalk.ISiteLaw = law(rootChord.depth);
+      // ESTIMATE for the web. Keep the proximal shaft inside the central
+      // square of the circular width envelope until it leaves the dome.
+      const near: IAutoMovieHumanDigitWalk.ISiteLaw = {
+        ...law(rootChord.depth * reach),
+        breadth: breadth * Math.SQRT1_2,
+      };
       const far: IAutoMovieHumanDigitWalk.ISiteLaw = law(distalDepth);
       const profiles: IAutoMovieHumanDigitWalk.IInput =
         humanDigitInterimWalk(
@@ -216,7 +239,8 @@ export function humanFootToeSourcesCreate(
           along: foot.along,
           height,
           vertical,
-          law: profiles.law,
+          law: (site: string): IAutoMovieHumanDigitWalk.ISiteLaw =>
+            site === "shaft 1" ? near : profiles.law(site),
           ranges: undefined,
           order: profiles.order,
           gap: profiles.gap,

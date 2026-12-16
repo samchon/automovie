@@ -1,7 +1,7 @@
 export { PhotoDetector } from "./PhotoDetector";
 export { PhotoSilhouette } from "./PhotoSilhouette";
 export { estimatePhotoControls, type IPhotoControlEstimate } from "./estimatePhotoControls";
-export { createPhotoHairWorker } from "./createPhotoHairWorker";
+export type { IPhotoHairResult } from "./structures/IPhotoHairResult";
 export { PHOTO_FIT_LEVELS } from "../../internal/photo-runtime/photo-fit/PHOTO_FIT_LEVELS";
 export { projectedHairSpan, type IPhotoHairReading } from "../../internal/photo-runtime/photo-hair/readPhotoHair";
 export { loadFaceFit } from "../../internal/photo-runtime/face-fit/loadFaceFit";

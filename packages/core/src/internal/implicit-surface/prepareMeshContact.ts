@@ -474,9 +474,11 @@ export function prepareMeshContact(
   ): (IAutoMovieMesh | null)[] {
     const skin: IAutoMovieMeshSkin = mesh.skin!;
     const stride: number = skin.influences ?? 4;
-    const local: Int32Array = new Int32Array(contact.vertexRegions.length).fill(
-      -1,
-    );
+    const sourceTargets: readonly IAutoMovieMeshMorphTarget[] | undefined =
+      skipTargets ? undefined : mesh.targets;
+    const local: Int32Array | undefined = sourceTargets?.length
+      ? new Int32Array(contact.vertexRegions.length).fill(-1)
+      : undefined;
     const pieces: (IAutoMovieMesh | null)[] = members.map(
       (list: Int32Array): IAutoMovieMesh | null => {
         if (list.length === 0) return null;
@@ -484,7 +486,7 @@ export function prepareMeshContact(
         const boneIndices: number[] = [];
         const weights: number[] = [];
         list.forEach((v: number, i: number): void => {
-          local[v] = i;
+          if (local) local[v] = i;
           for (let k: number = 0; k < 3; ++k)
             positions.push(mesh.positions[3 * v + k]!);
           for (let k: number = 0; k < stride; ++k) {
@@ -502,8 +504,8 @@ export function prepareMeshContact(
         };
       },
     );
-    if (skipTargets) return pieces;
-    for (const target of mesh.targets ?? []) {
+    if (!local || !sourceTargets) return pieces;
+    for (const target of sourceTargets) {
       for (const piece of pieces)
         if (piece !== null)
           piece.targets!.push({

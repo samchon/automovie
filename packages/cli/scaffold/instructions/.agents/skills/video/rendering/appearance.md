@@ -16,7 +16,7 @@ Keep the accepted skeleton and proportions. Use Human detail or [bind](../../3d-
 
 Measure imported models and locate affordances on their registered proxy. Imported appearance supplies no native part handles. Use a supported attachment or native part for a moving panel or wheel. Play its drive channel to verify pivot and contact.
 
-Attach fitted garments to the body. Prepare a supported motion or [simulated response](../../motion/physical-feedback.md#when-to-simulate) for loose cloth or hair the action depends on. Play through its contact, release and cuts. Report any required effect the representation cannot provide.
+Attach fitted garments to the body. Prepare a supported motion or [simulated response](../../motion/SKILL.md#physical-response) for loose cloth or hair the action depends on. Play through its contact, release and cuts. Report any required effect the representation cannot provide.
 
 ## Set dressing
 

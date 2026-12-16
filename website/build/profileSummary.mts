@@ -57,6 +57,46 @@ export interface IProfileSummary {
   lines: string[];
 }
 
+/** Missing shard output has an inventory position but no case name. */
+function missingIndices(positions: Set<number>, total: number): string[] {
+  const gaps: string[] = [];
+  let next: number = 0;
+  for (const index of [...positions].sort((a, b) => a - b).concat(total)) {
+    if (index > next) gaps.push(index === next + 1 ? String(next) : `${next}-${index - 1}`);
+    next = index + 1;
+  }
+  return gaps;
+}
+
+/** Report the first observed error separately from the terminal verdict. */
+function incomplete(row: IProfileRow): string {
+  let line: string = `- ${cell(row.id)} (${row.status}, ${row.elapsedMs.toFixed(1)} ms`;
+  if (row.stoppedIn) {
+    line += ", " + row.stoppedIn;
+    if (row.stageElapsedMs !== undefined) line += ` ${row.stageElapsedMs.toFixed(1)} ms`;
+  }
+  if (row.lastObserved)
+    line += `, last observed ${cell(row.lastObserved.placement)} ${row.lastObserved.ageMs.toFixed(1)} ms earlier`;
+  line += ")";
+  const first = row.firstFinding;
+  const located = first ?? row.refusal;
+  if (located) {
+    const action: string = [located.performer, located.act].filter(Boolean).join(".");
+    const where: string = action && located.instance ? `${action}#${located.instance}` : action;
+    const fields: string[] = [[where, located.kind, located.axis].filter(Boolean).join(" ")];
+    if (first?.reason) fields.push(String(first.reason));
+    if (first?.value !== undefined) fields.push("value " + first.value);
+    for (const bound of ["minimum", "maximum"])
+      if (first?.[bound] !== undefined)
+        fields.push(`${bound} ${first[bound]}${first.unit ? " " + first.unit : ""}`);
+    if (first?.filmTime !== undefined) fields.push(`at ${first.filmTime} s`);
+    line += " first finding " + fields.filter(Boolean).map(cell).join(", ");
+  }
+  const reason: string | undefined = row.reason || row.missing || row.gap;
+  if (reason && reason !== first?.reason) line += ". " + cell(reason);
+  return line;
+}
+
 /** Require one result per inventory position, with no cross-revision joins. */
 export function summarizeProfiles(rows: readonly IProfileRow[], revision: string): IProfileSummary {
   const positions: Set<number> = new Set();
@@ -111,9 +151,11 @@ export function summarizeProfiles(rows: readonly IProfileRow[], revision: string
       values.push(row.timing);
       groups.set(group, values);
     }
-    if (row.refusal) {
-      const axis: string = row.refusal.axis.replace(/\[\d+\]/g, "[]");
-      const key: string = row.refusal.kind + " " + axis;
+    // An interruption may retain only a checkpoint. A later dependency
+    // refusal must not displace it or count the same case a second time.
+    const first = row.firstFinding ?? row.refusal;
+    if (row.timing === null && typeof first?.kind === "string" && typeof first.axis === "string") {
+      const key: string = first.kind + " " + first.axis.replace(/\[\d+\]/g, "[]");
       causes.set(key, (causes.get(key) ?? 0) + 1);
     }
   }
@@ -177,7 +219,7 @@ export function summarizeProfiles(rows: readonly IProfileRow[], revision: string
         return `| ${group} | ${values.length} | ${distribution(prep, 2)} | ${prep.filter((ms: number): boolean => ms >= 5000).length} | ${distribution(samples, 3)} |`;
       }),
     "",
-    "### First located refusal by kind and input",
+    "### First located finding by kind and input",
     "",
     ...[...causes].sort(([, a]: [string, number], [, b]: [string, number]): number => b - a)
       .map(([key, count]: [string, number]): string => `- ${cell(key)} (${count})`),
@@ -186,28 +228,31 @@ export function summarizeProfiles(rows: readonly IProfileRow[], revision: string
     ...rank("Slowest sampling", (row: IProfileRow): number => row.timing!.msPerFrame),
     ...(placements.length ? [
       "",
-      "### Longest completed outer placement per take",
+      "### Longest completed placements per take",
       "",
-      "Worker checkpoints on interruption cover only the observed prefix. Placement times overlap preparation.",
+      "Rows rank outer placements by inclusive time. Exclusive time excludes nested placements. The longest exclusive placement can occur at any depth.",
+      "Profile checkpoints on interruption cover only the observed prefix. Placement times overlap preparation.",
       "",
-      "| Case | Verdict | Performer and action | Longest ms | Placements | Total ms |",
-      "|---|---|---|---:|---:|---:|",
+      "| Case | Verdict | Longest outer | Inclusive ms | Exclusive ms | Longest exclusive | Exclusive ms | Outer count | Total ms |",
+      "|---|---|---|---:|---:|---|---:|---:|---:|",
       ...placements.slice(0, 20).map((row: IProfileRow): string => {
         const summary: IProfilePlacements = row.placements!;
         const longest: IProfilePlacement = summary.longest!;
-        return `| ${cell(row.id)} | ${row.status} | ${cell(longest.performer + "." + longest.act)} | ${longest.elapsedMs.toFixed(2)} | ${summary.count} | ${summary.elapsedMs.toFixed(2)} |`;
+        const exclusive: IProfilePlacement | undefined = summary.longestExclusive;
+        const name: string = exclusive ? cell(exclusive.performer + "." + exclusive.act) : "n/a";
+        return `| ${cell(row.id)} | ${row.status} | ${cell(longest.performer + "." + longest.act)} | ${longest.elapsedMs.toFixed(2)} | ${longest.exclusiveMs.toFixed(2)} | ${name} | ${exclusive?.exclusiveMs.toFixed(2) ?? "n/a"} | ${summary.count} | ${summary.elapsedMs.toFixed(2)} |`;
       }),
     ] : []),
     "",
     "### Incomplete measurements",
     "",
+    ...(positions.size < total ? [
+      `Missing inventory indices (zero-based) ${missingIndices(positions, total).join(", ")}.`,
+      "",
+    ] : []),
     ...rows.filter((row: IProfileRow): boolean => row.timing === null)
       .sort((a: IProfileRow, b: IProfileRow): number => b.elapsedMs - a.elapsedMs)
-      .slice(0, 30).map((row: IProfileRow): string =>
-        `- ${cell(row.id)} (${row.status}, ${row.elapsedMs.toFixed(1)} ms` +
-        (row.stoppedIn ? `, ${row.stoppedIn} ${row.stageElapsedMs!.toFixed(1)} ms` : "") +
-        (row.lastObserved ? `, last observed ${cell(row.lastObserved.placement)} ${row.lastObserved.ageMs.toFixed(1)} ms earlier` : "") +
-        `) ${cell(row.reason ?? "")}`),
+      .map(incomplete),
   ];
   return { status, lines };
 }

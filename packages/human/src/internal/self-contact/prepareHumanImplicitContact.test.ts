@@ -4,6 +4,7 @@ import {
   AutoMovieCoreImplicitSkinning,
   AutoMovieCoreKinematics,
   AutoMovieCoreSkinning,
+  AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
   IAutoMovieImplicitRegion,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -185,6 +187,68 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
         error <= AutoMovieCoreFilmTolerance.REFINEMENT / 4,
         `vertex ${v / 3} at ${flexion} degrees: ${error} m`,
       );
+    }
+  }
+});
+
+test("baked elbow targets preserve triangle orientation after skinning", (): void => {
+  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
+  const { bodyMesh, skeleton, jointAxes, restFrames, restBones } = prepared;
+  const { contact, indices } = bodyMesh;
+  assert.ok(contact && indices);
+  const follow: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveHelperFollow> =
+    AutoMovieCoreKinematics.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
+  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
+    AutoMovieCoreKinematics.prepareResolvePose(skeleton, jointAxes, restFrames);
+  const before: Float64Array = new Float64Array(bodyMesh.positions.length);
+  const after: Float64Array = new Float64Array(before.length);
+  for (const bone of ["leftLowerArm", "rightLowerArm"] as const) {
+    const targets: IAutoMovieMeshMorphTarget[] = (bodyMesh.targets ?? []).filter(
+      (target: IAutoMovieMeshMorphTarget): boolean => target.name.startsWith(`contact.${bone}.`),
+    );
+    assert.ok(targets.length > 0);
+    const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
+      AutoMovieCoreSkinning.prepareSkinMeshInto(
+        { ...bodyMesh, targets }, restBones, skeleton.helpers, jointAxes,
+      );
+    const weights: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
+      AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
+    for (const target of targets) {
+      const peak = target.driver?.curve.points.find((point): boolean => point.output === 1);
+      assert.ok(peak);
+      const pose: IAutoMoviePose = follow({
+        skeleton: skeleton.id,
+        root: null,
+        joints: [{ bone, flexion: peak.source, abduction: null, twist: null }],
+      });
+      const posed: readonly IAutoMovieResolvedBone[] = resolve(pose);
+      skin(posed, before, undefined, pose.helpers);
+      skin(posed, after, weights(pose), pose.helpers);
+      assert.ok(target.indices);
+      const moved: Set<number> = new Set(target.indices);
+      let checked: number = 0;
+      for (let t: number = 0; t < indices.length; t += 3) {
+        const a: number = indices[t]!;
+        const b: number = indices[t + 1]!;
+        const c: number = indices[t + 2]!;
+        if (!moved.has(a) && !moved.has(b) && !moved.has(c)) continue;
+        const labels: ArrayLike<number> = contact.vertexRegions;
+        if (labels[a] !== labels[b] || labels[a] !== labels[c]) continue;
+        const normal = (p: Float64Array): IAutoMovieVector3 => {
+          const edge = (v: number): IAutoMovieVector3 => ({
+            x: p[3 * v]! - p[3 * a]!,
+            y: p[3 * v + 1]! - p[3 * a + 1]!,
+            z: p[3 * v + 2]! - p[3 * a + 2]!,
+          });
+          return AutoMovieCoreVector3.cross(edge(b), edge(c));
+        };
+        const n: IAutoMovieVector3 = normal(before);
+        if (AutoMovieCoreVector3.dot(n, n) === 0) continue;
+        assert.ok(AutoMovieCoreVector3.dot(n, normal(after)) > 0,
+          `${target.name} at ${peak.source} degrees reversed face ${t / 3}`);
+        ++checked;
+      }
+      assert.ok(checked > 0, target.name);
     }
   }
 });

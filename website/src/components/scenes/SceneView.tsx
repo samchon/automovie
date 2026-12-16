@@ -24,7 +24,7 @@ import { SharedStage } from "../../stage/SharedStage";
  * action, the wheel while the view has focus or plus and minus zoom, and a
  * double-click or the 0 key frames it again.
  *
- * The take is computed in the take worker only while the view is in the
+ * The view requests a take only while it is in the
  * window: a view scrolled past before its take starts drops its request, and
  * one that comes back reads a take already computed from the page's cache.
  * Until the take is ready the view says it is computing; a take the packages
@@ -282,7 +282,7 @@ export namespace SceneView {
     /** The take's label, named with the scene's title; the title alone when absent. */
     label?: string;
 
-    /** Where the first take was baked, which plays at once; computed in the worker when absent. */
+    /** The baked first take. When absent, the page computes it on demand. */
     baked?: BakedClient.Kind;
 
     /** Whether to draw a failed take as an authoring preview. */

@@ -47,13 +47,15 @@ export function preparePickUpDigitTrajectory(
   const others = (["Middle", "Ring", "Little"] as const).map((d) => bonesOf(d));
   // No bone twice: `humanGripBones` names a digit's three bones by that
   // digit's own name, and no digit is the hand.
-  const bones = [hand, ...thumb, ...index, ...others.flat()];
-  const bind = body.poseResolution.prepareTuples(bones);
+  const moving: AutoMovieHumanoidBone[] = [...thumb, ...index];
+  const fixed: AutoMovieHumanoidBone[] = [hand, ...others.flat()];
+  const bindMoving = body.poseResolution.prepareTuples(moving);
+  const bindFixed = body.poseResolution.prepareTuples(fixed);
   // Each bone's joint admitted by the skeleton, by its place in the pose.
   const clamps: ReturnType<
     typeof AutoMovieCoreKinematics.prepareClampJointToSkeletonOf
   >[] = [];
-  for (const bone of bones)
+  for (const bone of [...moving, ...fixed])
     clamps[AutoMovieCoreBoneIndex[bone]] =
       AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
         bone,
@@ -86,7 +88,11 @@ export function preparePickUpDigitTrajectory(
       joints[index[2]]?.[0] ?? 0,
     ];
   }
-  function resolve(joints: IShape): Layer {
+  function resolve(
+    joints: IShape,
+    bones: readonly AutoMovieHumanoidBone[],
+    bind: typeof bindMoving,
+  ): Layer {
     const admitted: IShape = {};
     for (const bone of bones) {
       const tuple = joints[bone];
@@ -101,7 +107,10 @@ export function preparePickUpDigitTrajectory(
     }
     return bind(admitted)({ skeleton: body.skeleton.id, root: null });
   }
-  const rest = resolve({})[AutoMovieCoreBoneIndex[hand]]!;
+  const rest = body.poseResolution.prepareTuples([hand])({})({
+    skeleton: body.skeleton.id,
+    root: null,
+  })[AutoMovieCoreBoneIndex[hand]]!;
   const shapes: (Capsule | undefined)[] = [];
   for (const bone of [...thumb, ...index, ...others.flat()]) {
     const capsule = body.profile.segments
@@ -173,7 +182,9 @@ export function preparePickUpDigitTrajectory(
         ),
       },
     );
-    const frames = resolve(reference);
+    // The three neighbours keep the reference angles over every finite
+    // difference and projection step for this wrist.
+    const frames = resolve(reference, fixed, bindFixed);
     const other = others.map((digits) => capsules(frames, digits));
     const near = other.flat();
     function gap(caps: readonly ICapsuleCore[]): number {
@@ -185,7 +196,7 @@ export function preparePickUpDigitTrajectory(
       (_, row: number): number => row,
     );
     return (x: readonly number[], which: readonly number[] = all): number[] => {
-      const f = resolve(shape(x));
+      const f = resolve(shape(x), moving, bindMoving);
       // Each chain's capsules and gap are built only for the rows requested
       // that need them; a row is the same value whichever rows are requested.
       let wantsThumb = false;
@@ -382,8 +393,10 @@ export function preparePickUpDigitTrajectory(
         return [...a.map((x, i) => x + (b[i]! - x) * w), ...reference.slice(5)];
       };
     }
-    function build(peak: number, knots: number): Curve | undefined {
-      const guideAt = prepareGuide(peak);
+    const guideAt: ReturnType<typeof prepareGuide> = prepareGuide(input.peak);
+    const sampledGuides: number[][] = [];
+    function build(knots: number, samples?: Curve): Curve | undefined {
+      const peak: number = input.peak;
       const times = Array.from(
         { length: knots + 1 },
         (_, i) => (peak * i) / knots,
@@ -395,14 +408,23 @@ export function preparePickUpDigitTrajectory(
       );
       const values = [entry];
       let previousReference = entry;
-      for (const u of times.slice(1, -1)) {
-        const reference = input.reference(u);
+      for (let k: number = 1; k < times.length - 1; ++k) {
+        const u: number = times[k]!;
+        // Both phases use the same normalized grid. Doubling the interval
+        // count puts the exact samples at the even knots, including the apex.
+        if (samples !== undefined && k % 2 === 0) {
+          values.push(samples(u));
+          previousReference = sampledGuides[k / 2]!;
+          continue;
+        }
+        const reference: IShape = input.reference(u);
+        const ref: number[] = guideAt(u, coordinates(reference));
+        if (knots === SAMPLE_INTERVALS) sampledGuides[k] = ref;
         const wanted =
           u <= peak
             ? start + (apex - start) * smooth(u / peak)
             : apex + (closed - apex) * smooth((u - peak) / (1 - peak));
         const readAt = read(input.wrist(u), reference);
-        const ref = guideAt(u, coordinates(reference));
         const predict = values
           .at(-1)!
           .map((x, i) => x + 0.55 * (ref[i]! - previousReference[i]!));
@@ -412,7 +434,10 @@ export function preparePickUpDigitTrajectory(
         );
         const pad = CONTACT_MARGIN * Math.min(1, (1 - u) / 0.035);
         const lower = [pad, pad, -0.00025, -0.00025, -0.00025];
-        let candidate = pickUpDigitProjection(readAt, wanted, lower, guide);
+        let candidate = pickUpDigitProjection(
+          readAt, wanted, lower, guide,
+          samples === undefined ? undefined : { angles: samples(u), tolerance: FIT },
+        );
         for (const alternative of [
           values.at(-1)!,
           ref,
@@ -432,13 +457,24 @@ export function preparePickUpDigitTrajectory(
     function evaluate(curve: Curve, peak: number) {
       return assess((u) => input.display(u, (t) => shape(curve(t))), peak);
     }
-    const first = build(input.peak, KNOTS);
+    // As in ozz-animation 744eb9d99f60, offline/decimate.h, test the
+    // interpolation at every omitted key. Here the error metric is the
+    // actual aperture and clearance at that wrist.
+    // Keep the table local to this approach and its collider. A different
+    // continuation or a refused display must retain the original dense fit.
+    const samples: Curve | undefined = build(SAMPLE_INTERVALS);
+    if (samples !== undefined) {
+      const filled: Curve | undefined = build(KNOTS, samples);
+      if (filled !== undefined && accepted(evaluate(filled, input.peak)))
+        return (u: number): IShape => shape(filled(u));
+    }
+    const first = build(KNOTS);
     const check = first === undefined ? undefined : evaluate(first, input.peak);
     if (first !== undefined && check !== undefined && accepted(check))
       return (u) => shape(first(u));
     // Refine interpolation when the display misses clearance or aperture at
     // its inflection points.
-    const refined = build(input.peak, Math.ceil(1.5 * KNOTS));
+    const refined = build(Math.ceil(1.5 * KNOTS));
     return refined !== undefined && accepted(evaluate(refined, input.peak))
       ? (u) => shape(refined(u))
       : undefined;
@@ -474,7 +510,10 @@ interface IPickUpDigitTrajectory {
   peak: number;
 }
 
-const KNOTS = 28;
+// Bisect each of the 14 normalized intervals on either side of the peak
+// to cover all 28 checks per phase on the original admission grid.
+const SAMPLE_INTERVALS: number = 14;
+const KNOTS: number = 2 * SAMPLE_INTERVALS;
 const GAP = 0.001;
 const TOUCH = 0.002;
 const CONTACT_MARGIN = 0.0015;

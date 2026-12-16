@@ -3,7 +3,7 @@ import type { IScene } from "@automovie/gallery";
 import type { IScenePlayer } from "./structures/IScenePlayer";
 
 /**
- * Read a baked take, or compute one in the take worker, and build its
+ * Read a baked take, or compute one on demand, and build its
  * player, importing the drawing packages only when a page first draws a
  * scene, so they never weigh on a page that does not.
  *
@@ -12,7 +12,7 @@ import type { IScenePlayer } from "./structures/IScenePlayer";
  * @param signal Aborted when the view stops waiting.
  * @param baked Where the first take was baked, when it was.
  * @param preview Whether this is an authoring preview.
- * @returns The player or the take worker's refusal.
+ * @returns The player or the packages' refusal.
  */
 export async function loadScenePlayer(
   scene: IScene,

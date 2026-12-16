@@ -12,16 +12,16 @@ Work from evidence and fix by cause.
   - Ask the user if evidence leaves the answer unclear or sources conflict.
 - Finish each run, review or inspection before fixing findings by cause.
 - Follow the [workflow](.agents/skills/development/workflow.md): research, develop, then test the whole scope.
-- Run full test suites only in CI.
+- Run focused unit tests locally. Use [CI](.agents/skills/development/testing/running.md#ci) for full suites, host scenarios and installed SDK checks.
 
-Compute each value once, at the first stage that has all its inputs, and only for a consumer that uses it. [Prepare motion in stages and sample it by time](.agents/skills/motion/laws/law-design.md#pose-by-time). Prefer closed forms. Simulate only a response that kinematic motion cannot show, and only over its interval.
+Compute each value once, at the first stage that has all its inputs, and only for a consumer that uses it. [Prepare motion in stages and sample it by time](packages/motions/.agents/skills/optimization/SKILL.md#prepare-by-input). Prefer closed forms. Simulate only a response that kinematic motion cannot show, and only over its interval.
 
 Keep deliverables and the checkout clean.
 
 - Write code, comments, documents, commits, issues and pull requests in English.
 - Ship one pull request per topic.
 - Write no scratch, log or temporary file.
-- Type-check only with the [test ttsc watch](.agents/skills/development/testing/SKILL.md#type-checking).
+- Type-check locally only with the [single test ttsc watch](.agents/skills/development/testing/SKILL.md#type-checking). Follow the separate website instructions there and report uncovered files.
 
 Carry the work to completion.
 
@@ -59,10 +59,11 @@ Before changing files under a folder with its own `AGENTS.md`, such as a package
 | Skill | Use when |
 | --- | --- |
 | [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Change geometry, rigs, assets, materials or lighting |
+| [Archetypes](packages/archetypes/AGENTS.md) | Design or optimize parametric models, interaction sites and physical properties |
 | [benchmark-campaign](.agents/skills/benchmark-campaign/SKILL.md) | Measure AutoMovie on real productions |
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
-| [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, its vocabulary, laws or retargeting |
+| [Motions](packages/motions/AGENTS.md) | Design or verify action laws, compose templates, implement primitives or compile motion |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |
 | [project](.agents/skills/project/SKILL.md) | Decide scope, package ownership or commands |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write a document, issue or PR, or change `AGENTS.md` or a skill |

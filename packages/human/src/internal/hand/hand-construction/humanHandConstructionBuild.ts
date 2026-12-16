@@ -21,6 +21,7 @@ import { humanHandPalmPalmOf } from "../hand-palm/humanHandPalmPalmOf";
 import { humanHandSideSided } from "../hand-side/humanHandSideSided";
 import { humanHandSkinTargets } from "../hand-skin-targets/humanHandSkinTargets";
 import { humanHandSolve } from "../hand-solve/humanHandSolve";
+import type { IHumanHandTerminals } from "./IHumanHandTerminals";
 
 /**
  * Build one side's hand.
@@ -33,6 +34,7 @@ import { humanHandSolve } from "../hand-solve/humanHandSolve";
 export function humanHandConstructionBuild<A extends IAutoMovieHumanHandWrist>(
   input: Omit<IAutoMovieHumanHandConstruction.IInput<A>, "key">,
   hand: IAutoMovieHumanHandForm = humanHandForm(),
+  terminals?: IHumanHandTerminals,
 ): IAutoMovieHumanHandConstruction.IBuilt<A> {
   // Points of a digit's centre line per point handed to the skeleton.
   const LINE_EVERY: number = 8;
@@ -50,6 +52,7 @@ export function humanHandConstructionBuild<A extends IAutoMovieHumanHandWrist>(
     input.circumference,
     input.wristTape,
     input.makeArm,
+    terminals,
   );
   // Level 1 fits the hand landmarks. Retain any measured correction when
   // a later mesh is incomplete, and record the rejected construction.
@@ -73,12 +76,13 @@ export function humanHandConstructionBuild<A extends IAutoMovieHumanHandWrist>(
     input.makeArm,
     targets.value,
     input.calibration.diagnostics,
+    terminals,
   );
 
   // Every digit stands on its bones: the thumb from its root through its MCP,
   // each finger from its knuckle, the middle one reaching the hand length.
   const fingers: IAutoMovieHumanHandFinger[] =
-    humanHandFingersDigitsOf(hand, measures, law, joints);
+    humanHandFingersDigitsOf(hand, measures, law, joints, terminals);
   const lines: IAutoMovieHumanDigitCentreLine[] = hand.digits.map(
     (
       _: IAutoMovieHumanHandDigit,
@@ -141,6 +145,7 @@ export function humanHandConstructionBuild<A extends IAutoMovieHumanHandWrist>(
           fingers[i]!,
           input.side,
           sign,
+          terminals?.across,
         ),
     ),
     poles: hand.digits.map(

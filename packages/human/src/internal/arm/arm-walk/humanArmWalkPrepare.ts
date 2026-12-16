@@ -103,8 +103,14 @@ export function humanArmWalkPrepare(
       ? humanArmHandControlsCreate(arrangement)
       : undefined);
   if (handControls?.hand.controls === null) return handControls.hand;
-  const connected: IAutoMovieHumanSectionSource =
-    handControls?.connect(source.input) ?? source.input;
+  // A natural quintic can dip below zero between two nearly equal, positive
+  // deltoid and biceps shoulders. Bound its Bezier controls before lofting.
+  // Strictly interior knot values keep the entire span inside (0, 1), while
+  // the tape solves and the shared hand jets stay fixed.
+  const connected: IAutoMovieHumanSectionSource = {
+    ...(handControls?.connect(source.input) ?? source.input),
+    fullnessRange: { minimum: 0, maximum: 1 },
+  };
 
   /**
    * Original callers lacking a hand chart retain their direct whole-source

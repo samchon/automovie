@@ -44,6 +44,7 @@ import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHum
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import type { IMotionSettlementBinding } from "../motion-compiler/trace/IMotionSettlementBinding";
+import type { MotionSettlementCause } from "../motion-compiler/trace/MotionSettlementCause";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
 import { PLANNED_EVENTS_ON_REFUSAL } from "../part-composition/PLANNED_EVENTS_ON_REFUSAL";
 import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
@@ -206,8 +207,9 @@ export function preparePlaceHumanIntent(
         context,
         rebase,
         settle,
-        settlementDependent,
+        settlementDependency,
         readProps,
+        recheckReads,
       }: IPrepareHumanContextResult = prepareHumanContext(self, {
         intent,
         person,
@@ -255,8 +257,9 @@ export function preparePlaceHumanIntent(
         ...attempt,
         rebase,
         settle,
-        settlementDependent,
+        settlementDependency,
         readProps,
+        recheckReads,
         basisRead: (): boolean => basisUsed,
       };
     }
@@ -410,7 +413,9 @@ export function preparePlaceHumanIntent(
         );
         const placedRef: { segment?: IAutoMovieMotionHumanSegment } = {};
         let canSkipSettle: (() => boolean) | undefined;
-        if (saved.baseIndependent && Object.is(origin, placedContext.offset)) {
+        const independent: boolean = saved.baseIndependent;
+        const eligible: boolean = independent && Object.is(origin, placedContext.offset);
+        if (eligible) {
           const propBaseline = preparePropSettleBaseline(
             self,
             saved.propReads,
@@ -460,6 +465,8 @@ export function preparePlaceHumanIntent(
             placedMotion,
             saved.warnings,
             settlementTrace,
+            !independent ? "savedPlacement" : !eligible ? "offset" :
+              canSkipSettle === undefined ? "propBaseline" : "propRecheck",
           ),
         };
         const custody: ReturnType<typeof humanPerformanceContactsHold> =
@@ -735,26 +742,32 @@ export function preparePlaceHumanIntent(
     );
     const placedMotion: IAutoMovieMotionHumanPrepared = located(motion);
     const propReads = first.readProps();
-    const independent: boolean =
-      !attempted &&
-      !settledRead &&
-      !first.basisRead() &&
-      results.dependent !== true &&
-      Object.is(origin, context.offset) &&
-      motion.weapons.length === 0 &&
-      !first.settlementDependent();
+    // Record the first failed guard where it is evaluated. Replaying checks
+    // for a trace could observe a different live dependency.
+    const blocked: MotionSettlementCause | undefined =
+      attempted ? "attempted" :
+      settledRead ? "settledRead" :
+      first.basisRead() ? "basis" :
+      results.dependent === true ? "dependentPlan" :
+      !Object.is(origin, context.offset) ? "offset" : undefined;
+    const eligible: boolean = blocked === undefined && motion.weapons.length === 0;
+    const dependency: MotionSettlementCause | undefined = eligible ? first.settlementDependency() : blocked;
+    const independent: boolean = eligible && dependency === undefined;
     const admissions: (() => boolean) | undefined =
       independent && !over ? prepareHumanPropAdmissions(propReads, motion) : undefined;
     // A transform of fixed world frames remains fixed. A reach on the performer's own skeleton
     // follows its sampled bones, without consulting another placed action.
     // An overlay can read its carrier, so retain its stricter input gate.
-    const baseIndependent: boolean =
+    const fixedInputs: boolean =
       independent &&
       (motion.inputs.length === 0 || (!over && motion.inputs.every(({ target }): boolean =>
         isFixedWorldFrameTarget(target) ||
         (target.type === "link" && (target.entity === undefined || target.entity === intent.subject)),
-      ))) &&
-      propReads.every((read): boolean => read.admissions === undefined);
+      )));
+    const baseIndependent: boolean = fixedInputs && propReads.every((read): boolean => read.admissions === undefined);
+    let cause: MotionSettlementCause | undefined = !independent ? dependency :
+      admissions !== undefined ? "admissionRecheck" : !fixedInputs ? "liveInput" :
+      !baseIndependent ? "propAdmission" : "propBaseline";
     const placedRef: { segment?: IAutoMovieMotionHumanSegment } = {};
     let canSkipSettle: (() => boolean) | undefined = admissions;
     if (baseIndependent) {
@@ -768,9 +781,11 @@ export function preparePlaceHumanIntent(
       );
       if (propBaseline !== undefined) {
         if (!over) {
+          cause = "propRecheck";
           canSkipSettle = (): boolean =>
             isPropStaticForSettle(self, propReads, propBaseline, placedRef.segment);
         } else if (carrier !== undefined && person.holds.length === 0) {
+          cause = "overlayRecheck";
           const carrierMotion: IAutoMovieMotionHumanPrepared = carrier.motion;
           const priorOverlayList: readonly IAutoMovieMotionHumanSegment.IOverlay[] =
             [...person.overlays];
@@ -785,8 +800,27 @@ export function preparePlaceHumanIntent(
               (overlay, i): boolean => overlay.motion === priorOverlayMotions[i],
             ) &&
             isPropStaticForSettle(self, propReads, propBaseline, placedRef.segment);
-        }
+        } else cause = "overlay";
       }
+    }
+    // An admitted action whose only live inputs were other performers settles
+    // again only when a read its placement journaled changed: under the
+    // guards above, those reads are all the preparation can see differently,
+    // so the placed motion stands while they hold. A refusal settles again,
+    // since pacing can restate it at placement.
+    const recheck: (() => boolean) | undefined = first.recheckReads();
+    if (
+      recheck !== undefined &&
+      !over &&
+      eligible &&
+      dependency === "performer" &&
+      motion.inputs.every(({ target }): boolean =>
+        isFixedWorldFrameTarget(target) ||
+        (target.type === "link" && (target.entity === undefined || target.entity === intent.subject)),
+      )
+    ) {
+      cause = "readRecheck";
+      canSkipSettle = recheck;
     }
     const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
       index: over ? person.overlays.length : person.segments.length,
@@ -817,6 +851,7 @@ export function preparePlaceHumanIntent(
         placedMotion,
         authored.warnings,
         settlementTrace,
+        cause,
       ),
     };
     const custody: ReturnType<typeof humanPerformanceContactsHold> =

@@ -53,21 +53,17 @@ export function humanHeadInnerPartsOf(
   ]);
   const forward: [number, number, number] = [up[1], -up[0], 0];
   const tip: [number, number, number] = [m.pronasale[0], m.pronasale[1], 0];
+  const radius: number = (f.tipBall[2]! * plan.noseWidth) / 2;
   out.push(
     ...part(
       "nose.lobule",
       "nose",
       "merge",
-      sub(tip, scale(forward, HUMAN_HEAD_INNER_PARTS_INSET + (f.tipBall[2]! * plan.noseWidth) / 2)),
+      sub(tip, scale(forward, HUMAN_HEAD_INNER_PARTS_INSET + radius)),
       forward,
       up,
-      [
-        f.tipBall[2]! * plan.noseWidth,
-        f.tipBall[2]! * plan.noseWidth,
-        f.tipBall[2]! * plan.noseWidth,
-        f.tipBall[2]! * plan.noseWidth,
-      ],
-      HUMAN_HEAD_INNER_PARTS_INSET + (f.tipBall[2]! * plan.noseWidth) / 2,
+      [radius, radius, radius, radius],
+      HUMAN_HEAD_INNER_PARTS_INSET + radius,
       tip,
       nose,
       attempts,
@@ -91,7 +87,10 @@ export function humanHeadInnerPartsOf(
       `nose.ala.${side}`,
       "nose",
       "merge",
-      sub(centre, [0, 0, sign * HUMAN_HEAD_INNER_PARTS_INSET]),
+      // The narrow dorsal wall can lie medial to the alar centre by
+      // more than one inset. Start the transverse axis at the septum
+      // and keep its apex exactly at the supplied alare.
+      [centre[0], centre[1], 0],
       [0, 0, sign],
       up,
       [
@@ -100,7 +99,7 @@ export function humanHeadInnerPartsOf(
         (f.ala[4]! * alarSpan) / up[1],
         half,
       ],
-      HUMAN_HEAD_INNER_PARTS_INSET + half,
+      plan.noseWidth,
       centre,
       nose,
       attempts,

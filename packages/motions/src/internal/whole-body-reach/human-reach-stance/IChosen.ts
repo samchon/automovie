@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+
 import type { IStance as IPickUpPostureStance } from "../../pickup/pick-up-posture/IStance";
 
 /**
@@ -13,6 +15,16 @@ export interface IChosen<Result> {
   /** The already tested result of the chosen stance, where the choice needed it. */
   tested: Result | undefined;
 
-  /** The result of the stance before any step. */
+  /**
+   * The result of the stance before any adjustment step; the stance's own
+   * where it sets a foot as it lowers (`pickUpPosture.staggered`).
+   */
   before: Result;
+
+  /**
+   * The next admitted stance after this one, read once on demand, for a
+   * caller whose later stage refuses this one; only where the choice admits
+   * (`IChoice.admit`).
+   */
+  next?: () => IAutoMovieResult<IChosen<Result>, IAutoMovieMotionError, null>;
 }

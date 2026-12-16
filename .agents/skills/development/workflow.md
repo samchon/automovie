@@ -20,4 +20,4 @@ Group the findings by cause as [repair](repair.md#before-editing) describes. Inv
 
 ## No waiting
 
-Never stop or wait before the mission is complete. While a test, background job, type check or another worker's result is pending, develop, review or research.
+Never stop or wait before the mission is complete. While a test, background job, type check or another subagent's result is pending, develop, review or research.

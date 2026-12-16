@@ -27,21 +27,51 @@ test("a mass-only edit retains the supports and centre while a height edit repla
   const input: Table.IParams = { kind: "dining", height: 0.73, mass: 30 } as const;
   const initial: ITableSnapshot = requireArchetypeFixture(prepareTableSnapshot(input, 31));
   assert.ok(readTableOutput(initial, {}, { type: "properties" }).success);
-  assert.ok(initial.layout && initial.centre && initial.properties);
+  assert.ok(initial.binding?.slots.get("layout") && initial.binding?.slots.get("centre") && initial.binding?.slots.get("resolved"));
   const same: ITableSnapshot = requireArchetypeFixture(prepareTableSnapshot(input, 31, initial));
-  assert.equal(same.properties, initial.properties);
+  assert.equal(same.binding?.slots.get("resolved"), initial.binding?.slots.get("resolved"));
   const heavier: ITableSnapshot = requireArchetypeFixture(prepareTableSnapshot({ ...input, mass: 32 }, 31, same));
-  assert.equal(heavier.layout, initial.layout);
+  assert.equal(heavier.binding?.slots.get("layout"), initial.binding?.slots.get("layout"));
   assert.ok(initial.top);
   assert.equal(heavier.top, initial.top);
-  assert.equal(heavier.centre, initial.centre);
-  assert.equal(heavier.properties, undefined);
+  assert.equal(heavier.binding?.slots.get("centre"), initial.binding?.slots.get("centre"));
+  assert.equal(heavier.binding?.slots.get("resolved"), undefined);
   const taller: ITableSnapshot = requireArchetypeFixture(prepareTableSnapshot({ ...input, height: 0.76 }, 31, heavier));
-  assert.equal(taller.layout, undefined);
+  assert.equal(taller.binding?.slots.get("layout"), undefined);
   assert.equal(taller.top, undefined);
-  assert.equal(taller.centre, undefined);
+  assert.equal(taller.binding?.slots.get("centre"), undefined);
   const expected: Table.IOutputs["model"] = requireArchetypeFixture(Table.create({ ...input, height: 0.76 }, 31));
   assert.deepEqual(requireArchetypeFixture(readTableOutput(taller, {}, { type: "properties" })), expected.properties);
+});
+
+test("a kind edit within one structural arm retains its supports while another arm replaces them", (): void => {
+  // Both bands admit these bounds. A dining table and a desk share four legs.
+  const bounds: Readonly<Record<Table.Dimension, number>> = { height: 0.74, length: 1.2, depth: 0.8, mass: 30 };
+  const dining: ITableSnapshot = requireArchetypeFixture(prepareTableSnapshot({ kind: "dining", ...bounds }, 7));
+  assert.ok(readTableOutput(dining, {}, { type: "properties" }).success);
+  const desk: ITableSnapshot = requireArchetypeFixture(prepareTableSnapshot({ kind: "desk", ...bounds }, 7, dining));
+  assert.ok(dining.top && dining.binding?.slots.get("layout") && dining.binding?.slots.get("centre") && dining.binding?.slots.get("resolved"));
+  assert.equal(desk.top, dining.top);
+  assert.equal(desk.binding?.slots.get("layout"), dining.binding?.slots.get("layout"));
+  assert.equal(desk.binding?.slots.get("centre"), dining.binding?.slots.get("centre"));
+  assert.equal(desk.binding?.slots.get("resolved"), dining.binding?.slots.get("resolved"));
+  const direct: Table.IOutputs["model"] = requireArchetypeFixture(Table.create({ kind: "desk", ...bounds }, 7));
+  assert.deepEqual(requireArchetypeFixture(readTableOutput(desk, {}, { type: "model" })), direct);
+  assert.deepEqual(requireArchetypeFixture(readTableOutput(desk, {}, { type: "properties" })), direct.properties);
+  for (const { id } of direct.parts)
+    assert.equal(requireArchetypeFixture(readTableOutput(desk, {}, { type: "partMass", part: id })), direct.masses[id]);
+  // A workbench stands on legs and a counter on a base, at bounds both bands admit.
+  const shared: Readonly<Record<Table.Dimension, number>> = { height: 0.914, length: 1.2, depth: 0.635, mass: 40 };
+  const bench: ITableSnapshot = requireArchetypeFixture(prepareTableSnapshot({ kind: "workbench", ...shared }, 7, desk));
+  assert.ok(readTableOutput(bench, {}, { type: "properties" }).success);
+  const counter: ITableSnapshot = requireArchetypeFixture(prepareTableSnapshot({ kind: "counter", ...shared }, 7, bench));
+  assert.equal(counter.top, undefined);
+  assert.equal(counter.binding?.slots.get("layout"), undefined);
+  assert.equal(counter.binding?.slots.get("resolved"), undefined);
+  assert.deepEqual(
+    requireArchetypeFixture(readTableOutput(counter, {}, { type: "model" })),
+    requireArchetypeFixture(Table.create({ kind: "counter", ...shared }, 7)),
+  );
 });
 
 test("a drawn axis survives an unrelated edit but cannot overwrite a later size or explicit dimension", (): void => {
@@ -125,7 +155,7 @@ test("selected contacts visit only the top declaration and mass requests never p
   assert.equal(kinds, 1);
   assert.ok(readTableOutput(candidate, fields, { type: "totalMass" }).success);
   assert.equal(kinds, 1);
-  assert.equal(candidate.layout, undefined);
+  assert.equal(candidate.binding?.slots.get("layout"), undefined);
   assert.ok(readTableOutput(candidate, fields, { type: "partMass", part: "top" }).success);
   assert.equal(kinds, 1);
   const count: number = kinds;

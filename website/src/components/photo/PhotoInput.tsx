@@ -51,7 +51,7 @@ export function PhotoInput({ active, sheet, session, update, guide, remove }: IP
         guide(found.value.person?.silhouette ?? null, found.value.face);
     } catch {
       if (!current.signal.aborted)
-        setResult({ success: false, reason: "worker", message: "Unable to load the detector. You can still mark the photo manually." });
+        setResult({ success: false, reason: "detector", message: "Unable to load the detector. You can still mark the photo manually." });
     } finally {
       if (request.current === current) {
         request.current = null;

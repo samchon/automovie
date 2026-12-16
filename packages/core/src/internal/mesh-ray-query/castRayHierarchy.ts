@@ -14,7 +14,7 @@ import { prepareBoxRay } from "./prepareBoxRay";
 /** Share leaf tests across visibility, nearest and exhaustive queries. */
 export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRayCaster {
   const count: number = tree.order.length;
-  const { box, leftChild, rightChild, first, span, order, corner } = tree;
+  const { box, leftChild, rightChild, first, span, order, corner, indices } = tree;
   // A median split halves the range rounded up. Depth-first traversal needs
   // room for the root and at most one pending sibling per descent.
   const stackCapacity: number = 1 + Math.ceil(Math.log2(Math.max(1, count)));
@@ -112,17 +112,21 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
       for (let i: number = first[node]!; i < end; ++i) {
         const ordinal: number = order[i]!;
         if (excluded?.has(ordinal)) continue;
-        const c: number = 9 * i;
-        const az: number = corner[c + z]! - oz;
-        const bz: number = corner[c + 3 + z]! - oz;
-        const cz: number = corner[c + 6 + z]! - oz;
+        // Refits share vertices as in PBRT's Triangle::Intersect.
+        // https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/shapes/triangle.cpp#L174-L177
+        const p: number = indices ? 3 * indices[3 * ordinal]! : 9 * i;
+        const q: number = indices ? 3 * indices[3 * ordinal + 1]! : p + 3;
+        const r: number = indices ? 3 * indices[3 * ordinal + 2]! : p + 6;
+        const az: number = corner[p + z]! - oz;
+        const bz: number = corner[q + z]! - oz;
+        const cz: number = corner[r + z]! - oz;
         assertRayTrial(az, bz, cz, ordinal);
-        const ax: number = (corner[c + x]! - ox) * sz - az * sx;
-        const ay: number = (corner[c + y]! - oy) * sz - az * sy;
-        const bx: number = (corner[c + 3 + x]! - ox) * sz - bz * sx;
-        const by: number = (corner[c + 3 + y]! - oy) * sz - bz * sy;
-        const cx: number = (corner[c + 6 + x]! - ox) * sz - cz * sx;
-        const cy: number = (corner[c + 6 + y]! - oy) * sz - cz * sy;
+        const ax: number = (corner[p + x]! - ox) * sz - az * sx;
+        const ay: number = (corner[p + y]! - oy) * sz - az * sy;
+        const bx: number = (corner[q + x]! - ox) * sz - bz * sx;
+        const by: number = (corner[q + y]! - oy) * sz - bz * sy;
+        const cx: number = (corner[r + x]! - ox) * sz - cz * sx;
+        const cy: number = (corner[r + y]! - oy) * sz - cz * sy;
         assertRayTrial(ax, bx, cx, ordinal);
         assertRayTrial(ay, by, cy, ordinal);
         const bc: number = bx * cy;

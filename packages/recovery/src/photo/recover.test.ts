@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieRecoveryPhoto as Photo } from "../index";
+import { createPhotoFace } from "../internal/test/createPhotoFace";
 import { createPhotoHead } from "../internal/test/createPhotoHead";
 
 function fixture(): Photo.IPhotoRequest {
@@ -17,8 +18,8 @@ function fixture(): Photo.IPhotoRequest {
     reader: {
       async read(source, region) {
         assert.equal(source, image);
-        const points: Photo.IPhotoFacePoint[] = Array.from({ length: 468 }, () => ({ x: 100, y: 140 }));
-        points[454] = { x: 175, y: 140 };
+        // A frontal face with a 75-pixel cheek chord.
+        const { points } = createPhotoFace({ pixelsPerCentimetre: 75 / 14, origin: { x: 137.5, y: 140 } });
         return {
           success: true, value: {
             backend: "cpu", width: 512, height: 1000, person: null,
@@ -41,12 +42,14 @@ test("images produce editable dimensions from confirmed views and the selected p
   const request: Photo.IPhotoRequest = fixture();
   const result = await Photo.recover(request);
   assert.ok(result.success);
-  const { parameters, measurement, face } = result.value;
+  const { parameters, measurement, face, faceFindings } = result.value;
   // 800 pixels span 1600 mm. A 150-pixel outline is 300 mm and the cheek chord is half as wide.
   assert.ok(nclose(parameters.body.anatomy.chestBreadth!, 300, 1e-9));
   assert.ok(nclose(parameters.body.anatomy.chestDepth!, 300, 1e-9));
   assert.ok(nclose(parameters.head.faceWidth, 150, 1e-9));
   assert.equal(face[0]!.field, "faceWidth");
+  assert.deepEqual(faceFindings?.scale, { type: "measured", mmPerPixel: 2 });
+  assert.deepEqual(faceFindings?.omissions, [{ field: "face.mouth.upperVermilionHeight", reason: "depth" }]);
   assert.ok(measurement.defaulted.includes("chestCircumference"));
   parameters.body.anatomy.chestBreadth = 280;
   assert.ok(nclose(measurement.anatomy.chestBreadth!, 300, 1e-9));
@@ -110,6 +113,7 @@ test("editing a recovered baseline cannot mutate the caller's head or the other 
     },
   });
   assert.ok(result.success);
+  assert.equal(result.value.faceFindings, null);
   result.value.parameters.head.earPair.left.length += 5;
   assert.ok(nclose(request.baseline.head.earPair.left.length, original, 0));
   assert.ok(nclose(result.value.measurement.anatomy.waistHeight!, 990, 1e-9));
@@ -123,4 +127,123 @@ test("an invalid portrait crop cannot start a detector", async () => {
   });
   assert.ok(!rejected.success);
   assert.equal(rejected.errors[0]!.path, "$input.portrait.region");
+});
+
+test("corrected landmarks refit without another read or confirmation", async () => {
+  const request: Photo.IPhotoRequest = fixture();
+  const direct = await Photo.recover(request);
+  assert.ok(direct.success);
+  const calls: string[] = [];
+  const observed = await Photo.observe({
+    ...request,
+    reader: { async read(...args) {
+      calls.push("read");
+      return request.reader!.read(...args);
+    } },
+    confirm(detection, index) {
+      calls.push("confirm");
+      if (detection.face) detection.face.points[454]!.x = NaN;
+      return request.confirm(detection, index);
+    },
+  });
+  assert.ok(observed.success);
+  const views: Photo.IPhotoObservation[] = observed.value;
+  const original = Photo.fit({ ...request, views });
+  assert.ok(original.success);
+  assert.ok(nclose(original.value.parameters.head.faceWidth, direct.value.parameters.head.faceWidth, 1e-9));
+  views[0]!.face!.points[454]!.x += 2;
+  views[0]!.marks.spans.chestBreadth!.right = 255;
+  const corrected = Photo.fit({ ...request, views });
+  assert.ok(corrected.success);
+  assert.ok(nclose(corrected.value.parameters.head.faceWidth, 154, 1e-9));
+  assert.ok(nclose(corrected.value.parameters.body.anatomy.chestBreadth!, 310, 1e-9));
+  assert.ok(nclose(original.value.views[0]!.marks.spans.chestBreadth!.right!, 250, 0));
+  assert.deepEqual(calls, ["read", "confirm", "read", "confirm"]);
+});
+
+function neutralRequest(): Photo.IPhotoFitRequest {
+  const primary: Photo.IPhotoFace = createPhotoFace({ sites: { 172: null } });
+  const extra: Photo.IPhotoFace = createPhotoFace({ pixelsPerCentimetre: 20 });
+  extra.points[454]!.x += 1;
+  return {
+    baseline: fixture().baseline,
+    portrait: {
+      index: 1, region: primary.region,
+      neutral: { tolerance: 1, views: [{ index: 0, region: extra.region }] },
+    },
+    views: [
+      { type: "front", face: extra, marks: { levels: {}, spans: {}, length: 10, pixels: 20 } },
+      { type: "front", face: primary, marks: { levels: {}, spans: {}, length: 10, pixels: 30 } },
+    ],
+  };
+}
+
+test("calibrated views fill an omitted jaw while the selected cheek width wins unchanged", () => {
+  const request: Photo.IPhotoFitRequest = neutralRequest();
+  const single = Photo.fit({ ...request, portrait: { ...request.portrait!, neutral: undefined } });
+  const combined = Photo.fit(request);
+  assert.ok(single.success && combined.success);
+  assert.ok(single.value.faceFindings?.omissions.some(({ field }) => field === "mandibularWidth"));
+  assert.ok(!combined.value.faceFindings?.omissions.some(({ field }) => field === "mandibularWidth"));
+  assert.ok(nclose(combined.value.parameters.head.faceWidth, 140, 1e-9));
+  assert.ok(nclose(combined.value.parameters.head.mandibularWidth, 110, 1e-9));
+  assert.equal(combined.value.faceSources?.mandibularWidth, 0);
+  assert.equal(combined.value.faceSources?.faceWidth, 1);
+});
+
+test("missing, unscaled, turned, expressive or inconsistent portraits refuse the joint fit", () => {
+  for (const face of [
+    null, createPhotoFace({ yaw: 20, pixelsPerCentimetre: 20 }),
+    createPhotoFace({ lipGap: 1, pixelsPerCentimetre: 20 }), createPhotoFace(),
+  ]) {
+    const request: Photo.IPhotoFitRequest = neutralRequest();
+    request.views[0]!.face = face;
+    const result = Photo.fit(request);
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.path, "$input.views[0].face");
+  }
+  const request: Photo.IPhotoFitRequest = neutralRequest();
+  request.views[1]!.marks = { levels: {}, spans: {} };
+  const unscaled = Photo.fit(request);
+  assert.ok(!unscaled.success);
+  assert.equal(unscaled.errors[0]!.path, "$input.views[1].face");
+});
+
+test("invalid neutral selections report independent failures before reading", async () => {
+  const request: Photo.IPhotoRequest = fixture();
+  const result = await Photo.recover({
+    ...request,
+    portrait: { ...request.portrait!, neutral: {
+      tolerance: Infinity, views: [request.portrait!, { ...request.portrait!, index: 1 }],
+    } },
+    reader: { async read(): Promise<never> { throw new Error("Unexpected read"); } },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ path }) => path), [
+    "$input.portrait.neutral.tolerance",
+    "$input.portrait.neutral.views[0].index",
+    "$input.portrait.neutral.views[1].index",
+  ]);
+});
+
+test("live recovery reads each selected crop once and attributes the supplemental field", async () => {
+  const request: Photo.IPhotoRequest = fixture();
+  const fit: Photo.IPhotoFitRequest = neutralRequest();
+  const crops: (Photo.IPhotoRegion | null)[] = [];
+  const result = await Photo.recover({
+    ...request, portrait: fit.portrait,
+    images: [request.images[0]!, request.images[0]!],
+    reader: { async read(_image, region) {
+      const { face } = fit.views[crops.length]!;
+      crops.push(region);
+      return { success: true, value: { backend: "cpu", width: 1000, height: 1000, person: null, face } };
+    } },
+    confirm: (_detection, index) => fit.views[index]!.marks,
+  });
+  assert.ok(result.success);
+  assert.equal(crops.length, 2);
+  assert.equal(crops[0], fit.portrait!.neutral!.views[0]!.region);
+  assert.equal(crops[1], fit.portrait!.region);
+  assert.equal(result.value.faceSources?.mandibularWidth, 0);
+  assert.ok(nclose(result.value.parameters.head.mandibularWidth, 110, 1e-9));
 });

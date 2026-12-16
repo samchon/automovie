@@ -15,7 +15,7 @@ export function sampleFace(vertices: Float64Array): IFaceSample {
   const lower = site(493);
   const sites: IFaceSites = {
     outerLeft: site(6807), outerRight: site(23), innerLeft: site(6855), innerRight: site(71),
-    mouthLeft: site(7204), mouthRight: site(444), lip: site(495),
+    mouthLeft: site(7204), mouthRight: site(444), lip: site(492),
     root: site(132), base: site(5072),
     contact: {
       x: (upper.x + lower.x) / 2, y: (upper.y + lower.y) / 2, depth: (upper.depth + lower.depth) / 2,

@@ -8,7 +8,7 @@ import type { ICarSnapshot } from "./ICarSnapshot";
 import { prepareCarSnapshot } from "./prepareCarSnapshot";
 import { readCarBatch } from "./readCarBatch";
 
-test("an admitted body serves cabin, mass and site fallbacks but stays out of the edit", (): void => {
+test("sedan cabin, mass and site reads need no publication or steering rows", (): void => {
   let publications: number = 0;
   const params: Car.ISedanParams = {
     kind: "sedan", model: "corolla",
@@ -29,21 +29,25 @@ test("an admitted body serves cabin, mass and site fallbacks but stays out of th
     sites: [{ type: "site", id: "driverSeat" }, { type: "site", id: "wheel" }],
     parts: ["wheel-front-left"], centerOfMass: true,
   });
-  assert.equal(publications, 1);
+  assert.equal(publications, 0);
   assert.equal(cabin.model, undefined);
   assert.equal(cabin.contacts?.size, 3);
   assert.deepEqual(cabin.contacts?.get("bed"), model.affordanceResult("bed"));
   assert.deepEqual(cabin.sites, [model.siteResult("driverSeat"), model.siteResult("wheel")]);
   assert.equal(cabin.parts?.get("wheel-front-left")?.value, model.masses["wheel-front-left"]);
-  assert.deepEqual(Object.keys(snapshot).sort((a: string, b: string): number => a.localeCompare(b)), ["car", "centres", "mass", "rows"]);
+  assert.deepEqual(Object.keys(snapshot).sort((a: string, b: string): number => a.localeCompare(b)), ["car", "centres", "mass", "sedan", "shell"]);
   assert.deepEqual(Object.keys(snapshot.centres!), ["front-left", "rear-left", "front-right", "rear-right"]);
-  assert.deepEqual(Object.keys(snapshot.rows!), ["front-left", "front-right"]);
+  assert.equal(snapshot.rows, undefined);
   cabin.centerOfMass!.value!.x = 10;
   cabin.contacts!.get("driverSeat")!.value!.frame.translation.y = 20;
   const next: IArchetypeBatchResult<Car.Affordance, Car.Dimension> = readCarBatch(snapshot, params, {
     contacts: ["driverSeat"], centerOfMass: true,
   });
-  assert.equal(publications, 2);
+  assert.equal(publications, 0);
   assert.deepEqual(next.centerOfMass?.value, model.properties.centerOfMass);
   assert.deepEqual(next.contacts?.get("driverSeat"), model.affordanceResult("driverSeat"));
+  const whole: typeof next = readCarBatch(snapshot, params, { model: true });
+  assert.equal(publications, 1);
+  assert.deepEqual(whole.model?.value, requireArchetypeFixture(Car.create({ ...draw, id: "sedan" }, 17)));
+  assert.deepEqual(Object.keys(snapshot.rows ?? {}), ["front-left", "front-right"]);
 });

@@ -74,7 +74,7 @@ export function snowboardRide(
   if (!plan.success) return withContactWarnings(plan, bindings, edge);
   return withContactWarnings(prepareWinterPlan(context, plan, {
     interrupts: HUMAN_SURFACE_AT_END,
-    ...(HUMAN_SURFACE_YIELDS === undefined ? {} : { yields: HUMAN_SURFACE_YIELDS }),
+    yields: HUMAN_SURFACE_YIELDS,
     event: { name: "edge", time: edgeAt },
   }), bindings, edge);
 }

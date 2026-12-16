@@ -37,9 +37,8 @@ const F1_TOES: readonly string[] = [
  *   commissure quad parity and bilabial closure) with 6 graduated lip-collar
  *   rings and 1.5 mm vestibule row pitch.
  * - `trunk` concentrates 96 symmetric phases anteriorly (`2.5x` weight across
- *   `[-pi/3, +pi/3]`) and preserves localized face (`0.690–0.835 m`), lip
- *   (`0.722–0.758 m`) and eye (`0.784–0.830 m`) station windows while relaxing
- *   the smooth torso, neck and cranium walls.
+ *   `[-pi/3, +pi/3]`). The face interval follows the trunk material map.
+ *   The lip and eye intervals use its mapped widths around the current ports.
  * - `mouth` crowns, gums and tongue decouple from `HUMAN_CROWN_SAMPLES` (64,
  *   retained for occlusion hulls) to `24 / 32 / 40` display phases at
  *   `0.0002 m` chord.
@@ -114,6 +113,7 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
             maxStationStep: 0.006,
           },
           {
+            ports: ["mouth.sac"],
             start: 0.722,
             end: 0.758,
             stationChord: 0.00025,
@@ -121,6 +121,7 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
             maxStationStep: 0.003,
           },
           {
+            ports: ["eye.pocket", "eye.pocket.mirror"],
             start: 0.784,
             end: 0.83,
             stationChord: 0.00025,

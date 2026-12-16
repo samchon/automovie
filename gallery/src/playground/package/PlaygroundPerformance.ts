@@ -17,10 +17,7 @@ import { playgroundObjectInstants } from "./playgroundObjectInstants";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
- * Builds the `AutoMovieMotionHumanPerformance` of a composition, which
- * `TakeCompute` calls in the take worker for the playground and every scene
- * alike, so a scene is the performance the playground shows for the same
- * composition.
+ * Builds the same performance for a composition in a scene and the playground.
  */
 export namespace PlaygroundPerformance {
   /** One performer to draw. */

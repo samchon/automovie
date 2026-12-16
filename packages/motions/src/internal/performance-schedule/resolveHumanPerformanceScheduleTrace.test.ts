@@ -22,6 +22,7 @@ import { prepareHumanPlaybackState } from "../performance-playback/prepareHumanP
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { motionHumanBody } from "../test/human/motionHumanBody";
+import { preparedMotion } from "../test/motions/preparedMotion";
 
 test("only explicit missing anchors link independent schedule refusals", (): void => {
   function refused(name: string): IAutoMovieMotionHumanPlaying {
@@ -106,10 +107,65 @@ test.each([false, true])("one shared schedule attributes settled failures to the
   const state: IHumanPerformanceState = prepareHumanPlaybackState(input, { root: 3, generation: 2, trace: (event) => events.push(event) });
   assert.deepEqual(state.diagnostics, reference.diagnostics);
   assert.equal(state.schedule.entries.length, 2);
+  assert.deepEqual(events.filter((event) => event.type === "retained")
+    .filter((event) => event.execution.stage === "settlement")
+    .map((event) => event.settlementCause), ["settledRead", "settledRead"]);
   assert.deepEqual(events.filter((event) => event.type === "published")
     .map((event) => [event.execution.path, event.interval, event.severity, event.cause]),
   both ? [[[0], [0, 0.5], "error", undefined], [[1], [0.5, 1], "error", undefined]]
     : [[[0], [0, 0.5], "error", undefined]]);
+});
+
+test("settlement reports the first dependency without sampling its readers again", (): void => {
+  const body = motionHumanBody("m-average");
+  for (const cause of ["propAim", "forces", "liveInput", "propBaseline"] as const) {
+    const events: IMotionTraceEvent[] = [];
+    let calls: number = 0;
+    let points: number = 0;
+    const input: IAutoMovieMotionHumanPerformance.IInput = {
+      seed: "first-settlement-dependency",
+      performers: [{
+        subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      }],
+      props: [{
+        subject: "table",
+        frame: { position: { x: 0, y: 1, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        points: { edge: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } } },
+        point: () => {
+          ++points;
+          return () => undefined;
+        },
+        motion: () => ({ position: { x: 0, y: 1, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
+      }],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "look", params: {},
+        template(context) {
+          ++calls;
+          if (cause === "forces") context.forces!(0, 1);
+          if (cause === "propAim" || cause === "forces")
+            context.prepareAim({ kind: "prop", subject: "table", point: "edge" })(0);
+          if (cause === "propAim") context.forces!(0, 1);
+          if (cause === "propBaseline") context.prop("table").frame(0);
+          return { success: true, value: {
+            ...preparedMotion.of([]), end: 1,
+            inputs: cause === "liveInput" ? [{ name: "guide", target: { type: "root", entity: "table" } }] : [],
+          } };
+        },
+      }).node,
+    };
+    const direct = new HumanPerformanceState(input);
+    const before: number = points;
+    const traced = new HumanPerformanceState(input, [], [], {
+      explanation: { root: 0, generation: 1, trace: (event) => events.push(event) },
+    });
+    assert.deepEqual(traced.diagnostics, direct.diagnostics);
+    assert.equal(calls, 4);
+    assert.equal(points, 2 * before);
+    assert.deepEqual(events.filter((event) => event.type === "retained")
+      .filter((event) => event.execution.stage === "settlement")
+      .map((event) => [event.reason, event.settlementCause]), [["demand", cause]]);
+  }
 });
 
 test("an ignored demand failure and a later settlement preserve the producer ordinal", (): void => {

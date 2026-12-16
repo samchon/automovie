@@ -21,11 +21,8 @@ import type {
 
 import { realizeHumanEyePieces } from "../../head/eye-construction/realizeHumanEyePieces";
 import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
-import type { IHumanMouthPreparationOptions } from "../../head/mouth-construction/IHumanMouthPreparationOptions";
-import { prepareHumanMouthParts } from "../../head/mouth-construction/prepareHumanMouthParts";
 import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
 import { HUMAN_F1_CHORD_TABLE } from "./HUMAN_F1_CHORD_TABLE";
-import { HUMAN_F1_CONSTRUCTION_PARAMS } from "./HUMAN_F1_CONSTRUCTION_PARAMS";
 import { HUMAN_F1_MASTER_LOD } from "./HUMAN_F1_MASTER_LOD";
 import type { IHumanMasterLodMouthProfile } from "../master-lod/IHumanMasterLodMouthProfile";
 import type { IHumanMasterLodProfile } from "../master-lod/IHumanMasterLodProfile";
@@ -42,22 +39,16 @@ import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
 import type { IHumanConstructionClusterCache } from "../../construction-cache/IHumanConstructionClusterCache";
 import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
-import { HUMAN_F1_ARM_END_MM } from "../../arm/f1-arm-end/HUMAN_F1_ARM_END_MM";
 import { orderHumanDigitFan } from "../../limbs/digit-roots/orderHumanDigitFan";
-import { AutoMovieHumanF1EyelidPort } from "./AutoMovieHumanF1EyelidPort";
-import { AutoMovieHumanF1MouthConstruction } from "./AutoMovieHumanF1MouthConstruction";
+import { humanEyelidPortBand } from "../../head/eyelid-port/humanEyelidPortBand";
 import type { IHumanNeutralAssembly } from "../placement/IHumanNeutralAssembly";
 import { placeHumanAssembly } from "../placement/placeHumanAssembly";
-import type { IHumanBodyAssembly } from "../placement/IHumanBodyAssembly";
-import { prepareHumanAssembly } from "../placement/prepareHumanAssembly";
-import { HUMAN_F1_ASSEMBLY_SOURCE } from "./HUMAN_F1_ASSEMBLY_SOURCE";
-import { HUMAN_F1_CALIBRATION_SITES } from "../../calibration/f1-native-calibration-data/HUMAN_F1_CALIBRATION_SITES";
+import { HUMAN_F1_ASSEMBLY_PROVIDER as ASSEMBLY } from "./HUMAN_F1_ASSEMBLY_PROVIDER";
 import type { IHumanConstructionTopology } from "../body-construction/IHumanConstructionTopology";
 import { HUMAN_DIGIT_FAN_SAMPLING } from "../body-construction/HUMAN_DIGIT_FAN_SAMPLING";
 import { findHumanDigitValley } from "../body-construction/findHumanDigitValley";
 import { measureHumanDigitRootSection } from "../body-construction/measureHumanDigitRootSection";
 import { measureHumanDigitFanSeams } from "../body-construction/measureHumanDigitFanSeams";
-import { buildHumanBodyConstruction } from "../body-construction/buildHumanBodyConstruction";
 import { resolveHumanBodyScope } from "../body-construction/resolveHumanBodyScope";
 
 /**
@@ -92,13 +83,8 @@ import { resolveHumanBodyScope } from "../body-construction/resolveHumanBodyScop
  * fills) reads it through those frames.
  */
 export namespace AutoMovieHumanF1 {
-  const PARAMS: IHumanBodyConstructionParams = HUMAN_F1_CONSTRUCTION_PARAMS;
-  const TOPOLOGY: IHumanConstructionTopology = {
-    armEndMm: HUMAN_F1_ARM_END_MM,
-    kneeStationMm: HUMAN_F1_CALIBRATION_SITES.leg.knee.station,
-    noseRailsMm: HUMAN_F1_ASSEMBLY_SOURCE.noseRailsMm,
-  };
-  const ASSEMBLY: IHumanBodyAssembly = prepareHumanAssembly(HUMAN_F1_ASSEMBLY_SOURCE);
+  const PARAMS: IHumanBodyConstructionParams = ASSEMBLY.params;
+  const TOPOLOGY: IHumanConstructionTopology = ASSEMBLY.topology;
 
   /** The same measured source feeds placement and pre-realization identity. */
   export const NEUTRAL: IHumanNeutralAssembly = ASSEMBLY.neutral;
@@ -230,7 +216,7 @@ export namespace AutoMovieHumanF1 {
       // `AutoMovieHumanF1NativeLaw.prepare` reads only the 34 body/digit/nostril
       // view parts in `sources`; skip unused `trunkLoft`, `mouth.cut` and `eye.cut`.
       const originals: ReadonlyMap<string, IAutoMovieViewPart> =
-        buildHumanBodyConstruction(
+        ASSEMBLY.construct(
           TOPOLOGY,
           original,
           PARAMS.sampling.layerMm,
@@ -587,7 +573,7 @@ export namespace AutoMovieHumanF1 {
     | (Omit<IAutoMovieHumanF1.IConstruction, "mouth"> & {
         readonly mouth?: { readonly mouth: IAutoMovieHumanOralAnatomy };
       }) {
-    return buildHumanBodyConstruction(
+    return ASSEMBLY.construct(
       TOPOLOGY,
       placed,
       layer,
@@ -644,43 +630,7 @@ export namespace AutoMovieHumanF1 {
     oral: IHumanMouthConstructionParams = PARAMS.head.mouth,
   ): IAutoMovieHumanF1.IPiece[] {
     if (declared.mouth === undefined) return [];
-    const start: number = profile === undefined ? 0 : performance.now();
-    const mouthRealizations:
-      | Record<string, AutoMovieCoreConstruction.IRealizationProfile>
-      | undefined = profile === undefined ? undefined : {};
-    const mouthOptions: IHumanMouthPreparationOptions | undefined =
-      mouthRealizations === undefined
-        ? lod
-        : {
-            ...(lod ?? {}),
-            onRealizeProfile: (
-              name: string,
-              realizeProfile: AutoMovieCoreConstruction.IRealizationProfile,
-            ): void => {
-              mouthRealizations[name] = realizeProfile;
-            },
-          };
-    const pieces: IAutoMovieHumanF1.IPiece[] = prepareHumanMouthParts(
-      declared.mouth.mouth,
-      AutoMovieHumanF1MouthConstruction.parts(declared.mouth.mouth, oral),
-      lod?.chord ?? AutoMovieHumanF1MouthConstruction.chord(oral),
-      mouthOptions,
-    ).assemble();
-    if (profile !== undefined) {
-      if (mouthRealizations !== undefined)
-        profile.mouthRealizations = mouthRealizations;
-      for (const piece of pieces)
-        profile.pieces.push({
-          owner: piece.name,
-          vertices: piece.positions.length / 3,
-          triangles: piece.indices.length / 3,
-        });
-      profile.stages.push({
-        stage: "mouthPieces",
-        milliseconds: performance.now() - start,
-      });
-    }
-    return pieces;
+    return ASSEMBLY.mouthPieces(declared.mouth.mouth, oral, profile, lod);
   }
 
   /**
@@ -698,22 +648,7 @@ export namespace AutoMovieHumanF1 {
   ): IAutoMovieHumanFaceLandmarks {
     if (declared.mouth === undefined)
       throw new Error("F1's face landmarks need its mouth for the menton");
-    const [mentonX, mentonY] = declared.mouth.mouth.menton;
-    return {
-      nasion: placed.point("nasion"),
-      pronasale: placed.point("pronasale"),
-      subnasale: placed.point("subnasale"),
-      stomion: placed.point("stomion"),
-      labraleInferius: placed.point("labraleInferius"),
-      sublabiale: placed.point("sublabiale"),
-      pogonion: placed.point("pogonion"),
-      menton: [mentonX, mentonY, 0],
-      globe: placed.point("globe"),
-      endocanthion: placed.point("endocanthion"),
-      exocanthion: placed.point("exocanthion"),
-      cheilion: placed.point("cheilion"),
-      tragion: placed.point("tragion"),
-    };
+    return ASSEMBLY.faceLandmarks(declared.mouth.mouth, placed);
   }
 
   /**
@@ -739,7 +674,7 @@ export namespace AutoMovieHumanF1 {
       placed,
       PARAMS.head.eye,
       faces,
-      AutoMovieHumanF1EyelidPort.band,
+      humanEyelidPortBand,
       chord,
       profile,
       grid,

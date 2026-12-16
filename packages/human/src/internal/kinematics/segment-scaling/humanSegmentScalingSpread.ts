@@ -6,9 +6,13 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * Equal ratios of one return the vector itself.
  */
 export function humanSegmentScalingSpread(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, along: number, across: number): (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
-  if (along <= 0 || across <= 0)
-    throw new Error("segment scaling ratios must be positive");
-  if (Math.abs(AutoMovieCoreSolidVector.dot(a, a) - 1) > 1e-9 || Math.abs(AutoMovieCoreSolidVector.dot(b, b) - 1) > 1e-9 || Math.abs(AutoMovieCoreSolidVector.dot(a, b)) > 1e-9)
+  if (!(along > 0 && across > 0 && Number.isFinite(along) && Number.isFinite(across)))
+    throw new Error("segment scaling ratios must be positive and finite");
+  if (!(
+    Math.abs(AutoMovieCoreSolidVector.dot(a, a) - 1) <= 1e-9 &&
+    Math.abs(AutoMovieCoreSolidVector.dot(b, b) - 1) <= 1e-9 &&
+    Math.abs(AutoMovieCoreSolidVector.dot(a, b)) <= 1e-9
+  ))
     throw new Error("segment scaling axes must be unit and square");
   return (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
     if (along === 1 && across === 1) return p;

@@ -15,9 +15,9 @@ import type { IAutoMovieHumanUnderwear } from "../skin/IAutoMovieHumanUnderwear"
  * fields describe surface choices and quantities rather than textures, strand
  * curves or card layouts.
  *
- * Clothing beyond basic underwear is out of scope, because the product renders
- * prototypes that a diffusion lane may repaint; it reopens if the product
- * contract admits garments with ease and drape.
+ * Store separately cut garments outside appearance. They retain their own
+ * measurements, fabric and support when the wearer changes. An underwear
+ * selection alone does not certify coverage on a posed surface.
  */
 export interface IAutoMovieHumanAppearance {
   /** Skin surface finish. */

@@ -15,6 +15,7 @@ import { AutoMovieRenderInstanceSet } from "../../index";
 import type { IFramePicks } from "../draw-session/IFramePicks";
 import { readFramePicks } from "../draw-session/readFramePicks";
 import { createModel } from "../test/engine/createModel";
+import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { buildInstancedInstanceSet } from "./buildInstancedInstanceSet";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 
@@ -164,6 +165,53 @@ describe("buildInstancedInstanceSet", (): void => {
       assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ hero: 0, near: 3, far: 0 }, 0, true]);
       set.update(camera(Math.PI), 720);
       assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ hero: 0, near: 0, far: 0 }, 3, false]);
+    } finally {
+      set.dispose();
+    }
+  });
+
+  test("camera edits reuse bounds, geometry and placements while following a moved parent", (): void => {
+    let reads: number = 0;
+    const source: IAutoMovieModel = models.get(runtimeModel)!;
+    const model: IAutoMovieModel = {
+      ...source,
+      get parts(): IAutoMovieModel["parts"] {
+        ++reads;
+        return source.parts;
+      },
+    };
+    const instanceSet: IAutoMovieCompiledInstanceSet = {
+      ...compiled,
+      get anchor(): IAutoMovieVector3 {
+        ++reads;
+        return compiled.anchor;
+      },
+      get projectionRadius(): number {
+        ++reads;
+        return compiled.projectionRadius;
+      },
+    };
+    const set: IAutoMovieRenderInstanceSetViewerObject = AutoMovieRenderInstanceSet.buildInstancedInstanceSet({
+      instanceSet, models: new Map([[runtimeModel, model]]),
+    });
+    try {
+      const parent: THREE.Group = new THREE.Group();
+      parent.add(set.object);
+      const mesh: THREE.Object3D = set.object.children[0]!;
+      assert.ok(mesh instanceof THREE.InstancedMesh);
+      const geometry: THREE.BufferGeometry = mesh.geometry;
+      const version: number = mesh.instanceMatrix.version;
+      const prepared: number = reads;
+      assert.ok(prepared > 0);
+      for (const [z, yaw, visible] of [[0, 0, true], [0, Math.PI, false], [20, Math.PI, true], [0, 0, true]] as const) {
+        parent.position.z = z;
+        set.update(camera(yaw), 720);
+        assert.equal(mesh.visible, visible);
+        assert.equal(set.stats.culled, visible ? 0 : 3);
+        assert.equal(mesh.geometry, geometry);
+        assert.equal(mesh.instanceMatrix.version, version);
+      }
+      assert.equal(reads, prepared);
     } finally {
       set.dispose();
     }
@@ -410,11 +458,91 @@ describe("buildInstancedInstanceSet", (): void => {
     }
   });
 
+  test("prepares each slot once for every tier and gives each tier its own instance data", (): void => {
+    const [base] = compiled.prototypes;
+    const tiered: IAutoMovieCompiledInstanceSet = {
+      ...compiled,
+      prototypes: [{
+        ...base!,
+        lod: [
+          { ...base!.lod[0]!, tier: "near", maxDistance: 10 },
+          { ...base!.lod[0]!, tier: "far", maxDistance: null },
+        ],
+      }],
+    };
+    // Each slot's placement reads the anchor, so an added tier that adds no
+    // anchor reads re-placed no slot.
+    function anchorReads(instanceSet: IAutoMovieCompiledInstanceSet): number {
+      let reads: number = 0;
+      const anchor: IAutoMovieVector3 = {
+        get x(): number {
+          ++reads;
+          return instanceSet.anchor.x;
+        },
+        y: instanceSet.anchor.y,
+        z: instanceSet.anchor.z,
+      };
+      const built: ReturnType<typeof buildInstancedInstanceSet> =
+        buildInstancedInstanceSet({ instanceSet: { ...instanceSet, anchor }, models });
+      const before: number = reads;
+      built.value?.dispose();
+      return before;
+    }
+    assert.equal(anchorReads(tiered), anchorReads(compiled));
+    const built: ReturnType<typeof buildInstancedInstanceSet> = buildInstancedInstanceSet({ instanceSet: tiered, models });
+    if (!built.success) throw new Error(built.errors[0]!.reason);
+    const set: IAutoMovieRenderInstanceSetViewerObject = built.value;
+    const meshes: THREE.InstancedMesh[] = set.object.children as THREE.InstancedMesh[];
+    const disposals: Map<object, number> = new Map();
+    try {
+      assert.deepEqual(meshes.map((mesh: THREE.InstancedMesh): string => mesh.name), ["crates:0:default:near", "crates:0:default:far"]);
+      const [near, far] = meshes as [THREE.InstancedMesh, THREE.InstancedMesh];
+      // Both tiers name one source, so they draw one vertex set.
+      assert.equal(near.geometry.getAttribute("position"), far.geometry.getAttribute("position"));
+      const nearTraits: THREE.BufferAttribute = near.geometry.getAttribute("automovieTrait0") as THREE.BufferAttribute;
+      const farTraits: THREE.BufferAttribute = far.geometry.getAttribute("automovieTrait0") as THREE.BufferAttribute;
+      const pairs: [ArrayLike<number>, ArrayLike<number>][] = [
+        [near.instanceMatrix.array, far.instanceMatrix.array],
+        [near.instanceColor!.array, far.instanceColor!.array],
+        [nearTraits.array, farTraits.array],
+        [near.userData.automovieSlots as number[], far.userData.automovieSlots as number[]],
+      ];
+      for (const [mine, theirs] of pairs) {
+        assert.notEqual(mine, theirs);
+        assert.deepEqual(Array.from(mine), Array.from(theirs));
+      }
+      const farColor: number[] = far.getColorAt(1, new THREE.Color()).toArray();
+      const farTrait: number = farTraits.getX(1);
+      const farMatrix: THREE.Matrix4 = new THREE.Matrix4();
+      far.getMatrixAt(1, farMatrix);
+      near.setColorAt(1, new THREE.Color(0, 0, 1));
+      // Traits lie in [0, 1], so one more is a different value.
+      nearTraits.setX(1, farTrait + 1);
+      near.setMatrixAt(1, new THREE.Matrix4().makeTranslation(0, 3, 0));
+      assert.deepEqual(far.getColorAt(1, new THREE.Color()).toArray(), farColor);
+      assert.equal(farTraits.getX(1), farTrait);
+      const farAfter: THREE.Matrix4 = new THREE.Matrix4();
+      far.getMatrixAt(1, farAfter);
+      assert.deepEqual(farAfter.elements, farMatrix.elements);
+      for (const mesh of meshes)
+        mesh.geometry.addEventListener("dispose", (): void => {
+          disposals.set(mesh.geometry, (disposals.get(mesh.geometry) ?? 0) + 1);
+        });
+    } finally {
+      set.dispose();
+    }
+    assert.deepEqual([...disposals.values()], [1, 1]);
+  });
+
   test("empties the group on release, tolerates a second release and refuses a later update", (): void => {
     const set: IAutoMovieRenderInstanceSetViewerObject = AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet: compiled, models });
     const parent: THREE.Group = new THREE.Group();
     parent.add(set.object);
+    const [mesh] = set.object.children as THREE.InstancedMesh[];
+    assert.ok(INSTANCE_PICK_SOURCES.has(mesh!));
     set.dispose();
+    // A batch a host still holds no longer certifies an instance identity.
+    assert.equal(INSTANCE_PICK_SOURCES.has(mesh!), false);
     assert.equal(set.object.parent, null);
     assert.equal(set.object.children.length, 0);
     set.dispose();

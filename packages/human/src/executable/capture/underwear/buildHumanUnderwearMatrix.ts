@@ -15,9 +15,14 @@ import { buildHumanCaptureBodyMatrix } from "../buildHumanCaptureBodyMatrix";
 import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 
 /**
- * Draw an opaque sports set on a private, single-instance mannequin.
+ * Draw an opaque sports set on a private, single-instance figure.
  * Keep the existing skin materials' deformation hooks. Their template is
  * exclusively owned by this draw scene and disposed with it.
+ *
+ * `underwear` and `report-dressed` first turn every surface into a matte
+ * mannequin. `dressed` keeps the surfaces its caller painted and mounted.
+ * `underwear` draws its own neutral, seated and sprint frames; the others
+ * draw the report's frames.
  */
 export function buildHumanUnderwearMatrix(
   input: Omit<IHumanVisemeScene, "mouth">,
@@ -28,7 +33,7 @@ export function buildHumanUnderwearMatrix(
     instance: IAutoMovieRenderModelInstance,
     choice: IAutoMovieHumanUnderwear,
   ) => { update(): void; dispose(): void },
-  protocol: "report-dressed" | "underwear" = "underwear",
+  protocol: "report-dressed" | "underwear" | "dressed" = "underwear",
 ): IHumanCaptureActionScene {
   const { root, instance, prepared } = input;
   root.visible = false;
@@ -57,7 +62,7 @@ export function buildHumanUnderwearMatrix(
     add("athletic-sprint-compound", 5);
   }
 
-  instance.model.object.traverse((object: THREE.Object3D): void => {
+  if (protocol !== "dressed") instance.model.object.traverse((object: THREE.Object3D): void => {
     if (!(object instanceof THREE.Mesh)) return;
     const material: unknown = object.material;
     if (!(material instanceof THREE.MeshStandardMaterial))
@@ -90,9 +95,9 @@ export function buildHumanUnderwearMatrix(
     }
   };
   try {
-    const matrix: IHumanCaptureActionScene = protocol === "report-dressed"
-      ? buildHumanCaptureActionMatrix({ ...input, mouth: prepared.mouth }, "report", centre, size, onPlaced)
-      : buildHumanCaptureBodyMatrix(input, { frames, onPlaced }, centre, size);
+    const matrix: IHumanCaptureActionScene = protocol === "underwear"
+      ? buildHumanCaptureBodyMatrix(input, { frames, onPlaced }, centre, size)
+      : buildHumanCaptureActionMatrix({ ...input, mouth: prepared.mouth }, "report", centre, size, onPlaced);
     let disposed: boolean = false;
     return {
       ...matrix,

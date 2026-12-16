@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { ARCHETYPE_SHAPES_MATERIAL } from "./ARCHETYPE_SHAPES_MATERIAL";
 import type { ArchetypeLocalShape } from "./ArchetypeLocalShape";
+import type { IArchetypeCylinderRim } from "./IArchetypeCylinderRim";
 import type { IArchetypeRoundHull } from "./IArchetypeRoundHull";
 import { readArchetypeRoundHull } from "./readArchetypeRoundHull";
 
@@ -16,6 +17,7 @@ export function readArchetypeLocalShape(
   part: Pick<IAutoMovieModelPart, "id" | "geometry">,
   cell: AutoMovieArchetypeConvexCell.ICell | undefined,
   pool?: Map<string, IArchetypeRoundHull>,
+  rim?: IArchetypeCylinderRim,
 ): ArchetypeLocalShape | undefined {
   const base = {
     id: part.id,
@@ -72,7 +74,7 @@ export function readArchetypeLocalShape(
             ...base,
             kind: "hull",
             ...readArchetypeRoundHull(
-              shape.radius, shape.height / 2, shape.radius, -shape.height / 2, pool,
+              shape.radius, shape.height / 2, shape.radius, -shape.height / 2, pool, rim,
             ),
           };
     case "cone":

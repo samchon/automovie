@@ -51,7 +51,7 @@ export interface IScenePlayer {
 }
 
 export namespace IScenePlayer {
-  /** The loaded player or the take worker's original refusal. */
+  /** The loaded player or the packages' original refusal. */
   export type IResult = IReady | IRefused;
 
   interface IReady {

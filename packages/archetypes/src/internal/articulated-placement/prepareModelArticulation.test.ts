@@ -42,7 +42,7 @@ const GRIP: IAutoMovieAffordance = {
   extent: null,
   materialPart: "arm",
 };
-const MODEL = prepareModelArticulation("rig", { parts: [], affordances: [CRANK, LEVER, PEDAL, GRIP] });
+const MODEL = prepareModelArticulation("rig", { affordances: [CRANK, LEVER, PEDAL, GRIP] });
 
 test("indexes each contact by place and each carried part by the articulation that drives it", (): void => {
   assert.deepEqual([...MODEL.byId], [["crank", 0], ["lever", 1], ["pedal", 2], ["grip", 3]]);
@@ -84,7 +84,6 @@ test("refuses a follower driven outside its own range", (): void => {
 
 test("refuses a follower whose leader is no articulation of the model", (): void => {
   const model = prepareModelArticulation("rig", {
-    parts: [],
     affordances: [GRIP, { ...LEVER, follows: { type: "ratio", id: "grip", ratio: 1 } }],
   });
   assertArchetypeRefused(model.project(new Map()), { kind: "articulation", axis: "lever", value: "grip" });
@@ -94,7 +93,6 @@ test("indexes rest affordances only at preparation and keeps interleaved project
   let affordanceReads: number = 0;
   const rawAffordances: readonly IAutoMovieAffordance[] = [CRANK, LEVER, PEDAL, GRIP];
   const rest: Parameters<typeof prepareModelArticulation>[1] = {
-    parts: [],
     get affordances(): IAutoMovieAffordance[] {
       ++affordanceReads;
       return [...rawAffordances];
@@ -129,7 +127,7 @@ test("indexes rest affordances only at preparation and keeps interleaved project
   // Bit-exact parity (including signed zero) against a fresh preparation for every state.
   for (const state of states) {
     const cached = requireArchetypeFixture(prepared.project(state));
-    const fresh = requireArchetypeFixture(prepareModelArticulation("rig", { parts: [], affordances: [...rawAffordances] }).project(state));
+    const fresh = requireArchetypeFixture(prepareModelArticulation("rig", { affordances: [...rawAffordances] }).project(state));
     assert.deepEqual([...cached.travels], [...fresh.travels]);
     for (let place: number = 0; place < rawAffordances.length; ++place) {
       const a = cached.motion(place);
@@ -166,7 +164,6 @@ test("reads no static contact field while projecting interleaved states and read
   const total = (keys: readonly string[]): number =>
     keys.reduce((sum: number, key: string): number => sum + (reads.get(key) ?? 0), 0);
   const model = prepareModelArticulation("rig", {
-    parts: [],
     affordances: [CRANK, LEVER, PEDAL, GRIP].map(counted),
   });
   // Preparation must read the declarations it indexes.

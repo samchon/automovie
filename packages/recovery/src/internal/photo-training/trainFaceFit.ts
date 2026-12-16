@@ -1,3 +1,4 @@
+import { FACE_FIT_VERSION } from "../photo-runtime/face-fit/FACE_FIT_VERSION";
 import type { IFaceModel } from "../photo-runtime/face-fit/faceModel";
 import { FACE_AXES, FACE_INPUTS } from "../photo-runtime/face-fit/faceProjection";
 import { solveWeights } from "../photo-runtime/photo-fit/tensor/solveWeights";
@@ -31,7 +32,7 @@ export async function trainFaceFit(training: IFaceSample[], validation: IFaceSam
   const heldOut = evaluateFaceFit(model, validation.slice(split));
   const stress = evaluateFaceFit(model, boundary);
   return {
-    inputs: FACE_INPUTS, axes: FACE_AXES, model,
+    version: FACE_FIT_VERSION, inputs: FACE_INPUTS, axes: FACE_AXES, model,
     report: { training: training.length, calibration, heldOut, stress },
   };
 }

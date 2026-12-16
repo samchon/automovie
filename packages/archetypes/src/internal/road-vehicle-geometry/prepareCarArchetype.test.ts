@@ -10,6 +10,72 @@ import type { ICarSnapshot } from "./ICarSnapshot";
 import { prepareCarSnapshot } from "./prepareCarSnapshot";
 import { readCarOutput } from "./readCarOutput";
 
+test("hinged door contacts and sites read only the shell and preserve direct publication order", (): void => {
+  for (const kind of Car.KINDS)
+    for (const drive of ["left", "right"] as const) {
+      const input: Car.IParams = { kind, drive };
+      const direct: Car.IOutputs["model"] = requireArchetypeFixture(Car.create(input, 42));
+      const snapshot: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(input, 42));
+      const fields: ICarDraw["fields"] = {
+        kind, drive, get id(): never { throw new Error("unexpected body publication"); },
+      };
+      const contacts: readonly Car.Affordance[] = [
+        "driverDoor", "passengerDoor", "driverDoorHandle", "passengerDoorHandle",
+        "rearLeftDoor", "rearRightDoor", "rearLeftDoorHandle", "rearRightDoorHandle",
+      ];
+      for (const id of contacts) {
+        const expected: ReturnType<typeof direct.affordanceResult> = direct.affordanceResult(id);
+        if (!expected.success) {
+          assert.equal(kind, "van");
+          assert.deepEqual(readCarOutput(snapshot, input, { type: "affordance", id }), expected);
+          continue;
+        }
+        const contact: Car.IOutputs["affordance"] = requireArchetypeFixture(
+          readCarOutput<"affordance">(snapshot, fields, { type: "affordance", id }),
+        );
+        assert.deepEqual(contact, expected.value);
+        contact.frame.translation.z += 1;
+        contact.parts?.pop();
+        assert.deepEqual(readCarOutput(snapshot, fields, { type: "affordance", id }), expected);
+        assert.deepEqual(readCarOutput(snapshot, fields, { type: "site", id, u: 0.25, v: 0.75 }),
+          direct.siteResult(id, 0.25, 0.75));
+      }
+      assert.deepEqual(readCarOutput(snapshot, input, { type: "model" }), { success: true, value: direct });
+    }
+});
+
+test("travel edits leave the car's mass reduction intact while geometry edits invalidate it", (): void => {
+  const base: Car.ISedanParams = { kind: "sedan", model: "corolla", doorSwing: 60, recline: 20 };
+  const snapshot: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(base, 42));
+  assert.ok(readCarOutput(snapshot, base, { type: "site", id: "driverDoorHandle" }).success);
+  assert.ok(snapshot.shell);
+  assert.ok(readCarOutput(snapshot, base, { type: "properties" }).success);
+  assert.ok(snapshot.mass);
+  const edited: Car.ISedanParams = { ...base, doorSwing: 70, recline: 0, pedalTravel: 0.05 };
+  const next: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(edited, 42, snapshot));
+  assert.equal(next.mass, snapshot.mass);
+  assert.equal(next.shell, snapshot.shell);
+  const model: Car.IOutputs["model"] = requireArchetypeFixture(Car.create(edited, 42));
+  const fields: ICarDraw["fields"] = {
+    ...edited, get id(): never { throw new Error("unexpected body publication"); },
+  };
+  assert.deepEqual(readCarOutput(next, fields, { type: "properties" }), { success: true, value: model.properties });
+  assert.deepEqual(readCarOutput(next, fields, { type: "affordance", id: "driverDoor" }),
+    model.affordanceResult("driverDoor"));
+  assert.deepEqual(readCarOutput(next, edited, { type: "model" }), { success: true, value: model });
+  for (const change of [{ drive: "right" }, { steeringDiameter: 0.35 }, { model: "camry" }] as const) {
+    const changed: Car.ISedanParams = { ...edited, ...change };
+    const other: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(changed, 42, next));
+    assert.equal(other.mass, undefined);
+    assert.equal(other.shell, "model" in change ? undefined : snapshot.shell);
+    const direct: Car.IOutputs["model"] = requireArchetypeFixture(Car.create(changed, 42));
+    assert.deepEqual(readCarOutput(other, fields, { type: "affordance", id: "driverDoorHandle" }),
+      direct.affordanceResult("driverDoorHandle"));
+    assert.deepEqual(readCarOutput(other, changed, { type: "properties" }),
+      { success: true, value: direct.properties });
+  }
+});
+
 test("selected wheel contacts and sites match the published rest model across body layouts", (): void => {
   const reader: Car.IReader = Car.prepare();
   for (const kind of Car.KINDS)

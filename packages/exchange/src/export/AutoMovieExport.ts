@@ -2,9 +2,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
+  IAutoMovieExportModel,
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
+  IAutoMovieGarmentLayer,
   IAutoMovieModel,
   IAutoMovieRestFrame,
   IAutoMovieResult,
@@ -12,10 +14,24 @@ import type {
 } from "@automovie/interface";
 
 import { admitExport } from "../internal/delivery/admission/admitExport";
+import { garmentExport } from "../internal/delivery/admission/garmentExport";
 import { captureEditedShape } from "../internal/delivery/shape/captureEditedShape";
 
 /** Portable delivery of admitted models and staged performances. */
 export namespace AutoMovieExport {
+  /**
+   * Export the visible layers at one production second as a world-space model.
+   * Use rest evaluation and explicitly permit unsupported physics and animation.
+   * The request revision must identify the complete recorded outfit and time.
+   */
+  export function garment(
+    request: IAutoMovieExportModel,
+    layers: readonly IAutoMovieGarmentLayer[],
+    t: number,
+  ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
+    return garmentExport(request, layers, t);
+  }
+
   /** The request is serializable. The source owns its immutable inputs. */
   export interface IProps {
     /** One subject and its recipient, clock and loss policy. */

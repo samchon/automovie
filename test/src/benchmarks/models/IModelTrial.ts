@@ -6,15 +6,15 @@ export interface IModelTrial {
   readonly subject: string;
   /** Single stage charged to the timing comparison. */
   readonly stage: "construction" | "rigging" | "encoding" | "decoding" | "sampling" | "capture";
-  /** Whether inputs are new, resident or decoded from a persisted result. */
-  readonly cache: "cold" | "retained" | "restored";
+  /** An evicted edit follows an accepted replacement on the same reader. */
+  readonly cache: "cold" | "retained" | "evicted" | "restored";
   /**
-   * Worker threads used in addition to the caller.
+   * Execution threads including the caller.
    *
-   * @minimum 0
+   * @minimum 1
    * @multipleOf 1
    */
-  readonly workers: number;
+  readonly threads: number;
   /** Exact requested inputs including controls, sampling policy and resolution. */
   readonly inputs: string;
   /** Ordered requests, including the checks the caller enabled. */

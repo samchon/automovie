@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
+import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
 import { HUMAN_HEAD_NOSE_PART_LAYERS } from "./HUMAN_HEAD_NOSE_PART_LAYERS";
@@ -181,26 +182,10 @@ export function humanHeadNosePartOf(
 /**
  * The body's anterior profile, world X at a height, calibration mm.
  *
- * Above pronasale it is the straight chord nasion-pronasale; below it the
- * straight chord pronasale-subnasale. Both chords are a declared convention
- * (DEBT, `docs/work/prior-sourcing.md`), not published lines: Powell and
- * Humphreys (1984) was not read, and the columella tangent of Legan and
- * Burstone's nasolabial angle (1980, Table 1, Cm-Sn-Ls) passes the columella
- * point Cm and subnasale, not pronasale. Their endpoints are the published
- * inter-landmark distances (`IAutoMovieHumanNose` and the bridge prior
- * above), so the source carries those lengths exactly. A straight chord is
- * the least-assuming curve between two landmarks when no input describes a
- * hump or a concavity; it replaces the former natural cubic through (5 *
- * pronasale + root) / 6 fairing ordinates, a convention that bowed the dorsum
- * far ahead of this line.
- *
- * Tip: within the tip lobule's own radius (`face.tipBall[2]` half nose
- * widths, the cap `nose.lobule` places on pronasale) each chord's drop is
- * scaled by `t (2 - t)`, t the chord distance from the tip over that radius.
- * The profile then has value pronasale and zero slope at the tip, so
- * pronasale stays the most protrusive point, and the rounding stays inside
- * the region the lobule owns; it is C1 at the tip, where the lobule covers
- * it.
+ * The bridge and columella chords run from nasion and subnasale to the
+ * buried ridge at tip height. Within one lobule radius the chord drop
+ * scales by t (2 - t), with t the distance along the chord in radii.
+ * This leaves the ridge horizontal under the separate pronasale cap.
  *
  * Poles: each end is buried `depth` behind the face (the axis offset) by a
  * quintic smoothstep `t^3 (10 - 15 t + 6 t^2)` over the two-pole-angle span
@@ -218,23 +203,28 @@ function profile(
   angles: readonly number[],
   face: IAutoMovieHumanHeadPrior.IFace,
 ): (y: number) => number {
-  const prn: [number, number] = plan.landmarks.pronasale;
+  // The tip cap owns pronasale. At its level the buried ridge has the
+  // prior's zero-station height, before combining it with the tip relief.
+  const ridge: [number, number] = [
+    humanHeadMedianProfileProfileAt(plan, plan.tip) + plan.noseLead * face.profile[face.profileKnots.indexOf(0)]!,
+    plan.tip,
+  ];
   const n: [number, number] = plan.landmarks.nasion;
   const sn: [number, number] = plan.landmarks.subnasale;
   const lobule: number = (face.tipBall[2]! * plan.noseWidth) / 2;
-  const bridge: number = Math.hypot(n[0] - prn[0], n[1] - prn[1]);
-  const columella: number = Math.hypot(prn[0] - sn[0], prn[1] - sn[1]);
+  const bridge: number = Math.hypot(n[0] - ridge[0], n[1] - ridge[1]);
+  const columella: number = Math.hypot(ridge[0] - sn[0], ridge[1] - sn[1]);
   const upper: number = Math.min(1, lobule / bridge);
   const lower: number = Math.min(1, lobule / columella);
   const upperRoot: number = base(top) - depth;
   const lowerRoot: number = base(bottom) - depth;
 
   /**
-   * Chord ordinate through pronasale and an end landmark, at a height on that
+   * Chord ordinate through the ridge and an end landmark, at a height on that
    * side.
    */
   function chord(end: [number, number], y: number): number {
-    return prn[0] + ((end[0] - prn[0]) * (y - prn[1])) / (end[1] - prn[1]);
+    return ridge[0] + ((end[0] - ridge[0]) * (y - ridge[1])) / (end[1] - ridge[1]);
   }
   function round(share: number, radius: number): number {
     const t: number = Math.min(1, share / radius);
@@ -243,20 +233,20 @@ function profile(
   const lowerEnd: number = chord(sn, bottom);
   return (y: number): number => {
     const angle: number = theta(y);
-    if (y >= prn[1]) {
+    if (y >= ridge[1]) {
       const line: number = chord(n, y);
-      const share: number = (y - prn[1]) / (n[1] - prn[1]);
+      const share: number = (y - ridge[1]) / (n[1] - ridge[1]);
       // The dorsal line reaches the nasion's skin point at the top pole,
       // which the burial carries back to the buried root behind it.
       const bury: number =
         (chord(n, top) - upperRoot) *
         readHumanQuinticShare((angle - angles[3]!) / (Math.PI - angles[3]!));
-      return prn[0] - (prn[0] - line) * round(share, upper) - bury;
+      return ridge[0] - (ridge[0] - line) * round(share, upper) - bury;
     }
     const line: number = chord(sn, y);
-    const share: number = (prn[1] - y) / (prn[1] - sn[1]);
+    const share: number = (ridge[1] - y) / (ridge[1] - sn[1]);
     const bury: number =
       (lowerEnd - lowerRoot) * readHumanQuinticShare((angles[1]! - angle) / angles[1]!);
-    return prn[0] - (prn[0] - line) * round(share, lower) - bury;
+    return ridge[0] - (ridge[0] - line) * round(share, lower) - bury;
   };
 }

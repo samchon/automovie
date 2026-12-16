@@ -663,6 +663,42 @@ describe("prepareMeshContact", () => {
       assert.equal(crossings(landed), 0);
     });
 
+  test("skips the reverse vertex map for a zero-weight bake", (): void => {
+    const source: IAutoMovieMesh = mesh("linear");
+    source.targets = [{
+      name: "unused",
+      indices: [count],
+      positions: [0, 0, -0.01],
+      normals: null,
+    }];
+    const expected: AutoMovieCoreImplicitSkinning.IDisplacement =
+      prepareMeshContact(source, rest).instantiate()(posed, [0]);
+    assert.ok(expected.vertices.length > 0);
+    const labels: number[] = Array.from(source.contact!.vertexRegions);
+    let lengthReads: number = 0;
+    source.contact!.vertexRegions = new Proxy(labels, {
+      get(array: number[], key: string | symbol): unknown {
+        if (key === "length") ++lengthReads;
+        return Reflect.get(array, key);
+      },
+    });
+    const prepared: AutoMovieCoreImplicitSkinning.IMeshContact =
+      prepareMeshContact(source, rest, undefined, undefined, { skipTargets: true });
+    lengthReads = 0;
+    const project: AutoMovieCoreImplicitSkinning.IProjectMeshContact =
+      prepared.instantiate();
+    assert.equal(lengthReads, 0);
+    const actual: AutoMovieCoreImplicitSkinning.IDisplacement = project(posed, [0]);
+    assert.deepEqual(actual.vertices, expected.vertices);
+    // Skipping an exactly zero contribution must preserve every output bit.
+    for (const key of ["positions", "shifts"] as const) {
+      assert.equal(actual[key].length, expected[key].length);
+      actual[key].forEach((value: number, i: number): void => {
+        assert.ok(Object.is(value, expected[key][i]));
+      });
+    }
+  });
+
   test("gates skinning by posed bounds and isolates two projectors", (): void => {
     const source: IAutoMovieMesh = mesh("linear");
     const prepared: AutoMovieCoreImplicitSkinning.IMeshContact =

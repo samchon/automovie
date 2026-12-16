@@ -1,5 +1,7 @@
 export { AutoMovieRecoveryHumanPhoto } from "./AutoMovieRecoveryHumanPhoto";
-export * from "./recover";
+export { observe } from "./observe";
+export { fitObservations as fit } from "./fitObservations";
+export { recover } from "./recover";
 export { AutoMovieRecoveryPhotoSession } from "./AutoMovieRecoveryPhotoSession";
 export * from "./photoMarks";
 export * from "./fit";
@@ -8,5 +10,8 @@ export type { IPhotoImage } from "./IPhotoImage";
 export type { IPhotoReader } from "./IPhotoReader";
 export type { IPhotoPortrait } from "./IPhotoPortrait";
 export type { IPhotoRequest } from "./IPhotoRequest";
+export type { IPhotoFitRequest } from "./IPhotoFitRequest";
+export type { IPhotoObservation } from "./IPhotoObservation";
+export type { IPhotoNeutralViews } from "./IPhotoNeutralViews";
 export type { IPhotoRecovery } from "./IPhotoRecovery";
 export { measureMarks } from "./measureMarks";

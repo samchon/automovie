@@ -13,6 +13,7 @@ import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspT
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IPickUpLift } from "./IPickUpLift";
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
+import { planClearedPickUpGrasp } from "./planClearedPickUpGrasp";
 import { planPickUpGrasp } from "./planPickUpGrasp";
 
 /**
@@ -20,12 +21,17 @@ import { planPickUpGrasp } from "./planPickUpGrasp";
  *
  * A sphere needs the whole-body trajectory only after a direct reach fails
  * or crosses the body. Capsules also check digit seating on the first wrist.
+ * A retry's plan passes `settle`, the stage after it, from the stances
+ * admitted in turn (`planClearedPickUpGrasp`).
  */
 export function planCalibratedPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   side: AutoMovieHumanSide,
   lift: IPickUpLift,
   retry?: "obstruction" | "reach",
+  settle?: (
+    planned: ReturnType<typeof planPickUpGrasp>,
+  ) => ReturnType<typeof planPickUpGrasp>,
 ): ReturnType<typeof planPickUpGrasp> {
   const { params, entry }: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams> = context;
   if (
@@ -82,13 +88,10 @@ export function planCalibratedPickUpGrasp(
   ];
   if (Math.abs(target.value.width - 2 * prop.shapes[0].radius) >= 1e-8)
     return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
-  const plan: ReturnType<typeof planPickUpGrasp> = planPickUpGrasp(
-    context,
-    side,
-    lift,
-    { type: "stationary", target: target.value },
-    retry !== undefined,
-  );
+  // A retry keeps the arm out of the body, from the stances admitted in turn.
+  const plan: ReturnType<typeof planPickUpGrasp> = retry === undefined
+    ? planPickUpGrasp(context, side, lift, { type: "stationary", target: target.value })
+    : planClearedPickUpGrasp(context, side, lift, target.value, settle);
   return warnings.length === 0
     ? plan
     : { ...plan, warnings: [...warnings, ...(plan.warnings ?? [])] };

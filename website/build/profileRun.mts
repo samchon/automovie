@@ -1,22 +1,33 @@
 import { build, type BuildOptions, type BuildResult, type Plugin, type PluginBuild, type ResolveResult } from "esbuild";
 import assert from "node:assert/strict";
 import { basename, dirname } from "node:path";
-import { Worker } from "node:worker_threads";
+import { spawn, type ChildProcess } from "node:child_process";
 
 import type { IProfileCase, IProfileCheckpoint, IProfileResult, IProfileRow, IProfileStage, IProfileWorkCheckpoint, ProfileMode } from "./profileTypes.mjs";
 
 type Progress = IProfileStage | IProfileCheckpoint | IProfileWorkCheckpoint;
 
 /** A deadline applies to one running take. Queued takes have no clock. */
-function receive<T extends object>(worker: Worker, deadlineMs: number, progress?: (event: Progress) => void): Promise<T> {
+function receive<T extends object>(
+  child: ChildProcess,
+  deadlineMs: number,
+  index?: number,
+  progress?: (event: Progress) => void,
+): Promise<T> {
   return new Promise<T>((resolve, reject): void => {
+    const deadline: number = performance.now() + deadlineMs;
+    function expire(): void {
+      clear();
+      reject(new Error("Motion profile deadline exceeded", { cause: "timeout" }));
+    }
     function clear(): void {
       clearTimeout(timer);
-      worker.off("message", message);
-      worker.off("error", failure);
-      worker.off("exit", exit);
+      child.off("message", message);
+      child.off("error", failure);
+      child.off("close", exit);
     }
     function message(value: T | Progress): void {
+      if (performance.now() >= deadline) return expire();
       if ("stage" in value || "placement" in value || "workCheckpoint" in value) {
         progress?.(value);
         return;
@@ -25,18 +36,28 @@ function receive<T extends object>(worker: Worker, deadlineMs: number, progress?
       resolve(value);
     }
     function failure(error: Error): void {
+      if (performance.now() >= deadline) return expire();
       clear();
       reject(error);
     }
-    function exit(code: number): void {
-      failure(new Error("Motion worker exited with code " + code));
+    function exit(code: number | null, signal: NodeJS.Signals | null): void {
+      failure(new Error("Motion profile exited with " + (signal ?? code)));
     }
-    const timer: NodeJS.Timeout = setTimeout((): void => {
-      failure(new Error("Motion profile deadline exceeded", { cause: "timeout" }));
-    }, deadlineMs);
-    worker.on("message", message);
-    worker.once("error", failure);
-    worker.once("exit", exit);
+    const timer: NodeJS.Timeout = setTimeout(expire, deadlineMs);
+    child.on("message", message);
+    child.once("error", failure);
+    child.once("close", exit);
+    if (index === undefined) return;
+    // An idle process can close before its next case is sent. Settle the
+    // same promise on a failed send so no deadline or listener is orphaned.
+    if (!child.connected) return exit(child.exitCode, child.signalCode);
+    try {
+      child.send(index, (error) => {
+        if (error) failure(error);
+      });
+    } catch (error) {
+      failure(error instanceof Error ? error : new Error(String(error)));
+    }
   });
 }
 
@@ -85,7 +106,7 @@ export function profileBoundary(path: string): boolean {
   return owner === "performance-playback/prepareHumanPlaybackState" || owners.includes(owner);
 }
 
-/** Wrap only named imports in the diagnostic worker. The original modules stay intact. */
+/** Wrap only named imports in the diagnostic child. The original modules stay intact. */
 function attribution(mode: ProfileMode): Plugin {
   const playback: string = "prepareHumanPlaybackState";
   const targets: string[] = mode === "work" ? operations
@@ -130,8 +151,8 @@ function attribution(mode: ProfileMode): Plugin {
   };
 }
 
-/** Bundle a worker entry that serves profile jobs into one evaluable script. */
-export async function bundleProfileWorker(
+/** Bundle the selected profile into a CommonJS program. */
+export async function bundleProfile(
   entry: Pick<BuildOptions, "entryPoints" | "stdin">,
   work?: string,
   mode: ProfileMode = "work",
@@ -161,7 +182,7 @@ export interface IProfileRunOptions {
   timeoutMs: number;
 }
 
-/** Preserve the worker's last observations before termination and restart. */
+/** Preserve the last observations before termination and restart. */
 export function interruptedProfile(
   error: unknown,
   started: number,
@@ -192,10 +213,31 @@ export function interruptedProfile(
 /** Print one JSON line per selected case, even when a previous take blocked. */
 export async function runProfile(source: string, values: IProfileRunOptions, print: (line: string) => void): Promise<void> {
   const { shard, shards, timeoutMs: timeout } = values;
-  let worker: Worker | undefined;
-  async function start(): Promise<IProfileCase[]> {
-    worker = new Worker(source, { eval: true });
-    return receive<IProfileCase[]>(worker, 120000);
+  // One process executes all cases in order. The CLI owns the deadline so
+  // even a synchronous solve that never returns can be stopped.
+  let child: ChildProcess | undefined;
+  let closed: Promise<void>;
+  function start(): Promise<IProfileCase[]> {
+    const program = spawn(process.execPath, ["--input-type=commonjs", "-"], {
+      stdio: ["pipe", "inherit", "inherit", "ipc"],
+      serialization: "advanced",
+    });
+    child = program;
+    closed = new Promise<void>((resolve) => program.once("close", () => resolve()));
+    const ready = receive<IProfileCase[]>(program, 120000);
+    program.stdin!.on("error", () => program.kill("SIGKILL"));
+    program.stdin!.end(source);
+    return ready;
+  }
+  async function stop(): Promise<void> {
+    if (!child) return;
+    if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+    await closed;
+    child = undefined;
+  }
+  // process.hrtime uses the same monotonic origin across CLI processes.
+  function now(): number {
+    return Number(process.hrtime.bigint()) / 1e6;
   }
   try {
     const inventory: IProfileCase[] = await start();
@@ -212,8 +254,8 @@ export async function runProfile(source: string, values: IProfileRunOptions, pri
       if (item.missing) {
         outcome = { status: "missing", timing: null, elapsedMs: 0, reason: item.missing };
       } else {
-        if (!worker) assert.deepEqual(await start(), inventory, "Motion inventory changed after restart");
-        const started: number = performance.now();
+        if (!child) assert.deepEqual(await start(), inventory, "Motion inventory changed after restart");
+        const started: number = now();
         let marker: IProfileStage | undefined;
         let checkpoint: IProfileCheckpoint | undefined;
         let work: IProfileWorkCheckpoint | undefined;
@@ -223,17 +265,14 @@ export async function runProfile(source: string, values: IProfileRunOptions, pri
           else marker = event;
         }
         try {
-          const reply: Promise<IProfileResult> = receive<IProfileResult>(worker!, timeout, progress);
-          worker!.postMessage(index);
-          outcome = await reply;
+          outcome = await receive<IProfileResult>(child!, timeout, index, progress);
           if (marker && !outcome.timing) {
             outcome.stoppedIn = marker.stage;
-            outcome.stageElapsedMs = performance.now() - marker.enteredMs;
+            outcome.stageElapsedMs = now() - marker.enteredMs;
           }
         } catch (error: unknown) {
-          outcome = interruptedProfile(error, started, performance.now(), marker, checkpoint, work);
-          await worker!.terminate();
-          worker = undefined;
+          outcome = interruptedProfile(error, started, now(), marker, checkpoint, work);
+          await stop();
         }
       }
       if (outcome.work) {
@@ -251,6 +290,6 @@ export async function runProfile(source: string, values: IProfileRunOptions, pri
       print(JSON.stringify(row));
     }
   } finally {
-    await worker?.terminate();
+    await stop();
   }
 }

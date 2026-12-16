@@ -43,6 +43,7 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
       "contact-matrix",
       "hair-matrix",
       "underwear",
+      "dressed",
     ],
     probes: (): AutoMovieHumanEmptyProbes.IProbe[] =>
       AutoMovieHumanEmptyProbes.list(HUMAN_F1_EMPTY_PROBES),

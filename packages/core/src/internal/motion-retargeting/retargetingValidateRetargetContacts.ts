@@ -23,6 +23,9 @@ export function retargetingValidateRetargetContacts(
       Infinity,
       "contact tolerance",
     );
+  if (contacts.plants === undefined && contacts.plantSpeed !== undefined &&
+      !(Number.isFinite(contacts.plantSpeed) && contacts.plantSpeed >= 0))
+    collector.push("range", "$input.contacts.plantSpeed", "plant speed must be finite and nonnegative", contacts.plantSpeed);
   if (contacts.plants !== undefined) {
     const released: Map<string, number> = new Map();
     for (const [index, plant] of contacts.plants.entries()) {

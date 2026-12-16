@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { nclose } from "@automovie/config";
 import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { HumanArmTrajectoryContactContinuation } from "./HumanArmTrajectoryContactContinuation";
@@ -19,14 +20,18 @@ import { syntheticArmPath } from "../../test/motions/armPlanner/syntheticArmPath
  *    holds within the arm's rotation tolerance.
  */
 describe("HumanArmTrajectoryContactContinuation", () => {
-  test("reaches a repaired carry endpoint while earlier holds keep the hand's attitude", () => {
-    const fixture = syntheticArmPath([0, 1, 2, 3, 4]);
+  test.each([
+    { clock: "uniform", times: [0, 1, 2, 3, 4] },
+    { clock: "nonuniform", times: [0, 1, 2.25, 4, 5.5] },
+  ])("reaches the carry endpoint and keeps earlier attitudes on a $clock clock", ({ times }) => {
+    const fixture = syntheticArmPath(times);
     const arm = fixture.problem.arms[0]!;
     const { rest } = arm;
     const grip = fixture.site(rest);
     const carry = fixture.site({ ...rest, lower: [100, 0, -25] });
     const held = [1, 2, 3, 4];
     const last = held.at(-1)!;
+    const paceReads: number[] = [];
     const laid = prepareAdmittedHumanArmTrajectory(
       {
         ...fixture.problem,
@@ -34,7 +39,10 @@ describe("HumanArmTrajectoryContactContinuation", () => {
       },
       [[undefined, rest, rest, rest, rest]],
       1,
-      () => 2,
+      (time: number): number => {
+        paceReads.push(time);
+        return 2;
+      },
     );
     assert.deepStrictEqual([laid.admitted, laid.refused], [false, "site"], "the laid trajectory is refused at a site");
   
@@ -48,9 +56,16 @@ describe("HumanArmTrajectoryContactContinuation", () => {
     }
     assert.ok(miss(laid) > 0.02, "the original wrist misses by more than 20 mm");
   
+    paceReads.length = 0;
     const repaired = HumanArmTrajectoryContactContinuation(held, laid);
     assert.ok(repaired.admitted, "the repaired trajectory is admitted");
     assert.ok(miss(repaired) <= carry.disc, "the terminal wrist reaches the 1 mm site");
+    // Every held step retains its original midpoint even when continuation
+    // runs backwards and joins the admitted trajectory early.
+    for (const k of held.slice(1))
+      assert.ok(paceReads.some((time: number): boolean =>
+        nclose(time, (times[k - 1]! + times[k]!) / 2),
+      ));
   
     const requested = grip.rotation!;
     function turned(rotation: IAutoMovieQuaternion): number {

@@ -2,6 +2,7 @@ import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
 import type { IHumanMasterLodMouthProfile } from "./IHumanMasterLodMouthProfile";
+import type { IHumanMasterLodGrid } from "./IHumanMasterLodGrid";
 
 /**
  * Complete fixed-topology master LOD profile pairing construction band
@@ -25,7 +26,7 @@ export interface IHumanMasterLodProfile {
   readonly chords: ReadonlyMap<string, number>;
 
   /** Per-face body display-grid budgets decoupled from analytic loft knots. */
-  readonly grid: ReadonlyMap<string, IAutoMovieConstructionRealization.IFaceGrid>;
+  readonly grid: ReadonlyMap<string, IHumanMasterLodGrid>;
 
   /** Eye globe realization chord tolerance, metres. */
   readonly eyeChord: number;

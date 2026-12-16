@@ -17,14 +17,16 @@ type Trial<T> = (
  * audit's maximum excess. The minimum-norm Newton step for one active
  * residual f is -f grad(f) / |grad(f)|². Measure each coordinate in film
  * refinement units so radians and metres do not share a numerical scale.
+ * Only a bisection probe may stop at a lower bound reaching the cutoff.
+ * Admission receives the point with a proven zero spatial score, if any.
  */
 export function projectPickUpApproach<T>(
   origin: IAutoMovieVector3,
   radius: number,
   swivel: number,
   coupled: boolean,
-  score: (turn: number, roll: number, point: IAutoMovieVector3, wrist: IAutoMovieVector3) => number,
-  admit: Trial<T | undefined>,
+  score: (turn: number, roll: number, point: IAutoMovieVector3, wrist: IAutoMovieVector3, cutoff?: number) => number,
+  admit: (...args: [...Parameters<Trial<number>>, clear?: IAutoMovieVector3]) => T | undefined,
   playback?: Trial<number>,
   rotate: boolean = false,
 ): T | undefined {
@@ -41,15 +43,16 @@ export function projectPickUpApproach<T>(
     const fit: number = score(bend, twist, at, hand);
     return constrained ? Math.max(fit, playback!(bend, twist, at, hand, flanks)) : fit;
   }
-  function evaluate([bend, twist, at, hand, via]: Parameters<Trial<number>>) {
-    const local: number = score(bend, twist, at, hand);
+  function evaluate([bend, twist, at, hand, via]: Parameters<Trial<number>>, cutoff?: number) {
+    const local: number = score(bend, twist, at, hand, cutoff);
+    if (cutoff !== undefined && local >= cutoff) return { local, excess: local };
     return { local, excess: constrained ? Math.max(local, playback!(bend, twist, at, hand, via)) : local };
   }
   let local: number = score(turn, roll, position, wrist);
   let excess: number = local;
   for (let round: number = 0; round < HUMAN_CLEARANCE_ROUNDS; ++round) {
     if (excess === 0) {
-      const result: T | undefined = admit(turn, roll, position, wrist, flanks);
+      const result: T | undefined = admit(turn, roll, position, wrist, flanks, position);
       if (result !== undefined || playback === undefined) return result;
       // TrajOpt 23335de0a682 JointVelTermInfo uses consecutive poses.
       // Add the offending interval only after the first feasible pose
@@ -107,7 +110,7 @@ export function projectPickUpApproach<T>(
     let residual: ReturnType<typeof evaluate> = evaluate(next);
     if (residual.excess >= excess) {
       const middle: Parameters<Trial<number>> = advance(scale / 2);
-      const reduced: ReturnType<typeof evaluate> = evaluate(middle);
+      const reduced: ReturnType<typeof evaluate> = evaluate(middle, excess);
       if (reduced.excess < excess) {
         next = middle;
         residual = reduced;

@@ -67,10 +67,13 @@ export function humanHeadEarPartsOf(
       join: "merge",
       seed: plate.point(plate.tragion, false),
       contact: plate.tragion,
-      size: { height: f.length, halfExtent: f.breadth / 2 },
+      size: { height: prior.rim * s, halfExtent: f.breadth / 2 },
       parent: "head.mass",
       elongated: true,
     });
+    const outside: number = Math.sign(plate.normal.reduce(
+      (sum: number, value: number, i: number): number => sum + value * f.n[i]!, 0,
+    ));
     const low: number = plate.bottom;
     const high: number = plate.top;
     const end: number = low + (prior.lobeFrom * (high - low)) / 2;
@@ -98,6 +101,21 @@ export function humanHeadEarPartsOf(
     ): IAutoMovieHumanHeadEarRidge.IRidge {
       const height: number = (row[0]! * s) / 2;
       const width: number = (row[2]! * s) / 2;
+      // The original guide lies in the plate's median plane. Place the
+      // raised portion on its actual outer ellipse, retaining the buried
+      // anchors and the single shared fork section.
+      if (ports.start !== undefined || ports.end !== undefined) {
+        const middle = path[1]!;
+        const field = plate.section(middle[1]);
+        const lateral: number = plate.across.reduce(
+          (sum: number, x: number, i: number): number =>
+            sum + x * (middle[i]! - field.frame.origin[i]!), 0,
+        );
+        const ratio: number = lateral / field.inputs.extents[lateral > 0 ? 0 : 2]!;
+        const raise: number = outside * field.inputs.extents[outside > 0 ? 1 : 3]! *
+          Math.sqrt(1 - ratio * ratio);
+        path[1] = middle.map((v, i) => v + raise * plate.normal[i]!) as [number, number, number];
+      }
       const source: IAutoMovieHumanHeadEarRidge.IRidge =
         humanHeadEarRidgeOf(
           `${name}.${side}`,

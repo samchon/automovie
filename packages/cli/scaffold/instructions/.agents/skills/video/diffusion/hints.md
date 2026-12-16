@@ -14,7 +14,7 @@ For reference generation, send the hint as a reference and name what it supplies
 
 For a gray-layout adapter, provide a readable blockout and any required first frame. Inspect whether the take holds the camera path and placements.
 
-Match [control channels](../../motion/control-channels.md#channels-to-render) to cues. Use tracks for screen position or pose for a gesture. Use only supported weights and masks. Check whether dense guidance also preserves unwanted coarse shapes.
+Match [control channels](../../motion/shot.md#preserve-the-cue) to cues. Use tracks for screen position or pose for a gesture. Use only supported weights and masks. Check whether dense guidance also preserves unwanted coarse shapes.
 
 ### Geometry and material channels
 

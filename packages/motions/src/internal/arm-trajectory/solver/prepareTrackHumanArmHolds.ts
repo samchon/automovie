@@ -2,6 +2,7 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import { prepareHumanArmTrajectoryContactCircle } from "../prepareHumanArmTrajectoryContactCircle";
+import { HUMAN_ARM_COORDINATE_RATES } from "../timing/HUMAN_ARM_COORDINATE_RATES";
 import type { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
 import { prepareHumanArmPrescribedEntry } from "./prepareHumanArmPrescribedEntry";
@@ -16,10 +17,9 @@ import { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolv
  * section 3.2), so it is tracked, not optimised: the analytic fit at each
  * frame, its swivel the clear one nearest the frame before
  * (`prepareHumanArmTrajectoryContactCircle`), as an animation system tracks a
- * prescribed effector path. The trajectory's hold is that fit already; from
- * the first frame of a prescribed hold the trajectory fails at, the rest of
- * that hold is tracked again. A spherical hold can exhaust the incoming
- * branch at the wrist limit. Continue it backwards from the final grip
+ * prescribed effector path. Refit only consecutive placement failures,
+ * retaining the admitted poses on either side. Even a fixed hand attitude
+ * can exhaust the incoming elbow branch. Continue backwards from the last cue
  * before discarding the path. Evaluate both arms together at every join.
  *
  * Parameter c: The action's geometry on the trajectory's frame grid.
@@ -53,12 +53,21 @@ export function prepareTrackHumanArmHolds(
     const changed: boolean[] = new Array<boolean>(c.n).fill(false);
     const last: number = c.open ? c.n - 1 : c.n - 2;
     for (let g: number = 1; g <= last; ++g) {
-      if (!verdict.failing[g] || !prescribed(g)) continue;
+      if (!verdict.placementFailing[g] || !prescribed(g)) continue;
       let end: number = g;
-      while (end < last && prescribed(end + 1)) ++end;
+      while (end < last && verdict.placementFailing[end + 1] && prescribed(end + 1))
+        ++end;
+      const startStep: number = prescribed(g - 1) ? g - 1 : g;
+      const stopStep: number = prescribed(end + 1) ? end + 1 : end;
       for (let a: number = 0; a < x.length; ++a) {
         const arm: number[][] = x[a]!;
         const original: number[][] = laid.read.x[a]!;
+        function fits(left: readonly number[], right: readonly number[], k: number): boolean {
+          const duration: number = c.times[k + 1]! - c.times[k]!;
+          return c.free[a]!.every((d: number): boolean =>
+            Math.abs(right[d]! - left[d]!) <= duration * HUMAN_ARM_COORDINATE_RATES[d]!,
+          );
+        }
         function track(direction: 1 | -1): boolean {
           const first: number = direction === 1 ? g : end;
           for (let k: number = first; k >= g && k <= end; k += direction) {
@@ -70,10 +79,28 @@ export function prepareTrackHumanArmHolds(
             if (q === undefined) return false;
             arm[k] = q;
           }
+          // A probe can stay within pace while the elbow changes branch.
+          // Even the mean joint rate must fit between prescribed instants,
+          // including both joins. Free transports can still be retimed.
+          for (let k: number = startStep; k < stopStep; ++k) {
+            if (fits(arm[k]!, arm[k + 1]!, k)) continue;
+            if (direction === -1 || k < g) return false;
+            // Refit the offending key from its successor first. Reversing
+            // the whole hold can move the jump to the incoming shoulder.
+            const q: number[] | undefined = prepareHumanArmTrajectoryContactCircle(
+              c, a, k, k + 1,
+              (candidate: readonly number[]): boolean =>
+                fits(candidate, arm[k + 1]!, k) &&
+                (k === startStep || fits(arm[k - 1]!, candidate, k - 1)),
+            )(arm[k + 1]!)[0];
+            if (q === undefined) return false;
+            arm[k] = q;
+          }
           return true;
         }
-        if (!track(1) &&
-          (c.sites[a]![g]?.freedom?.type !== "sphere" || !track(-1))) {
+        // A single cue without an incoming hold already used its own
+        // configuration as the reference in the forward direction.
+        if (!track(1) && ((g === end && startStep === g) || !track(-1))) {
           for (let k: number = g; k <= end; ++k) arm[k] = original[k]!;
           continue;
         }

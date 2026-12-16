@@ -53,9 +53,7 @@ export function humanHeadDomeAttempt(
     return part;
   } catch (error: unknown) {
     if (attempts === undefined) throw error;
-    record(
-      error instanceof Error ? (error.stack ?? error.message) : String(error),
-    );
+    record(error instanceof Error ? error.message : String(error));
     return null;
   }
 }

@@ -223,7 +223,16 @@ export function prepareHumanParametricShape(
       return frame;
     } catch (error) {
       prevAllPosDirty = true;
-      prevAllNormDirty = true;
+      // Keep the published normal support for another rollback. Rebuilding
+      // every morph would round-trip even untouched neutral entries through TBN.
+      outNormals.set(normals);
+      outNormalsIsMaster = publishedShapeNeutral || !normalsDifferFromComputed;
+      if (prevDirtyNormList !== oldNormals) {
+        dirtyNormList = prevDirtyNormList;
+        prevDirtyNormList = oldNormals;
+      }
+      prevDirtyNormCount = oldNormCount;
+      prevAllNormDirty = fullNormals;
       if (morphWritten) {
         if (!publishedShapeNeutral && !fullNormals && morphTransfer?.transferActive)
           morphTransfer.transferActive(positions, normals, oldNormals, oldNormCount);

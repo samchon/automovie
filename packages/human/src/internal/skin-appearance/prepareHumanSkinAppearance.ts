@@ -53,7 +53,7 @@ export function prepareHumanSkinAppearance(
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   let rows: IRows | undefined;
-  let pigment: [number, number, number] | undefined;
+  let pigment: Parameters<typeof prepareHumanSkinTone>[0] | undefined;
   let tone: IHumanSkinTone | undefined;
   let factors: Float32Array = EMPTY_FACTORS;
   let iris: AutoMovieHumanIrisColor | undefined;
@@ -66,10 +66,13 @@ export function prepareHumanSkinAppearance(
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale skin appearance generation");
     if (pigmentation === undefined && appearance === undefined) return undefined;
-    if (appearance !== undefined && !(appearance.oiliness >= 0 && appearance.oiliness <= 1))
-      throw new RangeError("Skin oiliness outside the appearance contract");
-    const roughness: number | null =
-      appearance === undefined ? null : DRY + (OILY - DRY) * appearance.oiliness;
+    let roughness: number | null = null;
+    if (appearance !== undefined) {
+      const oiliness: number = appearance.oiliness;
+      if (!(oiliness >= 0 && oiliness <= 1))
+        throw new RangeError("Skin oiliness outside the appearance contract");
+      roughness = DRY + (OILY - DRY) * oiliness;
+    }
     if (pigmentation === undefined) {
       if (last?.base === null && last.roughness === roughness) return last;
       last = {
@@ -78,30 +81,33 @@ export function prepareHumanSkinAppearance(
       };
       return last;
     }
-    const { melanin, eumelaninShare, haemoglobin }: IAutoMovieHumanPigmentation = pigmentation;
+    const { melanin, eumelaninShare, haemoglobin, iris: color }: IAutoMovieHumanPigmentation = pigmentation;
     if (!(melanin >= 0 && melanin <= 0.5))
       throw new RangeError("Melanin outside the pigmentation contract");
     if (!(eumelaninShare >= 0 && eumelaninShare <= 1))
       throw new RangeError("Eumelanin share outside the pigmentation contract");
     if (!(haemoglobin >= 0.001 && haemoglobin <= 0.32))
       throw new RangeError("Haemoglobin outside the pigmentation contract");
-    if (!Object.prototype.hasOwnProperty.call(HUMAN_IRIS_PALETTE, pigmentation.iris))
+    if (!Object.prototype.hasOwnProperty.call(HUMAN_IRIS_PALETTE, color))
       throw new RangeError("Iris colour outside the pigmentation contract");
-    if (tone === undefined || pigment === undefined || pigment[0] !== melanin ||
-        pigment[1] !== eumelaninShare || pigment[2] !== haemoglobin) {
+    // The spectrum multiplies both melanin species by the total fraction.
+    if (tone === undefined || pigment === undefined || pigment.melanin !== melanin ||
+        (melanin !== 0 && pigment.eumelaninShare !== eumelaninShare) || pigment.haemoglobin !== haemoglobin) {
       rows ??= prepareRows(skin, profile);
-      tone = prepareHumanSkinTone(pigmentation);
-      pigment = [melanin, eumelaninShare, haemoglobin];
-      factors = paintRows(rows, tone);
+      const input: Parameters<typeof prepareHumanSkinTone>[0] = { melanin, eumelaninShare, haemoglobin };
+      const next: IHumanSkinTone = prepareHumanSkinTone(input);
+      factors = paintRows(rows, next);
+      tone = next;
+      pigment = input;
       if (profile) ++profile.tones;
     }
-    if (iris !== pigmentation.iris) {
-      const palette: IHumanIrisPalette = HUMAN_IRIS_PALETTE[pigmentation.iris];
+    if (iris !== color) {
+      const palette: IHumanIrisPalette = HUMAN_IRIS_PALETTE[color];
       eyes = skin.eyeMeshes.map((eye: IAutoMovieHumanPreparedSkinEye): IHumanIrisPaint => ({
         name: eye.name,
         factors: paintHumanIris(readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions, palette),
       }));
-      iris = pigmentation.iris;
+      iris = color;
       if (profile) ++profile.irises;
     }
     if (last?.base === tone.skin.rgb && last.factors === factors &&

@@ -17,6 +17,7 @@ export function humanFootConnectionChord(
   station: number,
   across: number,
   slope: number = 0,
+  section?: IAutoMovieHumanFootSource.IStation,
 ): IAutoMovieHumanFootConnection.IChord {
   const frame: IAutoMovieLoftSectionFrame = (
     owner.axis ?? owner.part.axis
@@ -29,7 +30,7 @@ export function humanFootConnectionChord(
   )
     throw new Error("Toe contact needs its actual fixed vertical foot chart");
   const source: IAutoMovieHumanFootSource.IStation =
-    humanFootSourceAt(owner, station);
+    section ?? humanFootSourceAt(owner, station);
   const frameJet: IAutoMovieHumanFootConnection.FrameJet | null =
     (owner.axis ?? owner.part.axis).jet?.(station) ?? null;
   const branches: IChordBranch[] = [];

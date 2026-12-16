@@ -17,6 +17,7 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import { createHumanSkinTubeFace } from "../../internal/test/skin-rig/createHumanSkinTubeFace";
+import { prepareHumanGarmentTube } from "../../internal/test/skin-rig/prepareHumanGarmentTube";
 import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
 import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
@@ -72,7 +73,9 @@ function createView(
   protocol?: "report-dressed",
 ): IActionView {
   const face: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(false).skin;
+  const prepared: IAutoMovieHumanPreparedSkin = protocol === "report-dressed"
+    ? prepareHumanGarmentTube()
+    : prepareHumanSkinTube(false).skin;
   let model: IAutoMovieModel = prepared.model;
   if (kind === "expression-matrix" || kind === "mouth-matrix") {
     // The tube lacks a facial surface. Bind both a named expression and
@@ -201,20 +204,28 @@ test("dressed report follows posed thighs and excludes wrist and finger joins at
     ),
   }, current, choice), "report-dressed");
   const model: THREE.Object3D = instance.model.object;
+  const root: THREE.Object3D = model.parent!;
   try {
     assert.equal(matrix.instants![16]!.label, "seated-90-90 | body | front-right");
+    assert.equal(matrix.instants![17]!.label, "hip-abduction | body | front");
     await matrix.seek(0);
     const shorts: THREE.Object3D | undefined = model.getObjectByName("underwear.boxerBriefs");
     assert.ok(shorts instanceof THREE.Mesh);
     const positions: THREE.BufferAttribute = shorts.geometry.getAttribute("position");
     assert.ok(positions.count > 0);
-    // The outer thigh lies within 0.2 m of the axis while the hands
+    // The outer thigh lies within 0.225 m of the axis while the hands
     // lie beyond 0.38 m. Neither joins nor clearance can span that gap.
     for (let i: number = 0; i < positions.count; ++i)
       assert.ok(Math.abs(positions.getZ(i)) < 0.25);
     const rest: Float32Array = new Float32Array(positions.array);
-    await matrix.seek(16);
-    assert.ok(rest.some((value: number, i: number): boolean => Math.abs(value - positions.array[i]!) > 0.01));
+    // Hip flexion and abduction each carry the thigh panels to the new pose,
+    // and coverage admits both before the figure shows.
+    for (const time of [16, 17]) {
+      const previous: Float32Array = new Float32Array(positions.array);
+      await matrix.seek(time);
+      assert.ok(root.visible && shorts.visible);
+      assert.ok(previous.some((value: number, i: number): boolean => Math.abs(value - positions.array[i]!) > 0.01));
+    }
     await matrix.seek(0);
     assert.deepEqual(positions.array, rest);
   } finally {

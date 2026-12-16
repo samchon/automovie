@@ -5,8 +5,10 @@ import type {
 
 import { humanDigitProfileNail } from "../../internal/digit/digit-profile/humanDigitProfileNail";
 import { humanDigitProfileOf } from "../../internal/digit/digit-profile/humanDigitProfileOf";
+import { humanDigitProfilePlateOf } from "../../internal/digit/digit-profile/humanDigitProfilePlateOf";
 import { humanDigitProfileSpan } from "../../internal/digit/digit-profile/humanDigitProfileSpan";
 import { humanDigitProfileWindows } from "../../internal/digit/digit-profile/humanDigitProfileWindows";
+import type { IHumanNailPlateParams } from "../../internal/limbs/nails/IHumanNailPlateParams";
 
 /**
  * A digit's section shape along its centre line, composed from the digit's
@@ -56,8 +58,9 @@ export namespace AutoMovieHumanDigitProfile {
    */
   export function windows(
     input: IAutoMovieHumanDigitProfile.IInput,
+    params?: IHumanNailPlateParams,
   ): IAutoMovieHumanDigitProfile.IWindow[] {
-    return humanDigitProfileWindows(input);
+    return humanDigitProfileWindows(input, humanDigitProfilePlateOf(input, params));
   }
 
   /**
@@ -69,8 +72,9 @@ export namespace AutoMovieHumanDigitProfile {
    */
   export function nail(
     input: IAutoMovieHumanDigitProfile.IInput,
+    params?: IHumanNailPlateParams,
   ): IAutoMovieHumanDigitProfile.INailResult {
-    return humanDigitProfileNail(input);
+    return humanDigitProfileNail(input, humanDigitProfilePlateOf(input, params));
   }
 
   /**
@@ -80,7 +84,8 @@ export namespace AutoMovieHumanDigitProfile {
    */
   export function of(
     input: IAutoMovieHumanDigitProfile.IInput,
+    params?: IHumanNailPlateParams,
   ): IAutoMovieHumanDigitProfile.OfResult {
-    return humanDigitProfileOf(input);
+    return humanDigitProfileOf(input, humanDigitProfilePlateOf(input, params));
   }
 }

@@ -16,7 +16,8 @@ import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
 import type { IHumanFrame } from "./IHumanFrame";
 import { prepareAvailableHumanPerformanceFrame } from "./prepareAvailableHumanPerformanceFrame";
 import { prepareHumanPerformanceFrameRoot } from "./prepareHumanPerformanceFrameRoot";
-import { preparePlacedHumanPerformanceBones } from "./preparePlacedHumanPerformanceBones";
+import type { IPlacedHumanPerformerReader } from "./IPlacedHumanPerformerReader";
+import { preparePlacedHumanBoneDemand } from "./preparePlacedHumanBoneDemand";
 
 /** A resolved performer and the display every demand on them reads. */
 export function prepareHumanPerformancePerformer(
@@ -26,7 +27,7 @@ export function prepareHumanPerformancePerformer(
   met: number | undefined,
   own?: IAutoMovieMotionHumanPerformerReader["prepareBones"],
   notice?: (finding: IAutoMovieMotionError) => void,
-): IAutoMovieMotionHumanPerformerReader {
+): IPlacedHumanPerformerReader {
   const { body }: IAutoMovieMotionHumanPerformer = person.performer;
   const available: ReturnType<typeof prepareAvailableHumanPerformanceFrame> = prepareAvailableHumanPerformanceFrame(
     self,
@@ -51,12 +52,14 @@ export function prepareHumanPerformancePerformer(
     dominance: person.dominance,
     prepareBones:
       own ??
-      ((requested?: readonly AutoMovieHumanoidBone[]) => preparePlacedHumanPerformanceBones(
-        body,
+      ((
+        requested?: readonly AutoMovieHumanoidBone[],
+        demand: ReturnType<typeof preparePlacedHumanBoneDemand> =
+          preparePlacedHumanBoneDemand(body, requested),
+      ) => demand(
         met !== undefined && requested !== undefined && requested.length !== 0 && requested.every((bone) => CARRIER_BONES.has(bone))
           ? placedBasis
           : frame,
-        requested,
       )),
     root: prepareHumanPerformanceFrameRoot(frame),
     posture: (t: number): IAutoMovieMotionHumanPosture => frame(t).posture,

@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { CAR_RECIPE_ROW_PITCH } from "./CAR_RECIPE_ROW_PITCH";
+import type { CarEmission } from "./CarEmission";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { addCarCabinSeat } from "./addCarCabinSeat";
 
@@ -19,7 +20,8 @@ export function seatsCarCabin(
     AutoMovieArchetypeCar.Affordance,
     AutoMovieArchetypeCar.Dimension
   >,
-  l: ICarBodyLayout,
+  l: Pick<ICarBodyLayout, "d" | "kind" | "reference" | "surface">,
+  emission: CarEmission = "both",
 ): void {
   const reference: IAutoMovieVector3 = l.reference;
   addCarCabinSeat(
@@ -31,6 +33,7 @@ export function seatsCarCabin(
     0.5,
     { left: "driverLeftRest", right: "accelerator" },
     { right: "rightSteeringGrip" },
+    emission,
   );
   addCarCabinSeat(
     builder,
@@ -40,6 +43,8 @@ export function seatsCarCabin(
     AutoMovieCoreVector3.create(-reference.x, l.surface, reference.z),
     0.5,
     { left: "passengerLeftRest", right: "passengerRightRest" },
+    undefined,
+    emission,
   );
   if (l.kind !== "van")
     addCarCabinSeat(
@@ -53,5 +58,8 @@ export function seatsCarCabin(
         reference.z - CAR_RECIPE_ROW_PITCH,
       ),
       l.d.width! - 0.3,
+      undefined,
+      undefined,
+      emission,
     );
 }

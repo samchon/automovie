@@ -8,7 +8,7 @@ import type { IPhotoSize } from "./IPhotoSize";
  * @param region The region to read.
  * @param size The pixels to produce, no larger than the region.
  * @returns The pixels.
- * @throws {Error} When the worker offers no 2D canvas.
+ * @throws {Error} When the browser offers no 2D canvas.
  */
 export function drawPhotoRegion(
   bitmap: ImageBitmap,
@@ -20,7 +20,7 @@ export function drawPhotoRegion(
     "2d",
     { willReadFrequently: true },
   );
-  if (context === null) throw new Error("The worker offers no 2D canvas");
+  if (context === null) throw new Error("The browser offers no 2D canvas");
   context.imageSmoothingQuality = "high";
   context.drawImage(
     bitmap,

@@ -32,21 +32,42 @@ export function computeSkinPoseEnvelope(
   const t: Float64Array = pose.palette;
   let least: number = 1;
   if (pose.paletteMethod === "dual-quaternion") {
-    // Include the diagonal, preserving the same bound for rounded rotations.
+    // Each run of q or -q has identical absolute dots with every rotation.
+    // Keep one representative for alignment only. The translated centres
+    // still need all slots, even when the entire skin has one rotation.
+    if (_rotations.length < used.length) _rotations = new Uint32Array(used.length);
+    let count: number = 0;
+    let px: number = 0;
+    let py: number = 0;
+    let pz: number = 0;
+    let pw: number = 0;
     for (let i: number = 0; i < used.length; ++i) {
       const a: number = used[i]! * SKIN_JOINT_STRIDE + 16;
-      for (let j: number = i; j < used.length; ++j) {
-        const b: number = used[j]! * SKIN_JOINT_STRIDE + 16;
+      const x: number = t[a]!;
+      const y: number = t[a + 1]!;
+      const z: number = t[a + 2]!;
+      const w: number = t[a + 3]!;
+      if (count !== 0 && (
+        (x === px && y === py && z === pz && w === pw) ||
+        (x === -px && y === -py && z === -pz && w === -pw)
+      )) continue;
+      px = x;
+      py = y;
+      pz = z;
+      pw = w;
+      // Include the diagonal to retain the bound for rounded rotations.
+      _rotations[count++] = a;
+      for (let j: number = 0; j < count; ++j) {
+        const b: number = _rotations[j]!;
         const dot: number = Math.abs(
-          t[a]! * t[b]! +
-          t[a + 1]! * t[b + 1]! +
-          t[a + 2]! * t[b + 2]! +
-          t[a + 3]! * t[b + 3]!,
+          x * t[b]! + y * t[b + 1]! + z * t[b + 2]! + w * t[b + 3]!,
         );
-        if (dot < least) least = dot;
+        if (dot < least) {
+          if (dot <= SKIN_ENVELOPE_MINIMUM_ALIGNMENT) return false;
+          least = dot;
+        }
       }
     }
-    if (least <= SKIN_ENVELOPE_MINIMUM_ALIGNMENT) return false;
   }
   if (
     pose.restPosition?.attribute !== position ||
@@ -227,6 +248,7 @@ function reachOf(
   return r * norm;
 }
 
+let _rotations: Uint32Array = new Uint32Array(0);
 let _imageX: Float64Array = new Float64Array(0);
 let _imageY: Float64Array = new Float64Array(0);
 let _imageZ: Float64Array = new Float64Array(0);

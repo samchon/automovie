@@ -28,12 +28,12 @@ export async function loadHumanSkinTube(
   };
   const skin: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(spec, {
     entry,
-    fallback: () => ({
+    fallback: (captured: IHumanSkinPreparationSpec) => ({
       mesh: createHumanSkinTubeMesh(),
       frames: createHumanSkinTubeFrames(),
       options: {
         ...createHumanSkinTubeFace(),
-        revision,
+        revision: captured.revision,
         onStage: (): void => {
           ++stages;
         },

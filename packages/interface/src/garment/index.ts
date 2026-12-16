@@ -1,0 +1,15 @@
+export type * from "./IAutoMovieGarmentClosure";
+export type * from "./IAutoMovieGarmentDart";
+export type * from "./IAutoMovieGarmentEdge";
+export type * from "./IAutoMovieGarmentFabric";
+export type * from "./IAutoMovieGarmentHistory";
+export type * from "./IAutoMovieGarmentLayer";
+export type * from "./IAutoMovieGarmentNotch";
+export type * from "./IAutoMovieGarmentPanel";
+export type * from "./IAutoMovieGarmentPattern";
+export type * from "./IAutoMovieGarmentRim";
+export type * from "./IAutoMovieGarmentSeam";
+export type * from "./IAutoMovieGarmentSection";
+export type * from "./IAutoMovieGarmentSpan";
+export type * from "./IAutoMovieGarmentStitch";
+export type * from "./IAutoMovieGarmentTopology";

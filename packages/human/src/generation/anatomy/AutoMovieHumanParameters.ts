@@ -1,7 +1,9 @@
 import type {
   IAutoMovieHumanBodyAnatomy,
+  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
   IAutoMovieHumanParameters,
+  IAutoMovieHumanPose,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -9,9 +11,10 @@ import type {
 import { admitHumanParameters } from "../../internal/parameter-resolution/admitHumanParameters";
 import { decodeHumanParameters } from "../../internal/parameter-resolution/decodeHumanParameters";
 import { estimateHumanBody } from "../../internal/parameter-resolution/estimateHumanBody";
+import { resolveHumanParameters } from "../../internal/parameter-resolution/resolveHumanParameters";
 import { restoreHumanBodyEstimate } from "../../internal/parameter-resolution/restoreHumanBodyEstimate";
 
-/** Neutral author measurements before inference or surface generation. */
+/** Human observations, neutral identity and survey inference before surface generation. */
 export namespace AutoMovieHumanParameters {
   /** An estimated right-side or whole-body observation in millimetres. */
   export interface IPrediction {
@@ -139,6 +142,40 @@ export namespace AutoMovieHumanParameters {
      * construction request, its resolution and any separate survey inputs.
      */
     readonly identity: string;
+  }
+
+  /** Author observations and their interpretation under one survey policy. */
+  export interface IResolution {
+    /** Save author.identity and estimate.identity to replay without pose. */
+    readonly author: IAdmission;
+    /** Observed body sites, prediction errors and unresolved sites. */
+    readonly estimate: IBodyEstimate;
+    /** Neutral input with accepted predictions added at missing body sites. */
+    readonly parameters: Readonly<Omit<IAutoMovieHumanParameters, "pose">>;
+    /** Body resolver defaults fill remaining gaps only in this projection. */
+    readonly measures: Readonly<IAutoMovieHumanBodyMeasures>;
+    /** Detached clinical channels, absent when no pose was requested. */
+    readonly pose?: Readonly<IAutoMovieHumanPose>;
+  }
+
+  /**
+   * Resolve full measurements without promoting defaults to observations.
+   *
+   * Supplied body observations override the estimates of {@link estimateBody}.
+   * Head, extremities, appearance and pigmentation retain their own fields.
+   * Pose uses nominal joint ranges and the jaw and tongue input domains.
+   * Person-specific jaw trajectories require a registered rig.
+   *
+   * Findings follow body, prior, remaining neutral groups and pose, then
+   * undeclared top-level fields. Invalid inputs yield a null value.
+   * To repeat resolution, restore both identities with {@link restore} and
+   * {@link restoreBodyEstimate} and pass the restored parameters and prior.
+   */
+  export function resolve(
+    parameters: IAutoMovieHumanParameters,
+    prior: IAutoMovieHumanSurveyPrior,
+  ): IAutoMovieResult<IResolution, IAutoMovieHumanError, null> {
+    return resolveHumanParameters(parameters, prior);
   }
 
   /**

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
+import { prepareRayRefitTopology } from "./prepareRayRefitTopology";
 import { refitRayHierarchy } from "./refitRayHierarchy";
 
 // Eight triangles in a row along x: triangle t spans (t,0,0), (t+0.5,0,0),
@@ -19,7 +20,10 @@ describe("refitRayHierarchy", (): void => {
     const moved: number[] = ROW.map((value: number, i: number): number =>
       i % 3 === 2 ? value + 1 : value,
     );
-    const refit: IRayHierarchy = refitRayHierarchy(tree, moved, INDICES);
+    const refit: IRayHierarchy = refitRayHierarchy(
+      prepareRayRefitTopology(tree, ROW.length / 3, INDICES),
+      moved,
+    );
     assert.equal(refit.leftChild, tree.leftChild);
     assert.equal(refit.rightChild, tree.rightChild);
     assert.equal(refit.first, tree.first);
@@ -30,7 +34,10 @@ describe("refitRayHierarchy", (): void => {
 
   test("reproduces the initial bounds and corners at the initial positions", (): void => {
     const tree: IRayHierarchy = buildRayHierarchy(ROW, INDICES);
-    const refit: IRayHierarchy = refitRayHierarchy(tree, ROW, INDICES);
+    const refit: IRayHierarchy = refitRayHierarchy(
+      prepareRayRefitTopology(tree, ROW.length / 3, INDICES),
+      ROW,
+    );
     assert.deepEqual([...refit.box], [...tree.box]);
     assert.deepEqual([...refit.corner], [...tree.corner]);
   });
@@ -43,7 +50,10 @@ describe("refitRayHierarchy", (): void => {
     );
     // Lift the third corner of triangle 7 to z = 3.
     moved[3 * 23 + 2] = 3;
-    const refit: IRayHierarchy = refitRayHierarchy(tree, moved, INDICES);
+    const refit: IRayHierarchy = refitRayHierarchy(
+      prepareRayRefitTopology(tree, ROW.length / 3, INDICES),
+      moved,
+    );
     assert.deepEqual(
       [...refit.box],
       [
@@ -53,12 +63,18 @@ describe("refitRayHierarchy", (): void => {
       ],
     );
     const at: number = [...refit.order].indexOf(7);
-    assert.deepEqual([...refit.corner.subarray(9 * at, 9 * at + 9)], [17, 0, 0, 17.5, 0, 0, 17, 1, 3]);
+    const triangle: number = refit.order[at]!;
+    const corners: number[] = [];
+    for (let i: number = 0; i < 3; ++i) {
+      const start: number = 3 * refit.indices![3 * triangle + i]!;
+      corners.push(...refit.corner.subarray(start, start + 3));
+    }
+    assert.deepEqual(corners, [17, 0, 0, 17.5, 0, 0, 17, 1, 3]);
   });
 
   test("leaves an empty hierarchy empty", (): void => {
     const tree: IRayHierarchy = buildRayHierarchy([], []);
-    const refit: IRayHierarchy = refitRayHierarchy(tree, [], []);
+    const refit: IRayHierarchy = refitRayHierarchy(prepareRayRefitTopology(tree, 0, []), []);
     assert.equal(refit.box.length, 0);
     assert.equal(refit.corner.length, 0);
   });

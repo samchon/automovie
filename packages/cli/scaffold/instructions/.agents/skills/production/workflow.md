@@ -28,7 +28,7 @@ Follow [endpoint and input planning](../video/diffusion/workflow.md#model-and-in
 
 ### Standalone asset
 
-Set the asset and its use at [intake](project-context.md#intake). For a motion case use [standalone performance](../motion/performance.md#standalone-case). For other assets use the applicable skill in `AGENTS.md`. Complete [asset review](../review/delivery-review.md#assets).
+Set the asset and its use at [intake](project-context.md#intake). For a motion case use [standalone performance](../motion/playback.md#separate-cases). For other assets use the applicable skill in `AGENTS.md`. Complete [asset review](../review/delivery-review.md#assets).
 
 ## Programmed performance
 

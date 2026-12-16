@@ -1,0 +1,93 @@
+import type {
+  IAutoMovieGarmentFabric,
+  IAutoMovieGarmentPattern,
+  IAutoMovieGarmentTopology,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareGarmentFabric } from "../internal/garment-fabric/prepareGarmentFabric";
+
+/** Orthotropic flat-reference shell and homogeneous coupon measurements. */
+export namespace AutoMovieCoreGarmentFabric {
+  export type Result<T> = IAutoMovieResult<T, IAutoMovieGeometryError, null>;
+
+  export interface IMetric {
+    /** Current length per material metre along each yarn. */
+    readonly warp: number;
+    readonly weft: number;
+    /** Signed change from a right angle in radians, positive for acute angles. */
+    readonly shear: number;
+    readonly areaRatio: number;
+  }
+
+  export interface IMeasurement {
+    readonly metrics: readonly IMetric[];
+    /** Stored energies in joules. */
+    readonly membrane: number;
+    readonly bending: number;
+    /** External holding forces in newtons per particle, excluding gravity. */
+    readonly reactions: readonly IAutoMovieVector3[];
+  }
+
+  export interface IStep {
+    readonly mode: "warp" | "weft" | "shear";
+    /** Green axial strain or twice the Green shear component. */
+    readonly strain: number;
+    /** Conjugate load per rest width in N/m, constant over the step. */
+    readonly load: number;
+    /**
+     * Step duration in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly duration: number;
+    /**
+     * Maximum absolute load imbalance in N/m.
+     *
+     * @minimum 0
+     */
+    readonly tolerance: number;
+  }
+
+  export interface IResponse {
+    readonly strain: number;
+    readonly residual: number;
+  }
+
+  export interface IPrepared {
+    readonly fabric: IAutoMovieGarmentFabric;
+    /** Represented surface mass in kg, excluding separately lumped trim. */
+    readonly mass: number;
+    /**
+     * Evaluate the elastic response with zero preferred curvature.
+     * Supply positions in metres per particle and transported outward
+     * directions per face to detect inversions. Hinges use the principal
+     * angle and require a resolved fold below half a turn.
+     */
+    readonly measure: (
+      positions: readonly IAutoMovieVector3[],
+      normals: readonly IAutoMovieVector3[],
+    ) => Result<IMeasurement>;
+    /** Quasistatic Kelvin-Voigt coupon under a constant load, without inertia. */
+    readonly step: (step: IStep) => Result<IResponse>;
+    /**
+     * Small-deflection tip displacement in metres of a narrow horizontal
+     * cantilever under uniform transverse acceleration in m/s².
+     */
+    readonly cantilever: (length: number, acceleration: number) => Result<number>;
+  }
+
+  /**
+   * Bind grain, shape gradients and hinge weights to the flat charts.
+   * Report material, panel and face errors in that order.
+   */
+  export function prepare(
+    topology: IAutoMovieGarmentTopology,
+    pattern: IAutoMovieGarmentPattern,
+    fabric: IAutoMovieGarmentFabric,
+  ): Result<IPrepared> {
+    return prepareGarmentFabric(topology, pattern, fabric);
+  }
+}

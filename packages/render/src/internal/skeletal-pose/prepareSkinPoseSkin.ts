@@ -3,6 +3,8 @@ import type * as THREE from "three";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import type { ISkinPose } from "./ISkinPose";
 import type { ISkinPoseSkin } from "./ISkinPoseSkin";
+import type { ISkinPoseTemplate } from "./ISkinPoseTemplate";
+import { SKIN_POSE_TEMPLATE } from "./SKIN_POSE_TEMPLATE";
 import { readUsedSkinJoints } from "./readUsedSkinJoints";
 
 /**
@@ -31,36 +33,44 @@ export function prepareSkinPoseSkin(pose: ISkinPose): ISkinPoseSkin {
   )
     ? readBufferAttribute(geometry, "skinWeight1")
     : null;
-  const indices1Version: number = indices1?.version ?? -1;
-  const weights1Version: number = weights1?.version ?? -1;
   if (
-    pose.skin?.indices !== indices ||
-    pose.skin.weights !== weights ||
-    pose.skin.indicesVersion !== indices.version ||
-    pose.skin.weightsVersion !== weights.version ||
-    pose.skin.indices1 !== indices1 ||
-    pose.skin.weights1 !== weights1 ||
-    pose.skin.indices1Version !== indices1Version ||
-    pose.skin.weights1Version !== weights1Version
+    pose.skin === null ||
+    !current(pose.skin, indices, weights, indices1, weights1)
   ) {
     const previous: Int32Array | undefined = pose.skin?.used;
-    const used: Int32Array = readUsedSkinJoints(
-      indices,
-      weights,
-      indices1,
-      weights1,
-    );
-    pose.skin = {
-      indices,
-      weights,
-      indicesVersion: indices.version,
-      weightsVersion: weights.version,
-      indices1,
-      indices1Version,
-      weights1,
-      weights1Version,
-      used,
-    };
+    const template: ISkinPoseTemplate | undefined = pose.mesh[SKIN_POSE_TEMPLATE];
+    const shared: ISkinPoseSkin | undefined = template?.skinSnapshot;
+    if (
+      shared !== undefined &&
+      current(shared, indices, weights, indices1, weights1)
+    )
+      pose.skin = shared;
+    else {
+      pose.skin = {
+        indices,
+        weights,
+        indicesVersion: indices.version,
+        weightsVersion: weights.version,
+        indices1,
+        indices1Version: indices1?.version ?? -1,
+        weights1,
+        weights1Version: weights1?.version ?? -1,
+        used: readUsedSkinJoints(indices, weights, indices1, weights1),
+      };
+      // Contact and shape updates can detach positions while keeping the skin.
+      // A private weight or index replacement belongs only to its own pose.
+      const source: THREE.BufferGeometry | undefined = template?.geometry;
+      if (
+        template !== undefined &&
+        (source === geometry ||
+          (source?.attributes.skinIndex === indices &&
+            source.attributes.skinWeight === weights &&
+            (source.attributes.skinIndex1 ?? null) === indices1 &&
+            (source.attributes.skinWeight1 ?? null) === weights1))
+      )
+        template.skinSnapshot = pose.skin;
+    }
+    const used: Int32Array = pose.skin.used;
     pose.posePosition = null;
     pose.palettePending = true;
     if (
@@ -71,4 +81,23 @@ export function prepareSkinPoseSkin(pose: ISkinPose): ISkinPoseSkin {
       pose.paletteMethod = null;
   }
   return pose.skin;
+}
+
+function current(
+  skin: ISkinPoseSkin,
+  indices: THREE.BufferAttribute,
+  weights: THREE.BufferAttribute,
+  indices1: THREE.BufferAttribute | null,
+  weights1: THREE.BufferAttribute | null,
+): boolean {
+  return (
+    skin.indices === indices &&
+    skin.weights === weights &&
+    skin.indicesVersion === indices.version &&
+    skin.weightsVersion === weights.version &&
+    skin.indices1 === indices1 &&
+    skin.weights1 === weights1 &&
+    skin.indices1Version === (indices1?.version ?? -1) &&
+    skin.weights1Version === (weights1?.version ?? -1)
+  );
 }

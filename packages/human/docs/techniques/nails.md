@@ -275,7 +275,7 @@ Against that: the blend's chord is 0.23 mm at most and the curvature width holds
 
 ## Width against the reference
 
-The generated digits are not broader than the reference at the last joint: the law's breadths against the reference's cut there (`survey.json` of run `12-28-41`) are middle 15.16 against 15.21 mm, ring 13.74 against 14.02, index 15.06 against 14.97, little 12.63 against 12.96, thumb 18.33 against 18.38, big toe 25.59 against 25.60, toe 2 15.55 against 15.53 (toes 4 and 5: the reference's cut runs into the neighbouring toe and gives no breadth). The wider plates are the nail's law: Jung's share of that breadth, 0.70 to 0.76 for women, against the reference's own 0.57 to 0.65 (chords of 7.3 to 10.4 mm on those breadths). The cause is the width's rule on this person, not the digit; nothing is asked of the body worker for it.
+The generated digits are not broader than the reference at the last joint: the law's breadths against the reference's cut there (`survey.json` of run `12-28-41`) are middle 15.16 against 15.21 mm, ring 13.74 against 14.02, index 15.06 against 14.97, little 12.63 against 12.96, thumb 18.33 against 18.38, big toe 25.59 against 25.60, toe 2 15.55 against 15.53 (toes 4 and 5: the reference's cut runs into the neighbouring toe and gives no breadth). The wider plates are the nail's law: Jung's share of that breadth, 0.70 to 0.76 for women, against the reference's own 0.57 to 0.65 (chords of 7.3 to 10.4 mm on those breadths). The cause is the width's rule on this person, not the digit; nothing is asked of the body subagent for it.
 ## The run after the free edge's change: refused, stopped
 
 The decided answer was built as written (fillet of a quarter of the width between the lateral edge and the arc, five stations round the fillet and the arc down to a half width of one thickness, the edge held one fold under the skin up to the fillet, the body at least three thicknesses deep) and run once: `2026-11-17T13-59-36.930Z-realize`. The fillet's basis is the outline's description, a free edge worn round turning each corner over a quarter of the plate's width; it is an estimate.
@@ -411,7 +411,7 @@ Sheets opened: `sheet.dorsal.0` and `sheet.dorsal.1`. Every digit shows its bed 
 
 1. Net against the folds, by the lofting skill's rule (every sampling across a roll at most a quarter of it): the ramp is 1.84 mm and the cell 0.46 mm, the quarter exactly; the digit's rings and phases inside the window are cut to that cell.
 2. An owner for the material. Read in the engine (`AutoMovieConstructionRealization.IMesh`): a vertex carries the index of the face that evaluates it and its chart point there, and faces are view parts and blends; a relief has a name and no face, so it owns no vertex. Nothing in the kernel is needed for the region itself: each vertex of the digit's face has its station and phase, and the law that made the relief maps a chart point to the nail's plan and says whether it lies inside the outline. Human publishes that predicate with the nail; a material reads it. If the mesh must carry the name itself, the kernel piece is a relief's window as an owner region, with a made case of a net on a tube whose inside vertices report the relief's name.
-3. The tip. The relief is made from the digit's lofted skin, so it sits on the body worker's tip dome as on today's cap, made after it. The body's feature template (`AutoMovieHumanFeatureTemplate`, read: its header and record) places a feature in a segment's frame by a centre, two directions, two half extents and a height, with the one height law `h (1 - r^2)^3` over an elliptic footprint and the classes bone, tendon and pad. The nail is the same kind of thing, a form placed in a bone's frame that rides the bone, but not that record: its footprint is an outline with a straight side, its height is the plate's own surface against the skin, and its border is a ramp on one side and inside on another. It would be a class of its own with its own height law; the record is the body worker's and is not changed here.
+3. The tip. The relief is made from the digit's lofted skin, so it sits on the body subagent's tip dome as on today's cap, made after it. The body's feature template (`AutoMovieHumanFeatureTemplate`, read: its header and record) places a feature in a segment's frame by a centre, two directions, two half extents and a height, with the one height law `h (1 - r^2)^3` over an elliptic footprint and the classes bone, tendon and pad. The nail is the same kind of thing, a form placed in a bone's frame that rides the bone, but not that record: its footprint is an outline with a straight side, its height is the plate's own surface against the skin, and its border is a ramp on one side and inside on another. It would be a class of its own with its own height law; the record is the body subagent's and is not changed here.
 
 **Binding.** The whole of the distal segment's skin follows one bone, so the nail's region is rigid with it.
 
@@ -420,7 +420,7 @@ Sheets opened: `sheet.dorsal.0` and `sheet.dorsal.1`. Every digit shows its bed 
 **The plate's family** is still returned by the law (`INail.plate`) and joined by nothing.
 ## The relief's one run
 
-Run `2026-11-17T14-39-31.053Z-realize`, tool mode `--relief` (each digit with its relief, no plate), started 23:39:23 beside one long fit of the joints worker by the supervisor's leave, 46 s. All ten realize with no diagnostic; there is no join to refuse.
+Run `2026-11-17T14-39-31.053Z-realize`, tool mode `--relief` (each digit with its relief, no plate), started 23:39:23 beside one long fit of the joints subagent by the supervisor's leave, 46 s. All ten realize with no diagnostic; there is no join to refuse.
 
 | Reading | Value |
 | --- | --- |
@@ -470,7 +470,7 @@ Decision: the free edge stays the slope in this batch and is recorded as a named
 **Proximal fold as a collar.** Two things in the law make it span the breadth, both read on the run: the plate's half width at the fold is 0.36 to 0.38 of the breadth across the joint on a fingertip already narrower than the joint, so with the ramp's 1.84 mm outside the outline the fold's wall reaches the finger's sides; and the fold's arc has the plate's width as its radius, so over the plate's width it sinks only 0.134 of the width, 1.5 mm on 11 mm, and reads straight. The radius is my estimate (the reference's arc read 0.86 of the width on the index finger); the width is the published share. Changing either to look right is a setting moved to a picture; the published basis for the arc's radius is what is missing, and it is asked for under "Open".
 ### The rerun on the ramp-target fix: the cause was not the one I named
 
-Run `2026-11-17T14-44-51.456Z-realize`, `--relief`, 23:44:48 to 23:45:21 (33 s) beside the joints worker's one long fit. All ten realize, no diagnostic. **The clipping is not gone**: `clipped` reads 2.8 to 4.5 mm on the five fingers and toe 5, 1.5 mm on toe 4, 0 to 0.05 mm on toes 1 to 3 (before the fix 2.0 to 3.7, 1.1, 0 to 0.04). Greatest lowering 0.53 to 1.31 mm (before 0.76 to 1.69). No sheet of this run has been opened, so it is unobserved in form.
+Run `2026-11-17T14-44-51.456Z-realize`, `--relief`, 23:44:48 to 23:45:21 (33 s) beside the joints subagent's one long fit. All ten realize, no diagnostic. **The clipping is not gone**: `clipped` reads 2.8 to 4.5 mm on the five fingers and toe 5, 1.5 mm on toe 4, 0 to 0.05 mm on toes 1 to 3 (before the fix 2.0 to 3.7, 1.1, 0 to 0.04). Greatest lowering 0.53 to 1.31 mm (before 0.76 to 1.69). No sheet of this run has been opened, so it is unobserved in form.
 
 What the numbers say. Holding the ramp's target at the plate's edge took away the deep lowering down the plate's side and left, or raised, what the net is asked for at its border. The border on those seven digits is the skin's own side: the plate's half width plus the ramp's 1.84 mm outside it is more than the digit's half breadth there, so the ramp has not ended where the skin turns under, and there the skin's side lies below the plate's edge, so the relief is asked to raise it by millimetres. On toes 1 to 3 the plate is narrow against the toe (0.65 of the breadth) and the ramp ends on the back; they are clean. So the cause is the same as the collar's: **a fold's wall two folds wide either side, as the net's rule sets it, has no room outside a plate that the published share makes 0.72 to 0.76 of the breadth across the joint on a tip narrower than the joint.** The fix I made was to a symptom of it.
 
@@ -493,7 +493,7 @@ So: (a) the nail can be several reliefs. (b) A strip fine ALONG the digit (the p
 **The one change.** The lateral wall by the room's rule, in the bed's net. The free edge as two reliefs that add: the bed's slope two ramps long, which its net resolves, and a strip (`<bed>.edge`), fine along the digit, holding the difference between a step one thickness long and that slope. The proximal fold's ramp stays two folds wide outside the outline, where the digit has the room along its length.
 ### The run on the room's rule and the free edge's strip
 
-Run `2026-11-17T14-49-02.018Z-realize`, `--relief`, 23:48:57 to 23:49:36 (39 s) beside the joints worker's one long fit. All ten realize, no diagnostic. Unit test 1 of 1, 1,161 ms.
+Run `2026-11-17T14-49-02.018Z-realize`, `--relief`, 23:48:57 to 23:49:36 (39 s) beside the joints subagent's one long fit. All ten realize, no diagnostic. Unit test 1 of 1, 1,161 ms.
 
 | Reading | Value |
 | --- | --- |
@@ -534,7 +534,7 @@ So besides the three tip-end symptoms the sheets hold: square corners of the fol
 
 ### The digits on the body's tip dome: paper before the run
 
-**Read in full:** `AutoMovieHumanTipDome.ts` (one function, `start(reach, pole, share, least)`: the station where the stretch left before the pole is `share` times the section's mean reach there, by bisection; `held` when the part is too short) and `test_human_tip_dome.ts`; the body note's "Tips" (the dome table) and its wiring row W3: shares 1.5 for the four fingers, 1.1 for the thumb, 0.8 for the toes, the reach as `AutoMovieHumanF1.rounded` reads it (the mean of a section's four extents), the earliest start the family's second knot. The record's fields are enough; nothing is asked of the body worker for this. The toes already carry the law at 0.8 through `rounded`; the fingers and the thumb still start their caps 3.1 to 3.9 mm before the pole. The probe applies W3 itself to its own copy of each digit's family, all ten by the one call.
+**Read in full:** `AutoMovieHumanTipDome.ts` (one function, `start(reach, pole, share, least)`: the station where the stretch left before the pole is `share` times the section's mean reach there, by bisection; `held` when the part is too short) and `test_human_tip_dome.ts`; the body note's "Tips" (the dome table) and its wiring row W3: shares 1.5 for the four fingers, 1.1 for the thumb, 0.8 for the toes, the reach as `AutoMovieHumanF1.rounded` reads it (the mean of a section's four extents), the earliest start the family's second knot. The record's fields are enough; nothing is asked of the body subagent for this. The toes already carry the law at 0.8 through `rounded`; the fingers and the thumb still start their caps 3.1 to 3.9 mm before the pole. The probe applies W3 itself to its own copy of each digit's family, all ten by the one call.
 
 **What the dome changes, by symptom.**
 
@@ -569,7 +569,7 @@ So besides the three tip-end symptoms the sheets hold: square corners of the fol
 | A height that is a surface: the skin goes to the plate's face, down in the middle and up toward the free edge | One number at the centre times a profile | No |
 | A second net over the free edge | One height field | No |
 
-So: two records. The nail keeps its own law and its own record (`AutoMovieHumanNail.INail`) and shares the template's contract of place only, a centre and two directions in the distal segment's frame. **Request to the body worker: none for this batch**; the template is not asked to grow a nail class. What would let one record serve both later is a height given as a target surface over the footprint instead of a number, and a border width by side; neither is asked for now, and the two fields added for a nail's bed are not used by the nail.
+So: two records. The nail keeps its own law and its own record (`AutoMovieHumanNail.INail`) and shares the template's contract of place only, a centre and two directions in the distal segment's frame. **Request to the body subagent: none for this batch**; the template is not asked to grow a nail class. What would let one record serve both later is a height given as a target surface over the footprint instead of a number, and a border width by side; neither is asked for now, and the two fields added for a nail's bed are not used by the nail.
 
 Then one run of all ten, every sheet opened, the table. If `clipped` remains, the engine's rule is recorded and the work stops there: a relief's three outer rings of controls are zero by contract (`IAutoMovieLoftRelief.ts` lines 7 to 8 and 60; `AutoMovieCoreLoftRelief.ts` line 9).
 
@@ -639,8 +639,8 @@ Read for this, with no change to the law: the run's own record (`realize.json`: 
 | Teeth along the fold | The median's S is resolved (four turns of one sign, then four of the other). The wall is four cells wide, the rule's bound, and crosses the rings obliquely round the U; each quad is two flat triangles under the instrument's flat shading | The supervisor reads the same on `oblique.0` (a comb at the fold's corner on every finger). No change to the law in this batch: halving the cell is four times the controls and twice the phases round the whole digit. Stated as the net at its rule's bound; to be read under smooth shading in the whole-figure round, and the cell is the thing to change if it shows there |
 | Ripples behind the thumb's fold | Thumb's median behind the fold: turns 0, 0, -2, 0, -10, 0, -10, one sign, no ripple. The bands are the rings cut 0.46 mm apart inside the window against 2 mm outside it, flat shaded on a back that curves there | None |
 | No ledge from the end | A step at 41 to 45 degrees, 0.5 mm high, seen face on. A relief has one height at each point, so no overhang (stated when the relief was chosen) | None |
-| Toe 4's lengthwise strips and stairs | They run the toe's whole side, outside the nail's window as well (`lateral.1` px 1215-1340 x 560-640), in every run since the first: the toe's own rings round a tight side | Not the nail's. Passed to the body worker with the sheet |
-| A tab under two fingers' domes from the end | On the palmar side, where the nail's window does not reach; it came with the dome | Not the nail's. Passed to the body worker with the sheet |
+| Toe 4's lengthwise strips and stairs | They run the toe's whole side, outside the nail's window as well (`lateral.1` px 1215-1340 x 560-640), in every run since the first: the toe's own rings round a tight side | Not the nail's. Passed to the body subagent with the sheet |
+| A tab under two fingers' domes from the end | On the palmar side, where the nail's window does not reach; it came with the dome | Not the nail's. Passed to the body subagent with the sheet |
 | The owner region | Closed: `owns`, tested | Its front becomes `front(z)` |
 | The test's time | Closed: 571 ms | Kept under a second with the new reading: the skin's height across is read off the rings already cached, not by a new search |
 
@@ -741,7 +741,7 @@ The law's time, 1.2 to 2.8 s a digit. Every question the law asks of the skin st
 
 **3. The teeth at the fold's corner.** Would the proximal fold as its own strip, fine along the digit, remove them? Read against the sheets: the comb stands at the U's two corners (`oblique.0` px 160-215 x 595-625), where the fold has turned to run along the digit. There the wall is crossed round the digit, not along it, and round the digit the sampling is the phases', 0.46 mm, on a wall as wide as the room beside the plate, 1.2 to 1.5 mm on a finger: 2.6 to 3.3 samples where the rule asks four. Across the fold's apex, where a strip fine along the digit would act, the median already shows a resolved S. So a fold strip would refine the part that is resolved and leave the corners as they are; it is not built. What would resolve the corners is phases 0.3 mm apart round the whole digit (half again the vertices of every ring) or a phase density local to a relief's window, the lack already named. At the figure's scale the comb is under two pixels. Stated as a limit of the close-up, not answered in this batch.
 
-**4. To the body worker: two findings outside the nail's window.** Run `2026-11-17T15-27-45.554Z-realize` (digits on the tip dome by W3, applied on the probe's copy), clay rows.
+**4. To the body subagent: two findings outside the nail's window.** Run `2026-11-17T15-27-45.554Z-realize` (digits on the tip dome by W3, applied on the probe's copy), clay rows.
 
 | Finding | Where | Since |
 | --- | --- | --- |
@@ -762,7 +762,7 @@ Before it, in a gap: the two unit tests as they stand, timed. After it: one run 
 
 ### The one run on the outline's free edge, at both levels
 
-Run `2026-11-17T15-45-18.298Z-realize`, `--relief`, 00:45:14 to 00:45:56, each digit drawn three times: the reference, the figure's level (bed alone) and the close-up's (bed and strip). All ten realize at both levels, no diagnostic. The watch's 12:38:34 cycle, which holds the whole batch, read complete before it. **The process list was not verified at this run's start**: the query itself failed once (`Get-CimInstance`, call cancelled) and my loop read the failure as an empty list; the list read 42 s later showed a fit that had started at 00:46:25, after the run's end. The unit tests were not run before the change (another worker's test was running at 00:34:26); after it, 00:46:26 to 00:46:36: `test_human_nail` passes in 968 ms, `test_construction_operator_capped_part` passes in 84 ms in its green form.
+Run `2026-11-17T15-45-18.298Z-realize`, `--relief`, 00:45:14 to 00:45:56, each digit drawn three times: the reference, the figure's level (bed alone) and the close-up's (bed and strip). All ten realize at both levels, no diagnostic. The watch's 12:38:34 cycle, which holds the whole batch, read complete before it. **The process list was not verified at this run's start**: the query itself failed once (`Get-CimInstance`, call cancelled) and my loop read the failure as an empty list; the list read 42 s later showed a fit that had started at 00:46:25, after the run's end. The unit tests were not run before the change (another subagent's test was running at 00:34:26); after it, 00:46:26 to 00:46:36: `test_human_nail` passes in 968 ms, `test_construction_operator_capped_part` passes in 84 ms in its green form.
 
 | Reading | This run | The run before |
 | --- | --- | --- |
@@ -808,7 +808,7 @@ Every sheet opened; rows are figure's level then close-up's.
 | The fit's passes | New and measured: 24 of 24 on nine digits. The fixed point of centring and roll does not settle to 1e-7, so every digit pays the cap, about 2.4 million skin points, most of the law's time and the reason the unit test stands at 968 ms. Whether it oscillates or creeps is not read yet; no tolerance is moved to make it stop |
 | The big toe's wall and ledge | Its radius is derived from a published height; its `under` still reaches -1.12 mm at one end |
 | The dotted free edge at the close-up's level | The strip's rows are fine along the digit and the line now runs obliquely across them at the sides; the same crossing as the fold's corners |
-| Toe 4's strips, the tab under two domes | The body worker's, written above |
+| Toe 4's strips, the tab under two domes | The body subagent's, written above |
 | `test_human_nail` at 968 ms | Under the second by 32 ms; it will go over on a loaded machine until the fit's passes are settled |
 
 No further change and no further run.
@@ -1102,7 +1102,7 @@ So the fact stands as stated, with its adjacent positive case: a join on a decla
 That run had the test expecting all three admitted, red on two. A test left failing breaks every full run, so it now pins today's behaviour the way `test_construction_operator_pointed_cut` pins its refusal: depths 0.3 and 0 must be refused under the contract `shared loop` with no join (the name, not the wording), depth 2.4 must be admitted with a rail at every point, and the capability is carried as the constant `SERVED_ROUND_A_POLE`, false today, under which the two near cases expect admission instead. The rewritten file passed the watch (cycle 12:24:39) and has **not been run**: a fit was alive when its turn came.
 ## Wiring: the package for the round
 
-This is the whole of what the nails ask of `AutoMovieHumanF1.ts`, which is the joints worker's file. It replaces the two older wiring sections below. The nail was judged on domed digits and clipped on today's caps (2.1 to 4.2 mm asked of the net's zero rings), so the tip dome's start lands with it.
+This is the whole of what the nails ask of `AutoMovieHumanF1.ts`, which is the joints subagent's file. It replaces the two older wiring sections below. The nail was judged on domed digits and clipped on today's caps (2.1 to 4.2 mm asked of the net's zero rings), so the tip dome's start lands with it.
 
 ### A. The tip dome's start (the body note's W3), stated exactly
 
@@ -1174,7 +1174,7 @@ The digit's layers inside the bed's station window are cut to the bed's rows by 
 
 Superseded by "Wiring: the package for the round" above; kept for its history.
 
-1. In `constructionFrom`, before any digit is read, and after each digit's family has its tip and the body worker's tip dome: `const nails = assembled.digits.map((digit) => AutoMovieHumanF1Nails.create(digit.family, assembled.frames));`
+1. In `constructionFrom`, before any digit is read, and after each digit's family has its tip and the body subagent's tip dome: `const nails = assembled.digits.map((digit) => AutoMovieHumanF1Nails.create(digit.family, assembled.frames));`
 2. The assembly every later line reads: each digit's family replaced by `AutoMovieHumanF1Nails.bedded(digit.family, nails[i])`. The twin's relief comes from the digit's own mirror.
 3. Nothing at the tree's end: `AutoMovieHumanF1Nails.attach` is not called.
 
@@ -1190,9 +1190,9 @@ The lofting skill's rule: an edge with a roll is resolved when every sampling ac
 The pass condition reads the published law, not the reference. Jung 2015, women, mean and SD of the nail width: thumb 13.2 (1.1), index 11.1 (1.1), middle 11.5 (1.1), ring 10.7 (0.9), little 8.8 (0.8) mm, on breadths across the joint of 18.8 (1.7), 15.4 (1.4), 15.1 (1.4), 14.4 (1.2), 12.0 (1.3). The reference's own chords (index 9.4, middle 9.6, ring 8.9, little 7.3 mm) stand 1.5, 1.7, 2.0 and 1.9 SD under those means on breadths within one SD of Jung's: one person at the narrow end of the spread. The law's widths (10.9, 11.5, 10.2, 9.3 mm) are Jung's share of this person's breadth and stay.
 ## Wiring
 
-The nails land in the single whole-figure round with the joints, the body and the head. `AutoMovieHumanF1.ts` is the joints worker's file; the request is three statements in `constructionFrom`, applied in its declaration step:
+The nails land in the single whole-figure round with the joints, the body and the head. `AutoMovieHumanF1.ts` is the joints subagent's file; the request is three statements in `constructionFrom`, applied in its declaration step:
 
-1. First statement of the function, before `sources` are filled and before any digit is read (the fan seams, the thumb's capsule and the split's children all read `placed.digits`): make the nails from the digits as they will be lofted, that is after `DIGITS` and `rounded` have given each digit its tip and after the body worker's tip dome law is in each digit's family. `const nails = assembled.digits.map((digit) => AutoMovieHumanF1Nails.create(digit.family, assembled.frames));`
+1. First statement of the function, before `sources` are filled and before any digit is read (the fan seams, the thumb's capsule and the split's children all read `placed.digits`): make the nails from the digits as they will be lofted, that is after `DIGITS` and `rounded` have given each digit its tip and after the body subagent's tip dome law is in each digit's family. `const nails = assembled.digits.map((digit) => AutoMovieHumanF1Nails.create(digit.family, assembled.frames));`
 2. Next, the assembly every later line reads: `const placed = { ...assembled, digits: assembled.digits.map((digit, i) => ({ ...digit, family: AutoMovieHumanF1Nails.bedded(digit.family, nails[i]) })) };` with the parameter renamed `assembled`. The twin's bed comes from the digit's own `twin`.
 3. Last statement before the return, after the nostrils' cuts: `root = AutoMovieHumanF1Nails.attach(root, sources, nails, (name) => name + ".mirror");` It adds twenty `fold.nail.<digit>` joins and twenty `nail.<digit>` sources.
 

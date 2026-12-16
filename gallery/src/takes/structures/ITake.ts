@@ -14,10 +14,9 @@ import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroun
 import type { SceneTrack } from "../../scenes/SceneTrack";
 
 /**
- * One composition computed in the take worker: every figure's rest bones,
+ * A computed composition holds every figure's rest bones,
  * the placements of every figure and prop at a fixed rate, and the placed
- * actions. It is plain data, so it crosses from the worker to the page and
- * draws without the motion or Human code.
+ * actions. The page can draw it without loading the motion or Human code.
  */
 export interface ITake {
   /** The film's length, seconds. */

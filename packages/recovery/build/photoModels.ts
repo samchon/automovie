@@ -1,4 +1,4 @@
-// Provision the same-origin detector graphs and workers at /models/photo.
+// Provision the same-origin detector graphs and modules at /models/photo.
 //
 //   node node_modules/@automovie/recovery/lib/photo-assets/install.cjs public
 //
@@ -117,8 +117,8 @@ provisionPhotoModels(
   false,
 ).then(
   (result: IPhotoModelProvision): void => {
-    for (const worker of ["PhotoDetectorWorker.js", "PhotoHairWorker.js"])
-      fs.copyFileSync(path.join(__dirname, worker), path.join(output, worker));
+    for (const file of ["PhotoModels.js", "PhotoHair.js"])
+      fs.copyFileSync(path.join(__dirname, file), path.join(output, file));
     console.log(
       `models: ${sources.length} verified files, ${result.fetched.length} downloaded, ${result.removed.length} removed`,
     );

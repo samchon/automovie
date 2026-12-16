@@ -32,7 +32,7 @@ export function humanTrunkFeaturesButtocks(
       humanTrunkFeaturesPhaseAt(
         controls,
         "back",
-        Math.min(0.97 * s.width, Math.max(0, z)),
+        Math.min(s.width, Math.max(0, z)),
       ),
   });
 }

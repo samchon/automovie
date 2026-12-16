@@ -154,9 +154,8 @@ const ssr: Vite.DepOptimizationOptions & { enabled: boolean } = {
 
 // A forced run removes the bundle in its cache folder before writing its
 // own, so concurrent runs of one package sharing that folder would delete
-// the modules each other's workers import. Each resolved config gets a new
-// folder under Vite's cache root, and the Vitest instance whose project
-// uses that folder removes it once its own workers have stopped.
+// the modules the other run imports. Each run owns a cache folder and
+// removes it when its Vitest instance closes.
 const created: Set<string> = new Set();
 
 export default defineConfig({
@@ -189,7 +188,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    pool: "threads",
+    pool: "forks",
+    fileParallelism: false,
     isolate: false,
     include: ["src/**/*.test.{ts,tsx}"],
     exclude: ["**/node_modules/**", "**/lib/**"],

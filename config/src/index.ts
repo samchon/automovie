@@ -1,4 +1,3 @@
-export type { IHumanTracePoolFactory } from "#config/IHumanTracePoolFactory";
 export type { IWarmArchiveParametricMetrics } from "#config/IWarmArchiveParametricMetrics";
 export type { IWarmArchiveWebGL2Report } from "#config/IWarmArchiveWebGL2Report";
 export { createLintConfig } from "#config/createLintConfig";

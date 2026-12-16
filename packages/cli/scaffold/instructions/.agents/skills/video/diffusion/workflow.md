@@ -8,7 +8,7 @@ Choose the [endpoint](models.md#choose-an-endpoint) before programming controls 
 
 ## Prerequisites
 
-Clear [segment review](../../motion/segment-review.md) for every submitted hint interval. Production requests and take adoption require the screenplay revision accepted under its [route](../../story/workflow/routes.md#completion).
+Clear [segment review](../../motion/playback.md#watch-the-passage) for every submitted hint interval. Production requests and take adoption require the screenplay revision accepted under its [route](../../story/workflow/routes.md#completion).
 
 ## Steps
 

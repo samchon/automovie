@@ -26,7 +26,7 @@ import { prepareMotionArticulation } from "./prepareMotionArticulation";
  */
 export function prepareModelArticulation(
   archetype: string,
-  rest: AutoMovieArchetypeArticulation.IPosed,
+  rest: Pick<AutoMovieArchetypeArticulation.IPosed, "affordances">,
 ): IPreparedModelArticulation {
   const byId: Map<string, number> = new Map();
   const restById: Map<string, IAutoMovieAffordance> = new Map();

@@ -1,8 +1,10 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieBone,
   IAutoMovieHumanAppearance,
   IAutoMovieMesh,
   IAutoMovieModel,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieTransform,
@@ -21,6 +23,7 @@ import { humanEyelidPortBand } from "../../../internal/head/eyelid-port/humanEye
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanLashShafts } from "../../../internal/eyelashes/IHumanLashShafts";
 import type { IHumanLashSkin } from "../../../internal/eyelashes/IHumanLashSkin";
+import { appendHumanContactFold } from "../../../internal/test/skin-rig/appendHumanContactFold";
 import type { IHumanLashMount } from "./IHumanLashMount";
 import { prepareHumanLashMount } from "./prepareHumanLashMount";
 
@@ -41,13 +44,23 @@ const unit: IAutoMovieTransform["scale"] = { x: 1, y: 1, z: 1 };
 /** The head joint, behind and below the eyes, so a turn also carries them. */
 const HEAD: AutoMovieVector3Tuple = [-0.05, -0.05, 0];
 
+const NEUTRAL: IAutoMoviePose = { skeleton: "rig", root: null, joints: [] };
+
+/** The contact fold pressed shut. */
+const FOLDED: IAutoMoviePose = {
+  ...NEUTRAL, joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+};
+
 /**
  * Two eyes of seven loops each on spheres about their globe centres: the
  * posterior margin on the lining, the margin strip, the ciliary line and four
  * rings of lid skin, every vertex weighted to the head. The margin is 2 mm
  * deep over the middle of each lid and fades to a tenth at the canthi.
+ *
+ * @param fold Whether the body also carries a contact fold below the face.
+ * @param revision The skin generation's current revision.
  */
-function figure(): IFigure {
+function figure(fold: boolean = false, revision: () => string = (): string => "figure"): IFigure {
   const loop: number = 48;
   const owners: string[] = [
     "trunk",
@@ -102,6 +115,13 @@ function figure(): IFigure {
       weights: Array.from({ length: 4 * count }, (_: unknown, i: number): number => i % 4 === 0 ? 1 : 0),
     },
   };
+  const bones: IAutoMovieBone[] = [
+    { bone: "hips", parent: null, constraint: null,
+      rest: { translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: unit } },
+    { bone: "head", parent: "hips", constraint: null,
+      rest: { translation: { x: HEAD[0], y: HEAD[1], z: HEAD[2] }, rotation: identity, scale: unit } },
+  ];
+  if (fold) appendHumanContactFold(bodyMesh, coordinates, bones);
   const model: IAutoMovieModel = {
     id: "lashes", name: null, origin: "generated", asset: null, body: null,
     materials: [{
@@ -112,15 +132,11 @@ function figure(): IFigure {
       id: "body", name: null, material: "skin", attachedBone: null, transform: null,
       geometry: { type: "mesh", mesh: bodyMesh },
     }],
-    skeleton: { id: "rig", bones: [
-      { bone: "hips", parent: null, constraint: null,
-        rest: { translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: unit } },
-      { bone: "head", parent: "hips", constraint: null,
-        rest: { translation: { x: HEAD[0], y: HEAD[1], z: HEAD[2] }, rotation: identity, scale: unit } },
-    ] },
+    skeleton: { id: "rig", bones },
   };
   const skin: IHumanLashSkin = {
-    revision: "figure", bodyMesh, coordinates: Float64Array.from(coordinates), owners, restBones,
+    get revision(): string { return revision(); },
+    bodyMesh, coordinates: Float64Array.from(coordinates), owners, restBones,
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate();
@@ -138,6 +154,14 @@ function turn(subject: IFigure, x: number, y: number, z: number): void {
   subject.head.quaternion.setFromEuler(new THREE.Euler(x, y, z));
   subject.root.updateMatrixWorld(true);
   subject.body.invalidatePose();
+}
+
+/** The body and the morph region pieces split from it, in drawing order. */
+function pieces(body: THREE.Object3D): THREE.Mesh[] {
+  return [body, ...body.children].filter(
+    (piece: THREE.Object3D): piece is THREE.Mesh => piece instanceof THREE.Mesh &&
+      (piece === body || piece.userData.automovieMorphRegion === true),
+  );
 }
 
 function pair(left: number, right: number, color: IPair["left"]["color"] = "black"): IPair {
@@ -230,19 +254,92 @@ test("mounted lashes follow the skinned lids of a turned head and release on dis
   }
 });
 
-test("rewritten rest positions retire the lash mount", (): void => {
+test("contact projected onto the drawn body keeps the lash mount and its lids", (): void => {
+  const { skin, template, instance, body }: IFigure = figure(true);
+  try {
+    const mount: IHumanLashMount = prepareHumanLashMount(skin, instance);
+    mount.apply(pair(10, 10), "ribbon");
+    mount.update();
+    const rest: Float64Array[] = (["left", "right"] as const).map(
+      (side: "left" | "right"): Float64Array => mount.read(side)!.shafts.points.slice(),
+    );
+    function same(reader: IHumanLashMount): void {
+      (["left", "right"] as const).forEach((side: "left" | "right", index: number): void =>
+        assert.deepEqual(reader.read(side)!.shafts.points, rest[index]));
+    }
+    // The fold's contact copies the pieces it writes, though no rest shape changed.
+    const prepared: THREE.BufferGeometry[] = pieces(body).map(
+      (piece: THREE.Mesh): THREE.BufferGeometry => piece.geometry,
+    );
+    instance.applyPose(FOLDED);
+    assert.ok(pieces(body).some((piece: THREE.Mesh, index: number): boolean => piece.geometry !== prepared[index]));
+    // The spine moves no lid, folded or back at neutral.
+    mount.update();
+    same(mount);
+    instance.applyPose(NEUTRAL);
+    mount.update();
+    same(mount);
+    assert.equal(instance.shapeRevision, 0);
+
+    // A mount on the folded instance reads the same lids.
+    instance.applyPose(FOLDED);
+    mount.dispose();
+    const late: IHumanLashMount = prepareHumanLashMount(skin, instance);
+    try {
+      late.apply(pair(10, 10), "ribbon");
+      late.update();
+      same(late);
+    } finally {
+      late.dispose();
+    }
+  } finally {
+    instance.dispose();
+    template.dispose();
+  }
+});
+
+test.each([
+  ["rest positions", (skin: IHumanLashSkin, instance: IAutoMovieRenderModelInstance): void =>
+    instance.applyShape({ positions: new Map([["body", skin.bodyMesh.positions.map(
+      (value: number, index: number): number => index % 3 === 1 ? value + 0.001 : value,
+    )]]) })],
+  // A bone rest leaves every drawn buffer in place.
+  ["a head rest", (_: IHumanLashSkin, instance: IAutoMovieRenderModelInstance): void =>
+    instance.applyShape({ restTransforms: { head: {
+      translation: { x: HEAD[0], y: HEAD[1] + 0.001, z: HEAD[2] }, rotation: identity, scale: unit,
+    } } })],
+] as const)("a rewrite of %s retires the lash mount", (
+  _: string,
+  reshape: (skin: IHumanLashSkin, instance: IAutoMovieRenderModelInstance) => void,
+): void => {
   const { skin, template, instance }: IFigure = figure();
   try {
     const mount: IHumanLashMount = prepareHumanLashMount(skin, instance);
     mount.apply(pair(10, 10), "ribbon");
     mount.update();
-    const raised: number[] = skin.bodyMesh.positions.map(
-      (value: number, index: number): number => index % 3 === 1 ? value + 0.001 : value,
-    );
-    instance.applyShape({ positions: new Map([["body", raised]]) });
+    reshape(skin, instance);
     assert.throws((): void => mount.update(), /rest shape/u);
     assert.throws((): IHumanLashOutcome => mount.apply(pair(10, 10), "ribbon"), /rest shape/u);
     assert.throws((): IHumanLashMount => prepareHumanLashMount(skin, instance), /rest shape/u);
+    mount.dispose();
+  } finally {
+    instance.dispose();
+    template.dispose();
+  }
+});
+
+test("a replaced skin generation or a disposed instance retires the lash mount", (): void => {
+  let revision: string = "figure";
+  const { skin, template, instance }: IFigure = figure(false, (): string => revision);
+  try {
+    const mount: IHumanLashMount = prepareHumanLashMount(skin, instance);
+    mount.apply(pair(10, 10), "ribbon");
+    revision = "edited";
+    assert.throws((): void => mount.update(), /Stale lash skin generation/u);
+    revision = "figure";
+    mount.update();
+    instance.dispose();
+    assert.throws((): void => mount.update(), /disposed/u);
     mount.dispose();
   } finally {
     instance.dispose();

@@ -13,12 +13,12 @@ import { humanBodyStripPoint } from "../../body-anatomy/body-strip/humanBodyStri
 import { humanLoftMeshBand } from "../../loft-sampling/loft-mesh/humanLoftMeshBand";
 import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
 import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
+import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanBodyRootsArea } from "./humanBodyRootsArea";
 import { humanBodyRootsNormal } from "./humanBodyRootsNormal";
 import { humanBodyRootsOriented } from "./humanBodyRootsOriented";
 import { humanBodyRootsPhaseSeam } from "./humanBodyRootsPhaseSeam";
 import { humanBodyRootsPoint } from "./humanBodyRootsPoint";
-import { humanBodyRootsPolygon } from "./humanBodyRootsPolygon";
-import { humanBodyRootsPolygonArea } from "./humanBodyRootsPolygonArea";
 import { humanBodyRootsSeam } from "./humanBodyRootsSeam";
 import { humanBodyRootsWrap } from "./humanBodyRootsWrap";
 
@@ -59,16 +59,19 @@ export function humanBodyRootsJoin(
   // Rings of the strip between its edges, plus one.
   const STEPS: number = 8;
   const winding: number = root.winding ?? 0;
-  const sense: number =
+  const orientedArea: number =
     winding !== 0
       ? winding * (base.pole?.end === "bottom" ? -1 : 1)
-      : humanBodyRootsPolygonArea(
-            humanBodyRootsPolygon(root.root, 64).map(
-              (p: [number, number]): [number, number] => [p[1], p[0]],
-            ),
-          ) >= 0
-        ? 1
-        : -1;
+      : humanBodyRootsArea(root.root);
+  if (orientedArea === 0 || !Number.isFinite(orientedArea))
+    return humanResultFailure(
+      `The root of ${root.chain} on ${root.base} has no turning sense.`,
+      "$input.root.root",
+      root.root,
+      "a closed port enclosing finite nonzero signed chart area",
+      "construction",
+    );
+  const sense: number = Math.sign(orientedArea);
 
   // Columns: the strip's control rows at each end ring vertex's phase,
   // and the loop's chart point there.

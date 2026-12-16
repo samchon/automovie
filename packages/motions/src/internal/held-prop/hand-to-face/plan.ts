@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanHandToFaceHold,
@@ -19,17 +20,20 @@ import type {
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionManner,
+  IAutoMovieMotionPhraseDurations,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { humanJointsAdd } from "../../action-channels/humanJointsAdd";
 import { humanJointsChannels } from "../../action-channels/humanJointsChannels";
 import { admitHumanEntryFreeHand } from "../../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../../action-entry/admitHumanEntryHeld";
+import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
 import { mapPreparedHumanPlan } from "../../action-preparation/mapPreparedHumanPlan";
 import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import { prepareHumanArmObservationReachingGoal } from "../../arm-observation/prepareHumanArmObservationReachingGoal";
@@ -79,6 +83,8 @@ import { ROWS as HAND_TO_FACE_ROWS } from "./ROWS";
 import { admitHold } from "./admitHold";
 import { admitTask } from "./admitTask";
 import { composeHeldPresentation } from "./composeHeldPresentation";
+import { heldSupportPhrase } from "./heldSupportPhrase";
+import { heldSupportSpan } from "./heldSupportSpan";
 import { prepareAimedFaceGrip } from "./prepareAimedFaceGrip";
 import { retryablePresentation } from "./retryablePresentation";
 import { turnResolution as handToFaceTurnResolution } from "./turnResolution";
@@ -529,16 +535,21 @@ export function plan(
     }
     const support: boolean =
       kept !== null && p.prop !== undefined && p.other !== undefined;
-    // Present the held tool before the support starts. The extra hold
-    // interval lets the support withdraw before the holding arm returns.
+    // A tool presented in both hands is worked by a press at its stroke, as a
+    // camera's shutter is, and both hands keep it until the key comes up.
+    const press: IAutoMovieMotionHumanDefault.INumbered | undefined = support
+      ? AutoMovieMotionHumanDefaults.number(context, { key: "press.hold" })
+      : undefined;
+    const presented: IAutoMovieMotionPhraseDurations = {
+      prepare: approach,
+      attack: strokeSeconds,
+      hold,
+      retract,
+    };
     const phrase: ReturnType<typeof motionClockPhrase> = motionClockPhrase(
-      {
-        prepare: approach,
-        ...(support ? { delay: transport } : {}),
-        attack: strokeSeconds,
-        hold: hold + (support ? transport : 0),
-        retract,
-      },
+      press === undefined
+        ? presented
+        : heldSupportPhrase(presented, transport, press.value),
       context.offset,
     );
     if (!phrase.success) return withContactWarnings(phrase, { warnings });
@@ -645,24 +656,15 @@ export function plan(
           { base, clock, primitives },
           first,
           warnings,
-          (lead: IAutoMovieMotionHumanActionPlan): ReturnType<typeof planHumanHeldSupport> => {
-            const strokeStart: number = clock.time("strokeStart");
-            const ready: number = clock.time("ready");
-            const relax: number = clock.time("relax");
-            return planHumanHeldSupport({
+          (lead: IAutoMovieMotionHumanActionPlan): ReturnType<typeof planHumanHeldSupport> =>
+            planHumanHeldSupport({
               context,
               clock,
               held: propInHand,
               handle,
               lead,
-              span: {
-                start: ready,
-                ready: strokeStart,
-                relax: relax - (strokeStart - ready),
-                end: relax,
-              },
-            });
-          },
+              span: heldSupportSpan(clock),
+            }),
           finish,
         );
       }
@@ -714,9 +716,15 @@ export function plan(
         );
 
         // With a prop, the hand grips it through the whole task and keeps it after.
-        const value: IAutoMovieMotionHumanActionPlan = propInHand === undefined
+        const gripped: IAutoMovieMotionHumanActionPlan = propInHand === undefined
           ? verified
           : keepHumanHeldContact(context, verified, propInHand);
+        const value: IAutoMovieMotionHumanActionPlan = press === undefined
+          ? gripped
+          : mapHumanActionPlan(gripped, (source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan => ({
+              ...source,
+              defaults: [...(source.defaults ?? []), press.use],
+            }));
         const candidate = {
           ...composed,
           value,

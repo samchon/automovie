@@ -17,6 +17,7 @@ import type {
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { humanHandFingersDigitsOf } from "../../digit/hand-fingers/humanHandFingersDigitsOf";
+import type { IHumanHandTerminals } from "../hand-construction/IHumanHandTerminals";
 import { humanHandJointsJointsOf } from "../hand-joints/humanHandJointsJointsOf";
 import { humanHandMapHandPoint } from "../hand-map/humanHandMapHandPoint";
 import { humanHandVectorHull } from "../hand-vector/humanHandVectorHull";
@@ -40,6 +41,7 @@ export function humanHandSolve<A extends IAutoMovieHumanHandWrist>(
   makeArm: IAutoMovieHumanHandSolve.SolveMakeArm<A>,
   targets?: IAutoMovieHumanHandSkinTargets.ISkinTargetsResult,
   diagnostics?: IAutoMovieLoftContract.IDiagnostic[],
+  terminals?: IHumanHandTerminals,
 ): IAutoMovieHumanHandSolve.ISolved<A> {
   const widest: number = Math.max(
     ...hand.palmRings.map(
@@ -95,7 +97,7 @@ export function humanHandSolve<A extends IAutoMovieHumanHandWrist>(
       map,
       law.crease,
       joints.mcps,
-      humanHandFingersDigitsOf(hand, measures, law, joints).slice(1),
+      humanHandFingersDigitsOf(hand, measures, law, joints, terminals).slice(1),
     );
     // The tube's sections face the shoulder, as its walk rises.
     const fore: Vec3 = AutoMovieCoreVector3.normalizeTuple(

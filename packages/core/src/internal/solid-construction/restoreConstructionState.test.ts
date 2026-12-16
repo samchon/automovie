@@ -4,6 +4,7 @@ import type { IAutoMovieConstructionState, IAutoMovieSolidBody, IAutoMovieSolidC
 
 
 import { solidMeshCreate } from "../solid-mesh/solidMeshCreate";
+import { SOLID_MESH_AUTHORITIES } from "../solid-mesh/SOLID_MESH_AUTHORITIES";
 import { solidMeshIncidence } from "../solid-mesh/solidMeshIncidence";
 import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
@@ -103,6 +104,8 @@ describe("restoreConstructionState", () => {
     function finish(retry: boolean) {
       const [body, state] = grown();
       const mesh = solidMeshCreate();
+      const authorities: IAutoMovieSolidSurface[] = [];
+      Object.defineProperty(mesh, SOLID_MESH_AUTHORITIES, { value: authorities, enumerable: false });
       body.mesh = mesh;
       const host: number = solidMeshWriteOwner(mesh, surface("host"));
       solidMeshWriteOwner(mesh, surface("empty"));
@@ -126,12 +129,15 @@ describe("restoreConstructionState", () => {
         assert.equal(solidMeshIncidence(mesh)[1], 5);
         state.diagnostics.push({ node: "inner", contract: "seam", detail: "duplicate" });
         restoreConstructionState(body, state, inner);
+        assert.deepEqual(authorities.map(({ name }) => name), ["host", "empty", "discarded"]);
         assert.equal(body.faces[0]!.cycles[0]!.chart[0]![0], -70);
         assert.deepEqual(mesh.indices, [1, 2, 3, 2, 1, 4]);
         state.diagnostics.push({ node: "outer", contract: "join", detail: "rejected" });
         restoreConstructionState(body, state, outer);
+        assert.deepEqual(authorities.map(({ name }) => name), ["host", "empty"]);
       }
       const kept = solidMeshWriteOwner(mesh, surface("replacement"));
+      assert.deepEqual(authorities.map(({ name }) => name), ["host", "empty", "replacement"]);
       const far = solidMeshWriteVertex(mesh, [1, 1, 0], kept, 5, 0);
       const copy = solidMeshWriteVertex(mesh, [0, 0, 0], kept, 6, 1);
       // No intermediate read of the ledger after either restore. The final

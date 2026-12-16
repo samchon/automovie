@@ -18,6 +18,10 @@ Derive each expectation independently of the code under test, by hand, from a cl
 
 Choose cases on both sides of each decision that can fail. Use the smallest typed fixture that exposes it. Keep the assertion that catches each defect when reducing cost. Reserve host processes, GPU rendering and full simulations for E2E tests.
 
+Check [numeric boundaries](../convention.md#inputs) at the consumer, including refusals and conversion overflow.
+
+For [static validation](../convention.md#public-sdk), combine independent faults with a check blocked by one fault. Assert the full ordered findings and absence of live effects.
+
 ## Work-count guards
 
 Guard fixed preparation and bounded work deterministically. Require zero re-preparation during time sampling across repeated, reversed, shuffled or interleaved reads, and require a changed dependency to expose a stale result. Count preparations, reads or rebuilds through counting getters or typed readers on existing inputs, never through test-only production parameters or wall-clock `ms` assertions.
@@ -26,7 +30,9 @@ Guard fixed preparation and bounded work deterministically. Require zero re-prep
 
 Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`. Import `describe`, `it` and `test` from `vitest`, `assert` from `node:assert/strict`, and shared pure helpers (`nclose`, `vclose`, `qclose`, `throwsError`) from `@automovie/config`.
 
-Build inputs in memory from typed declarations and deterministic builders. Keep fixtures shared across a package's suites in that package's `src/internal/test/`, never in `test/`. Keep cases independent, group equivalent variants in tables, and never replace globals or foreign methods.
+Build inputs in memory from typed declarations and deterministic builders. When a Node operation depends on filesystem semantics, use an isolated file tree outside the checkout and remove it in `finally`.
+
+Keep fixtures shared across a package's suites in that package's `src/internal/test/`, never in `test/`. Keep cases independent, group equivalent variants in tables, and never replace globals or foreign methods.
 
 Test in-memory behavior in the package that owns it, even when it calls another package. Declare test-only imports in `devDependencies` and keep them out of runtime dependencies and public exports. For example, a unit test may use Three.js to inspect a camera or a posed mesh without drawing pixels.
 

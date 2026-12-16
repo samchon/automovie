@@ -34,20 +34,12 @@ import type { ITakeResponse } from "../structures/ITakeResponse";
 import { prepareTakeTextiles } from "./prepareTakeTextiles";
 import { takeEntityMotion } from "./takeEntityMotion";
 
-/**
- * What the take worker computes with the packages: a composition's take and its
- * verdicts. The scene views, the playground and the build's bake reach the
- * packages only through here, so a scene shows the performance the playground
- * shows for the same composition.
- *
- * Nothing here touches the page or the worker's scope, so a Node test calls it
- * directly.
- */
+/** Shared computation for the scene player, playground and build. */
 export namespace TakeCompute {
   /** The entry name of a prop's frame in a track. */
   export const PROP: string = "frame";
 
-  /** Each body's rest bones and track order, read once per worker. */
+  /** Each body's rest bones and track order, read once per body. */
   const rests: Map<string, IRestDisplay> =
     new Map();
 
@@ -78,26 +70,17 @@ export namespace TakeCompute {
   }
 
   /**
-   * The browser worker's last performance, held for a verdict request on the
+   * The last prepared performance, held for a verdict request on the
    * same composition. Build-time callers already receive a performance through
    * their observer and do not retain it between takes.
    */
   let last: IRetainedPerformance | null = null;
 
-  /**
-   * Answer one request.
-   *
-   * @param request The request.
-   * @returns The answer, and the buffers to transfer with it.
-   */
-  export function answer(request: ITakeRequest): ITransferableTake {
+  /** Compute one request, preserving refusals separately from exceptions. */
+  export function answer(request: ITakeRequest): ITakeResponse {
     try {
-      if (request.kind === "verdicts") {
-        return {
-          response: { kind: "verdicts", id: request.id, verdicts: verdicts(request.composition) },
-          transfer: [],
-        };
-      }
+      if (request.kind === "verdicts")
+        return { kind: "verdicts", verdicts: verdicts(request.composition) };
       last = null;
       const made: ITake | IRefusedTake = compute(
         request.composition,
@@ -112,22 +95,12 @@ export namespace TakeCompute {
         },
       );
       return "track" in made
-        ? {
-            response: { kind: "take", id: request.id, take: made },
-            transfer: [made.track.values.buffer as ArrayBuffer],
-          }
-        : {
-            response: { kind: "refusal", id: request.id, ...made },
-            transfer: made.value === null ? [] : [made.value.track.values.buffer as ArrayBuffer],
-          };
+        ? { kind: "take", take: made }
+        : { kind: "refusal", ...made };
     } catch (error) {
       return {
-        response: {
-          kind: "error",
-          id: request.id,
-          message: describeThrown(error, `handling the ${request.kind} request`),
-        },
-        transfer: [],
+        kind: "error",
+        message: describeThrown(error, `handling the ${request.kind} request`),
       };
     }
   }
@@ -149,9 +122,6 @@ export namespace TakeCompute {
   /**
    * Compute a composition's take: plan it, then pose every figure and place
    * every prop at each frame of the rate and at the exact end.
-   *
-   * Planning costs seconds and each pose tens of milliseconds, which is why
-   * this runs in a worker and the rate is a parameter.
    *
    * @param composition The composition.
    * @param fps Frames a second of the track.
@@ -458,8 +428,7 @@ export namespace TakeCompute {
    *
    * The inspection samples the whole film.
    *
-   * @param composition The composition, built again unless the browser worker
-   *   already holds it for this request.
+   * @param composition The composition, built again unless it matches the last performance.
    * @returns The report and findings. A refused preparation can retain the
    *   report for its admitted performers.
    */
@@ -616,11 +585,6 @@ export namespace TakeCompute {
   interface IRetainedPerformance {
     key: string;
     result: IAutoMovieResult<AutoMovieMotionHumanPerformance, IAutoMovieError>;
-  }
-
-  interface ITransferableTake {
-    response: ITakeResponse;
-    transfer: ArrayBuffer[];
   }
 
   interface IOverlayReader {

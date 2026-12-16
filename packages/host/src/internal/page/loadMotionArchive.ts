@@ -6,7 +6,7 @@ import { readErrorCode } from "../file/readErrorCode";
 import { decodeMotionArchive } from "./decodeMotionArchive";
 import { encodeMotionArchive } from "./encodeMotionArchive";
 import type { IMotionArchive } from "./IMotionArchive";
-import { runMotionWorker } from "./runMotionWorker";
+import { runMotionBundle } from "./runMotionBundle";
 
 /**
  * Bind each result to the complete compiled input, runtime and archive format.
@@ -14,9 +14,11 @@ import { runMotionWorker } from "./runMotionWorker";
  */
 export async function loadMotionArchive(
   root: string,
+  entry: string,
   bundle: string,
 ): Promise<IMotionArchive> {
-  const key: string = hashText(`motion-v3\n${process.version}\n${process.platform}\n${process.arch}\n${bundle}`);
+  // Identical bundles can read different __filename and __dirname values.
+  const key: string = hashText(`motion-v4\n${process.version}\n${process.platform}\n${process.arch}\n${JSON.stringify(entry)}\n${bundle}`);
   const directory: string = path.join(root, "node_modules", ".cache", "automovie", "motion");
   const file: string = path.join(directory, `${key}.bin`);
   try {
@@ -28,7 +30,7 @@ export async function loadMotionArchive(
     if (readErrorCode(error) !== "ENOENT") throw error;
   }
   const messages: string[] = [];
-  const bytes: Buffer = await runMotionWorker(bundle, (line: string): void => {
+  const bytes: Buffer = await runMotionBundle(entry, bundle, (line: string): void => {
     messages.push(line);
     console.error(line);
   });

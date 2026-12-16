@@ -219,6 +219,23 @@ describe("segment-lengths", () => {
     assert.strictEqual(unchanged, SYNTHETIC_SPEC.chain);
   });
 
+  for (const length of [10, 20, Infinity, Number.MAX_VALUE])
+    test(`rejects a reversed, collapsed or unrepresentable elbow run at ${length} mm`, () => {
+      // Both intersections with a 10 mm sphere lie behind the turn at x=20.
+      // At radius 20 the outer intersection is the turn itself.
+      assert.throws(
+        (): AutoMovieVector3Tuple =>
+          solveHumanElbowOffsetOnRun([280, 0, 0], [20, 0, 0], length),
+        /cannot reach|finite/,
+      );
+    });
+
+  test("keeps the distal intersection and a forward tangent past the turn", () => {
+    // Exact integer intersections at x = ±10 and the tangent at x = 0.
+    assert.ok(vclose(solveHumanElbowOffsetOnRun([260, 0, 0], [-20, 0, 0], 10), [10, 0, 0], 0));
+    assert.ok(vclose(solveHumanElbowOffsetOnRun([260, 10, 0], [-20, 10, 0], 10), [0, 10, 0], 0));
+  });
+
   test("solveHumanElbowOffsetOnRun preserves turn heading and exact glenohumeral distance", () => {
     const turn: AutoMovieVector3Tuple = [0, 0, 20];
     const refOffset: AutoMovieVector3Tuple = [0, -280, 0];

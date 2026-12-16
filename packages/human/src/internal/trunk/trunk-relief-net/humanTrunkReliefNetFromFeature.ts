@@ -57,6 +57,12 @@ export function humanTrunkReliefNetFromFeature(
   ];
   const sSpan: number = stations[1] - stations[0];
   const tSpan: number = phases[1] - phases[0];
+  if (
+    !Number.isFinite(sSpan) || !Number.isFinite(tSpan) ||
+    !(stations[0] < apexS && apexS < stations[1]) ||
+    !(phases[0] < apexT && apexT < phases[1])
+  )
+    throw new RangeError(name + " needs a finite footprint containing its apex.");
 
   // The feature drawn toward its apex on a side a bound holds, so the
   // footprint's edge stands on that side's first inner control.
@@ -124,6 +130,8 @@ export function humanTrunkReliefNetFromFeature(
     apexT,
   )[0];
   const wanted: number = feature.height(feature.apex[0], feature.apex[1]);
+  if (!Number.isFinite(wanted) || !Number.isFinite(reached) || (wanted !== 0 && reached === 0))
+    throw new RangeError(name + " cannot realize the requested apex height.");
   const gain: number = reached !== 0 ? wanted / reached : 0;
   const scaled: number[] = heights.map((h: number): number => h * gain);
 
@@ -133,6 +141,8 @@ export function humanTrunkReliefNetFromFeature(
   // convex combination of the net, keeps that sign everywhere.
   const adds: boolean = scaled.some((h: number): boolean => h > 0);
   for (const h of scaled) {
+    if (!Number.isFinite(h))
+      throw new RangeError(name + " has an unrepresentable relief height.");
     if (adds) humanSeamUnionBump(0, h);
     else humanSeamCarveDent(0, h);
   }

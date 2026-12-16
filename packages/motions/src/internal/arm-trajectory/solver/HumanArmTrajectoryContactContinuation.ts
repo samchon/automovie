@@ -217,12 +217,7 @@ export function HumanArmTrajectoryContactContinuation(
         const k: number = from + direction;
         const next: number = k + direction;
         const pace: number = c.speed((c.times[k]! + c.times[from]!) / 2);
-        const local: IHumanArmTrajectoryModelContext = {
-          ...subcontext([from, k], false),
-          times: [0, Math.abs(c.times[k]! - c.times[from]!)],
-          speed: (): number => pace,
-        };
-        return { local, from, k, next, circles: [] };
+        return { pace, from, k, next, circles: [] };
       },
     );
     // Each disconnected component gets an independent continuation.
@@ -274,11 +269,17 @@ export function HumanArmTrajectoryContactContinuation(
         ) {
           const interval: IInterval =
             intervals[(k - terminal) * direction - 1]!;
-          // Every branch that reaches this step reads the same geometry and
-          // clock with its own coordinates.
+          // Keep the authored pace readings in order. A Hermite prefix or
+          // an early join can skip whole intervals. Only bind their geometry
+          // when a branch first reaches them, then judge each path separately.
+          const local: IHumanArmTrajectoryModelContext = (interval.local ??= {
+            ...subcontext([interval.from, k], false),
+            times: [0, Math.abs(c.times[k]! - c.times[interval.from]!)],
+            speed: (): number => interval.pace,
+          });
           const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
             (interval.evaluate ??= prepareHumanArmTrajectoryEvaluate(
-              interval.local,
+              local,
               undefined,
               HUMAN_ARM_TRAJECTORY_TOLERANCE,
             ));
@@ -363,7 +364,7 @@ export function HumanArmTrajectoryContactContinuation(
           let measured: IHumanArmTrajectoryModelEvaluation = evaluate(seed);
           if (measured.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
             const optimise: ReturnType<typeof prepareOptimise> =
-              (interval.optimise ??= prepareOptimise(interval.local));
+              (interval.optimise ??= prepareOptimise(local));
             const fit: IHumanArmOptimiserOptimised = optimise(seed);
             if (fit.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) break;
             tracked = fit.x;
@@ -453,7 +454,10 @@ interface IInterval {
   /**
    * The step's own context, which its reading and a local solve read.
    */
-  local: IHumanArmTrajectoryModelContext;
+  local?: IHumanArmTrajectoryModelContext;
+
+  /** Speed bound sampled at the physical midpoint of the step. */
+  pace: number;
 
   /**
    * The waypoint the step starts at.
@@ -631,20 +635,15 @@ function prepareEndpointCurve(
     ends.map(
       ({ row, startRates, endRates }: ICurveEnd, a: number): number[][] => {
         const q: number[] = endpoint[a]!;
+        if (us.length === 2) return [q, row];
+        const curves: ((u: number) => number)[] = q.map(
+          (angle: number, d: number): ((u: number) => number) =>
+            AutoMovieCoreMath.prepareCubicHermiteValue(
+              angle, startRates[d]!, row[d]!, endRates[d]!, span,
+            ),
+        );
         return us.map((u: number, i: number): number[] =>
-          i === 0
-            ? q
-            : i === us.length - 1
-              ? row
-              : q.map((angle: number, d: number): number =>
-                  AutoMovieCoreMath.prepareCubicHermiteValue(
-                    angle,
-                    startRates[d]!,
-                    row[d]!,
-                    endRates[d]!,
-                    span,
-                  )(u),
-                ),
+          i === 0 ? q : i === us.length - 1 ? row : curves.map((curve) => curve(u)),
         );
       },
     );

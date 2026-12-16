@@ -1,11 +1,12 @@
 import type {
+  IAutoMovieHumanBrowAppearance,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanScalpHair,
   IAutoMovieMesh,
 } from "@automovie/interface";
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
-import type { IHumanBrowBinding } from "../../../internal/brow-appearance/IHumanBrowBinding";
 import type { IHumanBrowProfile } from "../../../internal/brow-appearance/IHumanBrowProfile";
 import { prepareHumanBrowAppearance } from "../../../internal/brow-appearance/prepareHumanBrowAppearance";
 import { listHumanScalpHairRefusals } from "../../../internal/scalp-hair";
@@ -29,8 +30,9 @@ const MOUNTED: string = "automovieAppearanceMount";
  * including the pose at mounting. Brows paint the drawn skin's vertex colour
  * factors, which the template shares with its siblings: draw from a private
  * template with one live instance, as the capture hosts do. One mount may hold
- * an instance at a time. A later shape edit retires the mount, because its
- * guides and brow fields sample the prepared rest skin.
+ * an instance at a time. A later change of the instance's rest shape retires
+ * the mount, because its guides and brow fields sample the prepared rest
+ * skin; contact, which copies the pieces it writes, does not.
  *
  * @param skin Immutable prepared rest skin the instance was built from.
  * @param instance Live instance whose body part is skinned to a head bone.
@@ -57,7 +59,7 @@ export function prepareHumanAppearanceMount(
   const slot: number = head instanceof THREE.Bone ? body.skeleton.bones.indexOf(head) : -1;
   if (head === undefined || slot < 0)
     throw new Error("Appearance requires a head bone in the body skeleton.");
-  if ((instance.detachedGpuBytes?.detachedGeometryCount ?? 0) !== 0)
+  if (instance.shapeRevision !== 0)
     throw new Error("Appearance requires the instance's prepared rest shape.");
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   const count: number =
@@ -80,6 +82,9 @@ export function prepareHumanAppearanceMount(
   const brow: IHumanBrowProfile = { margins: 0, ridges: 0, fields: 0, masks: 0 };
   const brows: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(skin, brow);
   const painter: IHumanBrowPainter = prepareHumanBrowPaint(instance, skin);
+  let shownHair: IAutoMovieHumanScalpHair | undefined;
+  let shownRepresentation: "direct" | "cards" | undefined;
+  let shownBrows: IHumanAppearanceChoice["browPair"];
   let disposed: boolean = false;
   data[MOUNTED] = true;
 
@@ -87,32 +92,40 @@ export function prepareHumanAppearanceMount(
     if (disposed) throw new Error("The appearance mount has been disposed.");
     if (instance.disposed || skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Retired appearance binding.");
-    if (body.geometry !== geometry || !body.bindMatrix.equals(bind) ||
-        !body.skeleton.boneInverses[slot]!.equals(inverse))
+    if (instance.shapeRevision !== 0)
       throw new Error("The instance's rest shape changed after mounting.");
   }
 
-  function refuse(choice: IHumanAppearanceChoice | undefined): string[] {
-    const findings: string[] =
-      choice?.hair === undefined ? [] : listHumanScalpHairRefusals(choice.hair);
-    const pair: IHumanAppearanceChoice["browPair"] = choice?.browPair;
-    if (pair !== undefined)
-      for (const side of ["left", "right"] as const) {
-        // Bounds of IAutoMovieHumanBrowAppearance with its documented defaults.
-        const thickness: number = pair[side].thickness ?? 1;
-        const density: number = pair[side].density ?? 0.85;
-        if (!(thickness >= 0.3 && thickness <= 2))
-          findings.push(`browPair.${side}.thickness ${thickness} is outside 0.3 to 2.`);
-        if (!(density >= 0 && density <= 1))
-          findings.push(`browPair.${side}.density ${density} is outside 0 to 1.`);
-      }
-    return findings;
+  function snapshotBrow(
+    side: "left" | "right",
+    input: IAutoMovieHumanBrowAppearance,
+    findings: string[],
+  ): IAutoMovieHumanBrowAppearance {
+    const thickness: number = input.thickness ?? 1;
+    const density: number = input.density ?? 0.85;
+    if (!(thickness >= 0.3 && thickness <= 2))
+      findings.push(`browPair.${side}.thickness ${thickness} is outside 0.3 to 2.`);
+    if (!(density >= 0 && density <= 1))
+      findings.push(`browPair.${side}.density ${density} is outside 0 to 1.`);
+    const color: IAutoMovieHumanBrowAppearance["color"] = input.color;
+    const prior: IAutoMovieHumanBrowAppearance | undefined = shownBrows?.[side];
+    return prior !== undefined && prior.thickness === thickness && prior.density === density && prior.color === color
+      ? prior : { thickness, density, color };
   }
 
   return {
     apply(choice: IHumanAppearanceChoice | undefined, representation: "direct" | "cards"): void {
       check();
-      const findings: string[] = refuse(choice);
+      const input: IAutoMovieHumanScalpHair | undefined = choice?.hair;
+      const scalp: IAutoMovieHumanScalpHair | undefined = input === undefined ? undefined : {
+        style: input.style, length: input.length, curl: input.curl, hairline: input.hairline, color: input.color,
+      };
+      const findings: string[] = scalp === undefined ? [] : listHumanScalpHairRefusals(scalp);
+      const pair: IHumanAppearanceChoice["browPair"] = choice?.browPair;
+      const next: IHumanAppearanceChoice["browPair"] = pair === undefined ? undefined : {
+        left: snapshotBrow("left", pair.left, findings),
+        right: snapshotBrow("right", pair.right, findings),
+      };
       if (findings.length !== 0)
         throw new AggregateError(
           findings.map((finding: string): RangeError => new RangeError(finding)),
@@ -120,10 +133,17 @@ export function prepareHumanAppearanceMount(
         );
       // Stage everything that can fail before the first visible change.
       // The painter validates the complete pair before writing colours.
-      const draw: IHumanHairDraw | null = hair.stage(choice?.hair, representation);
-      const paints: readonly IHumanBrowBinding[] = brows(choice?.browPair);
-      painter.apply(paints);
-      hair.show(draw);
+      const changed: boolean = scalp === undefined ? shownHair !== undefined :
+        shownHair === undefined || shownRepresentation !== representation ||
+        scalp.style !== shownHair.style || scalp.length !== shownHair.length ||
+        scalp.curl !== shownHair.curl || scalp.hairline !== shownHair.hairline || scalp.color !== shownHair.color;
+      const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(scalp, representation) : undefined;
+      if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right)
+        painter.apply(brows(next));
+      if (draw !== undefined) hair.show(draw);
+      shownHair = scalp;
+      shownRepresentation = representation;
+      shownBrows = next;
     },
     profile: { hair: hair.profile, brow },
     dispose(): void {

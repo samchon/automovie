@@ -45,11 +45,13 @@ import { SCAN as PICK_UP_LIFT_SCAN } from "./SCAN";
  *
  * A standing body lowered for the grip lifts with its legs: the stance
  * straightens the least share that raises the shoulder by the lift, so the
- * arm keeps about the angles it gripped with. An arm lifting on its own
- * inside a lowered stance passes the thigh it folded beside, which the arm's
- * planned trajectory refuses. Otherwise, and where the legs do not rise far
- * enough, the arm alone, the trunk's inclination and the stance's least
- * straightening that reaches are tried in that order.
+ * arm keeps about the angles it gripped with, where the wrist's lifted place
+ * stays within the arm from that body. An arm lifting on its own inside a
+ * lowered stance passes the thigh it folded beside, which the arm's planned
+ * trajectory refuses. Otherwise, and where the legs do not rise far enough
+ * or leave the lifted place beyond the arm, the arm alone, the trunk's
+ * inclination and the stance's least straightening that reaches are tried in
+ * that order.
  * Parameter context: The pick up's context.
  * Parameter side: The lifting arm.
  * Parameter lifted: The wrist's lifted place, world metres.
@@ -123,16 +125,19 @@ export function raise(
     function short(ratio: number): boolean {
       return height(lowered.at(ratio)) - bottom < lift;
     }
-    if (!short(floor))
-      return {
-        trunk: null,
-        share: AutoMovieCoreMath.bracketedBisection(
-          short,
-          1,
-          floor,
-          shareStep(1, floor, (ratio: number) => lowered.at(ratio)),
-        ),
-      };
+    if (!short(floor)) {
+      const legs: number = AutoMovieCoreMath.bracketedBisection(
+        short,
+        1,
+        floor,
+        shareStep(1, floor, (ratio: number) => lowered.at(ratio)),
+      );
+      // Straightening also carries the shoulder back off a grip the arm took
+      // near its full length, so the legs lift only where the wrist's lifted
+      // place stays within the arm.
+      if (far(lowered.at(legs)) <= arm + 1e-6)
+        return { trunk: null, share: legs };
+    }
   }
   if (far(held) <= arm + 1e-6) return PICK_UP_LIFT_ARM;
   const complete: ReturnType<typeof prepareBendLowerStance> | undefined =

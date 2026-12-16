@@ -29,8 +29,6 @@ const ARCHIVE_PREFIX_BYTES: number = 8;
 
 const ARCHIVE_TRAILER_BYTES: number = 32;
 
-const MAX_TRACKED_WORKERS: number = 8;
-
 const CONSTRUCTION_COUNTERS: readonly string[] = [
   "resolverReads",
   "resolverHits",
@@ -114,26 +112,17 @@ const REALIZATION_COUNTERS: readonly string[] = [
   "trianglesTotal",
 ];
 
-/**
- * Inspect captured `construction.profile`, `realization.profile`,
- * `skin.profile` (`parity-w0`), and `worker.profile` (`parity-w1`) records for
- * missing payloads, omitted stages, dropped counter keys, archive-encode byte
- * mismatches, or worker pool counter mismatches so silent telemetry loss is
- * surfaced immediately in diagnostic output (#5146, #5148, #5150, #5151).
- */
+/** Check all three preparation profiles and their archive byte counts. */
 export function inspectHumanPreparationProfiles(
   constructionProfile: unknown,
   realizationProfile: unknown,
   skinProfile: unknown,
   expectedArchiveBytes?: number | null,
-  workerProfile?: unknown,
-  expectedWorkerCount?: number | null,
 ): IHumanPreparationProfileDiagnostics {
   const missing: string[] = [];
   const constructionPresent: boolean = isPlainRecord(constructionProfile);
   const realizationPresent: boolean = isPlainRecord(realizationProfile);
   const skinPresent: boolean = isPlainRecord(skinProfile);
-  const workerPresent: boolean = isPlainRecord(workerProfile);
 
   let constructionStages: number = 0;
   let constructionPhases: number = 0;
@@ -141,7 +130,7 @@ export function inspectHumanPreparationProfiles(
   let constructionPieces: number = 0;
 
   if (!constructionPresent) {
-    missing.push("constructionProfile: missing payload from parity-w0");
+    missing.push("constructionProfile: missing payload");
   } else {
     const construction: Record<string, unknown> =
       constructionProfile as Record<string, unknown>;
@@ -181,7 +170,7 @@ export function inspectHumanPreparationProfiles(
   let realizationTriangles: number | null = null;
 
   if (!realizationPresent) {
-    missing.push("realizationProfile: missing payload from parity-w0");
+    missing.push("realizationProfile: missing payload");
   } else {
     const realization: Record<string, unknown> = realizationProfile as Record<
       string,
@@ -249,7 +238,7 @@ export function inspectHumanPreparationProfiles(
   let skinEncodeHashedBytes: number | null = null;
 
   if (!skinPresent) {
-    missing.push("skinProfile: missing payload from parity-w0");
+    missing.push("skinProfile: missing payload");
   } else {
     const skin: Record<string, unknown> = skinProfile as Record<
       string,
@@ -266,38 +255,10 @@ export function inspectHumanPreparationProfiles(
     skinEncodeHashedBytes = skinCheck.encodeHashedBytes;
   }
 
-  let workerCount: number | null = null;
-  let workerFitItems: number | null = null;
-  let workerSampleItems: number | null = null;
-  let workerSampleWaves: number | null = null;
-  let workerInitBakeCalls: number | null = null;
-  let workerClearBakeCalls: number | null = null;
-  let workerPerWorkerEntries: number = 0;
-  let workerTruncated: boolean | null = null;
-
-  if (!workerPresent) {
-    missing.push("workerProfile: missing payload from parity-w1");
-  } else {
-    const workerCheck: IWorkerProfileCheck = checkWorkerProfile(
-      workerProfile as Record<string, unknown>,
-      expectedWorkerCount,
-      missing,
-    );
-    workerCount = workerCheck.workerCount;
-    workerFitItems = workerCheck.fitItems;
-    workerSampleItems = workerCheck.sampleItems;
-    workerSampleWaves = workerCheck.sampleWaves;
-    workerInitBakeCalls = workerCheck.initBakeCalls;
-    workerClearBakeCalls = workerCheck.clearBakeCalls;
-    workerPerWorkerEntries = workerCheck.perWorkerEntries;
-    workerTruncated = workerCheck.truncated;
-  }
-
   return {
     constructionPresent,
     realizationPresent,
     skinPresent,
-    workerPresent,
     complete: missing.length === 0,
     missing,
     summary: {
@@ -315,14 +276,6 @@ export function inspectHumanPreparationProfiles(
       skinStages,
       skinEncodeSubStages,
       skinEncodeHashedBytes,
-      workerCount,
-      workerFitItems,
-      workerSampleItems,
-      workerSampleWaves,
-      workerInitBakeCalls,
-      workerClearBakeCalls,
-      workerPerWorkerEntries,
-      workerTruncated,
     },
   };
 }
@@ -332,17 +285,6 @@ interface ISkinProfileCheck {
   readonly stages: number;
   readonly encodeSubStages: number;
   readonly encodeHashedBytes: number | null;
-}
-
-interface IWorkerProfileCheck {
-  readonly workerCount: number | null;
-  readonly fitItems: number | null;
-  readonly sampleItems: number | null;
-  readonly sampleWaves: number | null;
-  readonly initBakeCalls: number | null;
-  readonly clearBakeCalls: number | null;
-  readonly perWorkerEntries: number;
-  readonly truncated: boolean | null;
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -766,259 +708,6 @@ function checkSkinSubStages(
     encodeSubStages: encodeRecords.size,
     encodeHashedBytes,
   };
-}
-
-function checkWorkerProfile(
-  worker: Record<string, unknown>,
-  expectedWorkerCount: number | null | undefined,
-  missing: string[],
-): IWorkerProfileCheck {
-  let workerCount: number | null = null;
-  if (isPositiveInteger(worker.workerCount)) {
-    workerCount = worker.workerCount;
-    if (
-      expectedWorkerCount !== undefined &&
-      expectedWorkerCount !== null &&
-      isPositiveInteger(expectedWorkerCount) &&
-      workerCount !== expectedWorkerCount
-    ) {
-      missing.push(
-        `workerProfile.workerCount (${workerCount}) !== expected (${expectedWorkerCount})`,
-      );
-    }
-  } else {
-    missing.push("workerProfile.workerCount: expected positive integer");
-  }
-  if (typeof worker.deferReady !== "boolean")
-    missing.push("workerProfile.deferReady: expected boolean");
-  for (const key of ["spawnMs", "readyWaitMs", "sharedPackMs", "closeMs"]) {
-    if (!isNonNegativeNumber(worker[key]))
-      missing.push(
-        `workerProfile.${key}: expected finite non-negative number`,
-      );
-  }
-  const truncated: boolean | null =
-    typeof worker.truncated === "boolean" ? worker.truncated : null;
-  if (truncated === null)
-    missing.push("workerProfile.truncated: expected boolean");
-
-  const fitItems: number | null = checkWorkerPhase(
-    worker.fitRegions,
-    "workerProfile.fitRegions",
-    missing,
-  );
-  const initBakeCalls: number | null = checkWorkerBroadcast(
-    worker.initBake,
-    "workerProfile.initBake",
-    missing,
-  );
-  const clearBakeCalls: number | null = checkWorkerBroadcast(
-    worker.clearBake,
-    "workerProfile.clearBake",
-    missing,
-  );
-  if (
-    initBakeCalls !== null &&
-    clearBakeCalls !== null &&
-    initBakeCalls !== clearBakeCalls
-  ) {
-    missing.push(
-      `workerProfile.clearBake.calls (${clearBakeCalls}) !== initBake.calls (${initBakeCalls})`,
-    );
-  }
-
-  const sampleResult: {
-    readonly calls: number | null;
-    readonly items: number | null;
-  } = checkWorkerSamplePhase(worker.sampleWaves, missing);
-
-  let perWorkerEntries: number = 0;
-  let perWorkerFitSum: number = 0;
-  let perWorkerSampleSum: number = 0;
-  let perWorkerValid: boolean = true;
-  if (!Array.isArray(worker.perWorker)) {
-    missing.push("workerProfile.perWorker: expected array");
-    perWorkerValid = false;
-  } else {
-    perWorkerEntries = worker.perWorker.length;
-    const expectedEntries: number | null =
-      workerCount === null
-        ? null
-        : Math.min(workerCount, MAX_TRACKED_WORKERS);
-    if (expectedEntries !== null && perWorkerEntries !== expectedEntries) {
-      missing.push(
-        `workerProfile.perWorker.length (${perWorkerEntries}) !== expected (${expectedEntries})`,
-      );
-    } else if (perWorkerEntries === 0) {
-      missing.push(
-        "workerProfile.perWorker: expected at least one worker stats entry",
-      );
-    }
-    for (let i: number = 0; i < worker.perWorker.length; ++i) {
-      const entry: unknown = worker.perWorker[i];
-      if (!isPlainRecord(entry)) {
-        missing.push(`workerProfile.perWorker[${i}]: expected object`);
-        perWorkerValid = false;
-        continue;
-      }
-      if (!isNonNegativeInteger(entry.workerId) || entry.workerId !== i)
-        missing.push(
-          `workerProfile.perWorker[${i}].workerId: expected ${i}`,
-        );
-      if (isNonNegativeInteger(entry.fitTasks)) {
-        perWorkerFitSum += entry.fitTasks;
-      } else {
-        missing.push(
-          `workerProfile.perWorker[${i}].fitTasks: expected finite non-negative integer`,
-        );
-        perWorkerValid = false;
-      }
-      if (isNonNegativeInteger(entry.sampleRequests)) {
-        perWorkerSampleSum += entry.sampleRequests;
-      } else {
-        missing.push(
-          `workerProfile.perWorker[${i}].sampleRequests: expected finite non-negative integer`,
-        );
-        perWorkerValid = false;
-      }
-      if (!Array.isArray(entry.distinctJobs)) {
-        missing.push(
-          `workerProfile.perWorker[${i}].distinctJobs: expected array`,
-        );
-      } else {
-        for (let j: number = 0; j < entry.distinctJobs.length; ++j) {
-          if (!isNonNegativeInteger(entry.distinctJobs[j]))
-            missing.push(
-              `workerProfile.perWorker[${i}].distinctJobs[${j}]: expected finite non-negative integer`,
-            );
-        }
-      }
-      if (!isNonNegativeInteger(entry.transferableBuffers))
-        missing.push(
-          `workerProfile.perWorker[${i}].transferableBuffers: expected finite non-negative integer`,
-        );
-    }
-  }
-
-  if (
-    perWorkerValid &&
-    workerCount !== null &&
-    workerCount <= MAX_TRACKED_WORKERS
-  ) {
-    if (fitItems !== null && perWorkerFitSum !== fitItems) {
-      missing.push(
-        `workerProfile.perWorker fitTasks sum (${perWorkerFitSum}) !== fitRegions.items (${fitItems})`,
-      );
-    }
-    if (sampleResult.items !== null && perWorkerSampleSum !== sampleResult.items) {
-      missing.push(
-        `workerProfile.perWorker sampleRequests sum (${perWorkerSampleSum}) !== sampleWaves.items (${sampleResult.items})`,
-      );
-    }
-  }
-
-  return {
-    workerCount,
-    fitItems,
-    sampleItems: sampleResult.items,
-    sampleWaves: sampleResult.calls,
-    initBakeCalls,
-    clearBakeCalls,
-    perWorkerEntries,
-    truncated,
-  };
-}
-
-function checkWorkerPhase(
-  value: unknown,
-  pathPrefix: string,
-  missing: string[],
-): number | null {
-  if (!isPlainRecord(value)) {
-    missing.push(`${pathPrefix}: expected object`);
-    return null;
-  }
-  if (!isPositiveInteger(value.calls))
-    missing.push(`${pathPrefix}.calls: expected positive integer`);
-  let items: number | null = null;
-  if (isPositiveInteger(value.items)) items = value.items;
-  else missing.push(`${pathPrefix}.items: expected positive integer`);
-  const queueOk: boolean = isNonNegativeInteger(value.queueBatches);
-  const sliceOk: boolean = isNonNegativeInteger(value.sliceBatches);
-  if (!queueOk)
-    missing.push(
-      `${pathPrefix}.queueBatches: expected finite non-negative integer`,
-    );
-  if (!sliceOk)
-    missing.push(
-      `${pathPrefix}.sliceBatches: expected finite non-negative integer`,
-    );
-  if (
-    queueOk &&
-    sliceOk &&
-    (value.queueBatches as number) + (value.sliceBatches as number) === 0
-  ) {
-    missing.push(`${pathPrefix}: expected at least one dispatched batch`);
-  }
-  for (const key of ["totalMs", "waitMs", "drainMs"]) {
-    if (!isNonNegativeNumber(value[key]))
-      missing.push(`${pathPrefix}.${key}: expected finite non-negative number`);
-  }
-  return items;
-}
-
-function checkWorkerBroadcast(
-  value: unknown,
-  pathPrefix: string,
-  missing: string[],
-): number | null {
-  if (!isPlainRecord(value)) {
-    missing.push(`${pathPrefix}: expected object`);
-    return null;
-  }
-  let calls: number | null = null;
-  if (isPositiveInteger(value.calls)) calls = value.calls;
-  else missing.push(`${pathPrefix}.calls: expected positive integer`);
-  for (const key of ["totalMs", "waitMs"]) {
-    if (!isNonNegativeNumber(value[key]))
-      missing.push(`${pathPrefix}.${key}: expected finite non-negative number`);
-  }
-  return calls;
-}
-
-function checkWorkerSamplePhase(
-  value: unknown,
-  missing: string[],
-): { readonly calls: number | null; readonly items: number | null } {
-  const items: number | null = checkWorkerPhase(
-    value,
-    "workerProfile.sampleWaves",
-    missing,
-  );
-  if (!isPlainRecord(value)) return { calls: null, items };
-  const calls: number | null = isPositiveInteger(value.calls)
-    ? value.calls
-    : null;
-  const maxOk: boolean = isPositiveInteger(value.maxWaveRequests);
-  const minOk: boolean = isPositiveInteger(value.minWaveRequests);
-  if (!maxOk)
-    missing.push(
-      "workerProfile.sampleWaves.maxWaveRequests: expected positive integer",
-    );
-  if (!minOk)
-    missing.push(
-      "workerProfile.sampleWaves.minWaveRequests: expected positive integer",
-    );
-  if (
-    maxOk &&
-    minOk &&
-    (value.minWaveRequests as number) > (value.maxWaveRequests as number)
-  ) {
-    missing.push(
-      `workerProfile.sampleWaves.minWaveRequests (${String(value.minWaveRequests)}) exceeded maxWaveRequests (${String(value.maxWaveRequests)})`,
-    );
-  }
-  return { calls, items };
 }
 
 function readSubStageCounts(

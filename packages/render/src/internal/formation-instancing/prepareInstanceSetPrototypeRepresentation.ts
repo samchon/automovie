@@ -12,15 +12,18 @@ import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRen
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import type { IInstanceRepresentation } from "./IInstanceRepresentation";
+import type { IRigidPrototype } from "./IRigidPrototype";
 import { exactPaletteMaterial } from "./exactPaletteMaterial";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 import { flattenInstancedObject } from "./flattenInstancedObject";
+import { readRigidPrototype } from "./readRigidPrototype";
 
 /**
  * Prepare one prototype's complete LOD table and release it if a tier refuses.
  *
  * A tier whose supplied model or loaded object is already in `prepared` reuses
- * that representation; identity, not the model ID, proves the same source.
+ * that representation. Adjacent generated records can also share geometry
+ * when the complete rigid input agrees and materials can be cloned safely.
  * Representations made here enter `prepared` only when the whole table
  * succeeds, so a refusal releases nothing another prototype draws.
  */
@@ -29,6 +32,7 @@ export function prepareInstanceSetPrototypeRepresentation(
   prototype: IAutoMovieCompiledInstancePrototype,
   index: number,
   prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation>,
+  adjacent?: { current?: IRigidPrototype },
 ): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>, IAutoMovieConstraintError, null> {
   return constructOwnedSceneResources(
     (own: <Resource extends IOwnedResource>(resource: Resource) => Resource):
@@ -36,6 +40,7 @@ export function prepareInstanceSetPrototypeRepresentation(
       const tiers: Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation> = new Map();
       const created: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
       const errors: IAutoMovieConstraintError[] = [];
+      let previous: IRigidPrototype | undefined = adjacent?.current;
       for (const [tierIndex, lod] of prototype.lod.entries()) {
         const model: IAutoMovieModel | undefined = input.models.get(lod.runtimeModel);
         const owner: string = `Instance set "${input.instanceSet.id}" prototype "${prototype.id}" LOD "${lod.tier}"`;
@@ -56,6 +61,29 @@ export function prepareInstanceSetPrototypeRepresentation(
           tiers.set(lod.tier, reused);
           continue;
         }
+        const values: readonly unknown[] | undefined = adjacent !== undefined && loaded === undefined
+          ? readRigidPrototype(model) : undefined;
+        if (values !== undefined && previous !== undefined &&
+          values.length === previous.values.length &&
+          values.every((value, i) => Object.is(value, previous!.values[i]))) {
+          // Only the surrounding set owns the earlier geometry. A later
+          // refused tier must retire just the new material variants.
+          const copies: Map<THREE.Material, THREE.Material> = new Map();
+          const tier: IInstanceRepresentation = {
+            ...previous.representation,
+            materials: previous.representation.materials.map((material) => {
+              let copy: THREE.Material | undefined = copies.get(material);
+              if (copy === undefined) {
+                copy = own(material.clone());
+                copies.set(material, copy);
+              }
+              return copy;
+            }),
+          };
+          created.set(source, tier);
+          tiers.set(lod.tier, tier);
+          continue;
+        }
         const shaped: ReturnType<typeof flattenInstancedModel> = loaded === undefined
           ? flattenInstancedModel(model, owner, undefined, `${path}.parts`)
           : flattenInstancedObject(loaded, owner, `${path}.parts`);
@@ -74,9 +102,14 @@ export function prepareInstanceSetPrototypeRepresentation(
         };
         created.set(source, tier);
         tiers.set(lod.tier, tier);
+        // Three's material clone drops custom shader closures.
+        if (values !== undefined && tier.materials.every((material) =>
+          !Object.hasOwn(material, "onBeforeCompile") && !Object.hasOwn(material, "customProgramCacheKey")))
+          previous = { values, representation: tier };
       }
       if (errors.length !== 0) return { success: false, value: null, errors };
       for (const [source, tier] of created) prepared.set(source, tier);
+      if (adjacent !== undefined && previous !== undefined) adjacent.current = previous;
       return { success: true, value: tiers };
     },
     (result): boolean => result.success,

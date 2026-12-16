@@ -13,7 +13,7 @@ How each statement was obtained:
 | code | Read by the author in the named file |
 | tool | A number printed by a tracked tool under `test/src/reference-conics`, with the output file |
 | frame | A render opened by the author beside the reference, with the round and the pixel region |
-| record | Taken from the campaign's supervision record of 2026-11-17 (another worker's measurement, not repeated by the author) |
+| record | Taken from the campaign's supervision record of 2026-11-17 (another subagent's measurement, not repeated by the author) |
 
 Rounds named below: `08-45-34` is `packages/human/.shots/family-conic-figure/2026-11-17T08-45-34.287Z/case-f1` (f1 as it stands, 1 diagnostic: `cut.axilla`).
 
@@ -296,7 +296,7 @@ The neck is its own family on the path from the neck's base centre (the midpoint
 | Jaw's angle to the ear's root | In, with the ear's root | The plate's loop crosses it |
 | Navel | Out | One net, `trunk.navel`; no defect seen |
 | Nipple and areola | Out | Not modelled as a form |
-| Nail folds, nail plates | Out: owned by the nail worker | It depends on each digit's distal phalanx frame and skin only |
+| Nail folds, nail plates | Out: owned by the nail subagent | It depends on each digit's distal phalanx frame and skin only |
 | Heel and sole | Out | The leg's own wall; no connection |
 | Scalp line | Out | Hair's work |
 | Gluteal cleft | In, with the crotch | The median seam's back half |
@@ -351,7 +351,7 @@ The head is a third work's ([The face in one shot](face-one-shot.md)): every fac
 
 The neck's upper ring stands 74 mm below the head's origin on the neck's path, the last station whose section is the neck's alone: read on that path, the section's length is 325 to 326 mm from 91.6 to 75.6 mm below the origin, 328.2 at 73.6 and 347.5 at 71.6, where the jaw's front has entered (`neck-star-2.txt`). The head's wall starts at that ring.
 
-A family is fitted by one worker at a time: every run of this batch's fit queue is named in the progress log before it starts, and no other fit of a listed family or net starts until it is stored.
+A family is fitted by one subagent at a time: every run of this batch's fit queue is named in the progress log before it starts, and no other fit of a listed family or net starts until it is stored.
 ### The body's wiring and fit requests
 
 [The body in one shot](body-one-shot.md) ends with ten wiring requests (W1 to W10) and five fit-tool requests (F1 to F5). They go into the same batch and the same whole-figure round as the joints. Who edits which file, so that no file has two writers at once:

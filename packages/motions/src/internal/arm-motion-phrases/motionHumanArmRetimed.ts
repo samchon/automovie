@@ -37,12 +37,13 @@ export function motionHumanArmRetimed(
     span.relax,
     span.end,
   );
-  const times: number[] = earlier.state.times.map((t: number): number =>
+  const state: IAutoMovieMotionHumanArmTrajectory.IState = earlier.state;
+  const times: number[] = state.times.map((t: number): number =>
     t <= before.ready ? reach(t) : t <= before.relax ? hold(t) : back(t),
   );
   for (let k: number = 1; k < times.length; ++k)
     if (times[k]! <= times[k - 1]!) return undefined;
-  return { times, x: earlier.state.x, penalty: earlier.state.penalty };
+  return { times, x: state.x, penalty: state.penalty };
 }
 
 /**

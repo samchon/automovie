@@ -28,9 +28,6 @@ const MAX_DECODE_BYTES: number = 1024 * 1024 * 1024;
 /** Per-child preparation timeout (10 minutes, bounded well inside the 60-minute CI job). */
 const PREPARE_TIMEOUT_MS: number = 10 * 60_000;
 
-/** Auto-worker ceiling for LOD profiles, matching `runHumanSkinChild.ts`. */
-const MAX_LOD_CONTACT_WORKERS: number = 4;
-
 /** Real F1 specimen revision and capture matrix pose sharing the Campaign 6 body rig. */
 const F1_REVISION: string = "f1";
 const F1_POSE: string = "body-closeups";
@@ -52,7 +49,6 @@ const PROFILE_ENV_KEYS: readonly string[] = [
   "AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE",
   "AUTOMOVIE_HUMAN_REALIZATION_PROFILE",
   "AUTOMOVIE_HUMAN_SKIN_PROFILE",
-  "AUTOMOVIE_HUMAN_WORKER_PROFILE",
 ];
 
 interface IEsbuildOnLoadArgs {
@@ -110,7 +106,6 @@ interface IHumanSkinPreparationProps {
   readonly output: string;
   readonly esbuild: IEsbuildModule;
   readonly timeoutMs: number;
-  readonly workers?: number;
   readonly bundleCache?: Map<string, string>;
   readonly stderr?: (chunk: string) => void;
 }
@@ -204,7 +199,6 @@ interface IExtractedPreparationProfiles {
   readonly constructionProfile: Record<string, unknown> | null;
   readonly realizationProfile: Record<string, unknown> | null;
   readonly skinProfile: Record<string, unknown> | null;
-  readonly workerProfile: Record<string, unknown> | null;
   readonly stages: readonly Record<string, unknown>[];
 }
 
@@ -212,7 +206,6 @@ interface IPreparationProfileDiagnostics {
   readonly constructionPresent: boolean;
   readonly realizationPresent: boolean;
   readonly skinPresent: boolean;
-  readonly workerPresent: boolean;
   readonly complete: boolean;
   readonly missing: readonly string[];
   readonly summary: {
@@ -230,14 +223,6 @@ interface IPreparationProfileDiagnostics {
     readonly skinStages: number;
     readonly skinEncodeSubStages: number;
     readonly skinEncodeHashedBytes: number | null;
-    readonly workerCount: number | null;
-    readonly workerFitItems: number | null;
-    readonly workerSampleItems: number | null;
-    readonly workerSampleWaves: number | null;
-    readonly workerInitBakeCalls: number | null;
-    readonly workerClearBakeCalls: number | null;
-    readonly workerPerWorkerEntries: number;
-    readonly workerTruncated: boolean | null;
   };
 }
 
@@ -251,9 +236,9 @@ interface IFixedF1TimingBreakdown {
   readonly constructionThroughMeshMs: number | null;
   readonly profiledRigSubStagesMs: number | null;
   readonly profiledArchiveEncodeMs: number | null;
-  readonly parityZeroConstructionThroughMeshMs: number | null;
-  readonly parityZeroRigWallMs: number | null;
-  readonly parityZeroRigUnprofiledOrContactMs: number | null;
+  readonly profiledConstructionThroughMeshMs: number | null;
+  readonly profiledRigWallMs: number | null;
+  readonly profiledRigUnprofiledOrContactMs: number | null;
   readonly coldStartupBeforeConstructionMs: number | null;
   readonly coldConstructionInputsMs: number | null;
   readonly coldRealizationMs: number | null;
@@ -276,12 +261,6 @@ interface IWorkspaceBridge {
     maximumBytes?: number,
   ) => IHumanSkinMemoryStore;
   readonly loadProductionEsbuild: (root: string) => IEsbuildModule;
-  readonly resolveContactWorkerCount: (
-    requested?: number,
-    envValue?: string,
-    parallelism?: number,
-    maxAutoWorkers?: number,
-  ) => number;
   readonly runHumanSkinPreparation: (
     props: IHumanSkinPreparationProps,
   ) => Promise<IHumanSkinPrepareOutcome>;
@@ -298,8 +277,6 @@ interface IWorkspaceBridge {
     realizationProfile: unknown,
     skinProfile: unknown,
     expectedArchiveBytes?: number | null,
-    workerProfile?: unknown,
-    expectedWorkerCount?: number | null,
   ) => IPreparationProfileDiagnostics;
   readonly AutoMovieHumanF1: {
     masterLod(): unknown;
@@ -375,7 +352,6 @@ interface IColdMetrics {
   readonly ok: boolean;
   readonly source: string | null;
   readonly prepareInvocations: number;
-  readonly resolvedWorkers: number;
   readonly hashMs: number | null;
   readonly lookupMissMs: number | null;
   readonly prepareHostMs: number | null;
@@ -399,8 +375,7 @@ interface IWarmLoadMetrics {
 }
 
 interface IDeterminismRun {
-  readonly workers: number;
-  readonly source: "cold-cache-host" | "runHumanSkinPreparation";
+  readonly label: "cold-cache-host" | "profiled" | "plain";
   readonly ok: boolean;
   readonly identityMatch: boolean;
   readonly bytes: number | null;
@@ -433,15 +408,13 @@ interface IGateResult {
 }
 
 interface IVerificationReport {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly status: "pass" | "fail";
   readonly scope: "cpu-preparation-and-archive-only";
   readonly environment: {
     readonly platform: NodeJS.Platform;
     readonly arch: string;
     readonly nodeVersion: string;
-    readonly availableParallelism: number;
-    readonly resolvedAutoWorkers: number;
     readonly nodeOptions: string | null;
     readonly tempRootKind: "RUNNER_TEMP" | "os.tmpdir";
   };
@@ -478,7 +451,6 @@ interface IVerificationReport {
     readonly skinMetrics: ISkinMetrics | null;
   };
   readonly determinism: {
-    readonly workerCounts: readonly number[];
     readonly runs: readonly IDeterminismRun[];
     readonly allByteIdentical: boolean;
     readonly allSha256Identical: boolean;
@@ -487,7 +459,6 @@ interface IVerificationReport {
   readonly constructionProfile: Record<string, unknown> | null;
   readonly realizationProfile: Record<string, unknown> | null;
   readonly skinProfile: Record<string, unknown> | null;
-  readonly workerProfile: Record<string, unknown> | null;
   readonly profileDiagnostics: IPreparationProfileDiagnostics;
   readonly integrityIssues: readonly string[];
   readonly gates: readonly IGateResult[];
@@ -528,8 +499,7 @@ function errorMessage(error: unknown): string {
 /**
  * Run `fn` with all opt-in preparation profiling environment variables cleared
  * except explicit `overrides`, restoring every original value in `finally` so
- * pre-existing parent environment switches never leak into `cold-w4` or
- * unintended parity runs.
+ * pre-existing parent environment switches never leak into unprofiled runs.
  */
 async function withProfileEnv<T>(
   overrides: Readonly<Record<string, string | undefined>>,
@@ -604,10 +574,7 @@ function compareArchiveBytes(
   };
 }
 
-/**
- * Bind `__dirname` to each workspace source module's real folder without
- * rewriting string literals such as `__filename` in `runHumanSkinPreparation`.
- */
+/** Resolve the preparation child relative to its original workspace module. */
 function createPackageLocationPlugin(): IEsbuildPlugin {
   return {
     name: "package-location",
@@ -1098,7 +1065,7 @@ function readStageElapsedMs(
  */
 function summarizeFixedF1Timing(
   cold: IColdMetrics,
-  parityZeroStages: readonly Record<string, unknown>[],
+  profiledStages: readonly Record<string, unknown>[],
   constructionProfile: Record<string, unknown> | null,
   realizationProfile: Record<string, unknown> | null,
   skinProfile: Record<string, unknown> | null,
@@ -1169,29 +1136,29 @@ function summarizeFixedF1Timing(
     if (sawEncode) profiledArchiveEncodeMs = roundMs(encodeSum);
   }
 
-  const p0ConstructionStart: number | null = readStageElapsedMs(
-    parityZeroStages,
+  const profiledConstructionStart: number | null = readStageElapsedMs(
+    profiledStages,
     "construction",
   );
-  const p0PrepareStart: number | null = readStageElapsedMs(
-    parityZeroStages,
+  const profiledPrepareStart: number | null = readStageElapsedMs(
+    profiledStages,
     "prepare",
   );
-  const p0EncodeStart: number | null = readStageElapsedMs(
-    parityZeroStages,
+  const profiledEncodeStart: number | null = readStageElapsedMs(
+    profiledStages,
     "encode",
   );
-  const parityZeroConstructionThroughMeshMs: number | null =
-    p0ConstructionStart !== null && p0PrepareStart !== null
-      ? roundMs(Math.max(0, p0PrepareStart - p0ConstructionStart))
+  const profiledConstructionThroughMeshMs: number | null =
+    profiledConstructionStart !== null && profiledPrepareStart !== null
+      ? roundMs(Math.max(0, profiledPrepareStart - profiledConstructionStart))
       : null;
-  const parityZeroRigWallMs: number | null =
-    p0PrepareStart !== null && p0EncodeStart !== null
-      ? roundMs(Math.max(0, p0EncodeStart - p0PrepareStart))
+  const profiledRigWallMs: number | null =
+    profiledPrepareStart !== null && profiledEncodeStart !== null
+      ? roundMs(Math.max(0, profiledEncodeStart - profiledPrepareStart))
       : null;
-  const parityZeroRigUnprofiledOrContactMs: number | null =
-    parityZeroRigWallMs !== null && profiledRigSubStagesMs !== null
-      ? roundMs(Math.max(0, parityZeroRigWallMs - profiledRigSubStagesMs))
+  const profiledRigUnprofiledOrContactMs: number | null =
+    profiledRigWallMs !== null && profiledRigSubStagesMs !== null
+      ? roundMs(Math.max(0, profiledRigWallMs - profiledRigSubStagesMs))
       : null;
 
   const coldConstructionStart: number | null = readStageElapsedMs(
@@ -1256,9 +1223,9 @@ function summarizeFixedF1Timing(
     ["constructionThroughMeshMs", constructionThroughMeshMs],
     ["profiledRigSubStagesMs", profiledRigSubStagesMs],
     ["profiledArchiveEncodeMs", profiledArchiveEncodeMs],
-    ["parityZeroConstructionThroughMeshMs", parityZeroConstructionThroughMeshMs],
-    ["parityZeroRigWallMs", parityZeroRigWallMs],
-    ["parityZeroRigUnprofiledOrContactMs", parityZeroRigUnprofiledOrContactMs],
+    ["profiledConstructionThroughMeshMs", profiledConstructionThroughMeshMs],
+    ["profiledRigWallMs", profiledRigWallMs],
+    ["profiledRigUnprofiledOrContactMs", profiledRigUnprofiledOrContactMs],
     ["coldStartupBeforeConstructionMs", coldStartupBeforeConstructionMs],
     ["coldConstructionInputsMs", coldConstructionInputsMs],
     ["coldRealizationMs", coldRealizationMs],
@@ -1286,9 +1253,9 @@ function summarizeFixedF1Timing(
     constructionThroughMeshMs,
     profiledRigSubStagesMs,
     profiledArchiveEncodeMs,
-    parityZeroConstructionThroughMeshMs,
-    parityZeroRigWallMs,
-    parityZeroRigUnprofiledOrContactMs,
+    profiledConstructionThroughMeshMs,
+    profiledRigWallMs,
+    profiledRigUnprofiledOrContactMs,
     coldStartupBeforeConstructionMs,
     coldConstructionInputsMs,
     coldRealizationMs,
@@ -1303,14 +1270,8 @@ function summarizeFixedF1Timing(
 }
 
 /**
- * Execute fixed-F1 cold/warm preparation diagnostics, archive size budget,
- * 0/1/N deterministic worker verification, and separate construction-through-mesh
- * vs rigging timing reporting against the real host cache plugin and preparation
- * child.
- *
- * Follows JoltPhysics (`PhysicsDeterminismTests.cpp`, `7f019b736a52`) for
- * bitwise cross-worker determinism checks and hyperfine (`export/json.rs`,
- * `c51615249805`) for structured JSON metric output.
+ * Compare cold and cached F1 loads with two fresh serial preparations.
+ * Profile just one rebuild to check that instrumentation preserves the archive.
  */
 async function main(): Promise<void> {
   const runStart: number = performance.now();
@@ -1354,16 +1315,6 @@ async function main(): Promise<void> {
       bridge.AutoMovieHumanPreparedSkin.version;
     const versionTag: string = `v${preparedSkinVersion}`;
     const prepareRoute: string = "/__automovie/human-skin/prepare";
-
-    const parallelism: number = os.availableParallelism();
-    const resolvedAutoWorkers: number = bridge.resolveContactWorkerCount(
-      undefined,
-      process.env.AUTOMOVIE_HUMAN_WORKERS,
-      parallelism,
-      MAX_LOD_CONTACT_WORKERS,
-    );
-    const multiWorkerCount: number = Math.max(2, resolvedAutoWorkers);
-    const workerCounts: readonly number[] = [0, 1, multiWorkerCount];
 
     // Isolated temp cache host with a local esbuild forwarder so the real
     // default prepareRunner (`loadProductionEsbuild`, `resolvePrepareEntry`
@@ -1425,9 +1376,7 @@ async function main(): Promise<void> {
     //    No static specimen or table digests are computed before `coldStart`
     //    (hyperfine `src/benchmark/mod.rs:215-265`, `c51615249805`).
     // -----------------------------------------------------------------------
-    const coldStages: IStageCollector = createStageCollector(
-      `cold-w${resolvedAutoWorkers}`,
-    );
+    const coldStages: IStageCollector = createStageCollector("cold-cache-host");
     let specimenDigest: string = "";
     let rawSpec: Record<string, unknown> = {};
     let wireSpec: Record<string, unknown> = {};
@@ -1447,7 +1396,6 @@ async function main(): Promise<void> {
       ok: false,
       source: null,
       prepareInvocations: 0,
-      resolvedWorkers: resolvedAutoWorkers,
       hashMs: null,
       lookupMissMs: null,
       prepareHostMs: null,
@@ -1461,7 +1409,7 @@ async function main(): Promise<void> {
     };
 
     process.stderr.write(
-      `[verify-human] starting cold F1 load (${versionTag}, autoWorkers=${resolvedAutoWorkers})\n`,
+      `[verify-human] starting cold F1 load (${versionTag})\n`,
     );
     const coldMemoryStore: IHumanSkinMemoryStore =
       bridge.createHumanSkinMemoryStore();
@@ -1670,7 +1618,6 @@ async function main(): Promise<void> {
         ok: coldError === null && coldArchive !== null && coldSkin !== null,
         source: coldSource,
         prepareInvocations: coldPrepareInvocations,
-        resolvedWorkers: resolvedAutoWorkers,
         hashMs,
         lookupMissMs,
         prepareHostMs,
@@ -1689,7 +1636,7 @@ async function main(): Promise<void> {
     }
 
     // If cold failed before computing specIdentity, derive spec inputs now so
-    // the 0/1/N parity loop and report still have complete spec metadata.
+    // the serial rebuilds and report still have complete spec metadata.
     if (specIdentity.length === 0) {
       specimenDigest = bridge.f1SpecimenDigest();
       rawSpec = {
@@ -1970,7 +1917,7 @@ async function main(): Promise<void> {
     }
 
     // -----------------------------------------------------------------------
-    // 3. Deterministic 0 / 1 / N worker archive bytes & SHA-256 verification.
+    // 3. Compare archive bytes and SHA-256 across independent preparations.
     // -----------------------------------------------------------------------
     const parityDir: string = path.join(workDir, "parity");
     await mkdir(parityDir, { recursive: true });
@@ -1979,79 +1926,40 @@ async function main(): Promise<void> {
     let constructionProfile: Record<string, unknown> | null = null;
     let realizationProfile: Record<string, unknown> | null = null;
     let skinProfile: Record<string, unknown> | null = null;
-    let workerProfile: Record<string, unknown> | null = null;
-    let baselineLabel: string | null = null;
-    let baselineBytes: Buffer | null = null;
-    let baselineSha256: string | null = null;
-    let baselineTrailerSha256: string | null = null;
+    determinismRuns.push({
+      label: "cold-cache-host",
+      ok: coldMetrics.ok,
+      identityMatch: coldArchive !== null,
+      bytes: coldArchive?.byteLength ?? null,
+      sha256: coldSha256,
+      payloadTrailerSha256: coldTrailerSha256,
+      elapsedMs: coldMetrics.prepareHostMs,
+      stages: coldMetrics.stages,
+      stderrLines: coldMetrics.stderrLines,
+      error: coldMetrics.error,
+    });
+    let baselineLabel: string = "cold-cache-host";
+    let baselineBytes: Buffer | null = coldArchive;
+    let baselineSha256: string | null = coldSha256;
+    let baselineTrailerSha256: string | null = coldTrailerSha256;
 
-    for (const workers of workerCounts) {
-      const canReuseColdAsMulti: boolean =
-        workers === multiWorkerCount &&
-        resolvedAutoWorkers === multiWorkerCount &&
-        coldArchive !== null &&
-        coldSha256 !== null &&
-        coldMetrics.ok;
-
-      if (canReuseColdAsMulti) {
-        const label: string = `workers=${workers} (cold-cache-host)`;
-        determinismRuns.push({
-          workers,
-          source: "cold-cache-host",
-          ok: true,
-          identityMatch: true,
-          bytes: coldArchive!.byteLength,
-          sha256: coldSha256,
-          payloadTrailerSha256: coldTrailerSha256,
-          elapsedMs: coldMetrics.prepareHostMs,
-          stages: coldMetrics.stages,
-          stderrLines: coldMetrics.stderrLines,
-          error: null,
-        });
-        if (baselineBytes === null) {
-          baselineLabel = label;
-          baselineBytes = coldArchive!;
-          baselineSha256 = coldSha256!;
-          baselineTrailerSha256 = coldTrailerSha256;
-        } else {
-          const mismatch: IDeterminismMismatch | null = compareArchiveBytes(
-            baselineLabel!,
-            baselineBytes,
-            baselineSha256!,
-            label,
-            coldArchive!,
-            coldSha256!,
-          );
-          if (mismatch !== null) determinismMismatches.push(mismatch);
-        }
-        continue;
-      }
-
-      const label: string = `workers=${workers}`;
-      const collector: IStageCollector = createStageCollector(`parity-w${workers}`);
-      const outputFile: string = path.join(parityDir, `archive-w${workers}`);
+    const rebuilds: readonly ["profiled", "plain"] = ["profiled", "plain"];
+    for (const label of rebuilds) {
+      const collector: IStageCollector = createStageCollector(label);
+      const outputFile: string = path.join(parityDir, label);
       process.stderr.write(
         `[verify-human] running deterministic preparation parity (${label})\n`,
       );
       const start: number = performance.now();
       let runRecord: IDeterminismRun;
-      // Enable opt-in construction, core realization, and skin/archive
-      // sub-stage profiling only on the existing 0-worker parity run, and
-      // enable CLI contact worker pool profiling only on the existing 1-worker
-      // parity run, while clearing all four switches on every other run so
-      // cold-w4 stays untouched and 0/1/N byte equality proves profiling
-      // changes zero archive bytes.
-      const enableConstructionProfile: boolean = workers === 0;
-      const enableWorkerProfile: boolean = workers === 1;
-      const profileEnvOverrides: Readonly<Record<string, string | undefined>> =
+      const enableConstructionProfile: boolean = label === "profiled";
+      const profileEnvOverrides: Readonly<Record<string, string>> =
         enableConstructionProfile
           ? {
               AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE: "1",
               AUTOMOVIE_HUMAN_SKIN_PROFILE: "1",
             }
-          : enableWorkerProfile
-            ? { AUTOMOVIE_HUMAN_WORKER_PROFILE: "1" }
-            : {};
+          : {};
       try {
         const outcome: IHumanSkinPrepareOutcome = await withProfileEnv(
           profileEnvOverrides,
@@ -2063,7 +1971,6 @@ async function main(): Promise<void> {
               output: outputFile,
               esbuild: humanEsbuild,
               timeoutMs: PREPARE_TIMEOUT_MS,
-              workers,
               bundleCache: parityBundleCache,
               stderr: collector.onStderr,
             }),
@@ -2077,15 +1984,11 @@ async function main(): Promise<void> {
           realizationProfile = extracted.realizationProfile;
           skinProfile = extracted.skinProfile;
         }
-        if (enableWorkerProfile) {
-          workerProfile = extracted.workerProfile;
-        }
         const filteredStages: readonly Record<string, unknown>[] =
           extracted.stages;
         if (!outcome.success) {
           runRecord = {
-            workers,
-            source: "runHumanSkinPreparation",
+            label,
             ok: false,
             identityMatch: false,
             bytes: null,
@@ -2108,8 +2011,7 @@ async function main(): Promise<void> {
               ? `file byte length ${bytes.byteLength} !== reported ${outcome.bytes}`
               : null;
           runRecord = {
-            workers,
-            source: "runHumanSkinPreparation",
+            label,
             ok: errorDetail === null,
             identityMatch,
             bytes: bytes.byteLength,
@@ -2127,7 +2029,7 @@ async function main(): Promise<void> {
             baselineTrailerSha256 = trailerSha256;
           } else {
             const mismatch: IDeterminismMismatch | null = compareArchiveBytes(
-              baselineLabel!,
+              baselineLabel,
               baselineBytes,
               baselineSha256!,
               label,
@@ -2146,12 +2048,8 @@ async function main(): Promise<void> {
           realizationProfile = extracted.realizationProfile;
           skinProfile = extracted.skinProfile;
         }
-        if (enableWorkerProfile) {
-          workerProfile = extracted.workerProfile;
-        }
         runRecord = {
-          workers,
-          source: "runHumanSkinPreparation",
+          label,
           ok: false,
           identityMatch: false,
           bytes: null,
@@ -2168,27 +2066,8 @@ async function main(): Promise<void> {
       determinismRuns.push(runRecord);
     }
 
-    // If cold ran with autoWorkers < 2, still verify cold archive matches 0/1/N baseline.
-    if (
-      coldArchive !== null &&
-      coldSha256 !== null &&
-      resolvedAutoWorkers !== multiWorkerCount &&
-      baselineBytes !== null &&
-      baselineSha256 !== null
-    ) {
-      const coldMismatch: IDeterminismMismatch | null = compareArchiveBytes(
-        baselineLabel!,
-        baselineBytes,
-        baselineSha256,
-        `cold-cache-host (autoWorkers=${resolvedAutoWorkers})`,
-        coldArchive,
-        coldSha256,
-      );
-      if (coldMismatch !== null) determinismMismatches.push(coldMismatch);
-    }
-
     const allParityRunsOk: boolean =
-      determinismRuns.length === workerCounts.length &&
+      determinismRuns.length === 1 + rebuilds.length &&
       determinismRuns.every(
         (run: IDeterminismRun): boolean => run.ok && run.identityMatch,
       );
@@ -2197,30 +2076,22 @@ async function main(): Promise<void> {
         .map((run: IDeterminismRun): string | null => run.sha256)
         .filter((sha: string | null): sha is string => sha !== null),
     );
-    const allSha256Identical: boolean =
-      allParityRunsOk &&
-      uniqueShas.size === 1 &&
-      determinismMismatches.length === 0;
+    const allSha256Identical: boolean = allParityRunsOk && uniqueShas.size === 1;
     const allByteIdentical: boolean =
       allSha256Identical && determinismMismatches.length === 0;
 
-    const parityZeroRun: IDeterminismRun | undefined = determinismRuns.find(
-      (run: IDeterminismRun): boolean => run.workers === 0,
-    );
-    const parityOneRun: IDeterminismRun | undefined = determinismRuns.find(
-      (run: IDeterminismRun): boolean => run.workers === 1,
+    const profiledRun: IDeterminismRun | undefined = determinismRuns.find(
+      (run: IDeterminismRun): boolean => run.label === "profiled",
     );
     const profileDiagnostics: IPreparationProfileDiagnostics =
       bridge.inspectHumanPreparationProfiles(
         constructionProfile,
         realizationProfile,
         skinProfile,
-        parityZeroRun?.bytes ?? null,
-        workerProfile,
-        parityOneRun?.workers ?? 1,
+        profiledRun?.bytes ?? null,
       );
     if (
-      (parityZeroRun?.ok === true || parityOneRun?.ok === true) &&
+      profiledRun?.ok === true &&
       !profileDiagnostics.complete
     ) {
       process.stderr.write(
@@ -2266,7 +2137,7 @@ async function main(): Promise<void> {
     // -----------------------------------------------------------------------
     const timingBreakdown: IFixedF1TimingBreakdown = summarizeFixedF1Timing(
       coldMetrics,
-      parityZeroRun?.stages ?? [],
+      profiledRun?.stages ?? [],
       constructionProfile,
       realizationProfile,
       skinProfile,
@@ -2373,12 +2244,12 @@ async function main(): Promise<void> {
             : null),
       },
       {
-        name: "determinism-0-1-N",
+        name: "determinism",
         passed: allByteIdentical && allSha256Identical,
         measured: allByteIdentical
-          ? `identical across [${workerCounts.join(", ")}] (sha256:${baselineSha256})`
-          : `failed across [${workerCounts.join(", ")}] (${determinismMismatches.length} mismatch(es))`,
-        limit: `byte- and SHA-256-identical across [${workerCounts.join(", ")}]`,
+          ? `identical across cold, profiled and plain preparations (sha256:${baselineSha256})`
+          : `failed across cold, profiled and plain preparations (${determinismMismatches.length} mismatch(es))`,
+        limit: `byte- and SHA-256-identical across cold, profiled and plain preparations`,
         detail: allByteIdentical
           ? null
           : !allParityRunsOk
@@ -2389,7 +2260,7 @@ async function main(): Promise<void> {
                 )
                 .map(
                   (run: IDeterminismRun): string =>
-                    `workers=${run.workers}: ${run.error ?? "failed"}`,
+                    `${run.label}: ${run.error ?? "failed"}`,
                 )
                 .join("; ")
             : determinismMismatches
@@ -2427,15 +2298,13 @@ async function main(): Promise<void> {
       );
 
     const report: IVerificationReport = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       status: failures.length === 0 ? "pass" : "fail",
       scope: "cpu-preparation-and-archive-only",
       environment: {
         platform: process.platform,
         arch: process.arch,
         nodeVersion: process.version,
-        availableParallelism: parallelism,
-        resolvedAutoWorkers,
         nodeOptions: process.env.NODE_OPTIONS ?? null,
         tempRootKind,
       },
@@ -2468,7 +2337,6 @@ async function main(): Promise<void> {
         skinMetrics,
       },
       determinism: {
-        workerCounts,
         runs: determinismRuns,
         allByteIdentical,
         allSha256Identical,
@@ -2477,7 +2345,6 @@ async function main(): Promise<void> {
       constructionProfile,
       realizationProfile,
       skinProfile,
-      workerProfile,
       profileDiagnostics,
       integrityIssues,
       gates,
@@ -2504,7 +2371,7 @@ async function main(): Promise<void> {
 withProfileEnv({}, (): Promise<void> => main()).catch((error: unknown): void => {
   const message: string = errorMessage(error);
   const fatal: Record<string, unknown> = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     status: "fail",
     scope: "cpu-preparation-and-archive-only",
     failures: [`fatal: ${message}`],

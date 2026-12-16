@@ -13,13 +13,15 @@ import type {
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**
- * Author root contact and retained distal depth together; unavailable parent jets are not invented.
+ * Scale the root chord about its moving centre for a buried merge.
+ * Direct contact keeps the original parent jets.
  */
 export function humanToeVerticalCreate(
   stations: readonly number[],
   root: IAutoMovieHumanFootConnection.IChord,
   hidden: IAutoMovieHumanFootConnection.IChord,
   distal: number,
+  reach: number = 1,
 ): IAutoMovieHumanToeVertical.ISource {
   const total: number = stations.at(-1)!;
   const parameter: NonNullable<IAutoMovieViewPart.IOutline["parameter"]> = {
@@ -39,10 +41,17 @@ export function humanToeVerticalCreate(
         "Toe contact physical2 unavailable",
     );
   const rootHalf: Scalar = [
-    root.depth / 2,
-    (root.upper[1] - root.lower[1]) / 2,
-    (root.upper[2] - root.lower[2]) / 2,
+    (reach * root.depth) / 2,
+    (reach * (root.upper[1] - root.lower[1])) / 2,
+    (reach * (root.upper[2] - root.lower[2])) / 2,
   ];
+  const bottom: Scalar = reach === 1
+    ? root.lower
+    : [
+        root.centre - rootHalf[0],
+        (root.upper[1] + root.lower[1]) / 2 - rootHalf[1],
+        (root.upper[2] + root.lower[2]) / 2 - rootHalf[2],
+      ];
   const half: number = distal / 2;
   const radial: IAutoMovieViewPart.IKnot[] = stations.map(
     (station: number, index: number): IAutoMovieViewPart.IKnot => ({
@@ -92,7 +101,7 @@ export function humanToeVerticalCreate(
           : { first: 0, second: 0 };
       const jet: IAutoMovieViewPart.IKnot["jet"] =
         index === 1
-          ? convert(root.lower!, parameter, station)
+          ? convert(bottom, parameter, station)
           : index === 0 || index + 1 === stations.length
             ? {
                 first: hJet.first! - radialAt.parameterJet[0] * Math.PI,
@@ -109,9 +118,9 @@ export function humanToeVerticalCreate(
           index === 0
             ? hidden.centre
             : index === 1
-              ? root.bottom
+              ? bottom[0]
               : index === 2
-                ? root.bottom / 2
+                ? bottom[0] / 2
                 : index + 1 === stations.length
                   ? half
                   : 0,

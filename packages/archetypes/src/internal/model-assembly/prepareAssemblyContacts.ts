@@ -1,5 +1,6 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
+import type { IArchetypeRoundHull } from "../path-clearance/IArchetypeRoundHull";
 import type { IAssemblyContactEvidence } from "./IAssemblyContactEvidence";
 import type { IAssemblyContactKernel } from "./IAssemblyContactKernel";
 import type { IAssemblyContactModel } from "./IAssemblyContactModel";
@@ -17,8 +18,9 @@ import { reportAssemblyContact } from "./reportAssemblyContact";
 
 /**
  * Compile declared model-space pairs, without inferring intent from a coupling.
- * Only admitted local kernels survive an invocation, keyed by their geometry
- * or immutable cell. Every pose rebinds names and recomputes its own witnesses.
+ * Each declared path can also reuse its last primitive across publications
+ * after checking its shape and every dimension. Meshes require the same cell.
+ * Every pose rebinds names and recomputes its own witnesses.
  *
  * @param relations Ordered part relations, copied before any model is read.
  * @returns A reader limited by distinct unordered pair measurements. A
@@ -28,7 +30,7 @@ import { reportAssemblyContact } from "./reportAssemblyContact";
 export function prepareAssemblyContacts(
   relations: readonly IAssemblyContactRelation[],
 ): IAssemblyContactReader {
-  const paths: Set<string> = new Set();
+  const paths: Map<string, IAssemblyContactKernel | undefined> = new Map();
   const pairs: Map<string, Map<string, number>> = new Map();
   let size: number = 0;
   const plan: IAssemblyContactStep[] = relations.map((input: IAssemblyContactRelation): IAssemblyContactStep => {
@@ -41,8 +43,8 @@ export function prepareAssemblyContacts(
       (surface !== "solid" && surface !== "collider") ||
       !Number.isFinite(threshold) || threshold < 0 || a === b)
       return { relation, slot: null, reversed: false };
-    paths.add(a);
-    paths.add(b);
+    paths.set(a, undefined);
+    paths.set(b, undefined);
     const reversed: boolean = b < a;
     const first: string = reversed ? b : a;
     const second: string = reversed ? a : b;
@@ -66,6 +68,7 @@ export function prepareAssemblyContacts(
     let cells: typeof model.convexCells | undefined;
     const selected: Map<string, IAssemblyContactPart | string> = new Map();
     const placed: Map<string, IAssemblyContactPlaced> = new Map();
+    let rims: Map<string, IArchetypeRoundHull> | undefined;
     const measured: Map<number, IAssemblyContactEvidence | null> = new Map();
     const results: IAssemblyContactResult[] = [];
     let preparations: number = 0;
@@ -85,13 +88,16 @@ export function prepareAssemblyContacts(
     function place(part: IAssemblyContactPart): IAssemblyContactPlaced | undefined {
       const known: IAssemblyContactPlaced | undefined = placed.get(part.id);
       if (known !== undefined) return known;
-      let kernel: IAssemblyContactKernel | undefined = kernels.get(part.generation);
+      const primitive: boolean = part.geometry.type === "primitive";
+      const shared: IAssemblyContactKernel | undefined = kernels.get(part.generation);
+      let kernel: IAssemblyContactKernel | undefined = shared ?? (primitive ? paths.get(part.id) : undefined);
       if (kernel === undefined || !matchesAssemblyContactKernel(kernel.geometry, part.geometry)) {
-        kernel = prepareAssemblyContactKernel(part);
+        kernel = prepareAssemblyContactKernel(part, rims ??= new Map());
         if (kernel === undefined) return undefined;
-        kernels.set(part.generation, kernel);
         ++preparations;
       }
+      if (shared !== kernel) kernels.set(part.generation, kernel);
+      if (primitive) paths.set(part.id, kernel);
       const value: IAssemblyContactPlaced = {
         kernel, pose: part.pose, bounds: kernel.contact.bounds(part.pose),
       };

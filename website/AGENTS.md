@@ -12,7 +12,7 @@ Link to a rule a package owns, in its JSDoc or `/api/` entry, instead of restati
 
 ## Pages
 
-Show a card or a player from a baked take, never by planning a take in the browser while the visitor waits. A page reads `BakedManifest` while it is exported and falls back to the take worker only for a take never baked. Compute in the page only what the visitor asks for, such as another take or a playground composition.
+Show a card or a player from a baked take. Read `BakedManifest` at export. Load the gallery computation on demand only for an unbaked take, such as another take or a playground composition.
 
 A scene that plays must bake. The bake exits 1 when the packages refuse one, so fix the scene record or mark it `refusedUntil` in the same change.
 
@@ -29,15 +29,14 @@ Import packages only by their roots; `build/imports.ts` refuses subpaths and sou
 
 ## Verify
 
-Verify on the production build, because the dev server compiles the packages for minutes and serves what the export does not. Root `pnpm test:unit` and `pnpm test:types:watch` exclude `website/`; run each script from `website/` or with `pnpm --filter @automovie/website <script>`:
+The root unit run and test watch exclude `website/`. Run affected units with `pnpm --filter @automovie/website test <path>` and follow the [website type-check instructions](../.agents/skills/development/testing/SKILL.md#type-checking).
 
-1. `test`, for `website/src/**/*.test.ts` unit suites
-2. `typecheck`
-3. `build`, for the pre-export checks, the bake and the bundle check
-4. `smoke`, which opens every case in a headless browser
-5. `scenes`, to check played scene contacts and refusals in Node
-6. `shots --full --scroll` at 1440 and 390 px
-   - Check both themes and reduced motion.
-7. `posters`, to inspect the take stills
+Check the pull request's [website workflow](../.github/workflows/website.yml) for preflight, gallery bake, export, bundle checks, browser smoke tests, scene checks and the full site unit suite. Manual dispatch [publishes the site](../.agents/skills/development/testing/running.md#ci).
 
-Judge the screenshots under [visual debugging](../.agents/skills/visual-debugging/SKILL.md) and [DESIGN.md](DESIGN.md).
+To inspect a changed page locally, run `pnpm run build` and then `pnpm run serve` in `website/`. The server prints its address and defaults to port 4173. Use the page URL under that address. Stop the server when finished.
+
+In a second PowerShell session in `website/`, run `pnpm run shots --full --scroll --width 1440 name=url`. Repeat at 390 px, in both themes and with reduced motion. Use `--dark` and `--reduced` for those variants. Give each capture a distinct name. Inspect the relevant baked stills with `pnpm run posters --kind scenes <id>` or `--kind motions`. Judge them under [visual debugging](../.agents/skills/visual-debugging/SKILL.md) and [DESIGN.md](DESIGN.md).
+
+## Motion profiles
+
+From the repository root, run `node --experimental-strip-types website/build/profile.mts --case scene:mop-the-floor:1` for one case. Use `--list` to find case IDs. Add `--work` for counts across wrapped imports, `--explain` for human scheduling, settlement and refusal decisions, or both to correlate the reports. Compare timings with both flags omitted.

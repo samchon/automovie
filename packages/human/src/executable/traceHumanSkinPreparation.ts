@@ -14,6 +14,7 @@ import { AutoMovieHumanPreparedSkin as Skin } from "../skeleton/skin/AutoMovieHu
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
 import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSubject";
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
+import { HUMAN_F1_ASSEMBLY_PROVIDER } from "../internal/native-body/f1/HUMAN_F1_ASSEMBLY_PROVIDER";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { skinMeshes } from "./skinMeshes";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
@@ -21,9 +22,7 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
 /**
  * Exercise one posed capture's wire inputs through verified archive restoration.
  *
- * The optional observer records only the caller's sequence. In a worker run,
- * the face interval can contain both contact and facial work. The original
- * preparation stages report that attribution separately. Logical input byte
+ * The observer records the preparation sequence. Logical input byte
  * counts use binary64 per number, independent of the runtime array layout.
  */
 export function traceHumanSkinPreparation(
@@ -70,13 +69,15 @@ export function traceHumanSkinPreparation(
     else trace?.lap(entry.stage);
   }
 
-  const inputs: IHumanCaptureSkinFallback = constructHumanSkinArchiveInputs(spec, {
-    ...(host.runPieces === undefined ? {} : { runPieces: host.runPieces }),
-    ...(host.runContact === undefined ? {} : { runContact: host.runContact }),
-    ...(trace === undefined && host.onPhase === undefined ? {} : { phase }),
-    ...(trace === undefined ? {} : { onStage: stage }),
-    ...observation,
-  });
+  const inputs: IHumanCaptureSkinFallback = constructHumanSkinArchiveInputs(
+    HUMAN_F1_ASSEMBLY_PROVIDER,
+    spec,
+    {
+      ...(trace === undefined && host.onPhase === undefined ? {} : { phase }),
+      ...(trace === undefined ? {} : { onStage: stage }),
+      ...observation,
+    },
+  );
   let bounds: IHumanEmissionBounds | undefined;
   if (trace !== undefined) {
     trace.lap("publish inputs", "spec");

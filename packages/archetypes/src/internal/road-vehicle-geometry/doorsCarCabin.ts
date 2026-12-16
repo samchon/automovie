@@ -6,11 +6,10 @@ import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchety
 import { UP } from "../world-axes/UP";
 import { CAR_DOOR_PAINT } from "./CAR_DOOR_PAINT";
 import { CAR_RECIPE_HUB_PROJECTION } from "./CAR_RECIPE_HUB_PROJECTION";
-import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
 import { CAR_RECIPE_VAN_WALL } from "./CAR_RECIPE_VAN_WALL";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
-import { addCarCabinDoor } from "./addCarCabinDoor";
 import { bulkheadCarBody } from "./bulkheadCarBody";
+import { hingedCarDoors } from "./hingedCarDoors";
 
 /**
  * The doors: the front pair; the rear pair on a sedan, a hatchback and a
@@ -28,16 +27,8 @@ export function doorsCarCabin(
   >,
   l: ICarBodyLayout,
 ): void {
-  // The cab partition itself is the rear jamb of the last row.
-  const frontEnd: number = l.kind === "van" ? l.pillar + CAR_RECIPE_PARTITION : l.pillar;
-  addCarCabinDoor(builder, l, "driver", l.side, l.door, frontEnd, l.kind !== "van");
-  addCarCabinDoor(builder, l, "passenger", -l.side, l.door, frontEnd, l.kind !== "van");
-  if (l.kind !== "van") {
-    const rearEnd: number = l.kind === "pickup" ? l.back + CAR_RECIPE_PARTITION : l.back;
-    addCarCabinDoor(builder, l, "rearLeft", 1, l.pillar, rearEnd, false);
-    addCarCabinDoor(builder, l, "rearRight", -1, l.pillar, rearEnd, false);
-    return;
-  }
+  hingedCarDoors(builder, l);
+  if (l.kind !== "van") return;
   const kerb: number = -l.side;
   const width: number = l.d.sideDoorWidth!;
   const height: number = l.d.sideDoorHeight!;

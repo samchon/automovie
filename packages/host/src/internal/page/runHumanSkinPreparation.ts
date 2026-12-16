@@ -88,8 +88,6 @@ async function run(
   const input: string = JSON.stringify({
     spec: props.spec,
     output: props.output,
-    ...(props.workers === undefined ? {} : { workers: props.workers }),
-    timeoutMs: props.timeoutMs,
   });
   if (props.signal?.aborted) return abortedHumanSkinPreparation();
   const child: ChildProcess = spawn(process.execPath, childArgs, {
@@ -214,10 +212,7 @@ function report(stdout: string): IHumanSkinPrepareOutcome {
 }
 
 /**
- * The bundle's source: re-enter `runHumanSkinChild` for both the child's main
- * thread and any `worker_threads` workers spawned from the same CJS bundle
- * (`__filename`). Keeps the named `prepareHumanSkinArchive` import so entries
- * missing that export still fail at esbuild time with `No matching export`.
+ * Import the named preparation entry so esbuild reports a missing export.
  */
 function harnessSource(entry: string): string {
   const specifier: string = JSON.stringify(entry.split(path.sep).join("/"));
@@ -228,7 +223,7 @@ function harnessSource(entry: string): string {
     `import { prepareHumanSkinArchive } from ${specifier};`,
     `import { runHumanSkinChild } from ${childRunner};`,
     ``,
-    `runHumanSkinChild(prepareHumanSkinArchive, __filename, "${REPORT}").catch(`,
+    `runHumanSkinChild(prepareHumanSkinArchive, "${REPORT}").catch(`,
     `  (error: unknown): void => {`,
     `    console.error(`,
     `      error instanceof Error ? error.stack ?? error.message : String(error),`,

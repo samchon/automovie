@@ -19,10 +19,8 @@ import { bakeImplicitInBetweensBatch } from "./bakeImplicitInBetweensBatch";
  *
  * @param sample The displacement at an angle: the moved vertices in
  *   increasing order and their displacements `[x, y, z, ...]`.
- * @param batchMap Optional parallel map for each wave's independent sample
- *   angles (five initial samples when `limit > 2`, four child quarter samples
- *   per split); the synchronous default keeps results bit-identical either way
- *   because each angle's displacement is a pure function of the angle.
+ * @param batchMap Map each wave's angles to displacements in request order.
+ *   Defaults to `Array.prototype.map`.
  * @returns The kept samples by increasing angle, both ends included.
  */
 export function bakeImplicitInBetweens(input: {

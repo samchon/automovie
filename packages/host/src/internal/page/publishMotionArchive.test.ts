@@ -4,7 +4,7 @@ import { test } from "vitest";
 import type { IMotionArchive } from "./IMotionArchive";
 import { publishMotionArchive } from "./publishMotionArchive";
 
-test("late workers cannot evict newer inspector edits or another entry's shared archive", (): void => {
+test("late requests cannot evict newer inspector edits or another entry's shared archive", (): void => {
   const archives: Map<string, IMotionArchive> = new Map();
   const addresses: Map<string, readonly [number, string]> = new Map();
   function publish(entry: string, revision: number, key: string): string {

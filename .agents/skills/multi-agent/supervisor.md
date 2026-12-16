@@ -1,42 +1,59 @@
 # Supervisor
 
-Delegate research and implementation. Write only briefs, messages and user reports. Verify the combined outcome.
+Set the strategy and verify the combined result. Keep responsibility for work the user assigns to you directly.
 
-## Team
+## Choose the owners
 
-Assign each complete, independently verifiable outcome to one owner. Keep a shared cause, contract or mutable input with one owner across producers and consumers. Combine assignments that repeatedly depend on each other's decisions, even if that uses fewer agents.
+Start with what must work for the user. Split a mission only where each owner can deliver and verify a complete outcome. A failing test, a file or a proposed fix can identify where to start without defining where to stop.
 
-Apply the user's concurrency limit. Otherwise allow up to eight main workers. The default excludes the auditor, a worker handling a side request from the user and a worker who keeps you available to the user.
+Keep a shared cause, contract or mutable input with one owner across producers and consumers. If the owners would repeatedly need each other's decisions, combine their assignments and use fewer agents.
 
-- Keep one auditor and schedule automatic [audits](auditor.md) at the session interval. Tell the whole team the interval.
+Delegate only with the user's authorization. Count every role against the user's limit unless the user specifies an exception. When the user leaves team size open, use up to eight main workers.
+
+- Perform [audits](auditor.md) yourself unless the user authorizes a separate auditor. Start a recurring schedule only when authorized and tell the team its interval.
 - Name agents by subject without prefixes.
 - Reuse existing owners. Add agents only for independent outcomes, [transfers](#transfers), [independent advice](advice.md) or [adversarial review](critique.md).
 
-## Briefs
+## Delegate the mission
 
-Check current orders, ownership and evidence before sending one complete brief per owner.
+Check current orders, ownership and evidence. Send each owner one complete brief.
 
 - Name the recipient, role and supervisor.
 - Quote active user orders verbatim, omitting superseded orders.
-- State the outcome, constraints, deadline and acceptance criteria. Specify required checks and prerequisites.
-- Distinguish decisions reserved for the user from those the owner must make and report. Leave design and additional checks to the owner.
+- Give the user's goal, why it matters and how the result will be used.
+- State the constraints, deadline, acceptance criteria, required checks and prerequisites.
+- Distinguish decisions reserved for the user from those the owner must make and report.
 - Link the role duties, project and folder instructions, audit and handoff rules and applicable references. For type or test changes, include [conventions](../development/convention.md) and [testing](../development/testing/SKILL.md).
-- Group known failures by cause. Separate findings from hypotheses. Identify affected callers and unresolved cases.
-- Cite original decisions, revisions, failing inputs, logs and local source paths and symbols.
+- Identify affected callers, shared files, pending edits, deferred checks and handoffs.
 - List path owners and thread IDs for peers, the auditor and predecessors. Mark replaced IDs as historical.
-- Identify pending edits, shared files, deferred checks and handoffs.
 
-Relay urgent orders directly to active owners without waiting for acknowledgment. When orders, goals or ownership change, replace the entire brief and retain valid pending work.
+Leave design, implementation, additional checks and repairs to the owner. Present proposed methods as options unless a user order or a verified constraint requires one.
+
+### Evidence
+
+Pass on all context that could change the owner's decisions, including evidence against your preferred approach. A summary may locate the originals but must never replace them.
+
+- Provide the original requirements, corrections, decisions and their rationale.
+- Give access to the source revisions, local references, symbols, inputs, logs and measurements behind each finding. Include the relevant material directly if the owner cannot open it.
+- Group known failures by cause. Include failed attempts, rejected alternatives and counterexamples. Separate observations from hypotheses and state what remains unknown.
+
+### Changes
+
+Relay new evidence and corrections directly to every affected owner as they arrive. Deliver urgent orders immediately without waiting for acknowledgment.
+
+When orders, goals or ownership change, replace the brief in full. Retain valid evidence and pending work.
 
 ## Oversight
 
-Resolve conflicts that [workers](worker.md#coordination) cannot settle. Return related findings to the same owner as soon as evidence is available.
+Resolve conflicts that [workers](worker.md#coordination) cannot settle.
+
+If a handoff omitted evidence or narrowed the mission, restore the missing context and authority. Let the owner decide how to proceed.
 
 When local package or test [type checks](../development/testing/SKILL.md#type-checking) require the shared watch, start it if absent.
 
-Send shared check results to owners when each round finishes. Track [repairs](worker.md#verification) through verification. Resume deferred work when its inputs arrive.
+Send the full shared check results when each round finishes. Return findings to their owners and track [repairs](worker.md#verification) through verification. Resume deferred work when its inputs arrive.
 
-Check claims against excerpts or counts from diffs, commits, checks, logs and processes. Leave detailed inspection to the auditor.
+Check claims against diffs, commits, checks, logs and processes. When an auditor assists, reconcile their findings with the integrated result.
 
 Report the initial roster, changes, blockers and recovery outcomes to the user. Separate active assignments, pending decisions and approved departures.
 
@@ -53,7 +70,9 @@ Recheck the range if either endpoint changes. Push the verified SHA with `git pu
 
 ## Departures
 
-Decide each [stop request](worker.md#stopping) immediately. Grant permission only after verifying the complete outcome across affected consumers, including required checks and repairs. Otherwise return the remaining work to its owner. Approval frees capacity and preserves ownership.
+Review each [stop request](worker.md#stopping) as soon as you receive the final report. Never grant permission in advance.
+
+Verify the complete outcome across affected consumers, including required checks and repairs. If it meets the acceptance criteria, explicitly authorize that agent to stop. Otherwise return the remaining work to its owner. Approval frees capacity and preserves ownership.
 
 On each completion notice, verify that you approved that agent's departure from that assignment before it stopped.
 
@@ -77,7 +96,7 @@ Only the supervisor resumes agents. Resume the same owner immediately for new re
 Retire an agent only on explicit user order. Transfer unfinished work only when the user directs it or the owner cannot continue. Correct incomplete briefs and other causes of recurring violations first.
 
 1. Confirm the previous run and its processes have ended.
-2. Give the successor the reason, decisions, paths, pending changes, revisions, warnings, checks and remaining work.
+2. Give the successor the reason for the transfer and a [complete brief](#delegate-the-mission) with outstanding warnings and remaining work.
 3. Update affected briefs with the successor's ID.
 
 Never resume a retired or replaced agent.

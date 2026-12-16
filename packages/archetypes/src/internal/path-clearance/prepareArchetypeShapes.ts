@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import type { ArchetypeLocalShape } from "./ArchetypeLocalShape";
 import type { ArchetypeShapesReader } from "./ArchetypeShapesReader";
+import type { IArchetypeCylinderRim } from "./IArchetypeCylinderRim";
 import type { IArchetypeRoundHull } from "./IArchetypeRoundHull";
 import { readArchetypeLocalShape } from "./readArchetypeLocalShape";
 
@@ -17,6 +18,7 @@ import { readArchetypeLocalShape } from "./readArchetypeLocalShape";
 export function prepareArchetypeShapes(
   parts: readonly IAutoMovieModelPart[],
   cells?: AutoMovieArchetypeConvexCell.Table,
+  rims?: ReadonlyMap<string, IArchetypeCylinderRim>,
 ): ArchetypeShapesReader {
   const prepareSolid = (
     part: IAutoMovieModelPart,
@@ -24,7 +26,7 @@ export function prepareArchetypeShapes(
   ): { id: string; geometry: IAutoMovieModelPart["geometry"]; read: PartReader } => ({
     id: part.id,
     geometry: part.geometry,
-    read: preparePart(part, cells?.get(part.id), pool),
+    read: preparePart(part, cells?.get(part.id), pool, rims?.get(part.id)),
   });
   // Rest entries belong to the model. A replacement belongs only to this pose.
   type Solid = ReturnType<typeof prepareSolid>;
@@ -69,9 +71,10 @@ function preparePart(
   part: IAutoMovieModelPart,
   cell: AutoMovieArchetypeConvexCell.ICell | undefined,
   pool?: Map<string, IArchetypeRoundHull>,
+  rim?: IArchetypeCylinderRim,
 ): PartReader {
   try {
-    const local: ArchetypeLocalShape | undefined = readArchetypeLocalShape(part, cell, pool);
+    const local: ArchetypeLocalShape | undefined = readArchetypeLocalShape(part, cell, pool, rim);
     if (local === undefined) return () => undefined;
     const { id, material, ...geometry } = local;
     return (posed) => {

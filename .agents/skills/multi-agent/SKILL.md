@@ -5,11 +5,11 @@ description: Coordinates supervisors, workers, auditors, advisers and reviewers.
 
 # Multi-agent
 
-Follow current user orders, including those the supervisor relays. Read the project and folder instructions, [development rules](../development/SKILL.md) and applicable skills even if the brief omits them.
+Follow the user's current instructions, including those relayed by the supervisor. Read the project and folder instructions, [development rules](../development/SKILL.md) and applicable skills even if the brief omits them.
 
-Each owner chooses how to deliver an independent outcome through the [workflow](../development/workflow.md). Within an assignment, only stopping requires supervisor approval.
+Delegate a complete outcome with the authority and information to deliver it. The owner chooses how to carry it through the [workflow](../development/workflow.md).
 
-Every subagent, including auditors, advisers and reviewers, must follow the [stop procedure](worker.md#stopping) after its final report.
+Within the assignment, only [stopping](worker.md#stopping) requires supervisor approval. This applies to workers, auditors, advisers and reviewers.
 
 | Role | Read |
 | --- | --- |

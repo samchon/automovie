@@ -6,6 +6,7 @@ import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "../../core/IAutoMovieArchetypeProps";
 import type { IArchetypePose } from "./IArchetypePose";
 import type { IPreparedArchetypePose } from "./IPreparedArchetypePose";
+import type { IPreparedModelArticulation } from "./IPreparedModelArticulation";
 import { preparePoseArticulationArchetype } from "./preparePoseArticulationArchetype";
 import { preparePoseSpanArchetype } from "./preparePoseSpanArchetype";
 
@@ -25,6 +26,7 @@ export function preparePoseArchetype<Id extends string>(
   >,
   reusedSpans?: AutoMovieArchetypeSpan.Pose,
   restTravels?: ReadonlyMap<string, number>,
+  articulation?: IPreparedModelArticulation,
 ): IPreparedArchetypePose<Id> {
   const articulate: AutoMovieArchetypeArticulation.IPreparedPose =
     preparePoseArticulationArchetype(
@@ -34,6 +36,7 @@ export function preparePoseArchetype<Id extends string>(
         affordances: props.affordances,
       },
       restTravels,
+      articulation,
     );
   const hasSpans: boolean = props.spans.length !== 0;
   const poseSpans = hasSpans

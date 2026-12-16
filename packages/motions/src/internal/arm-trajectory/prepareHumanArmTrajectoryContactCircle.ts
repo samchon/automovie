@@ -65,7 +65,8 @@ import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
  * actual rig and clearance at each candidate. Two additional circles retain the
  * incoming or authored hand attitude through native distal twist. A candidate's
  * contact is on its site within the region's disc and the model's tolerance,
- * the trajectory admission's own test.
+ * and each point the site limits within its allowance, the trajectory
+ * admission's own tests.
  * Parameter c: Original action geometry and physical bounds.
  * Parameter a: Arm index in trajectory order.
  * Parameter k: The contact frame on the original action clock.
@@ -155,6 +156,30 @@ export function prepareHumanArmTrajectoryContactCircle(
   const held: ReturnType<typeof prepareHumanContactFreedomHeld> =
     prepareHumanContactFreedomHeld(site.freedom);
   const freedom = site.freedom;
+  // Each point the site limits, as the admission reads it at a site with no
+  // declared freedom (`prepareHumanArmTrajectoryLimits`): its pad on the
+  // hand, its place off the site's point in the asked frame, and the
+  // millimetres it may stand off that place before it fails.
+  const framed: IAutoMovieQuaternion | undefined =
+    freedom === undefined ? site.rotation : undefined;
+  const limited: readonly ILimited[] =
+    framed === undefined
+      ? []
+      : (site.limits ?? []).map(
+          ({ contact, bound }): ILimited => ({
+            pad: humanArmTrajectoryPairsPreparePad(contact),
+            point: AutoMovieCoreVector3.add(
+              site.point,
+              AutoMovieCoreQuaternion.rotateVector(
+                framed,
+                AutoMovieCoreVector3.subtract(contact, site.contact),
+              ),
+            ),
+            allowance:
+              Math.max(0, 1000 * bound - HUMAN_ARM_TRAJECTORY_TOLERANCE) +
+              HUMAN_ARM_TRAJECTORY_TOLERANCE,
+          }),
+        );
   const turning: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> | undefined =
     freedom?.type === "slab" || freedom?.type === "cone" || freedom?.type === "sphere"
       ? AutoMovieCoreQuaternion.prepareAxisAngle(
@@ -399,6 +424,12 @@ export function prepareHumanArmTrajectoryContactCircle(
         AutoMovieCoreVector3.distance(palm, slid(palm, chain.hand)) > reach
       )
         return reject();
+      for (const limit of limited)
+        if (
+          1000 * AutoMovieCoreVector3.distance(limit.pad(chain), limit.point) >
+          limit.allowance
+        )
+          return reject();
       // A site that declares its contact's freedom holds the hand's frame in
       // every other turn (`HumanArmTrajectoryTerms.TURN`), and the swivel is the
       // arm's one freedom: a candidate whose wrist its range turns off the asked
@@ -630,6 +661,27 @@ interface IBranch {
    * The elbow's circle about the swivel axis, prepared for continuation.
    */
   circle?: ICircle;
+}
+
+/**
+ * A point the site limits, as a candidate is read against it.
+ */
+interface ILimited {
+  /**
+   * The point on an arm placed.
+   */
+  pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad>;
+
+  /**
+   * Its asked place in the world, metres.
+   */
+  point: IAutoMovieVector3;
+
+  /**
+   * How far it may stand off that place before the admission refuses it,
+   * millimetres.
+   */
+  allowance: number;
 }
 
 /**

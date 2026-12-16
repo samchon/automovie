@@ -130,6 +130,26 @@ export function humanBodyAnatomyPrepare(
     HUMAN_BODY_BREADTHS_HIP_BREADTH_ON_HIP,
     HUMAN_BODY_BREADTHS_BUTTOCK_DEPTH_ON_HIP,
   );
+  // Perry's stylion ellipse proposes missing skin calipers. The tape and
+  // either measured caliper constrain those defaults at the same section.
+  // The bony bistyloid breadth is a separate observation.
+  const circularity: number = HUMAN_BODY_ANATOMY_WRIST_CIRCULARITY;
+  const wristGirth: number | undefined = given.wristCircumference;
+  let perimeter: number | undefined;
+  function wristPerimeter(): number {
+    perimeter ??= AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(1, circularity);
+    return perimeter;
+  }
+  const wrist: IAutoMovieHumanBodyBox.IPlaceResult = humanBodyBoxPlace(
+    {
+      breadth: given.wristSkinBreadth,
+      depth: given.wristDepth,
+      girth: wristGirth,
+    },
+    wristGirth ?? line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE.wrist, stature),
+    (g: number): number => (2 * g) / wristPerimeter(),
+    (g: number): number => (2 * circularity * g) / wristPerimeter(),
+  );
   const waist: number = natural.girth;
   const hip: number = pelvis.girth;
   const t = {
@@ -148,7 +168,7 @@ export function humanBodyAnatomyPrepare(
     bicep: tape("bicep"),
     elbow: tape("elbow"),
     forearm: tape("forearm"),
-    wrist: tape("wrist"),
+    wrist: wrist.girth,
     handCircumference: tape("handCircumference"),
     inseam: tape("inseam"),
     thigh: tape("thigh"),
@@ -260,20 +280,8 @@ export function humanBodyAnatomyPrepare(
     // forearm girth is a different site and cannot certify that section.
     forearmBreadth: given.forearmBreadth ?? 2 * 0.1749 * t.forearm,
     forearmDepth: given.forearmDepth ?? 2 * 0.1365 * t.forearm,
-    wristSkinBreadth:
-      given.wristSkinBreadth ??
-      (2 * t.wrist) /
-        AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(
-          1,
-          HUMAN_BODY_ANATOMY_WRIST_CIRCULARITY,
-        ),
-    wristDepth:
-      given.wristDepth ??
-      (2 * HUMAN_BODY_ANATOMY_WRIST_CIRCULARITY * t.wrist) /
-        AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(
-          1,
-          HUMAN_BODY_ANATOMY_WRIST_CIRCULARITY,
-        ),
+    wristSkinBreadth: wrist.breadth,
+    wristDepth: wrist.depth,
     handCircumference: t.handCircumference,
     inseam: t.inseam,
     thighCircumference: t.thigh,

@@ -16,10 +16,10 @@ export interface IProfileEntityPlan {
   read(seconds: number): unknown;
 }
 
-/** Binding and any dependent simulation run inside the worker's preparation timer. */
+/** Binding and any dependent simulation run inside the preparation timer. */
 export type ProfileEntityFactory = () => IProfileEntityPlan | Promise<IProfileEntityPlan>;
 
-/** Keep SDK refusals separate from structural failures in the worker. */
+/** Keep SDK refusals separate from structural failures during measurement. */
 export class ProfileEntityRefusal extends Error {
   constructor(readonly findings: readonly IAutoMovieError[]) {
     super(findings.map(({ path, reason, fix }) => `${path}: ${reason} ${fix}`).join("\n"));

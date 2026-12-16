@@ -7,7 +7,6 @@ import type {
 import { HUMAN_DIGIT_CREASE_WIDTH_SHARE } from "../digit-crease/HUMAN_DIGIT_CREASE_WIDTH_SHARE";
 import { HUMAN_NAIL_FOLD_BAND } from "../nail-fold/HUMAN_NAIL_FOLD_BAND";
 import { humanDigitProfileCreasesOf } from "./humanDigitProfileCreasesOf";
-import { humanDigitProfilePlateOf } from "./humanDigitProfilePlateOf";
 
 /**
  * The windows of the profile's reliefs narrower than a joint's turn, which
@@ -19,8 +18,8 @@ import { humanDigitProfilePlateOf } from "./humanDigitProfilePlateOf";
  */
 export function humanDigitProfileWindows(
   input: IAutoMovieHumanDigitProfile.IInput,
+  plate: IAutoMovieHumanNailPlate.ISize,
 ): IAutoMovieHumanDigitProfile.IWindow[] {
-  const plate: IAutoMovieHumanNailPlate.ISize = humanDigitProfilePlateOf(input);
   const plateRoot: number = input.cap - plate.length;
 
   return [

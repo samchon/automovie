@@ -7,15 +7,19 @@ description: Type-checks, writes and runs AutoMovie tests and checks.
 
 ## Type checking
 
-Type-check locally only with the test ttsc watch, `pnpm test:types:watch`, and read `type.watch.log`. It checks `test/tsconfig.json` without emitting files. Run at most one watch per checkout, and start it only when none is running.
+For local package and test type checks, reuse this checkout's test ttsc watch. If none is running, start `pnpm test:types:watch` at the root. Use one-shot compiler checks or builds to check types only in CI.
 
-`website/` sits outside `test/tsconfig.json`; check it with `pnpm --filter @automovie/website typecheck` and `website.yml` in CI. Report any other files outside the watched test program as unchecked.
+Prioritize type errors in each repair batch. Read `type.watch.log` for a completed pass that began after the last relevant edit. Match its inputs to the reported revision, including uncommitted changes.
+
+Check which files the [test program](../../../../test/tsconfig.json) reaches through roots and imports. Verify executable entries separately, including CLI binaries and `test/src/executable/`, which the roots exclude. Report uncovered files, including checkout tools and Markdown examples.
+
+For the website, run `pnpm --filter @automovie/website typecheck` and verify the result in `website.yml`.
 
 ## Checks
 
 | Read | For |
 | --- | --- |
-| [Unit tests](unit.md) | Check behavior in memory, including calls across packages |
+| [Unit tests](unit.md) | Check package behavior, including isolated host fixtures |
 | [E2E tests](e2e.md) | Exercise a real host or an installed SDK |
 | [Running](running.md) | Select and run tests locally or in CI |
 | [Visual debugging](../../visual-debugging/SKILL.md) | Verify a render, viewer or capture change |

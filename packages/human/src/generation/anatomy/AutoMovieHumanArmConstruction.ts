@@ -3,12 +3,14 @@ import type {
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanCalibrationBone,
   IAutoMovieHumanHandMeasures,
+  IAutoMovieHumanPair,
 } from "@automovie/interface";
 
 import { humanArmConstructionAdd } from "../../internal/arm/arm-construction/humanArmConstructionAdd";
 import { humanArmConstructionBones } from "../../internal/arm/arm-construction/humanArmConstructionBones";
 import { humanArmConstructionExpected } from "../../internal/arm/arm-construction/humanArmConstructionExpected";
 import { humanArmConstructionOwns } from "../../internal/arm/arm-construction/humanArmConstructionOwns";
+import type { IHumanHandTerminals } from "../../internal/hand/hand-construction/IHumanHandTerminals";
 
 /**
  * Both arms and hands composed from their pieces, by one construction on the
@@ -41,14 +43,16 @@ export namespace AutoMovieHumanArmConstruction {
    * @param skeleton The bind skeleton the arms are lofted on: each arm's bones
    *   are moved so its elbow centre stands at the skeleton's elbow. Absent,
    *   they stand on the glenohumeral centre.
+   * @param hands Independent terminal measurements in each hand's left frame.
    * @returns The calibration with the arms and hands.
    */
   export function add(
     calibration: IAutoMovieHumanBodyCalibration,
     inputs: IAutoMovieHumanArmConstruction.IInputs,
     skeleton?: readonly IAutoMovieHumanCalibrationBone[],
+    hands?: Partial<IAutoMovieHumanPair<IHumanHandTerminals>>,
   ): IAutoMovieHumanBodyCalibration {
-    return humanArmConstructionAdd(calibration, inputs, skeleton);
+    return humanArmConstructionAdd(calibration, inputs, skeleton, hands);
   }
 
   /**
@@ -90,7 +94,8 @@ export namespace AutoMovieHumanArmConstruction {
   export function bones(
     calibration: IAutoMovieHumanBodyCalibration,
     inputs: IAutoMovieHumanArmConstruction.IInputs,
+    hands?: Partial<IAutoMovieHumanPair<IHumanHandTerminals>>,
   ): Record<"left" | "right", IAutoMovieHumanArmConstruction.IBones> {
-    return humanArmConstructionBones(calibration, inputs);
+    return humanArmConstructionBones(calibration, inputs, hands);
   }
 }

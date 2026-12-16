@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IQuery as IHumanArmConnectQuery } from "./IQuery";
 import { connect as humanArmConnectConnect } from "./connect";
+import { prepareGrow } from "./prepareGrow";
+import { prepareSpace } from "./prepareSpace";
+import type { ITree } from "./ITree";
 
 /**
  * Binary64 error for subtracting and multiplying numbers of magnitude at most
@@ -22,6 +25,39 @@ const RATE_ROUNDING: number = 4 * 10 * Number.EPSILON;
  * 2. An invalid goal returns null.
  */
 describe("connect", () => {
+  test("a fixed target scores each eligible node once and keeps the first tie", () => {
+    const space = prepareSpace({
+      start: [0, 0], goal: [10, 10], low: [-10], high: [10],
+      discs: [], valid: () => true, scale: 1, velocities: [2],
+    });
+    const target = [10, 10];
+    let scores = 0;
+    const measured: typeof space = {
+      ...space,
+      range: 1,
+      distance: (a, b) => {
+        if (a === target) ++scores;
+        return Math.abs(a[0]! - b[0]!);
+      },
+    };
+    const tree: ITree = {
+      forward: true,
+      nodes: [
+        { q: [0, 0], parent: -1 },
+        { q: [0, 1], parent: -1 },
+        { q: [10, 11], parent: -1 },
+      ],
+    };
+    const advance = prepareGrow(measured, tree, target, true);
+    for (let i = 0; i < 10; ++i) {
+      const result = advance();
+      assert.ok(result.node);
+      assert.equal(result.node.parent, i === 0 ? 0 : tree.nodes.length - 1);
+      tree.nodes.push(result.node);
+    }
+    assert.equal(scores, 11);
+    assert.equal(prepareGrow(measured, tree, [0, 1], true)().node?.parent, 0);
+  });
   test("meets an obstacle at its actual time within the rate bound and refuses an invalid goal", () => {
     function valid(q: readonly number[]): boolean {
       return q[1]! < 0.4 || q[1]! > 0.6 || q[0]! >= 0.3;

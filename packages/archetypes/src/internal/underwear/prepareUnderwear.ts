@@ -6,8 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IUnderwearCorrespondence } from "./IUnderwearCorrespondence";
+import type { IUnderwearFit } from "./IUnderwearFit";
 import type { IUnderwearShell } from "./IUnderwearShell";
-import { offsetUnderwear } from "./offsetUnderwear";
+import { prepareUnderwearOffset } from "./prepareUnderwearOffset";
 import { resolveUnderwearSeams } from "./resolveUnderwearSeams";
 
 /**
@@ -19,8 +21,10 @@ import { resolveUnderwearSeams } from "./resolveUnderwearSeams";
 export function prepareUnderwear(
   wearer: IAutoMovieGarmentWearer,
   choices: IAutoMovieHumanUnderwear,
-): IUnderwearShell[] {
-  if (choices.top === "none" && choices.bottom === "none") return [];
+): IUnderwearFit {
+  const correspondence: Map<IUnderwearShell, IUnderwearCorrespondence> = new Map();
+  if (choices.top === "none" && choices.bottom === "none")
+    return { shells: [], correspondence, offset: (): never => { throw new Error("No garment bound."); } };
   const { positions: p, indices: faces, joints } = wearer;
   const count: number = p.length / 3;
   // Undirected edges use a two-digit base-count key.
@@ -61,19 +65,24 @@ export function prepareUnderwear(
       throw new Error("Nonfinite wearer position.");
     if (accepted && y >= min && y <= max && wearer.accepts!(i)) accepted[i] = 1;
   }
-  const rows: Uint32Array | undefined = resolveUnderwearSeams(wearer, accepted);
+  const [rows, split] = resolveUnderwearSeams(wearer, accepted) ?? [];
   const shells: IUnderwearShell[] = [];
   const field: Float64Array = new Float64Array(count);
   if (choices.bottom !== "none") cut(choices.bottom);
   if (choices.top !== "none") cut(choices.top);
-  return shells;
+  const offset: IUnderwearFit["offset"] = prepareUnderwearOffset(wearer, shells, rows);
+  // The cut field is dead. Reuse it as normal storage when it fits.
+  for (const shell of shells)
+    offset(p, shell, field.length >= shell.positions.length ? field : undefined);
+  return { shells, correspondence, offset };
 
   function cut(name: "bra" | "briefs" | "boxerBriefs"): void {
     const top: boolean = name === "bra";
     const shell: IUnderwearShell = {
       name, positions: [], indices: [], colors: [], sources: [], partners: [], blends: [],
     };
-    for (let i = 0; i < count; ++i) {
+    for (let i: number = 0; i < count; ++i) {
+      if (rows && rows[i] !== i) continue;
       const y: number = p[3 * i + 1]! - hip;
       const t: number = y / height;
       if ((accepted && !accepted[i]) || t > (top ? 1.3 : 0.4) ||
@@ -100,10 +109,26 @@ export function prepareUnderwear(
       field[i] = Math.min(y - lower, height * 0.205 - y);
     }
     const vertices: Map<number, number> = new Map();
-    function put(i: number, j: number): number {
+    const welded: Map<number, number> = new Map();
+    const patterns: Map<number, number[]> = new Map();
+    function put(i: number, j: number, a: number, b: number): number {
       if (i > j) [i, j] = [j, i];
       const key: number = i * count + j;
       const found: number | undefined = vertices.get(key);
+      if (split && (split[i] || split[j])) {
+        const pattern: number = a <= b ? a * count + b : b * count + a;
+        // The representative edge may never occur on either panel. Record
+        // only the edges that actually occur in the cut.
+        if (!welded.has(pattern)) {
+          let group: number[] | undefined = patterns.get(key);
+          if (!group) {
+            group = [];
+            patterns.set(key, group);
+          }
+          group.push(pattern);
+          welded.set(pattern, key);
+        }
+      }
       if (found !== undefined) return found;
       const f: number = i === j ? 0 : field[i]! / (field[i]! - field[j]!);
       const index: number = shell.sources.length;
@@ -122,9 +147,12 @@ export function prepareUnderwear(
     }
     const polygon: number[] = [];
     for (let i = 0; i < faces.length; i += 3) {
-      const first: number = rows ? rows[faces[i]!]! : faces[i]!;
-      const second: number = rows ? rows[faces[i + 1]!]! : faces[i + 1]!;
-      const third: number = rows ? rows[faces[i + 2]!]! : faces[i + 2]!;
+      const a: number = faces[i]!;
+      const b: number = faces[i + 1]!;
+      const c: number = faces[i + 2]!;
+      const first: number = rows ? rows[a]! : a;
+      const second: number = rows ? rows[b]! : b;
+      const third: number = rows ? rows[c]! : c;
       // Validate all three references even when the face collapses at a seam.
       if (!Number.isFinite(field[first]) || !Number.isFinite(field[second]) ||
           !Number.isFinite(field[third])) throw new Error("Invalid wearer face.");
@@ -133,20 +161,23 @@ export function prepareUnderwear(
       if (first === second || second === third || third === first) continue;
       polygon.length = 0;
       let prior: number = third;
+      let source: number = c;
       for (let j = 0; j < 3; ++j) {
         const next: number = j === 0 ? first : j === 1 ? second : third;
+        const target: number = j === 0 ? a : j === 1 ? b : c;
         const before: number = field[prior]!;
         const after: number = field[next]!;
         if ((before < 0 && after > 0) || (before > 0 && after < 0))
-          polygon.push(put(prior, next));
-        if (after >= 0) polygon.push(put(next, next));
+          polygon.push(put(prior, next, source, target));
+        if (after >= 0) polygon.push(put(next, next, target, target));
         prior = next;
+        source = target;
       }
       for (let j = 2; j < polygon.length; ++j)
         shell.indices.push(polygon[0]!, polygon[j - 1]!, polygon[j]!);
     }
     if (!shell.indices.length) throw new Error("Missing garment surface for " + name);
-    offsetUnderwear(shell);
     shells.push(shell);
+    correspondence.set(shell, { stride: count, welded, patterns, render: vertices });
   }
 }

@@ -1,26 +1,25 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { photoModelRoot } from "./photoModelRoot";
+import { photoRuntimeUrl } from "./photoRuntimeUrl";
 import { resolvePhotoModelUrl } from "./resolvePhotoModelUrl";
 
-const WORKER: string = "https://automovie.dev/_next/static/worker.js";
+const PAGE: string = "https://automovie.dev/demo/";
 
 describe("resolvePhotoModelUrl", () => {
   it("resolves a root on the page's origin", () => {
     assert.equal(
-      resolvePhotoModelUrl("/models/photo/", "face/model.json", WORKER)?.href,
+      resolvePhotoModelUrl("/models/photo/", "face/model.json", PAGE)?.href,
       "https://automovie.dev/models/photo/face/model.json",
     );
   });
 
-  it("resolves relative worker and graph paths against the same document", () => {
-    const root = photoModelRoot("assets/photo/", "https://example.org/demo/");
-    const worker = root + "/PhotoDetectorWorker.js";
-    assert.equal(worker, "https://example.org/demo/assets/photo/PhotoDetectorWorker.js");
+  it("resolves relative modules and graphs against the same document", () => {
+    const module: URL = photoRuntimeUrl("assets/photo/", "PhotoModels.js", PAGE);
+    assert.equal(module.href, "https://automovie.dev/demo/assets/photo/PhotoModels.js");
     assert.equal(
-      resolvePhotoModelUrl(root, "face/model.json", worker)?.href,
-      "https://example.org/demo/assets/photo/face/model.json",
+      resolvePhotoModelUrl(new URL(".", module).href, "face/model.json", PAGE)?.href,
+      "https://automovie.dev/demo/assets/photo/face/model.json",
     );
   });
 
@@ -29,7 +28,15 @@ describe("resolvePhotoModelUrl", () => {
       "https://tfhub.dev/models",
       "//kaggle.com/models",
       "http://automovie.dev/models",
-    ])
-      assert.equal(resolvePhotoModelUrl(models, "model.json", WORKER), null);
+    ]) {
+      assert.equal(resolvePhotoModelUrl(models, "model.json", PAGE), null);
+      assert.throws(() => photoRuntimeUrl(models, "PhotoModels.js", PAGE));
+    }
+    assert.throws(() => photoRuntimeUrl("assets", "PhotoHair.js", PAGE, "https://example.org/"));
+  });
+
+  it("requires an HTTP directory for executable assets", () => {
+    for (const models of ["blob:https://automovie.dev/id", "/file?query", "/file#fragment"])
+      assert.throws(() => photoRuntimeUrl(models, "PhotoHair.js", PAGE));
   });
 });

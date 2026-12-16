@@ -14,7 +14,7 @@ import type { IHumanSkinPreparationSpec } from "../../skin-rig/archive/IHumanSki
 import type { IPreparedMeshBuffers } from "../../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../../skin-rig/archive/readPreparedMeshBuffers";
 import { samplePreparedCapture } from "./samplePreparedCapture";
-import { workerTrace } from "./workerTrace";
+import { sampleThread } from "./sampleThread";
 
 /**
  * Compare one cold publication with its actual decoded archive. Only the
@@ -58,7 +58,7 @@ export async function comparePreparedCaptures(): Promise<void> {
 
   const start: number = performance.now();
   const pair: IAutoMovieHumanPreparedSkin[] = [];
-  const trace: IHumanPreparationTrace = createHumanPreparationTrace(workerTrace.sampleThread);
+  const trace: IHumanPreparationTrace = createHumanPreparationTrace(sampleThread);
   const report: ReturnType<typeof traceHumanSkinPreparation> =
     traceHumanSkinPreparation(subject, {
       digest: (bytes: Uint8Array): Uint8Array => createHash("sha256").update(bytes).digest(),
@@ -68,7 +68,7 @@ export async function comparePreparedCaptures(): Promise<void> {
     }, trace, (fresh, restored): void => {
       pair.push(fresh, restored);
     });
-  console.info(JSON.stringify({ report, trace: trace.finish("complete"), workers: 0 }));
+  console.info(JSON.stringify({ report, trace: trace.finish("complete") }));
   global.gc();
   const fresh: IAutoMovieHumanPreparedSkin = pair[0]!;
   const restored: IAutoMovieHumanPreparedSkin = pair[1]!;

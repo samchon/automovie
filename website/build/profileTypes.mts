@@ -14,7 +14,7 @@ export interface IProfileCase {
   gap?: "planned-scene" | "unstaged-law" | "fixture";
 }
 
-/** Worker clock marker sent before a stage that may block or be refused. */
+/** Monotonic clock marker sent before a stage that may block or be refused. */
 export interface IProfileStage {
   stage: "preparation" | "recording" | "assembly";
   enteredMs: number;
@@ -24,14 +24,20 @@ export interface IProfileStage {
 export interface IProfilePlacement {
   performer: string;
   act: string;
+  /** Includes all nested placements. */
   elapsedMs: number;
+  /** Time outside nested placements. */
+  exclusiveMs: number;
 }
 
 /** Inclusive outer intervals count nested work only once. */
 export interface IProfilePlacements {
   count: number;
   elapsedMs: number;
+  /** Longest outer placement by elapsed time. */
   longest?: IProfilePlacement;
+  /** Longest placement at any depth by exclusive time. */
+  longestExclusive?: IProfilePlacement;
 }
 
 /** The last outer action to start and the prefix completed before it. */
@@ -106,7 +112,7 @@ export interface IProfileWorkCount {
   exclusiveMs: number;
 }
 
-/** Checkout-only diagnostics. The default worker injects neither observer. */
+/** Checkout-only diagnostics. The default profile injects neither observer. */
 export type ProfileMode = "work" | "explain" | "both";
 
 /** A bounded prefix of ordered human schedule decisions, without live objects. */
@@ -144,7 +150,7 @@ export interface IProfileTiming {
   preparationToFilm: number | null;
 }
 
-/** The case clock starts after worker initialization and before computation. */
+/** The case clock starts after initialization and before computation. */
 export interface IProfileResult {
   status: "measured" | "slow" | "refused" | "error" | "timeout" | "missing";
   elapsedMs: number;

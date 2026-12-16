@@ -8,7 +8,7 @@ import type { PhotoDetectorBackend } from "./runtime/structures/PhotoDetectorBac
 
 /** One subject's detector. Await each read before starting the next. */
 export class AutoMovieRecoveryPhotoSession {
-  private worker: IPhotoDetectorSession | null = null;
+  private session: IPhotoDetectorSession | null = null;
   private backend: PhotoDetectorBackend = "webgl";
   private pending?: AbortController;
 
@@ -21,7 +21,7 @@ export class AutoMovieRecoveryPhotoSession {
     private readonly budget: IPhotoDetectorBudget = { bytes: 32 * 1024 * 1024, pixels: 2 * 1024 * 1024 },
   ) {}
 
-  /** Abort an outstanding read and release the worker before changing subjects. */
+  /** Abort an outstanding read and release the detectors before changing subjects. */
   public close(): void {
     this.pending?.abort();
     this.pending = undefined;
@@ -45,23 +45,23 @@ export class AutoMovieRecoveryPhotoSession {
     signal.addEventListener("abort", release, { once: true });
     try {
       for (;;) {
-        if (!this.worker) {
+        if (!this.session) {
           const opened: IPhotoDetectorResult<IPhotoDetectorSession> =
             await PhotoDetector.open(this.models, this.backend, signal);
           if (signal.aborted && opened.success) opened.value.close();
           signal.throwIfAborted();
           if (!opened.success) {
-            if (this.backend === "cpu" || !["backend", "worker", "detector"].includes(opened.reason))
+            if (this.backend === "cpu" || !["backend", "detector"].includes(opened.reason))
               return opened;
             this.backend = "cpu";
             continue;
           }
-          this.worker = opened.value;
+          this.session = opened.value;
         }
         const result: IPhotoDetectorResult<IPhotoDetection> =
-          await this.worker.detect(file, this.budget, face, signal);
+          await this.session.detect(file, this.budget, face, signal);
         signal.throwIfAborted();
-        if (result.success || (result.reason !== "worker" && result.reason !== "detector"))
+        if (result.success || (result.reason !== "backend" && result.reason !== "detector"))
           return result;
         this.release();
         if (this.backend === "cpu") return result;
@@ -74,7 +74,7 @@ export class AutoMovieRecoveryPhotoSession {
   }
 
   private release(): void {
-    this.worker?.close();
-    this.worker = null;
+    this.session?.close();
+    this.session = null;
   }
 }

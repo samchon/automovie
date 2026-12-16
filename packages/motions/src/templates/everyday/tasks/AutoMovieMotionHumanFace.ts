@@ -103,7 +103,9 @@ export namespace AutoMovieMotionHumanFace {
    * The camera turns its lens to the authored framing target on entry.
    *
    * @param context The held camera, framing target and optional dwell.
-   * @returns The viewfinder task with `atViewfinder` at first arrival and `stroke` after the support hand arrives.
+   * @returns The viewfinder task with `atViewfinder` at first arrival, `stroke`
+   *   as the shutter is pressed after the support hand arrives and `strokeEnd`
+   *   as its button comes back up.
    * @mechanics delegated
    */
   export function photograph(

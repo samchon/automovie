@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import type * as ProfileRun from "./profileRun.mjs";
 import type { IProfileRow } from "./profileTypes.mjs";
 
-/** Exercise the CLI, worker messages and report exit codes using the website's dependencies. */
+/** Exercise the CLI, profile messages and report exit codes using the website's dependencies. */
 async function main(): Promise<void> {
   const root: string = path.dirname(process.argv[1]!);
   const output: string = execFileSync(process.execPath, [
@@ -88,10 +88,27 @@ async function main(): Promise<void> {
     assert.equal(result.signal, null, result.stderr);
     return result;
   }
-  const { bundleProfileWorker, runProfile }: typeof ProfileRun = await import(
+  const { bundleProfile, runProfile }: typeof ProfileRun = await import(
     pathToFileURL(path.join(root, "profileRun.mts")).href
   );
-  const source: string = await bundleProfileWorker({
+  // Both a synchronous stall and a crash must leave the next case runnable.
+  const interrupted: IProfileRow[] = [];
+  await runProfile(`
+    process.send(["stall", "crash", "done"].map(id => ({id, motions: []})));
+    process.on("message", index => {
+      process.send({stage:"preparation", enteredMs:Number(process.hrtime.bigint()) / 1e6});
+      if (index === 0) for (;;) {}
+      if (index === 1) process.exit(7);
+      process.send({status:"refused", reason:"fixture", timing:null, elapsedMs:0});
+    });
+  `, { shard: 0, shards: 1, timeoutMs: 2000 },
+  (line: string): number => interrupted.push(JSON.parse(line)));
+  assert.deepEqual(interrupted.map((value) => [value.id, value.status]), [
+    ["stall", "timeout"], ["crash", "error"], ["done", "refused"],
+  ]);
+  assert.equal(interrupted[0]!.stoppedIn, "preparation");
+  assert.ok(interrupted[0]!.stageElapsedMs! >= 0);
+  const source: string = await bundleProfile({
     entryPoints: [path.join(root, "profileStandingShift.ts")],
   });
   const lines: string[] = [];

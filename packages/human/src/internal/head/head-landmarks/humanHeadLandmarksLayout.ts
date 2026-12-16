@@ -9,16 +9,18 @@ import type {
   IAutoMovieHumanHeadEyeOpening,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanHeadInputs,
-  IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadNeck,
   IAutoMovieHumanHeadPrior,
   IAutoMovieNaturalCubicSpline,
 } from "@automovie/interface";
 
 import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
+import type { IHumanHeadLayout } from "../head-layout/IHumanHeadLayout";
+import type { IHumanTragionFrame } from "../head-layout/IHumanTragionFrame";
 import { humanHeadMathCrownShare } from "../head-math/humanHeadMathCrownShare";
 import { HUMAN_HEAD_NOSE_NOSE } from "../head-nose/HUMAN_HEAD_NOSE_NOSE";
 import { HUMAN_HEAD_LANDMARKS_NONE } from "./HUMAN_HEAD_LANDMARKS_NONE";
+import { humanHeadTragionDepth } from "./humanHeadTragionDepth";
 
 /**
  * The person's landmarks, stations and sizes from the neck ring and the
@@ -30,7 +32,7 @@ export function humanHeadLandmarksLayout(
   neck: IAutoMovieHumanHeadNeck,
   scale: number,
   fix: IAutoMovieHumanHeadCorrections = HUMAN_HEAD_LANDMARKS_NONE,
-): IAutoMovieHumanHeadLayout {
+): IHumanHeadLayout {
   const prior: IAutoMovieHumanHeadPrior.IPrior = compiled.prior;
   const r: IAutoMovieHumanHeadPrior.IRatios = prior.ratios;
   const f: IAutoMovieHumanHeadPrior.IFace = prior.face;
@@ -50,9 +52,14 @@ export function humanHeadLandmarksLayout(
   const q: number = FH / p.unit;
   const centre: number = neck.x + r.forward * neck.radius;
   const gx: number = centre + L / 2;
-  const nx: number = gx - p.nasion * q;
-  const snx: number = gx + p.subnasale * q;
-  const pgx: number = gx + p.pogonion * q;
+  // The prior's millimetres scale with facial height. Observed Frankfort
+  // offsets are already individual measurements and need only the unit map.
+  const nx: number = gx - (head.glabellaAheadOfNasion === undefined
+    ? p.nasion * q : head.glabellaAheadOfNasion * k);
+  const snx: number = gx + (head.subnasaleAheadOfGlabella === undefined
+    ? p.subnasale * q : head.subnasaleAheadOfGlabella * k);
+  const pgx: number = gx + (head.pogonionAheadOfGlabella === undefined
+    ? p.pogonion * q : head.pogonionAheadOfGlabella * k);
   const fissure: number =
     ((head.face.eyePair.left.palpebralFissureHeight +
       head.face.eyePair.right.palpebralFissureHeight) *
@@ -61,24 +68,51 @@ export function humanHeadLandmarksLayout(
 
   // The vertical chain: the nasion stands the face height from the
   // gnathion, the chin's turn at 45 degrees between the pogonion and the
-  // menton; the subnasale the nasal height under the nasion; the stomion a
-  // third of the way from the subnasale to the menton.
+  // menton; the subnasale the nasal height under the nasion. Two chords
+  // locate stomion. A single chord does not resolve its sagittal direction.
   // Close the same two Euclidean chords algebraically. An eight-step
   // fixed point updated n after sn and left n-sn one iteration behind.
   const nasalRiseSquared: number = NH * NH - (snx - nx) ** 2;
-  if (nasalRiseSquared <= 0)
+  if (!(nasalRiseSquared > 0 && Number.isFinite(nasalRiseSquared)))
     throw new Error(
       "Head nasal height cannot span its generating sagittal endpoints",
     );
   const nasalRise: number = Math.sqrt(nasalRiseSquared);
-  const chinShare: number = (1 - Math.SQRT1_2) * p.chin * (1 - p.lip);
-  const offset: number = nx - pgx;
-  const rise: number = nasalRise - fix.subnasale - fix.nasion;
+  const nasalDy: number = nasalRise - fix.subnasale;
+  // Derived: project Sn-Sto on Sn-N by the law of cosines and take the
+  // anterior circle intersection. Its vertical drop is independent of the
+  // absolute Sn level and can therefore enter the same chin closure.
+  let measuredDrop: number | undefined;
+  let measuredX: number | undefined;
+  if (head.upperFacialHeight !== undefined && head.upperLipHeight !== undefined) {
+    const base: number = fix.subnasale === 0 ? NH : Math.hypot(nx - snx, nasalDy);
+    const upper: number = head.upperFacialHeight * k;
+    const lip: number = head.upperLipHeight * k;
+    if (!(base > 0 && Math.abs(base - lip) <= upper && upper <= base + lip))
+      throw new Error("The measured stomion chords cannot intersect");
+    const projection: number = (base * base + lip * lip - upper * upper) / (2 * base);
+    const anterior: number = Math.sqrt(Math.max(0, (lip - projection) * (lip + projection)));
+    measuredDrop = (anterior * (nx - snx) - projection * nasalDy) / base;
+    measuredX = snx + (projection * (nx - snx) + anterior * nasalDy) / base;
+    if (!(measuredDrop > 0 && Number.isFinite(measuredX)))
+      throw new Error("The measured stomion must lie below subnasale");
+  }
+  // Derived: the circular chin's 45-degree point lies one sagitta behind
+  // Pg and above Me. With a measured Pg height this sagitta is constant,
+  // otherwise it varies linearly with the lower facial height.
+  const turnHeight: number | undefined = head.pogonionAboveMenton === undefined
+    ? undefined : head.pogonionAboveMenton * k;
+  const chinShare: number = turnHeight === undefined
+    ? (1 - Math.SQRT1_2) * p.chin * (measuredDrop === undefined ? 1 - p.lip : 1) : 0;
+  const sagitta: number = (1 - Math.SQRT1_2) *
+    (turnHeight ?? -p.chin * (measuredDrop ?? 0));
+  const offset: number = nx - pgx + sagitta;
+  const rise: number = nasalDy - fix.nasion - sagitta;
   const a: number = chinShare * chinShare + (1 - chinShare) ** 2;
   const b: number = 2 * (offset * chinShare + rise * (1 - chinShare));
   const c: number = offset * offset + rise * rise - FH * FH;
   const discriminant: number = b * b - 4 * a * c;
-  if (discriminant < 0)
+  if (!(discriminant >= 0 && Number.isFinite(discriminant)))
     throw new Error(
       "Head face height cannot span its generating nasion and gnathion",
     );
@@ -87,15 +121,21 @@ export function humanHeadLandmarksLayout(
     b >= 0 ? (-2 * c) / (b + root) : (-b + root) / (2 * a);
   const sn: number = menton + lower;
   const n: number = sn + nasalRise - fix.subnasale;
-  const sto: number = sn - p.lip * (sn - menton);
-  const pg: number = menton + p.chin * (sto - menton);
+  const sto: number = sn - (measuredDrop ?? p.lip * (sn - menton));
+  const pg: number = menton + (turnHeight ?? p.chin * (sto - menton));
   const eye: number = n - fissure / 2;
-  const g: number = n + p.glabella * FH;
+  const browRise: number = head.glabellaAboveNasion === undefined
+    ? p.glabella * FH : head.glabellaAboveNasion * k;
+  const g: number = n + browRise;
+  if (!(g > n && vertex > g && L > browRise && pg >= menton && sto > pg))
+    throw new Error("The sagittal profile requires ordered facial stations");
 
   // The pronasale: the protrusion from the subnasale, its direction closing
-  // the nasal triangle whose bridge is the population's share of the
-  // nasal height.
-  const bridge: number = p.bridge * NH;
+  // the nasal triangle. A measured bridge replaces the prior ratio.
+  const bridge: number = head.nasalBridgeLength === undefined
+    ? p.bridge * NH : head.nasalBridgeLength * k;
+  if (!(bridge > Math.abs(NH - NP) && bridge < NH + NP))
+    throw new Error("The nasal bridge cannot form a nondegenerate nasal triangle");
   const apex: number = Math.acos(
     Math.max(
       -1,
@@ -108,29 +148,35 @@ export function humanHeadLandmarksLayout(
     sn + NP * Math.sin(up - apex),
   ];
 
-  // The shared border chords follow the Sn-Pg material direction. This
-  // geometric convention supplies no clinical peak-protrusion target.
+  // Signed distances describe the border sites, never the bulk of the lips.
   const upperLip: number = head.face.mouth.upperVermilionHeight * k;
   const lowerLip: number = head.face.mouth.lowerVermilionHeight * k;
   if (sn <= pg)
     throw new Error(
       "The lip material direction requires subnasale above pogonion",
     );
-  function line(y: number): number {
-    return snx + ((pgx - snx) * (sn - y)) / (sn - pg);
-  }
   const span: number = Math.hypot(snx - pgx, sn - pg);
   const tangent: P2 = [(snx - pgx) / span, (sn - pg) / span];
-  const stoPoint: P2 = [line(sto), sto];
-  const ls: P2 = [
-    stoPoint[0] + upperLip * tangent[0],
-    sto + upperLip * tangent[1],
-  ];
-  const li: P2 = [
-    stoPoint[0] - lowerLip * tangent[0],
-    sto - lowerLip * tangent[1],
-  ];
-  if (li[1] < pg || ls[1] > sn)
+  const stoPoint: P2 = [measuredX ?? snx + ((pgx - snx) * (sn - sto)) / (sn - pg), sto];
+  const stoNormal: number = measuredX === undefined ? 0 :
+    (measuredX - snx) * tangent[1] - (sto - sn) * tangent[0];
+  // Derived: the change in signed distance from Sn-Pg consumes
+  // one leg of the fixed vermilion chord. The other leg points toward the
+  // corresponding border along Sn-Pg. Preserve the unobserved direction.
+  function border(height: number, sign: 1 | -1, observed?: number): P2 {
+    const normal: number = observed === undefined ? 0 : observed * k - stoNormal;
+    if (!(Math.abs(normal) < height))
+      throw new Error("Lip protrusion cannot span the vermilion chord");
+    const along: number = sign * (normal === 0
+      ? height : Math.sqrt((height - normal) * (height + normal)));
+    return [
+      stoPoint[0] + along * tangent[0] + normal * tangent[1],
+      sto + along * tangent[1] - normal * tangent[0],
+    ];
+  }
+  const ls: P2 = border(upperLip, 1, head.upperLipProtrusion);
+  const li: P2 = border(lowerLip, -1, head.lowerLipProtrusion);
+  if (!(pg < li[1] && li[1] < sto && sto < ls[1] && ls[1] < sn))
     throw new Error(
       "The public vermilion chords leave the lower and upper lip material spans",
     );
@@ -153,7 +199,7 @@ export function humanHeadLandmarksLayout(
     [contourGn[1], contourGn[0]],
     [pg, pgx],
     [li[1], li[0]],
-    [sto, line(sto)],
+    [sto, stoPoint[0]],
     [ls[1], ls[0]],
     [sn, snx],
     [n, nx],
@@ -179,11 +225,24 @@ export function humanHeadLandmarksLayout(
   // nasion at the cranial base's half width; the zygion on the arch in
   // front of it; the frontotemporale on the forehead; the gonion on the
   // mandibular plane, a fixed distance ahead of the ears' line.
-  const tragionY: number = eye - fr.tragionDrop * FH;
-  const half: number = (fr.base * B) / 2;
-  const depth: number = Math.sqrt(
-    Math.max(1, (fr.tragion * L) ** 2 - half * half - (n - tragionY) ** 2),
-  );
+  const tragionY: number = head.tragionTopOfHead === undefined
+    ? eye - fr.tragionDrop * FH
+    : vertex - head.tragionTopOfHead * k;
+  const half: number = head.bitragionBreadth === undefined
+    ? (fr.base * B) / 2
+    : (head.bitragionBreadth * k) / 2;
+  const chord: number = head.tragionNasionDepth === undefined
+    ? fr.tragion * L
+    : head.tragionNasionDepth * k;
+  if (!(half > 0 && chord > half && tragionY < vertex && tragionY > menton))
+    throw new Error("Tragion measurements do not fit the head frame");
+  const tragionFrame: IHumanTragionFrame = {
+    halfBreadth: half,
+    measuredBreadth: head.bitragionBreadth !== undefined,
+    sagittalSquared: chord * chord - half * half,
+    arch: fr.arch,
+  };
+  const depth: number = humanHeadTragionDepth(tragionFrame, n - tragionY);
   const tragion: P2 = [nx - depth, tragionY];
   const zygion: P2 = [tragion[0] + fr.arch * depth, eye - fr.zygion * FH];
   const frontal: P2 = [gx - fr.frontal * L, g];
@@ -219,7 +278,8 @@ export function humanHeadLandmarksLayout(
       AutoMovieCoreMath.pow(ridge, HUMAN_HEAD_NOSE_NOSE) + 1,
       1 / HUMAN_HEAD_NOSE_NOSE,
     );
-  const plan: IAutoMovieHumanHeadLayout = {
+  const plan: IHumanHeadLayout = {
+    tragionFrame,
     scale: k,
     sex: inputs.sex,
     fat: inputs.fat,
@@ -242,7 +302,7 @@ export function humanHeadLandmarksLayout(
     vault: 2,
     tape: head.circumference * k + fix.tape,
     reach:
-      Math.sqrt(Math.max(1, L * L - (p.glabella * FH) ** 2)) -
+      Math.sqrt(Math.max(1, L * L - browRise ** 2)) -
       L / 2 +
       fix.occiput,
     noseWidth: (head.face.nose.width * k) / 2 + fix.ala,
@@ -282,7 +342,7 @@ export function humanHeadLandmarksLayout(
       nasion: [nx, n],
       pronasale: prn,
       subnasale: [snx, sn],
-      stomion: [line(sto), sto],
+      stomion: stoPoint,
       labraleSuperius: ls,
       labraleInferius: li,
       pogonion: [pgx, pg],

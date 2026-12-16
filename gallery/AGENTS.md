@@ -10,8 +10,8 @@ Never edit `src/archetypes/ArchetypeFamilyExports.generated.ts` by hand. Refresh
 
 `src/checks/sceneChecks.ts` defines the played scenes and contact checks shared by `website`'s `bake` and `scenes` scripts so a take baked from the same inputs is judged once by the same code.
 
-Keep `node:` imports confined to `src/checks/`; the remaining folders bundle into browser pages and workers. `BakedTake` handles uncompressed `AMT1` and `AMT2` delta-encoded frames only, leaving compression to callers.
+Keep `node:` imports confined to `src/checks/`. The remaining folders bundle into browser pages. `BakedTake` handles uncompressed `AMT1` and `AMT2` delta-encoded frames only, leaving compression to callers.
 
 ## Verify
 
-Run `pnpm test <path>` from this folder or `pnpm --filter @automovie/gallery test <path>` from the root, and run `pnpm --filter @automovie/website scenes` after changing scenes or checks. [Testing](../.agents/skills/development/testing/SKILL.md)
+Run `pnpm test <path>` from this folder or `pnpm --filter @automovie/gallery test <path>` from the root. After changing scenes or checks, verify the gallery bake and scene checks in the pull request's [website workflow](../.github/workflows/website.yml). Check coverage and the timing report in [CI](../.agents/skills/development/testing/running.md#ci).

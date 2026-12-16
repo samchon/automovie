@@ -320,8 +320,8 @@ From the repository root with the locked dependencies installed, run these focus
 
 ```powershell
 pnpm automovie export --help
-pnpm --filter @automovie/exchange test exportGeometry.test.ts exportSkin.test.ts exportAnimation.test.ts exportStagedScene.test.ts exportProduction.test.ts vrmHumanoidBones.test.ts --maxWorkers=1
-pnpm --filter @automovie/render test src/internal/export-gltf/exportCameraLight.test.ts src/internal/export-production/exportProduction.test.ts --maxWorkers=1
+pnpm --filter @automovie/exchange test exportGeometry.test.ts exportSkin.test.ts exportAnimation.test.ts exportStagedScene.test.ts exportProduction.test.ts vrmHumanoidBones.test.ts
+pnpm --filter @automovie/render test src/internal/export-gltf/exportCameraLight.test.ts src/internal/export-production/exportProduction.test.ts
 ```
 
 Check that help lists only `--format glb|gltf`. The fixtures use glTF Transform 4.5.0 for reimport and Khronos glTF Validator 2.0.0-dev.3.10 for structural checks. To inspect files manually, run the [box example](#run-the-production-command) in a production. Import `figure/scene.glb` and `parts/scene.gltf` separately with their adjacent resources. Compare the local extents of 0.5, 0.25 and 1 metre in X, Y and Z and verify that the second import resolves its buffer without the first folder.

@@ -1,4 +1,4 @@
-/** Resolve a directory once in the caller, before crossing into a worker. */
+/** Resolve the model directory relative to the document. */
 export function photoModelRoot(
   models: string,
   base: string | undefined = globalThis.document?.baseURI ?? globalThis.location?.href,

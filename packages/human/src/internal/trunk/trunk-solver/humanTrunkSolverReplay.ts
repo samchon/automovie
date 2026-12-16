@@ -57,10 +57,14 @@ function solution(
   const where: IAutoMovieHumanTrunkFeatures.ISites =
     humanTrunkKeysSites(ctx, st, col);
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [];
+  let bustSeat: number = inputs.bustSpan / 2;
   const reliefs: IAutoMovieLoftRelief[] = humanTrunkFeaturesAll(
     col,
     where,
     diagnostics,
+    (z: number): void => {
+      bustSeat = z;
+    },
   );
   const {
     shoulder,
@@ -90,7 +94,7 @@ function solution(
     humanTrunkPathsPoint(
       bustS,
       reliefs,
-      Math.min(0.8 * bustS.width, inputs.bustSpan / 2),
+      bustSeat,
       "front",
     );
 

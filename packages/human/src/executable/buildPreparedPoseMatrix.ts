@@ -21,7 +21,11 @@ import { buildHumanCaptureActionMatrix } from "./capture/buildHumanCaptureAction
 import { buildHumanCaptureBodyMatrix } from "./capture/buildHumanCaptureBodyMatrix";
 import { buildHumanCaptureContactMatrix } from "./capture/buildHumanCaptureContactMatrix";
 import { buildHumanCaptureVisemeMatrix } from "./capture/buildHumanCaptureVisemeMatrix";
+import { prepareHumanLashMount } from "./capture/eyelashes/prepareHumanLashMount";
 import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHairMatrix";
+import { prepareHumanAppearanceMount } from "./capture/hair/prepareHumanAppearanceMount";
+import { prepareHumanSkinPaint } from "./capture/skin-appearance/prepareHumanSkinPaint";
+import { buildHumanDressedMatrix } from "./capture/underwear/buildHumanDressedMatrix";
 import { buildHumanUnderwearMatrix } from "./capture/underwear/buildHumanUnderwearMatrix";
 import { prepareHumanUnderwearMount } from "./capture/underwear/prepareHumanUnderwearMount";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
@@ -130,6 +134,7 @@ export function buildPreparedPoseMatrix(
     pose === "hair-matrix" ||
     pose === "underwear" ||
     pose === "report-dressed" ||
+    pose === "dressed" ||
     pose === "body-matrix" ||
     pose === "body-closeups" ||
     pose === "contact-matrix" ||
@@ -157,6 +162,13 @@ export function buildPreparedPoseMatrix(
     try {
       if (pose === "underwear" || pose === "report-dressed")
         return buildHumanUnderwearMatrix(input, centre, size, prepareHumanUnderwearMount, pose);
+      if (pose === "dressed")
+        return buildHumanDressedMatrix(input, centre, size, {
+          paint: prepareHumanSkinPaint,
+          appearance: prepareHumanAppearanceMount,
+          lashes: prepareHumanLashMount,
+          garment: prepareHumanUnderwearMount,
+        });
       if (pose === "hair-matrix")
         return buildHumanCaptureHairMatrix({ ...input, mouth });
       if (pose === "body-matrix" || pose === "body-closeups")

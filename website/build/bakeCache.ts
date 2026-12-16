@@ -9,9 +9,9 @@ import { digestBakeFiles } from "../src/baked/digestBakeFiles";
 const SITE: string = path.resolve(__dirname, "..");
 
 /**
- * The source trees a take depends on: the packages the take worker runs and the
- * site's own modules between the composition and the packages. The page's side
- * of the worker is left out, since it computes nothing. The fingerprint also
+ * The source trees a take depends on: the packages the take process runs and the
+ * site's own modules between the composition and the packages. Page rendering is
+ * independent of the take inputs. The fingerprint also
  * hashes every module the computation actually loads, so an import outside
  * these trees still invalidates the takes.
  */
@@ -32,7 +32,7 @@ const SOURCES: readonly string[] = [
 const VERSION: string = "3";
 
 /**
- * The entry modules of what a worker computes and stores. Their loaded closure
+ * The entry modules of what a process computes and stores. Their loaded closure
  * is part of the fingerprint.
  */
 const ENTRIES: readonly string[] = [
@@ -146,7 +146,7 @@ export namespace bakeCache {
       .digest("hex");
   }
 
-  /** Reject conclusions filed after a worker could have loaded different inputs. */
+  /** Reject conclusions filed after a process could have loaded different inputs. */
   export function assertCurrent(initial: string, selected: IInputs): void {
     const current: IInputs = select(initial);
     if (current.sources !== selected.sources || current.checks !== selected.checks)

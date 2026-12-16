@@ -90,8 +90,9 @@ test("a closed gap stays refused within the original projection budget", () => {
       ++probes;
       return Math.max(4 - point.x / h, point.x / h - 3);
     },
-    (): undefined => {
+    (_turn, _roll, _point, _wrist, _flanks, clear): undefined => {
       ++submissions;
+      assert.equal(clear, undefined, "the final unscored proposal still needs a spatial check");
       assert.ok(probes >= 7 * HUMAN_CLEARANCE_ROUNDS);
       return undefined;
     },
@@ -149,4 +150,41 @@ test("a free hand can turn at the obstacle and brake on opposite flanks", () => 
   );
   assert.ok(result);
   assert.ok(result[0]! >= 4 * angle && result[1]! >= 3 * angle && result[2]! <= -2 * angle);
+});
+
+test("a midpoint tying the active limit needs neither a full fit nor a replay", () => {
+  const h: number = AutoMovieCoreFilmTolerance.REFINEMENT;
+  let midpoints: number = 0;
+  let fits: number = 0;
+  let replays: number = 0;
+  // The first rejection activates a speed limit of 4 at the origin.
+  // Its gradient sends the next step to x=5. The midpoint at 2.5
+  // already ties the limit in travel, so the full step survives.
+  const result = projectPickUpApproach(
+    origin, 0.04, 0, false,
+    (_turn: number, _roll: number, point: IAutoMovieVector3, _wrist: IAutoMovieVector3,
+      cutoff?: number): number => {
+      const x: number = point.x / h;
+      const travel: number = x > 1 && x <= 5 ? 4 : 0;
+      if (cutoff !== undefined && travel >= cutoff) {
+        ++midpoints;
+        return travel;
+      }
+      ++fits;
+      return Math.max(travel, x > 1 ? 9 - x : 0);
+    },
+    (_turn, _roll, point, _wrist, _flanks, clear) => {
+      assert.equal(clear, point);
+      return point.x >= 9 * h ? point.x / h : undefined;
+    },
+    (_turn, _roll, point) => {
+      ++replays;
+      return Math.max(0, 4 - point.x / h);
+    },
+  );
+  assert.ok(result !== undefined && nclose(result, 10, 1e-12));
+  assert.equal(midpoints, 1);
+  // Two rounds of six central probes and one full step, plus the origin.
+  assert.equal(fits, 15);
+  assert.equal(replays, 15);
 });

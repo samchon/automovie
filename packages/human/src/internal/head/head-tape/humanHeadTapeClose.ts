@@ -94,24 +94,32 @@ function solve(
 ): IAutoMovieHumanHeadTape.IResult | null {
   const trials: Map<number, Trial> = new Map();
   let best: Trial | null = null;
+  let upper: Trial | undefined;
   function trial(power: number): Trial {
     const previous: Trial | undefined = trials.get(power);
     if (previous !== undefined) return previous;
     const member: IAutoMovieHumanHeadTape.IMember = factory(power);
     const reader: IAutoMovieHumanHeadTapeSource.IReader =
       humanHeadTapeSourceOf(member.part);
-    const current: Trial = {
-      ...member,
-      power,
-      path: humanHeadTapeBrowMaximum(
+    function maximum(search: IAutoMovieHumanHeadTapeBrow.Mode): IAutoMovieHumanHeadTape.IPath {
+      return humanHeadTapeBrowMaximum(
         reader,
         member.plan.menton,
         member.plan.landmarks.glabella[1],
         attachments,
-        best?.path.coordinates,
-        best === null ? "complete" : mode,
-      ),
-    };
+        (upper ?? best)?.path.coordinates,
+        search,
+      );
+    }
+    let path: IAutoMovieHumanHeadTape.IPath = maximum(best === null ? "complete" : mode);
+    // A lower posterior maximum can persist while the fuller vault creates
+    // a longer path near the brow. Confirm a short upper endpoint and track
+    // the branch that actually brackets the target from above.
+    const missed: boolean = power === 6 && mode === "continued" && path.lengthMm < plan.tape;
+    if (missed) path = maximum("complete");
+    const current: Trial = { ...member, power, path };
+    if ((missed || upper !== undefined) && path.lengthMm >= plan.tape)
+      upper = current;
     trials.set(power, current);
     if (
       best === null ||
@@ -138,10 +146,12 @@ function solve(
     40,
   );
   const selected: Trial = (best as Trial | null) ?? low;
-  if (Math.abs(selected.path.lengthMm - plan.tape) > allowance)
+  if (Math.abs(selected.path.lengthMm - plan.tape) > allowance) {
+    if (mode === "continued") return null;
     throw new Error(
       `Actual head tape scalar solve is unresolved: ${selected.path.lengthMm} versus ${plan.tape}`,
     );
+  }
 
   // The published path is the complete search's maximum on the selected
   // member, whatever search tracked it during the closure.

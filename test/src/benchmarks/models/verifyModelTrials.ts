@@ -12,8 +12,10 @@ export function verifyModelTrials(baseline: IModelTrial): void {
   const edits: Partial<IModelTrial>[] = [
     { detail: "left-eye/32" }, { contacts: [] }, { instances: camera.instances + 1 },
     { parts: camera.parts.slice(1) }, { cache: "restored" }, { camera: "ortho/front/2" },
-    { backend: "other" }, { workers: camera.workers + 1 }, { stage: "decoding" },
+    { backend: "other" }, { threads: camera.threads + 1 }, { stage: "decoding" },
     { diagnostics: ["warning"] }, { topology: "different" }, { witnesses: [] },
+    { inputs: "other-effective-dimensions" }, { requests: ["model"] },
+    { primitives: camera.primitives + 1 }, { output: "different-cell-or-span" },
   ];
   for (const edit of edits)
     assert.ok(compareModelTrials(camera, { ...camera, ...edit }).includes(Object.keys(edit)[0]!));

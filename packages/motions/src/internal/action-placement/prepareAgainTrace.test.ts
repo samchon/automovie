@@ -33,7 +33,7 @@ function place(
 ): ReturnType<typeof prepareAgain> {
   const offset: number = context.offset;
   return prepareAgain(
-    (placed) => ({ ...placed, settled: true }),
+    (placed, read) => read({ ...placed, settled: true }),
     { name: "stand", params: {}, template },
     context, original, (motion) => motion, { arms: [], seats: undefined }, false,
     (finding) => ({

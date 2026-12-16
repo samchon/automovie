@@ -29,11 +29,12 @@ import { prepareCorrectFrame } from "./prepareCorrectFrame";
 import { prepareEffectors } from "./prepareEffectors";
 import { resolvableWindow } from "./resolvableWindow";
 import { roundContact } from "./roundContact";
+import { withinPlantSpeed } from "./withinPlantSpeed";
 
 /**
  * Correct a root-scaled retarget clip at its existing authored key times
  * using each source frame's foot/declared hand contact mapped by rootScale.
- * Explicit plants hold the opening key. Other slides persist.
+ * Explicit plants and slow grounded intervals hold their opening key.
  * ROM-limited residuals above tolerance*rootScale are
  * collector warnings, while ground callback exceptions propagate. Inputs have
  * passed retarget admission and parallel source/target key times agree.
@@ -56,6 +57,8 @@ export function retargetingPreparePreserveRetargetContacts(
       ? AutoMovieCoreSpace.groundFunction(contacts.groundY ?? props.sourceFloor)
       : undefined;
   const tolerance: number = contacts.tolerance ?? DEFAULT_CONTACT_TOLERANCE;
+  // UE 5.8.1 CL 56057345, SpeedPlantingOp.h, SpeedThreshold in cm/s.
+  const speed: number = contacts.plants === undefined ? contacts.plantSpeed ?? 0.15 : 0;
 
   const sourceTopology: IAutoMovieSkeletonTopology =
     indexSkeletonTopology(props.source);
@@ -178,8 +181,25 @@ export function retargetingPreparePreserveRetargetContacts(
         groundAt: groundAt!,
         tolerance,
       })(points);
-      for (let i: number = 0; i < mask.length; ++i)
-        if (mask[i]) pin(i, place);
+      // The end of a slide can be the first point of the following hold.
+      const bone: number = effectors[place]!.bone;
+      let held: IFramePin | undefined;
+      for (let i: number = 1; i < mask.length; ++i) {
+        if (!mask[i - 1] || !mask[i] || !withinPlantSpeed(
+          points[i - 1]![bone]!.worldPosition,
+          points[i]![bone]!.worldPosition,
+          frames[i]!.time - frames[i - 1]!.time,
+          speed,
+        )) {
+          held = undefined;
+          continue;
+        }
+        if (held === undefined) {
+          held = mapped(i - 1, place);
+          pin(i - 1, place, held);
+        }
+        pin(i, place, held);
+      }
     }
     function mapped(index: number, place: number): IFramePin {
       const bone: number = effectors[place]!.bone;
@@ -191,9 +211,8 @@ export function retargetingPreparePreserveRetargetContacts(
         ),
       };
     }
-    function pin(index: number, place: number): void {
+    function pin(index: number, place: number, entry: IFramePin = mapped(index, place)): void {
       const pinned: IFramePin[] = pins[index]!;
-      const entry: IFramePin = mapped(index, place);
       const at: number | undefined = pinAt[index]![place];
       if (at === undefined) {
         pinAt[index]![place] = pinned.length;

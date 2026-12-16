@@ -197,7 +197,9 @@ export function realizeConstruction(
   const trace: IConstructionVertexTrace | undefined = selection?.trace ??
     (observe === undefined ? undefined : { authorities: [], sources: new WeakMap(), boundary: new Map() });
   if (trace !== undefined)
-    Object.assign(body.mesh, { [SOLID_MESH_AUTHORITIES]: trace.authorities });
+    Object.defineProperty(body.mesh, SOLID_MESH_AUTHORITIES, {
+      value: trace.authorities, enumerable: false,
+    });
   const seedGrids: Map<IAutoMovieSolidSurface, IConstructionSeedGrid> =
     new Map();
   const state: IAutoMovieConstructionState.IState = {

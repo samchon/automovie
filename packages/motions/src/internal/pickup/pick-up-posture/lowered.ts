@@ -1,5 +1,4 @@
 import {
-  AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -15,17 +14,16 @@ import type {
 
 import { prepareLowering } from "../../bend-lowering/bend/prepareLowering";
 import { prepareBendLowerFold } from "../../bend-lowering/prepareBendLowerFold";
-import { prepareBendLowerLateralTilt } from "../../bend-lowering/prepareBendLowerLateralTilt";
 import { prepareBendLowerLower } from "../../bend-lowering/prepareBendLowerLower";
 import { prepareBendLowerStance } from "../../bend-lowering/prepareBendLowerStance";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { preparePickUpPostureShoulder } from "../../prop-handling/preparePickUpPostureShoulder";
-import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
 import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchStance";
 import { pickUpPostureLeaned } from "../pickUpPostureLeaned";
 import type { IStance as IPickUpPostureStance } from "./IStance";
 import type { Lowering as PickUpPostureLowering } from "./Lowering";
 import { kneeling } from "./kneeling";
+import { prepareLateral } from "./prepareLateral";
 
 /*
  * The body a pick up reaches from, and the reach it reads.
@@ -84,20 +82,9 @@ export function lowered(
       reason: `${context.subject}: the grip at ${grip.y.toFixed(3)} m is beyond the ${side} arm from a ${context.entry.base.kind} body, which a pick up does not lower`,
       fix: "stand and step closer first, or bring the prop within the arm's reach",
     }, context.entry.time, grip);
-  // A grip level with or behind the reaching shoulder's frontal plane is
-  // one a forward inclination only carries the shoulder away from, so the
-  // trunk is directed toward it sideways, as the bend law aligns it with a
-  // unilateral contact (`bendLowerLateralTilt`); a grip ahead keeps the
-  // sagittal trajectory.
-  const lateral: number =
-    prepareHumanFrameLocal({ origin: entry.root, yaw: entry.yaw })(grip).z <=
-    context.body.rest[
-      side === "left"
-        ? AutoMovieCoreBoneIndex.leftUpperArm
-        : AutoMovieCoreBoneIndex.rightUpperArm
-    ]!.z
-      ? prepareBendLowerLateralTilt(context.body, side)(entry, grip)
-      : 0;
+  // The trunk directed sideways toward a grip beside or behind the shoulder
+  // (`prepareLateral`).
+  const lateral: number = prepareLateral(context, side)(grip);
   const fold: ReturnType<typeof prepareBendLowerFold> = prepareBendLowerFold(
     context.body,
   );

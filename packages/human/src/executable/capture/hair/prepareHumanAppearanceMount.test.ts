@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieBone,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanScalpHair,
   IAutoMovieMesh,
   IAutoMovieModel,
+  IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -16,6 +18,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
+import { appendHumanContactFold } from "../../../internal/test/skin-rig/appendHumanContactFold";
 import { HUMAN_APPEARANCE_LOOKS } from "./HUMAN_APPEARANCE_LOOKS";
 import type { IHumanAppearanceChoice } from "./IHumanAppearanceChoice";
 import type { IHumanAppearanceMount } from "./IHumanAppearanceMount";
@@ -39,14 +42,23 @@ const unit: IAutoMovieTransform["scale"] = { x: 1, y: 1, z: 1 };
 const crop: IAutoMovieHumanScalpHair = {
   style: "crop", length: 18, curl: "I", hairline: "round", color: "brown",
 };
+const NEUTRAL: IAutoMoviePose = { skeleton: "rig", root: null, joints: [] };
+
+/** The contact fold pressed shut. */
+const FOLDED: IAutoMoviePose = {
+  ...NEUTRAL, joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+};
 
 /**
  * Two brow tents with lid ports in front of a quarter-metre cranial box, all
  * weighted to a head joint behind the eyes. The box encloses the scalp ray
  * origin, so every hairline ray meets it before the tents. Its corners are
  * binary fractions, exact in float32.
+ *
+ * @param revision The skin generation's current revision.
+ * @param fold Whether the body also carries a contact fold below the head.
  */
-function figure(revision: () => string = (): string => "figure"): IFigure {
+function figure(revision: () => string = (): string => "figure", fold: boolean = false): IFigure {
   const positions: number[] = [];
   const indices: number[] = [];
   const coordinates: number[] = [];
@@ -100,6 +112,13 @@ function figure(revision: () => string = (): string => "figure"): IFigure {
       weights: Array.from({ length: 4 * count }, (_: unknown, i: number): number => i % 4 === 0 ? 1 : 0),
     },
   };
+  const bones: IAutoMovieBone[] = [
+    { bone: "hips", parent: null, constraint: null,
+      rest: { translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: unit } },
+    { bone: "head", parent: "hips", constraint: null,
+      rest: { translation: { x: -0.125, y: -0.0625, z: 0 }, rotation: identity, scale: unit } },
+  ];
+  if (fold) appendHumanContactFold(bodyMesh, coordinates, bones);
   const model: IAutoMovieModel = {
     id: "appearance", name: null, origin: "generated", asset: null, body: null,
     materials: [{
@@ -110,12 +129,7 @@ function figure(revision: () => string = (): string => "figure"): IFigure {
       id: "body", name: null, material: "skin", attachedBone: null, transform: null,
       geometry: { type: "mesh", mesh: bodyMesh },
     }],
-    skeleton: { id: "rig", bones: [
-      { bone: "hips", parent: null, constraint: null,
-        rest: { translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: unit } },
-      { bone: "head", parent: "hips", constraint: null,
-        rest: { translation: { x: -0.125, y: -0.0625, z: 0 }, rotation: identity, scale: unit } },
-    ] },
+    skeleton: { id: "rig", bones },
   };
   const skin: ISkin = {
     get revision(): string { return revision(); },
@@ -138,6 +152,14 @@ function turn(figure: IFigure, x: number, y: number, z: number): void {
   figure.head.quaternion.setFromEuler(new THREE.Euler(x, y, z));
   figure.root.updateMatrixWorld(true);
   figure.body.invalidatePose();
+}
+
+/** The body and the morph region pieces split from it, in drawing order. */
+function pieces(body: THREE.Object3D): THREE.Mesh[] {
+  return [body, ...body.children].filter(
+    (piece: THREE.Object3D): piece is THREE.Mesh => piece instanceof THREE.Mesh &&
+      (piece === body || piece.userData.automovieMorphRegion === true),
+  );
 }
 
 function drawn(head: THREE.Object3D): THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> {
@@ -243,6 +265,50 @@ test("hair mounted on a turned head follows the skinned scalp and keeps its guid
   }
 });
 
+test("hair draws skip unchanged brow binding and brow edits preserve the mounted cut", (): void => {
+  let checks: number = 0;
+  const { skin, template, instance, head, body }: IFigure = figure((): string => {
+    ++checks;
+    return "figure";
+  });
+  const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
+  try {
+    const hair: IAutoMovieHumanScalpHair = { ...crop };
+    const browPair: NonNullable<IHumanAppearanceChoice["browPair"]> = {
+      left: { color: "brown" }, right: { color: "brown" },
+    };
+    mount.apply({ hair, browPair }, "cards");
+    const color: THREE.BufferAttribute = body.geometry.getAttribute("color") as THREE.BufferAttribute;
+    const version: number = color.version;
+    const mesh: THREE.Mesh = drawn(head);
+    const original: THREE.Material | THREE.Material[] = mesh.material;
+    checks = 0;
+    hair.color = "red";
+    mount.apply({ hair, browPair }, "cards");
+    mount.apply({ hair, browPair }, "direct");
+    assert.equal(checks, 2);
+    assert.equal(color.version, version);
+    assert.notEqual(mesh.material, original);
+    assert.equal(mesh.name, "scalp.direct");
+    const geometry: THREE.BufferGeometry = mesh.geometry;
+    browPair.left.color = "red";
+    mount.apply({ hair, browPair }, "direct");
+    assert.ok(color.version > version);
+    assert.equal(mesh.geometry, geometry);
+    assert.equal(mount.profile.hair.cuts, 1);
+    assert.equal(mount.profile.hair.buffers, 2);
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, fields: 2, masks: 2 });
+    browPair.right.density = 0.5;
+    browPair.left.thickness = 1.2;
+    mount.apply({ hair, browPair }, "direct");
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, fields: 3, masks: 4 });
+  } finally {
+    mount.dispose();
+    instance.dispose();
+    template.dispose();
+  }
+});
+
 test("an appearance edit is refused or applied whole, by one mount per live instance", (): void => {
   let revision: string = "figure";
   const { skin, template, instance, head, body }: IFigure = figure((): string => revision);
@@ -313,6 +379,40 @@ test("an appearance edit is refused or applied whole, by one mount per live inst
     } finally {
       next.dispose();
     }
+  } finally {
+    instance.dispose();
+    template.dispose();
+  }
+});
+
+test("contact projected onto the drawn body keeps the appearance mount until a rest edit", (): void => {
+  const { skin, template, instance, head, body }: IFigure = figure(undefined, true);
+  try {
+    // The fold's contact copies the pieces it writes, though no rest shape changed.
+    const prepared: THREE.BufferGeometry[] = pieces(body).map(
+      (piece: THREE.Mesh): THREE.BufferGeometry => piece.geometry,
+    );
+    instance.applyPose(FOLDED);
+    assert.ok(pieces(body).some((piece: THREE.Mesh, index: number): boolean => piece.geometry !== prepared[index]));
+    const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
+    assert.equal(instance.shapeRevision, 0);
+    try {
+      mount.apply({ hair: crop }, "cards");
+      const shown: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> = drawn(head);
+      const corners: number[] = Array.from(shown.geometry.getAttribute("position").array);
+      instance.applyPose(NEUTRAL);
+      mount.apply({ hair: crop }, "cards");
+      assert.equal(drawn(head), shown);
+      assert.deepEqual(Array.from(shown.geometry.getAttribute("position").array), corners);
+      const raised: number[] = skin.bodyMesh.positions.map(
+        (value: number, index: number): number => index % 3 === 1 ? value + 0.001 : value,
+      );
+      instance.applyShape({ positions: new Map([["body", raised]]) });
+      assert.throws((): void => mount.apply({ hair: crop }, "cards"), /rest shape/u);
+    } finally {
+      mount.dispose();
+    }
+    assert.throws((): IHumanAppearanceMount => prepareHumanAppearanceMount(skin, instance), /rest shape/u);
   } finally {
     instance.dispose();
     template.dispose();

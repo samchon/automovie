@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
+import { AutoMovieCoreLoftSectionNative, AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -93,6 +93,7 @@ export function humanGlutealConnectionCreate(
       );
   }
   let previous: [number, number] | null = null;
+  let grid: FootprintContact[] = [];
   const refinements: RootRefinement[] = [];
   for (let count: number = 32; count <= MAX_PHASES; count *= 2) {
     let lower: number = wall[0];
@@ -102,19 +103,58 @@ export function humanGlutealConnectionCreate(
       boundary: centre[0]!.back,
     };
     let upperAt: RootLimit | null = null;
-    for (let i: number = 0; i < count; i++) {
-      const phase: number = (2 * Math.PI * i) / count;
-      const contactResult: IAutoMovieResult<FootprintContact, IAutoMovieGeometryError, null> = chordAt(
-        phase,
-      );
-      if (!contactResult.success) return contactResult;
-      const contact: FootprintContact = contactResult.value;
+    function include(phase: number, contact: FootprintContact): void {
       if (contact.chord.back.x > lower)
         lowerAt = { footprintPhase: phase, boundary: contact.chord.back };
       if (contact.chord.front.x < upper)
         upperAt = { footprintPhase: phase, boundary: contact.chord.front };
       lower = Math.max(lower, contact.chord.back.x);
       upper = Math.min(upper, contact.chord.front.x);
+    }
+    const step: number = (2 * Math.PI) / count;
+    const next: FootprintContact[] = [];
+    for (let i: number = 0; i < count; i++) {
+      const retained: FootprintContact | undefined =
+        i % 2 === 0 ? grid[i / 2] : undefined;
+      if (retained !== undefined) next.push(retained);
+      else {
+        const sample: ReturnType<typeof chordAt> = chordAt(i * step);
+        if (!sample.success) return sample;
+        next.push(sample.value);
+      }
+      include(i * step, next[i]!);
+    }
+    grid = next;
+    // Derived: the union can switch from trunk to leg at a sharp extremum.
+    // Bracket each local limit on the periodic grid and refine it without
+    // derivatives. Keep every sampled constraint, including both endpoints.
+    // Brent's argument tolerance is in radians. The independent grid-to-grid
+    // check below still measures the resulting AP bounds in millimetres.
+    for (const edge of ["back", "front"] as const) {
+      const sign: number = edge === "back" ? -1 : 1;
+      for (let i: number = 0; i < count; i++) {
+        const x: number = sign * grid[i]!.chord[edge].x;
+        const a: number = sign * grid[(i + count - 1) % count]!.chord[edge].x;
+        const b: number = sign * grid[(i + 1) % count]!.chord[edge].x;
+        if (x > a || x > b || (x === a && x === b)) continue;
+        let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined;
+        AutoMovieCoreMath.bracketedMinimum(
+          (phase: number): number => {
+            if (failure !== undefined) return Infinity;
+            const sample: ReturnType<typeof chordAt> = chordAt(phase);
+            if (!sample.success) {
+              failure = sample;
+              return Infinity;
+            }
+            include(phase, sample.value);
+            return sign * sample.value.chord[edge].x;
+          },
+          (i - 1) * step,
+          (i + 1) * step,
+          Math.sqrt(Number.EPSILON),
+        );
+        if (failure !== undefined) return failure;
+      }
     }
     if (Math.abs(lower) === Infinity || Math.abs(upper) === Infinity || upper <= lower)
       return humanResultFailure(

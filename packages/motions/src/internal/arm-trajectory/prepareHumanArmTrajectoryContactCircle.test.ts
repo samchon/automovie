@@ -1,7 +1,9 @@
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  IAutoMovieHumanEffectorPointLimit,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -146,6 +148,66 @@ test("a tip can change inclination when every axial roll misses the wrist openin
     const shown: IAutoMovieMotionHumanArmGeometry.IPlaced = place(candidate);
     assert.ok(AutoMovieCoreVector3.distance(tip(shown), point) < 0.001);
     assert.ok(AutoMovieCoreVector3.distance(shown.wrist, goal.wrist) < 0.001);
+  }
+});
+
+test("a hold's candidates keep its limited points within the admission's allowance", (): void => {
+  const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
+    prepareHumanArmSetup(motionHumanBody("m-average"), "right");
+  const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(setup, 0, []);
+  const place: ReturnType<ReturnType<typeof preparePlaceHumanArm>> =
+    preparePlaceHumanArm(setup, false)(frame);
+  const pose: number[] = prepareEncodeHumanArm(setup)({
+    upper: [30, 25, 0], lower: [70, 0, 0], hand: [0, 0, 0],
+  });
+  const goal: IAutoMovieMotionHumanArmGeometry.IPlaced = place(pose);
+  const contact: IAutoMovieVector3 = { x: 0.03, y: 0.08, z: 0.02 };
+  // A pivot and a lever point 114.6 mm along the hand's x axis, as an aimed
+  // lens holds its attitude to 5 degrees.
+  const limits: IAutoMovieHumanEffectorPointLimit[] = [
+    { contact, bound: 0.005 },
+    { contact: AutoMovieCoreVector3.addScaled(contact, { x: 1, y: 0, z: 0 }, 0.1146), bound: 0.005 },
+  ];
+  function at(
+    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+    local: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return AutoMovieCoreVector3.add(
+      placed.wrist,
+      AutoMovieCoreQuaternion.rotateVector(placed.hand, local),
+    );
+  }
+  const point: IAutoMovieVector3 = at(goal, contact);
+  const rotation: IAutoMovieQuaternion = goal.hand;
+  // The farthest a limited point stands off its asked place, millimetres.
+  function off(q: readonly number[]): number {
+    const shown: IAutoMovieMotionHumanArmGeometry.IPlaced = place(q);
+    return Math.max(...limits.map((limit: IAutoMovieHumanEffectorPointLimit): number => 1000 * AutoMovieCoreVector3.distance(
+      at(shown, limit.contact),
+      AutoMovieCoreVector3.add(
+        point,
+        AutoMovieCoreQuaternion.rotateVector(
+          rotation,
+          AutoMovieCoreVector3.subtract(limit.contact, contact),
+        ),
+      ),
+    )));
+  }
+  const prior: number[] = [...pose];
+  prior[0] = prior[0]! - 20;
+  prior[6] = 10;
+  const context: IContext = fixture.context([setup], [[frame]], [0], true);
+  context.sites[0]![0] = { point, contact, disc: 0, rotation, limits };
+  // The prior hand's circle and the prior distal angles' circle put the
+  // contact on its site with the lever point tens of millimetres off; the
+  // admission refuses those, and the asked hand's circle keeps both points.
+  const candidates: number[][] = prepareHumanArmTrajectoryContactCircle(
+    context, 0, 0,
+  )(prior);
+  assert.ok(candidates.length > 0);
+  for (const q of candidates) {
+    assert.ok(AutoMovieCoreVector3.distance(at(place(q), contact), point) < 0.001);
+    assert.ok(off(q) <= 5, `${off(q)} mm`);
   }
 });
 

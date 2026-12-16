@@ -32,6 +32,16 @@ export interface IAutoMovieRetargetContactProps {
   tolerance?: number;
 
   /**
+   * Maximum source foot speed in metres per second for inferred stance.
+   * Both ends of each interval must be grounded. Consecutive qualifying
+   * intervals hold the first point. Defaults to 0.15. Use zero to preserve
+   * even slow slides, or supply plants to bypass inference.
+   *
+   * @minimum 0
+   */
+  plantSpeed?: number;
+
+  /**
    * Explicit foot holds replace ground detection for both legs. List each
    * foot's holds in time order without overlap. An empty list frees both feet.
    * Only authored keys are corrected. Between keys the clip keeps its easing.

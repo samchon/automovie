@@ -138,7 +138,7 @@ export function flattenRigidParts(
         materials.push(mesh.material as THREE.Material);
       },
     );
-    // Mixed colour presence has a defined identity, unlike a missing UV layout.
+    // Mixed colour presence has a defined identity across all materials.
     // Normalize imported integer/interleaved RGB(A) to one Float32 layout and
     // fill bare vertices (and RGB alpha) with one. Only owned clones are changed.
     let colorSize: number = 0;

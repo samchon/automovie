@@ -14,17 +14,37 @@ import type { IConstructionBoundaryReader } from "./IConstructionBoundaryReader"
 import { indexConstructionSurfaces } from "./indexConstructionSurfaces";
 
 /**
- * Rebind every index to the current trim publication before considering
- * reuse. Only the world position can survive a changed trim. Face charts,
- * cycle roles and winding must always come from the current publication.
+ * Rebind each index to the current trim before looking up its evaluator and
+ * exact chart coordinates. Renumbering or splitting seam rows can preserve
+ * positions. Neither operation certifies incidence, orientation or winding.
  *
  * Retain at most the last accepted selection. Failed or superseded edits
  * cannot overwrite a successful one. Dropping this reader releases its facts.
  */
 export function prepareConstructionBoundary(): IConstructionBoundaryReader {
+  type Stations = Map<number, Map<number, IConstructionBoundaryFact>>;
+  type Samples = Map<IAutoMovieSolidSurface, Stations>;
+  function key(coordinate: number): number {
+    // Map identifies both zeros. Infinity is excluded by chart admission.
+    return Object.is(coordinate, -0) ? Infinity : coordinate;
+  }
+  function retain(samples: Samples, fact: IConstructionBoundaryFact): void {
+    let stations: Stations | undefined = samples.get(fact.surface);
+    if (stations === undefined) {
+      stations = new Map();
+      samples.set(fact.surface, stations);
+    }
+    const address: number = key(fact.u);
+    let phases: Map<number, IConstructionBoundaryFact> | undefined = stations.get(address);
+    if (phases === undefined) {
+      phases = new Map();
+      stations.set(address, phases);
+    }
+    phases.set(key(fact.v), fact);
+  }
   let accepted: number = 0;
   let revision: number = 0;
-  let prior: ReadonlyMap<number, IConstructionBoundaryFact> | undefined;
+  let prior: IConstructionBoundaryFact[] = [];
   let roster: IConstructionBoundary["surfaces"] | undefined;
   let authorities: ReturnType<typeof indexConstructionSurfaces> | undefined;
   return (
@@ -42,7 +62,8 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
     const positions: AutoMovieVector3Tuple[] = [];
     const errors: IAutoMovieGeometryError[] = [];
     let warnings: IAutoMovieGeometryError[] | undefined;
-    let next: Map<number, IConstructionBoundaryFact> | undefined;
+    const next: IConstructionBoundaryFact[] = [];
+    let known: Samples | undefined;
     for (const index of indices) {
       const point: IAutoMovieSolidBody.IPublishedPoint | undefined =
         Number.isSafeInteger(index) && index >= 0 && index < points.length ? points[index] : undefined;
@@ -68,13 +89,22 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
         continue;
       }
       const pure: boolean = reusable?.has(surface) === true;
-      const known: IConstructionBoundaryFact | undefined = pure
-        ? next?.get(index) ?? before?.get(index) : undefined;
-      if (known !== undefined && known.surface === surface &&
-        Object.is(u, known.u) && Object.is(v, known.v)) {
-        (next ??= new Map()).set(index, known);
-        positions.push([...known.position]);
-        continue;
+      if (pure) {
+        // A camera edit usually preserves traversal. Build the lookup for
+        // arbitrary trims only on the first mismatch in certified samples.
+        let fact: IConstructionBoundaryFact | undefined = before[next.length];
+        if (fact?.surface !== surface || !Object.is(fact.u, u) || !Object.is(fact.v, v)) {
+          if (known === undefined) {
+            known = new Map();
+            for (const entry of before) retain(known, entry);
+          }
+          fact = known.get(surface)?.get(key(u))?.get(key(v));
+        }
+        if (fact !== undefined) {
+          next.push(fact);
+          positions.push([...fact.position]);
+          continue;
+        }
       }
       const sampled: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(surface, u, v);
       if (sampled.warnings !== undefined)
@@ -89,10 +119,13 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
         }).errors);
         continue;
       }
-      // Warning-bearing samples must replay their diagnostics on every read.
-      if (pure && sampled.warnings === undefined)
-        (next ??= new Map()).set(index, { surface, u, v, position: [...sampled.value] });
       positions.push([...sampled.value]);
+      // Unknown callbacks and warning-bearing samples must run at each occurrence.
+      if (pure && sampled.warnings === undefined) {
+        const fact: IConstructionBoundaryFact = { surface, u, v, position: [...sampled.value] };
+        retain(known ??= new Map(), fact);
+        next.push(fact);
+      }
     }
     if (errors.length !== 0)
       return { success: false, value: null, errors, ...(warnings === undefined ? {} : { warnings }) };

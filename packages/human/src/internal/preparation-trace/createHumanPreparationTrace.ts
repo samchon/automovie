@@ -7,7 +7,7 @@ import type { IHumanPreparationTrace } from "./IHumanPreparationTrace";
 /**
  * Partition caller time at real stage boundaries.
  *
- * Use thread CPU to exclude workers. Each payload contributes once from its
+ * Each payload contributes once from its
  * production through its last consumer, even when several reads share it.
  * Count an unconsumed output through teardown. These are logical lifetimes,
  * independent of garbage collection, object headers and allocator capacity.

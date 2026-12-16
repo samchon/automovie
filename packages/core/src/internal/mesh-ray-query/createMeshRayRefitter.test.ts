@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMesh, IAutoMovieMeshRayCaster, IAutoMovieMeshRayHit } from "@automovie/interface";
+import type { IAutoMovieDetailedMeshRayCaster, IAutoMovieDetailedMeshRayHit, IAutoMovieMesh, IAutoMovieMeshRayCaster, IAutoMovieMeshRayHit } from "@automovie/interface";
 
 import { createMeshRayCaster } from "./createMeshRayCaster";
 import { createMeshRayRefitter } from "./createMeshRayRefitter";
@@ -42,6 +42,61 @@ function sameHit(a: IAutoMovieMeshRayHit | null, b: IAutoMovieMeshRayHit | null)
 const ANGLES: number[] = [0, 0.3, 0.9, Math.PI / 2, 2.5, Math.PI, 3.6];
 
 describe("createMeshRayRefitter", (): void => {
+  test("snapshots only the referenced vertices of a sparse selection", (): void => {
+    const positions: number[] = folded(0);
+    const indices: number[] = [22, 24, 23, 24, 25, 23];
+    const refit = createMeshRayRefitter({ ...meshOf(positions), indices });
+    const selected: number[] = new Proxy(positions, {
+      get(target: number[], key: string | symbol): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) assert.ok(Number(key) >= 66);
+        return Reflect.get(target, key);
+      },
+    });
+    const reader: IAutoMovieDetailedMeshRayCaster = refit(selected);
+    assert.equal(reader.nearestHit([5.875, 0.75, 1], [0, 0, -1], Infinity)?.triangle, 1);
+  });
+
+  test("reads each shared coordinate once and isolates interleaved pose snapshots", (): void => {
+    const positions: number[] = folded(0);
+    const used: number = positions.length;
+    positions.push(9, 9, 9);
+    const indices: number[] = INDICES.slice();
+    const refit = createMeshRayRefitter({ ...meshOf(positions), indices });
+    let reads: number = 0;
+    const input: number[] = new Proxy(positions, {
+      get(target: number[], key: string | symbol): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const flat: IAutoMovieDetailedMeshRayCaster = refit(input);
+    assert.equal(reads, used);
+    indices.fill(0);
+    const raised: number[] = folded(2.5);
+    positions.splice(0, used, ...raised);
+    const bent: IAutoMovieDetailedMeshRayCaster = refit(input);
+    positions.fill(0);
+    const origin: number[] = [1.125, 0.25, 5];
+    const down: number[] = [0, 0, -1];
+    for (const [reader, pose] of [[bent, raised], [flat, folded(0)], [bent, raised]] as const) {
+      const fresh: IAutoMovieDetailedMeshRayCaster = createMeshRayCaster(meshOf(pose));
+      const expected: IAutoMovieDetailedMeshRayHit[] = fresh.allHits(origin, down, Infinity);
+      const hits: IAutoMovieDetailedMeshRayHit[] = reader.allHits(origin, down, Infinity);
+      assert.equal(hits.length, reader === flat ? 1 : 2);
+      assert.equal(hits.length, expected.length);
+      hits.forEach((hit: IAutoMovieDetailedMeshRayHit, i: number): void => {
+        const other: IAutoMovieDetailedMeshRayHit = expected[i]!;
+        assert.equal(hit.triangle, other.triangle);
+        assert.equal(hit.frontFacing, other.frontFacing);
+        assert.ok(Object.is(hit.distance, other.distance));
+        hit.barycentric.forEach((w: number, k: number): void => {
+          assert.ok(Object.is(w, other.barycentric[k]));
+        });
+      });
+    }
+    assert.equal(reads, 2 * used);
+  });
+
   test("refitted rays equal fresh rays through a folding sequence", (): void => {
     const refit = createMeshRayRefitter(meshOf(folded(0)));
     for (const angle of ANGLES) {

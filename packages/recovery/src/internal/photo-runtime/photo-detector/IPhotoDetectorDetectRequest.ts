@@ -1,18 +1,8 @@
 import type { IPhotoDetectorBudget } from "../../../photo/runtime/structures/IPhotoDetectorBudget";
 import type { IPhotoRegion } from "../../../photo/runtime/structures/IPhotoRegion";
 
-/** Ask the worker to read one photo. */
+/** One still and its detection limits. */
 export interface IPhotoDetectorDetectRequest {
-  /** Detect discriminant. */
-  type: "detect";
-
-  /**
-   * The request's ordinal within its worker.
-   *
-   * @type uint32
-   */
-  id: number;
-
   /** The local photo file. */
   image: Blob;
 

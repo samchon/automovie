@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
+import { HUMAN_MOUTH_PITCH } from "../mouth/HUMAN_MOUTH_PITCH";
 import { HUMAN_HEAD_TREE_COUNT } from "./HUMAN_HEAD_TREE_COUNT";
 import { HUMAN_HEAD_TREE_END } from "./HUMAN_HEAD_TREE_END";
 import { HUMAN_HEAD_TREE_GRAZING } from "./HUMAN_HEAD_TREE_GRAZING";
@@ -58,6 +59,17 @@ function join(
   part: IAutoMovieConstructionNode,
 ): IAutoMovieConstructionJoin {
   const feature: IAutoMovieHumanHeadFeatures.IFeature = placed.feature;
+  // At the midline each section centre bisects the chord from stomion to
+  // labrale. Its outer end gives a regular seed away from the oral slit.
+  const upper: boolean = feature.part.name === "lip.upper";
+  const lip: boolean = upper || feature.part.name === "lip.lower";
+  // A lip has one half-aperture for its inner fillet. For the nasal tip
+  // only the part of the cap above the ridge is available to the blend.
+  const height: number = lip
+    ? HUMAN_MOUTH_PITCH
+    : feature.part.name === "nose.lobule"
+      ? Math.min(feature.size.height, feature.part.stations.at(-1)! - feature.contact)
+      : feature.size.height;
   // A dome crosses its parent between its base and its apex; a long one
   // is searched across its middle, where its wall stands steepest.
   const search: IJoinSearch =
@@ -69,12 +81,7 @@ function join(
   const width: IAutoMovieConstructionCurvatureWidth = {
     type: "curvature",
     share: HUMAN_HEAD_TREE_SHARE,
-    cap:
-      humanSeamUnionWidth(
-        feature.size.height,
-        feature.size.halfExtent,
-      ) *
-      HUMAN_HEAD_TREE_METRES,
+    cap: humanSeamUnionWidth(height, feature.size.halfExtent) * HUMAN_HEAD_TREE_METRES,
     end: HUMAN_HEAD_TREE_END,
   };
   return {
@@ -83,11 +90,21 @@ function join(
     name: `blend.${feature.part.name}`,
     host,
     part,
-    seed: {
+    seed: lip ? {
+      type: "point",
+      partFace: feature.part.name,
+      hostFace: feature.parent,
+      part: { station: 0, phase: upper ? 0 : Math.PI },
+      host: {
+        station: (2 * feature.part.axis.at(0).origin[1] - feature.seed[1]) * HUMAN_HEAD_TREE_METRES,
+        phase: 0,
+      },
+    } : {
       type: "search",
       partFace: feature.part.name,
       hostFace: feature.material?.name ?? feature.parent,
       phase: search.phase,
+      ...(feature.elongated && !feature.search ? { phases: 4 } : {}),
       from: search.from,
       to: search.to,
     },

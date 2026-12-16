@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { test } from "vitest";
 
 import { recordProfileDecision } from "../../build/profileExplanation";
-import { bundleProfileWorker, interruptedProfile, profileBoundary } from "../../build/profileRun.mjs";
+import { bundleProfile, interruptedProfile, profileBoundary } from "../../build/profileRun.mjs";
 import type { IProfileExplanation, IProfileResult, IProfileWorkCheckpoint, IProfileWorkCount } from "../../build/profileTypes.mjs";
 import { createProfileWork } from "../../build/profileWork";
 
@@ -466,8 +466,8 @@ test("diagnostic builds require real boundaries and default builds erase the obs
   assert.equal(profileBoundary("D:/checkout/prepareAgain.ts"), false);
   const plain = { stdin: { contents: "console.log(1)" } };
   const marked = { stdin: { contents: "PROFILE_WORK?.start('observer');console.log(1)" } };
-  assert.equal(await bundleProfileWorker(marked), await bundleProfileWorker(plain));
-  await assert.rejects(bundleProfileWorker(marked, resolve("build/profileWork.ts")), (cause: unknown): boolean => {
+  assert.equal(await bundleProfile(marked), await bundleProfile(plain));
+  await assert.rejects(bundleProfile(marked, resolve("build/profileWork.ts")), (cause: unknown): boolean => {
     assert.ok(cause instanceof Error);
     assert.match(cause.message, /Missing motion work boundaries/);
     for (const operation of [
@@ -516,6 +516,23 @@ test("explanations retain refusal order without work counters or live values", (
   const combined = finish(work);
   assert.deepEqual(combined.work, []);
   assert.deepEqual(combined.explanation, { roots: 0, events: [], omitted: 0, occupied: 1 });
+});
+
+test("explain mode emits the settlement cause without reading payloads", (): void => {
+  const work = createProfileWork(() => 0, () => {});
+  work.start("scene:fixture:0", "explain");
+  work.playback((...args: unknown[]) => {
+    const binding: IPlaybackBinding = args[1] as IPlaybackBinding;
+    binding.trace({
+      type: "retained", slot: 2, reason: "demand", settlementCause: "propRecheck",
+      execution: { root: binding.root, stage: "settlement", path: [2], placementAttempt: 1, attempt: 0 },
+      get payload() { return assert.fail("a live payload must not be read"); },
+    });
+  }, undefined, [{}]);
+  assert.deepEqual(finish(work).explanation?.events, [{
+    type: "retained", slot: 2, reason: "demand", settlementCause: "propRecheck",
+    root: 0, stage: "settlement", path: [2], placementAttempt: 1, attempt: 0,
+  }]);
 });
 
 test("a witness path is never silently shortened or obtained through a proxy", (): void => {

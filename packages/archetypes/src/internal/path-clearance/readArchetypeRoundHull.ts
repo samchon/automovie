@@ -2,6 +2,7 @@ import { AutoMovieCorePhysicalHullFaces } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { ARCHETYPE_SHAPES_SIDES } from "./ARCHETYPE_SHAPES_SIDES";
+import type { IArchetypeCylinderRim } from "./IArchetypeCylinderRim";
 import type { IArchetypeRoundHull } from "./IArchetypeRoundHull";
 
 /**
@@ -15,9 +16,10 @@ export function readArchetypeRoundHull(
   lowerRadius: number | null,
   bottom: number,
   pool?: Map<string, IArchetypeRoundHull>,
+  rim?: IArchetypeCylinderRim,
 ): IArchetypeRoundHull {
   const key: string | undefined =
-    pool !== undefined &&
+    (pool !== undefined || rim !== undefined) &&
     top > 0 &&
     Number.isFinite(top) &&
     bottom === -top &&
@@ -26,8 +28,14 @@ export function readArchetypeRoundHull(
     (lowerRadius === null || lowerRadius === radius)
       ? `${lowerRadius === null ? "cone" : "cylinder"}:${radius}:${top}`
       : undefined;
-  const prior: IArchetypeRoundHull | undefined =
-    key === undefined ? undefined : pool?.get(key);
+  // A replacement can carry the same id. Never let it overwrite the
+  // admitted rim or expose the private support planes to a public model.
+  const retained: IArchetypeCylinderRim | undefined =
+    key !== undefined && lowerRadius !== null && rim?.radius === radius && rim.height / 2 === top
+      ? rim : undefined;
+  const prior: IArchetypeRoundHull | undefined = retained !== undefined
+    ? retained.prepared
+    : key === undefined ? undefined : pool?.get(key);
   if (prior !== undefined)
     return {
       points: prior.points,
@@ -52,6 +60,10 @@ export function readArchetypeRoundHull(
       points.map((point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point })),
     ),
   };
+  if (retained !== undefined) {
+    retained.prepared = result;
+    return { points, hull: AutoMovieCorePhysicalHullFaces.copyHull(result.hull) };
+  }
   if (key !== undefined) pool?.set(key, result);
   return result;
 }

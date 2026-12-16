@@ -24,7 +24,9 @@ import type { IHumanLashMount } from "./IHumanLashMount";
  * `getVertexPosition` on the piece that draws each vertex, then samples and
  * rewrites the side's buffers in place. Colour borrows one direct hair
  * surface per dye; geometry never depends on it. The rows sample the prepared
- * rest skin, so rewriting the instance's rest positions retires the mount.
+ * rest skin, so any change of the instance's rest shape or of the skin's
+ * generation retires the mount. Contact may give a piece its own copy of the
+ * same vertices, which the mount keeps reading.
  *
  * @param skin The prepared skin the instance draws.
  * @param instance The live instance, at its prepared rest shape.
@@ -37,7 +39,7 @@ export function prepareHumanLashMount(
   instance: IAutoMovieRenderModelInstance,
 ): IHumanLashMount {
   if (instance.disposed) throw new Error("The render instance has been disposed.");
-  if ((instance.detachedGpuBytes?.detachedGeometryCount ?? 0) !== 0)
+  if (instance.shapeRevision !== 0)
     throw new Error("Lashes need the instance's prepared rest shape.");
   const body: THREE.Object3D | undefined = instance.model.parts.get("body");
   if (!(body instanceof THREE.SkinnedMesh)) throw new Error("Lashes need a skinned body part.");
@@ -48,9 +50,14 @@ export function prepareHumanLashMount(
     (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh &&
       (part === body || part.userData.automovieMorphRegion === true),
   );
-  const geometries: THREE.BufferGeometry[] = pieces.map(
-    (piece: THREE.SkinnedMesh): THREE.BufferGeometry => piece.geometry,
+  // Each piece's vertex mapping and count, which a contact copy shares.
+  const sources: unknown[] = pieces.map(
+    (piece: THREE.SkinnedMesh): unknown => piece.geometry.userData.automovieSourceVertices,
   );
+  const counts: number[] = pieces.map(
+    (piece: THREE.SkinnedMesh): number => piece.geometry.getAttribute("position").count,
+  );
+  const revision: string = skin.revision;
   const pieceOf: Int32Array = new Int32Array(count).fill(-1);
   const localOf: Int32Array = new Int32Array(count);
   pieces.forEach((piece: THREE.SkinnedMesh, index: number): void => {
@@ -79,11 +86,14 @@ export function prepareHumanLashMount(
   function check(): void {
     if (disposed) throw new Error("The lash mount has been disposed.");
     if (instance.disposed) throw new Error("The render instance has been disposed.");
-    // Rewritten rest positions detach the instance's pieces from its template.
-    if ((instance.detachedGpuBytes?.detachedGeometryCount ?? 0) !== 0 ||
-        geometries.some((geometry: THREE.BufferGeometry, index: number): boolean =>
-          pieces[index]!.geometry !== geometry))
+    if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
+      throw new Error("Stale lash skin generation");
+    if (instance.shapeRevision !== 0)
       throw new Error("The instance's rest shape changed after mounting.");
+    if (pieces.some((piece: THREE.SkinnedMesh, index: number): boolean =>
+      piece.geometry.userData.automovieSourceVertices !== sources[index] ||
+      piece.geometry.getAttribute("position").count !== counts[index]))
+      throw new Error("The drawn body no longer matches the prepared skin.");
   }
 
   function release(side: "left" | "right"): void {

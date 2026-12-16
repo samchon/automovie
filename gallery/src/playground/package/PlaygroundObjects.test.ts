@@ -177,13 +177,12 @@ describe("PlaygroundObjects", (): void => {
     };
     const response = structuredClone(TakeCompute.answer({
       kind: "take",
-      id: 1,
       fps: 24,
       composition: {
         ...composition,
         objects: [{ ...cuirass, params: { mass: 2, thickness: 0.1, pad: 0.02 } }],
       },
-    }).response);
+    }));
     assert.ok(response.kind === "refusal", "a refused fitted piece cannot enter the take");
     assert.deepEqual(response.refusal.errors?.map((error) => [error.domain, error.path]), [
       ["archetype", "$input.mass"],
@@ -193,10 +192,9 @@ describe("PlaygroundObjects", (): void => {
 
     const unknown = structuredClone(TakeCompute.answer({
       kind: "take",
-      id: 2,
       fps: 24,
       composition: { ...composition, objects: [{ ...cuirass, kind: "retiredCuirass" }] },
-    }).response);
+    }));
     assert.ok(unknown.kind === "refusal");
     assert.equal(unknown.refusal.axis, "kind");
     assert.equal(unknown.refusal.value, "retiredCuirass");

@@ -1,6 +1,5 @@
 import { AutoMovieCoreConstruction, AutoMovieCoreMath } from "@automovie/core";
 import type {
-  IAutoMovieHumanF1,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
@@ -8,15 +7,12 @@ import type {
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
 import type { IHumanConstructionProfile } from "../internal/construction-profile/IHumanConstructionProfile";
 import { createHumanConstructionProfile } from "../internal/construction-profile/createHumanConstructionProfile";
-import type { IHumanContactWorkerDispatch } from "../internal/self-contact/IHumanContactWorkerDispatch";
-import { createHumanContactWorkerDispatch as createContactWorkerDispatchOwner } from "../internal/self-contact/createHumanContactWorkerDispatch";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
-import type { IHumanPieceTask } from "./IHumanPieceTask";
-import { realizeHumanPiece } from "./realizeHumanPiece";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
 import { summarizeHumanConstruction } from "./summarizeHumanConstruction";
+import { HUMAN_F1_ASSEMBLY_PROVIDER } from "../internal/native-body/f1/HUMAN_F1_ASSEMBLY_PROVIDER";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { createHumanSkinArchiveHostBindings } from "./createHumanSkinArchiveHostBindings";
 
@@ -78,15 +74,12 @@ export async function prepareHumanSkinArchive(
     createHumanSkinArchiveHostBindings(spec, host, onSubStage, start);
   const phase: (name: string) => void = hostBindings.phase;
   const inputs: IHumanCaptureSkinFallback = constructHumanSkinArchiveInputs(
+    HUMAN_F1_ASSEMBLY_PROVIDER,
     spec,
     {
       phase,
       onStage,
       ...(onSubStage === undefined ? {} : { onSubStage }),
-      ...(host?.runPieces === undefined ? {} : { runPieces: host.runPieces }),
-      ...(host?.runContact === undefined
-        ? {}
-        : { runContact: host.runContact }),
       ...(profile === undefined ? {} : { profile }),
       ...(realizationProfile === undefined ? {} : { realizationProfile }),
     },
@@ -136,21 +129,6 @@ export async function prepareHumanSkinArchive(
     identity,
     archive,
   };
-}
-
-/** Companion worker-thread dispatcher attached to `prepareHumanSkinArchive`. */
-export namespace prepareHumanSkinArchive {
-  /**
-   * Create the pure worker-side self-contact dispatcher for `@automovie/host`'s
-   * bundled `worker_threads` preparation host. Keeps `@automovie/human` free of
-   * `node:` imports while giving worker threads the exact same evaluator the
-   * synchronous path uses.
-   */
-  export function createWorkerDispatch(): IHumanContactWorkerDispatch & {
-    realizePiece(task: IHumanPieceTask): IAutoMovieHumanF1.IPiece[];
-  } {
-    return { ...createContactWorkerDispatchOwner(), realizePiece: realizeHumanPiece };
-  }
 }
 
 /** Validate the small JSON document the cache host forwards. */

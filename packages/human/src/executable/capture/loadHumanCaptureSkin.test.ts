@@ -7,6 +7,7 @@ import { createHumanSkinTubeFrames } from "../../internal/test/skin-rig/createHu
 import { createHumanSkinTubeMesh } from "../../internal/test/skin-rig/createHumanSkinTubeMesh";
 import { createSyntheticHumanConstructionParams } from "../../internal/test/skin-rig/createSyntheticHumanConstructionParams";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import type { IHumanCaptureSkinFallback } from "./IHumanCaptureSkinFallback";
 import type { IHumanCaptureSkinHost } from "./IHumanCaptureSkinHost";
 import { loadHumanCaptureSkin } from "./loadHumanCaptureSkin";
 
@@ -157,6 +158,73 @@ describe("loadHumanCaptureSkin", (): void => {
         assert.equal(report.prepareCalls, 0);
       },
     );
+  });
+
+  test("keeps fallback and uploaded skins keyed to the request across A-B-A edits", async (): Promise<void> => {
+    const initial: number = spec.construction.sampling.layerMm;
+    let current: number = initial;
+    let reads: number = 0;
+    const input: Skin.IPrepareSpec = {
+      ...spec,
+      construction: {
+        ...spec.construction,
+        sampling: {
+          ...spec.construction.sampling,
+          get layerMm(): number {
+            ++reads;
+            return current;
+          },
+        },
+      },
+    };
+    const stored: Map<string, Blob> = new Map();
+    const posted: number[] = [];
+    const realized: number[] = [];
+    await withHost(
+      async (url: string, init?: RequestInit): Promise<Response> => {
+        if (init?.method === "POST") {
+          const request: { spec: Skin.IPrepareSpec } = JSON.parse(String(init.body));
+          posted.push(request.spec.construction.sampling.layerMm);
+          return new Response(null, { status: 503 });
+        }
+        if (init?.method === "PUT" && init.body instanceof Blob) {
+          stored.set(url, init.body);
+          return new Response(null, { status: 204 });
+        }
+        const hit: Blob | undefined = stored.get(url);
+        ++current;
+        return hit === undefined
+          ? new Response(null, { status: 204 })
+          : new Response(hit, {
+              headers: {
+                "Content-Type": "application/octet-stream",
+                "Content-Length": String(hit.size),
+              },
+            });
+      },
+      async (_logs: string[], host: IHumanCaptureSkinHost): Promise<void> => {
+        for (const layer of [initial, initial + 1, initial]) {
+          current = layer;
+          const skin: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(input, {
+            entry: "synthetic",
+            fallback: (captured: Skin.IPrepareSpec): IHumanCaptureSkinFallback => {
+              const value: number = captured.construction.sampling.layerMm;
+              realized.push(value);
+              return {
+                mesh: createHumanSkinTubeMesh(),
+                frames: createHumanSkinTubeFrames(),
+                options: { ...options, skeletonId: String(value) },
+              };
+            },
+          }, host);
+          assert.equal(skin.skeleton.id, String(layer));
+        }
+      },
+    );
+    assert.deepEqual(posted, [initial, initial + 1]);
+    assert.deepEqual(realized, posted);
+    assert.equal(stored.size, 2);
+    assert.equal(reads, 3);
   });
 
   const damaged: Uint8Array<ArrayBuffer> = archive.slice();

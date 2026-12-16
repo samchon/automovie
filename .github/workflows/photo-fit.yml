@@ -40,9 +40,9 @@ jobs:
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm --filter @automovie/website typecheck
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm --filter @automovie/recovery exec vitest run --maxWorkers=1 src/photo src/internal/photo-runtime src/internal/photo-training src/internal/human-photo
+        run: pnpm --filter @automovie/recovery exec vitest run src/photo src/internal/photo-runtime src/internal/photo-training src/internal/human-photo
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm --filter @automovie/website exec vitest run --maxWorkers=1 src/components/photo
+        run: pnpm --filter @automovie/website exec vitest run src/components/photo
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm --filter @automovie/recovery models "$env:RUNNER_TEMP/photo-preview"
 
@@ -71,7 +71,7 @@ jobs:
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install --frozen-lockfile
       - name: Check the sampler, geometry and TensorFlow regression
-        run: pnpm --filter @automovie/recovery exec vitest run --maxWorkers=1 src/internal/photo-runtime/photo-fit src/internal/photo-runtime/face-fit src/internal/photo-training src/photo/fit
+        run: pnpm --filter @automovie/recovery exec vitest run src/internal/photo-runtime/photo-fit src/internal/photo-runtime/face-fit src/internal/photo-training src/photo/fit
       - name: Read the pinned CC0 body and macro displacements
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

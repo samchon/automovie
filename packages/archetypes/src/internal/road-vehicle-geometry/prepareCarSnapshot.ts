@@ -1,5 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { CAR_MASS_DIMENSIONS } from "./CAR_MASS_DIMENSIONS";
 import { CAR_RECIPE_DIMENSIONS } from "./CAR_RECIPE_DIMENSIONS";
+import { CAR_SHELL_DIMENSIONS } from "./CAR_SHELL_DIMENSIONS";
 import type { ICarDraw } from "./ICarDraw";
 import type { ICarSnapshot } from "./ICarSnapshot";
 import { drawCarArchetype } from "./drawCarArchetype";
@@ -30,6 +32,15 @@ export function prepareCarSnapshot(
   const car: ICarDraw = result.value;
   const next: ICarSnapshot = { car };
   if (prior !== undefined) {
+    if (prior.car.kind === car.kind) {
+      if (prior.sedan !== undefined) next.sedan = prior.sedan;
+      if (prior.shell !== undefined &&
+        CAR_SHELL_DIMENSIONS.every((axis) => Object.is(prior.car.d[axis], car.d[axis])))
+        next.shell = prior.shell;
+      if (prior.mass !== undefined && prior.car.side === car.side &&
+        CAR_MASS_DIMENSIONS.every((axis) => Object.is(prior.car.d[axis], car.d[axis])))
+        next.mass = prior.mass;
+    }
     if (prior.centres !== undefined && matchesCarInput("centre", prior.car.d, car.d))
       next.centres = prior.centres;
     if (prior.rows !== undefined && matchesCarInput("steering", prior.car.d, car.d))

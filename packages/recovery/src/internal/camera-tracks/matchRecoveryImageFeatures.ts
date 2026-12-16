@@ -39,12 +39,25 @@ export function matchRecoveryImageFeatures(
   );
   const reverseIndex: Int32Array = new Int32Array(second.length).fill(-1);
   for (let i: number = 0; i < first.length; i++) {
+    const source: Float64Array = first[i]!.descriptor;
     for (let j: number = 0; j < second.length; j++) {
+      const target: Float64Array = second[j]!.descriptor;
+      // FLANN 1.9.2, src/cpp/flann/algorithms/dist.h, L2::operator()
+      // (Marius Muja and David G. Lowe, BSD). Check every four channels
+      // but preserve the scalar sum order. Remaining squares cannot lower
+      // the sum, and both runner-up updates require strict improvement.
+      const cutoff: number = Math.max(forwardSecond[i]!, reverseSecond[j]!);
       let squared: number = 0;
-      for (let channel: number = 0; channel < 128; channel++) {
-        const difference: number =
-          first[i]!.descriptor[channel]! - second[j]!.descriptor[channel]!;
-        squared += difference * difference;
+      for (let channel: number = 0; channel < 128; channel += 4) {
+        const a: number = source[channel]! - target[channel]!;
+        const b: number = source[channel + 1]! - target[channel + 1]!;
+        const c: number = source[channel + 2]! - target[channel + 2]!;
+        const d: number = source[channel + 3]! - target[channel + 3]!;
+        squared += a * a;
+        squared += b * b;
+        squared += c * c;
+        squared += d * d;
+        if (squared >= cutoff) break;
       }
       if (squared < forward[i]!) {
         forwardSecond[i] = forward[i]!;

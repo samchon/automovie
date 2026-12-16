@@ -7,30 +7,20 @@ import {
 } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
-  IAutoMovieProductionCheck,
   IAutoMovieProductionCheckMeasurement,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanObject,
-  type AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
-import { build } from "esbuild";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 
 import { MOTION_HUMAN_PEOPLE } from "../../internal/people/MOTION_HUMAN_PEOPLE";
-import { registerTestModule } from "../../internal/registerTestModule.mts";
-import { workspaceSourcePlugins } from "../../internal/workspaceSourcePlugins.mts";
+import { ordinaryPropExchange } from "./ordinaryPropExchange";
 
 /**
- * The scaffold ships the ordinary prop exchange as an instruction a production
- * follows: a Motions performance hands over a carton that Archetypes builds.
- * Neither Motions nor Archetypes depends on the other, so only this
- * composition, made through the public facades as the instruction's adapter
- * makes it, shows the exchange.
+ * Verify custody and timing across a counter using the public SDK.
  *
  * Scenarios, with the stock average man as giver and receiver:
  *
@@ -56,9 +46,7 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
     prepareExchange,
     prepareIndependentSetup,
     transferWitness,
-  } = await loadOrdinaryPropExchange();
-
-  // The instruction's adapter.
+  } = ordinaryPropExchange;
   const person = MOTION_HUMAN_PEOPLE["m-average"];
   const canonical = AutoMovieHumanCanonicalBody.prepare(person.params, {
     id: "prop-exchange-body",
@@ -258,72 +246,8 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
   );
 }
 
-/**
- * The exports of the scaffold's `ordinary-prop-exchange.ts` instruction this
- * scenario reads. The instruction imports the packages a production installs,
- * which `automovie` does not depend on, so its own declarations do
- * not resolve in this program.
- */
-interface IOrdinaryPropExchangeModule {
-  counterMark: IAutoMovieVector3;
-  exchangeChecks(
-    prepare: () => AutoMovieMotionHumanPerformance,
-    inputs: readonly string[],
-  ): IAutoMovieProductionCheck;
-  prepareExchange(input: {
-    body: ReturnType<typeof AutoMovieMotionHumanBody.create>;
-    carton: ReturnType<typeof AutoMovieMotionHumanObject.prop>;
-    passage?: "transfer" | "withdraw" | "receiver-unavailable";
-    widen?: boolean;
-  }): AutoMovieMotionHumanPerformance;
-  prepareIndependentSetup(
-    body: ReturnType<typeof AutoMovieMotionHumanBody.create>,
-  ): ReturnType<typeof AutoMovieMotionHumanPerformance.prepare>;
-  transferWitness(prepared: AutoMovieMotionHumanPerformance): {
-    placed: number;
-    released: number;
-    closed: number;
-    lifted: number;
-    join: number;
-    liftMetres: number;
-  };
-}
-
 /** Seconds of agreement between film clocks that read the same authored times. */
 const SECOND_ERROR: number = 1e-9;
 
 /** Metres and quaternion components of agreement between equal carton frames. */
 const POSITION_ERROR: number = 1e-6;
-
-/**
- * Bundle the shipped instruction with the workspace sources, as a production's
- * own build resolves its installed packages, and load it in this process.
- */
-async function loadOrdinaryPropExchange(): Promise<IOrdinaryPropExchangeModule> {
-  const samplePath: string = path.resolve(
-    __dirname,
-    "../../../../packages/cli/scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange.ts",
-  );
-  const { outputFiles } = await build({
-    stdin: {
-      contents: fs.readFileSync(samplePath, "utf8"),
-      resolveDir: __dirname,
-      loader: "ts",
-    },
-    bundle: true,
-    write: false,
-    format: "esm",
-    platform: "node",
-    target: "node22",
-    plugins: workspaceSourcePlugins,
-  });
-  const mod = registerTestModule(
-    path.join(__dirname, ".ordinary-prop-exchange.mjs"),
-    outputFiles[0]!.text,
-  );
-  try {
-    return (await import(mod.url)) as IOrdinaryPropExchangeModule;
-  } finally {
-    mod.deregister();
-  }
-}

@@ -38,7 +38,10 @@ export function readTableOutput<K extends keyof Table.IOutputs>(
     [P in keyof Table.IOutputs]: (input: Table.IRequest<P>) =>
       AutoMovieArchetype.IAdmission<Table.IOutputs[P]>;
   } = {
-    model: () => ({ success: true, value: buildTableArchetype(table, top!, fields.id) }),
+    model: () => ({
+      success: true,
+      value: buildTableArchetype(table, top!, fields.id, readTableMass(candidate, top!)),
+    }),
     totalMass: () => ({ success: true, value: table.mass }),
     properties: () => ({ success: true, value: readTableMass(candidate, top!).properties() }),
     centerOfMass: () => ({ success: true, value: readTableMass(candidate, top!).centre() }),

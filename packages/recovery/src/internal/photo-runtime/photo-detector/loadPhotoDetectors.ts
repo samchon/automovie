@@ -19,18 +19,20 @@ import type { IPhotoDetectors } from "./IPhotoDetectors";
  * that fails to start is reported, never replaced by another.
  *
  * @param request The load request.
- * @param base The worker's own URL.
+ * @param base The page URL.
+ * @param signal Cancels graph downloads.
  * @returns The detectors, or why they could not load.
  */
 export async function loadPhotoDetectors(
   request: IPhotoDetectorLoadRequest,
   base: string,
+  signal: AbortSignal,
 ): Promise<IPhotoDetectorResult<IPhotoDetectors>> {
   if (!(await setBackend(request.backend)))
     return {
       success: false,
       reason: "backend",
-      message: `The ${request.backend} backend could not start in the worker`,
+      message: `The ${request.backend} backend could not start`,
     };
   await ready();
 
@@ -44,7 +46,7 @@ export async function loadPhotoDetectors(
         PHOTO_MODEL_GRAPHS.faceLandmark,
       ].map(
         (graph: IPhotoModelGraph): Promise<io.IOHandler> =>
-          loadPhotoModelGraph(graph, request.models, base),
+          loadPhotoModelGraph(graph, request.models, base, signal),
       ),
     );
   } catch (error: unknown) {
@@ -55,8 +57,10 @@ export async function loadPhotoDetectors(
     };
   }
 
+  let pose: poseDetection.PoseDetector | undefined;
   try {
-    const pose: poseDetection.PoseDetector = await poseDetection.createDetector(
+    signal.throwIfAborted();
+    pose = await poseDetection.createDetector(
       poseDetection.SupportedModels.BlazePose,
       {
         runtime: "tfjs",
@@ -68,6 +72,7 @@ export async function loadPhotoDetectors(
         landmarkModelUrl: loaders[1],
       },
     );
+    signal.throwIfAborted();
     const face: faceLandmarksDetection.FaceLandmarksDetector =
       await faceLandmarksDetection.createDetector(
         faceLandmarksDetection.SupportedModels.MediaPipeFaceMesh,
@@ -84,6 +89,7 @@ export async function loadPhotoDetectors(
       value: { pose, face, backend: request.backend },
     };
   } catch {
+    pose?.dispose();
     return {
       success: false,
       reason: "detector",

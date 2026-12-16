@@ -16,7 +16,6 @@ import { humanDigitCreaseDepth } from "../digit-crease/humanDigitCreaseDepth";
 import { humanDigitJointReliefHeight } from "../digit-joint-relief/humanDigitJointReliefHeight";
 import { humanNailFoldHeight } from "../nail-fold/humanNailFoldHeight";
 import { humanDigitProfileCreasesOf } from "./humanDigitProfileCreasesOf";
-import { humanDigitProfilePlateOf } from "./humanDigitProfilePlateOf";
 import { humanDigitProfileReadDigitJointRadius } from "./humanDigitProfileReadDigitJointRadius";
 
 /**
@@ -26,6 +25,7 @@ import { humanDigitProfileReadDigitJointRadius } from "./humanDigitProfileReadDi
  */
 export function humanDigitProfileOf(
   input: IAutoMovieHumanDigitProfile.IInput,
+  plate: IAutoMovieHumanNailPlate.ISize,
 ): IAutoMovieHumanDigitProfile.OfResult {
   const j1: number = input.joints[1];
 
@@ -57,7 +57,6 @@ export function humanDigitProfileOf(
     depth,
   };
 
-  const plate: IAutoMovieHumanNailPlate.ISize = humanDigitProfilePlateOf(input);
   const plateRoot: number = input.cap - plate.length;
 
   // The plate's transverse arch, a parabola of rise `sag` over half width

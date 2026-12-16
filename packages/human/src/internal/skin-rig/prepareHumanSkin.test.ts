@@ -1003,6 +1003,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // use the lower incisors after bite clearance (#5122), including the
     // resulting jaw, speech and single-joint head contact deltas. Speech
     // also limits compression against the dental arch on this unlined tube.
+    // Version 60 limits elbow contact before a posed triangle turns over.
     // Contact uses the same trilinear field at rest and in each pose.
     // Testing separation on the carrier axes (#5094) changed 14 head
     // targets and removed two. Sharing the affine skin evaluation then
@@ -1090,13 +1091,13 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         normals:
           "4c6ebdae0bc7764fdab1b0d46fec36b2001f988b3ded7708f267362ac8aa1b92",
         boneIndices:
-          "3011584aafa9f2166dffbfefd9fb711754034f625a2484adedc4dc0bb0c41ea2",
+          "306a0bafe6a2a141f9b7471076760aa79f57978409716e277c3db8961e7d03a3",
         weights:
-          "008a36a9022e6c2c0535694d107ac8f5662d4aa190e57adf4cb55a04392d0603",
+          "0f409a6d60f378cab31cd5a0f9baea37518349c3b1aae9e7bd694d09c0f38767",
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "f0915697e25a3284c45374d729f4534d5b22232425d7f1a37eb605bc9a899433",
+          "632613573b22560147904f232a6579f32d801d8267ce63c001ddfd25d3ad8383",
       },
     );
   });

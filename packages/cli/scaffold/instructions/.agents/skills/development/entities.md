@@ -4,7 +4,7 @@ Use the [subject record](../story/document-layout.md#canon-records) in settings 
 
 ## Coarse first
 
-Use [coarse forms](../3d-modeling/coarse-forms.md) to check movement, timing and framing. Distinguish subjects with solid colors.
+Use coarse forms to check movement, timing and framing. Distinguish subjects with solid colors.
 
 ### People
 
@@ -16,11 +16,7 @@ Omit clothing, modeled faces, skin and unrecorded changes of build from the coar
 
 ### Objects
 
-<!-- @reference `AutoMovieArchetypeBox.create` in `@automovie/archetypes` and `AutoMovieMotionHumanObject.prop` in `@automovie/motions`. -->
-
-Find a matching model in `@automovie/archetypes` first. Check dimensions, moving parts and affordances (named sites where actions meet the model). Supply the subject's facts and any supported seed. Build a custom coarse form only when no model fits. Include the affordances, mass and articulations its actions need.
-
-Pass the model's actual sites to the action. Use the installed motion for each animal, vehicle or fixture even when its form is custom.
+Choose an [archetype](../3d-modeling/archetypes.md) for each staged object, animal or vehicle.
 
 ## Atmosphere, effects and cloth
 

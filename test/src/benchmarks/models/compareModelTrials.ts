@@ -17,8 +17,8 @@ export function compareModelTrials(a: IModelTrial, b: IModelTrial): string[] {
         problems.push(`${side}.${key}`);
     for (const key of ["diagnostics", "contacts"] as const)
       if (!Array.isArray(row[key])) problems.push(`${side}.${key}`);
-    for (const key of ["workers", "instances", "primitives"] as const)
-      if (!Number.isSafeInteger(row[key]) || row[key] < (key === "workers" ? 0 : 1))
+    for (const key of ["threads", "instances", "primitives"] as const)
+      if (!Number.isSafeInteger(row[key]) || row[key] < 1)
         problems.push(`${side}.${key}`);
     if (row.stage === "capture" && (!row.backend?.trim() || !row.camera?.trim()))
       problems.push(`${side}.view`);

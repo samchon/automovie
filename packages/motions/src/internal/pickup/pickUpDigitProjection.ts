@@ -1,14 +1,19 @@
+import type { IPickUpDigitSample } from "./IPickUpDigitSample";
+
 /**
  * Fit a pinch at one prepared instant within the clinical joint limits.
  *
  * The contact reader returns the same value for a row in either a full or
  * selected read. A finite-difference column only needs the constrained rows.
+ * An interpolated pose can replace the solve only when its clamped joints
+ * satisfy every material and neighbour clearance at the new wrist.
  */
 export function pickUpDigitProjection(
   read: (angles: readonly number[], rows?: readonly number[]) => number[],
   aperture: number,
   minimums: readonly number[],
   reference: readonly number[],
+  sample?: IPickUpDigitSample,
 ): IPickUpDigitProjection {
   function limit(values: readonly number[]): number[] {
     return values.map((value, i) => clamp(value, ...LIMITS[i]!));
@@ -21,6 +26,14 @@ export function pickUpDigitProjection(
   }
   function score(f: readonly number[]): number {
     return f[0]! ** 2 + 3 * dot(f.slice(1), f.slice(1));
+  }
+  if (sample !== undefined) {
+    const angles: number[] = limit(sample.angles);
+    const rows: number[] = read(angles);
+    const error: number = Math.abs(aperture - rows[0]!);
+    if (error <= sample.tolerance && minimums.every(
+      (minimum: number, i: number): boolean => rows[i + 1]! >= minimum,
+    )) return { angles, error };
   }
   let angles = limit(reference);
   let rows = read(angles);

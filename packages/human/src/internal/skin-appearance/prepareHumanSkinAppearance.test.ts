@@ -196,6 +196,43 @@ test("zero melanin ignores the eumelanin share across every output", (): void =>
   assert.deepEqual(second.base, first.base);
   assert.deepEqual(second.factors, first.factors);
   assert.deepEqual(second.eyes, first.eyes);
+  const profile: IHumanSkinAppearanceProfile = { regions: 0, tones: 0, irises: 0 };
+  const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(skin, profile);
+  const input: IAutoMovieHumanPigmentation = pigment(0, "blue", 0);
+  const initial: IHumanSkinPaint = read(input)!;
+  input.eumelaninShare = 1;
+  const next: IHumanSkinPaint = read(input)!;
+  assert.deepEqual(profile, { regions: 1, tones: 1, irises: 1 });
+  assert.equal(next, initial);
+  input.melanin = 0.2;
+  const dark: IHumanSkinPaint = read(input)!;
+  input.eumelaninShare = 0;
+  const changed: IHumanSkinPaint = read(input)!;
+  assert.notDeepEqual(changed.base, dark.base);
+  input.haemoglobin = 0.04;
+  const flushed: IHumanSkinPaint = read(input)!;
+  assert.notDeepEqual(flushed.base, changed.base);
+  assert.deepEqual(profile, { regions: 1, tones: 4, irises: 1 });
+  const independent: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(input)!;
+  assert.notEqual(independent.factors.buffer, flushed.factors.buffer);
+  assert.notEqual(independent.eyes[0]!.factors.buffer, flushed.eyes[0]!.factors.buffer);
+  assert.deepEqual(independent, flushed);
+});
+
+test("skin synthesis reads each authored field once per edit", (): void => {
+  const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(fixture().skin);
+  let reads: number = 0;
+  const input: IAutoMovieHumanPigmentation = {
+    get melanin(): number { ++reads; return 0.11; },
+    get eumelaninShare(): number { ++reads; return 0.7; },
+    get haemoglobin(): number { ++reads; return 0.012; },
+    get iris(): AutoMovieHumanIrisColor { ++reads; return "brown"; },
+  };
+  for (const value of [0, 1]) {
+    reads = 0;
+    read(input, { get oiliness(): number { ++reads; return value; } });
+    assert.equal(reads, 5);
+  }
 });
 
 test("iris, oil and pigment edits recompute only their own output", (): void => {

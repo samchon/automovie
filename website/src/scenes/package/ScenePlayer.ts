@@ -36,7 +36,7 @@ import { withSceneFractureParts } from "../internal/scene-playback/withSceneFrac
 import type { IScenePlayer } from "../structures/IScenePlayer";
 
 /**
- * Plays a take the take worker computed: the polygon man of every performer,
+ * Plays a take with the polygon man of every performer,
  * drawn by `@automovie/render` from the take's rest bones, and every placed
  * archetype, posed at any second from the take's track. This module computes no
  * motion and imports neither the motion nor the Human package.
@@ -56,7 +56,7 @@ export namespace ScenePlayer {
   /**
    * Compute one take of a scene and build its player.
    *
-   * Retain the take worker's refusal and build its playable value when the
+   * Retain the packages' refusal and build its playable value when the
    * author requested a preview.
    *
    * @param scene The scene's record.
@@ -65,8 +65,8 @@ export namespace ScenePlayer {
    * @param baked Where the first take was baked, which plays from its bytes; a
    *   take never baked is computed instead.
    * @param preview Whether to play a refused value with its diagnostics.
-   * @returns The player or the take worker's refusal and its drawable preview.
-   * @throws {Error} When the worker fails, a baked take is broken, or `signal` aborts.
+   * @returns The player or the packages' refusal and its drawable preview.
+   * @throws {Error} When loading or computing a take fails or `signal` aborts.
    */
   export async function load(
     scene: IScene,
@@ -75,8 +75,7 @@ export namespace ScenePlayer {
     baked?: BakedClient.Kind,
     preview?: boolean,
   ): Promise<IScenePlayer.IResult> {
-    // A take the build computed plays at once; the worker computes it only
-    // when the site was served without a bake.
+    // Read a baked first take before loading the computation.
     if (baked !== undefined && take === 0) {
       let read: ITake | null = null;
       try {

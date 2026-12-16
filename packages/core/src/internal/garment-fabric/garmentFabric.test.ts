@@ -1,0 +1,164 @@
+import { nclose } from "@automovie/config";
+import type {
+  IAutoMovieGarmentFabric,
+  IAutoMovieGarmentPattern,
+  IAutoMovieGarmentTopology,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { AutoMovieCoreGarmentFabric as Fabric } from "../../garment/AutoMovieCoreGarmentFabric";
+import { AutoMovieCoreGarmentSeams } from "../../garment/AutoMovieCoreGarmentSeams";
+
+// Synthetic coefficients for independently checkable limits, not a material library.
+const woven: IAutoMovieGarmentFabric = {
+  id: "woven", density: 0.2, thickness: 0.001, warp: 800, weft: 400,
+  shear: 50, bending: 0.02, damping: 0.5,
+};
+const knit: IAutoMovieGarmentFabric = {
+  ...woven, id: "knit", warp: 80, weft: 40, shear: 5, bending: 0.002,
+};
+const normal: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+const warp: IAutoMovieVector2 = { x: 1, y: 0 };
+// Binary64 roundoff budget for at most 64 triangle operations per observation.
+const tolerance: number = 1e-10;
+
+function patch(grain: IAutoMovieVector2): IAutoMovieGarmentPattern {
+  return { panels: [{ id: "sample", grain, edges: [{
+    id: "rim", opening: "rim", allowance: 0, points: [
+      { x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 0.25 },
+      { x: 0, y: 0.25 }, { x: 0, y: 0 },
+    ],
+  }] }] };
+}
+
+function strip(n: number, flip: boolean): IAutoMovieGarmentTopology {
+  const flat: IAutoMovieVector2[] = [];
+  const indices: number[] = [];
+  const masses: number[] = new Array<number>(2 * n + 2).fill(0);
+  for (let i: number = 0; i <= n; ++i) {
+    flat.push({ x: i / n, y: 0 }, { x: i / n, y: 0.25 });
+    if (i === n) continue;
+    const a: number = 2 * i;
+    if (flip) indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    else indices.push(a, a + 2, a + 3, a, a + 3, a + 1);
+  }
+  for (const vertex of indices) masses[vertex]! += 0.05 / (6 * n);
+  return { flat, indices, masses, panels: flat.map(() => "sample"),
+    particles: flat.map((_, i: number): number => i), seams: [], rims: [] };
+}
+
+function admit<T>(result: Fabric.Result<T>): T {
+  assert.ok(result.success, JSON.stringify(result));
+  return result.value;
+}
+
+describe("garmentFabric", () => {
+  it("retains the cut metric and mass through actual seam compilation", () => {
+    const pattern = patch(warp);
+    const topology = admit(AutoMovieCoreGarmentSeams.compile(pattern, [], woven.density));
+    const reader = admit(Fabric.prepare(topology, pattern, woven));
+    assert.ok(nclose(reader.mass, topology.masses.reduce((a: number, b: number): number => a + b), tolerance));
+    const held = admit(reader.measure(
+      topology.flat.map(({ x, y }) => ({ x: 1.1 * x, y, z: 0 })),
+      new Array<IAutoMovieVector3>(topology.indices.length / 3).fill(normal),
+    ));
+    assert.ok(held.metrics.every((m) => nclose(m.warp, 1.1, tolerance)));
+    assert.ok(nclose(held.bending, 0, tolerance));
+  });
+
+  it("resolves warp, weft and bias reactions after rotation, diagonal flips and spatial refinement", () => {
+    // 10% extension gives Green strain 0.105. At 45 degrees each yarn
+    // receives half that strain and the engineering shear has magnitude 0.105.
+    for (const n of [1, 4, 16])
+      for (const flip of [false, true])
+        for (const [grain, modulus] of [
+          [warp, 800], [{ x: 0, y: 1 }, 400], [{ x: 1, y: 1 }, 350],
+        ] as const) {
+          const mesh = strip(n, flip);
+          const reader = admit(Fabric.prepare(mesh, patch(grain), woven));
+          const held = admit(reader.measure(mesh.flat.map(({ x, y }) =>
+            ({ x: -y, y: 1.1 * x, z: 2 })), new Array<IAutoMovieVector3>(2 * n).fill(normal)));
+          assert.ok(nclose(reader.mass, 0.05, tolerance));
+          assert.ok(nclose(held.membrane, 0.25 * modulus * 0.105 ** 2 / 2, tolerance));
+          assert.ok(nclose(held.reactions[2 * n]!.y + held.reactions[2 * n + 1]!.y,
+            0.25 * modulus * 0.105 * 1.1, tolerance));
+          assert.ok(nclose(held.reactions.reduce((sum, r) => sum + r.y, 0), 0, tolerance));
+          for (const m of held.metrics) assert.ok(nclose(m.areaRatio, 1.1, tolerance));
+        }
+  });
+
+  it("measures simple shear and compares two fabrics under the same traction", () => {
+    const mesh = strip(4, false);
+    for (const material of [woven, knit]) {
+      const reader = admit(Fabric.prepare(mesh, patch(warp), material));
+      const held = admit(reader.measure(mesh.flat.map(({ x, y }) =>
+        ({ x: x + y / 5, y, z: 0 })), new Array<IAutoMovieVector3>(8).fill(normal)));
+      assert.ok(nclose(held.metrics[0]!.shear, Math.atan(0.2), tolerance));
+      assert.ok(nclose(held.metrics[0]!.areaRatio, 1, tolerance));
+      const response = admit(reader.step({ mode: "warp", strain: 0, load: 8, duration: 100, tolerance }));
+      assert.ok(nclose(response.strain, material === woven ? 0.01 : 0.1, tolerance));
+      // A 10 cm horizontal cantilever, 0.2 kg/m² under 1 m/s².
+      assert.ok(nclose(admit(reader.cantilever(0.1, 1)), material === woven ? 0.000125 : 0.00125, tolerance));
+    }
+  });
+
+  it("integrates cylindrical bending over interior strips and differentiates holding loads", () => {
+    for (const n of [4, 8, 16])
+      for (const flip of [false, true]) {
+        const mesh = strip(n, flip);
+        const reader = admit(Fabric.prepare(mesh, patch(warp), woven));
+        const positions: IAutoMovieVector3[] = [];
+        let x: number = 0;
+        let z: number = 0;
+        for (let i: number = 0; i <= n; ++i) {
+          positions.push({ x, y: 0, z }, { x, y: 0.25, z });
+          x += Math.cos(i / n) / n;
+          z += Math.sin(i / n) / n;
+        }
+        const normals = new Array<IAutoMovieVector3>(2 * n).fill(normal);
+        const held = admit(reader.measure(positions, normals));
+        assert.ok(nclose(held.membrane, 0, tolerance));
+        // Unit curvature on n-1 strips, omitting one half-cell at each free end.
+        assert.ok(nclose(held.bending, 0.0025 * (1 - 1 / n), tolerance));
+        function energy(dz: number): number {
+          const moved = positions.map((p, i) => i === 0 ? { ...p, z: p.z + dz } : p);
+          const result = admit(reader.measure(moved, normals));
+          return result.membrane + result.bending;
+        }
+        // Central differences have O(h²) truncation and O(epsilon/h) roundoff.
+        const h: number = 1e-6;
+        assert.ok(nclose(held.reactions[0]!.z, (energy(h) - energy(-h)) / (2 * h), 1e-8));
+      }
+  });
+
+  it("matches a time constant of unloaded recovery and refuses unresolved residuals", () => {
+    const reader = admit(Fabric.prepare(strip(1, false), patch(warp), woven));
+    for (const steps of [1, 8, 64]) {
+      let strain: number = 0.1;
+      for (let i: number = 0; i < steps; ++i)
+        strain = admit(reader.step({ strain, duration: 0.5 / steps, mode: "weft", load: 0, tolerance })).strain;
+      assert.ok(nclose(strain, 0.1 / Math.E, tolerance));
+    }
+    const failed = reader.step({ strain: 0.1, duration: 1e-18, mode: "warp", load: 1e-15, tolerance: 1e-20 });
+    assert.ok(!failed.success);
+    assert.ok(Number(failed.errors[0]!.value) > 1e-20);
+  });
+
+  it("refuses singular and reversed charts, inverted placement and invalid material", () => {
+    const mesh = strip(1, false);
+    const pattern = patch(warp);
+    for (const indices of [[0, 0, 1], [0, 1, 2]])
+      assert.ok(!Fabric.prepare({ ...mesh, indices }, pattern, woven).success);
+    assert.ok(!Fabric.prepare({ ...mesh, flat: mesh.flat.map(({ x }) => ({ x, y: 0 })) }, pattern, woven).success);
+    const bad = Fabric.prepare(mesh, pattern, { ...woven, warp: Infinity, thickness: NaN, damping: -1 });
+    assert.ok(!bad.success);
+    assert.deepEqual(bad.errors.map((e) => e.path), ["fabric.thickness", "fabric.warp", "fabric.damping"]);
+    const reader = admit(Fabric.prepare(mesh, pattern, woven));
+    const reversed = reader.measure(mesh.flat.map(({ x, y }) => ({ x, y: -y, z: 0 })), [normal, normal]);
+    assert.ok(!reversed.success);
+    assert.deepEqual(reversed.errors.map((e) => e.path), ["faces[0]", "faces[1]"]);
+  });
+});

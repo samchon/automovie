@@ -1,6 +1,7 @@
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import type { IHumanMasterLodFaceSpec } from "./IHumanMasterLodFaceSpec";
+import type { IHumanMasterLodGrid } from "./IHumanMasterLodGrid";
 
 /**
  * Expand regional human display-grid budgets onto every body owner name,
@@ -10,14 +11,14 @@ import type { IHumanMasterLodFaceSpec } from "./IHumanMasterLodFaceSpec";
  * @param spec Regional display-grid budgets.
  * @param fingers Positive-side finger owner names (e.g. `finger.thumb`).
  * @param toes Positive-side toe owner names (e.g. `toe.big`).
- * @returns Owner-keyed display-grid map ready for `AutoMovieCoreConstruction.realize`.
+ * @returns Owner budgets for serialization before the port loops are evaluated.
  */
 export function buildHumanMasterLodGrid(
   spec: IHumanMasterLodFaceSpec,
   fingers: readonly string[],
   toes: readonly string[],
-): Map<string, IAutoMovieConstructionRealization.IFaceGrid> {
-  const map: Map<string, IAutoMovieConstructionRealization.IFaceGrid> = new Map();
+): Map<string, IHumanMasterLodGrid> {
+  const map: Map<string, IHumanMasterLodGrid> = new Map();
   function bilateral(
     name: string,
     grid: IAutoMovieConstructionRealization.IFaceGrid,

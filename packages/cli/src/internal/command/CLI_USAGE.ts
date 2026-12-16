@@ -243,7 +243,7 @@ Options:
 
 Prepared motion:
   capture, inspect and render run imported TypeScript modules in motion-tracks
-  directories under src/ in Node workers. Each module must default-export the
+  directories under src/ one at a time in Node. Each must default-export the
   JSON result of AutoMovieMotionTracks.bake and depend only on static imports.
   Import the result and call AutoMovieMotionTracks.hydrate once per mount.
   Supply every requested second, including inspection and shutter samples.

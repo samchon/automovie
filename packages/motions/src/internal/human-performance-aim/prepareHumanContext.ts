@@ -38,12 +38,15 @@ import type { IHumanPerformancePropFlightReader } from "../prop-flight/IHumanPer
 import { prepareHumanCarrier } from "../reference-frames/prepareHumanCarrier";
 import { series as humanSkillSeries } from "../striking-timing/human-skill/series";
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
+import type { IHumanReadJournal } from "./prepare-human-context/IHumanReadJournal";
 import type { IPropRead } from "./prepare-human-context/IPropRead";
 import type { IProps as IPrepareHumanContextProps } from "./prepare-human-context/IProps";
 import type { IResult as IPrepareHumanContextResult } from "./prepare-human-context/IResult";
 import { beneath } from "./prepare-human-context/beneath";
 import { prepareCarrierBones } from "./prepare-human-context/prepareCarrierBones";
 import { prepareEntity } from "./prepare-human-context/prepareEntity";
+import { prepareHumanReadJournal } from "./prepare-human-context/prepareHumanReadJournal";
+import { prepareLaidOnBones } from "./prepare-human-context/prepareLaidOnBones";
 import { settleHumanContext } from "./prepare-human-context/settleHumanContext";
 import { waiting } from "./prepare-human-context/waiting";
 import { prepareHumanAimPerformer } from "./prepareHumanAimPerformer";
@@ -61,7 +64,14 @@ export function prepareHumanContext(
   const { intent, person, playing, params, entry, previous, over } = props;
   const dependency: IHumanPlacementDependency | undefined =
     self.placement?.active;
-  let needsSettle: boolean = false;
+  let needsSettle: ReturnType<IPrepareHumanContextResult["settlementDependency"]>;
+  // The live reads a placement can check again in settlement. An overlay's
+  // settlement reads its props on another display, so it journals none.
+  let journal: IHumanReadJournal | undefined;
+  function depend(cause: NonNullable<typeof needsSettle>): void {
+    needsSettle ??= cause;
+    if (cause !== "performer") journal?.forgo();
+  }
   let collecting: boolean = !over;
   const propReads: Map<string, IPropRead> = new Map();
   if (dependency !== undefined && (over || person.layers.length !== 0))
@@ -108,7 +118,7 @@ export function prepareHumanContext(
     offset: number,
   ): NonNullable<IAutoMovieMotionHumanActionContext["forces"]> {
     return (start: number, end: number): readonly IAutoMovieMotionHumanForce[] => {
-      needsSettle = true;
+      depend("forces");
       if (dependency !== undefined) dependency.readForces = true;
       return within(offset + start, offset + end);
     };
@@ -278,6 +288,7 @@ export function prepareHumanContext(
       named,
       entry,
       prepareOwnBones,
+      over ? undefined : prepareLaidOnBones(person),
       playing.catching,
     );
   }
@@ -307,6 +318,7 @@ export function prepareHumanContext(
   const rawProp: IAutoMovieMotionHumanActionContext["prop"] = prop(
     carrier?.composed,
   );
+  if (!over) journal = prepareHumanReadJournal(self, rawPerformer, rawProp);
   const rawMeeting: ReturnType<typeof humanPerformanceMeetingReader> =
     humanPerformanceMeetingReader(
       self,
@@ -344,7 +356,7 @@ export function prepareHumanContext(
       : {}),
     time: (at: AutoMovieMotionHumanScheduledInstant) => {
       if (typeof at !== "number") {
-        needsSettle = true;
+        depend("scheduledTime");
         if (dependency !== undefined) dependency.readOpaque = true;
       }
       return readHumanPerformanceInstant(self, at, props.entries);
@@ -352,11 +364,8 @@ export function prepareHumanContext(
     prepareAim: (
       target: IAutoMovieMotionTarget,
     ): ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> => {
-      if (
-        target.kind === "prop" ||
-        (target.kind === "person" && target.subject !== intent.subject)
-      )
-        needsSettle = true;
+      if (target.kind === "prop") depend("propAim");
+      else if (target.kind === "person" && target.subject !== intent.subject) depend("personAim");
       if (dependency !== undefined) dependency.readOpaque = true;
       const read: ReturnType<typeof prepareHumanAimTarget> =
         prepareHumanAimTarget(self, target, aiming, meetings);
@@ -392,16 +401,18 @@ export function prepareHumanContext(
             ...args: Parameters<typeof rawTravelPeers>
           ): ReturnType<typeof rawTravelPeers> => {
             const peers = rawTravelPeers(...args);
-            if (peers.length !== 0) needsSettle = true;
+            // Peers absent here can be placed into the path by settlement.
+            journal?.forgo();
+            if (peers.length !== 0) depend("travelPeers");
             return peers;
           },
         }),
     performer(this: IAutoMovieMotionHumanActionContext | undefined, subject: string): ReturnType<typeof rawPerformer> {
       const reader: ReturnType<typeof rawPerformer> = rawPerformer(subject, this?.notice);
       if (subject !== intent.subject) {
-        needsSettle = true;
+        depend("performer");
         dependency?.readPerformers.add(subject);
-        return reader;
+        return journal?.performer(subject, reader) ?? reader;
       }
       // For the performer itself, `body`, `dominance`, and `prepareBones` read
       // only the immutable entry state; only live `root`/`posture` reads depend
@@ -409,14 +420,14 @@ export function prepareHumanContext(
       return {
         ...reader,
         root: (t: number) => {
-          needsSettle = true;
+          depend("ownRoot");
           return reader.root(t);
         },
         ...(reader.posture === undefined
           ? {}
           : {
               posture: (t: number) => {
-                needsSettle = true;
+                depend("ownPosture");
                 return reader.posture!(t);
               },
             }),
@@ -424,9 +435,10 @@ export function prepareHumanContext(
     },
     prop: (subject: string): ReturnType<typeof rawProp> => {
       if (dependency !== undefined) dependency.readOpaque = true;
+      const reader: ReturnType<typeof rawProp> = rawProp(subject);
       return trackPropReader(
         subject,
-        rawProp(subject) as IHumanPerformancePropMaterialReader & IHumanPerformancePropFlightReader,
+        (journal?.prop(subject, reader) ?? reader) as IHumanPerformancePropMaterialReader & IHumanPerformancePropFlightReader,
       );
     },
     meeting: (
@@ -436,26 +448,29 @@ export function prepareHumanContext(
       const hasPartners: boolean =
         partner !== undefined && ("subject" in partner || partner.length > 0);
       const result: ReturnType<typeof rawMeeting> = rawMeeting(...args);
+      // A meeting reads its partners' records, which the journal cannot
+      // read again.
+      journal?.forgo();
       if (
         !hasPartners ||
         !result.success ||
         (result.warnings !== undefined && result.warnings.length > 0)
       )
-        needsSettle = true;
+        depend("meeting");
       if (dependency !== undefined) dependency.readOpaque = true;
       return result;
     },
     timing: (
       ...args: Parameters<typeof rawTiming>
     ): ReturnType<typeof rawTiming> => {
-      needsSettle = true;
+      depend("jointTiming");
       if (dependency !== undefined) dependency.readOpaque = true;
       return rawTiming(...args);
     },
     action: (
       ...args: Parameters<typeof rawAction>
     ): ReturnType<typeof rawAction> => {
-      needsSettle = true;
+      depend("action");
       if (dependency !== undefined) dependency.readOpaque = true;
       return rawAction(...args);
     },
@@ -471,7 +486,7 @@ export function prepareHumanContext(
     over
       ? undefined
       : prepareHumanAheadDemands(self, riding, person.segments.length, (): void => {
-          needsSettle = true;
+          depend("aheadDemand");
           if (dependency !== undefined) dependency.readOpaque = true;
         });
   const context: IAutoMovieMotionHumanActionContext = {
@@ -484,7 +499,7 @@ export function prepareHumanContext(
       // resolved from live people or props has no such guarantee.
       if (planned) dependency?.readEntities.add(id);
       else {
-        needsSettle = true;
+        depend("entity");
         if (dependency !== undefined) dependency.readOpaque = true;
       }
     }),
@@ -493,11 +508,12 @@ export function prepareHumanContext(
     context,
     rebase,
     settle,
-    settlementDependent: (): boolean => needsSettle,
+    settlementDependency: (): typeof needsSettle => needsSettle,
     readProps: (): readonly IPropRead[] => {
       collecting = false;
       return [...propReads.values()];
     },
+    recheckReads: (): (() => boolean) | undefined => journal?.recheck(),
   };
 
   // A cut can start an action after its time zero. Forces follow that clock.
@@ -510,7 +526,18 @@ export function prepareHumanContext(
       : { ...placed, offset, forces: prepareForces(offset) };
   }
 
-  function settle(
+  function settle<T>(
+    placed: IAutoMovieMotionHumanActionContext,
+    read: (context: IAutoMovieMotionHumanActionContext) => T,
+  ): T {
+    try {
+      return read(settledContext(placed));
+    } finally {
+      journal?.forgo();
+    }
+  }
+
+  function settledContext(
     placed: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieMotionHumanActionContext {
     const settled: IAutoMovieMotionHumanActionContext = settleHumanContext(

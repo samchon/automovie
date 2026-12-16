@@ -1,9 +1,9 @@
 // Check every take of every composed scene a page publishes.
 //
-//   pnpm run scenes [--jobs <n>] [--budget <seconds>]
+//   pnpm run scenes [--budget <seconds>]
 //
 // Plays every take of every scene with a composition, but those set aside, in
-// Node the way the take worker does, then reads the displayed contacts, props
+// Node through the gallery, then reads the displayed contacts, props
 // and refusals the named checks pin: the office switch and
 // lamp, Fall and Rise's recovery and hip hold, Farewell's kisses and hand
 // meetings, the Tourists camera, the screwdriver's tip, the low five, the
@@ -12,10 +12,7 @@
 // after the smoke test.
 //
 // Every take, with the named checks' readings of it, and every check's probe
-// is one job of the gallery bake's bounded worker queue (`runBakeWorkers`), so
-// no take is planned twice: the jobs share the machine's cores, a job
-// that stalls past its budget is reported by name, and the queue stops before
-// the CI step's limit so the report still reaches the log.
+// runs once in order. The monitor reports stalled jobs before the CI step ends.
 //
 // A scene's first take is also a gallery take. When the bake already played it
 // from the same inputs, it judged it with these same checks and kept the
@@ -32,19 +29,17 @@
 // The issues named by a planned scene and every missing command must also
 // stay open while a scene still depends on them.
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 
-import { initialBakeInputs, workerModules } from "./bakeInputs";
+import { initialBakeInputs, bakeModules } from "./bakeInputs";
 import { bakeCache } from "./bakeCache";
 import { type IBakeCheck, readBakeCheck, writeBakeCheck } from "./bakeResults";
-import { bakeTakeProfile } from "./bakeTakeProfile";
+import { serveBake } from "./bakeTakeProfile";
 import {
-  type BakeWorkerMessage,
-  type IBakeWorkerJob,
-  type IBakeWorkerRun,
-  runBakeWorkers,
-} from "./bakeWorkerPool";
+  type IBakeTask,
+  type IBakeRun,
+  runBake,
+} from "./bakeSerial";
 import { SCENE_FPS, SCENES } from "@automovie/gallery";
 import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 import { MISSING_COMMANDS, checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
@@ -54,7 +49,7 @@ import { SceneStatus } from "@automovie/gallery/compute";
 type ISceneJob = ISceneJob.ITake | ISceneJob.ICheck;
 namespace ISceneJob {
   /** A take of a played scene. */
-  export interface ITake extends IBakeWorkerJob {
+  export interface ITake extends IBakeTask {
     kind: "take";
     take: checkSceneTakes.ITakeJob;
     composition: IPlaygroundComposition;
@@ -62,33 +57,14 @@ namespace ISceneJob {
   }
 
   /** A named check's probe, by the check's place in `CHECKS`. */
-  export interface ICheck extends IBakeWorkerJob {
+  export interface ICheck extends IBakeTask {
     kind: "check";
     index: number;
   }
 }
 
-/*
- * A worker acknowledges each job before its synchronous run. A take or probe
- * that fails is still a completed job: its reason travels with its verdict,
- * and the worker stays for the next job, so only a worker fault
- * costs a fresh process. A job that nears the pool's take timeout prints
- * where it spends its time before the pool kills it.
- */
 function child(takeTimeout: number): void {
-  const watch: (id: string, budget: number) => () => void =
-    bakeTakeProfile.open();
-  function send(message: BakeWorkerMessage): Promise<void> {
-    return new Promise((resolve, reject): void => {
-      process.send!(message, (error: Error | null): void => {
-        if (error === null) resolve();
-        else reject(error);
-      });
-    });
-  }
-  async function run(job: ISceneJob): Promise<void> {
-    await send({ type: "stage", key: job.key, stage: "computing" });
-    const cancel: () => void = watch(job.id, takeTimeout);
+  serveBake<ISceneJob>(takeTimeout, (job, encoding) => {
     let failure: string | null;
     try {
       if (job.kind === "take")
@@ -102,24 +78,9 @@ function child(takeTimeout: number): void {
       }
     } catch (error: unknown) {
       failure = sceneChecks.reason(error);
-    } finally {
-      cancel();
     }
-    await send({ type: "stage", key: job.key, stage: "encoding" });
-    await send({
-      type: "complete",
-      key: job.key,
-      heap: process.memoryUsage().heapUsed,
-      verdict: failure,
-    });
-  }
-  process.on("message", (job: ISceneJob): void => {
-    void run(job).catch((error: unknown): void => {
-      // An IPC failure leaves the parent to observe the process closure.
-      console.error(error);
-      process.exitCode = 1;
-      process.disconnect?.();
-    });
+    encoding();
+    return failure;
   });
 }
 
@@ -191,12 +152,6 @@ function repository(): string {
 async function main(): Promise<void> {
   if (process.argv[2] === "--child")
     return child(Number(process.argv[3]));
-  // `--jobs <n>` sets the worker count; one per core by default, since the
-  // parent only waits on its workers.
-  const at: number = process.argv.indexOf("--jobs");
-  const asked: string = at === -1 ? "" : (process.argv[at + 1] ?? "");
-  if (at !== -1 && /^[1-9][0-9]*$/.test(asked) === false)
-    throw new Error("--jobs requires a whole number of workers");
   // `--budget <seconds>` bounds the queue, so it ends inside the step that
   // runs it and the failures below still print; eight minutes by default.
   const limit: number = process.argv.indexOf("--budget");
@@ -289,11 +244,10 @@ async function main(): Promise<void> {
   // runner.
   const takeTimeout: number = 5 * 60_000;
   const accepted: string[] = [];
-  const { failures }: IBakeWorkerRun = await runBakeWorkers({
+  const { failures }: IBakeRun = await runBake({
     args: [__filename, "--child", String(takeTimeout)],
-    modules: workerModules!(jobs.length),
+    modules: bakeModules!(jobs.length),
     jobs,
-    parallel: at === -1 ? os.availableParallelism() : Number(asked),
     startupTimeout: 2 * 60_000,
     takeTimeout,
     totalTimeout: Number(budget) * 1_000,
@@ -303,7 +257,7 @@ async function main(): Promise<void> {
         return "baked";
       }
       if (typeof verdict !== "string" || verdict.length === 0)
-        throw new Error("The scene worker completed without a verdict");
+        throw new Error("The scene process completed without a verdict");
       failed.push(`FAIL ${job.id}: ${verdict}`);
       return "refused";
     },

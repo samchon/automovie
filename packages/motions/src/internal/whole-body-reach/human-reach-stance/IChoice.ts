@@ -1,4 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IStance as IPickUpPostureStance } from "../../pickup/pick-up-posture/IStance";
 import type { ITested as IHumanReachStanceTested } from "./ITested";
@@ -37,4 +41,21 @@ export interface IChoice<Result> {
    * Whether the law's hand reaches what it must from a stance.
    */
   reaches(tested: Result): boolean;
+
+  /**
+   * Whether the law admits a stance its hand reaches, refused with why not.
+   * When present, the chooser offers only admitted stances, one after
+   * another (`IChosen.next`), refuses with what the stances it tried broke
+   * rather than giving the last tried, and searches no turn or step of an
+   * unlowered body for a place below its reach (`beyondUpright`). Every
+   * reaching stance is admitted, and the first given, when absent.
+   */
+  admit?(tested: Result): IAutoMovieResult<undefined, IAutoMovieMotionError, null>;
+
+  /**
+   * How near a staggered stance (`pickUpPosture.staggered`) must bring the
+   * shoulder to the place the body turns toward, metres; none is tried when
+   * absent.
+   */
+  stagger?: number;
 }

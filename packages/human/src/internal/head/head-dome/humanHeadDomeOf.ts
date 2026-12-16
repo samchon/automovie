@@ -28,7 +28,13 @@ export function humanHeadDomeOf(dome: IAutoMovieHumanHeadDome.IDome): IAutoMovie
   // A sunk stem under the base, as wide as the base, twice as deep as the
   // estimated host sagitta. This allowance does not certify containment
   // when the host radius varies; the actual join must report that case.
-  const sink: number = 2 * humanHeadDomeSagitta(dome);
+  // An oblique cut also spans the tilt of the supporting plane. Reserve
+  // one footprint radius behind the nominal base for the open tool stem.
+  const cutter: boolean = dome.name.startsWith("orbit.") || dome.name.startsWith("ear.concha.");
+  const sink: number = Math.max(
+    2 * humanHeadDomeSagitta(dome),
+    cutter ? Math.max(...dome.extents) : 0,
+  );
 
   // The source belongs to its author; a shallow crossing is the join
   // owner's responsibility and cannot change this declared profile.

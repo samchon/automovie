@@ -35,7 +35,7 @@ export function recordProfileDecision(report: IProfileExplanation, event: unknow
   }
   scalars(event, [
     "type", "slot", "generation", "axis", "start", "reason", "ordinal", "sourceOrdinal",
-    "cause", "severity", "filmTime", "previewEnd", "witness", "stage",
+    "cause", "severity", "filmTime", "previewEnd", "witness", "stage", "settlementCause",
   ]);
   const address: unknown = profileField(event, "execution") ?? profileField(event, "source");
   scalars(address, ["root", "stage", "consumer", "attempt", "callerAttempt", "placementAttempt", "pass"]);

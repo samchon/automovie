@@ -18,6 +18,7 @@ import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallb
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
 import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
+import { HUMAN_F1_ASSEMBLY_PROVIDER } from "../internal/native-body/f1/HUMAN_F1_ASSEMBLY_PROVIDER";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
@@ -71,9 +72,7 @@ export function subjects(): Readonly<
 
 /**
  * Start the skin load from its pre-realization spec alone, so a warm cache
- * hit runs no construction or realization in the page at all. The fallback
- * closure holds the only reference to the construction inputs, and it dies
- * with the loader: a hit never pays for them.
+ * hit runs no construction or realization in the page at all.
  */
 function loadMatrixInputs(
   person: string,
@@ -81,12 +80,13 @@ function loadMatrixInputs(
   phase: (name: string) => void,
   inspect?: (source: IHumanContactSource) => void,
 ): Promise<IAutoMovieHumanPreparedSkin> {
-  const spec: IHumanSkinPreparationSpec = humanCaptureSkinSpec(person, pose);
-  return loadHumanCaptureSkin(spec, {
+  return loadHumanCaptureSkin(humanCaptureSkinSpec(person, pose), {
     entry: "src/executable/prepareHumanSkinArchive.ts",
     inspect,
-    fallback: (onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"]): IHumanCaptureSkinFallback =>
-      constructSkinInputs(spec, phase, onMesh),
+    fallback: (
+      captured: IHumanSkinPreparationSpec,
+      onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"],
+    ): IHumanCaptureSkinFallback => constructSkinInputs(captured, phase, onMesh),
   });
 }
 
@@ -96,7 +96,7 @@ function constructSkinInputs(
   phase: (name: string) => void,
   onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"],
 ): IHumanCaptureSkinFallback {
-  return constructHumanSkinArchiveInputs(spec, {
+  return constructHumanSkinArchiveInputs(HUMAN_F1_ASSEMBLY_PROVIDER, spec, {
     phase,
     onMesh,
     onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>

@@ -7,7 +7,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanHeadBackProfile,
   IAutoMovieHumanHeadLandmarks,
-  IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadMassSource,
   IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
@@ -20,9 +19,11 @@ import { humanResultReason } from "../../result/humanResultReason";
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 import { humanHeadBackProfileAt } from "../head-back-profile/humanHeadBackProfileAt";
 import { humanHeadFrontSourceOf } from "../head-front-source/humanHeadFrontSourceOf";
+import type { IHumanHeadLayout } from "../head-layout/IHumanHeadLayout";
 import { humanHeadMassProfileCentreAt } from "../head-mass-profile/humanHeadMassProfileCentreAt";
 import { humanHeadMassProfileShoulder } from "../head-mass-profile/humanHeadMassProfileShoulder";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import { humanHeadSectionConstraintsAccepted } from "../head-section-constraints/humanHeadSectionConstraintsAccepted";
 import { humanHeadSectionConstraintsFrontal } from "../head-section-constraints/humanHeadSectionConstraintsFrontal";
 import { humanHeadSectionConstraintsLateral } from "../head-section-constraints/humanHeadSectionConstraintsLateral";
 import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
@@ -30,13 +31,13 @@ import { humanHeadVaultBackProfile } from "../head-vault/humanHeadVaultBackProfi
 import { humanHeadVaultCranialWidth } from "../head-vault/humanHeadVaultCranialWidth";
 
 /**
- * Prepare the common axis, outlines and two lower named calipers once. Only
+ * Prepare the common axis, outlines and lower named calipers once. Only
  * cranial fullness and its frontal point constraint vary with power. The
  * caller owns this immutable family; a changed layout, face exponent,
  * boundary or density requires another preparation, not a cross-trial cache.
  */
 export function humanHeadMassSourcePrepare(
-  plan: IAutoMovieHumanHeadLayout,
+  plan: IHumanHeadLayout,
   density: IAutoMovieHumanHeadMassSource.IDensity,
   faceExponent?: number,
   bottom?: number,
@@ -156,6 +157,13 @@ export function humanHeadMassSourcePrepare(
       site,
     ]),
   );
+  // The receiver cuts through a span of the original neck radius. Carry
+  // the source value and both jets at that exact cut into every extent.
+  // Re-evaluating a subdivided quintic there loses curvature to cancellation.
+  if (neck !== undefined && bottom !== undefined && !stations.includes(bottom)) {
+    stations.splice(stations.findIndex((y: number): boolean => y > bottom), 0, bottom);
+    named.set(bottom, "neck.seat");
+  }
   const front: IAutoMovieViewPart.IOutline = humanHeadFrontSourceOf(
     plan,
     axis,
@@ -200,40 +208,52 @@ export function humanHeadMassSourcePrepare(
       plan.breadth / 2,
     ];
   }
-  const widths: number[] = [m.gonion, m.zygion].map(
-    (site: [number, number], i: number): number =>
-      humanHeadSectionConstraintsLateral(
-        extentsAt(site[1]),
-        [face, vault, vault, face],
-        site[0] - axis.at(site[1]).origin[0],
-        i === 0 ? plan.mandibularWidth : plan.faceWidth,
-      ),
-  );
+  function support(site: [number, number], half: number): number {
+    return humanHeadSectionConstraintsLateral(
+      extentsAt(site[1]),
+      [face, vault, vault, face],
+      site[0] - axis.at(site[1]).origin[0],
+      half,
+    );
+  }
+  const jaw: number = support(m.gonion, plan.mandibularWidth);
+  const cheek: number = support(m.zygion, plan.faceWidth);
+  const widths: [number, number][] = [
+    [m.gonion[1], jaw],
+    [m.zygion[1], cheek],
+    [g, plan.breadth / 2],
+  ];
+  // Derived: tragion, like zygion, is a side reading at its own X.
+  // Only the gonion-to-nasion band shares the invariant face shoulders.
+  // Outside it the neck or the tape solve changes the very same section.
+  if (plan.tragionFrame?.measuredBreadth) {
+    const height: number = m.tragion[1];
+    if (!(height >= m.gonion[1] && height <= plan.nasion))
+      throw new Error("Measured tragion is outside the fixed facial section band");
+    const side: number = support(m.tragion, plan.tragionFrame.halfBreadth);
+    const existing: [number, number] | undefined = widths.find(
+      ([station]: [number, number]): boolean => station === height,
+    );
+    if (existing !== undefined) {
+      if (!humanHeadSectionConstraintsAccepted(side - existing[1], side))
+        throw new Error("Tragion and co-level facial breadth constraints conflict");
+    } else widths.splice(height < m.zygion[1] ? 1 : 2, 0, [height, side]);
+  }
   function widthAt(y: number): number {
     if (y >= g)
       return (
         (plan.breadth / 2) * humanHeadVaultCranialWidth(plan, y)
       );
-    if (y >= m.zygion[1])
-      return (
-        widths[1]! +
-        (plan.breadth / 2 - widths[1]!) *
-          readHumanQuinticShare(
-            (y - m.zygion[1]) / (g - m.zygion[1]),
-          )
-      );
-    if (y >= m.gonion[1])
-      return (
-        widths[0]! +
-        (widths[1]! - widths[0]!) *
-          readHumanQuinticShare(
-            (y - m.gonion[1]) / (m.zygion[1] - m.gonion[1]),
-          )
-      );
+    for (let i: number = widths.length - 2; i >= 0; --i) {
+      const [a, low]: [number, number] = widths[i]!;
+      if (y < a) continue;
+      const [b, high]: [number, number] = widths[i + 1]!;
+      return low + (high - low) * readHumanQuinticShare((y - a) / (b - a));
+    }
     const lower: number = neck?.band[1] ?? plan.y0;
     return (
       plan.neck.radius +
-      (widths[0]! - plan.neck.radius) *
+      (jaw - plan.neck.radius) *
         readHumanQuinticShare(
           (y - lower) / (m.gonion[1] - lower),
         )

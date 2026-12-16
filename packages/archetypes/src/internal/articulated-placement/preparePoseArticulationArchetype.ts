@@ -8,6 +8,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IArticulationPosedState } from "./IArticulationPosedState";
+import type { IPreparedModelArticulation } from "./IPreparedModelArticulation";
 import { copyMotionArticulation } from "./copyMotionArticulation";
 import { prepareModelArticulation } from "./prepareModelArticulation";
 import { prepareProjectionArticulation } from "./prepareProjectionArticulation";
@@ -19,6 +20,7 @@ export function preparePoseArticulationArchetype(
   archetype: string,
   rest: AutoMovieArchetypeArticulation.IPosed,
   restTravels?: ReadonlyMap<string, number>,
+  articulation?: IPreparedModelArticulation,
 ): AutoMovieArchetypeArticulation.IPreparedPose {
   const articulated: IAutoMovieAffordance["kind"][] =
     AutoMovieArchetypeArticulation.kinds();
@@ -114,7 +116,9 @@ export function preparePoseArticulationArchetype(
     | undefined;
   function ensurePrepared() {
     if (prepared !== undefined) return prepared;
-    const model = prepareModelArticulation(archetype, rest);
+    // The contact declarations determine owners and travel laws. Only the
+    // publication owns these parts, so bind their current geometry here.
+    const model: IPreparedModelArticulation = articulation ?? prepareModelArticulation(archetype, rest);
     const partsAtRest = rest.parts.map((part) => {
       const owner: number | undefined = model.partOwners.get(part.id)?.place;
       return {

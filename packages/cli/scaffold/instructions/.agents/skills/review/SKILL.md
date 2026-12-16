@@ -15,4 +15,4 @@ description: Reviews narrative, source and delivered work and estimates quality 
 | [Asset delivery](delivery-review.md#assets) | Check a standalone visual or audio asset |
 | [Acceptance record](delivery-review.md#acceptance-record) | Record coverage, limits and decisions for each revision |
 | [Estimation](estimation.md) | Estimate quality or compare editions without approval |
-| [Segment review](../motion/segment-review.md) | Review staged intervals and joins as the author |
+| [Segment review](../motion/playback.md#watch-the-passage) | Review staged intervals and joins as the author |

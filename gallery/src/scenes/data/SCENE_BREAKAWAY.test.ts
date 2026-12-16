@@ -73,9 +73,8 @@ test("unusable fracture sites preserve the intact prop only in preview", (): voi
   const [law] = motion.laws;
   assert(law?.name === "AutoMovieMotionProp.fracture");
   const site = law.params.geometry.sites[0]!;
-  const { response } = TakeCompute.answer({
+  const response = TakeCompute.answer({
     kind: "take",
-    id: 8,
     fps: 24,
     preview: true,
     composition: {
@@ -107,9 +106,8 @@ test("a refused partition can show its closed shard without a fracture cue", ():
   const corners = [0, 1].flatMap((x) =>
     [0, 1].flatMap((y) => [0, 1].map((z) => ({ x, y, z }))),
   );
-  const { response } = TakeCompute.answer({
+  const response = TakeCompute.answer({
     kind: "take",
-    id: 10,
     fps: 24,
     preview: true,
     composition: {
@@ -144,8 +142,8 @@ test("a drop that ends before contact keeps its fragment poses without a false i
   const [law] = motion.laws;
   assert(law?.name === "AutoMovieMotionProp.fracture");
   const end: number = law.params.release + 0.1;
-  const { response } = TakeCompute.answer({
-    kind: "take", id: 9, fps: 24, preview: true,
+  const response = TakeCompute.answer({
+    kind: "take", fps: 24, preview: true,
     composition: { ...composition, entityMotion: { ...motion, end } },
   });
   assert(response.kind === "refusal" && response.value !== null);

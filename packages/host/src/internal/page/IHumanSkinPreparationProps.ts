@@ -23,13 +23,6 @@ export interface IHumanSkinPreparationProps {
   timeoutMs: number;
 
   /**
-   * Optional explicit count of `worker_threads` workers for self-contact
-   * preparation (`0` forces synchronous fallback, `1` runs a single worker for
-   * 1/N parity checks, omitted uses `resolveContactWorkerCount`).
-   */
-  workers?: number;
-
-  /**
    * Optional host-owned compiled bundle cache keyed by resolved root and entry
    * path, reusing one esbuild bundle across multiple cold preparations within
    * a single CLI server lifetime.

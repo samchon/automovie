@@ -3,7 +3,7 @@ import type { PoseDetector } from "@tensorflow-models/pose-detection";
 
 import type { PhotoDetectorBackend } from "../../../photo/runtime/structures/PhotoDetectorBackend";
 
-/** The detectors one worker loaded. */
+/** The detectors loaded for one subject. */
 export interface IPhotoDetectors {
   /** BlazePose Full with segmentation and no temporal smoothing. */
   pose: PoseDetector;

@@ -1,5 +1,4 @@
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
-import { parentPort } from "node:worker_threads";
 
 import { recordProfileDecision } from "./profileExplanation";
 import { prepareProfileRequests, profileBypass, profileField } from "./profileRequest";
@@ -26,7 +25,7 @@ interface IScope {
   phase: IProfileWorkCount["phase"];
 }
 
-/** Hooks injected into one checkout-only profiling worker. */
+/** Hooks injected into one checkout-only profiling run. */
 interface IProfileWork {
   start(id: string, selected?: ProfileMode): void;
   stage(value: IProfileStage["stage"]): void;
@@ -72,7 +71,7 @@ function finding(value: unknown): Record<string, string | number> {
 }
 
 /**
- * One serial profile worker. A case owns the stack and the exact keys.
+ * One serial profile run. A case owns the stack and the exact keys.
  *
  * Group calls by stage and immediate consumer, crediting each distinct request
  * to its first consumer. Opaque invocations and keys beyond the retention
@@ -320,7 +319,7 @@ export function createProfileWork(now: () => number, send: (event: IProfileWorkC
       const project: object | undefined = reader === "lookup" ? args[0] as object : undefined;
       function sampled(this: unknown, ...input: unknown[]): unknown {
         if (owner !== root) {
-          // An old worker-local reader may still close over wrapped children.
+          // An old reader may still close over wrapped children.
           // Suppress the entire old subtree without changing the new stack.
           const current: IFrame | undefined = frame;
           frame = undefined;
@@ -357,5 +356,7 @@ export function createProfileWork(now: () => number, send: (event: IProfileWorkC
 /** Injected only into the diagnostic esbuild graph. */
 export const PROFILE_WORK: IProfileWork = createProfileWork(
   (): number => performance.now(),
-  (event: IProfileWorkCheckpoint): void => parentPort!.postMessage(event),
+  (event: IProfileWorkCheckpoint): void => {
+    process.send!(event);
+  },
 );

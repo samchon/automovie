@@ -55,10 +55,15 @@ import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
 import { readPrehensionDuration } from "../prehension/readPrehensionDuration";
 import { readPrehensionPeak } from "../prehension/readPrehensionPeak";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
+import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import type { IPickUpLift } from "./IPickUpLift";
 import type { IPlanted as IPickUpAdjustPlanted } from "./pick-up-adjust/IPlanted";
+import { STEPPED as PICK_UP_ADJUST_STEPPED } from "./pick-up-adjust/STEPPED";
 import { preparePlants as pickUpAdjustPreparePlants } from "./pick-up-adjust/preparePlants";
+import { WIDENED } from "./pick-up-grasp/WIDENED";
+import type { IPaced as IPickUpLiftPaced } from "./pick-up-lift/IPaced";
 import { judged as pickUpLiftJudged } from "./pick-up-lift/judged";
+import { paced as pickUpLiftPaced } from "./pick-up-lift/paced";
 import { prepare as pickUpLiftPrepare } from "./pick-up-lift/prepare";
 import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
 import { prepareReachable } from "./pick-up-posture/prepareReachable";
@@ -67,6 +72,7 @@ import type { IChosen as IPickUpStanceChosen } from "./pick-up-stance/IChosen";
 import type { IPickUpInterceptResult } from "./IPickUpInterceptResult";
 import { pickUpStance } from "./pickUpStance";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";
+import { preparePickUpArmTime } from "./preparePickUpArmTime";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
 import { selectPickUpApproach } from "./selectPickUpApproach";
 
@@ -81,6 +87,8 @@ export function planPickUpGrasp(
         target: IAutoMovieMotionHumanGrasp.ITarget;
       },
   clearSelf: boolean = false,
+  taken?: IAutoMovieResult<IPickUpStanceChosen, IAutoMovieMotionError, null>,
+  widened?: () => IAutoMovieResult<IPickUpStanceChosen, IAutoMovieMotionError, null>,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan | undefined, IAutoMovieMotionError, null> {
   const interception =
     options.type === "moving" ? options.interception : undefined;
@@ -105,9 +113,9 @@ export function planPickUpGrasp(
 
   // The body the grip is taken and the lift made from: the entry's, or the
   // entry lowered, turned or stepped, and how it carries the lift
-  // (`pickUpStance`).
+  // (`pickUpStance`), or the one the caller chose.
 
-  const initial: ReturnType<typeof pickUpStance> = pickUpStance(
+  const initial: ReturnType<typeof pickUpStance> = taken ?? pickUpStance(
     context,
     side,
     lift,
@@ -153,11 +161,11 @@ export function planPickUpGrasp(
     | ReturnType<typeof preparePickUpDigitTrajectory>
     | undefined;
   if (candidate !== undefined) {
-    const adjusted: ReturnType<typeof pickUpStance> = pickUpStance(
+    const adjusted: ReturnType<typeof pickUpStance> = widened?.() ?? pickUpStance(
       context,
       side,
       lift,
-      { ...authored, width: authored.width + 0.006 },
+      { ...authored, width: authored.width + WIDENED },
       carried,
       interception?.frame,
     );
@@ -297,21 +305,54 @@ export function planPickUpGrasp(
   // A stationary grasp can slow every transport together. The preload is
   // a physical hold and a moving target keeps its interception clock.
   const tempo: number = interception === undefined ? context.tempo ?? 1 : 1;
+  const rest: IAutoMovieMotionHumanArmAngles.IAngles =
+    prepareHumanArmAnglesAngles(side)(context.entry.pose);
+  // The whole body's reach takes as long as the slowest of its parts: the
+  // hand's aimed approach, over a travel that already carries the body's
+  // lowering with it, as a bend's descent is timed by its hand; a reach
+  // with a step as long as one is measured to take, so the foot swings as
+  // long as it does (`STEPPED`); and the arm's own stroke from the entry to
+  // the grasp within its joints' rates and accelerations
+  // (`preparePickUpArmTime`).
   const reach: number =
     interception?.time ??
-    tempo * readPrehensionDuration(
-      context.skill,
-      context.random("reach"),
-      AutoMovieCoreVector3.length(
-        AutoMovieCoreVector3.subtract(grasp.point, entry.worldPosition),
+    tempo * Math.max(
+      readPrehensionDuration(
+        context.skill,
+        context.random("reach"),
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(grasp.point, entry.worldPosition),
+        ),
+        target.width,
       ),
-      target.width,
+      lowered?.step === undefined ? 0 : PICK_UP_ADJUST_STEPPED,
+      preparePickUpArmTime(body, side)(
+        rest,
+        prepareHumanArmAnglesAngles(side)(chosen.pose),
+      ),
     );
   if (carried !== undefined)
     reachable(AutoMovieCoreVector3.add(grasp.point, carried));
   const aimed: ReturnType<typeof prepareHumanTimingAimed> =
     prepareHumanTimingAimed(0);
-  const rise: number = lift > 0 ? tempo * aimed(lift) : 0;
+  const lifting: number = lift > 0 ? tempo * aimed(lift) : 0;
+  // An arm that lifts alone from a still body lifts on the time law that
+  // keeps its elbow within its rate and acceleration (`pickUpLift.paced`); a
+  // moving prop keeps its interception clock.
+  const liftPace: IPickUpLiftPaced | undefined =
+    interception === undefined && !rising
+      ? pickUpLiftPaced(
+          body,
+          prepareHumanTrunkResolve(body, [`${side}UpperArm`])(held)[
+            AutoMovieCoreBoneIndex[`${side}UpperArm`]
+          ]!.worldPosition,
+          grasp.point,
+          lift,
+          lifting,
+          tempo,
+        )
+      : undefined;
+  const rise: number = liftPace?.rise ?? lifting;
   // A body lowered for the grip, or inclined for the lift, straightens
   // over as long as the reach after the lift, as a bend descends and
   // rises in one time.
@@ -384,8 +425,6 @@ export function planPickUpGrasp(
   };
   const shapeAt: ReturnType<typeof preparePrehensionShape> =
     preparePrehensionShape(shapes, peak);
-  const rest: IAutoMovieMotionHumanArmAngles.IAngles =
-    prepareHumanArmAnglesAngles(side)(context.entry.pose);
   const hand: IAutoMovieMotionHumanContactWindow["part"] =
     side === "left" ? "leftHand" : "rightHand";
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
@@ -509,7 +548,10 @@ export function planPickUpGrasp(
                 y:
                   grasp.point.y +
                   (rise > 0
-                    ? lift * share(Math.min(1, (time - liftOff) / rise))
+                    ? lift *
+                      (liftPace?.progress ?? share)(
+                        Math.min(1, (time - liftOff) / rise),
+                      )
                     : 0),
               };
         return interceptionOffset === undefined

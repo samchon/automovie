@@ -9,6 +9,7 @@ export * from "./effectRuntime";
 export * from "./entity";
 export * from "./film";
 export * from "./fluid";
+export * from "./garment";
 export * from "./geometry";
 export * from "./kinematics";
 export * from "./material";

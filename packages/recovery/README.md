@@ -19,7 +19,7 @@ npm install @automovie/recovery
 node node_modules/@automovie/recovery/lib/photo-assets/install.cjs public
 ```
 
-The installer downloads model files and copies the bundled workers to `public/models/photo/`. Serve that directory intact, including the source and license notices. The default reader loads `/models/photo/PhotoDetectorWorker.js` and runs detection in the browser. Set `models` to a same-origin directory such as `"/demo/models/photo"` for a different mount. The optional hair worker uses the same directory.
+The installer puts model files and browser modules in `public/models/photo/`. Serve that directory intact, including the source and license notices. Set `models` to a same-origin directory such as `"/demo/models/photo"` for a different mount. The browser loads `PhotoModels.js` for body and face detection and `PhotoHair.js` for `PhotoDetector.hair` on demand. Inference runs on the page thread and can delay interaction.
 
 ### Confirm the observations
 

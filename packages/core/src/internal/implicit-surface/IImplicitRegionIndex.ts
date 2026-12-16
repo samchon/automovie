@@ -12,6 +12,13 @@ import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
  * instead of rescanning the whole triangle buffer per joint.
  */
 export interface IImplicitRegionIndex {
+  /**
+   * Borrow region `r`'s vertices in increasing mesh order. Do not modify
+   * the shared array. A custom index may omit this query to let contact
+   * preparation derive the lists from the mesh labels.
+   */
+  membersOf?(r: number): Int32Array;
+
   /** Rest-trilinear sampler of region `r`'s compact Hermite field. */
   gridOf(
     r: number,

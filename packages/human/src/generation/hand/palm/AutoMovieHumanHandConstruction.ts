@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanHandWrist,
 } from "@automovie/interface";
 
+import type { IHumanHandTerminals } from "../../../internal/hand/hand-construction/IHumanHandTerminals";
 import { humanHandConstructionBuild } from "../../../internal/hand/hand-construction/humanHandConstructionBuild";
 import { humanHandConstructionFixedContour } from "../../../internal/hand/hand-construction/humanHandConstructionFixedContour";
 
@@ -34,11 +35,15 @@ export namespace AutoMovieHumanHandConstruction {
    * knuckle section read on the meshed skin), the solve gives the scales and
    * the joints, the joints give the digits' bones, and the bones give the
    * chains.
+   *
+   * @param terminals This side's transverse direction and nail measurements
+   *   in the left frame. Omitted fields retain the hand form's defaults.
    */
   export function build<A extends IAutoMovieHumanHandWrist>(
     input: Omit<IAutoMovieHumanHandConstruction.IInput<A>, "key">,
     hand: IAutoMovieHumanHandForm | undefined = undefined,
+    terminals?: IHumanHandTerminals,
   ): IAutoMovieHumanHandConstruction.IBuilt<A> {
-    return humanHandConstructionBuild<A>(input, hand);
+    return humanHandConstructionBuild<A>(input, hand, terminals);
   }
 }

@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieGarmentTopology,
+  IAutoMovieMeshPhysicalSource,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftBodySurface,
   IAutoMovieSoftBodySurfaceGeometry,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import {
@@ -25,11 +28,14 @@ import type {
  * include indexed triangle vertices; a cord with no quads returns null bounds.
  */
 export function prepareSoftBodySurfaceGeometry(
-  domain: IAutoMovieSoftBodySurfaceGeometry.IProps["domain"],
+  domain: IAutoMovieSoftBodySurfaceGeometry.IProps["domain"] |
+    IAutoMovieGarmentTopology & { readonly id: string },
 ): (
   state: IAutoMovieSoftBodySurfaceGeometry.IProps["state"],
 ) => IAutoMovieSoftBodySurface {
-  const count: number = softBodyParticleCount(domain);
+  const count: number = "particles" in domain ? domain.masses.length : softBodyParticleCount(domain);
+  const draw: number[] | null = "particles" in domain ? domain.particles.slice() : null;
+  const id: string = domain.id;
   let uvs: number[];
   let indices: number[];
   if ("lattice" in domain) {
@@ -42,25 +48,37 @@ export function prepareSoftBodySurfaceGeometry(
           rows > 1 ? row / (rows - 1) : 0,
         );
     indices = softBodyTriangleIndices(columns, rows);
+  } else if ("particles" in domain) {
+    uvs = domain.flat.flatMap((p: IAutoMovieVector2): number[] => [p.x, p.y]);
+    indices = domain.indices.slice();
   } else {
     uvs = domain.uvs?.slice() ?? new Array<number>(2 * count).fill(0);
     indices = domain.indices.slice();
   }
+  // Shared particles contribute one normal across distinct UV charts.
+  const physical: number[] = draw ? indices.map((i: number): number => draw[i]!) : indices;
   const triangles: [number, number, number][] = [];
   for (let at: number = 0; at < indices.length; at += 3)
     triangles.push([
-      indices[at]! * 3,
-      indices[at + 1]! * 3,
-      indices[at + 2]! * 3,
+      physical[at]! * 3,
+      physical[at + 1]! * 3,
+      physical[at + 2]! * 3,
     ]);
-  const bounded: number[] = [...new Set(indices)].map(
+  const bounded: number[] = [...new Set(physical)].map(
     (vertex: number): number => vertex * 3,
   );
+
+  function expand(values: number[]): number[] {
+    if (draw === null) return values;
+    const out: number[] = [];
+    for (const p of draw) out.push(values[3 * p]!, values[3 * p + 1]!, values[3 * p + 2]!);
+    return out;
+  }
 
   return (
     state: IAutoMovieSoftBodySurfaceGeometry.IProps["state"],
   ): IAutoMovieSoftBodySurface => {
-    const positions: number[] = state.positions.slice();
+    const positions: number[] = draw ? state.positions : state.positions.slice();
     const accumulated: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
     for (const triangle of triangles) {
       const [a, b, c]: [number, number, number] = triangle;
@@ -112,11 +130,18 @@ export function prepareSoftBodySurfaceGeometry(
     }
 
     return {
-      domain: domain.id,
+      domain: id,
       step: state.step,
       mesh: {
-        positions,
-        normals,
+        positions: expand(positions),
+        normals: expand(normals),
+        ...(draw ? {
+          physicalVertices: {
+            sources: Array.from({ length: count }, (_: unknown, particle: number): IAutoMovieMeshPhysicalSource =>
+              ({ domain: id, id: particle })),
+            vertices: draw.slice(),
+          },
+        } : {}),
         uvs: [...uvs],
         indices: [...indices],
         skin: null,

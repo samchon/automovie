@@ -17,7 +17,8 @@ export interface IAutoMovieSoftBodySurface {
   step: number;
 
   /**
-   * Triangulated panel with one vertex per physical particle. A lattice uses
+   * A garment can duplicate draw vertices across material charts and
+   * identify their physical particles through physicalVertices. A lattice uses
    * two triangles per quad and normalized lattice UVs. Indexed cloth preserves
    * its triangles and material UVs. Normals are area-weighted.
    */

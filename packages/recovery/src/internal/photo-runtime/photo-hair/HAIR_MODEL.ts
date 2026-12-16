@@ -1,6 +1,6 @@
 import type { IPhotoModelFile } from "../photo-model/IPhotoModelFile";
 
-/** MediaPipe HairSegmenter float32 v1, shared by provisioning and the worker. */
+/** MediaPipe HairSegmenter float32 v1, shared by provisioning and inference. */
 export const HAIR_MODEL: IPhotoModelFile = {
   name: "hair_segmenter.tflite",
   bytes: 781618,

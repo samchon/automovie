@@ -47,7 +47,9 @@ const IDENTITY_REST: IAutoMovieTransform = {
  * {@link writeShapeMorphDeltas}, rebases each contact binding's write bases
  * onto the new rest and refreshes inverse binds through
  * {@link writeRestBoneInverses}, then invalidates every skinned pose exactly
- * as `applyPose` does.
+ * as `applyPose` does. An update that rewrote anything, or that failed after
+ * validation and so may have rewritten part of the rest shape, reports one
+ * change through `onChange`.
  *
  * @param root The instance root every rig chain terminates at.
  * @param parts The rewrite target of each drawn part, by part id.
@@ -56,6 +58,7 @@ const IDENTITY_REST: IAutoMovieTransform = {
  * @param rig The rig-side inputs, or null for a model without a skeleton.
  * @param readDetachedGpuBytes Optional lazy reader of cumulative detached GPU
  *   bytes owned by this instance, invoked only when `shape.onDiagnostics` is set.
+ * @param onChange Optional observer of each update that changed the rest shape.
  * @returns The instance's `applyShape`.
  */
 export function prepareApplyShape(
@@ -65,6 +68,7 @@ export function prepareApplyShape(
   ownedMorphLayouts: ISparseMorphLayout[],
   rig: IPreparedShapeRig | null,
   readDetachedGpuBytes?: () => IAutoMovieRenderDetachedGpuBytes,
+  onChange?: () => void,
 ): (shape: IAutoMovieRenderShapeUpdate) => void {
   const boneIndexByName: Map<AutoMovieHumanoidBone, number> | null =
     rig === null
@@ -210,68 +214,76 @@ export function prepareApplyShape(
     let skeletonsRebound: number = 0;
     let poseWriterRebound: boolean = false;
     let rewritten: boolean = false;
-    if (shape.restTransforms !== undefined || shape.restFrames !== undefined) {
-      const rigOutcome: {
-        readonly restBonesUpdated: number;
-        readonly poseWriterRebound: boolean;
-      } = rewriteRig(rig!, shape.restTransforms, shape.restFrames);
-      restBonesUpdated = rigOutcome.restBonesUpdated;
-      if (restBonesUpdated > 0) skeletonsRebound = rig!.skeletons.length;
-      poseWriterRebound = rigOutcome.poseWriterRebound;
-      if (restBonesUpdated > 0 || poseWriterRebound) rewritten = true;
-    }
-    if (shape.positions !== undefined)
-      for (const [id, positions] of shape.positions) {
-        const part: IPreparedShapePart = parts.get(id)!;
-        const normals: ArrayLike<number> | null =
-          shape.normals?.get(id) ?? null;
-        let scratch: Float64Array | undefined;
-        if (normals === null) {
-          scratch = normalScratchByPart.get(id);
-          if (scratch === undefined) {
-            scratch = new Float64Array(3 * part.vertices);
-            normalScratchByPart.set(id, scratch);
+    let settled: boolean = false;
+    try {
+      if (shape.restTransforms !== undefined || shape.restFrames !== undefined) {
+        const rigOutcome: {
+          readonly restBonesUpdated: number;
+          readonly poseWriterRebound: boolean;
+        } = rewriteRig(rig!, shape.restTransforms, shape.restFrames);
+        restBonesUpdated = rigOutcome.restBonesUpdated;
+        if (restBonesUpdated > 0) skeletonsRebound = rig!.skeletons.length;
+        poseWriterRebound = rigOutcome.poseWriterRebound;
+        if (restBonesUpdated > 0 || poseWriterRebound) rewritten = true;
+      }
+      if (shape.positions !== undefined)
+        for (const [id, positions] of shape.positions) {
+          const part: IPreparedShapePart = parts.get(id)!;
+          const normals: ArrayLike<number> | null =
+            shape.normals?.get(id) ?? null;
+          let scratch: Float64Array | undefined;
+          if (normals === null) {
+            scratch = normalScratchByPart.get(id);
+            if (scratch === undefined) {
+              scratch = new Float64Array(3 * part.vertices);
+              normalScratchByPart.set(id, scratch);
+            }
+          }
+          const written: ArrayLike<number> = writeRestShapeGeometry(
+            part,
+            positions,
+            normals,
+            owned,
+            scratch,
+            restStats,
+            restWriteWorkspace,
+          );
+          const contactRestChanged: boolean =
+            part.contact !== undefined &&
+            updateContactRestSnapshot(
+              id,
+              positions,
+              written,
+              contactRestPositionsByPart,
+              contactRestNormalsByPart,
+            );
+          if (restWriteWorkspace.lastChanged || contactRestChanged) {
+            part.contact?.({ positions, normals: written });
+            rewritten = true;
           }
         }
-        const written: ArrayLike<number> = writeRestShapeGeometry(
-          part,
-          positions,
-          normals,
-          owned,
-          scratch,
-          restStats,
-          restWriteWorkspace,
-        );
-        const contactRestChanged: boolean =
-          part.contact !== undefined &&
-          updateContactRestSnapshot(
-            id,
-            positions,
-            written,
-            contactRestPositionsByPart,
-            contactRestNormalsByPart,
+      if (shape.morphDeltas !== undefined)
+        for (const [id, deltas] of shape.morphDeltas) {
+          const part: IPreparedShapePart = parts.get(id)!;
+          writeShapeMorphDeltas(
+            part,
+            deltas,
+            owned,
+            ownedMorphLayouts,
+            morphDeltaWorkspace,
+            morphStats,
           );
-        if (restWriteWorkspace.lastChanged || contactRestChanged) {
-          part.contact?.({ positions, normals: written });
-          rewritten = true;
+          if (morphDeltaWorkspace.lastChanged === true) {
+            part.contact?.({ morphDeltas: deltas });
+            rewritten = true;
+          }
         }
-      }
-    if (shape.morphDeltas !== undefined)
-      for (const [id, deltas] of shape.morphDeltas) {
-        const part: IPreparedShapePart = parts.get(id)!;
-        writeShapeMorphDeltas(
-          part,
-          deltas,
-          owned,
-          ownedMorphLayouts,
-          morphDeltaWorkspace,
-          morphStats,
-        );
-        if (morphDeltaWorkspace.lastChanged === true) {
-          part.contact?.({ morphDeltas: deltas });
-          rewritten = true;
-        }
-      }
+      settled = true;
+    } finally {
+      // Validation preceded every write, so a throw here may leave the rest
+      // shape partly rewritten: report it as changed.
+      if (rewritten || !settled) onChange?.();
+    }
     if (rewritten) invalidateSkinnedPose(root);
     if (onDiagnostics !== undefined) {
       const detachedGpuBytes: IAutoMovieRenderDetachedGpuBytes =

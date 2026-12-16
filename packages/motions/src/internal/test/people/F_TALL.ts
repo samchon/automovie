@@ -65,8 +65,6 @@ export const F_TALL: IMotionHumanPerson = {
       bitragionBreadth: 144.4564155925047,
       nasalBridgeLength: 42.70782516279823,
       tragionTopOfHead: 128.61494112622827,
-      upperFacialHeight: 75.52771526340307,
-      upperLipHeight: 17.15872676086289,
       bitragionCoronalArc: 358.7181942079085,
       cervicalArrowApexBehindTragion: 60.6,
       cervicalArrowApexBelowTragion: 61.19,

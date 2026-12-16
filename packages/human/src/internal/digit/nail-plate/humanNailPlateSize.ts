@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanNailPlate } from "@automovie/interface";
 
 import type { IHumanNailPlateParams } from "../../limbs/nails/IHumanNailPlateParams";
+import type { IHumanNailRootMeasurement } from "../../limbs/nails/IHumanNailRootMeasurement";
 import { humanNailPlateSizeWithParams } from "../../limbs/nails/humanNailPlateSizeWithParams";
 import { HUMAN_NAIL_PLATE_LENGTH_SHARE } from "./HUMAN_NAIL_PLATE_LENGTH_SHARE";
 import { HUMAN_NAIL_PLATE_LIFT_SHARE } from "./HUMAN_NAIL_PLATE_LIFT_SHARE";
@@ -12,7 +13,7 @@ import { HUMAN_NAIL_PLATE_WIDTH_SHARE } from "./HUMAN_NAIL_PLATE_WIDTH_SHARE";
  * `humanNailPlateSizeWithParams` builder.
  */
 export function humanNailPlateSize(
-  input: IAutoMovieHumanNailPlate.IInput,
+  input: IAutoMovieHumanNailPlate.IInput | IHumanNailRootMeasurement,
   params: IHumanNailPlateParams = {
     lengthShare: HUMAN_NAIL_PLATE_LENGTH_SHARE,
     widthShare: HUMAN_NAIL_PLATE_WIDTH_SHARE,

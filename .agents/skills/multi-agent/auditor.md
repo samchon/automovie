@@ -6,14 +6,17 @@ Inspect every agent, including the supervisor, against current user orders, brie
 
 Check [type errors and repair ownership](worker.md#verification) first. Match claims to revisions, cases, diffs, commits, files, commands, logs and timings.
 
-- Trace every user request to an owner and observed work, including requests omitted from briefs.
-- Check whether each owner can verify the assigned outcome without repeated handoffs or approval for routine decisions.
+- Trace each user request and correction to an owner and observed work, including requests omitted from briefs. Flag any brief that reduces the goal to a local fix.
+- Compare what the owner received with the original evidence and later findings. Flag missing, inaccessible or selectively summarized material that could change a decision.
+- Check that owners can choose their methods, integrate changes and verify the complete result without repeated handoffs or approval for routine decisions.
 - Identify conflicting writers and work ready to resume.
 - For deferred work, verify the owner and the condition for resumption.
 
 Compare each assignment's timeline with the [workflow](../development/workflow.md). Count [regression tests before a fix](../development/repair.md#the-fix) as reproduction evidence. Match each repair batch to the preceding round's causes and the next round's checks.
 
-Reconcile all starts, resumptions and departures since the last report, including missed intervals. Confirm starts and resumptions from new activity. Verify prior supervisor approval for each departure.
+Reconcile all starts, resumptions and departures since the last report, including missed intervals. Confirm starts and resumptions from new activity.
+
+For each departure, match the final report to the supervisor's explicit permission for that assignment. Check that permission followed the report and preceded departure.
 
 ## Warnings
 
@@ -28,7 +31,7 @@ Recheck open findings at the next audit. Report recurring violations to the supe
 
 ## Reports
 
-Report to the supervisor at the scheduled interval. Read the clock at delivery. If late, give the scheduled time and cause without shifting later reports.
+Report findings to the supervisor after the inspection. For recurring audits, read the clock at delivery. If late, give the scheduled time and cause without shifting later reports.
 
 - Give the revision, checks, findings and warnings.
 - Count each active agent once by thread ID across tools. Give each agent's name and assignment on one line, including your own.

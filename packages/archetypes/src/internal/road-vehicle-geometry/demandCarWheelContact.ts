@@ -5,10 +5,10 @@ import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchety
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import type { ICarWheelFacts } from "./ICarWheelFacts";
 import type { ICarWheelStation } from "./ICarWheelStation";
-import { carSteeringRows } from "./carSteeringRows";
 import { carWheelAffordance } from "./carWheelAffordance";
 import { carWheelSite } from "./carWheelSite";
 import { demandCarWheelCentre } from "./demandCarWheelCentre";
+import { demandCarSteeringRows } from "./demandCarSteeringRows";
 
 /**
  * Emit one declared road-wheel contact from the lazily demanded layout. A site
@@ -26,12 +26,7 @@ export function demandCarWheelContact(
   const centre: ReturnType<typeof demandCarWheelCentre> = demandCarWheelCentre(d, facts, station);
   let rows: IAutoMovieAffordanceCoupling.IPoint[] | undefined;
   if (!geometryOnly && station.steer === id) {
-    rows = facts.rows?.[name];
-    if (rows === undefined) {
-      rows = carSteeringRows(d, centre.x);
-      facts.rows = { ...facts.rows, [name]: rows };
-    }
-    rows = rows.map((point) => ({ ...point }));
+    rows = demandCarSteeringRows(d, facts, name, centre.x).map((point) => ({ ...point }));
   }
   const value: IAutoMovieAffordance<AutoMovieArchetypeCar.Affordance> = geometryOnly
     ? carWheelSite(station, centre, id)

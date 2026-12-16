@@ -3,7 +3,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import type { ICarDraw } from "./ICarDraw";
-import type { ICarWheelFacts } from "./ICarWheelFacts";
+import type { ICarSnapshot } from "./ICarSnapshot";
 import { buildCarRear } from "./buildCarRear";
 import { controlsCarCabin } from "./controlsCarCabin";
 import { doorsCarCabin } from "./doorsCarCabin";
@@ -19,8 +19,8 @@ import { wheelsCarBody } from "./wheelsCarBody";
 export function buildCarArchetype(
   car: ICarDraw,
   id: string | undefined,
-  facts: ICarWheelFacts = {},
-):AutoMovieArchetype<AutoMovieArchetypeCar.Affordance, AutoMovieArchetypeCar.Dimension> {
+  facts: Pick<ICarSnapshot, "shell" | "centres" | "rows"> = {},
+): AutoMovieArchetype<AutoMovieArchetypeCar.Affordance, AutoMovieArchetypeCar.Dimension> {
   const { kind, draw, side, d } = car;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeCar.Affordance,
@@ -32,7 +32,7 @@ export function buildCarArchetype(
     name: kind,
     draw,
   });
-  const layout: ICarBodyLayout = layoutCarBody(kind, side, d);
+  const layout: ICarBodyLayout = layoutCarBody(kind, side, d, facts.shell);
   shellCarBody(builder, layout);
   buildCarRear(builder, layout);
   wheelsCarBody(builder, layout, facts);

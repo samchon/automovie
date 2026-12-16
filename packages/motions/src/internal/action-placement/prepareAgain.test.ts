@@ -5,11 +5,13 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHighFive,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedProp,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanTemplate,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -26,7 +28,9 @@ import {
   AutoMovieMotionHumanRest,
   AutoMovieMotionHumanTouch,
 } from "../../index";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
+import type { MotionSettlementCause } from "../motion-compiler/trace/MotionSettlementCause";
 import { prepareShareApproach } from "../prepared-tracks/prepare-custody-share/prepareShareApproach";
 import { motionHumanBody } from "../test/human/motionHumanBody";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -216,6 +220,247 @@ test("own bone inputs follow the body without reauthoring the reach", async (): 
 });
 
 /**
+ * A prop worn into an action is read through it on the actions the action is
+ * laid on: when it is placed, and again when settlement prepares it on a film
+ * whose display already shows the action itself.
+ *
+ * The action bends the trunk the camera is worn on and refuses when the camera
+ * leaves its entry frame by the second its hand would close on it, as a grip
+ * reads a prop that must rest under the hand. Read on its own bending display,
+ * the second preparation would refuse what the first one admitted.
+ */
+test("settlement reads a prop worn into the action on the pose it was placed on", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const identity = { x: 0, y: 0, z: 0, w: 1 };
+  const camera: IAutoMovieMotionHumanProp = {
+    subject: "camera",
+    frame: { position: { x: 0, y: 1.3, z: 0.15 }, rotation: identity },
+    points: {},
+    worn: {
+      subject: "a",
+      bone: "chest",
+      offset: { position: { x: 0, y: 0, z: 0.12 }, rotation: identity },
+    },
+  };
+  const reads: [boolean, IAutoMovieVector3, IAutoMovieVector3][] = [];
+  const bend: IAutoMovieMotionHumanTemplate = (context) => {
+    const reader: ReturnType<typeof context.prop> = context.prop("camera");
+    const entered: IAutoMovieVector3 = reader.frame(context.offset).position;
+    const closing: IAutoMovieVector3 = reader.frame(context.offset + 0.5).position;
+    reads.push([context.settled === true, entered, closing]);
+    const { posture } = context.entry;
+    const motion: IAutoMovieMotionHumanPrepared = preparedMotion.of([{
+      type: "posture",
+      name: "bend",
+      slot: 0,
+      over: false,
+      start: 0,
+      end: 1,
+      channels: ["root", "trunk"],
+      driven: [],
+      read: (t: number) => ({
+        ...posture,
+        joints: { ...posture.joints, spine: [30 * t, 0, 0] },
+      }),
+    }]);
+    const moved: number = Math.hypot(
+      closing.x - entered.x,
+      closing.y - entered.y,
+      closing.z - entered.z,
+    );
+    return moved < 1e-9
+      ? { success: true, value: motion }
+      : {
+          success: false,
+          value: motion,
+          errors: [toHumanMotionError({
+            kind: "reach",
+            axis: "camera",
+            value: "camera",
+            reason: `the camera moved ${moved} m before the hand closed on it`,
+            fix: "read the camera on the pose the action is laid on",
+          }, context.offset + 0.5)],
+        };
+  };
+  const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+    seed: "settle-worn-entry",
+    performers: [{
+      subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    }],
+    props: [camera],
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({ name: "look", template: bend, params: {} }).node,
+  });
+  assert.deepEqual(performance.errors, []);
+  assert.deepEqual(reads.map(([settled]): boolean => settled), [false, true]);
+  assert.deepEqual(reads[1]!.slice(1), reads[0]!.slice(1));
+});
+
+/**
+ * A prop held into the action is read on the pose it was placed on, as a worn
+ * one is, when the action itself holds or grips it from its entry on, and when
+ * the action cuts the predecessor that took it.
+ *
+ * The action's own hold and grip carry the camera on the posture the action is
+ * solving, and a cut predecessor is read to the end it was placed with. Read on
+ * the display the action already bends, or on the predecessor cut short there,
+ * the second preparation would see the camera elsewhere than the first.
+ */
+test("settlement reads a prop held into the action under its own grip on the pose it was placed on", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const identity = { x: 0, y: 0, z: 0, w: 1 };
+  function lean(
+    context: IAutoMovieMotionHumanActionContext,
+    rate: number,
+    end: number,
+  ): IAutoMovieMotionHumanPrepared {
+    const { posture } = context.entry;
+    return {
+      ...preparedMotion.of([{
+        type: "posture",
+        name: "lean",
+        slot: 0,
+        over: false,
+        start: 0,
+        end,
+        channels: ["root", "trunk"],
+        driven: [],
+        read: (t: number) => ({
+          ...posture,
+          joints: { ...posture.joints, spine: [rate * t, 0, 0] },
+        }),
+      }]),
+      end,
+      holds: [{ side: "right", prop: "camera", start: 0 }],
+    };
+  }
+  function settle(cut: boolean, grip: boolean): [boolean, IAutoMovieVector3][] {
+    const reads: [boolean, IAutoMovieVector3][] = [];
+    const take: IAutoMovieMotionHumanTemplate = (context) => ({
+      success: true,
+      value: {
+        ...lean(context, 10, 2),
+        ...(cut
+          ? { interrupts: { look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] } }
+          : {}),
+      },
+    });
+    const look: IAutoMovieMotionHumanTemplate = (context) => {
+      const closing: IAutoMovieVector3 = context.prop("camera").frame(context.offset + 0.5).position;
+      reads.push([context.settled === true, closing]);
+      const motion: IAutoMovieMotionHumanPrepared = lean(context, -30, 1);
+      return {
+        success: true,
+        value: grip
+          ? {
+              ...motion,
+              contacts: [{
+                part: "rightHand",
+                kind: "grip",
+                start: 0,
+                end: 1,
+                support: { kind: "prop", subject: "camera" },
+              }],
+            }
+          : motion,
+      };
+    };
+    const chain = AutoMovieMotionHumanChain.subject("a")
+      .play({ name: "stand", template: take, params: {}, anchor: "take" })
+      .play({ name: "look", template: look, params: {} });
+    const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+      seed: "settle-held-entry",
+      performers: [{
+        subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      }],
+      props: [{
+        subject: "camera",
+        frame: { position: { x: 0.25, y: 1, z: 0.25 }, rotation: identity },
+        points: {},
+      }],
+      composition: (cut ? chain.sync({ of: "take", event: "start", offset: 1 }) : chain).node,
+    });
+    assert.deepEqual(performance.errors, []);
+    assert.equal(performance.segments("a")[1]!.offset, cut ? 1 : 2);
+    return reads;
+  }
+  for (const [cut, grip] of [[false, false], [false, true], [true, false]] as const) {
+    const reads: [boolean, IAutoMovieVector3][] = settle(cut, grip);
+    assert.deepEqual(reads.map(([settled]): boolean => settled), [false, true]);
+    assert.deepEqual(reads[1]![1], reads[0]![1]);
+  }
+});
+
+/**
+ * An action whose only live reads were another performer's is prepared again
+ * in settlement only when one of those reads changed.
+ *
+ * The action reads the other performer's root halfway through. While the
+ * other performer settles where it was read, the placed motion stands. Once
+ * the other performer settles on a moved root, the action is prepared again
+ * on the moved root.
+ */
+test("settlement prepares an action that read only another performer again only when the read changed", () => {
+  const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  function settle(moves: boolean): number[] {
+    const reads: number[] = [];
+    const watch: IAutoMovieMotionHumanTemplate = (context) => {
+      reads.push(Number(context.performer("b").root(context.offset + 0.5).position.x.toFixed(9)));
+      return { success: true, value: preparedMotion.of([]) };
+    };
+    // The other performer moves only on its settled preparation, after the
+    // action read it.
+    const shift: IAutoMovieMotionHumanTemplate = (context) => {
+      const { posture } = context.entry;
+      const rate: number = moves && context.settled === true ? 0.2 : 0;
+      return {
+        success: true,
+        value: preparedMotion.of([{
+          type: "posture",
+          name: "shift",
+          slot: 0,
+          over: false,
+          start: 0,
+          end: 1,
+          channels: ["root"],
+          driven: [],
+          read: (t: number) => ({
+            ...posture,
+            root: { ...posture.root, x: posture.root.x + rate * t },
+          }),
+        }]),
+      };
+    };
+    const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+      seed: "settle-performer-read",
+      performers: [
+        {
+          subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+        {
+          subject: "b", body, at: { x: 1, y: 0, z: 0 }, yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: {
+        type: "parallel",
+        parts: [
+          AutoMovieMotionHumanChain.subject("a").play({ name: "look", template: watch, params: {} }).node,
+          AutoMovieMotionHumanChain.subject("b").play({ name: "stand", template: shift, params: {} }).node,
+        ],
+      },
+    });
+    assert.deepEqual(performance.errors, []);
+    return reads;
+  }
+  assert.deepEqual(settle(false), [1]);
+  assert.deepEqual(settle(true), [1, 1.1]);
+});
+
+/**
  * A prop reader settles again only when a later prop track can show through
  * its reads.
  *
@@ -243,6 +488,7 @@ test("re-prepares an independent prop reader only when a later prop track opens 
   };
   function readerCalls(readAt: number): number {
     let calls: number = 0;
+    const causes: (MotionSettlementCause | undefined)[] = [];
     const reader: IAutoMovieMotionHumanTemplate = (context) => {
       ++calls;
       context.prop("box").frame(readAt);
@@ -267,7 +513,13 @@ test("re-prepares an independent prop reader only when a later prop track opens 
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({ name: "look", template: reader, params: {} })
         .play({ name: "slide", template: writer, params: {} }).node,
+    }, [], [], {
+      explanation: { root: 0, generation: 0, trace: (event) => {
+        if (event.type === "retained" && event.execution.stage === "settlement" && event.slot === 0)
+          causes.push(event.settlementCause);
+      } },
     });
+    assert.deepEqual(causes, readAt < 1 ? [] : ["propRecheck"]);
     return calls;
   }
   assert.equal(readerCalls(0.5), 1, "a read before the track opens must not settle again");

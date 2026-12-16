@@ -3,6 +3,9 @@ import type {
   IAutoMovieSolidBody,
 } from "@automovie/interface";
 
+import type { ISolidMeshWithAuthorities } from "../solid-mesh/ISolidMeshWithAuthorities";
+import { SOLID_MESH_AUTHORITIES } from "../solid-mesh/SOLID_MESH_AUTHORITIES";
+
 export function restoreConstructionState(
   body: IAutoMovieSolidBody.IBody,
   state: IAutoMovieConstructionState.IState,
@@ -18,6 +21,10 @@ export function restoreConstructionState(
   body.mesh.coordinates.length = s.coordinates;
   body.mesh.indices.length = s.indices;
   body.mesh.owners.length = s.owners;
+  const mesh: ISolidMeshWithAuthorities = body.mesh;
+  const authorities: ISolidMeshWithAuthorities[typeof SOLID_MESH_AUTHORITIES] =
+    mesh[SOLID_MESH_AUTHORITIES];
+  if (authorities !== undefined) authorities.length = s.owners;
   body.blends.length = s.blends;
   for (const name of [...state.faces.keys()])
     if (!s.names.has(name)) {

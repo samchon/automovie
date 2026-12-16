@@ -18,6 +18,8 @@ export function humanNailPlateAcross(
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
-  const l: number = Math.hypot(c[0], c[1], c[2]) || 1;
+  const l: number = Math.hypot(c[0], c[1], c[2]);
+  if (!(l > 0 && Number.isFinite(l)))
+    throw new Error("nail plate requires a finite nonzero transverse axis");
   return [c[0] / l, c[1] / l, c[2] / l];
 }

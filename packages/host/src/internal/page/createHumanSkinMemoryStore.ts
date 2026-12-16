@@ -13,6 +13,8 @@ export function createHumanSkinMemoryStore(
 ): IHumanSkinMemoryStore {
   const entries: Map<string, Uint8Array> = new Map();
   let total: number = 0;
+  // A publication can race an open even when no entry was retained.
+  let generation: symbol = Symbol();
 
   function read(key: string): Uint8Array | undefined {
     const bytes: Uint8Array | undefined = entries.get(key);
@@ -42,11 +44,24 @@ export function createHumanSkinMemoryStore(
   }
 
   function clear(): void {
+    generation = Symbol();
     entries.clear();
     total = 0;
   }
 
-  return { read, write, delete: remove, clear };
+  function beginFill(key: string): (bytes: Uint8Array) => void {
+    const started: symbol = generation;
+    return (bytes: Uint8Array): void => {
+      if (started === generation) write(key, bytes);
+    };
+  }
+
+  function invalidate(key: string): void {
+    generation = Symbol();
+    remove(key);
+  }
+
+  return { read, write, beginFill, delete: invalidate, clear };
 }
 
 /** Two maximum-size archives, 2 GiB. */

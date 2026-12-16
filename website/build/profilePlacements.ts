@@ -1,6 +1,6 @@
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
 
-import type { IProfileCheckpoint, IProfilePlacements } from "./profileTypes.mjs";
+import type { IProfileCheckpoint, IProfilePlacement, IProfilePlacements } from "./profileTypes.mjs";
 
 /** A synchronous observer and its running totals for one take. */
 export interface IProfileObserver {
@@ -8,26 +8,39 @@ export interface IProfileObserver {
   completed: IProfilePlacements;
 }
 
-/** Collect one take's outer placements with constant storage. */
+/** Track direct child time at each active depth of a synchronous take. */
 export function profilePlacements(send: (checkpoint: IProfileCheckpoint) => void): IProfileObserver {
   const completed: IProfilePlacements = { count: 0, elapsedMs: 0 };
-  let depth: number = 0;
+  const childrenMs: number[] = [];
   function observe(event: IAutoMoviePreparationHost.IEvent): void {
     if (event.type !== "action") return;
     if (event.milliseconds === undefined) {
-      if (depth++ !== 0) return;
-      // A synchronous placement can block this worker before its next event.
+      if (childrenMs.push(0) !== 1) return;
+      // A synchronous placement can block the process before its next event.
       // Publish every outer start, never nested calls, completions or frames.
       send({
         placement: event.performer + "." + event.act,
-        observedMs: performance.now(),
+        observedMs: Number(process.hrtime.bigint()) / 1e6,
         completed: { ...completed },
       });
-    } else if (--depth === 0) {
+      return;
+    }
+    const elapsedMs: number = event.milliseconds;
+    const exclusiveMs: number = Math.max(0, elapsedMs - childrenMs.pop()!);
+    const outer: boolean = childrenMs.length === 0;
+    if (outer) {
       ++completed.count;
-      completed.elapsedMs += event.milliseconds;
-      if (!completed.longest || completed.longest.elapsedMs < event.milliseconds)
-        completed.longest = { performer: event.performer, act: event.act, elapsedMs: event.milliseconds };
+      completed.elapsedMs += elapsedMs;
+    } else {
+      // The child's elapsed time already includes all of its descendants.
+      childrenMs[childrenMs.length - 1]! += elapsedMs;
+    }
+    const longest: boolean = outer && (!completed.longest || completed.longest.elapsedMs < elapsedMs);
+    const longestExclusive: boolean = !completed.longestExclusive || completed.longestExclusive.exclusiveMs < exclusiveMs;
+    if (longest || longestExclusive) {
+      const placement: IProfilePlacement = { performer: event.performer, act: event.act, elapsedMs, exclusiveMs };
+      if (longest) completed.longest = placement;
+      if (longestExclusive) completed.longestExclusive = placement;
     }
   }
   return { observe, completed };

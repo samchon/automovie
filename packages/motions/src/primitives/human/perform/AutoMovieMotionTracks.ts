@@ -42,7 +42,7 @@ export namespace AutoMovieMotionTracks {
    * Default-export the result from a self-contained TypeScript module in a
    * motion-tracks directory under src/. Include sub-frame and inspection
    * times. Modules must depend only on static imports and perform no runtime
-   * I/O. The capture, render and inspect hosts run them in Node workers.
+   * I/O. The capture, render and inspect hosts run them serially in Node.
    *
    * A film can use the prepared packet with `humanPerformance: () => playback`
    * and `(playback) => playback.verdicts` as its verdict reader. Keep the live

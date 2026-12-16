@@ -12,6 +12,7 @@ import type { IResult as IPrepareHumanContextResult } from "../human-performance
 import { release as stationarySeatAdmissionRelease } from "../locomotion/stationary-seat-admission/release";
 import type { IMotionSettlementBinding } from "../motion-compiler/trace/IMotionSettlementBinding";
 import type { IMotionSettlementReport } from "../motion-compiler/trace/IMotionSettlementReport";
+import type { MotionSettlementCause } from "../motion-compiler/trace/MotionSettlementCause";
 import { prepareSettlementTrace } from "../motion-compiler/trace/prepareSettlementTrace";
 import type { IPhaseTiming } from "../phase-clock/IPhaseTiming";
 import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pace-human-motion/IHandover";
@@ -40,6 +41,7 @@ export function prepareAgain(
   locatedMotion?: IAutoMovieMotionHumanPrepared,
   originalWarnings?: readonly IAutoMovieMotionError[],
   explanation?: IMotionSettlementBinding,
+  settlementCause?: MotionSettlementCause,
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   const { end, events, decisive, launches } = original;
   const explain: ReturnType<typeof prepareSettlementTrace> | undefined =
@@ -67,8 +69,9 @@ export function prepareAgain(
   return (
     stops: readonly IAutoMovieMotionWeaponContact[],
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> => {
+    const ordinary: boolean = stops.length === 0;
     if (
-      stops.length === 0 &&
+      ordinary &&
       !attempted &&
       locatedMotion !== undefined &&
       canSkip?.() === true
@@ -82,18 +85,20 @@ export function prepareAgain(
         ...filterWarnings(originalWarnings, explain?.(true)),
       };
     }
-    const report: IMotionSettlementReport | undefined = explain?.(false);
+    const report: IMotionSettlementReport | undefined = explain?.(false, ordinary ? settlementCause : undefined);
     const handover: IPreparePaceHumanMotionHandover =
       preparePaceHumanMotionHandover({ arms, seats, mount, fixed });
     if (placed !== undefined) handover.placedSequence = placed;
-    const { notice: _notice, ...settled } = settle(context);
-    const prepared: ReturnType<typeof readAuthoredHumanMotion> = readAuthoredHumanMotion(
-      {
-        ...settled,
-        handover,
-        ...(stops.length === 0 ? {} : { stops }),
-      },
-      template,
+    const prepared: ReturnType<typeof readAuthoredHumanMotion> = settle(
+      context,
+      ({ notice: _notice, ...settled }) => readAuthoredHumanMotion(
+        {
+          ...settled,
+          handover,
+          ...(stops.length === 0 ? {} : { stops }),
+        },
+        template,
+      ),
     );
     const value: IAutoMovieMotionHumanPrepared = prepared.value ?? original;
     const preview: IAutoMovieMotionHumanPrepared | undefined = attempted || !prepared.success

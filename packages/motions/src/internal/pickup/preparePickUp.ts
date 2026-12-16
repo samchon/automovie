@@ -358,8 +358,10 @@ export function preparePickUp(
     }
   }
   if (retry !== undefined && !gripped.success) {
+    // Each stance's plan is resolved as it is planned, so a stance whose
+    // trajectory its preparation refuses leaves the next one to try.
     const cleared: ReturnType<typeof preparePickUpReplacement> =
-      preparePickUpReplacement(planCalibratedPickUpGrasp(context, side, liftPlan, retry));
+      planCalibratedPickUpGrasp(context, side, liftPlan, retry, preparePickUpReplacement);
     let rejected: readonly IAutoMovieMotionError[] = cleared.success ? [] : cleared.errors;
     if (cleared.success && cleared.value !== undefined) {
       const replacement: ReturnType<typeof preparePickUp> = fromTrajectory(

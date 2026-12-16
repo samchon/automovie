@@ -14,42 +14,18 @@ import type {
 import { humanFootReflectionSample } from "../../foot/foot-reflection/humanFootReflectionSample";
 import { humanLimbFrame } from "../../kinematics/limb-frame/humanLimbFrame";
 import { humanLimbFrameLayer } from "../../kinematics/limb-frame/humanLimbFrameLayer";
-import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
 import { humanFootToeSectionOf } from "../foot-toe-section/humanFootToeSectionOf";
 import { humanFootToeStationsOf } from "../foot-toe-stations/humanFootToeStationsOf";
+import { humanFootToeAxes } from "./humanFootToeAxes";
 
 /** A toe's chain for a side. */
 export function humanFootToeChainOf(
   t: IAutoMovieHumanFootToeSpan.IToe,
   name: string,
   sign: 1 | -1,
+  axes: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = humanFootToeAxes(t),
 ): IAutoMovieLoftChain {
-  // The section's axes: along the line, the foot's lateral made square to it,
-  // up from the two, and across from up and the line.
-  const lateral: AutoMovieVector3Tuple = humanLimbFrameUnit(
-    AutoMovieCoreSolidVector.sub(
-      t.lateral,
-      AutoMovieCoreSolidVector.scale(
-        t.tangent,
-        AutoMovieCoreSolidVector.dot(t.lateral, t.tangent),
-      ),
-    ),
-  );
-  const dorsal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
-    t.tangent,
-    lateral,
-  );
-  const up: AutoMovieVector3Tuple = dorsal[1] >= 0
-    ? dorsal
-    : AutoMovieCoreSolidVector.scale(dorsal, -1);
-  const across: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
-    up,
-    t.tangent,
-  );
-  const side: AutoMovieVector3Tuple =
-    AutoMovieCoreSolidVector.dot(across, lateral) >= 0
-      ? across
-      : AutoMovieCoreSolidVector.scale(across, -1);
+  const [up, side]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = axes;
   function ringAt(s: number): AutoMovieVector3Tuple[] {
     const c: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
       t.head,

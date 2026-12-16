@@ -1,5 +1,5 @@
 /**
- * A detector graph the worker loads.
+ * A detector graph.
  *
  * - `poseDetector`: BlazePose person detector.
  * - `poseLandmark`: BlazePose Full landmarks with segmentation.

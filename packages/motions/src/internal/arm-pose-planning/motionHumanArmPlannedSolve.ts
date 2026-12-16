@@ -184,7 +184,8 @@ export function motionHumanArmPlannedSolve(
           laid,
           earlier === undefined
             ? undefined
-            : motionHumanArmRetimed(earlier, span),
+            : (): IAutoMovieMotionHumanArmTrajectory.IState | undefined =>
+                motionHumanArmRetimed(earlier, span),
           plan?.stretches === true,
           told,
         );

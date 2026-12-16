@@ -17,6 +17,25 @@ const circle = (l: number): IAutoMovieSolidSurface.IJet => ({
 const line = (l: number): IAutoMovieSolidSurface.IJet => ({ p: [2 * l, 0, 0], u: [2, 0, 0], v: [0, 1, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] });
 
 describe("solidRailSolveOffset", () => {
+  test("keeps a bracketed chord on the forward ray when Newton overshoots", () => {
+    // A straight rail with a smoothstep change of speed. At l=1 the
+    // distance is 3 and the speed is 1, so Newton would step to -1.
+    const rail = (l: number): IAutoMovieSolidSurface.IJet => {
+      assert.ok(l >= 0 && l <= 1, `outside the bracket at ${l}`);
+      return {
+        ...line(l),
+        p: [l + 2 * l * l * (3 - 2 * l), 0, 0],
+        u: [1 + 12 * l * (1 - l), 0, 0],
+        uu: [12 - 24 * l, 0, 0],
+      };
+    };
+    const offset: number | null = solidRailSolveOffset(
+      rail, [1, 0], [0, 0, 0], 1, 40, 1e-12,
+    );
+    assert.ok(offset !== null);
+    assert.ok(Math.abs(rail(offset).p[0] - 1) < 1e-12);
+  });
+
   test("solves the chart distance whose chord reaches the width", () => {
     // A chord w on the unit circle subtends 2 asin(w / 2).
     const l = solidRailSolveOffset(circle, [1, 0], [1, 0, 0], 1, 40, 1e-12);

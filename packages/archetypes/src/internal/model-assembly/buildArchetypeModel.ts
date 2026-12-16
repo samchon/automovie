@@ -10,6 +10,8 @@ import { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFrictio
 import { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
+import type { IPreparedModelArticulation } from "../articulated-placement/IPreparedModelArticulation";
+import type { ArchetypeShapesReader } from "../path-clearance/ArchetypeShapesReader";
 import type { IResolvedArchetypeMasses } from "../physical-properties/IResolvedArchetypeMasses";
 import { resolveArchetypeMasses } from "../physical-properties/resolveArchetypeMasses";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
@@ -26,6 +28,9 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
   record: IAutoMovieArchetypeRecord | undefined,
   mass: number,
   contact?: AutoMovieArchetypeBuilder.IBuildContact,
+  prepared?: IResolvedArchetypeMasses,
+  readShapes?: ArchetypeShapesReader,
+  articulation?: IPreparedModelArticulation,
 ): AutoMovieArchetype<Id, Dimension> {
   const material: AutoMovieArchetypeMaterial.Kind =
     readArchetypeOperation(
@@ -50,7 +55,7 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
             props.draw.archetype,
           ),
         );
-  const resolvedMasses: IResolvedArchetypeMasses = resolveArchetypeMasses(
+  const resolvedMasses: IResolvedArchetypeMasses = prepared ?? resolveArchetypeMasses(
     inventory.parts,
     mass,
     inventory.density,
@@ -98,5 +103,5 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
     provenance: props.draw.provenance,
     spans: spans.slice(),
     ...(record === undefined ? {} : { record: record }),
-  });
+  }, readShapes, articulation);
 }

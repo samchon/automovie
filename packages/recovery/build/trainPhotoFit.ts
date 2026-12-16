@@ -89,7 +89,7 @@ async function main(): Promise<void> {
   }, null, 2));
   if (!(heldOut.fitted.reduce(sum) < heldOut.projected.reduce(sum)))
     throw new Error("Face corrections must improve on projection on the reserved synthetic faces.");
-  const faceJson = JSON.stringify({ version: 1, stage, ...face, source: result.source, assets: result.assets });
+  const faceJson = JSON.stringify({ stage, ...face, source: result.source, assets: result.assets });
   const faceGzip = gzipSync(faceJson, { level: constants.Z_BEST_COMPRESSION });
   console.log(`Face coefficient bytes: ${Buffer.byteLength(faceJson)} JSON, ${faceGzip.length} gzip`);
   const faceFile = path.join(output, "face-v1.json.gz");

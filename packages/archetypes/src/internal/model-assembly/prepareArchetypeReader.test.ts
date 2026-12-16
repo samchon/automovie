@@ -47,7 +47,8 @@ test("interleaved readers keep separate generations and admit a rejected edit on
   assert.ok(a.edit({ kind: "dining", mass: 30 }).read({ type: "properties" }).success);
   assert.equal(previous.length, 5);
   assert.deepEqual(previous.slice(0, 2), [undefined, undefined]);
-  assert.ok(previous[2]?.properties && previous[3]?.properties);
+  assert.ok(previous[2] && previous[3]);
+  assert.ok(previous[2].binding?.slots.has("resolved") && previous[3].binding?.slots.has("resolved"));
   assert.notEqual(previous[2], previous[3]);
   assert.equal(previous[2], previous[4]);
   assert.equal(previous[3].table.kind, "altar");
@@ -99,7 +100,7 @@ test("a reentrant read on the same view cannot lose a later committed mass reduc
   assert.equal(tags, 1);
   assert.ok(reader.edit(params).read({ type: "totalMass" }).success);
   assert.equal(previous.length, 2);
-  assert.ok(previous[1]?.properties);
+  assert.ok(previous[1]?.binding?.slots.has("resolved"));
   const failed: Table.IView = reader.edit({ ...params, mass: 31 });
   assert.ok(!failed.read({ type: "partMass", part: "absent" }).success);
   assert.ok(!failed.read({ type: "partMass", part: "absent" }).success);
@@ -150,12 +151,13 @@ test("a successful inner edit retains the reader's slots after an older capture 
   });
   assert.equal(old.read({ type: "totalMass" }).value, 30);
   assert.equal(received.length, 2);
-  assert.ok(received[1]?.properties);
+  assert.ok(received[1] && received[1].binding);
+  assert.ok(received[1].binding.slots.has("resolved"));
   const same: Table.IView = reader.edit({ kind: "dining", mass: 31 });
   assert.equal(same.read({ type: "totalMass" }).value, 31);
   assert.equal(received[2], received[1]);
   assert.ok(!reader.edit({ kind: "dining", mass: -3 }).read({ type: "properties" }).success);
   assert.ok(reader.edit({ kind: "dining", mass: 35 }).read({ type: "properties" }).success);
   assert.equal(received[4], received[3]);
-  assert.equal(received[4]?.properties, received[1].properties);
+  assert.equal(received[4]?.binding?.slots.get("resolved"), received[1].binding.slots.get("resolved"));
 });

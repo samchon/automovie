@@ -91,6 +91,17 @@ export function humanHandAttachmentAttach(
       ray.inside.values.shoulders[quarters[q]!]!,
   ) as IAutoMovieHumanHandAttachment.Quarters;
   const near: IAutoMovieHumanDigitWalk.ISiteLaw = input.law("joint 1");
+  const shaft: IAutoMovieHumanDigitWalk.ISiteLaw = input.law("shaft 0");
+  // ESTIMATE: bury the first regular section inside the palm. A
+  // homothety by 1/sqrt(2) halves the section area and preserves the
+  // dorsal split and quarter shapes. Limit it further to the measured
+  // shaft envelope. The original chord itself touches the parent at
+  // both ends and leaves no inward support for tracing the fold.
+  const inset: number = Math.min(
+    Math.SQRT1_2,
+    shaft.depth / (upper - lower),
+    shaft.breadth / near.breadth,
+  );
   const physical2: boolean = [
     section,
     dorsalChord.lower.inside,
@@ -105,8 +116,8 @@ export function humanHandAttachmentAttach(
       reading.jets.success && reading.axisJet !== null,
   );
   const proximal: IAutoMovieHumanHandAttachment.IConnection["proximal"] = {
-    breadth: near.breadth,
-    depth: upper - lower,
+    breadth: near.breadth * inset,
+    depth: (upper - lower) * inset,
     dorsal: upper / (upper - lower),
     shoulder: shoulders[0],
     shoulders,
@@ -152,7 +163,7 @@ export function humanHandAttachmentAttach(
       second: 0,
     },
     proximal,
-    measuredShaft: input.law("shaft 0"),
+    measuredShaft: shaft,
   };
   return {
     ...input,

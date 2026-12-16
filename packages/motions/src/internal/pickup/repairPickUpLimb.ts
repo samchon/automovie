@@ -18,6 +18,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -115,6 +116,20 @@ export function repairPickUpLimb(
     ? undefined : AutoMovieCoreQuaternion.rotateVector(requested.rotation, track.pivot);
   let neighbours: ReturnType<typeof excursion>[] | undefined;
   const trial: IAutoMovieMotionHumanPosture = { ...posture, joints: { ...posture.joints } };
+  // Only these three joints change at the obstruction. The rig overlay
+  // propagates each edit to its descendants, including every finger.
+  // Keep live projections on the complete assembly path.
+  let source: IAutoMoviePose | undefined;
+  let overlay: IAutoMovieSkeletonPoseResolution.IOverlayReader | undefined;
+  function projected(bone: AutoMovieHumanoidBone): IAutoMovieJointPose {
+    const [flexion, abduction, twist] = trial.joints[bone]!;
+    return body.projection.values(bone, flexion, abduction, twist);
+  }
+  function trialBones(): IAutoMovieResolvedBones {
+    if (!fixed) return bones(assemble(trial).pose);
+    overlay ??= body.poseResolution.preparePose(source ??= assemble(posture).pose);
+    return overlay.resolveMap([projected(chain.upper), projected(chain.lower), projected(chain.effector)]);
+  }
   function write(joint: IAutoMovieJointPose): void {
     trial.joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
   }
@@ -157,6 +172,7 @@ export function repairPickUpLimb(
     observe?: (excess: (probe: IAutoMovieMotionHumanPreparedLimb) => number) => void,
     tilt: IAutoMovieVector3 = ZERO,
     flanks?: readonly [number, number],
+    clear?: IAutoMovieVector3,
   ): IAutoMovieMotionHumanPreparedLimb | undefined {
     if (Math.abs(turn) > limits.swivel || Math.abs(roll) > limits.twist ||
         (displacement !== undefined && AutoMovieCoreVector3.length(displacement) > limits.position)) {
@@ -165,21 +181,26 @@ export function repairPickUpLimb(
     }
     const position: IAutoMovieVector3 = displacement === undefined
       ? requested.position : AutoMovieCoreVector3.add(requested.position, displacement);
-    const target: IAutoMovieVector3 = place(turn, roll, position, tilt);
-    const reached: IAutoMovieRigidTransform = wrist(trial);
-    // The acquisition was certified on the displayed wrist, which may have
-    // been clamped. A change of its frame invalidates the material receipt.
-    if ((time >= closed &&
-        AutoMovieCoreQuaternion.angle(reached.rotation, hand.worldRotation) > AutoMovieCoreRomTolerance * radians) ||
-        AutoMovieCoreVector3.distance(
-          displacement === undefined ? hand.worldPosition : target, reached.position,
-        ) > AutoMovieCoreFilmTolerance.REFINEMENT) {
-      ++rejected.reach;
-      return undefined;
-    }
-    if (tangle(bones(assemble(trial).pose), undefined, (x: number): boolean => x > 0) > 0) {
-      ++rejected.collision;
-      return undefined;
+    // A zero spatial score proves both reach and clearance before acquisition.
+    // Subtracting and reapplying a displacement can round to a different point.
+    if (!fixed || time >= closed || clear === undefined || !Object.is(position.x, clear.x) ||
+        !Object.is(position.y, clear.y) || !Object.is(position.z, clear.z)) {
+      const target: IAutoMovieVector3 = place(turn, roll, position, tilt);
+      const reached: IAutoMovieRigidTransform = wrist(trial);
+      // The acquisition was certified on the displayed wrist, which may have
+      // been clamped. A change of its frame invalidates the material receipt.
+      if ((time >= closed &&
+          AutoMovieCoreQuaternion.angle(reached.rotation, hand.worldRotation) > AutoMovieCoreRomTolerance * radians) ||
+          AutoMovieCoreVector3.distance(
+            displacement === undefined ? hand.worldPosition : target, reached.position,
+          ) > AutoMovieCoreFilmTolerance.REFINEMENT) {
+        ++rejected.reach;
+        return undefined;
+      }
+      if (tangle(trialBones(), undefined, (x: number): boolean => x > 0) > 0) {
+        ++rejected.collision;
+        return undefined;
+      }
     }
     const oriented: IAutoMovieMotionHumanPreparedLimb =
       tilt === ZERO ? track : { ...track, ...orientation.bend(tilt) };
@@ -222,6 +243,7 @@ export function repairPickUpLimb(
   // Only a proximal collision can be resolved by swivelling a fixed hand.
   if (proximal) {
     const pose: IAutoMoviePose = assemble(posture).pose;
+    source = pose;
     const shownSeed: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(body, limb)(pose);
     if (shownSeed !== null) {
       const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, limb, "key");
@@ -251,22 +273,33 @@ export function repairPickUpLimb(
   }
   if (time >= closed || end > closed) return undefined;
 
-  function score(turn: number, roll: number, point: IAutoMovieVector3, tilt: IAutoMovieVector3): number {
-    const target: IAutoMovieVector3 = place(turn, roll, point, tilt);
-    // A clamped limb can clear by missing the requested point. Include
-    // that miss and the available travel in the same angular residual.
-    const miss: number = AutoMovieCoreVector3.distance(wrist(trial).position, target);
+  function score(turn: number, roll: number, point: IAutoMovieVector3, tilt: IAutoMovieVector3, cutoff?: number): number {
+    // A midpoint must strictly improve the current maximum. Each term can
+    // rule that out independently, from travel through the first deep pair.
     const travel: number = AutoMovieCoreVector3.distance(requested.position, point);
-    return Math.max(
-      tangle(bones(assemble(trial).pose)),
-      (miss - AutoMovieCoreFilmTolerance.REFINEMENT) * degreesPerMetre,
+    const bound: number = Math.max(
       (travel - limits.position) * degreesPerMetre,
       (Math.abs(turn) - limits.swivel) / radians,
       (Math.abs(roll) - limits.twist) / radians,
     );
+    if (cutoff !== undefined && bound >= cutoff) return bound;
+    const target: IAutoMovieVector3 = place(turn, roll, point, tilt);
+    // A clamped limb can clear by missing the requested point. Include
+    // that miss and the available travel in the same angular residual.
+    const miss: number = AutoMovieCoreVector3.distance(wrist(trial).position, target);
+    const residual: number = Math.max(bound, (miss - AutoMovieCoreFilmTolerance.REFINEMENT) * degreesPerMetre);
+    if (cutoff !== undefined && residual >= cutoff) return residual;
+    const collision: number = tangle(
+      trialBones(), undefined,
+      cutoff === undefined ? undefined : (degrees: number): boolean => degrees >= cutoff,
+    );
+    return Math.max(collision, residual);
   }
-  function admit(turn: number, roll: number, point: IAutoMovieVector3): ReturnType<typeof candidate> {
-    return candidate(turn, roll, AutoMovieCoreVector3.subtract(point, requested.position));
+  function admit(
+    turn: number, roll: number, point: IAutoMovieVector3, tilt: IAutoMovieVector3,
+    _flanks: readonly [number, number], clear?: IAutoMovieVector3,
+  ): ReturnType<typeof candidate> {
+    return candidate(turn, roll, AutoMovieCoreVector3.subtract(point, requested.position), undefined, tilt, undefined, clear);
   }
   const radius: number = body.measure.forearmRadius;
   const translated: ReturnType<typeof candidate> =
@@ -285,8 +318,9 @@ export function repairPickUpLimb(
   }
   function coupledTrial(
     turn: number, roll: number, point: IAutoMovieVector3, tilt: IAutoMovieVector3, flanks: readonly [number, number],
+    clear?: IAutoMovieVector3,
   ): ReturnType<typeof candidate> {
-    return candidate(turn, roll, AutoMovieCoreVector3.subtract(point, requested.position), observe, tilt, flanks);
+    return candidate(turn, roll, AutoMovieCoreVector3.subtract(point, requested.position), observe, tilt, flanks, clear);
   }
   function playback(
     turn: number, roll: number, point: IAutoMovieVector3, tilt: IAutoMovieVector3, flanks: readonly [number, number],

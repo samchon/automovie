@@ -16,13 +16,9 @@ import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
 import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
 
 /**
- * Prepare a stateful per-thread contact-bake evaluator over one immutable bake
+ * Prepare a stateful contact-bake evaluator over one immutable bake
  * context, sharing one `IRegionIndex` and lazily instantiating each joint's
  * projector (and its pose-invariant rest-query cache) on first demand.
- *
- * Both synchronous in-process preparation and each Node `worker_threads`
- * worker evaluate samples through this single owner, keeping every
- * floating-point operation bit-identical regardless of thread count.
  */
 export function createHumanContactBakeEvaluator(
   context: IHumanContactBakeContext,
@@ -52,10 +48,6 @@ export function createHumanContactBakeEvaluator(
       indices: context.indices,
       restNormals: context.normals,
     });
-  // `prepareMeshContact` and `prepareSkinEvaluation` index these buffers purely
-  // as `ArrayLike<number>`. Presenting SharedArrayBuffer-backed typed views
-  // through the mesh contract avoids duplicating hundreds of megabytes per
-  // worker thread while reading identical IEEE-754 values.
   const baseMesh: IAutoMovieMesh = {
     positions: context.positions as unknown as number[],
     normals: context.normals as unknown as number[] | null,

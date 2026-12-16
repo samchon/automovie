@@ -21,8 +21,6 @@ import type {
 
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { humanEyelidPrepareSmoothstep } from "../head/eyelid/humanEyelidPrepareSmoothstep";
-import type { IHumanTargetSteps } from "../skin-rig/IHumanTargetSteps";
-import { prepareHumanTargetSteps } from "../skin-rig/prepareHumanTargetSteps";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_OUTER } from "./HUMAN_LID_OUTER";
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
@@ -73,22 +71,12 @@ import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
  * @param input The lids' rig, the rest skin and its weights, the skin's
  *   blend, the head's and eyes' rest, the skeleton's pose resolver and
  *   helpers' follow, the carried targets and the target storer.
- * @returns A resumable batch of lid channels, lid and gaze correctives.
+ * @returns Lid channels and their lid and gaze correctives.
  */
 export function prepareHumanLidTargets(
   input: IHumanLidTargetInput,
-): IHumanTargetSteps<IAutoMovieMeshMorphTarget[]> {
-  return prepareHumanTargetSteps(
-    (elapsed: () => number): Generator<undefined, IAutoMovieMeshMorphTarget[]> =>
-      build(input, elapsed),
-    input.onSubStage !== undefined,
-  );
-}
-
-function* build(
-  input: IHumanLidTargetInput,
-  elapsed: () => number,
-): Generator<undefined, IAutoMovieMeshMorphTarget[]> {
+): IAutoMovieMeshMorphTarget[] {
+  const start: number = input.onSubStage === undefined ? 0 : performance.now();
   const {
     rig,
     positions,
@@ -148,7 +136,6 @@ function* build(
     }
     shares.push(pair);
   }
-  yield;
 
   for (let eye: number = 0; eye < rig.sides.length; ++eye) {
     const side: IHumanLidRig.ISide = rig.sides[eye]!;
@@ -727,7 +714,6 @@ function* build(
           [channel],
           levels[n]!,
         );
-        yield;
       }
     }
 
@@ -772,7 +758,6 @@ function* build(
           field,
           EYE_KEYS[n]!,
         );
-        yield;
       }
     }
 
@@ -803,7 +788,6 @@ function* build(
       1,
       [blink],
     );
-    yield;
     const tight: IAutoMoviePose = poseAt([blink, squint], 1);
     store(`${side.upper}_squintBlink`, tight, {
       bone: side.upper,
@@ -822,13 +806,12 @@ function* build(
       nearMask[v] = 0;
       faceWeight[v] = 1;
     }
-    yield;
   }
   if (onSubStage !== undefined) {
     onSubStage({
       stage: "faceUnits",
       subStage: "lidTargets",
-      milliseconds: elapsed(),
+      milliseconds: performance.now() - start,
       counts: {
         lidSides: rig.sides.length,
         directTargets,

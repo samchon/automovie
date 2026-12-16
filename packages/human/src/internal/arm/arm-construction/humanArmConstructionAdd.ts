@@ -4,12 +4,14 @@ import type {
   IAutoMovieHumanCalibrationBone,
   IAutoMovieHumanHandForm,
   IAutoMovieHumanNailWindow,
+  IAutoMovieHumanPair,
   IAutoMovieHumanSurfacePole,
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
 import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
 import "../../../generation/hand/palm/AutoMovieHumanHandSide";
+import type { IHumanHandTerminals } from "../../hand/hand-construction/IHumanHandTerminals";
 import { humanHandEvents } from "../../hand/hand-events/humanHandEvents";
 import { humanHandForm } from "../../hand/hand-form/humanHandForm";
 import type { IHumanArmConstructionLimb } from "./IHumanArmConstructionLimb";
@@ -29,11 +31,14 @@ export function humanArmConstructionAdd(
   calibration: IAutoMovieHumanBodyCalibration,
   inputs: IAutoMovieHumanArmConstruction.IInputs,
   skeleton?: readonly IAutoMovieHumanCalibrationBone[],
+  hands?: Partial<IAutoMovieHumanPair<IHumanHandTerminals>>,
 ): IAutoMovieHumanBodyCalibration {
   const form: IAutoMovieHumanHandForm = humanHandForm();
   const limbs: IHumanArmConstructionLimb[] = (["left", "right"] as const).map(
     (side: "left" | "right"): IHumanArmConstructionLimb =>
-      humanArmConstructionLimb(calibration, inputs, form, side, skeleton),
+      humanArmConstructionLimb(
+        calibration, inputs, form, side, skeleton, true, hands?.[side],
+      ),
   );
 
   return {

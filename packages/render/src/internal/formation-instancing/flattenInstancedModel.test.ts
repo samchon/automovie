@@ -26,6 +26,24 @@ function flattenInstancedModel(
   return result.value;
 }
 
+test("preserves mapped UVs while padding an untextured neighbor on owned geometry", (): void => {
+  const mapped: ReturnType<typeof vertexColourMesh> = vertexColourMesh();
+  mapped.uvs = [0, 1, 0.5, 0, 1, 1];
+  const bare: ReturnType<typeof vertexColourMesh> = vertexColourMesh();
+  const flattened: ReturnType<typeof flattenInstancedModel> =
+    flattenInstancedModel(vertexColourModel([mapped, bare]));
+  try {
+    assert.deepEqual(Array.from(flattened.geometry.getAttribute("uv").array),
+      [0, 1, 0.5, 0, 1, 1, 0, 0, 0, 0, 0, 0]);
+    assert.equal(bare.uvs, null);
+    assert.deepEqual(flattened.geometry.groups.map(({ start, count }) => [start, count]),
+      [[0, 3], [3, 3]]);
+  } finally {
+    flattened.geometry.dispose();
+    for (const material of new Set(flattened.materials)) material.dispose();
+  }
+});
+
 /**
  * Exercises generated-model RGB lowering and material groups across bare
  * neighboring parts.

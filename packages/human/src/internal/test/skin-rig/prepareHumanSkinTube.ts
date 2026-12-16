@@ -8,7 +8,7 @@ const tubes: Map<boolean, IHumanSkinTube> = new Map();
 
 /**
  * Prepare the dense tube on the default face, with or without the contact
- * bake, once per test worker.
+ * bake, once per suite.
  *
  * The preparation is deterministic and its readers only instantiate and read
  * it, so the suites that prepare these same inputs share one result.

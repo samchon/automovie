@@ -58,6 +58,15 @@ export function buildSceneSoftProps(
           scene.add(projection.object);
         } else entry.projection.update(drawable);
 
+        const material: THREE.Material | THREE.Material[] = entry.projection.object.material;
+        if (frame.finish && "isMeshStandardMaterial" in material) {
+          const standard: THREE.MeshStandardMaterial = material as THREE.MeshStandardMaterial;
+          const { baseColor, metallic, roughness } = frame.finish;
+          standard.color.setRGB(baseColor.r, baseColor.g, baseColor.b);
+          standard.metalness = metallic;
+          standard.roughness = roughness;
+        }
+
         // Keep the last visible topology through a fully collapsed frame.
         if (frame.cordRadius === undefined) entry.topology = undefined;
         else if (cord !== null) entry.topology = cord.topology;

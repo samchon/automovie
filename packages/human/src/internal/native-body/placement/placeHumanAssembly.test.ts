@@ -10,6 +10,13 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { constructHumanSkinArchiveInputs } from "../../../executable/constructHumanSkinArchiveInputs";
+import { createHumanConstructionPhaseTimer } from "../../construction-cache/createHumanConstructionPhaseTimer";
+import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
+import type { IHumanConstructionLeaves } from "../body-construction/IHumanConstructionLeaves";
+import { prepareHumanConstructionLeaves } from "../body-construction/prepareHumanConstructionLeaves";
+import type { IHumanAssemblyProvider } from "./IHumanAssemblyProvider";
+import { prepareHumanAssemblyProvider } from "./prepareHumanAssemblyProvider";
 import { humanConicSectionBilateral } from "../../conic/conic-section/humanConicSectionBilateral";
 import { HUMAN_SEGMENT_FRAME_IDENTITY } from "../../kinematics/segment-frame/HUMAN_SEGMENT_FRAME_IDENTITY";
 import { humanSegmentFrameWorld } from "../../kinematics/segment-frame/humanSegmentFrameWorld";
@@ -175,6 +182,74 @@ function assemblySource(): IHumanAssemblySource {
     noseRailsMm: [2, 2, 2, 2],
   };
 }
+
+test("realize a single shaft with the supplied placement, stations and oral registration", (): void => {
+  const input: IHumanAssemblySource = assemblySource();
+  const params: IHumanBodyConstructionParams = createSyntheticHumanConstructionParams();
+  const face: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+  const phases: string[] = [];
+  const provider: IHumanAssemblyProvider = {
+    ...prepareHumanAssemblyProvider(
+      input,
+      { armEndMm: 20, kneeStationMm: 10 },
+      createSyntheticHumanConstructionParams(),
+    ),
+    construct(
+      ...[topology, placed, layer, shoulder, construction, profile, overrides, aperture, cache, head]:
+        Parameters<IHumanAssemblyProvider["construct"]>
+    ): ReturnType<IHumanAssemblyProvider["construct"]> {
+      assert.equal(topology.noseRailsMm, input.noseRailsMm);
+      assert.equal(placed.crotchProfile, params.crotch.profile);
+      assert.equal(construction, params);
+      assert.equal(shoulder, undefined);
+      assert.equal(aperture, false);
+      assert.equal(head, true);
+      assert.deepEqual(overrides, new Set(["column"]));
+      const leaves: IHumanConstructionLeaves = prepareHumanConstructionLeaves(
+        placed, construction.sampling, layer, createHumanConstructionPhaseTimer(profile),
+        profile, overrides, cache,
+      );
+      return {
+        root: leaves.leaf(placed.body.trunk),
+        sources: leaves.sources,
+        lofts: leaves.lofts,
+        fills: [],
+        mouth: { mouth: face.mouth },
+      };
+    },
+    mouthPieces(
+      ...[mouth, oral, , lod]: Parameters<IHumanAssemblyProvider["mouthPieces"]>
+    ): ReturnType<IHumanAssemblyProvider["mouthPieces"]> {
+      assert.equal(mouth, face.mouth);
+      assert.equal(oral, params.head.mouth);
+      assert.equal(lod?.chords?.get("palate"), 0.001);
+      phases.push("oral");
+      return [];
+    },
+    faceLandmarks(
+      ...[mouth, placed]: Parameters<IHumanAssemblyProvider["faceLandmarks"]>
+    ): ReturnType<IHumanAssemblyProvider["faceLandmarks"]> {
+      assert.equal(mouth, face.mouth);
+      return { ...face.faceLandmarks, tragion: placed.point("tip") };
+    },
+  };
+  const result: ReturnType<typeof constructHumanSkinArchiveInputs> = constructHumanSkinArchiveInputs(
+    provider,
+    {
+      revision: "shaft",
+      construction: params,
+      chord: 0.001,
+      piecesChord: 0.001,
+      grid: { column: { phases: 12 } },
+      mouthLod: { chord: 0.002, chords: { palate: 0.001 } },
+    },
+    { phase: (name: string): void => { phases.push(name); } },
+  );
+  assert.deepEqual(phases, ["construction", "realization", "pieces", "oral"]);
+  assert.ok(result.mesh.indices.length > 0);
+  assert.equal(result.options.mouth, face.mouth);
+  assert.ok(vclose(vector(result.options.faceLandmarks.tragion), { x: 30, y: 30, z: -2 }, 0));
+});
 
 test("share the buried arm while keeping exposed stations and per-call seam profiles", (): void => {
   const input: IHumanAssemblySource = assemblySource();

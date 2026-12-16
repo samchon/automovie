@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryHumanPhotoFieldEstimate,
   IAutoMovieRecoveryHumanPhotoMeasurement,
 } from "@automovie/interface";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ChangeEvent, ReactElement } from "react";
 
 import { LABELS } from "./photoMarks";
@@ -62,6 +62,7 @@ function Report({ measurement }: { measurement: IAutoMovieRecoveryHumanPhotoMeas
 }
 
 function Parameters({ heads, measurement, photos }: IProps): ReactElement {
+  const revision = useRef(0);
   const [head, setHead] = useState<IHead>(heads[0]!);
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<IPreview>();
@@ -97,19 +98,23 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
   }
 
   function edit(next: string): void {
+    ++revision.current;
     setText(next);
     setPreview(undefined);
     setProblem("");
   }
 
   async function resolve(input: File | string | IProposal): Promise<void> {
+    const requested = ++revision.current;
     setWorking(true);
     setPreview(undefined);
     setProblem("");
     try {
       const data: string | IProposal = input instanceof File ? await input.text() : input;
+      if (requested !== revision.current) return;
       if (typeof data === "string") setText(data);
       const result = await resolvePhotoParameters(data);
+      if (requested !== revision.current) return;
       if (typeof result === "string") {
         setProblem(result);
         return;
@@ -117,7 +122,8 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
       setText(JSON.stringify(result.parameters, null, 2));
       setPreview(result);
     } catch {
-      setProblem("Could not read the parameters. Check the file and try again.");
+      if (requested === revision.current)
+        setProblem("Could not read the parameters. Check the file and try again.");
     } finally {
       setWorking(false);
     }
@@ -208,7 +214,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
       </button>
     </div>}
     {preview && <>
-      <p role="status">Parameters accepted. The Human file includes every value in the editor.</p>
+      <p role="status">Parameters accepted. The Human JSON contains the edited parameters. Clothing coverage requires a separate check on the posed model.</p>
       {preview.estimate && <div className="am-photo-actions">
         <p>Save survey evidence separately to distinguish predictions after reloading or editing the file.</p>
         <button type="button" onClick={(): void => savePhotoFile(preview.estimate!.identity, "survey-evidence.json")}>Save survey evidence</button>

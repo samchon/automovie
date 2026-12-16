@@ -5,6 +5,23 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { humanSegmentScalingSpread } from "./humanSegmentScalingSpread";
 
 describe("humanSegmentScalingSpread", () => {
+  for (const ratio of [NaN, Infinity])
+    test(`rejects a nonfinite spread of ${ratio} before mapping landmarks`, () => {
+      assert.throws(
+        (): ReturnType<typeof humanSegmentScalingSpread> =>
+          humanSegmentScalingSpread([1, 0, 0], [0, 1, 0], 1, ratio),
+        /ratios must be positive/,
+      );
+    });
+
+  test("rejects an undefined axis even on an identity edit", () => {
+    assert.throws(
+      (): ReturnType<typeof humanSegmentScalingSpread> =>
+        humanSegmentScalingSpread([NaN, 0, 0], [0, 1, 0], 1, 1),
+      /axes must be unit and square/,
+    );
+  });
+
   test("scales two oblique components and keeps the third", () => {
     const a: AutoMovieVector3Tuple = [3 / 5, 4 / 5, 0];
     const b: AutoMovieVector3Tuple = [-4 / 5, 3 / 5, 0];

@@ -44,9 +44,9 @@ test("the directed skin corners recover the actual source declaration only in th
   }, {
     entry: "unused",
     inspect: (source: IHumanContactSource): void => { sources.push(source); },
-    fallback: (onMesh?: Realization.IProps["onMesh"]): IHumanCaptureSkinFallback => {
+    fallback: (captured: Skin.IPrepareSpec, onMesh?: Realization.IProps["onMesh"]): IHumanCaptureSkinFallback => {
       const real: Realization.IRealization = AutoMovieCoreConstruction.realize({ name: "shell", root }, {
-        sources: new Map([["shell", part]]), chord: 0.001,
+        sources: new Map([["shell", part]]), chord: captured.chord,
         onMesh: (mesh: Realization.IMesh, read: Realization.ITriangleReader): void =>
           onMesh?.(mesh, (ordinal: number): ReturnType<Realization.ITriangleReader> => {
             ++reads;

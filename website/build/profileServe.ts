@@ -3,17 +3,16 @@ import { TakeCompute } from "@automovie/gallery/compute";
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
-import { parentPort } from "node:worker_threads";
 
 import { type IProfileEntityPlan, ProfileEntityRefusal } from "./profileEntityFixtures";
 import { type IProfileObserver, profilePlacements } from "./profilePlacements";
 import type { IProfileCase, IProfileCheckpoint, IProfileResult, IProfileStage, IProfileTiming } from "./profileTypes.mjs";
 
-// The standard worker build substitutes undefined and emits no observer.
+// The standard build substitutes undefined and emits no observer.
 declare const PROFILE_WORK: typeof import("./profileWork").PROFILE_WORK | undefined;
 declare const PROFILE_MODE: import("./profileTypes.mjs").ProfileMode;
 
-/** A selectable case with the input its worker measures. */
+/** A selectable case with the input to measure. */
 export interface IProfileJob extends IProfileCase {
   composition: IPlaygroundComposition | null;
   prepare?: () => IProfileEntityPlan | Promise<IProfileEntityPlan>;
@@ -28,7 +27,7 @@ function locate({
 
 function enter(stage: IProfileStage["stage"]): void {
   PROFILE_WORK?.stage(stage);
-  parentPort!.postMessage({ stage, enteredMs: performance.now() } satisfies IProfileStage);
+  process.send!({ stage, enteredMs: Number(process.hrtime.bigint()) / 1e6 } satisfies IProfileStage);
 }
 
 /** Apply the same film clock to a direct SDK read and a packed gallery take. */
@@ -111,12 +110,14 @@ async function measure(job: IProfileJob): Promise<IProfileResult> {
 
 /** Announce the cases without their inputs, then measure each requested index. */
 export function serveProfile(jobs: IProfileJob[]): void {
-  parentPort!.postMessage(jobs.map(({ composition: _composition, prepare: _prepare, ...item }: IProfileJob): IProfileCase => item));
-  parentPort!.on("message", async (index: number): Promise<void> => {
+  process.send!(jobs.map(({ composition: _composition, prepare: _prepare, ...item }: IProfileJob): IProfileCase => item));
+  process.on("message", async (index: number): Promise<void> => {
     const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
     const previous: IAutoMoviePreparationHost["__automovieMotionProgress"] = host.__automovieMotionProgress;
     const { observe, completed }: IProfileObserver = profilePlacements(
-      (checkpoint: IProfileCheckpoint): void => parentPort!.postMessage(checkpoint),
+      (checkpoint: IProfileCheckpoint): void => {
+        process.send!(checkpoint);
+      },
     );
     PROFILE_WORK?.start(jobs[index]!.id, PROFILE_MODE);
     host.__automovieMotionProgress = PROFILE_WORK?.listen(observe) ?? observe;
@@ -124,7 +125,7 @@ export function serveProfile(jobs: IProfileJob[]): void {
       const result: IProfileResult = await measure(jobs[index]!);
       if (completed.count) result.placements = completed;
       PROFILE_WORK?.finish(result);
-      parentPort!.postMessage(result);
+      process.send!(result);
     } finally {
       if (previous) host.__automovieMotionProgress = previous;
       else delete host.__automovieMotionProgress;

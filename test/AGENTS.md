@@ -8,10 +8,10 @@ Follow the [workspace host layout](../.agents/skills/development/testing/e2e.md#
 
 `src/fixtures/e2e-template-sdk/` holds the SDK cases `experimental/e2e-template.ts` copies into a scaffolded production's `test/features/sdk/`, with `src/internal/people/{M_AVERAGE,IMotionHumanPerson}.ts`. They run only there, against the installed packages, so keep their relative paths to `internal/people/` unchanged.
 
-`src/features/typeCoverage.ts` imports every workspace package entry so `pnpm test:types:watch` and `tsconfig.json` reach package sources and unit suites across the workspace. Add each new workspace package there.
+Import each new SDK package root in [typeCoverage.ts](src/features/typeCoverage.ts). Check separate entry points against the [test program](tsconfig.json) and its imports. For example, the [host executable test](../packages/host/src/executable/run.test.ts) imports its entry directly. Keep side-effecting binaries out of the coverage module and verify them in CI.
 
 Keep benchmarks in `src/benchmarks/` for local runs, outside E2E scenario discovery.
 
 ## Runners
 
-Select host scenarios with `pnpm test --include <terms>` from this folder. See [Running](../.agents/skills/development/testing/running.md) for filters and CI jobs. Follow the [type-checking rules](../.agents/skills/development/testing/SKILL.md#type-checking) for local changes.
+Check the native export scenario in `recipients` and all other workspace scenarios and installed SDK cases in `host`. Follow the [CI instructions](../.agents/skills/development/testing/running.md#ci), [native probe limits](../.agents/skills/development/convention.md#tooling) and [local type-checking rules](../.agents/skills/development/testing/SKILL.md#type-checking).

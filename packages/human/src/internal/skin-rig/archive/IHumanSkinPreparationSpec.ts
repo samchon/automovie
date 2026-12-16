@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanBodyConstructionParams } from "../../native-body/construction-params/IHumanBodyConstructionParams";
+import type { IHumanMasterLodGrid } from "../../native-body/master-lod/IHumanMasterLodGrid";
 import type { IHumanSkinPreparationMouthLod } from "./IHumanSkinPreparationMouthLod";
 
 /**
@@ -39,9 +40,9 @@ export interface IHumanSkinPreparationSpec {
 
   /**
    * Optional per-face display-grid tessellation overrides keyed by
-   * construction node name, matching `IAutoMovieConstructionRealization.IProps.grid`.
+   * construction node name. Trunk windows resolve after facial port placement.
    */
-  grid?: Readonly<Record<string, IAutoMovieConstructionRealization.IFaceGrid>>;
+  grid?: Readonly<Record<string, IHumanMasterLodGrid>>;
 
   /** The eye and mouth piece tessellation chord in metres. */
   piecesChord: number;

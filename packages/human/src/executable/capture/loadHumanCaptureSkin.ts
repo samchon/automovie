@@ -20,16 +20,25 @@ import type { IHumanCaptureSkinFallback } from "./IHumanCaptureSkinFallback";
  */
 export async function loadHumanCaptureSkin(
   spec: AutoMovieHumanPreparedSkin.IPrepareSpec,
-  hooks: {
+  { entry, fallback, inspect }: {
     /** Preparation entry module path, relative to the production root. */
     entry: string;
     /** Construct the realized inputs when only the page itself can prepare. */
-    fallback: (onMesh?: Realization.IProps["onMesh"]) => IHumanCaptureSkinFallback;
+    fallback: (
+      captured: AutoMovieHumanPreparedSkin.IPrepareSpec,
+      onMesh?: Realization.IProps["onMesh"],
+    ) => IHumanCaptureSkinFallback;
     /** Receive live provenance only if this page realizes the observed body. */
     inspect?: (source: IHumanContactSource) => void;
   },
   host: IHumanCaptureSkinHost = globalThis,
 ): Promise<IAutoMovieHumanPreparedSkin> {
+  const start: number = performance.now();
+  // Capture the host's JSON representation before any callback or await.
+  // Both preparation paths must see the same values as the archive key.
+  const wire: AutoMovieHumanPreparedSkin.IPrepareSpec = JSON.parse(
+    JSON.stringify(spec),
+  ) as AutoMovieHumanPreparedSkin.IPrepareSpec;
   let observed: Realization.IMesh | undefined;
   let reader: Realization.ITriangleReader | undefined;
   function observe(mesh: Realization.IMesh, triangle: Realization.ITriangleReader): void {
@@ -37,20 +46,19 @@ export async function loadHumanCaptureSkin(
     reader = triangle;
   }
   function realize(): IHumanCaptureSkinFallback {
-    return hooks.fallback(hooks.inspect === undefined ? undefined : observe);
+    return fallback(wire, inspect === undefined ? undefined : observe);
   }
   function prepare(inputs: IHumanCaptureSkinFallback): IAutoMovieHumanPreparedSkin {
     const { mesh, frames, options } = inputs;
-    if (hooks.inspect === undefined || observed !== mesh || reader === undefined)
+    if (inspect === undefined || observed !== mesh || reader === undefined)
       return AutoMovieHumanPreparedSkin.prepare(mesh, frames, options);
     const source: IHumanContactSource = prepareHumanSkinInspection(mesh, reader, frames, options);
-    hooks.inspect(source);
+    inspect(source);
     return source.prepared;
   }
   if (host.location?.hostname !== "127.0.0.1") return prepare(realize());
   // The local capture host accepts up to one GiB per archive.
   const maximumBytes: number = AutoMovieCoreMath.pow(1024, 3);
-  const start: number = performance.now();
   // The last phase remains visible if a page times out before the final report.
   function phase(name: string): void {
     host.console.info("human.skin.stage " + JSON.stringify({
@@ -60,12 +68,6 @@ export async function loadHumanCaptureSkin(
   }
   phase("hash");
   const hashStart: number = performance.now();
-  // Key the cache by exactly the document the preparation child receives:
-  // the wire round trip drops undefined fields and signed zero, and both
-  // sides must digest the same content.
-  const wire: AutoMovieHumanPreparedSkin.IPrepareSpec = JSON.parse(
-    JSON.stringify(spec),
-  ) as AutoMovieHumanPreparedSkin.IPrepareSpec;
   const identity: string = AutoMovieHumanPreparedSkin.specIdentity(wire);
   const hashMs: number = performance.now() - hashStart;
   const url: string = `/__automovie/human-skin/v${AutoMovieHumanPreparedSkin.version}/${identity.slice(7)}`;
@@ -141,7 +143,7 @@ export async function loadHumanCaptureSkin(
       body: JSON.stringify({
         version: `v${AutoMovieHumanPreparedSkin.version}`,
         identity,
-        entry: hooks.entry,
+        entry,
         spec: wire,
         ...(replaceCorrupt ? { replace: true } : {}),
       }),

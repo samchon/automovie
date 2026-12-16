@@ -12,7 +12,7 @@ import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
 
 /**
  * Immutable shared mesh, contact field, skeleton and job state required to
- * evaluate any hinge flexion angle independently on a main or worker thread.
+ * evaluate any hinge flexion angle independently of previous samples.
  */
 export interface IHumanContactBakeContext {
   readonly positions: ArrayLike<number>;

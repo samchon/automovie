@@ -830,6 +830,207 @@ test("a section admits the retained cap through its pole and nothing beyond it",
   }
 });
 
+test("a same-named source with another radius never reuses the retained loft, samples or vertex rows", (): void => {
+  const part: IAutoMovieViewPart = cylinder();
+  const wider: ReturnType<typeof partConstructionViews> = partConstructionViews(
+    ConstructionShapes.cylinder("column", ConstructionShapes.DOWN, 0.025, 0.1),
+  );
+  assert.ok(wider.success);
+  // The caller retains only the first occurrence's loft under its identity.
+  const lofts: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult> =
+    new Map([[part, AutoMovieCoreViewLoft.create(part)]]);
+  const query: IConstructionQuery = { samples: [samples[2]], body: ["mesh"], vertices: [0] };
+  const rows: IConstructionVertex[] = [];
+  const meshes: IAutoMovieConstructionRealization.IMesh[] = [];
+  for (const [input, radius, reused] of [[part, 20, 1], [wider.value, 25, 0]] as const) {
+    const profile: IRealizationProfile = createConstructionRealizationProfile();
+    const settings: IRealizeConstructionProps = { chord: 0.001, sources: new Map([["chart", input]]) };
+    const batch: IConstructionOutput = queryConstruction(construction, { ...settings, lofts, profile }, query);
+    assert.equal(profile.counters.loftsReused, reused);
+    assert.equal(profile.counters.loftsCreated, 1 - reused);
+    assert.ok(batch.realization?.mesh);
+    // Incremental reuse must equal a full direct reconstruction bit for bit.
+    const direct: ReturnType<typeof realizeConstruction> = realizeConstruction(construction, settings);
+    exactMesh(batch.realization.mesh, direct.mesh);
+    assert.deepEqual(batch.realization.diagnostics, direct.diagnostics);
+    const [point] = batch.samples;
+    assert.ok(point?.type === "point" && point.result.success);
+    assert.ok(Math.abs(point.result.value[0] - radius) < 1e-9);
+    const row: NonNullable<IConstructionOutput["vertices"]>[number] | undefined = batch.vertices?.[0];
+    assert.ok(row?.success);
+    assert.equal(row.value.authority, batch.realization.surfaces[0]);
+    assert.ok(Math.abs(Math.hypot(row.value.position[0], row.value.position[1]) - radius / 1000) < 1e-12);
+    rows.push(row.value);
+    meshes.push(batch.realization.mesh);
+  }
+  // Equal names, chart rows and connectivity still name two generations.
+  assert.deepEqual(meshes[1]!.indices, meshes[0]!.indices);
+  exactRow(meshes[1]!.coordinates, meshes[0]!.coordinates);
+  assert.notEqual(rows[1]!.generation, rows[0]!.generation);
+  assert.notEqual(rows[1]!.authority, rows[0]!.authority);
+  exactRow(rows[1]!.chart, rows[0]!.chart);
+});
+
+test("a reflected chart keeps its image but reports the reversed orientation and outward winding", (): void => {
+  const part: IAutoMovieViewPart = cylinder();
+  const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(part);
+  const original: IAutoMovieSolidSurface | null = loft.surface;
+  assert.ok(original);
+  function negate([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+    return [-x, -y, -z];
+  }
+  // Coordinate reversal reverses the outward sign of S_u x S_v.
+  const reflected: IAutoMovieSolidSurface = {
+    ...original,
+    orientation: original.orientation === 1 ? -1 : 1,
+    point: (u: number, v: number): ReturnType<typeof solidSurfacePoint> => solidSurfacePoint(original, u, -v),
+    jet(u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> {
+      const jet: ReturnType<IAutoMovieSolidSurface["jet"]> = original.jet(u, -v);
+      if (!jet.success) return jet;
+      const { v: dv, uv } = jet.value;
+      return { ...jet, value: { ...jet.value, v: negate(dv), uv: negate(uv) } };
+    },
+  };
+  const phase: number = 0.3;
+  const query: IConstructionQuery = {
+    samples: [{ ...samples[1], phase }], body: ["mesh"], vertices: [0],
+  };
+  const answers: IConstructionVertex[] = [];
+  for (const surface of [original, reflected]) {
+    const batch: IConstructionOutput = queryConstruction(construction, {
+      chord: 0.001, sources: new Map([["chart", part]]),
+      lofts: new Map([[part, { ...loft, surface }]]),
+    }, query);
+    assert.ok(batch.realization?.mesh);
+    assert.deepEqual(batch.realization.diagnostics, []);
+    const [jet] = batch.samples;
+    assert.ok(jet?.type === "jet" && jet.result.success);
+    const expected: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(40, phase);
+    assert.ok(expected.success);
+    exactJet(jet.result.value, expected.value);
+    // The reflected chart reaches the mirrored phase of the same cylinder.
+    const angle: number = surface === original ? phase : -phase;
+    assert.ok(Math.abs(jet.result.value.p[0] - 20 * Math.cos(angle)) < 1e-9);
+    assert.ok(Math.abs(jet.result.value.p[1] - 20 * Math.sin(angle)) < 1e-9);
+    const row: NonNullable<IConstructionOutput["vertices"]>[number] | undefined = batch.vertices?.[0];
+    assert.ok(row?.success);
+    assert.equal(row.value.authority, surface);
+    assert.equal(row.value.orientation, surface.orientation);
+    answers.push(row.value);
+    // Every triangle must face out of the unchanged image whatever the chart sign.
+    const { positions, indices } = batch.realization.mesh;
+    assert.ok(indices.length > 0);
+    for (let i: number = 0; i < indices.length; i += 3) {
+      const a: number = 3 * indices[i]!;
+      const b: number = 3 * indices[i + 1]!;
+      const c: number = 3 * indices[i + 2]!;
+      const x: number = positions[a]!;
+      const y: number = positions[a + 1]!;
+      const dzB: number = positions[b + 2]! - positions[a + 2]!;
+      const dzC: number = positions[c + 2]! - positions[a + 2]!;
+      const nx: number = (positions[b + 1]! - y) * dzC - dzB * (positions[c + 1]! - y);
+      const ny: number = dzB * (positions[c]! - x) - (positions[b]! - x) * dzC;
+      assert.ok(nx * x + ny * y > 0, `inward triangle ${i / 3}`);
+    }
+  }
+  assert.notEqual(answers[1]!.orientation, answers[0]!.orientation);
+  assert.notEqual(answers[1]!.generation, answers[0]!.generation);
+});
+
+test("a cut's inverted wall reports the reversed orientation and faces into the removed sphere", (): void => {
+  // The cavity fixture of the public construction suite at a coarser chord.
+  const cavity: { x: number; r: number } = { x: 0.04, r: 0.015 };
+  const plane: number = (0.04 ** 2 - cavity.r ** 2 + cavity.x ** 2) / (2 * cavity.x);
+  const mouth: number = Math.sqrt(0.04 ** 2 - plane ** 2);
+  const tree: IAutoMovieConstruction = {
+    name: "made",
+    root: ConstructionShapes.join(
+      "diff", "cavity.cut",
+      ConstructionShapes.ellipsoid("ball", ConstructionShapes.DOWN, 0.04, 0.04, 0.04),
+      ConstructionShapes.ellipsoid("cavity", {
+        origin: { x: cavity.x, y: 0, z: 0 }, u: { x: 1, y: 0, z: 0 }, v: { x: 0, y: 1, z: 0 },
+      }, cavity.r, cavity.r, cavity.r),
+      {
+        partFace: "cavity", hostFace: "ball",
+        part: { station: -mouth + 0.0005, phase: Math.PI },
+        host: { station: -mouth + 0.0005, phase: 0.01 },
+      },
+      { part: { type: "chord", value: 0.001 }, host: { type: "chord", value: 0.001 } },
+      {
+        type: "angle", centre: { x: plane, y: 0, z: 0 },
+        normal: { x: 1, y: 0, z: 0 }, reference: { x: 0, y: 0, z: 1 },
+      },
+    ),
+  };
+  const settings: IRealizeConstructionProps = { chord: 0.001 };
+  const direct: ReturnType<typeof realizeConstruction> = realizeConstruction(tree, settings);
+  assert.ok(direct.mesh);
+  const rows: number = direct.mesh.positions.length / 3;
+  const batch: IConstructionOutput = queryConstruction(tree, settings, {
+    samples: [], body: ["boundary", "mesh"],
+    vertices: Array.from({ length: rows }, (_, raw: number): number => raw),
+  });
+  assert.ok(batch.realization?.mesh && batch.boundary && batch.vertices);
+  assert.deepEqual(batch.realization.diagnostics, []);
+  assert.deepEqual(batch.realization.diagnostics, direct.diagnostics);
+  exactMesh(batch.realization.mesh, direct.mesh);
+  exactBoundary(batch.boundary.body, direct.body);
+  const { body } = batch.realization;
+  const wall: IAutoMovieSolidBody.IPublishedFace | undefined = body.faces.find((face) => face.chain === "cavity");
+  const shell: IAutoMovieSolidBody.IPublishedFace | undefined = body.faces.find((face) => face.chain === "ball");
+  assert.ok(wall?.inverted === true && shell && shell.inverted !== true);
+  const { positions, indices, owners, coordinates } = batch.realization.mesh;
+  const counts: Map<string, number> = new Map();
+  for (const row of batch.vertices) {
+    assert.ok(row.success);
+    const { authority, orientation, raw } = row.value;
+    const name: string = owners[coordinates[3 * raw]!]!;
+    assert.equal(authority.name, name);
+    if (name !== "cavity" && name !== "ball") continue;
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+    assert.equal(orientation, name === "cavity" ? -authority.orientation : authority.orientation);
+  }
+  assert.ok((counts.get("cavity") ?? 0) > 0 && (counts.get("ball") ?? 0) > 0);
+  // Out of the solid is away from the ball's centre on its shell and toward
+  // the removed sphere's centre on the wall.
+  const faced: Map<string, number> = new Map();
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const [a, b, c] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
+    const name: string = owners[coordinates[3 * a]!]!;
+    if ((name !== "cavity" && name !== "ball") ||
+      owners[coordinates[3 * b]!] !== name || owners[coordinates[3 * c]!] !== name) continue;
+    const p: number[] = [0, 1, 2].map((k: number): number => positions[3 * a + k]!);
+    const e: number[] = [0, 1, 2].map((k: number): number => positions[3 * b + k]! - p[k]!);
+    const f: number[] = [0, 1, 2].map((k: number): number => positions[3 * c + k]! - p[k]!);
+    const n: number[] = [
+      e[1]! * f[2]! - e[2]! * f[1]!, e[2]! * f[0]! - e[0]! * f[2]!, e[0]! * f[1]! - e[1]! * f[0]!,
+    ];
+    const outward: number[] = name === "ball" ? p : [cavity.x - p[0]!, -p[1]!, -p[2]!];
+    assert.ok(n[0]! * outward[0]! + n[1]! * outward[1]! + n[2]! * outward[2]! > 0,
+      `${name} triangle ${i / 3} faces into the solid`);
+    faced.set(name, (faced.get(name) ?? 0) + 1);
+  }
+  assert.ok((faced.get("cavity") ?? 0) > 0 && (faced.get("ball") ?? 0) > 0);
+  // Boundary positions on the wall come from the generating cutter sphere, in mm.
+  const selected: number[] = body.points.flatMap((point, index: number): number[] =>
+    point.chain === "cavity" ? [index] : []);
+  assert.ok(selected.length > 0);
+  const read: ReturnType<ReturnType<typeof prepareConstructionBoundary>> =
+    prepareConstructionBoundary()(batch.boundary, selected, new Set(batch.boundary.surfaces));
+  assert.ok(read.success);
+  const emitted: Map<number, AutoMovieVector3Tuple> = new Map();
+  for (const row of batch.vertices)
+    if (row.success && row.value.boundary !== null) emitted.set(row.value.boundary, row.value.position);
+  for (const [i, [x, y, z]] of read.value.entries()) {
+    // The lofted sphere keeps the fixture's 0.1 mm bound.
+    assert.ok(Math.abs(Math.hypot(x - 1000 * cavity.x, y, z) - 1000 * cavity.r) < 0.1);
+    // The reader and the drawn vertex sample one chart row of one authority.
+    const position: AutoMovieVector3Tuple | undefined = emitted.get(selected[i]!);
+    assert.ok(position);
+    assert.ok(Math.hypot(x / 1000 - position[0], y / 1000 - position[1], z / 1000 - position[2]) < 1e-12);
+  }
+});
+
 test("a station-grid throw after loft selection leaves the generating sample accessible", (): void => {
   const part: IAutoMovieViewPart = cylinder();
   const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(part);

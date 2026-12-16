@@ -247,59 +247,8 @@ function buildCompleteSkinProfile(): {
   return { subStages, archiveBytes };
 }
 
-function buildCompleteWorkerProfile(workerCount: number = 1): Record<string, unknown> {
-  return {
-    workerCount,
-    deferReady: true,
-    spawnMs: 1.2,
-    readyWaitMs: 3.4,
-    sharedPackMs: 0.5,
-    closeMs: 0.7,
-    fitRegions: {
-      calls: 1,
-      items: 6,
-      queueBatches: 0,
-      sliceBatches: 1,
-      totalMs: 4.5,
-      waitMs: 4.1,
-      drainMs: 0.2,
-    },
-    initBake: {
-      calls: 1,
-      totalMs: 0.6,
-      waitMs: 0.5,
-    },
-    sampleWaves: {
-      calls: 3,
-      items: 10,
-      queueBatches: 0,
-      sliceBatches: 3,
-      totalMs: 8.2,
-      waitMs: 7.5,
-      drainMs: 0.4,
-      maxWaveRequests: 4,
-      minWaveRequests: 2,
-    },
-    clearBake: {
-      calls: 1,
-      totalMs: 0.3,
-      waitMs: 0.2,
-    },
-    perWorker: [
-      {
-        workerId: 0,
-        fitTasks: 6,
-        sampleRequests: 10,
-        distinctJobs: [0, 1],
-        transferableBuffers: 10,
-      },
-    ],
-    truncated: false,
-  };
-}
-
 describe("inspectHumanPreparationProfiles", (): void => {
-  test("propagates every construction, core realization, skin/archive, and worker counter end-to-end without changing realized mesh", (): void => {
+  test("propagates every construction, core realization, and skin/archive counter end-to-end without changing realized mesh", (): void => {
     const construction: IAutoMovieConstruction =
       syntheticCylinderConstruction();
     const unprofiled: IAutoMovieConstructionRealization.IRealization =
@@ -321,9 +270,8 @@ describe("inspectHumanPreparationProfiles", (): void => {
       readonly subStages: readonly IHumanSkinSubStageProfile[];
       readonly archiveBytes: number;
     } = buildCompleteSkinProfile();
-    const workerSample: Record<string, unknown> = buildCompleteWorkerProfile(1);
 
-    const parityZeroWireStages: readonly Record<string, unknown>[] = JSON.parse(
+    const wireStages: readonly Record<string, unknown>[] = JSON.parse(
       JSON.stringify([
         { phase: "construction", elapsedMs: 5 },
         { phase: "realization", elapsedMs: 12 },
@@ -332,38 +280,21 @@ describe("inspectHumanPreparationProfiles", (): void => {
         { phase: "prepare", elapsedMs: 14 },
         { phase: "encode", elapsedMs: 15 },
         { phase: "skin.profile", profile: { subStages: skinSample.subStages } },
-        {
-          phase: "worker.profile",
-          profile: { ...workerSample, workerCount: 0, perWorker: [] },
-        },
       ]),
     ) as readonly Record<string, unknown>[];
-    const parityOneWireStages: readonly Record<string, unknown>[] = JSON.parse(
-      JSON.stringify([
-        { phase: "construction", elapsedMs: 5 },
-        { phase: "encode", elapsedMs: 15 },
-        { phase: "worker.profile", profile: workerSample },
-      ]),
-    ) as readonly Record<string, unknown>[];
-
-    const extractedZero: ReturnType<typeof extractHumanPreparationProfiles> =
-      extractHumanPreparationProfiles(parityZeroWireStages);
-    const extractedOne: ReturnType<typeof extractHumanPreparationProfiles> =
-      extractHumanPreparationProfiles(parityOneWireStages);
+    const extracted: ReturnType<typeof extractHumanPreparationProfiles> =
+      extractHumanPreparationProfiles(wireStages);
     const diagnostics: IHumanPreparationProfileDiagnostics =
       inspectHumanPreparationProfiles(
-        extractedZero.constructionProfile,
-        extractedZero.realizationProfile,
-        extractedZero.skinProfile,
+        extracted.constructionProfile,
+        extracted.realizationProfile,
+        extracted.skinProfile,
         skinSample.archiveBytes,
-        extractedOne.workerProfile,
-        1,
       );
 
     assert.equal(diagnostics.constructionPresent, true);
     assert.equal(diagnostics.realizationPresent, true);
     assert.equal(diagnostics.skinPresent, true);
-    assert.equal(diagnostics.workerPresent, true);
     assert.equal(diagnostics.complete, true);
     assert.equal(diagnostics.missing.length, 0);
     assert.equal(diagnostics.summary.constructionStages, 4);
@@ -389,18 +320,10 @@ describe("inspectHumanPreparationProfiles", (): void => {
       diagnostics.summary.skinEncodeHashedBytes,
       skinSample.archiveBytes - 32,
     );
-    assert.equal(diagnostics.summary.workerCount, 1);
-    assert.equal(diagnostics.summary.workerFitItems, 6);
-    assert.equal(diagnostics.summary.workerSampleItems, 10);
-    assert.equal(diagnostics.summary.workerSampleWaves, 3);
-    assert.equal(diagnostics.summary.workerInitBakeCalls, 1);
-    assert.equal(diagnostics.summary.workerClearBakeCalls, 1);
-    assert.equal(diagnostics.summary.workerPerWorkerEntries, 1);
-    assert.equal(diagnostics.summary.workerTruncated, false);
     assert.ok(diagnostics.summary.realizationPhases > 0);
     assert.ok(diagnostics.summary.realizationFamilies > 0);
     const extractedRealization: AutoMovieCoreConstruction.IRealizationProfile =
-      extractedZero.realizationProfile as unknown as AutoMovieCoreConstruction.IRealizationProfile;
+      extracted.realizationProfile as unknown as AutoMovieCoreConstruction.IRealizationProfile;
     const phaseSum: number = Object.values(extractedRealization.phases).reduce(
       (
         sum: number,
@@ -421,14 +344,13 @@ describe("inspectHumanPreparationProfiles", (): void => {
     assert.ok(Math.abs(familySum - extractedRealization.totalMs) <= 1e-6);
   });
 
-  test("detects missing construction, realization, skin, and worker profile payloads cleanly", (): void => {
+  test("detects missing construction, realization, and skin profile payloads cleanly", (): void => {
     const diagnostics: IHumanPreparationProfileDiagnostics =
-      inspectHumanPreparationProfiles(null, null, null, null, null, 1);
+      inspectHumanPreparationProfiles(null, null, null, null);
 
     assert.equal(diagnostics.constructionPresent, false);
     assert.equal(diagnostics.realizationPresent, false);
     assert.equal(diagnostics.skinPresent, false);
-    assert.equal(diagnostics.workerPresent, false);
     assert.equal(diagnostics.complete, false);
     assert.ok(
       diagnostics.missing.some((entry: string): boolean =>
@@ -443,11 +365,6 @@ describe("inspectHumanPreparationProfiles", (): void => {
     assert.ok(
       diagnostics.missing.some((entry: string): boolean =>
         entry.includes("skinProfile: missing payload"),
-      ),
-    );
-    assert.ok(
-      diagnostics.missing.some((entry: string): boolean =>
-        entry.includes("workerProfile: missing payload from parity-w1"),
       ),
     );
   });
@@ -484,8 +401,6 @@ describe("inspectHumanPreparationProfiles", (): void => {
         realizationProfile,
         { subStages: skinSample.subStages },
         skinSample.archiveBytes,
-        buildCompleteWorkerProfile(1),
-        1,
       );
 
     assert.equal(diagnostics.complete, false);
@@ -524,7 +439,6 @@ describe("inspectHumanPreparationProfiles", (): void => {
       readonly subStages: readonly IHumanSkinSubStageProfile[];
       readonly archiveBytes: number;
     } = buildCompleteSkinProfile();
-    const baseWorker: Record<string, unknown> = buildCompleteWorkerProfile(1);
 
     const counterKeys: readonly string[] = Object.keys(
       baseRealization.counters,
@@ -545,8 +459,6 @@ describe("inspectHumanPreparationProfiles", (): void => {
           mutated,
           { subStages: skinSample.subStages },
           skinSample.archiveBytes,
-          baseWorker,
-          1,
         );
       assert.equal(diagnostics.complete, false);
       assert.ok(
@@ -579,8 +491,6 @@ describe("inspectHumanPreparationProfiles", (): void => {
         zeroMesh,
         { subStages: skinSample.subStages },
         skinSample.archiveBytes,
-        baseWorker,
-        1,
       );
 
     assert.equal(diagnostics.complete, false);
@@ -632,7 +542,6 @@ describe("inspectHumanPreparationProfiles", (): void => {
       readonly subStages: readonly IHumanSkinSubStageProfile[];
       readonly archiveBytes: number;
     } = buildCompleteSkinProfile();
-    const baseWorker: Record<string, unknown> = buildCompleteWorkerProfile(1);
 
     const emptySkin: IHumanPreparationProfileDiagnostics =
       inspectHumanPreparationProfiles(
@@ -640,8 +549,6 @@ describe("inspectHumanPreparationProfiles", (): void => {
         baseRealization,
         { subStages: [] },
         skinSample.archiveBytes,
-        baseWorker,
-        1,
       );
     assert.equal(emptySkin.complete, false);
     assert.ok(
@@ -673,8 +580,6 @@ describe("inspectHumanPreparationProfiles", (): void => {
           baseRealization,
           { subStages: reduced },
           skinSample.archiveBytes,
-          baseWorker,
-          1,
         );
       assert.equal(result.complete, false);
       assert.ok(
@@ -696,8 +601,6 @@ describe("inspectHumanPreparationProfiles", (): void => {
         baseRealization,
         { subStages: withoutDigest },
         skinSample.archiveBytes,
-        baseWorker,
-        1,
       );
     assert.equal(missingDigest.complete, false);
     assert.ok(
@@ -738,8 +641,6 @@ describe("inspectHumanPreparationProfiles", (): void => {
         baseRealization,
         { subStages: brokenArchiveSizes },
         skinSample.archiveBytes + 16,
-        baseWorker,
-        1,
       );
     assert.equal(sizeMismatch.complete, false);
     assert.ok(
@@ -762,110 +663,6 @@ describe("inspectHumanPreparationProfiles", (): void => {
     assert.ok(
       sizeMismatch.missing.some((entry: string): boolean =>
         entry.includes("skinProfile.encode archive size mismatch"),
-      ),
-    );
-  });
-
-  test("detects zero-worker payloads, worker count mismatches, bake mismatches, and per-worker sum drift", (): void => {
-    const baseConstruction: IHumanConstructionProfile =
-      buildCompleteConstructionProfile();
-    const baseRealization: AutoMovieCoreConstruction.IRealizationProfile =
-      AutoMovieCoreConstruction.createRealizationProfile();
-    AutoMovieCoreConstruction.realize(syntheticCylinderConstruction(), {
-      chord: 0.005,
-      profile: baseRealization,
-    });
-    const skinSample: {
-      readonly subStages: readonly IHumanSkinSubStageProfile[];
-      readonly archiveBytes: number;
-    } = buildCompleteSkinProfile();
-
-    const zeroWorker: Record<string, unknown> = {
-      ...buildCompleteWorkerProfile(1),
-      workerCount: 0,
-      perWorker: [],
-    };
-    const zeroDiag: IHumanPreparationProfileDiagnostics =
-      inspectHumanPreparationProfiles(
-        baseConstruction,
-        baseRealization,
-        { subStages: skinSample.subStages },
-        skinSample.archiveBytes,
-        zeroWorker,
-        1,
-      );
-    assert.equal(zeroDiag.complete, false);
-    assert.ok(
-      zeroDiag.missing.some((entry: string): boolean =>
-        entry.includes("workerProfile.workerCount: expected positive integer"),
-      ),
-    );
-    assert.ok(
-      zeroDiag.missing.some((entry: string): boolean =>
-        entry.includes("workerProfile.perWorker: expected at least one"),
-      ),
-    );
-
-    const brokenWorker: Record<string, unknown> = JSON.parse(
-      JSON.stringify(buildCompleteWorkerProfile(2)),
-    ) as Record<string, unknown>;
-    (brokenWorker.clearBake as Record<string, unknown>).calls = 2;
-    const sampleWaves: Record<string, unknown> =
-      brokenWorker.sampleWaves as Record<string, unknown>;
-    sampleWaves.minWaveRequests = 6;
-    sampleWaves.maxWaveRequests = 4;
-    const perWorker: Record<string, unknown>[] =
-      brokenWorker.perWorker as Record<string, unknown>[];
-    perWorker.push({
-      workerId: 1,
-      fitTasks: 1,
-      sampleRequests: 2,
-      distinctJobs: [-1],
-      transferableBuffers: 2,
-    });
-
-    const brokenDiag: IHumanPreparationProfileDiagnostics =
-      inspectHumanPreparationProfiles(
-        baseConstruction,
-        baseRealization,
-        { subStages: skinSample.subStages },
-        skinSample.archiveBytes,
-        brokenWorker,
-        1,
-      );
-    assert.equal(brokenDiag.complete, false);
-    assert.ok(
-      brokenDiag.missing.some((entry: string): boolean =>
-        entry.includes("workerProfile.workerCount (2) !== expected (1)"),
-      ),
-    );
-    assert.ok(
-      brokenDiag.missing.some((entry: string): boolean =>
-        entry.includes("workerProfile.clearBake.calls (2) !== initBake.calls (1)"),
-      ),
-    );
-    assert.ok(
-      brokenDiag.missing.some((entry: string): boolean =>
-        entry.includes(
-          "workerProfile.sampleWaves.minWaveRequests (6) exceeded maxWaveRequests (4)",
-        ),
-      ),
-    );
-    assert.ok(
-      brokenDiag.missing.some((entry: string): boolean =>
-        entry.includes("workerProfile.perWorker[1].distinctJobs[0]"),
-      ),
-    );
-    assert.ok(
-      brokenDiag.missing.some((entry: string): boolean =>
-        entry.includes("workerProfile.perWorker fitTasks sum (7) !== fitRegions.items (6)"),
-      ),
-    );
-    assert.ok(
-      brokenDiag.missing.some((entry: string): boolean =>
-        entry.includes(
-          "workerProfile.perWorker sampleRequests sum (12) !== sampleWaves.items (10)",
-        ),
       ),
     );
   });

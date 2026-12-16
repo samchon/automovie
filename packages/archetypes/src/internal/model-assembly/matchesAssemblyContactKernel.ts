@@ -1,6 +1,6 @@
 import type { IAutoMovieGeometry } from "@automovie/interface";
 
-/** After identity lookup, verify every captured primitive dimension again. */
+/** Verify every captured primitive dimension or require the same mesh. */
 export function matchesAssemblyContactKernel(
   a: IAutoMovieGeometry,
   b: IAutoMovieGeometry,

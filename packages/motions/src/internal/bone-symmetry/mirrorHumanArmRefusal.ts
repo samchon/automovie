@@ -5,8 +5,8 @@ import type { IAutoMovieMotionError } from "@automovie/interface";
  * it names, an arm's, a bone's or a region's, is the mirror image's, so each
  * is the other side of the author's body.
  * Parameter refusal: The refusal the mirrored problem's solve gave.
- * Returns: The same refusal with every side its reason and its fix name taken
- * to the other.
+ * Returns: The same refusal with every side its reason, its fix and its
+ * nearest trial's reason name taken to the other.
  */
 export function mirrorHumanArmRefusal(
   refusal: IAutoMovieMotionError,
@@ -34,5 +34,13 @@ export function mirrorHumanArmRefusal(
     expected: swap(refusal.expected),
     reason: swap(refusal.reason),
     fix: swap(refusal.fix),
+    ...(refusal.nearest === undefined
+      ? {}
+      : {
+          nearest: {
+            ...refusal.nearest,
+            reason: swap(refusal.nearest.reason),
+          },
+        }),
   };
 }

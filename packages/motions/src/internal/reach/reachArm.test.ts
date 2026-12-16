@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanReachGoalStage,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,6 +27,7 @@ import { preparedCurve } from "../test/motions/preparedCurve";
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
@@ -262,6 +264,51 @@ describe("reachArm", async () => {
       );
       assert.equal(refusal.kind, "parameter");
       assert.equal(refusal.axis, "stages");
+    }
+  });
+
+  test("passes a lowering deeper than the planted legs allow to the next rung, and names it when none is left", () => {
+    // 0.45 m ahead of the shoulder, low enough that only a 25 cm upright
+    // crouch would bring it within reach: that crouch takes the shanks past
+    // the loaded ankles' dorsiflexion over flat feet, tipping the toes into
+    // the floor.
+    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+      limb: "rightArm",
+      side: "right",
+      target: world(point),
+      effector: goal.effector,
+    })(0)).reach;
+    const low: IAutoMovieVector3 = {
+      x: shoulder.x,
+      y: shoulder.y - 0.25 - Math.sqrt(reach * reach - 0.45 * 0.45),
+      z: shoulder.z + 0.45,
+    };
+    function arm(recourse: IAutoMovieMotionHumanReach.IArm<string>["recourse"]): ReturnType<typeof reachArm> {
+      return reachArm(context, {
+        ...props,
+        stages: [{ type: "goal", goal: { ...goal, target: world(low) }, start: "contact", end: "release" }],
+        recourse,
+      });
+    }
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(arm(["lower"]));
+    assert.equal(refusal.kind, "reach");
+    assert.equal(refusal.axis, "stages[0].goal.target");
+    assert.match(refusal.reason, /a crouch would sink the hips 250 mm, past the \d+ mm the planted (left|right) ankle allows/);
+    // The lean takes the lowering's place, and the feet stay flat.
+    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      display(sampled(requireMotionValue(arm(["lower", "lean"])))(phases.time("contact"))),
+    );
+    const palm: number = AutoMovieCoreVector3.distance(prepareFrame(body, "right", "palm", "relaxed")(bones).point, low);
+    assert.ok(palm < NEAR, `the palm missed by ${palm} m`);
+    const standing: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
+    for (const side of ["left", "right"] as const) {
+      const soles: ReturnType<typeof AutoMovieMotionHumanFoot.prepareDisplayedSockets> =
+        AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, side);
+      const before: ReturnType<typeof soles> = soles(standing);
+      for (const [i, socket] of soles(bones).entries()) {
+        const moved: number = AutoMovieCoreVector3.distance(socket.point, before[i]!.point);
+        assert.ok(moved <= AutoMovieCoreFilmTolerance.REFINEMENT, `the ${side} ${socket.socket} moved ${moved} m`);
+      }
     }
   });
 

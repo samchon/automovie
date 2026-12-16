@@ -4,17 +4,27 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeSite } from "../../core/AutoMovieArchetypeSite";
 import type { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { CAR_DOOR_CONTACTS } from "./CAR_DOOR_CONTACTS";
 import { CAR_WHEEL_CONTACTS } from "./CAR_WHEEL_CONTACTS";
+import type { ICarDoorStation } from "./ICarDoorStation";
 import type { ICarDraw } from "./ICarDraw";
+import type { ICarShell } from "./ICarShell";
 import type { ICarSnapshot } from "./ICarSnapshot";
 import type { ICarWheelStation } from "./ICarWheelStation";
 import { buildCarArchetype } from "./buildCarArchetype";
+import { carDoorHandle } from "./carDoorHandle";
+import { carDoorHinge } from "./carDoorHinge";
+import { carDoorStation } from "./carDoorStation";
 import { demandCarWheelContact } from "./demandCarWheelContact";
+import { layoutCarShell } from "./layoutCarShell";
+import { prepareSedan } from "./prepareSedan";
+import { publishSedan } from "./publishSedan";
+import { readSedanContact } from "./readSedanContact";
 
 /**
- * Read a declared road-wheel contact from the shared wheel source and lazily
- * demanded layout. Other body features and the whole model publish directly,
- * reusing the same layout.
+ * Read a road wheel, hinged door or handle from its declared layout.
+ * Sedans read other contacts and mass from the admitted recipe. The remaining
+ * body layouts use their direct model for these requests.
  */
 export function readCarOutput<K extends keyof Car.IOutputs>(
   candidate: ICarSnapshot,
@@ -24,12 +34,17 @@ export function readCarOutput<K extends keyof Car.IOutputs>(
 ): AutoMovieArchetype.IAdmission<Car.IOutputs[K]> {
   const car: ICarDraw = candidate.car;
   function model(): Car.IOutputs["model"] {
+    if (car.kind === "sedan") return publishSedan(candidate, fields.id);
     return publication === undefined ? buildCarArchetype(car, fields.id, candidate) : publication();
   }
   function mass(): NonNullable<ICarSnapshot["mass"]> {
     if (candidate.mass === undefined) {
-      const { properties, masses } = model();
-      candidate.mass = { properties, masses };
+      if (car.kind === "sedan")
+        candidate.mass = prepareSedan(candidate, "mass").read("mass");
+      else {
+        const { properties, masses } = model();
+        candidate.mass = { properties, masses };
+      }
     }
     return candidate.mass;
   }
@@ -46,11 +61,25 @@ export function readCarOutput<K extends keyof Car.IOutputs>(
     geometryOnly: boolean,
   ): AutoMovieArchetype.IAdmission<Car.IOutputs["affordance"]> {
     const station: ICarWheelStation | undefined = CAR_WHEEL_CONTACTS.get(id);
-    if (station === undefined) {
-      const result: AutoMovieArchetype.IAdmission<IAutoMovieAffordance> = model().affordanceResult(id);
-      return result.success ? { success: true, value: { ...result.value, id } } : result;
+    if (station !== undefined)
+      return { success: true, value: demandCarWheelContact(car.d, candidate, station, id, geometryOnly) };
+    const role: ICarDoorStation["role"] | undefined = CAR_DOOR_CONTACTS.get(id);
+    if (role !== undefined) {
+      const shell: ICarShell = candidate.shell ??= layoutCarShell(car.kind, car.d);
+      const door: ICarDoorStation | undefined = carDoorStation(shell, car.kind, car.side, role);
+      if (door !== undefined) {
+        const x: number = door.sign * shell.half;
+        return {
+          success: true,
+          value: id === `${role}Door`
+            ? carDoorHinge(role, door.sign, x, (shell.belt + shell.floor) / 2, door.hinge, car.d.doorSwing!)
+            : carDoorHandle(role, door.sign, x, shell.belt, door.end),
+        };
+      }
     }
-    return { success: true, value: demandCarWheelContact(car.d, candidate, station, id, geometryOnly) };
+    if (car.kind === "sedan") return readSedanContact(candidate, id);
+    const result: AutoMovieArchetype.IAdmission<IAutoMovieAffordance> = model().affordanceResult(id);
+    return result.success ? { success: true, value: { ...result.value, id } } : result;
   }
   const handlers: {
     [P in keyof Car.IOutputs]: (input: Car.IRequest<P>) =>
