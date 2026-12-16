@@ -202,51 +202,6 @@ export function preparePickUp(
   ];
   if (placement?.success === false) return findings.length === 0 ? placement : { ...placement, warnings: findings };
   const carrying: IAutoMovieRigidTransform | undefined = placement?.value;
-  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        {
-          name: "reach",
-          length: { type: "aimed", reach, target: width.value },
-          event: false,
-        },
-        {
-          name: "gripClosed",
-          length: loading.value,
-          still: true,
-          // Grip.on publishes the closure; the clock only places it.
-          event: false,
-        },
-        ...(carrying === undefined
-          ? []
-          : [
-              // The held prop is carried onto a goal, the raised place and
-              // then the carrying place, so each move takes the performer's
-              // aimed time to a point (Fitts, `AutoMovieMotionHumanVariation
-              // .accuracy`), as its submovements are timed; a free hand's
-              // transport time gave a held 178 mm carry under half of it.
-              {
-                name: "liftOff",
-                length: { type: "aimed" as const, reach: lift, target: 0 },
-              },
-              {
-                name: "lifted",
-                length: {
-                  type: "aimed" as const,
-                  reach: AutoMovieCoreVector3.length(
-                    AutoMovieCoreVector3.subtract(carrying.position, raised),
-                  ),
-                  target: 0,
-                },
-              },
-            ]),
-      ],
-      names: lifting
-        ? { end: "upright" }
-        : { gripClosed: "lifted", end: "upright" },
-    });
-  if (!clock.success) return withContactWarnings(clock, { warnings: findings });
-  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
   const stages: IAutoMovieMotionHumanReach.IStage<string>[] = carrying === undefined
     ? []
     : [
@@ -305,96 +260,157 @@ export function preparePickUp(
           start: "end",
         },
       ];
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
-  const request: IAutoMovieMotionHumanGrip.IOn<string> = {
-    phases,
-    target: grip,
-    side,
-    time: "gripClosed",
-    ...(params.along === undefined ? {} : { along: params.along }),
-    ...(params.use === undefined ? {} : { use: params.use }),
-    stages,
-  };
-  let gripped: ReturnType<typeof gripOn> = gripOn(
-    context,
-    request,
-    context.params.use === undefined,
-    true,
-  );
-  // A floor ball may need a deeper stance than the direct wrist can reach.
-  // Preserve every other refusal and only replace a complete physical grasp.
-  let retry: "reach" | "obstruction" | undefined =
-    !gripped.success && gripped.errors.every((error) => error.kind === "reach")
-      ? "reach"
-      : undefined;
-  if (
-    gripped.success &&
-    context.carrier === undefined &&
-    (context.entry.base.kind === "standing" || context.entry.base.kind === "seated")
-  ) {
-    const closeAt: number = phases.time("gripClosed");
-    if (closeAt > 0) {
-      const clearance: ReturnType<typeof preparePickUpClearance> = preparePickUpClearance(
-        context, side, closeAt,
-        lifting ? phases.time("liftOff") : closeAt,
-        lifting ? phases.time("lifted") : closeAt,
-        phases.end,
-      );
-      const direct: ReturnType<typeof gripOn> = clearance.admit(base, gripped.value);
-      if (!direct.success) {
-        if (!direct.errors.every((error: IAutoMovieMotionError): boolean => error.kind === "reach"))
-          return withContactWarnings(direct, gripped, { warnings: findings });
-        retry = "obstruction";
-      }
-      gripped = withContactWarnings(direct, gripped);
-    }
-  }
-  if (retry !== undefined && !gripped.success) {
-    // Each stance's plan is resolved as it is planned, so a stance whose
-    // trajectory its preparation refuses leaves the next one to try.
-    const cleared: ReturnType<typeof preparePickUpReplacement> =
-      planCalibratedPickUpGrasp(context, side, liftPlan, retry, preparePickUpReplacement);
-    let rejected: readonly IAutoMovieMotionError[] = cleared.success ? [] : cleared.errors;
-    if (cleared.success && cleared.value !== undefined) {
-      const replacement: ReturnType<typeof preparePickUp> = fromTrajectory(
-        cleared.value,
-        [...warnings, ...(cleared.warnings ?? [])],
-      );
-      if (replacement.success) return replacement;
-      rejected = replacement.errors;
-    }
-    // A stationary alternative that only lacks time is a candidate for
-    // preparePaceHumanMotion. Keep its single error by identity so the
-    // handover can identify the group and whether its clock can stretch.
-    // The direct path's obstruction concerns a different trajectory.
-    if (rejected.length === 1) {
-      const timing: ReturnType<typeof span> = span(rejected[0]);
-      if (timing !== undefined && timing.needs > timing.had)
-        return withContactWarnings(
-          { success: false, value: null, errors: [rejected[0]!] },
-          gripped, cleared, { warnings: findings },
-        );
-    }
-    if (rejected.length !== 0)
-      gripped = {
-        ...gripped,
-        errors: [
-          ...gripped.errors,
-          ...rejected.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
-            ...error, reason: `calibrated pickup retry: ${error.reason}`,
-          })),
+  const target: number = width.value;
+  return plan();
+
+  // The aimed reach estimates hand travel. If every clearance repair
+  // fails and the original joints already exceed their speed limits,
+  // stretch only the free reach. Refit at its new event time and
+  // admit the new plan on the same collision and rate checks.
+  function plan(duration?: number): ReturnType<typeof preparePickUp> {
+    let required: number | undefined;
+    const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =
+      AutoMovieMotionHumanPhases.sequenceResult(context, {
+        phases: [
+          {
+            name: "reach",
+            ...(duration === undefined
+              ? { length: { type: "aimed" as const, reach, target } }
+              : { length: duration, fixed: true }),
+            event: false,
+          },
+          {
+            name: "gripClosed",
+            length: loading.value,
+            still: true,
+            // Grip.on publishes the closure; the clock only places it.
+            event: false,
+          },
+          ...(carrying === undefined
+            ? []
+            : [
+                // The held prop is carried onto a goal, the raised place and
+                // then the carrying place, so each move takes the performer's
+                // aimed time to a point (Fitts, `AutoMovieMotionHumanVariation
+                // .accuracy`), as its submovements are timed; a free hand's
+                // transport time gave a held 178 mm carry under half of it.
+                {
+                  name: "liftOff",
+                  length: { type: "aimed" as const, reach: lift, target: 0 },
+                },
+                {
+                  name: "lifted",
+                  length: {
+                    type: "aimed" as const,
+                    reach: AutoMovieCoreVector3.length(
+                      AutoMovieCoreVector3.subtract(carrying.position, raised),
+                    ),
+                    target: 0,
+                  },
+                },
+              ]),
         ],
-      };
+        names: lifting
+          ? { end: "upright" }
+          : { gripClosed: "lifted", end: "upright" },
+      });
+    if (!clock.success) return withContactWarnings(clock, { warnings: findings });
+    const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
+    const base: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanBase.entered(context, { phases });
+    const request: IAutoMovieMotionHumanGrip.IOn<string> = {
+      phases,
+      target: grip,
+      side,
+      time: "gripClosed",
+      ...(params.along === undefined ? {} : { along: params.along }),
+      ...(params.use === undefined ? {} : { use: params.use }),
+      stages,
+    };
+    let gripped: ReturnType<typeof gripOn> = gripOn(
+      context,
+      request,
+      context.params.use === undefined,
+      true,
+    );
+    // A floor ball may need a deeper stance than the direct wrist can reach.
+    // Preserve every other refusal and only replace a complete physical grasp.
+    let retry: "reach" | "obstruction" | undefined =
+      !gripped.success && gripped.errors.every((error) => error.kind === "reach")
+        ? "reach"
+        : undefined;
+    if (
+      gripped.success &&
+      context.carrier === undefined &&
+      (context.entry.base.kind === "standing" || context.entry.base.kind === "seated")
+    ) {
+      const closeAt: number = phases.time("gripClosed");
+      if (closeAt > 0) {
+        const clearance: ReturnType<typeof preparePickUpClearance> = preparePickUpClearance(
+          context, side, closeAt,
+          lifting ? phases.time("liftOff") : closeAt,
+          lifting ? phases.time("lifted") : closeAt,
+          phases.end,
+        );
+        const direct: ReturnType<typeof gripOn> = clearance.admit(
+          base, gripped.value,
+          duration === undefined ? (seconds): void => { required = seconds; } : "paced",
+        );
+        if (!direct.success) {
+          if (!direct.errors.every((error: IAutoMovieMotionError): boolean => error.kind === "reach"))
+            return withContactWarnings(direct, gripped, { warnings: findings });
+          retry = "obstruction";
+        }
+        gripped = withContactWarnings(direct, gripped);
+      }
+    }
+    if (retry === "obstruction" && required !== undefined) return plan(required);
+    if (retry !== undefined && !gripped.success) {
+      // Each stance's plan is resolved as it is planned, so a stance whose
+      // trajectory its preparation refuses leaves the next one to try.
+      const cleared: ReturnType<typeof preparePickUpReplacement> =
+        planCalibratedPickUpGrasp(context, side, liftPlan, retry, preparePickUpReplacement);
+      let rejected: readonly IAutoMovieMotionError[] = cleared.success ? [] : cleared.errors;
+      if (cleared.success && cleared.value !== undefined) {
+        const replacement: ReturnType<typeof preparePickUp> = fromTrajectory(
+          cleared.value,
+          [...warnings, ...(cleared.warnings ?? [])],
+        );
+        if (replacement.success) return replacement;
+        rejected = replacement.errors;
+      }
+      // A stationary alternative that only lacks time is a candidate for
+      // preparePaceHumanMotion. Keep its single error by identity so the
+      // handover can identify the group and whether its clock can stretch.
+      // The direct path's obstruction concerns a different trajectory.
+      if (rejected.length === 1) {
+        const timing: ReturnType<typeof span> = span(rejected[0]);
+        if (timing !== undefined && timing.needs > timing.had)
+          return withContactWarnings(
+            { success: false, value: null, errors: [rejected[0]!] },
+            gripped, cleared, { warnings: findings },
+          );
+      }
+      if (rejected.length !== 0)
+        gripped = {
+          ...gripped,
+          errors: [
+            ...gripped.errors,
+            ...rejected.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+              ...error, reason: `calibrated pickup retry: ${error.reason}`,
+            })),
+          ],
+        };
+    }
+    const value: IAutoMovieMotionHumanAuthoring.IPrepareResult = {
+      phases,
+      base: {
+        ...base,
+        defaults: [...base.defaults, ...liftPlan.defaults, loading.use],
+      },
+      parts: [gripped],
+      decisive: "gripClosed",
+    };
+    return withContactWarnings({ ...clock, value }, { warnings: findings });
   }
-  const value: IAutoMovieMotionHumanAuthoring.IPrepareResult = {
-    phases,
-    base: {
-      ...base,
-      defaults: [...base.defaults, ...liftPlan.defaults, loading.use],
-    },
-    parts: [gripped],
-    decisive: "gripClosed",
-  };
-  return withContactWarnings({ ...clock, value }, { warnings: findings });
 }

@@ -142,6 +142,7 @@ export function preparePickUpClearance(
   function admit(
     base: IAutoMovieMotionHumanPreparedPart,
     original: IAutoMovieMotionHumanPreparedPart,
+    replan?: "paced" | ((duration: number) => void),
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(body);
     const resolve: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
@@ -408,6 +409,12 @@ export function preparePickUpClearance(
       if (changed === undefined) {
         if (alternate !== undefined && independent && failures.length === 0)
           return obstruct(alternate.probe, alternate.hit, alternate.span, true);
+        if (typeof replan === "function" && independent && failures.length === 0 && rejected.playback > 0 &&
+            time < closed && start === 0 && until === closed && part === original) {
+          const duration: number | undefined =
+            preparePickUpRates(0, time, closed, originalArm, track).minimumDuration();
+          if (duration !== undefined && duration > closed) replan(duration);
+        }
         const reason: string = rejected.playback > 0
           ? "no candidate passed playback and joint rate checks" : "clearance candidates exhausted";
         const counts: string = Object.entries(rejected).map(([key, count]) => key + "=" + count).join(", ");
@@ -466,6 +473,28 @@ export function preparePickUpClearance(
       );
       if (refused !== undefined) return refused;
       swept.add(run.time);
+    }
+    // Replanning may change the wrist path. The new plan cannot inherit
+    // an over-speed interval from a different unconstrained solution.
+    if (replan === "paced") {
+      const arm = part.tracks.find(
+        (item): item is IAutoMovieMotionHumanPreparedLimb =>
+          item.type === "limb" && item.limb === `${side}Arm` && item.start <= 0 && item.end >= closed,
+      );
+      const required: number | undefined = arm === undefined ? undefined :
+        preparePickUpRates(0, closed, closed, coordinates(sample), arm).minimumDuration();
+      if (failures.length > 0) return { success: false, value: null, errors: failures };
+      if (required === undefined || required > closed)
+        return { success: false, value: null, errors: [toHumanMotionError({
+          performer: subject,
+          kind: "reach",
+          axis: "arm",
+          value: closed,
+          reason: required === undefined
+            ? "the replanned approach lacks a verifiable arm track"
+            : `the replanned approach still needs ${required} s at the joint speed limits`,
+          fix: "choose a path the arm can traverse at the available pace",
+        }, offset + closed)] };
     }
     const errors: readonly IAutoMovieMotionError[] | undefined = verifyPickUpRepair(
       checks.probes, closed, end, subject, side, offset,

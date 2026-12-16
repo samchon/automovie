@@ -17,7 +17,7 @@ export function preparePickUpRates(
   original: Read,
   track: Pick<IAutoMovieMotionHumanPreparedLimb, "position" | "rotation" | "swivel" | "twist" | "wrist">,
   summit: number = peak,
-): (candidate: Read, observe?: Observe, independent?: boolean) => boolean {
+) {
   const knots: Set<number> = new Set([start, peak, end, summit]);
   for (const curve of [track.position, track.rotation, track.swivel, track.twist, track.wrist])
     for (const key of curve?.times ?? [])
@@ -51,7 +51,39 @@ export function preparePickUpRates(
   // validator, reorder boolean checks only when no ordered result is needed.
   type Hint = { kind: "secant" | "window"; index: number };
   let hint: Hint | undefined;
-  return (candidate: Read, observe?: Observe, independent: boolean = false): boolean => {
+  // Under uniform time scaling each speed falls by the same factor.
+  // Measure the original only when an obstruction leaves no rate-feasible
+  // correction. Retain the original clock when a read is unavailable.
+  function minimumDuration(): number | undefined {
+    let scale: number = 1;
+    let previous: ReturnType<Read> = prior(start);
+    if (previous === undefined) return undefined;
+    for (let i: number = 1; i < times.length; ++i) {
+      const next: ReturnType<Read> = prior(times[i]!);
+      if (next === undefined) return undefined;
+      const duration: number = times[i]! - times[i - 1]!;
+      for (let axis: number = 0; axis < next.length; ++axis) {
+        const bound: number = HUMAN_ARM_COORDINATE_RATES[axis]! * duration;
+        if (bound === Infinity) continue;
+        scale = Math.max(scale, Math.abs(next[axis]! - previous[axis]!) / bound);
+      }
+      previous = next;
+    }
+    for (const window of windows) {
+      const duration: number = window[6]! - window[0]!;
+      const values: ReturnType<typeof samples> = samples(window, prior);
+      if (!values) return undefined;
+      for (let axis: number = 0; axis < values[0]!.length; ++axis) {
+        const bound: number = HUMAN_ARM_COORDINATE_RATES[axis]! * duration;
+        if (bound === Infinity) continue;
+        scale = Math.max(scale, peakDerivative(values, axis) / bound);
+      }
+    }
+    return Number.isFinite(scale) ? (end - start) * scale : undefined;
+  }
+  return Object.assign(check, { minimumDuration });
+
+  function check(candidate: Read, observe?: Observe, independent: boolean = false): boolean {
     const reorder: boolean = independent && observe === undefined;
     const first: Hint | undefined = reorder ? hint : undefined;
     const read: Read = memoize(candidate);
@@ -146,7 +178,7 @@ export function preparePickUpRates(
       }
       return true;
     }
-  };
+  }
 }
 
 function memoize(read: Read): Read {

@@ -67,6 +67,8 @@ test("sub-frame corrections respect interior peaks on both flanks and preserve f
   const returning = move(-4);
   assert.ok(!fall((time: number) => time <= duration ? [-4, 0, 0, 0, 0, 0] : returning(time)));
   const faster = preparePickUpRates(0, duration, duration, move(4), curves);
+  assert.ok(nclose(faster.minimumDuration()!, 4 * 1.875 / 233, 1e-12));
+  assert.equal(rise.minimumDuration(), duration);
   assert.ok(faster(move(4)));
   assert.ok(!faster(move(4.01)));
   // The derivative 60u²(1-u)³ peaks at u = 2/5 between sample nodes.
