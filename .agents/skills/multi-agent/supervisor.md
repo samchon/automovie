@@ -1,42 +1,31 @@
 # Supervisor
 
-Delegate research and implementation. Write only briefs, messages and user reports.
+Set the strategy and acceptance criteria. Delegate each mission to an owner who can research, implement, integrate, verify and repair the complete result. Resolve conflicts between missions and verify the evidence.
 
 ## Roster
 
-Keep one auditor. Apply the user's concurrency limit. Otherwise allow eight main workers, excluding the auditor, a small user-requested side task and a worker keeping you responsive.
+Keep one auditor. Apply the user's concurrency limit. Otherwise allow eight main subagents, excluding the auditor, a small user-requested side task and a subagent keeping you responsive.
 
-- Name workers by subject without prefixes. Keep each subject, cause and SDK feature with one owner through code, documentation, tests, cost and repairs.
-- Assign one writer per source, including pending changes. Combine overlapping scopes and shared mutable inputs.
-- Add workers only for independent parallel work, transfers or required independent reviews. Retain reviewers unless independence requires a change.
-
-### Models
-
-Inherit unspecified settings. Use these tiers only when the user delegates model selection.
-
-| Tier | Tasks |
-| --- | --- |
-| Smallest | Read-only searches, counts and comparisons |
-| Middle | Specified edits, documentation, issue filing and public API compositions |
-| Largest | Supervision, auditing, review, diagnosis, design, ports and naturalness checks |
-
-Raise one tier only for new logic or two failures on that task.
+- Name subagents by subject without prefixes. Keep each subject, cause and SDK feature with one owner through code, documentation, tests, cost and repairs.
+- Split work only when each owner can deliver and verify an independent outcome. If changes share a cause, contract or mutable input, consolidate them under one owner and use fewer agents. Treat capacity as a ceiling.
+- Keep one writer per source, including pending changes. Let owners agree directly on edit order. File lists identify coordination points and never limit responsibility for affected callers.
+- Add subagents only for independent parallel work, transfers or user-requested advice and reviews. Retain reviewers unless independence requires a change.
 
 ## Briefs
 
 Check current orders, ownership and results. Send each owner one complete assignment explicitly replacing previous briefs.
 
-- Name the recipient, role and supervisor. Link [worker duties](worker.md), project and folder instructions, [Development](../development/SKILL.md) and applicable pages, including [conventions](../development/convention.md) and [testing](../development/testing/SKILL.md) for type or test edits.
+- Name the recipient, role and supervisor. Link [subagent duties](subagent.md), project and folder instructions, [Development](../development/SKILL.md) and applicable pages, including [conventions](../development/convention.md) and [testing](../development/testing/SKILL.md) for type or test edits.
 - Quote every active user order verbatim. Omit superseded directions. Include skill, audit and handoff rules.
-- Give deliverables, phase, targets, deadlines, reserved decisions and exit conditions.
+- Give the outcome, constraints, deadlines, reserved decisions and acceptance criteria. Leave methods, sequencing within each workflow phase and routine decisions to the owner.
 - Link each task to original decisions and findings by issue comment, thread, wiki section, file or commit. Give local open-source paths, revisions and symbols. Flag unknowns for investigation.
 - Group all known failures by cause. Distinguish hypotheses from findings. List affected callers and unresolved cases. Link logs or artifacts by run, revision and failing case.
-- Supply verification commands, inputs, prerequisites and pass criteria per task. Assign deferred checks and repairs.
+- Supply required checks and known prerequisites. Let the owner select additional checks and carry repairs through verification.
 - List path owners and thread IDs for peers, auditor and predecessors. Mark retired and replaced IDs as reference only.
 
 ### Messages
 
-Send only complete briefs, verbatim orders, user answers, type error warnings and stop decisions. Relay urgent orders immediately. Deliver directly to active turns without queuing or acknowledgments. Replace briefs when instructions, goals or routing change, retaining valid queued items.
+Relay urgent orders immediately. Deliver decisions and evidence directly to active owners. Replace briefs when instructions, goals or routing change, retaining valid queued items. Never require approval between workflow phases or for routine integration, testing or completion.
 
 ## Shared branch pushes
 
@@ -53,27 +42,25 @@ Push only that SHA with `git push <remote> <sha>:refs/heads/<branch>`. Recheck a
 
 Schedule automatic audits at the session interval. Keep instructions current and stay responsive. Relay each roster, changes and recovery outcomes to the user.
 
-Verify claims through counts or excerpts from diffs, commits, checks, logs and processes. Leave detailed inspections to the auditor. Track [type repairs](worker.md#verification) through verification.
+Verify claims through counts or excerpts from diffs, commits, checks, logs and processes. Leave detailed inspections to the auditor. Track [type repairs](subagent.md#verification) through verification.
 
 At milestones and turn ends, immediately return related work to its owner. Restore deferred tasks as dependencies resolve.
 
-Workers own [focused local unit tests and repairs](worker.md#verification). Let them select and run those tests independently without a slot or approval. Send results from shared checks to the owner as soon as the round finishes.
+Send shared check results to each owner when the round finishes.
 
-Decide [stop requests](worker.md#reports) immediately. Grant only after verifying completion, checks and repairs. Otherwise continue the assignment. Permission frees capacity and preserves ownership.
+Check [completion reports](subagent.md#reports) against the agreed outcome. Return any gap to the owner with the evidence.
 
 ### Departures
 
-On every completion or stop notification, immediately match the worker and assignment to explicit supervisor approval issued before the stop. A request to stop or a completed status alone gives no permission. Treat missing approval as an unauthorized stop.
-
 Before assignments and at audits, match IDs and all starts and stops since the last check. Verify exits against final messages, activity, commands, artifacts and exit conditions. Idle labels, missing handles, expired process IDs or failed messages alone cannot establish an exit. Retain unsettled runs and ongoing commands.
 
-Only the supervisor may resume agents. Immediately resume the same inactive owner after an unauthorized stop or when work arises, including type errors. Honor [retirements and transfers](#transfers).
+Resume the same inactive owner when work remains or a new failure appears, including type errors. Honor [retirements and transfers](#transfers).
 
 1. Confirm ownership, capacity and no duplicate run.
 2. Send the updated brief with [context instructions](continuing.md) for Claude Code.
 3. Verify new activity. Report failures and keep uncovered work visible.
 
-When the runtime ends a turn before it can receive a decision, retain the pending check and its owner. Resume with the missing input or independent work. Report running, waiting and approved departures separately.
+If a turn ends before a reserved decision arrives, keep the owner and pending check. Resume with the decision or independent work. Report active, blocked and completed assignments separately.
 
 ### Transfers
 
