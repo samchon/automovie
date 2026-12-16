@@ -16,7 +16,15 @@ func _observe() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var timeline := arguments.size() > 1 and arguments[1] == "timeline"
 	var scene := document.generate_scene(state, 30.0, false, false) if timeline else document.generate_scene(state)
-	root.add_child(scene)
+	var optics := []
+	var view: SubViewport
+	if timeline:
+		view = SubViewport.new()
+		view.size = Vector2i(1024, 512)
+		root.add_child(view)
+		view.add_child(scene)
+	else:
+		root.add_child(scene)
 	var player: AnimationPlayer
 	for child in scene.find_children("*", "AnimationPlayer", true, false):
 		player = child
@@ -35,6 +43,13 @@ func _observe() -> void:
 			for point in arrays[Mesh.ARRAY_VERTEX]:
 				vertices.append([point.x, point.y, point.z])
 			if timeline:
+				var cameras := scene.find_children("*", "Camera3D", true, false)
+				var lights := scene.find_children("*", "OmniLight3D", true, false)
+				if cameras.size() != 1 or lights.size() != 1:
+					quit(1)
+					return
+				var camera := cameras[0] as Camera3D
+				var light := lights[0] as OmniLight3D
 				var centers := []
 				player.play("take")
 				for index in range(2, arguments.size()):
@@ -46,6 +61,13 @@ func _observe() -> void:
 						low = minf(low, x)
 						high = maxf(high, x)
 					centers.append((low + high) / 2.0)
+					var point := camera.unproject_position(node.global_position)
+					var location := light.global_position
+					optics.append({
+						"screen": [point.x, point.y],
+						"light": [location.x, location.y, location.z],
+						"clip": [camera.near, camera.far],
+					})
 				readings.append(centers)
 				continue
 			if node.skin != null:
@@ -99,6 +121,10 @@ func _observe() -> void:
 		"animations": Array(player.get_animation_list()) if player != null else [],
 		"images": state.get_images().size(),
 		"meshes": readings,
+		"optics": optics,
 	}))
-	scene.free()
+	if timeline:
+		view.free()
+	else:
+		scene.free()
 	quit()

@@ -54,7 +54,14 @@ interface IBlender {
   meshes: IBlenderMesh[];
 }
 
+interface IOptics {
+  screen: [number, number];
+  light: [number, number, number];
+  clip: [number, number];
+}
+
 interface IGodot<T> {
+  optics: IOptics[];
   version: string;
   editor: boolean;
   parsedMeshes: number;
@@ -329,6 +336,7 @@ function verifyImages(mesh: IBlenderMesh): void {
 }
 
 interface IExportShot {
+  camera: string;
   asset: string;
   start: number;
   end: number;
@@ -347,6 +355,7 @@ interface IExportTimeline {
 }
 
 interface IStepAsset {
+  nodes: { camera?: number }[];
   animations: { samplers: { interpolation: string; input: number }[] }[];
   accessors: { count: number }[];
 }
@@ -397,16 +406,38 @@ async function inspectTimeline(
       assert.equal(validation.issues.numErrors + validation.issues.numWarnings, 0, JSON.stringify(validation));
       const json: IStepAsset = JSON.parse(format === "glb"
         ? bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)) : bytes.toString("utf8"));
-      const sampler: IStepAsset["animations"][number]["samplers"][number] = json.animations[0]!.samplers[0]!;
-      assert.equal(sampler.interpolation, "STEP");
-      assert.equal(json.accessors[sampler.input]!.count, 1);
+      const camera: number = json.nodes.findIndex((node: IStepAsset["nodes"][number]): boolean => node.camera === 0);
+      assert.ok(camera >= 0);
+      assert.equal(shot.camera, "/nodes/" + camera);
+      for (const sampler of json.animations[0]!.samplers) {
+        assert.equal(sampler.interpolation, "STEP");
+        assert.equal(json.accessors[sampler.input]!.count, 1);
+      }
       const seeks: string[] = [main, "timeline", "0", String(shot.last - shot.begin)];
-      const author: { meshes: number[][] } = JSON.parse(await observe(blender, [
+      const author: { meshes: number[][]; optics: IOptics[] } = JSON.parse(await observe(blender, [
         "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
         "--python", path.join(__dirname, "inspect_blender.py"), "--", ...seeks,
       ], directory));
       const runtime: IGodot<number[]> = await observeGodot(godot, directory, seeks, ["take"]);
       assert.equal(author.meshes.length, 1);
+      // At two metres the 60-degree frustum is 4/sqrt(3) metres high.
+      // The marker is half a metre below the axis and one metre to either side.
+      const first: boolean = shot.asset === assets[0];
+      const u: number = 0.5 + (first ? 1 : -1) * Math.sqrt(3) / 8;
+      const v: number = 0.5 - Math.sqrt(3) / 8;
+      for (const reader of [author, runtime]) {
+        assert.equal(reader.optics.length, 2);
+        for (const sample of reader.optics) {
+          const [x, y] = sample.screen;
+          // Allow binary32 projection rounding within 1/512 pixel on this viewport.
+          assert.ok(Math.abs((reader === author ? x * 1024 : x) - u * 1024) <= 1 / 512, JSON.stringify(sample));
+          assert.ok(Math.abs((reader === author ? y * 512 : 512 - y) - v * 512) <= 1 / 512, JSON.stringify(sample));
+          assert.equal(Math.fround(sample.clip[0]), Math.fround(0.1));
+          assert.equal(sample.clip[1], 100);
+          // Blender maps Y-up to Z-up. Godot keeps the source axes.
+          assert.deepEqual(sample.light, reader === author ? [first ? 3 : 7, -1, 3] : [first ? 3 : 7, 3, 1]);
+        }
+      }
       samples.set(shot.asset, [author.meshes[0]!, runtime.meshes[0]!]);
     }
     assert.equal(samples.size, 2);

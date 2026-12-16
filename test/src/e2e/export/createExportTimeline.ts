@@ -15,20 +15,27 @@ export async function createExportTimeline(format: "glb" | "gltf"): Promise<read
   };
   const clips: IAutoMovieExportSource.IClip[] = [3, 7].map((x: number): IAutoMovieExportSource.IClip => ({
     id: "hold" + x, duration: 1,
-    channels: [{
-      source: ["scene", "stage", "placement", "marker"],
-      path: "translation", interpolation: "STEP", times: [0],
-    }],
+    channels: [
+      ["scene", "stage", "placement", "marker"],
+      ["scene", "stage", "camera", "eye"],
+      ["scene", "stage", "light", "key"],
+    ].map((source: string[]): IAutoMovieExportSource.IChannel => ({
+      source, path: "translation", interpolation: "STEP", times: [0],
+    })),
     sample(): number[][] {
-      return [[x, 0, 0]];
+      return [[x, 0, 0], [x === 3 ? 2 : 8, 0.5, 2], [x, 3, 1]];
     },
   }));
   const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
     request: {
       type: "production", production: "cut", revision: "cut-v1",
       evaluation: { type: "range", start: 3, end: 7 },
-      target: { format, recipient: "Blender 5.2.6 and Godot 4.8", extensions: [], influences: 4 },
-      required: ["timing", "geometry", "camera", "animation"], budgets: [], allow: [],
+      target: { format, recipient: "Blender 5.2.6 and Godot 4.8", extensions: ["KHR_lights_punctual"], influences: 4 },
+      required: ["timing", "geometry", "camera", "light", "animation"], budgets: [],
+      allow: [
+        { source: ["shot", "1", "scene", "stage", "light", "key"], feature: "light", loss: "approximated" },
+        { source: ["shot", "5", "scene", "stage", "light", "key"], feature: "light", loss: "approximated" },
+      ],
       limits: { outputBytes: 65536, captureBytes: 4096, samples: 8 },
     },
     source: {
@@ -53,7 +60,11 @@ export async function createExportTimeline(format: "glb" | "gltf"): Promise<read
             })),
           },
           scenes: [{
-            id: "stage", name: null, lights: [],
+            id: "stage", name: null,
+            lights: [{
+              id: "key", type: "point", intensity: 30, range: 0, transform,
+              color: { r: 1, g: 0.5, b: 0.25, a: null, hex: null },
+            }],
             nodes: [{ id: "marker", model: "cube", transform, motion: null, pose: null }],
             cameras: [{
               id: "eye", transform, fovY: 60, near: 0.1, far: 100,

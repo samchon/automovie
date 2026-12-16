@@ -4,6 +4,7 @@ import json
 import sys
 
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
 
 
 before = set(bpy.data.objects)
@@ -17,8 +18,13 @@ actions = set(bpy.data.actions)
 bpy.ops.import_scene.gltf(filepath=args[0], disable_bone_shape=True)
 objects = [obj for obj in bpy.data.objects if obj not in before and obj.type == "MESH"]
 readings = []
+optics = []
 for obj in objects:
     if timeline:
+        camera, = [item for item in bpy.data.objects if item not in before and item.type == "CAMERA"]
+        light, = [item for item in bpy.data.objects if item not in before and item.type == "LIGHT" and item.data.type == "POINT"]
+        scene.render.resolution_x = 1024
+        scene.render.resolution_y = 512
         centers = []
         for seconds in args[2:]:
             instant = float(seconds) * scene.render.fps
@@ -26,6 +32,12 @@ for obj in objects:
             posed = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
             positions = [(posed.matrix_world @ vertex.co).x for vertex in posed.data.vertices]
             centers.append((min(positions) + max(positions)) / 2)
+            projection = world_to_camera_view(scene, camera, posed.matrix_world.translation)
+            optics.append({
+                "screen": [projection.x, projection.y],
+                "light": list(light.matrix_world.translation),
+                "clip": [camera.data.clip_start, camera.data.clip_end],
+            })
         readings.append(centers)
         continue
     if obj.find_armature():
@@ -64,4 +76,5 @@ print("AUTOMOVIE_OBSERVATION " + json.dumps({
     "base": scene.render.fps_base,
     "actionRanges": [list(action.frame_range) for action in bpy.data.actions if action not in actions],
     "meshes": readings,
+    "optics": optics,
 }))
