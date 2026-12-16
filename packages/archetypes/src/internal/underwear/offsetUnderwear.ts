@@ -1,5 +1,7 @@
 import type { IUnderwearShell } from "./IUnderwearShell";
+import type { UnderwearPlane } from "./UnderwearPlane";
 import { prepareUnderwearOwners } from "./prepareUnderwearOwners";
+import { redirectUnderwear } from "./redirectUnderwear";
 import { separateUnderwear } from "./separateUnderwear";
 
 /** Design distance from each anchor. */
@@ -30,6 +32,7 @@ export function offsetUnderwear(
   outward?: (normals: Float64Array) => void,
   workspace?: Float64Array,
   owners?: Uint8Array,
+  incident?: (emit: UnderwearPlane) => void,
 ): void {
   const { positions: p, indices }: IUnderwearShell = shell;
   const count: number = p.length / 3;
@@ -114,9 +117,8 @@ export function offsetUnderwear(
   // so a layer triangle shares the plane of the skin triangle holding it, and
   // its height above that plane is linear across it: its corners bound it.
   // Along a course whose cosine to such a normal is c, the gap reaches the
-  // minimum at MINIMUM / c. The floor is the first point meeting every bound
-  // the design distance reaches; a triangle out of reach is left to the
-  // coverage check, and a course that reaches no bound keeps that distance.
+  // minimum at MINIMUM / c. For a missed plane, try the joint normal
+  // cone before leaving an infeasible corner to the coverage check.
   // Converting a coordinate c to Float32 moves it at most 2^-24 |c| and |c|
   // stays within the anchor's plus DISTANCE, so the minimum adds twice that
   // bound: one for the conversion and one, 2^29 times larger than needed, for
@@ -127,32 +129,39 @@ export function offsetUnderwear(
   }
   // Until the floors are set, each course's lowest reachable cosine.
   const lowest: Float64Array = scale.fill(Infinity);
+  const missing = new Set<number>();
   function reach(i: number, x: number, y: number, z: number, length: number): void {
     const cos: number = (normals[i]! * x + normals[i + 1]! * y + normals[i + 2]! * z) /
       (length * DISTANCE);
     if (cos * DISTANCE > minimum(i)) lowest[i / 3] = Math.min(lowest[i / 3]!, cos);
+    else missing.add(i);
   }
-  for (let i: number = 0; i < p.length; i += 3)
-    reach(i, unrelaxed[i]!, unrelaxed[i + 1]!, unrelaxed[i + 2]!, 1);
-  for (let k: number = 0; k < indices.length; k += 3) {
-    const a: number = 3 * indices[k]!;
-    const b: number = 3 * indices[k + 1]!;
-    const c: number = 3 * indices[k + 2]!;
-    const ux: number = p[b]! - p[a]!;
-    const uy: number = p[b + 1]! - p[a + 1]!;
-    const uz: number = p[b + 2]! - p[a + 2]!;
-    const vx: number = p[c]! - p[a]!;
-    const vy: number = p[c + 1]! - p[a + 1]!;
-    const vz: number = p[c + 2]! - p[a + 2]!;
-    const nx: number = uy * vz - uz * vy;
-    const ny: number = uz * vx - ux * vz;
-    const nz: number = ux * vy - uy * vx;
-    const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
-    if (!(length > 0)) continue;
-    reach(a, nx, ny, nz, length);
-    reach(b, nx, ny, nz, length);
-    reach(c, nx, ny, nz, length);
+  function visit(emit: UnderwearPlane): void {
+    for (let i: number = 0; i < p.length; i += 3)
+      emit(i, unrelaxed[i]!, unrelaxed[i + 1]!, unrelaxed[i + 2]!, 1);
+    for (let k: number = 0; k < indices.length; k += 3) {
+      const a: number = 3 * indices[k]!;
+      const b: number = 3 * indices[k + 1]!;
+      const c: number = 3 * indices[k + 2]!;
+      const ux: number = p[b]! - p[a]!;
+      const uy: number = p[b + 1]! - p[a + 1]!;
+      const uz: number = p[b + 2]! - p[a + 2]!;
+      const vx: number = p[c]! - p[a]!;
+      const vy: number = p[c + 1]! - p[a + 1]!;
+      const vz: number = p[c + 2]! - p[a + 2]!;
+      const nx: number = uy * vz - uz * vy;
+      const ny: number = uz * vx - ux * vz;
+      const nz: number = ux * vy - uy * vx;
+      const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (!(length > 0)) continue;
+      emit(a, nx, ny, nz, length);
+      emit(b, nx, ny, nz, length);
+      emit(c, nx, ny, nz, length);
+    }
+    incident?.(emit);
   }
+  visit(reach);
+  if (missing.size) redirectUnderwear(missing, visit, normals, lowest, DISTANCE, minimum);
   // Each vertex then starts at its floor, with the excess beyond it to go.
   const start: Float64Array = unrelaxed;
   const excess: Float64Array = normals;

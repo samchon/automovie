@@ -3,6 +3,7 @@ import type { IAutoMovieGarmentWearer } from "@automovie/interface";
 import { measureGarmentNormals } from "../garment-coverage/measureGarmentNormals";
 import type { IUnderwearShell } from "./IUnderwearShell";
 import { offsetUnderwear } from "./offsetUnderwear";
+import { prepareUnderwearFan } from "./prepareUnderwearFan";
 import { prepareUnderwearOwners } from "./prepareUnderwearOwners";
 
 /**
@@ -25,7 +26,7 @@ export function prepareUnderwearOffset(
       throw new RangeError("Invalid garment source vertex.");
     return rows ? rows[i]! : i;
   }
-  function bind(shell: IUnderwearShell): (skin: ArrayLike<number>, normals: Float64Array) => void {
+  function bind(shell: IUnderwearShell) {
     const anchors: number[] = [];
     // Slot zero absorbs the unused corners of incident faces.
     let count: number = 1;
@@ -56,8 +57,9 @@ export function prepareUnderwearOffset(
     };
     const blends: ArrayLike<number> = shell.blends;
     const directions: Float64Array = new Float64Array(3 * count);
-    return (skin: ArrayLike<number>, normals: Float64Array): void => {
-      measureGarmentNormals(skin, fan, directions);
+    const support = prepareUnderwearFan(fan, anchors, blends);
+    function apply(skin: ArrayLike<number>, normals: Float64Array): void {
+      measureGarmentNormals(skin, fan, directions, support.record);
       for (let i: number = 0; i < blends.length; ++i) {
         const a: number = anchors[2 * i]!;
         const b: number = anchors[2 * i + 1]!;
@@ -65,7 +67,8 @@ export function prepareUnderwearOffset(
         for (let k: number = 0; k < 3; ++k)
           normals[3 * i + k] = (1 - t) * directions[a + k]! + t * directions[b + k]!;
       }
-    };
+    }
+    return { apply, visit: support.visit };
   }
   const plans = new Map(shells.map((shell: IUnderwearShell) => [shell, bind(shell)] as const));
   const owners: Map<IUnderwearShell, Uint8Array> = new Map(shells.map((shell: IUnderwearShell) =>
@@ -74,9 +77,9 @@ export function prepareUnderwearOffset(
     (shell: IUnderwearShell): number => 5 * shell.sources.length,
   )));
   return (skin: ArrayLike<number>, shell: IUnderwearShell, scratch?: Float64Array): void => {
-    const apply = plans.get(shell);
-    if (!apply || skin.length !== length) throw new Error("Unexpected garment binding.");
-    offsetUnderwear(shell, scratch, (normals: Float64Array): void => apply(skin, normals), workspace,
-      owners.get(shell));
+    const plan = plans.get(shell);
+    if (!plan || skin.length !== length) throw new Error("Unexpected garment binding.");
+    offsetUnderwear(shell, scratch, (normals: Float64Array): void => plan.apply(skin, normals), workspace,
+      owners.get(shell), plan.visit);
   };
 }

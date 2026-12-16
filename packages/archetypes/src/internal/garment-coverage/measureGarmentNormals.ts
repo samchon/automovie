@@ -9,6 +9,7 @@ export function measureGarmentNormals(
   skin: ArrayLike<number>,
   topology: Pick<IGarmentWearerTopology, "points" | "corners" | "faces" | "distinct">,
   normals: Float64Array = new Float64Array(3 * topology.points),
+  observe?: (face: number, x: number, y: number, z: number) => void,
 ): Float64Array {
   const { corners, faces, distinct } = topology;
   normals.fill(0);
@@ -26,6 +27,7 @@ export function measureGarmentNormals(
     const nx: number = uy * vz - uz * vy;
     const ny: number = uz * vx - ux * vz;
     const nz: number = ux * vy - uy * vx;
+    observe?.(t, nx, ny, nz);
     for (let j: number = 0; j < 3; ++j) {
       const p: number = 3 * faces[3 * t + j]!;
       normals[p]! += nx;
