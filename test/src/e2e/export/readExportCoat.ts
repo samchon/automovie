@@ -19,6 +19,7 @@ export async function readExportCoat(uri: string, probes?: number[]): Promise<nu
     action.setLoop(THREE.LoopOnce, 1);
   }
   try {
+    if (action) checkAngularRates(action.getClip());
     for (const t of probes ?? [0]) {
       action?.reset().play();
       mixer.setTime(t);
@@ -38,4 +39,33 @@ export async function readExportCoat(uri: string, probes?: number[]): Promise<nu
       for (const material of [mesh.material].flat()) material.dispose();
     }
   }
+}
+
+/** Guard the local shortest arcs the player actually receives between keys. */
+function checkAngularRates(clip: THREE.AnimationClip): void {
+  let rotations = 0;
+  const a = new THREE.Quaternion();
+  const b = new THREE.Quaternion();
+  for (const track of clip.tracks) {
+    if (!(track instanceof THREE.QuaternionKeyframeTrack)) continue;
+    ++rotations;
+    if (track.getInterpolation() !== THREE.InterpolateLinear)
+      throw new Error("Expected shortest-arc interpolation on " + track.name);
+    for (let i = 1; i < track.times.length; ++i) {
+      const left = track.times[i - 1]!;
+      const right = track.times[i]!;
+      a.fromArray(track.values, 4 * (i - 1)).normalize();
+      b.fromArray(track.values, 4 * i).normalize();
+      const sign = a.dot(b) < 0 ? -1 : 1;
+      const chord = Math.hypot(a.x - sign * b.x, a.y - sign * b.y, a.z - sign * b.z, a.w - sign * b.w);
+      // The unit quaternion chord is 2 sin(theta / 4). A constant
+      // angular rate of half a turn per 30 Hz viewing interval aliases
+      // the direction of motion. This is a playback screen, not a
+      // biological limit or a continuous guarantee about the producer.
+      const rate = 4 * Math.asin(chord / 2) / (right - left);
+      if (!(right > left && rate < Math.PI * 30))
+        throw new Error(JSON.stringify({ track: track.name, left, right, rate }));
+    }
+  }
+  if (!rotations) throw new Error("The trot lost its joint rotations.");
 }

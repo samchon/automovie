@@ -58,27 +58,41 @@ export function createExportCoat(): ICoat {
       return row;
     },
   };
-  function posed(t: number): IAutoMovieModel {
+  function posed(t: number) {
     // A refused ride can still return the unposed archetype.
-    const { articulation } = path.at(t);
+    const { articulation, placement } = path.at(t);
     if (!articulation?.success) assert.fail(JSON.stringify(articulation?.errors));
-    return articulation.value;
+    return { model: articulation.value, placement };
   }
   const opening = posed(0);
-  const vertices = measure(opening, 0);
-  // Include the former forelimb branch changes and seek the end twice.
-  const probes = [duration, 0.33817297, 0.242773956, 0.212229744, 0.208525553, 0.2, 0.15037, 0.087, 0.05, 0, duration];
-  const reference = new Map<number, number[]>([[0, vertices]]);
+  const vertices = measure(opening.model);
+  // Keep former branch changes and add non-dyadic observations on each
+  // support interval. The viewing clock never determines the writer grid.
+  const instants = new Set([...times, 0.33817297, 0.242773956, 0.212229744,
+    0.208525553, 0.15037, 0.087, 0.05, 0.28327054, 0.06244709, 0.01200508]);
+  for (let i = 1; i < times.length; ++i) {
+    const a = times[i - 1]!;
+    const b = times[i]!;
+    instants.add((2 * a + b) / 3).add((a + b) / 2).add((a + 2 * b) / 3);
+  }
+  for (let frame = 0; frame / 30 < duration; ++frame) instants.add(frame / 30);
+  const probes = Array.from(instants).sort((a, b) => b - a);
   const moving = probes.flatMap((t) => {
-    const known = reference.get(t);
-    if (known) return known;
-    const frame = measure(posed(t), speed * t);
-    reference.set(t, frame);
-    return frame;
+    const { model, placement } = t === 0 ? opening : posed(t);
+    const { translation: p, rotation: q, scale: s } = placement;
+    // Constant speed along +Z gives an independent reference for the
+    // root. The actual placement, including rotation, drives the skin.
+    assert.ok(Math.hypot(p.x, p.y, p.z - speed * t) <= 1e-6);
+    const world = new THREE.Matrix4().compose(
+      new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion(q.x, q.y, q.z, q.w), new THREE.Vector3(s.x, s.y, s.z),
+    );
+    return measure(model, world);
   });
+  probes.push(duration);
+  moving.push(...moving.slice(0, vertices.length));
   return {
     probes, moving, vertices,
-    deliver: (format, animated) => deliver(format, animated ? rest : opening, animated ? clip : null),
+    deliver: (format, animated) => deliver(format, animated ? rest : opening.model, animated ? clip : null),
   };
 }
 
@@ -127,7 +141,7 @@ async function deliver(
   return result.value.files;
 }
 
-function measure(model: IAutoMovieModel, forward: number): number[] {
+function measure(model: IAutoMovieModel, world?: THREE.Matrix4): number[] {
   const template: ReturnType<typeof AutoMovieRenderPreparedModel.prepare> = AutoMovieRenderPreparedModel.prepare(model);
   const instance: ReturnType<typeof template.instantiate> = template.instantiate();
   try {
@@ -143,7 +157,8 @@ function measure(model: IAutoMovieModel, forward: number): number[] {
       coat.getVertexPosition(i, position).applyMatrix4(coat.matrixWorld);
       rest.fromBufferAttribute(source, i).applyMatrix4(coat.matrixWorld);
       moved = Math.max(moved, position.distanceTo(rest));
-      vertices.push(position.x, position.y, position.z + forward);
+      if (world) position.applyMatrix4(world);
+      vertices.push(position.x, position.y, position.z);
     }
     assert.ok(moved > 1e-6, "The coat never left its bind pose.");
     return vertices;
