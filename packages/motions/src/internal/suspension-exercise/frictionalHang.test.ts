@@ -101,4 +101,71 @@ describe("frictionalHang", async (): Promise<void> => {
     assert.ok(result.success);
     assert.equal(result.warnings, undefined);
   });
+
+  test("a contact arriving at 0.7 seconds of a 1.2 second hang belongs to the arriving stance", (): void => {
+    const clock: typeof phases = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
+      phases: [
+        { name: "opening", length: 0.4, fixed: true },
+        { name: "floor", length: 0.3, fixed: true },
+        { name: "face", length: 0.5, fixed: true },
+      ],
+    }));
+    const start: number = clock.time("face") / clock.end;
+    assert.ok(start * clock.end > clock.time("face"));
+    const result: ReturnType<typeof frictionalHang> = frictionalHang(context, { ...props, phases: clock },
+      syntheticHumanPlan({ duration: clock.end, contacts: [
+        { part: "rightFoot", kind: "bear", start, end: 0.9 / clock.end, support: { kind: "ground" } },
+      ] }));
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.axis),
+      ["stances[1].holds[1].friction"]);
+    assert.ok(nclose(result.errors[0]!.location!.filmTime!, offset + 0.8));
+  });
+
+  test("simultaneous terminal arrivals have no interval bearing alone", (): void => {
+    const wall: IAutoMovieMotionHumanBase.IHold = props.stances[1]!.holds[1]!;
+    const result: ReturnType<typeof frictionalHang> = frictionalHang(context, {
+      phases, stances: [{ time: "end", holds: [wall, { ...wall, effector: left.effector }] }],
+    }, syntheticHumanPlan({ duration: phases.end, contacts: [
+      { part: "rightFoot", kind: "bear", start: 1, end: 1, support: { kind: "ground" } },
+      { part: "leftFoot", kind: "bear", start: 1, end: 1, support: { kind: "ground" } },
+    ] }));
+    assert.ok(result.success);
+    assert.equal(result.warnings, undefined);
+  });
+
+  test("a continuous hold can acquire a friction limit as its companion leaves", (): void => {
+    const wall: IAutoMovieMotionHumanBase.IHold = props.stances[1]!.holds[1]!;
+    const result: ReturnType<typeof frictionalHang> = frictionalHang(context, {
+      phases, stances: [
+        { time: "floor", holds: [left, { effector: right, target: wall.target }] },
+        { time: "face", holds: [wall], free: [left.effector] },
+      ],
+    }, syntheticHumanPlan({ duration: phases.end, contacts: [
+      { part: "rightFoot", kind: "bear", start: 0, end: 1, support: { kind: "ground" } },
+      { part: "leftFoot", kind: "plant", start: 0, end: 1 / 3, support: { kind: "ground" } },
+    ] }));
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.axis),
+      ["stances[1].holds[0].friction"]);
+    assert.ok(nclose(result.errors[0]!.location!.filmTime!, offset + 2));
+  });
+
+  test("a continuous knee bears through the lower leg and an unchanged limit is checked once", (): void => {
+    const knee: IAutoMovieMotionHumanBase.IHold = {
+      ...props.stances[1]!.holds[1]!, effector: { type: "knee", side: "right" },
+    };
+    const result: ReturnType<typeof frictionalHang> = frictionalHang(context, {
+      phases, stances: [
+        { time: "floor", holds: [knee] },
+        { time: "face", holds: [knee] },
+      ],
+    }, syntheticHumanPlan({ duration: phases.end, contacts: [
+      { part: "rightLowerLeg", kind: "plant", start: 0, end: 1, support: { kind: "ground" } },
+    ] }));
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.axis),
+      ["stances[0].holds[0].friction"]);
+    assert.ok(nclose(result.errors[0]!.location!.filmTime!, offset + 1.5));
+  });
 });

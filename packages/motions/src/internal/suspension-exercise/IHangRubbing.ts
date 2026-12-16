@@ -3,21 +3,13 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-/**
- * A hold whose friction lets it rub along its rail.
- */
+/** A stance's friction constraint on a bearing effector. */
 export interface IHangRubbing {
-  /** The previous stance's second, after which its stance makes the contact; unbounded for the first stance. */
-  from: number;
-
-  /** Its own stance's second, by which the contact is made; unbounded for the last stance. */
-  to: number;
-
   /** Its support part. */
   part: IAutoMovieMotionHumanSupport.Part;
 
-  /** The bone it bears through; none for the pelvis. */
-  bone: number | undefined;
+  /** The limb bone it bears through. */
+  bone: number;
 
   /** Its friction coefficient. */
   friction: number;
