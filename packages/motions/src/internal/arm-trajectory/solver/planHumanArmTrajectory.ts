@@ -44,6 +44,7 @@ import { prepareTrackHumanArmHolds } from "./prepareTrackHumanArmHolds";
 import { prepareUnseededHumanArmTrajectory } from "./prepareUnseededHumanArmTrajectory";
 import { readHumanArmRestInside } from "./readHumanArmRestInside";
 import { repairHumanArmTrajectory } from "./repairHumanArmTrajectory";
+import { solveStationaryHumanArmHold } from "./solveStationaryHumanArmHold";
 
 /**
  * Admit, retime or repair a laid path. With no laid path, fit the constrained
@@ -332,6 +333,14 @@ export function planHumanArmTrajectory(
       trajectories: trajectory.trajectories,
       state: { times: [...fine.times], x: trajectory.read.x, penalty: 0 },
     });
+
+  // A repaired endpoint can clear an embedded part but change the elbow
+  // branch inside a stationary hold. Try one branch before a warm retry
+  // can snap the previous solution back onto those same endpoints.
+  if (initialEvaluation.placement.term === "embedded") {
+    const steady = solveStationaryHumanArmHold(trajectory.read, bounded, solvedAt);
+    if (steady !== undefined) return solved(steady);
+  }
 
   // An earlier plan's solution of this action, read on its own knots as it
   // stands, is the plan where the model admits it there and on the frame
