@@ -11,6 +11,9 @@ import { digestSkinArgument } from "./digestSkinArgument";
  * the lining, crowns and other detached pieces.
  */
 export function digestHumanSkinSpec(spec: IHumanSkinPreparationSpec): string {
+  const specimenDigest: string = spec.specimenDigest;
+  if (typeof specimenDigest !== "string" || !/^sha256:[0-9a-f]{64}$/u.test(specimenDigest))
+    throw new Error("A skin spec requires the assembly source digest");
   return digestSkinArgument({
     builder: "AutoMovieHumanPreparedSkin.prepareSpec",
     version: PREPARED_SKIN_VERSION,
@@ -23,7 +26,7 @@ export function digestHumanSkinSpec(spec: IHumanSkinPreparationSpec): string {
     eyeGrid: spec.eyeGrid,
     mouthLod: spec.mouthLod,
     jaw: spec.jaw,
-    specimenDigest: spec.specimenDigest,
+    specimenDigest,
     // prepareHumanSkin reads bodyRig truthily, so every truthy value prepares
     // the same skin. Hash the normalized flag so equivalent inputs share one
     // identity and a false flag stops invalidating the cache.

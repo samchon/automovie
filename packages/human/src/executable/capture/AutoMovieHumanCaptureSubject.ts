@@ -1,4 +1,4 @@
-import { HUMAN_CAPTURE_PEOPLE } from "./HUMAN_CAPTURE_PEOPLE";
+import { readHumanCapturePerson } from "./readHumanCapturePerson";
 
 /**
  * Resolves a capture subject name to its person and pose.
@@ -40,14 +40,7 @@ export namespace AutoMovieHumanCaptureSubject {
     const { name } = input;
     const at: number = name.indexOf("@");
     const person: string = at === -1 ? name : name.slice(0, at);
-    const offered: (typeof HUMAN_CAPTURE_PEOPLE)[string] | undefined =
-      Object.hasOwn(HUMAN_CAPTURE_PEOPLE, person)
-        ? HUMAN_CAPTURE_PEOPLE[person]
-        : undefined;
-    if (offered === undefined)
-      throw new Error(
-        `Human defines no person "${person}"; it defines ${Object.keys(HUMAN_CAPTURE_PEOPLE).join(", ")}`,
-      );
+    const offered = readHumanCapturePerson(person);
     const pose: string = at === -1 ? offered.poses[0]! : name.slice(at + 1);
     if (!offered.poses.includes(pose))
       throw new Error(

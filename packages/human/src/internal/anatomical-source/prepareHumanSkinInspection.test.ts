@@ -24,6 +24,7 @@ import { readHumanContactWitness } from "../self-contact/readHumanContactWitness
 import { makeCylinderPart } from "../test/geometry/makeCylinderPart";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
+import { digestSkinArgument } from "../skin-rig/archive/digestSkinArgument";
 import { prepareHumanSkinInspection } from "./prepareHumanSkinInspection";
 
 const options: Skin.IPrepareOptions = {
@@ -40,6 +41,7 @@ test("the directed skin corners recover the actual source declaration only in th
   const sources: IHumanContactSource[] = [];
   const skin: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin({
     revision: "cylinder", chord: 0.001, piecesChord: 0.001,
+    specimenDigest: digestSkinArgument(part),
     construction: createSyntheticHumanConstructionParams(),
   }, {
     entry: "unused",

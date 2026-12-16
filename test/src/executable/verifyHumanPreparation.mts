@@ -16,7 +16,7 @@ import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 
-/** Maximum encoded F1 archive byte size allowed (#5152, 15 MiB). */
+/** Maximum encoded master archive byte size allowed (#5152, 15 MiB). */
 const ARCHIVE_MAX_BYTES: number = 15 * 1024 * 1024;
 
 /** Minimum valid prepared skin archive byte size (8-byte prefix + 32-byte trailer). */
@@ -28,9 +28,6 @@ const MAX_DECODE_BYTES: number = 1024 * 1024 * 1024;
 /** Per-child preparation timeout (10 minutes, bounded well inside the 60-minute CI job). */
 const PREPARE_TIMEOUT_MS: number = 10 * 60_000;
 
-/** Real F1 specimen revision and capture matrix pose sharing the Campaign 6 body rig. */
-const F1_REVISION: string = "f1";
-const F1_POSE: string = "body-closeups";
 
 /** Real Human package preparation entry relative to `packages/human`. */
 const HUMAN_PREPARE_ENTRY: string = "src/executable/prepareHumanSkinArchive.ts";
@@ -226,7 +223,7 @@ interface IPreparationProfileDiagnostics {
   };
 }
 
-interface IFixedF1TimingBreakdown {
+interface IFixedMasterTimingBreakdown {
   readonly constructionInputsMs: number | null;
   readonly assembleMs: number | null;
   readonly constructionFromMs: number | null;
@@ -264,11 +261,11 @@ interface IWorkspaceBridge {
   readonly runHumanSkinPreparation: (
     props: IHumanSkinPreparationProps,
   ) => Promise<IHumanSkinPrepareOutcome>;
-  readonly humanCaptureSkinOptions: (pose: string) => Record<string, unknown>;
-  readonly f1SpecimenDigest: () => string;
-  readonly serializeHumanMasterLodProfile: (
-    profile: unknown,
-  ) => Record<string, unknown>;
+  readonly preparationSubject: {
+    readonly revision: string;
+    readonly pose: string;
+    spec(): Record<string, unknown> & { readonly specimenDigest: string };
+  };
   readonly extractHumanPreparationProfiles: (
     stages: readonly Record<string, unknown>[],
   ) => IExtractedPreparationProfiles;
@@ -278,9 +275,6 @@ interface IWorkspaceBridge {
     skinProfile: unknown,
     expectedArchiveBytes?: number | null,
   ) => IPreparationProfileDiagnostics;
-  readonly AutoMovieHumanF1: {
-    masterLod(): unknown;
-  };
   readonly readPreparedMeshBuffers: (
     mesh: IDecodedMesh,
   ) => IPreparedMeshBuffers | undefined;
@@ -428,7 +422,7 @@ interface IVerificationReport {
   readonly limits: {
     readonly archiveMaxBytes: number;
   };
-  readonly timingBreakdown: IFixedF1TimingBreakdown;
+  readonly timingBreakdown: IFixedMasterTimingBreakdown;
   readonly realtime: {
     readonly budgetMs: number;
     readonly mesh: string;
@@ -600,7 +594,7 @@ function createPackageLocationPlugin(): IEsbuildPlugin {
 }
 
 /**
- * Bundle the real workspace CLI preparation host and F1 modules into an
+ * Bundle the real workspace CLI preparation host and Human modules into an
  * isolated CJS bridge under `workDir` so Node 22 `--experimental-strip-types`
  * runs directly from workspace source without a prior `pnpm build`.
  */
@@ -897,9 +891,9 @@ function inspectDecodedSkin(
   if (bodyTriangles <= 0 || !Number.isInteger(bodyTriangles))
     issues.push(`${label}: invalid body triangle count ${bodyTriangles}`);
   if (contactTargetCount === 0)
-    issues.push(`${label}: expected baked contact.* morph targets on F1`);
+    issues.push(`${label}: expected baked contact.* morph targets on the master`);
   if (contactPairCount === 0)
-    issues.push(`${label}: expected contact pairs on F1`);
+    issues.push(`${label}: expected contact pairs on the master`);
 
   const compareArray = (
     partLabel: string,
@@ -1058,18 +1052,18 @@ function readStageElapsedMs(
 }
 
 /**
- * Separate fixed-F1 construction-through-actual-mesh timing from rigging
+ * Separate fixed-master construction-through-actual-mesh timing from rigging
  * (full wall-clock rig including contact vs profiled `skinProfile.subStages`)
  * and archive encoding so construction optimization and rigging optimization
  * are tracked independently with explicit missing-field detection.
  */
-function summarizeFixedF1Timing(
+function summarizeFixedMasterTiming(
   cold: IColdMetrics,
   profiledStages: readonly Record<string, unknown>[],
   constructionProfile: Record<string, unknown> | null,
   realizationProfile: Record<string, unknown> | null,
   skinProfile: Record<string, unknown> | null,
-): IFixedF1TimingBreakdown {
+): IFixedMasterTimingBreakdown {
   const stageMap: Map<string, number> = new Map<string, number>();
   const rawStages: unknown = constructionProfile?.stages;
   if (Array.isArray(rawStages)) {
@@ -1270,7 +1264,7 @@ function summarizeFixedF1Timing(
 }
 
 /**
- * Compare cold and cached F1 loads with two fresh serial preparations.
+ * Compare cold and cached master loads with two fresh serial preparations.
  * Profile just one rebuild to check that instrumentation preserves the archive.
  */
 async function main(): Promise<void> {
@@ -1409,7 +1403,7 @@ async function main(): Promise<void> {
     };
 
     process.stderr.write(
-      `[verify-human] starting cold F1 load (${versionTag})\n`,
+      `[verify-human] starting cold master load (${versionTag})\n`,
     );
     const coldMemoryStore: IHumanSkinMemoryStore =
       bridge.createHumanSkinMemoryStore();
@@ -1445,15 +1439,9 @@ async function main(): Promise<void> {
         // Compute specimen digest, spec payload, and specIdentity inside the
         // timed cold measurement so first-call digest caches are never pre-warmed.
         const hashStart: number = performance.now();
-        specimenDigest = bridge.f1SpecimenDigest();
-        rawSpec = {
-          revision: F1_REVISION,
-          ...bridge.serializeHumanMasterLodProfile(
-            bridge.AutoMovieHumanF1.masterLod(),
-          ),
-          ...bridge.humanCaptureSkinOptions(F1_POSE),
-          specimenDigest,
-        };
+        const spec = bridge.preparationSubject.spec();
+        rawSpec = spec;
+        specimenDigest = spec.specimenDigest;
         wireSpec = JSON.parse(JSON.stringify(rawSpec)) as Record<
           string,
           unknown
@@ -1638,15 +1626,9 @@ async function main(): Promise<void> {
     // If cold failed before computing specIdentity, derive spec inputs now so
     // the serial rebuilds and report still have complete spec metadata.
     if (specIdentity.length === 0) {
-      specimenDigest = bridge.f1SpecimenDigest();
-      rawSpec = {
-        revision: F1_REVISION,
-        ...bridge.serializeHumanMasterLodProfile(
-          bridge.AutoMovieHumanF1.masterLod(),
-        ),
-        ...bridge.humanCaptureSkinOptions(F1_POSE),
-        specimenDigest,
-      };
+      const spec = bridge.preparationSubject.spec();
+      rawSpec = spec;
+      specimenDigest = spec.specimenDigest;
       wireSpec = JSON.parse(JSON.stringify(rawSpec)) as Record<string, unknown>;
       specIdentity = bridge.AutoMovieHumanPreparedSkin.specIdentity(wireSpec);
       specHash = specIdentity.slice("sha256:".length);
@@ -1693,7 +1675,7 @@ async function main(): Promise<void> {
       warmMemoryMetrics = { ...warmMemoryMetrics, error: skipped };
     } else {
       process.stderr.write(
-        "[verify-human] starting warm F1 disk-hit and memory-hit loads\n",
+        "[verify-human] starting warm master disk-hit and memory-hit loads\n",
       );
       const warmMemoryStore: IHumanSkinMemoryStore =
         bridge.createHumanSkinMemoryStore();
@@ -1719,14 +1701,7 @@ async function main(): Promise<void> {
         try {
           const start: number = performance.now();
           const hashStart: number = performance.now();
-          const warmRawSpec: Record<string, unknown> = {
-            revision: F1_REVISION,
-            ...bridge.serializeHumanMasterLodProfile(
-              bridge.AutoMovieHumanF1.masterLod(),
-            ),
-            ...bridge.humanCaptureSkinOptions(F1_POSE),
-            specimenDigest: bridge.f1SpecimenDigest(),
-          };
+          const warmRawSpec: Record<string, unknown> = bridge.preparationSubject.spec();
           const warmWire: Record<string, unknown> = JSON.parse(
             JSON.stringify(warmRawSpec),
           ) as Record<string, unknown>;
@@ -1803,14 +1778,7 @@ async function main(): Promise<void> {
         try {
           const start: number = performance.now();
           const hashStart: number = performance.now();
-          const warmRawSpec: Record<string, unknown> = {
-            revision: F1_REVISION,
-            ...bridge.serializeHumanMasterLodProfile(
-              bridge.AutoMovieHumanF1.masterLod(),
-            ),
-            ...bridge.humanCaptureSkinOptions(F1_POSE),
-            specimenDigest: bridge.f1SpecimenDigest(),
-          };
+          const warmRawSpec: Record<string, unknown> = bridge.preparationSubject.spec();
           const warmWire: Record<string, unknown> = JSON.parse(
             JSON.stringify(warmRawSpec),
           ) as Record<string, unknown>;
@@ -2132,10 +2100,10 @@ async function main(): Promise<void> {
     }
 
     // -----------------------------------------------------------------------
-    // 5. Summarize fixed-F1 construction-through-mesh vs rig timing and
+    // 5. Summarize fixed-master construction-through-mesh vs rig timing and
     //    evaluate every gate independently.
     // -----------------------------------------------------------------------
-    const timingBreakdown: IFixedF1TimingBreakdown = summarizeFixedF1Timing(
+    const timingBreakdown: IFixedMasterTimingBreakdown = summarizeFixedMasterTiming(
       coldMetrics,
       profiledRun?.stages ?? [],
       constructionProfile,
@@ -2309,8 +2277,8 @@ async function main(): Promise<void> {
         tempRootKind,
       },
       spec: {
-        revision: F1_REVISION,
-        pose: F1_POSE,
+        revision: bridge.preparationSubject.revision,
+        pose: bridge.preparationSubject.pose,
         preparedSkinVersion,
         identity: specIdentity,
         specimenDigest,

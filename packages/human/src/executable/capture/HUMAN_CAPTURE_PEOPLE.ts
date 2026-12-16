@@ -2,6 +2,9 @@ import type { IAutoMovieHumanF1 } from "@automovie/interface";
 
 import { AutoMovieHumanEmptyProbes } from "../../generation/anatomy/AutoMovieHumanEmptyProbes";
 import { AutoMovieHumanF1 } from "../../internal/native-body/f1/AutoMovieHumanF1";
+import { HUMAN_F1_ASSEMBLY_PROVIDER } from "../../internal/native-body/f1/HUMAN_F1_ASSEMBLY_PROVIDER";
+import type { IHumanAssemblyProvider } from "../../internal/native-body/placement/IHumanAssemblyProvider";
+import type { IHumanMasterLodProfile } from "../../internal/native-body/master-lod/IHumanMasterLodProfile";
 import { HUMAN_F1_EMPTY_PROBES } from "../../internal/native-body/HUMAN_F1_EMPTY_PROBES";
 
 /**
@@ -19,6 +22,8 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
   >
 > = {
   f1: {
+    assembly: HUMAN_F1_ASSEMBLY_PROVIDER,
+    masterLod: AutoMovieHumanF1.masterLod,
     members: AutoMovieHumanF1.FAMILIES,
     create: (): IAutoMovieHumanF1.IPiece[] => AutoMovieHumanF1.create(),
     poses: [
@@ -51,6 +56,9 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
 };
 
 interface IHumanCapturePeopleEntry {
+  readonly assembly: IHumanAssemblyProvider;
+  readonly masterLod: () => IHumanMasterLodProfile;
+
   /*
    * The authored families the surface is lofted from, with their mirroring.
    */

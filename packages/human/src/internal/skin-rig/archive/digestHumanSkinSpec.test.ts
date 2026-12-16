@@ -184,7 +184,6 @@ describe("digestHumanSkinSpec", (): void => {
       { ...SPEC, bodyRig: false },
       { ...SPEC, includeCoordinates: false },
       { ...SPEC, specimenDigest: "sha256:" + "2".repeat(64) },
-      { ...SPEC, specimenDigest: undefined },
       {
         ...SPEC,
         construction: {
@@ -269,5 +268,13 @@ describe("digestHumanSkinSpec", (): void => {
     ];
     for (const variant of variants)
       assert.notEqual(digestHumanSkinSpec(variant), identity);
+  });
+
+  test("requires an assembly identity before a wire document can key an archive", () => {
+    const missing: IHumanSkinPreparationSpec = JSON.parse(
+      JSON.stringify({ ...SPEC, specimenDigest: undefined }),
+    );
+    assert.throws(() => digestHumanSkinSpec(missing), /assembly source digest/u);
+    assert.throws(() => digestHumanSkinSpec({ ...SPEC, specimenDigest: "bad" }), /assembly source digest/u);
   });
 });

@@ -11,7 +11,7 @@ import type { IHumanSkinPreparationMouthLod } from "./IHumanSkinPreparationMouth
  * The complete pre-realization input of one realistic skin preparation: the
  * specimen's construction parameter preset content, the construction and
  * piece tessellation chords, optional per-face chord or display-grid overrides,
- * an optional specimen preset digest, and the static preparation flags.
+ * the assembly source digest, and the static preparation flags.
  * Everything preparation also reads — the realized mesh, the segment frames,
  * the mouth anatomy, the face landmarks and the eye and mouth pieces — derives
  * deterministically from this spec, so the spec content keys the published
@@ -76,11 +76,11 @@ export interface IHumanSkinPreparationSpec {
   includeCoordinates?: boolean;
 
   /**
-   * Optional digest of specimen-specific native datum and assembly tables
-   * injected by the caller so native-law edits invalidate the archive without
-   * coupling skin-rig hashing to one specimen preset.
+   * Digest of the assembly's fixed inputs, including the reference frames,
+   * family geometry and attachment controls. The host verifies this against
+   * the selected provider before constructing the requested skin.
    */
-  specimenDigest?: string;
+  specimenDigest: string;
 
   /** The specimen construction parameter preset content, as pure JSON data. */
   construction: IHumanBodyConstructionParams;

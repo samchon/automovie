@@ -14,6 +14,7 @@ import { loadHumanCaptureSkin } from "./loadHumanCaptureSkin";
 describe("loadHumanCaptureSkin", (): void => {
   const spec: Skin.IPrepareSpec = {
     revision: "synthetic-tube",
+    specimenDigest: "sha256:" + "1".repeat(64),
     chord: 1,
     piecesChord: 1,
     construction: createSyntheticHumanConstructionParams(),

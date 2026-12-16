@@ -183,6 +183,34 @@ function assemblySource(): IHumanAssemblySource {
   };
 }
 
+test("reject a different assembly before allocating construction work", (): void => {
+  const input: IHumanAssemblySource = assemblySource();
+  const params: IHumanBodyConstructionParams = createSyntheticHumanConstructionParams();
+  function provider(source: IHumanAssemblySource, kneeStationMm: number = 10): IHumanAssemblyProvider {
+    return prepareHumanAssemblyProvider(source, { armEndMm: 20, kneeStationMm }, params);
+  }
+  const specimenDigest: string = provider(input).sourceDigest();
+  assert.equal(provider(assemblySource()).sourceDigest(), specimenDigest);
+  const moved: IHumanNeutralAssembly = {
+    ...input.reference,
+    reference: humanSegmentFrameWorld(input.reference.table.chain, turn),
+  };
+  for (const changed of [
+    provider({ ...input, reference: moved }),
+    provider({ ...input, armRailsMm: [[1, 4, 4, 3], [1, 2, 4, 4]] }),
+    provider({ ...input, noseRailsMm: [2, 2, 2, 3] }),
+    provider(input, 11),
+  ]) {
+    const phases: string[] = [];
+    assert.throws(() => constructHumanSkinArchiveInputs(
+      changed,
+      { revision: "shaft", specimenDigest, construction: params, chord: 0.001, piecesChord: 0.001 },
+      { phase: (name: string): void => { phases.push(name); } },
+    ), /different identities/);
+    assert.deepEqual(phases, []);
+  }
+});
+
 test("realize a single shaft with the supplied placement, stations and oral registration", (): void => {
   const input: IHumanAssemblySource = assemblySource();
   const params: IHumanBodyConstructionParams = createSyntheticHumanConstructionParams();
@@ -237,6 +265,7 @@ test("realize a single shaft with the supplied placement, stations and oral regi
     provider,
     {
       revision: "shaft",
+      specimenDigest: provider.sourceDigest(),
       construction: params,
       chord: 0.001,
       piecesChord: 0.001,

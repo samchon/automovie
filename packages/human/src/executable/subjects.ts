@@ -18,7 +18,7 @@ import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallb
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
 import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
-import { HUMAN_F1_ASSEMBLY_PROVIDER } from "../internal/native-body/f1/HUMAN_F1_ASSEMBLY_PROVIDER";
+import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
@@ -96,7 +96,7 @@ function constructSkinInputs(
   phase: (name: string) => void,
   onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"],
 ): IHumanCaptureSkinFallback {
-  return constructHumanSkinArchiveInputs(HUMAN_F1_ASSEMBLY_PROVIDER, spec, {
+  return constructHumanSkinArchiveInputs(readHumanCapturePerson(spec.revision).assembly, spec, {
     phase,
     onMesh,
     onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>

@@ -14,7 +14,7 @@ import { AutoMovieHumanPreparedSkin as Skin } from "../skeleton/skin/AutoMovieHu
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
 import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSubject";
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
-import { HUMAN_F1_ASSEMBLY_PROVIDER } from "../internal/native-body/f1/HUMAN_F1_ASSEMBLY_PROVIDER";
+import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { skinMeshes } from "./skinMeshes";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
@@ -70,7 +70,7 @@ export function traceHumanSkinPreparation(
   }
 
   const inputs: IHumanCaptureSkinFallback = constructHumanSkinArchiveInputs(
-    HUMAN_F1_ASSEMBLY_PROVIDER,
+    readHumanCapturePerson(spec.revision).assembly,
     spec,
     {
       ...(trace === undefined && host.onPhase === undefined ? {} : { phase }),

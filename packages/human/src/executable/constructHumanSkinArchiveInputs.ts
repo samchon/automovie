@@ -32,6 +32,8 @@ export function constructHumanSkinArchiveInputs(
     readonly realizationProfile?: AutoMovieCoreConstruction.IRealizationProfile;
   },
 ): IHumanCaptureSkinFallback {
+  if (provider.sourceDigest() !== spec.specimenDigest)
+    throw new Error("The skin request and its assembly source have different identities");
   const person: string = spec.revision;
   const profile: IHumanConstructionProfile | undefined = hooks?.profile;
   const realizationProfile:

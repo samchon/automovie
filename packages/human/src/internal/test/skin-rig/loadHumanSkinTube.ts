@@ -22,6 +22,7 @@ export async function loadHumanSkinTube(
   let stages: number = 0;
   const spec: IHumanSkinPreparationSpec = {
     revision,
+    specimenDigest: "sha256:" + "1".repeat(64),
     chord: 1,
     piecesChord: 1,
     construction: createSyntheticHumanConstructionParams(),

@@ -12,7 +12,7 @@ import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSki
 import { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
 import { summarizeHumanConstruction } from "./summarizeHumanConstruction";
-import { HUMAN_F1_ASSEMBLY_PROVIDER } from "../internal/native-body/f1/HUMAN_F1_ASSEMBLY_PROVIDER";
+import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { createHumanSkinArchiveHostBindings } from "./createHumanSkinArchiveHostBindings";
 
@@ -74,7 +74,7 @@ export async function prepareHumanSkinArchive(
     createHumanSkinArchiveHostBindings(spec, host, onSubStage, start);
   const phase: (name: string) => void = hostBindings.phase;
   const inputs: IHumanCaptureSkinFallback = constructHumanSkinArchiveInputs(
-    HUMAN_F1_ASSEMBLY_PROVIDER,
+    readHumanCapturePerson(spec.revision).assembly,
     spec,
     {
       phase,
@@ -186,10 +186,7 @@ function readSpec(input: unknown): IHumanSkinPreparationSpec {
     if (typeof mouthRecord.chord !== "number" || mouthRecord.chord <= 0)
       throw new Error("the preparation spec holds invalid mouthLod.chord");
   }
-  if (
-    record.specimenDigest !== undefined &&
-    typeof record.specimenDigest !== "string"
-  )
+  if (typeof record.specimenDigest !== "string")
     throw new Error("the preparation spec holds invalid specimenDigest");
   if (
     record.includeCoordinates !== undefined &&

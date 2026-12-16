@@ -8,6 +8,7 @@ import { digestHumanSkinSpec } from "./digestHumanSkinSpec";
 test("wire round trips preserve native detail, sided grid edits and the smallest collar row count", (): void => {
   const native: IHumanSkinPreparationSpec = {
     revision: "synthetic",
+    specimenDigest: "sha256:" + "1".repeat(64),
     chord: 0.001,
     piecesChord: 0.001,
     construction: createSyntheticHumanConstructionParams(),
