@@ -3,8 +3,7 @@ import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
   IAutoMovieViewAxis,
@@ -45,7 +44,7 @@ import { prepareHumanNativeEdits } from "./prepareHumanNativeEdits";
 const SEARCH_DOMAIN_PAD_MM: number = 2;
 
 /**
- * Prepare a closed-form adapter mapping `IAutoMovieHumanF1NativeLaw.IFields`
+ * Prepare a closed-form adapter mapping `IAutoMovieHumanNativeFields`
  * into Mode-A wall owner updates and eye-chamber-synchronized skeleton rest
  * frames (#5154).
  *
@@ -154,7 +153,7 @@ export function prepareHumanNativeModeAAdapter(
   registerOwner(legMirrorName, legMirrorRefAxis, legPrior);
 
   interface IDigitSpec {
-    readonly digit: IAutoMovieHumanF1.IDigit;
+    readonly digit: IHumanNativeModeAConfig["original"]["digits"][number];
     readonly name: string;
     readonly mirrorName: string;
     readonly refAxis: IAutoMovieViewAxis.IAxis;
@@ -278,7 +277,7 @@ export function prepareHumanNativeModeAAdapter(
   };
 
   function adapt(
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
+    fields: IAutoMovieHumanNativeFields,
   ): IHumanNativeModeAAdaptResult {
     if (fields === zero) return neutralResult;
     validateHumanNativeCalipers(fields);

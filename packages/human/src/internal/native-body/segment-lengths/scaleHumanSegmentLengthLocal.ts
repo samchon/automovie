@@ -1,6 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanNativeFields,
 } from "@automovie/interface";
 
 import type { IHumanExtremityAxes } from "./IHumanExtremityAxes";
@@ -19,8 +19,8 @@ import { prepareHumanSegmentScale } from "./prepareHumanSegmentScale";
  * - All other datums remain invariant in their owning segment frames.
  */
 export function scaleHumanSegmentLengthLocal(
-  fields: IAutoMovieHumanF1SegmentLengths.IFields,
-  reference: IAutoMovieHumanF1SegmentLengths.IFields,
+  fields: IAutoMovieHumanNativeFields.ILengths,
+  reference: IAutoMovieHumanNativeFields.ILengths,
   name: string,
   spec: IHumanSegmentLengthSpec,
   axes?: IHumanExtremityAxes,

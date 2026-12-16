@@ -2,7 +2,7 @@ import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1Placing,
-  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanNativeFields,
 } from "@automovie/interface";
 
 import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
@@ -16,8 +16,8 @@ import { readHumanExtremityAxes } from "./readHumanExtremityAxes";
  * The skeleton and every dependent landmark read the same measured generation.
  */
 export function prepareHumanSegmentScale(
-  fields: IAutoMovieHumanF1SegmentLengths.IFields,
-  reference: IAutoMovieHumanF1SegmentLengths.IFields,
+  fields: IAutoMovieHumanNativeFields.ILengths,
+  reference: IAutoMovieHumanNativeFields.ILengths,
   spec: IHumanSegmentLengthSpec,
   axes: IHumanExtremityAxes = readHumanExtremityAxes(
     spec.chain,

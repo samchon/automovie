@@ -1,8 +1,8 @@
-import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
+import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 
 import type { IHumanNativeEditCoverage } from "./IHumanNativeEditCoverage";
 
-type Fields = IAutoMovieHumanF1NativeLaw.IFields;
+type Fields = IAutoMovieHumanNativeFields;
 type Group = "arm" | "leg" | "wall" | "roots" | "extremities";
 
 /** Admit the whole edit before binding or writing any vertices. */
@@ -55,7 +55,7 @@ export function prepareHumanNativeEdits(
           : sampled;
       for (const axis of ["depth", "breadth"] as const)
         register(group + "." + key + "." + axis, (f: Fields): number => {
-          const sizes: Record<string, IAutoMovieHumanF1NativeLaw.ISize> = f[group];
+          const sizes: Record<string, IAutoMovieHumanNativeFields.ISize> = f[group];
           return sizes[key]![axis];
         }, support);
     }

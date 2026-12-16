@@ -6,8 +6,7 @@ import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
@@ -15,19 +14,21 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanConicSection } from "../../generation/body/surface/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1 } from "../native-body/f1/AutoMovieHumanF1";
-import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_WALL";
+
+import { createHumanTubeProvider } from "../test/skin-rig/createHumanTubeProvider";
+import { humanMaterialPathCreate } from "../kinematics/material-path/humanMaterialPathCreate";
+import { humanSegmentFrameCompose } from "../kinematics/segment-frame/humanSegmentFrameCompose";
+import { humanSegmentFrameColumns } from "../kinematics/segment-frame/humanSegmentFrameColumns";
+import { resolveHumanPlacementFrame } from "../native-body/placement/resolveHumanPlacementFrame";
 import { humanCaliperRatios } from "../native-body/native-scaling/humanCaliperRatios";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
 import type { IHumanEyeConstructionParams } from "../head/eye-construction/IHumanEyeConstructionParams";
 import { readHumanEyeChamberLandmarks } from "../head/eye-construction/readHumanEyeChamberLandmarks";
 import { humanSegmentFrameUnit } from "../kinematics/segment-frame/humanSegmentFrameUnit";
-import { humanF1NativePathTrunk } from "../native-body/f1-native-path/humanF1NativePathTrunk";
-import { humanF1PlacementFrame } from "../native-body/f1-placement/humanF1PlacementFrame";
+
 import { buildHumanWallScaleProfile } from "../native-body/native-scaling/buildHumanWallScaleProfile";
 import { computeHumanEyeChamberShift } from "../native-body/native-scaling/computeHumanEyeChamberShift";
-import { humanF1TrunkLengthMap } from "../trunk/f1-trunk-length/humanF1TrunkLengthMap";
-import { humanF1TrunkLengthPreimage } from "../trunk/f1-trunk-length/humanF1TrunkLengthPreimage";
+
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
 import type { IHumanNativeSkeletonReference } from "./IHumanNativeSkeletonReference";
@@ -40,7 +41,7 @@ import { syncHumanParametricSkeleton } from "./syncHumanParametricSkeleton";
  * constants: the test verifies only universal mathematical and synchronization
  * invariants independent of any single specimen.
  */
-function createSyntheticFields(): IAutoMovieHumanF1NativeLaw.IFields {
+function createSyntheticFields(): IAutoMovieHumanNativeFields {
   return {
     hipJointCentreBreadth: 180,
     breastProjection: 40,
@@ -187,12 +188,12 @@ function createSyntheticEyeParams(): IHumanEyeConstructionParams {
 
 /**
  * Reference eye and ear placement on the synthetic straight trunk, built
- * directly from `buildHumanWallScaleProfile`, `humanF1TrunkLengthMap`,
+ * directly from `buildHumanWallScaleProfile`, `tube.trunkMap`,
  * `readHumanEyeChamberLandmarks`, and `computeHumanEyeChamberShift`.
  */
 function oracleEyeShiftedFrames(
-  fields: IAutoMovieHumanF1NativeLaw.IFields,
-  zero: IAutoMovieHumanF1NativeLaw.IFields,
+  fields: IAutoMovieHumanNativeFields,
+  zero: IAutoMovieHumanNativeFields,
   originalFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   originalTrunk: IAutoMovieHumanConicLoft.IFamily,
   boneFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
@@ -206,17 +207,17 @@ function oracleEyeShiftedFrames(
   );
   const shoulderStation: number = AutoMovieCoreSolidVector.dot(
     AutoMovieCoreSolidVector.sub(
-      humanF1PlacementFrame("humerus", originalFrames).origin,
+      resolveHumanPlacementFrame("humerus", originalFrames).origin,
       trunkFrame.origin,
     ),
     tangent,
   );
   const shoulderRatio: number =
-    humanF1PlacementFrame("humerus", boneFrames).origin[2] /
-    humanF1PlacementFrame("humerus", originalFrames).origin[2];
+    resolveHumanPlacementFrame("humerus", boneFrames).origin[2] /
+    resolveHumanPlacementFrame("humerus", originalFrames).origin[2];
   const wall: (station: number) => AutoMovieVector2Tuple =
     buildHumanWallScaleProfile(
-      HUMAN_F1_NATIVE_CALIBRATION_WALL.map(
+      tube.calibration.wall.map(
         ([name, station]): readonly [number, AutoMovieVector2Tuple] => [
           station,
           humanCaliperRatios(fields.wall[name], zero.wall[name]),
@@ -227,10 +228,10 @@ function oracleEyeShiftedFrames(
     );
   const crown: AutoMovieVector3Tuple = placedTrunk
     .centres[1]! as AutoMovieVector3Tuple;
-  const trunkMap = humanF1TrunkLengthMap(boneFrames, crown);
-  const trunkPath: IAutoMovieViewAxis.IAxis = humanF1NativePathTrunk(
-    placedTrunk,
-    boneFrames,
+  const trunkMap = tube.trunkMap(boneFrames, crown);
+  const trunkPath: IAutoMovieViewAxis.IAxis = humanMaterialPathCreate(
+    humanConicLoftAxis(placedTrunk),
+    trunkMap,
   );
   const personSkinPoint = (
     point: AutoMovieVector3Tuple,
@@ -245,7 +246,7 @@ function oracleEyeShiftedFrames(
       AutoMovieCoreSolidVector.sub(point, origin),
       along,
     );
-    const s: number = humanF1TrunkLengthPreimage(trunkMap, trunkMap(0) + projected);
+    const s: number = tube.trunkPreimage(trunkMap, trunkMap(0) + projected);
     const f: IAutoMovieLoftSectionFrame = trunkPath.at(s);
     const [a, b]: AutoMovieVector2Tuple = wall(s);
     const local: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
@@ -268,7 +269,7 @@ function oracleEyeShiftedFrames(
   };
   const [apex, lens]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] =
     readHumanEyeChamberLandmarks({ frames: boneFrames }, eyeParams);
-  const headForward: AutoMovieVector3Tuple = humanF1PlacementFrame(
+  const headForward: AutoMovieVector3Tuple = resolveHumanPlacementFrame(
     "head",
     boneFrames,
   ).axes[0];
@@ -278,13 +279,13 @@ function oracleEyeShiftedFrames(
     personSkinPoint,
     headForward,
   );
-  const eye: IAutoMovieHumanSegmentFrame = humanF1PlacementFrame(
+  const eye: IAutoMovieHumanSegmentFrame = resolveHumanPlacementFrame(
     "eye",
     boneFrames,
   );
   // Tragion is the external ear origin. Its wall displacement is independent
   // of the more anterior chamber selection and the first helix section.
-  const ear: IAutoMovieHumanSegmentFrame = humanF1PlacementFrame("ear", boneFrames);
+  const ear: IAutoMovieHumanSegmentFrame = resolveHumanPlacementFrame("ear", boneFrames);
   return new Map(boneFrames).set("ear", {
     ...ear,
     origin: personSkinPoint(ear.origin),
@@ -294,48 +295,52 @@ function oracleEyeShiftedFrames(
   });
 }
 
-/**
- * Lightweight `IPrepared` hook that runs `AutoMovieHumanF1.nativeFrom`'s real
- * skeleton chain (`chain` -> `hipSupport` -> `resolve` -> `frames`) and then
- * applies the real closed-form eye-chamber shift without running B-rep lofting.
- */
+const tube = createHumanTubeProvider(createSyntheticFields(), 120);
+
+function extractSkeleton(
+  fields: IAutoMovieHumanNativeFields,
+  reference?: IHumanNativeSkeletonReference,
+): AutoMovieHumanParametricShape.INativeSkeletonRest {
+  return AutoMovieHumanParametricShape.extractSkeleton(fields, reference, tube);
+}
+
+/** Recompose the measured joint chain as rigid transforms, independently of the SDK frame reader. */
+function composeRest(fields: IAutoMovieHumanNativeFields) {
+  const { chain } = tube.extractSkeleton(fields);
+  const frames = new Map<string, IAutoMovieHumanSegmentFrame>();
+  for (const { name, parent, offset, rotation } of chain) {
+    const local = humanSegmentFrameColumns(offset, rotation);
+    frames.set(name, parent === null ? local : humanSegmentFrameCompose(frames.get(parent)!, local));
+  }
+  // Joint-centre edits leave rotations and the standing ankle height fixed.
+  // Check lengths on the composed world points in mm, independently of the scaling method.
+  for (const [from, to, length] of [
+    ["humerus", "forearm", fields.lengths.upperArm],
+    ["forearm", "hand", fields.lengths.forearm],
+    ["femur", "tibia", fields.lengths.thigh],
+    ["tibia", "foot", fields.lengths.shank],
+    ["pelvis", "thorax", fields.lengths.pelvisToThorax],
+    ["thorax", "head", fields.lengths.thoraxToHead],
+  ] as const) {
+    const actual = originErrorMm(frames.get(from)!, frames.get(to)!);
+    assert.ok(Math.abs(actual - length) < 1e-10, `${from} to ${to}: ${actual} vs ${length}`);
+  }
+  assert.ok(Math.abs(frames.get("foot")!.origin[1] - 75) < 1e-10);
+  return { frames };
+}
+
 function createNativeEyeOraclePrepared(
-  zero: IAutoMovieHumanF1NativeLaw.IFields,
+  zero: IAutoMovieHumanNativeFields,
   originalFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   originalTrunk: IAutoMovieHumanConicLoft.IFamily,
   eyeParams: IHumanEyeConstructionParams,
-): IAutoMovieHumanF1NativeLaw.IPrepared {
-  return {
-    fields: zero,
-    calibration: {
-      nativeSourceReadAttempts: 0,
-      originalProjection: {
-        point0ReadAttempts: 0,
-        axis2ReadAttempts: 0,
-      },
-      milliseconds: 0,
-    },
-    apply: (
-      next: IAutoMovieHumanF1NativeLaw.IFields,
-      bone: IAutoMovieHumanF1.IAssembly,
-    ): IAutoMovieHumanF1.IAssembly => {
-      const placedTrunk: IAutoMovieHumanConicLoft.IFamily =
-        createSyntheticTrunkFamily(bone.frames, next.lengths.headHeight);
-      const frames: Map<string, IAutoMovieHumanSegmentFrame> =
-        oracleEyeShiftedFrames(
-          next,
-          zero,
-          originalFrames,
-          originalTrunk,
-          bone.frames,
-          placedTrunk,
-          eyeParams,
-        );
-      return { ...bone, frames };
-    },
-    tapeFamilies: (): IAutoMovieHumanF1NativeLaw.ITapeFamilies => {
-      throw new Error("tapeFamilies is unused by skeleton extraction tests");
-    },
+) {
+  return (fields: IAutoMovieHumanNativeFields) => {
+    const { frames } = composeRest(fields);
+    const placed = createSyntheticTrunkFamily(frames, fields.lengths.headHeight);
+    return { frames: oracleEyeShiftedFrames(
+      fields, zero, originalFrames, originalTrunk, frames, placed, eyeParams,
+    ) };
   };
 }
 
@@ -371,7 +376,7 @@ describe("extractHumanNativeSkeleton", () => {
     const base: ReturnType<typeof createSyntheticFields> = createSyntheticFields();
     function readSpan(breadth: number): number {
       const rest: ReturnType<typeof AutoMovieHumanParametricShape.extractSkeleton> =
-        AutoMovieHumanParametricShape.extractSkeleton({ ...base, hipJointCentreBreadth: breadth });
+        extractSkeleton({ ...base, hipJointCentreBreadth: breadth });
       for (const joint of rest.chain)
         if (joint.name === "femur")
           return 2 * Math.abs(joint.offset[2]);
@@ -389,12 +394,12 @@ describe("extractHumanNativeSkeleton", () => {
   });
 
   test("reproduces the native path's chain-composed rest frames bit-identically", () => {
-    const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
-    const baseRest = AutoMovieHumanParametricShape.extractSkeleton(base);
+    const base: IAutoMovieHumanNativeFields = createSyntheticFields();
+    const baseRest = extractSkeleton(base);
     const originalTrunk: IAutoMovieHumanConicLoft.IFamily =
       createSyntheticTrunkFamily(baseRest.frames, base.lengths.headHeight);
     const eyeParams: IHumanEyeConstructionParams = createSyntheticEyeParams();
-    const prepared: IAutoMovieHumanF1NativeLaw.IPrepared =
+    const prepared =
       createNativeEyeOraclePrepared(
         base,
         baseRest.frames,
@@ -409,11 +414,11 @@ describe("extractHumanNativeSkeleton", () => {
       reposeTrunk: (
         _prior: IAutoMovieHumanConicLoft.IFamily,
         frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
-        next: IAutoMovieHumanF1NativeLaw.IFields,
+        next: IAutoMovieHumanNativeFields,
       ): IAutoMovieHumanConicLoft.IFamily =>
         createSyntheticTrunkFamily(frames, next.lengths.headHeight),
     };
-    const variants: IAutoMovieHumanF1NativeLaw.IFields[] = [
+    const variants: IAutoMovieHumanNativeFields[] = [
       base,
       {
         ...base,
@@ -456,18 +461,9 @@ describe("extractHumanNativeSkeleton", () => {
     let worstAxes: number = 0;
     for (const fields of variants) {
       const bare: ReturnType<typeof AutoMovieHumanParametricShape.extractSkeleton> =
-        AutoMovieHumanParametricShape.extractSkeleton(fields);
+        extractSkeleton(fields);
       // Capture every unmodified joint before either skin attachment moves.
-      const unseated: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.nativeFrom(
-        fields,
-        {
-          ...prepared,
-          apply: (
-            _fields: IAutoMovieHumanF1NativeLaw.IFields,
-            bone: IAutoMovieHumanF1.IAssembly,
-          ): IAutoMovieHumanF1.IAssembly => bone,
-        },
-      );
+      const unseated = composeRest(fields);
       assert.equal(bare.frames.size, unseated.frames.size);
       for (const [name, frame] of bare.frames) {
         const expected: IAutoMovieHumanSegmentFrame | undefined =
@@ -484,11 +480,8 @@ describe("extractHumanNativeSkeleton", () => {
         }
       }
       const extraction: ReturnType<typeof AutoMovieHumanParametricShape.extractSkeleton> =
-        AutoMovieHumanParametricShape.extractSkeleton(fields, reference);
-      const assembly: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.nativeFrom(
-        fields,
-        prepared,
-      );
+        extractSkeleton(fields, reference);
+      const assembly = prepared(fields);
 
       assert.deepEqual(
         [...extraction.frames.keys()].sort((a: string, b: string): number =>
@@ -525,8 +518,8 @@ describe("extractHumanNativeSkeleton", () => {
   });
 
   test("matches real eye-chamber shift bit-identically and synchronizes leftEye, rightEye and head OC-C2 pivot within 1e-6 m", () => {
-    const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
-    const baseRest = AutoMovieHumanParametricShape.extractSkeleton(base);
+    const base: IAutoMovieHumanNativeFields = createSyntheticFields();
+    const baseRest = extractSkeleton(base);
     const originalTrunk: IAutoMovieHumanConicLoft.IFamily =
       createSyntheticTrunkFamily(baseRest.frames, base.lengths.headHeight);
     const eyeParams: IHumanEyeConstructionParams = createSyntheticEyeParams();
@@ -540,11 +533,11 @@ describe("extractHumanNativeSkeleton", () => {
       reposeTrunk: (
         _prior: IAutoMovieHumanConicLoft.IFamily,
         frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
-        next: IAutoMovieHumanF1NativeLaw.IFields,
+        next: IAutoMovieHumanNativeFields,
       ): IAutoMovieHumanConicLoft.IFamily =>
         createSyntheticTrunkFamily(frames, next.lengths.headHeight),
     };
-    const prepared: IAutoMovieHumanF1NativeLaw.IPrepared =
+    const prepared =
       createNativeEyeOraclePrepared(
         base,
         baseRest.frames,
@@ -552,7 +545,7 @@ describe("extractHumanNativeSkeleton", () => {
         eyeParams,
       );
 
-    const variants: IAutoMovieHumanF1NativeLaw.IFields[] = [
+    const variants: IAutoMovieHumanNativeFields[] = [
       base,
       // Cranial wall expansion (anchors eye chamber to deeper lens shift)
       {
@@ -629,11 +622,8 @@ describe("extractHumanNativeSkeleton", () => {
         .translation.y;
 
     for (const fields of variants) {
-      const extraction = AutoMovieHumanParametricShape.extractSkeleton(fields, reference);
-      const assembly: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.nativeFrom(
-        fields,
-        prepared,
-      );
+      const extraction = extractSkeleton(fields, reference);
+      const assembly = prepared(fields);
 
       assert.deepEqual(
         [...extraction.frames.keys()].sort((a: string, b: string): number =>
@@ -686,7 +676,7 @@ describe("extractHumanNativeSkeleton", () => {
 
       if (fields.wall.headSkin.depth !== base.wall.headSkin.depth) {
         const boneFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame> =
-          AutoMovieHumanParametricShape.extractSkeleton(fields).frames;
+          extractSkeleton(fields).frames;
         const eyeShiftMm: number = originErrorMm(
           extraction.frames.get("eye")!,
           boneFrames.get("eye")!,
@@ -724,8 +714,8 @@ describe("extractHumanNativeSkeleton", () => {
   });
 
   test("non-cranial tissue fields leave skeleton frames bit-identical even with eye coupling enabled", () => {
-    const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
-    const baseRest = AutoMovieHumanParametricShape.extractSkeleton(base);
+    const base: IAutoMovieHumanNativeFields = createSyntheticFields();
+    const baseRest = extractSkeleton(base);
     const originalTrunk: IAutoMovieHumanConicLoft.IFamily =
       createSyntheticTrunkFamily(baseRest.frames, base.lengths.headHeight);
     const reference: IHumanNativeSkeletonReference = {
@@ -738,11 +728,11 @@ describe("extractHumanNativeSkeleton", () => {
       reposeTrunk: (
         _prior: IAutoMovieHumanConicLoft.IFamily,
         frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
-        next: IAutoMovieHumanF1NativeLaw.IFields,
+        next: IAutoMovieHumanNativeFields,
       ): IAutoMovieHumanConicLoft.IFamily =>
         createSyntheticTrunkFamily(frames, next.lengths.headHeight),
     };
-    const nonCranialTissueOnly: IAutoMovieHumanF1NativeLaw.IFields = {
+    const nonCranialTissueOnly: IAutoMovieHumanNativeFields = {
       ...base,
       breastProjection: 52,
       wall: {
@@ -776,12 +766,12 @@ describe("extractHumanNativeSkeleton", () => {
         toe: { depth: 19, breadth: 21 },
       },
     };
-    const before = AutoMovieHumanParametricShape.extractSkeleton(base, reference);
-    assert.doesNotThrow(() => AutoMovieHumanParametricShape.extractSkeleton(base, {
+    const before = extractSkeleton(base, reference);
+    assert.doesNotThrow(() => extractSkeleton(base, {
       ...reference,
       reposeTrunk: (): never => { throw new Error("unexpected neutral placement"); },
     }));
-    const after = AutoMovieHumanParametricShape.extractSkeleton(nonCranialTissueOnly, reference);
+    const after = extractSkeleton(nonCranialTissueOnly, reference);
     assert.deepEqual(
       [...after.frames.keys()].sort((a: string, b: string): number =>
         a.localeCompare(b),
@@ -800,8 +790,8 @@ describe("extractHumanNativeSkeleton", () => {
   });
 
   test("synchronizes 55-bone restTransforms and transports jaw pivot, incisor, and facialJaw rigidly with head", () => {
-    const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
-    const taller: IAutoMovieHumanF1NativeLaw.IFields = {
+    const base: IAutoMovieHumanNativeFields = createSyntheticFields();
+    const taller: IAutoMovieHumanNativeFields = {
       ...base,
       lengths: {
         ...base.lengths,
@@ -810,8 +800,8 @@ describe("extractHumanNativeSkeleton", () => {
         thigh: 425,
       },
     };
-    const baseRest = AutoMovieHumanParametricShape.extractSkeleton(base);
-    const tallerRest = AutoMovieHumanParametricShape.extractSkeleton(taller);
+    const baseRest = extractSkeleton(base);
+    const tallerRest = extractSkeleton(taller);
     const baseHead: IAutoMovieHumanSegmentFrame = baseRest.frames.get("head")!;
     const syntheticJaw: IHumanJawRig = {
       pivot: [

@@ -1,6 +1,6 @@
 import type {
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeFields,
 } from "@automovie/interface";
 
 import { measureHumanShoulderReach } from "../native-body/native-scaling/measureHumanShoulderReach";
@@ -12,7 +12,7 @@ import { prepareHumanNativeWall } from "./prepareHumanNativeWall";
 
 /** Extract bone frames. Supply a reference to include wall-driven eye and ear placement. */
 export function extractHumanNativeSkeleton(
-  fields: IAutoMovieHumanF1NativeLaw.IFields,
+  fields: IAutoMovieHumanNativeFields,
   reference: IHumanNativeSkeletonReference | undefined,
   provider: IHumanNativeShapeProvider,
 ): IHumanNativeSkeletonRest {

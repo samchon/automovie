@@ -3,7 +3,7 @@ import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
@@ -18,8 +18,8 @@ import { stretchHumanFootDirection } from "../segment-lengths/stretchHumanFootDi
  */
 export function carryHumanToeCalipers(
   scale: AutoMovieVector2Tuple,
-  fields: IAutoMovieHumanF1SegmentLengths.IFields,
-  zero: IAutoMovieHumanF1SegmentLengths.IFields,
+  fields: IAutoMovieHumanNativeFields.ILengths,
+  zero: IAutoMovieHumanNativeFields.ILengths,
   axes: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple],
   foot: IAutoMovieHumanSegmentFrame,
   toe: IAutoMovieHumanConicLoft.IFamily,

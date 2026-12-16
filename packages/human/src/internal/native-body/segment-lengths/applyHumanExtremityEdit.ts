@@ -1,6 +1,6 @@
 import type {
   IAutoMovieHumanExtremityDimensions,
-  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanPair,
 } from "@automovie/interface";
 
@@ -17,10 +17,10 @@ import { humanSegmentLengthRatio } from "./humanSegmentLengthRatio";
  * observation is inferred from a missing side or from the stored bind.
  */
 export function applyHumanExtremityEdit(
-  bind: IAutoMovieHumanF1SegmentLengths.IFields,
+  bind: IAutoMovieHumanNativeFields.ILengths,
   reference: IAutoMovieHumanExtremityDimensions,
   target: IAutoMovieHumanExtremityDimensions,
-): IAutoMovieHumanF1SegmentLengths.IFields {
+): IAutoMovieHumanNativeFields.ILengths {
   if (target.footAssembly === "independent" || reference.footAssembly === "independent")
     throw new Error("independent foot assembly is unsupported");
 
@@ -46,7 +46,7 @@ export function applyHumanExtremityEdit(
     return result;
   }
 
-  let lengths: IAutoMovieHumanF1SegmentLengths.IFields = bind;
+  let lengths: IAutoMovieHumanNativeFields.ILengths = bind;
   if (target.hands !== undefined) {
     const axial: number = paired("handLength", target.hands, reference.hands);
     const breadth: number = paired("handBreadth", target.hands, reference.hands);

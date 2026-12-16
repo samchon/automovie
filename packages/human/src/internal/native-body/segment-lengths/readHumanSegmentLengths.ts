@@ -1,10 +1,11 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   IAutoMovieHumanF1Placing,
-  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
+import type { IHumanExtremityAxes } from "./IHumanExtremityAxes";
 import { readHumanExtremityAxes } from "./readHumanExtremityAxes";
 
 /**
@@ -26,7 +27,8 @@ export function readHumanSegmentLengths(
   points: Readonly<Record<string, IAutoMovieHumanF1Placing.IPlaced>>,
   directions: Readonly<Record<string, IAutoMovieHumanF1Placing.IPlaced>>,
   fingers: readonly string[],
-): IAutoMovieHumanF1SegmentLengths.IFields {
+  axes: IHumanExtremityAxes = readHumanExtremityAxes(chain, points, directions),
+): IAutoMovieHumanNativeFields.ILengths {
   function jointOffset(name: string): [number, number, number] {
     const found: IAutoMovieHumanSegmentJoint | undefined = chain.find(
       (j: IAutoMovieHumanSegmentJoint): boolean => j.name === name,
@@ -41,11 +43,11 @@ export function readHumanSegmentLengths(
       throw new Error("segment lengths: missing point " + name);
     return found.local;
   }
-  const { hand, foot } = readHumanExtremityAxes(chain, points, directions);
-  const phalanges: Record<string, IAutoMovieHumanF1SegmentLengths.IBones> =
+  const { hand, foot } = axes;
+  const phalanges: Record<string, IAutoMovieHumanNativeFields.IBones> =
     Object.fromEntries(
       fingers.map(
-        (digit: string): [string, IAutoMovieHumanF1SegmentLengths.IBones] => {
+        (digit: string): [string, IAutoMovieHumanNativeFields.IBones] => {
           const [a, b]: readonly [string, string] =
             digit === "thumb"
               ? ["thumb.proximal", "thumb.distal"]

@@ -7,7 +7,7 @@ import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
 import type { IHumanNativeEditCoverage } from "./IHumanNativeEditCoverage";
 
 /**
- * Result of adapting one set of `IAutoMovieHumanF1NativeLaw.IFields` into
+ * Result of adapting one set of `IAutoMovieHumanNativeFields` into
  * closed-form Mode-A wall updates and eye-chamber-synchronized skeleton rest
  * frames (#5154).
  */

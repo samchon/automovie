@@ -1,6 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeFields,
 } from "@automovie/interface";
 
 /**
@@ -10,13 +10,13 @@ import type {
 export interface IHumanNativeModeACalibration {
   /** Trunk wall caliper stations, millimetres. */
   readonly wall?: readonly (readonly [
-    keyof IAutoMovieHumanF1NativeLaw.IFields["wall"],
+    keyof IAutoMovieHumanNativeFields["wall"],
     number,
   ])[];
 
   /** Arm caliper stations, millimetres. */
   readonly arm?: readonly (readonly [
-    keyof IAutoMovieHumanF1NativeLaw.IFields["arm"],
+    keyof IAutoMovieHumanNativeFields["arm"],
     number,
   ])[];
 
@@ -28,7 +28,7 @@ export interface IHumanNativeModeACalibration {
 
   /** Leg caliper stations, millimetres. */
   readonly leg?: readonly (readonly [
-    keyof IAutoMovieHumanF1NativeLaw.IFields["leg"],
+    keyof IAutoMovieHumanNativeFields["leg"],
     number,
   ])[];
 

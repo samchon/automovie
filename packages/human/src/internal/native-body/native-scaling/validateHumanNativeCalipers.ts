@@ -1,14 +1,14 @@
-import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
+import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 
 /**
  * Validate the actual material inputs of a full body or a trunk tape request.
  * Never inspect absent limb groups when resolving a tape.
  */
 export function validateHumanNativeCalipers(
-  fields: IAutoMovieHumanF1NativeLaw.IFields | IAutoMovieHumanF1NativeLaw.ITapeFields,
+  fields: IAutoMovieHumanNativeFields | IAutoMovieHumanNativeFields.ITapeFields,
   scope: "all" | "tapes" = "all",
 ): void {
-  function size(value: IAutoMovieHumanF1NativeLaw.ISize, name: string): void {
+  function size(value: IAutoMovieHumanNativeFields.ISize, name: string): void {
     if (
       !Number.isFinite(value.depth) ||
       !Number.isFinite(value.breadth) ||

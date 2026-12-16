@@ -1,6 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanNativeFields,
 } from "@automovie/interface";
 
 import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
@@ -22,11 +22,11 @@ import { humanSegmentLengthRatio } from "./humanSegmentLengthRatio";
  */
 export function stretchHumanFootDirection(
   fields: Pick<
-    IAutoMovieHumanF1SegmentLengths.IFields,
+    IAutoMovieHumanNativeFields.ILengths,
     "footLength" | "footBreadth"
   >,
   reference: Pick<
-    IAutoMovieHumanF1SegmentLengths.IFields,
+    IAutoMovieHumanNativeFields.ILengths,
     "footLength" | "footBreadth"
   >,
   footAxes: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple],

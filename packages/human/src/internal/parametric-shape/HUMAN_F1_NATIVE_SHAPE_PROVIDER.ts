@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanConicLoft, IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanConicLoft, IAutoMovieHumanNativeFields } from "@automovie/interface";
 
 import { AutoMovieHumanF1Centres } from "../native-body/f1/AutoMovieHumanF1Centres";
 import { prepareHumanNativeRest } from "./prepareHumanNativeRest";
@@ -33,7 +33,7 @@ export const HUMAN_F1_NATIVE_SHAPE_PROVIDER: IHumanNativeShapeProvider = {
   reposeFamily(
     prior: IAutoMovieHumanConicLoft.IFamily,
     rest: ReturnType<IHumanNativeShapeProvider["extractSkeleton"]>,
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
+    fields: IAutoMovieHumanNativeFields,
   ): IAutoMovieHumanConicLoft.IFamily {
     return AutoMovieHumanF1Placement.repose(
       prior,

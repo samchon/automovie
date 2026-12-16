@@ -1,8 +1,8 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanF1Placement,
+  IAutoMovieHumanNativeFields,
+  IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanPathRuns } from "../../generation/body/surface/AutoMovieHumanPathRuns";
@@ -15,22 +15,22 @@ export interface IHumanNativeShapeProvider {
 
   /** Bind once per skeletal edit. Only lengths and hip breadth drive the bind. */
   readonly extractSkeleton: (
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
+    fields: IAutoMovieHumanNativeFields,
   ) => IHumanNativeSkeletonRest & {
     /** Optional material points prepared with the chain for family placement. */
-    readonly local?: IAutoMovieHumanF1Placement.ILocals;
+    readonly local?: (name: string) => AutoMovieVector3Tuple;
   };
 
   /** Place each requested family on the same bind, before wall transport. */
   readonly reposeFamily: (
     prior: IAutoMovieHumanConicLoft.IFamily,
     rest: ReturnType<IHumanNativeShapeProvider["extractSkeleton"]>,
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
+    fields: IAutoMovieHumanNativeFields,
   ) => IAutoMovieHumanConicLoft.IFamily;
 
   /** Map reference trunk stations to placed distances in millimetres. */
   readonly trunkMap: (
-    frames: IAutoMovieHumanF1Placement.IFrames,
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
     crown: AutoMovieVector3Tuple,
   ) => AutoMovieHumanPathRuns.IMap;
 

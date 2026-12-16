@@ -39,6 +39,7 @@ export type * from "./IAutoMovieHumanLimbSources";
 export type * from "./IAutoMovieHumanLoftApertureConstruction";
 export type * from "./IAutoMovieHumanMouthConstruction";
 export type * from "./IAutoMovieHumanNamedSource";
+export type * from "./IAutoMovieHumanNativeFields";
 export type * from "./IAutoMovieHumanNativeProjectionPath";
 export type * from "./IAutoMovieHumanNeckConstruction";
 export type * from "./IAutoMovieHumanNeckSource";

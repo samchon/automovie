@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
+import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 
 import { admitHumanChainTopology } from "../kinematics/chain-topology/admitHumanChainTopology";
 import { AutoMovieHumanF1Placement } from "../native-body/f1/AutoMovieHumanF1Placement";
@@ -8,7 +8,7 @@ import type { IHumanNativeSkeletonRest } from "./IHumanNativeSkeletonRest";
 
 /** One native bind shared by skeleton extraction and requested material points. */
 export function prepareHumanNativeRest(
-  fields: IAutoMovieHumanF1NativeLaw.IFields,
+  fields: IAutoMovieHumanNativeFields,
 ): IHumanNativeSkeletonRest & ReturnType<typeof AutoMovieHumanF1SegmentLengths.bind> {
   const bind: ReturnType<typeof AutoMovieHumanF1SegmentLengths.bind> =
     AutoMovieHumanF1SegmentLengths.bind(fields);

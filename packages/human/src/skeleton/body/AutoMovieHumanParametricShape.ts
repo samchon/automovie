@@ -1,6 +1,6 @@
 import type {
   IAutoMovieHumanExtremityDimensions,
-  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewAxis,
@@ -24,7 +24,8 @@ import type { IHumanNativeModeAAdaptResult } from "../../internal/parametric-sha
 import type { IHumanNativeEditCoverage } from "../../internal/parametric-shape/IHumanNativeEditCoverage";
 import type { IHumanNativeModeAAdapter } from "../../internal/parametric-shape/IHumanNativeModeAAdapter";
 import type { IHumanNativeModeACalibration } from "../../internal/parametric-shape/IHumanNativeModeACalibration";
-import { HUMAN_F1_NATIVE_SHAPE_PROVIDER } from "../../internal/parametric-shape/HUMAN_F1_NATIVE_SHAPE_PROVIDER";
+import type { IHumanSegmentLengthSpec } from "../../internal/native-body/segment-lengths/IHumanSegmentLengthSpec";
+import { prepareHumanMeasuredBind } from "../../internal/parametric-shape/prepareHumanMeasuredBind";
 import type { IHumanNativeShapeProvider } from "../../internal/parametric-shape/IHumanNativeShapeProvider";
 import type { IHumanNativeModeAConfig } from "../../internal/parametric-shape/IHumanNativeModeAConfig";
 import type { IHumanNativeSkeletonReference } from "../../internal/parametric-shape/IHumanNativeSkeletonReference";
@@ -102,10 +103,17 @@ export namespace AutoMovieHumanParametricShape {
   export type IFrame = IHumanParametricShapeFrame;
   export type IEvaluator = IHumanParametricShapeEvaluator;
 
-  /** Prepare a unified real-time parametric shape session on one fixed master topology. */
+  /** Prepare the bind reader for one measured chain and its local landmarks. */
+  export function prepareBind(
+    spec: IHumanSegmentLengthSpec,
+  ): INativeShapeProvider["extractSkeleton"] {
+    return prepareHumanMeasuredBind(spec);
+  }
+
+  /** Supply the master's provider for native fields. Mesh-only sessions need none. */
   export function prepare(
     input: IInput,
-    provider: INativeShapeProvider = HUMAN_F1_NATIVE_SHAPE_PROVIDER,
+    provider?: INativeShapeProvider,
   ): IEvaluator {
     return prepareHumanParametricShape(input, provider);
   }
@@ -125,10 +133,10 @@ export namespace AutoMovieHumanParametricShape {
    *   or independent foot assembly.
    */
   export function editExtremities(
-    base: IAutoMovieHumanF1NativeLaw.IFields,
+    base: IAutoMovieHumanNativeFields,
     reference: IAutoMovieHumanExtremityDimensions,
     target: IAutoMovieHumanExtremityDimensions,
-  ): IAutoMovieHumanF1NativeLaw.IFields {
+  ): IAutoMovieHumanNativeFields {
     const lengths: typeof base.lengths = applyHumanExtremityEdit(
       base.lengths,
       reference,
@@ -140,7 +148,7 @@ export namespace AutoMovieHumanParametricShape {
   /** Prepare the closed-form native fields to Mode-A and skeleton adapter. */
   export function prepareNativeModeA(
     config: INativeModeAConfig,
-    provider: INativeShapeProvider = HUMAN_F1_NATIVE_SHAPE_PROVIDER,
+    provider: INativeShapeProvider,
   ): INativeModeAAdapter {
     return prepareHumanNativeModeAAdapter(config, provider);
   }
@@ -212,9 +220,9 @@ export namespace AutoMovieHumanParametricShape {
 
   /** Extract exact segment rest frames (optionally with wall-coupled eye shift). */
   export function extractSkeleton(
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
-    reference?: INativeSkeletonReference,
-    provider: INativeShapeProvider = HUMAN_F1_NATIVE_SHAPE_PROVIDER,
+    fields: IAutoMovieHumanNativeFields,
+    reference: INativeSkeletonReference | undefined,
+    provider: INativeShapeProvider,
   ): INativeSkeletonRest {
     return extractHumanNativeSkeleton(fields, reference, provider);
   }

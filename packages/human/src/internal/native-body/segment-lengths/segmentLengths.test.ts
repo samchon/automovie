@@ -2,7 +2,7 @@ import { nclose, throwsError } from "@automovie/config";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanExtremityDimensions,
-  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
@@ -76,6 +76,16 @@ const SYNTHETIC_SPEC: IHumanSegmentLengthSpec = {
 };
 
 describe("segment-lengths", () => {
+  test("floor alignment never evaluates an unrelated limb", () => {
+    const chain = SYNTHETIC_SPEC.chain.map((joint) => joint.name === "forearm"
+      ? { ...joint, get rotation(): never { throw new Error("Unexpected arm evaluation"); } }
+      : joint);
+    const result = standHumanSkeletonChain(chain, 95);
+    assert.equal(result[0]!.offset[1], 915);
+    assert.strictEqual(result.find((joint) => joint.name === "forearm"),
+      chain.find((joint) => joint.name === "forearm"));
+  });
+
   test("registered proportions move joint offsets and their own distal datums together", () => {
     const base: ReturnType<typeof readHumanSegmentLengths> = readHumanSegmentLengths(
       SYNTHETIC_SPEC.chain,
@@ -201,7 +211,7 @@ describe("segment-lengths", () => {
     assert.ok(vclose(axes.foot[0], [1, 0, 0], 1e-12));
     assert.ok(vclose(axes.foot[1], [0, 0, -1], 1e-12));
 
-    const ref: IAutoMovieHumanF1SegmentLengths.IFields = readHumanSegmentLengths(
+    const ref: IAutoMovieHumanNativeFields.ILengths = readHumanSegmentLengths(
       SYNTHETIC_SPEC.chain,
       SYNTHETIC_SPEC.points,
       SYNTHETIC_SPEC.directions,
@@ -280,13 +290,13 @@ describe("segment-lengths", () => {
   });
 
   test("standing chain keeps ankle height fixed when thigh and shank scale, and foot stretch is monotone", () => {
-    const ref: IAutoMovieHumanF1SegmentLengths.IFields = readHumanSegmentLengths(
+    const ref: IAutoMovieHumanNativeFields.ILengths = readHumanSegmentLengths(
       SYNTHETIC_SPEC.chain,
       SYNTHETIC_SPEC.points,
       SYNTHETIC_SPEC.directions,
       SYNTHETIC_SPEC.fingers,
     );
-    const taller: IAutoMovieHumanF1SegmentLengths.IFields = {
+    const taller: IAutoMovieHumanNativeFields.ILengths = {
       ...ref,
       thigh: ref.thigh * 1.15,
       shank: ref.shank * 1.1,

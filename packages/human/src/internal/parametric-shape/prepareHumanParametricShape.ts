@@ -48,8 +48,14 @@ import { syncHumanParametricSkeleton } from "./syncHumanParametricSkeleton";
  */
 export function prepareHumanParametricShape(
   input: IHumanParametricShapeInput,
-  provider: IHumanNativeShapeProvider,
+  provider?: IHumanNativeShapeProvider,
 ): IHumanParametricShapeEvaluator {
+  function requiredProvider(): IHumanNativeShapeProvider {
+    if (provider === undefined)
+      throw new Error("Native fields require the master topology's shape provider");
+    return provider;
+  }
+  const nativeProvider = input.native === undefined ? undefined : requiredProvider();
   if (input.master.positions.length % 3 !== 0)
     throw new Error("parametric master positions must pack complete xyz triples");
   const vertexCount: number = input.master.positions.length / 3;
@@ -63,11 +69,11 @@ export function prepareHumanParametricShape(
   const indices: Uint32Array = Uint32Array.from(input.master.indices);
 
   const nativeAdapter: IHumanNativeModeAAdapter | null =
-    input.native !== undefined
+    input.native !== undefined && nativeProvider !== undefined
       ? prepareHumanNativeModeAAdapter({
           ...input.native,
           servedOwners: input.native.servedOwners ?? input.master.owners,
-        }, provider)
+        }, nativeProvider)
       : null;
 
   let effectiveModeAOwners: ReadonlyMap<string, IHumanModeAOwnerSpec> | undefined =
@@ -286,6 +292,9 @@ export function prepareHumanParametricShape(
         ? request.nativeFields : undefined;
     if (nativeFields !== undefined && nativeAdapter === null && !needsFrames)
       throw new Error("native fields require a native adapter or full construction");
+    const extractedFrames = nativeFields !== undefined && nativeAdapter === null
+      ? extractHumanNativeSkeleton(nativeFields, undefined, requiredProvider()).frames
+      : undefined;
     const adaptedNative: IHumanNativeModeAAdaptResult | null =
       nativeFields !== undefined && nativeAdapter !== null
         ? nativeAdapter.adapt(nativeFields)
@@ -454,8 +463,8 @@ export function prepareHumanParametricShape(
       explicitFrames = adaptedNative.skeletonIdentity
         ? undefined
         : adaptedNative.frames;
-    } else if (nativeFields !== undefined) {
-      explicitFrames = extractHumanNativeSkeleton(nativeFields, undefined, provider).frames;
+    } else if (extractedFrames !== undefined) {
+      explicitFrames = extractedFrames;
       if (sameRestFrames(explicitFrames, skeletonConfig.baseFrames))
         throw new Error(
           "Unchanged bind without a native reference. Omit nativeFields for neutral or supply a calibrated adapter for tissue edits.",

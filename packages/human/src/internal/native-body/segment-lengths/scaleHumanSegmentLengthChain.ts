@@ -1,6 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
@@ -30,8 +30,8 @@ import { standHumanSkeletonChain } from "./standHumanSkeletonChain";
  *   centre maintains its standing floor height.
  */
 export function scaleHumanSegmentLengthChain(
-  fields: IAutoMovieHumanF1SegmentLengths.IFields,
-  reference: IAutoMovieHumanF1SegmentLengths.IFields,
+  fields: IAutoMovieHumanNativeFields.ILengths,
+  reference: IAutoMovieHumanNativeFields.ILengths,
   spec: IHumanSegmentLengthSpec,
   base: readonly IAutoMovieHumanSegmentJoint[] = spec.chain,
   trunkOffset?: (

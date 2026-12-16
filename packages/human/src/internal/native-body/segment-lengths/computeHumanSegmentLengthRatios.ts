@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanF1SegmentLengths } from "@automovie/interface";
+import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 
 import { humanSegmentLengthRatio } from "./humanSegmentLengthRatio";
 
@@ -9,15 +9,15 @@ import { humanSegmentLengthRatio } from "./humanSegmentLengthRatio";
  * Domain contract: refuses non-positive target or reference lengths.
  */
 export function computeHumanSegmentLengthRatios(
-  fields: IAutoMovieHumanF1SegmentLengths.IFields,
-  reference: IAutoMovieHumanF1SegmentLengths.IFields,
+  fields: IAutoMovieHumanNativeFields.ILengths,
+  reference: IAutoMovieHumanNativeFields.ILengths,
   fingers: readonly string[],
 ): Record<
-  Exclude<keyof IAutoMovieHumanF1SegmentLengths.IFields, "phalanges">,
+  Exclude<keyof IAutoMovieHumanNativeFields.ILengths, "phalanges">,
   number
-> & { phalanges: Record<string, IAutoMovieHumanF1SegmentLengths.IBones> } {
+> & { phalanges: Record<string, IAutoMovieHumanNativeFields.IBones> } {
   function ratio(
-    key: Exclude<keyof IAutoMovieHumanF1SegmentLengths.IFields, "phalanges">,
+    key: Exclude<keyof IAutoMovieHumanNativeFields.ILengths, "phalanges">,
   ): number {
     return humanSegmentLengthRatio(fields[key], reference[key], key);
   }
@@ -35,12 +35,12 @@ export function computeHumanSegmentLengthRatios(
     footBreadth: ratio("footBreadth"),
     phalanges: Object.fromEntries(
       fingers.map(
-        (digit: string): [string, IAutoMovieHumanF1SegmentLengths.IBones] => {
-          const base: IAutoMovieHumanF1SegmentLengths.IBones | undefined =
+        (digit: string): [string, IAutoMovieHumanNativeFields.IBones] => {
+          const base: IAutoMovieHumanNativeFields.IBones | undefined =
             reference.phalanges[digit];
           if (base === undefined)
             throw new Error("missing reference phalanges for " + digit);
-          const own: IAutoMovieHumanF1SegmentLengths.IBones =
+          const own: IAutoMovieHumanNativeFields.IBones =
             fields.phalanges[digit] ?? base;
           return [
             digit,

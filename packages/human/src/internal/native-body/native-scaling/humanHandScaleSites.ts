@@ -1,6 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeFields,
 } from "@automovie/interface";
 
 import { humanCaliperRatios } from "./humanCaliperRatios";
@@ -10,8 +10,8 @@ import { humanCaliperRatios } from "./humanCaliperRatios";
  * generator protects those same anchors when adding local relief.
  */
 export function humanHandScaleSites(
-  fields: IAutoMovieHumanF1NativeLaw.IFields,
-  zero: IAutoMovieHumanF1NativeLaw.IFields,
+  fields: IAutoMovieHumanNativeFields,
+  zero: IAutoMovieHumanNativeFields,
   wrist: number,
   palm: number,
 ): readonly (readonly [number, AutoMovieVector2Tuple])[] {

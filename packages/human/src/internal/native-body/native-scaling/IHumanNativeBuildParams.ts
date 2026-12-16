@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
+import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 
 import type { IHumanTrunkLengthParams } from "../../trunk-connections/trunk-length/IHumanTrunkLengthParams";
 import type { IHumanPlacingTable } from "../placement/IHumanPlacingTable";
@@ -11,17 +11,17 @@ import type { IHumanPlacingTable } from "../placement/IHumanPlacingTable";
 export interface IHumanNativeBuildParams {
   /** Ordered caliper stations on the trunk. */
   readonly wall: readonly (readonly [
-    keyof IAutoMovieHumanF1NativeLaw.IFields["wall"],
+    keyof IAutoMovieHumanNativeFields["wall"],
     number,
   ])[];
   /** Arm calipers, with the wrist station on the hand path. */
   readonly arm: readonly (readonly [
-    keyof IAutoMovieHumanF1NativeLaw.IFields["arm"],
+    keyof IAutoMovieHumanNativeFields["arm"],
     number,
   ])[];
   /** Leg calipers in increasing material order. */
   readonly leg: readonly (readonly [
-    keyof IAutoMovieHumanF1NativeLaw.IFields["leg"],
+    keyof IAutoMovieHumanNativeFields["leg"],
     number,
   ])[];
   /** End of the arm path at its handoff to the wrist. */
@@ -35,7 +35,7 @@ export interface IHumanNativeBuildParams {
   }>>;
   /** Nominal caliper offsets from each root's first own section. */
   readonly rail: Readonly<Record<
-    keyof IAutoMovieHumanF1NativeLaw.IFields["roots"],
+    keyof IAutoMovieHumanNativeFields["roots"],
     number
   >>;
   /** Periodic rail offsets used in addition to the nominal landings. */
@@ -43,6 +43,6 @@ export interface IHumanNativeBuildParams {
   readonly noseRails: readonly number[];
   /** Original skeleton, segment lengths and axial map controls. */
   readonly placing: IHumanPlacingTable;
-  readonly lengths: IAutoMovieHumanF1NativeLaw.IFields["lengths"];
+  readonly lengths: IAutoMovieHumanNativeFields["lengths"];
   readonly trunk: IHumanTrunkLengthParams;
 }

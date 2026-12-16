@@ -1,11 +1,11 @@
-import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
+import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
 import type { IHumanNativeModeAAdaptResult } from "./IHumanNativeModeAAdaptResult";
 import type { IHumanNativeEditCoverage } from "./IHumanNativeEditCoverage";
 
 /**
- * Prepared closed-form adapter mapping `IAutoMovieHumanF1NativeLaw.IFields`
+ * Prepared closed-form adapter mapping `IAutoMovieHumanNativeFields`
  * directly into Mode-A wall updates and wall-coupled skeleton rest frames
  * without generating conic source laws or realizing B-rep geometry (#5154).
  */
@@ -14,7 +14,7 @@ export interface IHumanNativeModeAAdapter {
   readonly coverage: ReadonlyMap<string, IHumanNativeEditCoverage>;
 
   /** Neutral reference fields this adapter evaluates relative to. */
-  readonly zero: IAutoMovieHumanF1NativeLaw.IFields;
+  readonly zero: IAutoMovieHumanNativeFields;
 
   /** Served surface owner names matching `ownerSpecs` and every `adapt()` output. */
   readonly ownerNames: readonly string[];
@@ -27,5 +27,5 @@ export interface IHumanNativeModeAAdapter {
     * segment rest frames in closed form. A changed nose root, breast root
     * or breast projection requires full construction and is refused.
    */
-  adapt(fields: IAutoMovieHumanF1NativeLaw.IFields): IHumanNativeModeAAdaptResult;
+  adapt(fields: IAutoMovieHumanNativeFields): IHumanNativeModeAAdaptResult;
 }

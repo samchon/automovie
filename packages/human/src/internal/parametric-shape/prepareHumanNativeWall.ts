@@ -3,7 +3,7 @@ import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
@@ -50,7 +50,7 @@ export function prepareHumanNativeWall(
   const unityScale: IHumanModeAOwnerUpdate["scale"] =
     humanNativeScaleProfileConstant([1, 1]);
   function resolve(
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
+    fields: IAutoMovieHumanNativeFields,
     boneFrames: IHumanNativeSkeletonRest["frames"],
     placedTrunk: IAutoMovieHumanConicLoft.IFamily,
     skeletonSame: boolean,

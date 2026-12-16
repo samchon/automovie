@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
@@ -35,7 +35,7 @@ export interface IHumanParametricShapeRequest {
    * A skeleton-only session without a native reference accepts a changed
    * bind only. Omit nativeFields to return to neutral in that session.
    */
-  readonly nativeFields?: IAutoMovieHumanF1NativeLaw.IFields;
+  readonly nativeFields?: IAutoMovieHumanNativeFields;
 
   /**
    * Optional deterministic diagnostic sink receiving per-evaluation work
