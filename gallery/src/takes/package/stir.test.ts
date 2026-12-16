@@ -22,6 +22,10 @@ function kitchen(index: number = 0) {
   const pose = performance.pose("kat");
   const tip = performance.site("spoon", "face");
   const grip = performance.site("spoon", "grip");
+  const spoon = performance.prop("spoon");
+  const handle = models.get("spoon")!.affordances!.find(({ id }) => id === "grip")!;
+  const radius = handle.aperture! / 2;
+  const length = handle.frame.translation.y + handle.length! / 2;
   const [pickup, stir] = performance.segments("kat");
   assert.ok(pickup && stir);
   assert.equal(stir.entryTime, pickup.end);
@@ -41,7 +45,25 @@ function kitchen(index: number = 0) {
       { x: q.z, y: q.y, z: q.x, w: q.w },
       AutoMovieCoreVector3.subtract(socket.value.position, { x: p.z, y: p.y, z: p.x }),
     );
-    return { local, point: face.value.position };
+    // The handle runs from the spoon origin along local +Y. Every part of
+    // its cylinder touching the rim plane has an axis point within one
+    // handle radius of the plane. Clip the finite axis to this slab.
+    const frame = spoon(t);
+    const axis = AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
+    const height = rim.y - frame.position.y;
+    let gap = Infinity;
+    if (Math.min(0, length * axis.y) <= height + radius &&
+        Math.max(0, length * axis.y) >= height - radius) {
+      // Distance from the pan axis is convex along a segment.
+      for (const end of [height - radius, height + radius]) {
+        const d = axis.y === 0
+          ? (end < height ? 0 : length)
+          : Math.max(0, Math.min(length, end / axis.y));
+        const at = AutoMovieCoreVector3.addScaled(frame.position, axis, d);
+        gap = Math.min(gap, width / 2 - radius - Math.hypot(at.x - floor.x, at.z - floor.z));
+      }
+    }
+    return { local, point: face.value.position, gap };
   }
   return {
     read, floor, rim, width,
@@ -78,10 +100,13 @@ test("the cook carries the acquired spoon through the opening and around the pan
   const path = times.map(read);
   const tolerance = 0.001; // The arm planner's one millimetre material contact bound.
   const directions = new Set<string>();
+  let crossed = false;
   for (let i = times.length - 1; i >= 0; --i) {
     const t = times[i]!;
-    const { point, local } = path[i]!;
+    const { point, local, gap } = path[i]!;
     assert.deepEqual(cold.read(t), path[i]);
+    assert.ok(gap > 0, `spoon shaft at the rim at ${t} s, margin ${gap} m`);
+    if (Number.isFinite(gap)) crossed = true;
     assert.ok(AutoMovieCoreVector3.distance(socket, local) <= tolerance);
     const x = point.x - floor.x;
     const z = point.z - floor.z;
@@ -96,5 +121,6 @@ test("the cook carries the acquired spoon through the opening and around the pan
       directions.add(`${x >= 0},${z >= 0}`);
     }
   }
+  assert.ok(crossed);
   assert.equal(directions.size, 4);
 });
