@@ -4,6 +4,7 @@ import { constants, gzipSync } from "node:zlib";
 
 import { PHOTO_FIT_LEVELS } from "../src/internal/photo-runtime/photo-fit/PHOTO_FIT_LEVELS";
 import { decodeFaceFit } from "../src/internal/photo-runtime/face-fit/faceModel";
+import { FACE_FIT_FILE } from "../src/internal/photo-runtime/face-fit/FACE_FIT_FILE";
 import type { IFaceSample } from "../src/internal/photo-training/IFaceSample";
 import { prepareFaceSampler } from "./prepareFaceSampler";
 import { evaluateFaceFit } from "../src/internal/photo-training/evaluateFaceFit";
@@ -92,7 +93,7 @@ async function main(): Promise<void> {
   const faceJson = JSON.stringify({ stage, ...face, source: result.source, assets: result.assets });
   const faceGzip = gzipSync(faceJson, { level: constants.Z_BEST_COMPRESSION });
   console.log(`Face coefficient bytes: ${Buffer.byteLength(faceJson)} JSON, ${faceGzip.length} gzip`);
-  const faceFile = path.join(output, "face-v1.json.gz");
+  const faceFile = path.join(output, FACE_FIT_FILE);
   await writeFile(faceFile, faceGzip);
   const decoded = await decodeFaceFit(new Uint8Array(await readFile(faceFile)).buffer, stage);
   if (JSON.stringify(decoded) !== JSON.stringify(face.model) ||

@@ -6,6 +6,9 @@ export interface IPhotoModelSource {
   /** Only immutable files can reuse a local copy. */
   file: { name: string; bytes: number; sha256: string } | { name: string; validate(bytes: ArrayBuffer): Promise<void> };
 
-  /** The address the file is downloaded from. */
+  /** The download address or the trainer that produced a packaged model. */
   url: string;
+
+  /** Read a packaged model without consulting a mutable network location. */
+  read?: () => ArrayBuffer;
 }

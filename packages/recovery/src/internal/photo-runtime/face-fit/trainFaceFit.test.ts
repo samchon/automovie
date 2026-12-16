@@ -1,16 +1,46 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { test } from "vitest";
 
+import { fitPhotoFace } from "../../../photo/fit/fitPhotoFace";
+import type { IPhotoFaceFit } from "../../../photo/fit/IPhotoFaceFit";
+import type { IPhotoFaceEstimate } from "../../../photo/fit/IPhotoFaceEstimate";
 import type { IFaceSample } from "../../photo-training/IFaceSample";
 import { sampleFace } from "../../photo-training/sampleFace";
 import { evaluateFaceFit } from "../../photo-training/evaluateFaceFit";
 import { trainFaceFit } from "../../photo-training/trainFaceFit";
 import { createPhotoFace } from "../../test/createPhotoFace";
+import { createPhotoHead } from "../../test/createPhotoHead";
+import type { IFaceModel } from "./IFaceModel";
 import { correctFaceSpans, decodeFaceFit } from "./faceModel";
 import { FACE_AXES, FACE_INPUTS } from "./faceProjection";
 import { loadFaceFit } from "./loadFaceFit";
 import { predictFaceFit } from "./predictFaceFit";
+
+test("the browser reads the shipped face projection and restores spatial spans", async () => {
+  const model: IFaceModel = await loadFaceFit(async (name: string): Promise<ArrayBuffer> => {
+    const file: string = path.resolve(__dirname, "../../../../build", name);
+    return new Uint8Array(await readFile(file)).buffer;
+  });
+  function fit(pixelsPerCentimetre: number, roll: number): IPhotoFaceFit {
+    return fitPhotoFace(createPhotoHead(), createPhotoFace({ pixelsPerCentimetre, roll }),
+      10 / pixelsPerCentimetre, model);
+  }
+  const original: IPhotoFaceFit = fit(10, 0);
+  const turned: IPhotoFaceFit = fit(20, 15);
+  const learned: IPhotoFaceEstimate[] = original.estimates.filter(
+    (estimate: IPhotoFaceEstimate): boolean => estimate.learned === true,
+  );
+  assert.ok(learned.length > 0);
+  for (const { field, value } of learned) {
+    const match: IPhotoFaceEstimate | undefined = turned.estimates.find(
+      (estimate: IPhotoFaceEstimate): boolean => estimate.field === field,
+    );
+    assert.ok(match?.learned && Math.abs(match.value - value) < 1e-9);
+  }
+});
 
 test("HM08 labels include depth while the projection sees only the front plane", () => {
   const vertices = new Float64Array(3 * 7205);

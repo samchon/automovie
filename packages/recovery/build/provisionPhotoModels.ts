@@ -52,7 +52,7 @@ export async function provisionPhotoModels(
       if (await verifyPhotoModelFile(source.file, present)) continue;
       fs.rmSync(target);
     }
-    const bytes: ArrayBuffer = await download(source.url);
+    const bytes: ArrayBuffer = source.read ? source.read() : await download(source.url);
     if ("validate" in source.file) await source.file.validate(bytes);
     else if (!(await verifyPhotoModelFile(source.file, bytes)))
       throw new Error(
