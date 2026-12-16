@@ -14,6 +14,14 @@ Place members in their parent's frame. Keep one unit and frame inside each decla
 
 Define each shared connection with its continuity, contact or clearance once, and have both parts consume it.
 
+Match boundaries by direction and ordered landmarks. Compare lengths between successive marks. Equal totals can hide a reversed or shifted seam. When one side gathers, map both runs to the join and retain their separate rest lengths.
+
+## Surface correspondence
+
+Keep source locations, physical connections and display vertices distinct. A UV split can duplicate a display vertex without opening a seam or adding mass.
+
+Carry source coordinates and winding through cuts, reflection and reindexing. Recheck attachments after a topology change. Equal vertex counts and coincident positions cannot identify the surviving face.
+
 ## Source modules
 
 Give each part or group one generating definition, including its dimensions, frames and placements. Reuse it for repetition and reflection. Derive dependent geometry, attachments and diagnostics from their owners.

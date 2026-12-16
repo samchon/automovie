@@ -5,14 +5,10 @@ description: Derives editable forms and usable contacts from measured constraint
 
 # Parametric construction
 
-Choose the landmarks and relationships that must survive a change of proportions. Keep specimen measurements in presets. Derive dependent dimensions from anatomy, support or mechanical fit.
+Start with what must fit, move or bear a load across the family. Keep specimen measurements in presets. The construction law must work without any one preset.
 
-Intersect measured ranges with assembly constraints. Report conflicting choices and feasible alternatives. Seed independent choices separately so fixing one leaves unrelated draws unchanged.
-
-## Bind contacts
-
-Derive each usable region and its axes from the feature that carries it. Follow that part through its full travel, including motion inherited from its supports.
-
-Derive the visible surface, collision shape and interaction site from the same dimensions. Exclude mounts and obstructions from the usable span of a grip.
-
-[Verify the finished form](../verification/SKILL.md) with the parts and bodies it must fit.
+| Task | Read |
+| --- | --- |
+| Choose controls and solve proportions | [Dimensions](dimensions.md) |
+| Join parts and preserve correspondence | [Assembly](assembly.md) |
+| Define usable regions and their carriers | [Contacts](contacts.md) |

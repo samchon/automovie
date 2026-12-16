@@ -21,6 +21,10 @@ The check measures `pairs` on placed parts. Measure any other clearance or conta
 
 If parts should touch, inspect the contact and the space around it in the placed configuration. Check whether either surface crosses the other.
 
+Check fit throughout approach, engagement, travel and release. Bound relative travel at the contact against available clearance. Subdivide uncertain intervals. A proxy proves clearance only while it encloses the relevant surface.
+
+Test coverage, layer order and retention separately. A lid can clear the rim yet leave the opening exposed. Remove temporary supports before claiming that an item stays in place.
+
 ## Coverage
 
 <!-- @reference [Blender Agent Studio's modeling workflow](https://github.com/ifBars/blender-agent-studio/blob/18330d1556e43278c125a22c6496e7e841d980d8/plugins/blender-agent-studio/skills/blender-modeling-workflow/SKILL.md) aligns comparison views before judging shape. -->
