@@ -1,13 +1,22 @@
-import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * World displacements used to screen chords in an obstacle's opening frame.
- * Under translation, the probe and obstacle displacements add by the
- * triangle inequality. A turn requires the carried endpoints themselves.
+ * Each carried endpoint stays within the sum of its link and shape
+ * bounds. The same ball contains every chord between these endpoints.
  */
 export interface IHumanArmSweepStepTravel {
   /**
-   * Maximum displacement of any of this link's probes, in metres.
+   * Include each nonidentity carry while preparing the interval.
+   */
+  include(index: number, next: IAutoMovieVector3, turn: IAutoMovieQuaternion): void;
+
+  /**
+   * Probe displacement plus the probe side of the rotational lever, in metres.
    */
   probes(
     placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
@@ -15,8 +24,8 @@ export interface IHumanArmSweepStepTravel {
   ): number;
 
   /**
-   * Maximum translation in metres by original shape index. Infinity disables
-   * both world sphere screens when the relative frame turns.
+   * Translation plus the obstacle side of the lever, by original shape
+   * index in metres. Infinity leaves the shape to the carried box.
    */
   shapes: Float64Array;
 }

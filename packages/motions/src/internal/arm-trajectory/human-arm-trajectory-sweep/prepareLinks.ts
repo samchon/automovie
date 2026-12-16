@@ -246,7 +246,7 @@ export function prepareLinks(
         ? new Array(frames.length).fill(frameStatic.pointOf)
         : frames.map((at: number) => frameStaticsByWaypoint[at]!.pointOf);
     const travel: IHumanArmSweepStepTravel =
-      prepareHumanArmSweepHalfStepTravel(c.frames[a]!, k, path, points, reachableIndices);
+      prepareHumanArmSweepHalfStepTravel(frame, k, path, points);
     const linked: ReturnType<typeof prepareHumanArmTrajectoryLinks> =
       frameStatic.linked;
     const frameStatics: readonly IFrameSweepStatic[] = allSameFrame
@@ -330,6 +330,7 @@ export function prepareLinks(
                   nowRot,
                   AutoMovieCoreQuaternion.inverse(next.pose.rotation),
                 );
+              travel.include(shape, next.pose.position, turn);
               moving[i] = prepareRelativeHumanArmShape(s, next, turn);
               const o: number = i * 10;
               scalars[o] = nowPos.x;

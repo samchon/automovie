@@ -82,6 +82,32 @@ test("rotating obstacle frames carry the probe's lever arm through both sphere s
   }
 });
 
+test("distant turns share one link travel read and a closer trial still crosses", (): void => {
+  const { frame, arm, context }: ReturnType<typeof trial> = trial();
+  const rotation: IAutoMovieQuaternion =
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(5);
+  const reads: number[] = [];
+  for (const count of [1, 8, 17]) {
+    const opening: Frame = frame(1, false, false, count);
+    const end: Frame = {
+      ...opening,
+      shapes: opening.shapes.map((s) => ({ ...s, pose: { ...s.pose, rotation } })),
+    };
+    const sweep: ReturnType<ReturnType<typeof prepareLinks>> =
+      prepareLinks(context([opening, end]), 0)(0, [1]);
+    const far: Arm = arm(0);
+    const probe: readonly [IAutoMovieVector3, number] = far.probes[HUMAN_ARM_SURFACE_PROBE]!;
+    let n: number = 0;
+    Object.defineProperty(far.probes, HUMAN_ARM_SURFACE_PROBE, {
+      get(): readonly [IAutoMovieVector3, number] { ++n; return probe; },
+    });
+    assert.deepEqual(sweep([arm(0), far]), []);
+    reads.push(n);
+    assert.equal(sweep([arm(0), arm(1)]).length, count);
+  }
+  assert.deepEqual(reads, [1, 1, 1]);
+});
+
 test("a missing middle collider cannot certify either adjacent probe chord", (): void => {
   const { frame, arm, context }: ReturnType<typeof trial> = trial();
   const first: Frame = frame(0, false, true);
