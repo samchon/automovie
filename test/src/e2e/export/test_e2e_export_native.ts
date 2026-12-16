@@ -85,6 +85,7 @@ interface IBlenderRig {
 }
 
 interface IGodotRig extends IMesh {
+  shapes: { weight: number; normalized: boolean; positions: number[][] }[];
   groups: number;
   palettes: number[][][][];
   packedWeights: number[];
@@ -99,7 +100,7 @@ export async function test_e2e_export_native(): Promise<void> {
   const validator: IValidator = createRequire(__filename)("gltf-validator");
   for (const format of ["gltf", "glb"] as const) {
     await inspectTimeline(format, blender, godot, validator);
-    for (const kind of ["part", "skeleton", "eight", "turn"] as const)
+    for (const kind of ["part", "skeleton", "eight", "turn", "expression"] as const)
       await inspectRig(await createExportRig(format, kind), kind, blender, godot, validator);
     const start: number = performance.now();
     const files: readonly IAutoMovieExportFile[] = await createExportCard(format, "Blender 5.2.6 and Godot 4.8");
@@ -185,7 +186,7 @@ export async function test_e2e_export_native(): Promise<void> {
 /** Exercise the same motion through a part palette and a skeletal palette. */
 async function inspectRig(
   files: readonly IAutoMovieExportFile[],
-  kind: "part" | "skeleton" | "eight" | "turn",
+  kind: "part" | "skeleton" | "eight" | "turn" | "expression",
   blender: string,
   godot: string,
   validator: IValidator,
@@ -263,9 +264,26 @@ async function inspectRig(
       assert.equal(data.bones.length, 3 * slots, "influence width");
       assert.equal(data.packedWeights.length, 3 * slots);
       const used: Set<number> = new Set();
+      const edit: boolean = kind === "expression";
+      assert.equal(data.shapes.length, edit ? 1 : 0);
+      assert.equal(data.palettes.length, 3);
+      const frames: number[][][][] = data.palettes.slice();
+      if (edit) {
+        const shape: IGodotRig["shapes"][number] = data.shapes[0]!;
+        assert.ok(shape.normalized);
+        assert.equal(shape.weight, 0.5);
+        assert.equal(shape.positions.length, data.vertices.length);
+        frames.push(data.palettes[2]!);
+      }
       const rig: IRig = {
         groups: data.groups, faces: data.faces,
-        poses: data.palettes.map((palette: number[][][]): number[][] => data.vertices.map((point: number[], vertex: number): number[] => {
+        poses: frames.map((palette: number[][][], frame: number): number[][] => data.vertices.map((point: number[], vertex: number): number[] => {
+          // Godot imports normalized targets as absolute local positions.
+          if (frame === 3) {
+            const shape: IGodotRig["shapes"][number] = data.shapes[0]!;
+            point = point.map((value: number, axis: number): number =>
+              value + shape.weight * (shape.positions[vertex]![axis]! - value));
+          }
           const result: number[] = [0, 0, 0];
           const contributing: Set<number> = new Set();
           let sum: number = 0;
@@ -293,7 +311,7 @@ async function inspectRig(
       for (const imported of [author.meshes[0]!, rig]) {
         assert.equal(imported.groups, eight ? 8 : 2);
         assert.equal(imported.faces, 1);
-        assert.equal(imported.poses.length, 3);
+        assert.equal(imported.poses.length, edit ? 4 : 3);
         for (const [frame, vertices] of imported.poses.entries()) {
           // The second vertex starts one metre left and below its pivot.
           // At 45 degrees that vector points down with length sqrt(2).
@@ -303,7 +321,9 @@ async function inspectRig(
           assert.equal(vertices.length, 3);
           const remaining: number[][] = vertices.slice();
           const angle: number = (Math.PI - 0.0002) * frame / 2;
-          const moving: [number, number] = kind === "turn"
+          // Half of the 0.5 m local X displacement becomes +0.25 m in world Y
+          // after the final quarter turn. The root-bound vertices stay fixed.
+          const moving: [number, number] = frame === 3 ? [4, 0.25] : kind === "turn"
             ? [2 + frame / 2 - Math.cos(angle) + Math.sin(angle), 1 - Math.sin(angle) - Math.cos(angle)]
             : frame === 0 ? [1, 0] : frame === 1 ? [2.5, 1 - Math.SQRT2] : [4, 0];
           // Godot truncates each skin weight to UNORM16 independently. The

@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 /** Exercise an off-origin pivot or a dominant joint in the second skin bank. */
 export async function createExportRig(
   format: "glb" | "gltf",
-  kind: "part" | "skeleton" | "eight" | "turn",
+  kind: "part" | "skeleton" | "eight" | "turn" | "expression",
 ): Promise<readonly IAutoMovieExportFile[]> {
   const rest: IAutoMovieTransform = {
     translation: { x: 2, y: 0, z: 0 }, scale: { x: 1, y: 1, z: 1 },
@@ -27,6 +27,8 @@ export async function createExportRig(
     parts: [{ id: "surface", name: null, attachedBone: null, material: null, transform: null,
       geometry: { type: "mesh", mesh } }],
   };
+  if (kind === "expression")
+    mesh.targets = [{ name: "lift", indices: [1], positions: [0.5, 0, 0], normals: null }];
   const weights: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
   const boneIndices: number[] = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0];
   const pivot: IAutoMovieTransform = { ...rest, translation: { x: 2, y: 1, z: 0 } };
@@ -81,7 +83,8 @@ export async function createExportRig(
       type: "selection", scene: "stage", revision: "rig-v1", placements: [{ id: "actor", parts: ["surface"] }],
       evaluation: { type: "clips", clips: [{ id: "slide", start: 0, end: 1 }] },
       target: { format, recipient: "Blender 5.2.6 and Godot 4.8", extensions: [], influences: kind === "eight" ? 8 : 4 },
-      required: ["geometry", "skin", "influences", "animation"],
+      required: kind === "expression" ? ["geometry", "skin", "influences", "animation", "morph"]
+        : ["geometry", "skin", "influences", "animation"],
       allow: kind === "eight" ? [] : [{ feature: "animation", loss: "approximated", source: null }],
       budgets: kind === "eight" ? [] : [{ feature: "animation", metric: "angle-rad", maximum: 1 / 8388608, coverage: "sampled" }],
       limits: { captureBytes: 4096, outputBytes: 65536, samples: 4 },

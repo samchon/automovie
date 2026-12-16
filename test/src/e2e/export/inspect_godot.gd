@@ -88,6 +88,17 @@ func _observe() -> void:
 							columns.append([column.x, column.y, column.z])
 						palette.append(columns)
 					palettes.append(palette)
+				var shapes := []
+				for index in range(node.get_blend_shape_count()):
+					node.set_blend_shape_value(index, 0.5)
+					var positions := []
+					for position in mesh.surface_get_blend_shape_arrays(0)[index][Mesh.ARRAY_VERTEX]:
+						positions.append([position.x, position.y, position.z])
+					shapes.append({
+						"weight": node.get_blend_shape_value(index),
+						"positions": positions,
+						"normalized": (mesh as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED,
+					})
 				# Recover the stored UNORM16 values before JSON decimal formatting.
 				var packed_weights := []
 				for weight in arrays[Mesh.ARRAY_WEIGHTS]:
@@ -95,6 +106,7 @@ func _observe() -> void:
 				readings.append({
 					"vertices": vertices,
 					"palettes": palettes,
+					"shapes": shapes,
 					"groups": skin.get_bind_count(),
 					"faces": arrays[Mesh.ARRAY_INDEX].size() / 3,
 					"packedWeights": packed_weights,

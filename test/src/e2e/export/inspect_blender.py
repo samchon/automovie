@@ -46,6 +46,12 @@ for obj in objects:
             scene.frame_set(frame)
             posed = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
             poses.append([list(posed.matrix_world @ vertex.co) for vertex in posed.data.vertices])
+        if obj.data.shape_keys:
+            basis, control = obj.data.shape_keys.key_blocks
+            control.value = 0.5
+            bpy.context.view_layer.update()
+            posed = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            poses.append([list(posed.matrix_world @ vertex.co) for vertex in posed.data.vertices])
         readings.append({
             "poses": poses,
             "groups": len(obj.vertex_groups),
