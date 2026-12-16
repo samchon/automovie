@@ -162,6 +162,8 @@ const sections = next.value.parts.map(part => {
 
 ## Check edits against the original views
 
+Use `evidence: "surface"` for a span whose two body edges you can see. Confirmed manual marks default to this interpretation. Mark occluded or unverified edges as `"unknown"`. If the visible interval contains the body at the same level, choose `"envelope"` and set `edgeError` to the outward allowance per edge in native pixels. Omit the allowance when you cannot establish a bound. Only surface spans set dimensions. A garment contributes an error only when the projected body exceeds its allowed width.
+
 Pass confirmed marks, the edited model's resolved or remeasured dimensions and the original measured stature to `compareMarks(views, measures, measurement.anatomy.stature)`. The residual is the predicted length minus the marked length in native pixels. A reference in a view fixes that view's scale. Without a reference or a measured stature, a row compares only the model's proportions.
 
 The minimum shift is a lower bound on the largest endpoint correction needed to reconcile one row. It includes the reference endpoints and counts a shared floor once. It assumes a level orthographic camera, fixed physical reference length and an unchanged pose. A small residual cannot certify depth, clothing fit or the accuracy of a generated surface.

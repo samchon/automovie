@@ -14,7 +14,9 @@ import type { IPhotoMarks } from "./IPhotoMarks";
  * orthographic view. Supply the original measured stature to keep its scale
  * fixed across edits. An explicit reference takes precedence. Without either
  * scale, compare only ratios to the edited stature. Omit missing dimensions,
- * incomplete spans and views without a usable reference.
+ * incomplete spans and views without a usable reference. A confirmed
+ * envelope limits width only when both edge allowances are known. A
+ * contained span does not establish the location of either body edge.
  *
  * Each correction bound concerns one span. Different spans can share marks
  * and need not attain their individual bounds simultaneously.

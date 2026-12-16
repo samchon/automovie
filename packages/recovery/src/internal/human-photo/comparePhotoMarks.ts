@@ -24,7 +24,8 @@ export function comparePhotoMarks(
     errors.push(refuseRecoveryHumanPhotoOverflow("$input.observedStature", observedStature));
   for (const [view, marks] of views.entries()) {
     const path: string = `$input.views[${view}]`;
-    const input: IAutoMovieRecoveryHumanPhotoView = photoView(marks, view, errors);
+    const bounds: Map<AutoMovieRecoveryHumanPhotoField, number> = new Map();
+    const input: IAutoMovieRecoveryHumanPhotoView = photoView(marks, view, errors, bounds);
     const prepared = prepareRecoveryHumanPhotoView(input, path);
     if (!prepared.success) {
       errors.push(...prepared.errors);
@@ -51,7 +52,9 @@ export function comparePhotoMarks(
         errors.push(refuseRecoveryHumanPhotoOverflow(`$input.measures.${mark.field}`, projected));
         continue;
       }
-      const residual: number = projected - mark.pixels;
+      const upperBound: number | null = bounds.get(mark.field) ?? null;
+      const residual: number = upperBound === null
+        ? projected - mark.pixels : Math.max(0, projected - upperBound);
       // |a - r b| divided by the L1 norm of the endpoint coefficients is
       // the least uniform endpoint shift. Independent spans have coefficients
       // (1, -1, -r, r). With a common floor they become (1-r, -1, r).
@@ -61,7 +64,7 @@ export function comparePhotoMarks(
         errors.push(refuseRecoveryHumanPhotoOverflow(mark.path, minimumShift));
         continue;
       }
-      rows.push({ view, field: mark.field, scale, observed: mark.pixels, projected, residual, minimumShift });
+      rows.push({ view, field: mark.field, scale, observed: mark.pixels, projected, upperBound, residual, minimumShift });
     }
   }
   return errors.length ? { success: false, errors, value: null } : { success: true, value: rows };

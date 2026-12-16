@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryHumanPhotoField,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryHumanPhotoHeight,
   IAutoMovieRecoveryHumanPhotoLevel,
@@ -15,6 +16,7 @@ export function photoView(
   { type, marks }: IPhotoMarks,
   index: number,
   errors: IAutoMovieRecoveryError.IAdmission[],
+  bounds?: Map<AutoMovieRecoveryHumanPhotoField, number>,
 ): IAutoMovieRecoveryHumanPhotoView {
   const path: string = `$input.views[${index}]`;
   /** Never carry a partial or occluded span to the measurement API. */
@@ -23,7 +25,37 @@ export function photoView(
     for (const field of fields) {
       const edges: IEdges | undefined = marks.spans[field];
       if (edges?.left !== undefined && edges.right !== undefined && edges.y !== undefined) {
-        admitRecoveryHumanPhotoCoordinate(edges.y, `${path}.marks.spans.${field}.y`, errors);
+        if (edges.evidence === "unknown") continue;
+        const at: string = `${path}.marks.spans.${field}`;
+        if (edges.evidence === "envelope") {
+          if (edges.edgeError === undefined) continue;
+          if (!Number.isFinite(edges.y) || !(edges.left < edges.right)) {
+            errors.push(refuseRecoveryHumanPhoto(
+              at, edges, "ordered envelope edges at a finite row",
+              "Place the left and right edges in order on the same row.",
+            ));
+            continue;
+          }
+          const limit: number = edges.right - edges.left + 2 * edges.edgeError;
+          if (!Number.isFinite(edges.edgeError) || edges.edgeError < 0 || !Number.isFinite(limit)) {
+            errors.push(refuseRecoveryHumanPhoto(
+              at + ".edgeError", edges.edgeError, "a finite nonnegative allowance and finite envelope",
+              "Check the outer edges and the uncertainty per edge in pixels.",
+            ));
+            continue;
+          }
+          // A body can be narrower than its clothing. Never send this span
+          // to the point estimator, even if no exposed width is available.
+          if (!bounds) continue;
+          bounds.set(field, limit);
+        } else if (edges.evidence !== undefined && edges.evidence !== "surface") {
+          errors.push(refuseRecoveryHumanPhoto(
+            at + ".evidence", edges.evidence, "surface, envelope or unknown",
+            "Identify the outline or leave it unconfirmed.",
+          ));
+          continue;
+        }
+        admitRecoveryHumanPhotoCoordinate(edges.y, at + ".y", errors);
         result.push({ field, left: edges.left, right: edges.right, source: "corrected" });
       }
     }

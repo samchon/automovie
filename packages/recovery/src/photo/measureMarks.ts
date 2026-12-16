@@ -9,7 +9,8 @@ import type { IPhotoMarks } from "./IPhotoMarks";
 
 /**
  * Convert confirmed marks to metric or relative readings. Incomplete reference
- * pairs are refused in view order. Incomplete body spans remain unobserved.
+ * pairs are refused in view order. Incomplete spans, unknown edges and
+ * clothing envelopes never supply anatomical widths.
  */
 export function measureMarks(
   views: readonly IPhotoMarks[],

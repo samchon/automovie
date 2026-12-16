@@ -12,7 +12,9 @@ export interface IPhotoComparison {
   observed: number;
   /** Span predicted by the current model. */
   projected: number;
-  /** Projected minus observed span. */
+  /** Maximum span including both edge allowances, or null for a direct measurement. */
+  upperBound: number | null;
+  /** Projected minus observed span, or only the positive excess over an envelope. */
   residual: number;
   /**
    * Minimum maximum displacement of a marked endpoint for this pair alone.

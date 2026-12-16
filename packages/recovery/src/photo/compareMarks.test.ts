@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPhotoMarks } from "./IPhotoMarks";
+import type { IEdges } from "./IEdges";
 import { compareMarks } from "./compareMarks";
 import { measureMarks } from "./measureMarks";
 
@@ -13,6 +14,45 @@ const FRONT: IPhotoMarks = {
     spans: { chestBreadth: { left: 410, right: 590, y: 320 } },
   },
 };
+
+test("a garment can bound an edit without supplying a hidden waist or biasing an exposed reading", () => {
+  function waist(evidence: IEdges["evidence"], edgeError?: number): IPhotoMarks {
+    return {
+      type: "front",
+      marks: {
+        levels: FRONT.marks.levels,
+        spans: { waistBreadth: { left: 410, right: 590, y: 400, evidence, edgeError } },
+      },
+    };
+  }
+  const coat: IPhotoMarks = waist("envelope", 2);
+  const exposed: IPhotoMarks = {
+    type: "front",
+    marks: {
+      levels: FRONT.marks.levels,
+      spans: { waistBreadth: { left: 425, right: 575, y: 400, evidence: "surface" } },
+    },
+  };
+  const hidden = measureMarks([coat], 1600);
+  assert.ok(hidden.success && hidden.value.anatomy.waistBreadth === undefined);
+  const both = measureMarks([coat, exposed], 1600);
+  assert.ok(both.success && nclose(both.value.anatomy.waistBreadth!, 300, 0));
+  // The coat spans 180 px with 2 px of possible outward error on each side.
+  // Its 184 px cap admits all smaller widths, including the exposed 150 px.
+  for (const [waistBreadth, overrun] of [[300, 0], [368, 0], [400, 16]] as const) {
+    const result = compareMarks([coat, waist("unknown"), waist("envelope")], { waistBreadth }, 1600);
+    assert.ok(result.success && result.value.length === 1);
+    const [row] = result.value;
+    assert.equal(row.view, 0);
+    assert.equal(row.upperBound, 184);
+    assert.ok(nclose(row.residual, overrun, 0));
+  }
+  for (const error of [-1, Infinity, NaN, Number.MAX_VALUE]) {
+    const invalid = waist("envelope", error);
+    assert.ok(!measureMarks([invalid], 1600).success);
+    assert.ok(!compareMarks([invalid], { waistBreadth: 300 }, 1600).success);
+  }
+});
 
 test("editing stature preserves the observed scale and counts the common floor once", () => {
   const result = compareMarks([FRONT], { stature: 2000, waistHeight: 1000, chestBreadth: 400 }, 1600);

@@ -79,7 +79,11 @@ export function PhotoEditor({ sheet, detection, update, ready }: IEditor): React
   }
 
   function revise(changes: IEdges): void {
-    if (isSpan(site)) update({ ...marks, spans: { ...marks.spans, [site]: { ...edges, ...changes } } });
+    if (!isSpan(site)) return;
+    // Manual and detected edges both describe one particular row.
+    const reset: boolean = "y" in changes && changes.y !== row;
+    const next: IEdges = reset ? { y: changes.y } : { ...edges, ...changes };
+    update({ ...marks, spans: { ...marks.spans, [site]: next } });
   }
 
   function mark(event: MouseEvent<HTMLDivElement>): void {
@@ -124,6 +128,26 @@ export function PhotoEditor({ sheet, detection, update, ready }: IEditor): React
         <NumberField label="Right" max={size && size.width - 1} value={edges?.right} change={(right): void => revise({ right })} />
       </div> : <NumberField label="Row (px)" max={size && size.height - 1} value={marks.levels[site]}
         change={(y): void => update({ ...marks, levels: { ...marks.levels, [site]: y } })} />}
+      {edges?.left !== undefined && edges.right !== undefined && <>
+        <label>What do these edges show?
+          <select value={edges.evidence ?? "surface"} onChange={(event): void => {
+            const evidence: string = event.currentTarget.value;
+            if (evidence === "surface" || evidence === "unknown" || evidence === "envelope")
+              revise({ evidence, edgeError: undefined });
+          }}>
+            <option value="surface">Visible body edges</option>
+            <option value="envelope">Clothing that contains the body</option>
+            <option value="unknown">Unconfirmed or hidden edges</option>
+          </select>
+        </label>
+        {edges.evidence === "unknown" && <p>These edges stay out of the measurements until you confirm what they show.</p>}
+        {edges.evidence === "envelope" && <>
+          <NumberField label="Outward allowance per edge (px)" value={edges.edgeError}
+            change={(edgeError): void => revise({ edgeError })} />
+          <p>Enter an allowance to check whether an edit exceeds the outer width. Leave it blank if uncertain.
+            Clothing never supplies the body width.</p>
+        </>}
+      </>}
       <div className="am-photo-actions">
         <button type="button" onClick={clear}>Exclude mark</button>
         <button type="button" onClick={(): void => setSite(options[(options.indexOf(site) + 1) % options.length]!)}>
@@ -142,8 +166,9 @@ export function PhotoEditor({ sheet, detection, update, ready }: IEditor): React
         {extent && (site === "floor" || site === "stature") && <ExtentChoice site={site} extent={extent}
           apply={(y): void => update({ ...marks, levels: { ...marks.levels, [site]: y } })} />}
         {runs.map(({ left, right }, index) => left === null || right === null ? null :
-          <button type="button" key={index} onClick={(): void => revise({ left, right })}>
-            Use outline from {left.toFixed(1)} to {right.toFixed(1)} px
+          <button type="button" key={index} onClick={(): void =>
+            revise({ left, right, evidence: "unknown", edgeError: undefined })}>
+            Review outline from {left.toFixed(1)} to {right.toFixed(1)} px
           </button>)}
       </div>}
       <details>

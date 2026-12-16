@@ -18,18 +18,19 @@ export function PhotoComparison({ views, preview, stature }: IProps): ReactEleme
   if (!result.value.length) return null;
   return <details open>
     <summary>Check the edits against the photos</summary>
-    <p>A positive difference means the model spans more pixels than you marked.
+    <p>A positive difference means the model exceeds the marked span or the clothing limit.
       Relative rows compare proportions only. These projections assume a level camera and a straight pose.</p>
     <div className="am-photo-table">
       <table>
         <thead><tr>
-          <th>Measurement</th><th>Photo</th><th>Scale</th><th>Marked</th><th>Projected</th>
+          <th>Measurement</th><th>Photo</th><th>Scale</th><th>Marked span or limit</th><th>Projected</th>
           <th>Difference</th><th>Minimum shift</th>
         </tr></thead>
         <tbody>{result.value.map((row) => <tr key={row.view + ":" + row.field}>
           <th scope="row">{row.field === "stature" ? "Height" : LABELS[row.field]}</th>
           <td>{row.view + 1}</td><td>{row.scale}</td>
-          <td>{row.observed.toFixed(2)} px</td><td>{row.projected.toFixed(2)} px</td>
+          <td>{row.upperBound === null ? row.observed.toFixed(2) : "At most " + row.upperBound.toFixed(2)} px</td>
+          <td>{row.projected.toFixed(2)} px</td>
           <td>{row.residual.toFixed(2)} px</td><td>{row.minimumShift.toFixed(2)} px</td>
         </tr>)}</tbody>
       </table>

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Locator, Page, Request, Worker } from "playwright-core";
 
 import { SITE_BASE } from "../src/SITE_BASE";
+import { checkPhotoEdits } from "./checkPhotoEdits";
 
 /** Submit an unmarked negative control through the exported page and its actual worker. */
 export async function checkPhotoWorker(page: Page, timeout: number): Promise<void> {
@@ -27,7 +28,8 @@ export async function checkPhotoWorker(page: Page, timeout: number): Promise<voi
     await page.getByLabel("Front photos").setInputFiles({
       name, mimeType: "image/png", buffer: Buffer.from(png, "base64"),
     });
-    await page.getByText(name, { exact: true }).waitFor({ timeout });
+    // The front-view selector also lists each filename. Wait for the active editor.
+    await page.locator(".am-photo-actions strong").filter({ hasText: name }).waitFor({ timeout });
     const find: Locator = page.getByRole("button", { name: "Find guides" });
     const start: number = performance.now();
     await find.click({ timeout });
@@ -63,6 +65,7 @@ export async function checkPhotoWorker(page: Page, timeout: number): Promise<voi
       performance.getEntriesByType("resource").filter((entry) =>
         entry instanceof PerformanceResourceTiming && entry.initiatorType === "fetch").length);
     assert.equal(requests, graphs.requests, "A repeated detection fetched model data.");
+    await checkPhotoEdits(page, timeout);
     const close: number = performance.now();
     await Promise.all([
       worker.waitForEvent("close", { timeout }),
