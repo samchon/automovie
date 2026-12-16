@@ -49,6 +49,7 @@ import {
 import {
   normalizeBalance,
 } from "./prepare-human-body-fit-fit/normalizeBalance";
+import { trialCoordinate } from "./prepare-human-body-fit-fit/trialCoordinate";
 import { prepareHumanBodyFitFloorRows } from "./prepareHumanBodyFitFloorRows";
 import { prepareHumanBodyFitMerit } from "./prepareHumanBodyFitMerit";
 import { prepareHumanBodyFitRows } from "./prepareHumanBodyFitRows";
@@ -527,7 +528,9 @@ export function prepareHumanBodyFitFit(
 
             // The quadratic omits the pull's value at the iterate.
             return {
-              trial: moved(x, solved),
+              trial: Float64Array.from(x, (v: number, i: number): number =>
+                trialCoordinate(variables[i]!, key[i]!, seed[i]!, v + solved[i]! * units[i]!),
+              ),
               merit: e.objective + value(solved),
               failed: false,
             };
