@@ -1,6 +1,11 @@
 import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
 import { AutoMovieHumanBodyLaw } from "@automovie/human";
-import type { IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieHumanParameters,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 
 /** Project the published trunk source, before assembly or skin deformation. */
@@ -21,7 +26,8 @@ export function checkWaistProjection(parameters: IAutoMovieHumanParameters): voi
   // A full turn includes all four profile guides. Registered X is forward
   // and Z is left. The independent cameras resolve 2 and 4 mm per pixel.
   for (let i = 0; i < 256; ++i) {
-    const point = station.value(i * Math.PI / 128);
+    const point: IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> =
+      station.value(i * Math.PI / 128);
     if (!point.success) assert.fail(JSON.stringify(point.errors));
     const [x, y, z] = point.value;
     front.push(z / (2 * scale));
