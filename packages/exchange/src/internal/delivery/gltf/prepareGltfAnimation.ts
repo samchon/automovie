@@ -120,7 +120,7 @@ export function prepareGltfAnimation(
         return Array.isArray(frame) ? frame[track.slot]! : frame;
       }
       if (track.channel.interpolation === "sampled") {
-        const failure: IAutoMovieExportError | null = refineGltfTrack(track, span.start, track.tolerance!, read);
+        const failure: IAutoMovieExportError | null = refineGltfTrack(track, span.start, track.tolerance!, read, animation.name);
         if (failure) return failure;
       }
       const error: IAutoMovieExportError | null = encodeGltfTrack(asset.buffer, animation, inputs, track, span.start, pointer, file, outcomes,

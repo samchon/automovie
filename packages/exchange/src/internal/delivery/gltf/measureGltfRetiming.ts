@@ -20,7 +20,7 @@ export function measureGltfRetiming(
 ): IAutoMovieExportError | null {
   const width: number = track.width;
   const actual: number[] = new Array<number>(width);
-  const expected: number[] = new Array<number>(width);
+  const expected: number[] | undefined = track.channel.interpolation === "sampled" ? undefined : new Array<number>(width);
   let i: number = 0;
   let j: number = 0;
   while (i < source.length || j < times.length) {
@@ -28,28 +28,32 @@ export function measureGltfRetiming(
     const b: number = j < times.length ? times[j]! : Infinity;
     const instant: number = Math.min(a, b);
     if (instant > source[source.length - 1]! - start) break;
-    const l: number = Math.max(0, i - 1);
-    const r: number = Math.min(i, source.length - 1);
     const previous: number = Math.max(0, j - 1);
     const next: number = Math.min(j, times.length - 1);
-    const from: number = source[l]! - start;
-    const to: number = source[r]! - start;
-    const sourceRatio: number = from === to ? 0 : (instant - from) / (to - from);
     const targetRatio: number = previous === next ? 0 :
       (instant - times[previous]!) / (times[next]! - times[previous]!);
-    const left: number[] = track.keys.get(source[l]!)!;
-    const right: number[] = track.keys.get(source[r]!)!;
-    if (track.channel.path === "rotation") {
-      interpolate(expected, quaternion(left, 0), quaternion(right, 0), sourceRatio);
-      interpolate(actual, quaternion(data, 4 * previous), quaternion(data, 4 * next), targetRatio);
-    } else {
-      for (let axis: number = 0; axis < width; ++axis) {
-        const x: number = data[width * previous + axis]!;
+    // Sampled tracks compare against the evaluator itself, never a chord of
+    // the two neighboring observations. Only direct laws need source keys.
+    if (expected) {
+      const l: number = Math.max(0, i - 1);
+      const r: number = Math.min(i, source.length - 1);
+      const from: number = source[l]! - start;
+      const to: number = source[r]! - start;
+      const sourceRatio: number = from === to ? 0 : (instant - from) / (to - from);
+      const left: number[] = track.keys.get(source[l]!)!;
+      const right: number[] = track.keys.get(source[r]!)!;
+      if (track.channel.path === "rotation")
+        interpolate(expected, quaternion(left, 0), quaternion(right, 0), sourceRatio);
+      else for (let axis: number = 0; axis < width; ++axis)
         expected[axis] = left[axis]! + sourceRatio * (right[axis]! - left[axis]!);
-        actual[axis] = x + targetRatio * (data[width * next + axis]! - x);
-      }
     }
-    const reference: number[] | IAutoMovieExportError = track.channel.interpolation === "sampled" ? sample(start + instant) : expected;
+    if (track.channel.path === "rotation")
+      interpolate(actual, quaternion(data, 4 * previous), quaternion(data, 4 * next), targetRatio);
+    else for (let axis: number = 0; axis < width; ++axis) {
+      const x: number = data[width * previous + axis]!;
+      actual[axis] = x + targetRatio * (data[width * next + axis]! - x);
+    }
+    const reference: number[] | IAutoMovieExportError = expected ?? sample(start + instant);
     if (!Array.isArray(reference)) return reference;
     const residual: number = gltfTrackError(track, actual, reference);
     if (residual > (track.residual ?? 0)) {

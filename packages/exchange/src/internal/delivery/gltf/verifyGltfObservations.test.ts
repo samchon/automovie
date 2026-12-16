@@ -3,6 +3,7 @@ import type { IAutoMovieExportError, IAutoMovieExportOutcome } from "@automovie/
 import { describe, it } from "vitest";
 
 import type { IGltfTrack } from "./IGltfTrack";
+import { measureGltfRetiming } from "./measureGltfRetiming";
 import { verifyGltfObservations } from "./verifyGltfObservations";
 
 const NTSC: number = 1001 / 24000;
@@ -21,8 +22,8 @@ interface IFixture {
  * observations stored as interleaved source seconds and values.
  */
 interface IChannelInput {
-  path: "translation" | "weights";
-  interpolation: "LINEAR" | "STEP";
+  path: "translation" | "weights" | "rotation";
+  interpolation: "LINEAR" | "STEP" | "sampled";
   start: number;
   keys: readonly (readonly [number, readonly number[]])[];
   observations?: readonly (readonly [number, readonly number[]])[];
@@ -45,7 +46,7 @@ function fixture(props: IChannelInput): IFixture {
     slot: 0,
     node: 0,
     width,
-    metric: props.path === "translation" ? "position-m" : "weight",
+    metric: props.path === "translation" ? "position-m" : props.path === "rotation" ? "angle-rad" : "weight",
     keys,
     cursor: 0,
     ...(props.observations ? { observations: Float64Array.from(rows), observed: rows.length } : {}),
@@ -79,6 +80,46 @@ function measured(f: IFixture): { maximum: number; witness: readonly string[]; s
 }
 
 describe("verifyGltfObservations", (): void => {
+  // One radian per second, reversing at frame 7. Keep the middle key
+  // antipodal to its neighbors to distinguish signed and physical turns.
+  function pose(time: number): number[] {
+    const half: number = (7 * NTSC - Math.abs(time - 7 * NTSC)) / 2;
+    return [0, Math.sin(half), 0, Math.cos(half)];
+  }
+  const turns: [number, number[]][] = [
+    [0, pose(0)], [7 * NTSC, pose(7 * NTSC).map((n: number): number => -n)], [13 * NTSC, pose(13 * NTSC)],
+  ];
+  const observations: [number, number[]][] = [11, 3, 9, 1, 10, 4].map((frame: number): [number, number[]] =>
+    [frame * NTSC, pose(frame * NTSC)]);
+
+  it("keeps the declared turn separate from the rounded turn on interleaved reads", (): void => {
+    const f: IFixture = fixture({ path: "rotation", interpolation: "LINEAR", start: 0, keys: turns, observations });
+    assert.equal(verify(f), null);
+    // A binary32 component and time each move by at most half an ulp here.
+    const { maximum } = measured(f);
+    assert.ok(maximum > 0 && maximum <= 4 * 2 ** -24);
+  });
+
+  it("reads packed endpoints once per observed arc and uses the evaluator for sampled retiming", (): void => {
+    const f: IFixture = fixture({ path: "rotation", interpolation: "sampled", start: 0, keys: turns });
+    let reads: number = 0;
+    const data: Float32Array = new Proxy(f.data, {
+      get(target: Float32Array, key: string | symbol): unknown {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const samples: Map<number, number[][]> = new Map();
+    for (const [time, q] of observations) samples.set(time, [q]);
+    assert.equal(verify({ ...f, data }, 0, samples), null);
+    assert.ok(reads <= 2 * 2 * 4);
+    assert.ok(measured(f).maximum > 0 && measured(f).maximum <= 4 * 2 ** -24);
+    for (const q of f.track.keys.values())
+      Object.defineProperty(q, "0", { get(): never { return assert.fail("unused source chord"); } });
+    assert.equal(measureGltfRetiming(f.track, 0, f.ordered, f.times, f.data, pose), null);
+    assert.ok(f.track.residual !== undefined && f.track.residual > 0 && f.track.residual <= 4 * 2 ** -24);
+  });
+
   describe("LINEAR with exact dyadic keys", (): void => {
     const keys: [number, number[]][] = [[10, [0, 0, 0]], [11, [2, -4, 1]]];
 

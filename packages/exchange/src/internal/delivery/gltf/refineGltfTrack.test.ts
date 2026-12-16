@@ -30,11 +30,27 @@ function refine(
   const failure: IAutoMovieExportError | null = refineGltfTrack(target, start, tolerance, (time: number): number[] => {
     reads.push(time);
     return [evaluate(time)];
-  });
+  }, "transfer");
   return { failure, reads };
 }
 
 describe("refineGltfTrack", (): void => {
+  // At one second a binary32 step is eight units of 2^-26. Rounding
+  // either key inward can strand the nearest quarter outside the chord.
+  it.each([
+    ["collapsed encoded keys", 0, 1, 1 + 2 ** -24],
+    ["unrepresentable source quarter", 1, 1, 1 + Number.EPSILON],
+    ["first quarter", 0, 1 + 5 * 2 ** -26, 1 + 13 * 2 ** -26],
+    ["last quarter", 0, 1 + 3 * 2 ** -26, 1 + 11 * 2 ** -26],
+  ] as const)("locates %s before evaluating any pose", (_label: string, start: number, left: number, right: number): void => {
+    const target: IGltfTrack = track([[left, 0], [right, 1]]);
+    const { failure, reads } = refine(target, start, 1e-3, (t: number): number => (t - left) / (right - left));
+    assert.deepEqual(reads, []);
+    assert.ok(failure?.kind === "interval");
+    assert.deepEqual(JSON.parse(failure.path), ["clip", "transfer", "model", "m", "part", "p", "weights"]);
+    assert.ok(typeof failure.value === "number" && failure.value >= left && failure.value <= right);
+  });
+
   // For f(t) = (t - t0)^2 a chord over width w misses by w^2 / 4 at its
   // midpoint and by 3 w^2 / 16 at its quarter points. Splitting stops at the
   // first width w with w^2 / 4 <= tolerance. With leaves of width h / 2^d,
@@ -145,7 +161,7 @@ describe("refineGltfTrack", (): void => {
     const failure: IAutoMovieExportError | null = refineGltfTrack(target, 0, 1e-3, (): IAutoMovieExportError => {
       ++calls;
       return refusal;
-    });
+    }, "transfer");
     assert.equal(failure, refusal);
     assert.equal(calls, 1);
     assert.deepEqual([...target.keys.keys()], [0, 1]);

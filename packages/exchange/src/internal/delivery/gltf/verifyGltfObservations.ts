@@ -33,6 +33,11 @@ export function verifyGltfObservations(
   if (evidence.type !== "measured") return null;
   const actual: number[] = new Array<number>(width);
   const declared: number[] = new Array<number>(width);
+  // Refinement can revisit an interval out of order. Binary32 rounding
+  // moves both keys and times, so keep the source and recipient arcs apart.
+  type Arc = ReturnType<typeof prepareGltfArc>;
+  let packedArcs: Map<number, Arc> | undefined;
+  let sourceArcs: Map<number, Arc> | undefined;
   let maximum: number = evidence.maximum;
   let witness: number | undefined;
   let contradiction: number | undefined;
@@ -84,13 +89,13 @@ export function verifyGltfObservations(
         declared[k] = value;
       }
     } else {
-      interpolate(actual, data, width * left, data, width * right, u);
+      interpolate(actual, data, width * left, data, width * right, left, u);
       if (adaptive < 0) {
         const lo: number = floorKey(ordered, time);
         const hi: number = Math.min(lo + 1, ordered.length - 1);
         const a: number[] = track.keys.get(ordered[lo]!)!;
         const b: number[] = track.keys.get(ordered[hi]!)!;
-        interpolate(declared, a, 0, b, 0, lo === hi ? 0 : (time - ordered[lo]!) / (ordered[hi]! - ordered[lo]!));
+        interpolate(declared, a, 0, b, 0, lo, lo === hi ? 0 : (time - ordered[lo]!) / (ordered[hi]! - ordered[lo]!));
         for (let k: number = 0; k < width; ++k) scale = Math.max(scale, Math.abs(a[k]!) + Math.abs(b[k]!));
       }
     }
@@ -125,10 +130,16 @@ export function verifyGltfObservations(
   }
 
   function interpolate(
-    target: number[], a: ArrayLike<number>, x: number, b: ArrayLike<number>, y: number, u: number,
+    target: number[], a: ArrayLike<number>, x: number, b: ArrayLike<number>, y: number, interval: number, u: number,
   ): void {
     if (channel.path === "rotation") {
-      const q: IAutoMovieQuaternion = prepareGltfArc(quaternion(a, x), quaternion(b, y))(u);
+      const arcs: Map<number, Arc> = target === actual ? (packedArcs ??= new Map()) : (sourceArcs ??= new Map());
+      let arc: Arc | undefined = arcs.get(interval);
+      if (!arc) {
+        arc = prepareGltfArc(quaternion(a, x), quaternion(b, y));
+        arcs.set(interval, arc);
+      }
+      const q: IAutoMovieQuaternion = arc(u);
       target[0] = q.x;
       target[1] = q.y;
       target[2] = q.z;
