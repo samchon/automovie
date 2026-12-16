@@ -9,6 +9,7 @@ import type {
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import type { IPlannedHumanRouteLeg } from "../locomotion/IPlannedHumanRouteLeg";
 import { planHumanTravel } from "../locomotion/planHumanTravel";
 
 /**
@@ -19,6 +20,7 @@ import { planHumanTravel } from "../locomotion/planHumanTravel";
 export function baseTravel<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ITravel<Instant>,
+  opening?: IPlannedHumanRouteLeg,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const entered: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(
     context,
@@ -27,7 +29,7 @@ export function baseTravel<Instant extends string>(
   if (!entered.success) return entered;
   const prepared: IAutoMovieResult<ReturnType<typeof planHumanTravel<Instant>>, IAutoMovieMotionError, null> = readHumanValidation(
     context,
-    () => planHumanTravel(context, props),
+    () => planHumanTravel(context, props, opening),
   );
   if (!prepared.success) return prepared;
   const plan: ReturnType<typeof planHumanTravel<Instant>> = prepared.value;

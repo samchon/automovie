@@ -5,28 +5,25 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCarry,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionManner,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { prepareHumanOperand } from "../motion-compiler/composition/prepareHumanOperand";
 import { prepareLoadedCarry } from "../motion-compiler/composition/prepareLoadedCarry";
+import { prepareMotionTravel } from "../motion-compiler/composition/prepareMotionTravel";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { CARRY_INTERRUPTS } from "./carry/CARRY_INTERRUPTS";
 import type { CarryInstant } from "./carry/CarryInstant";
@@ -114,10 +111,8 @@ export function carry(
     ...(p.pace === undefined ? {} : { pace: p.pace }),
     manner,
   };
-  const measured: ReturnType<typeof AutoMovieMotionHumanBase.route> = AutoMovieMotionHumanBase.route(
-    context,
-    route,
-  );
+  const travel: ReturnType<typeof prepareMotionTravel> = prepareMotionTravel(context, route);
+  const measured: typeof travel.measured = travel.measured;
   if (measured.value === null) return noHumanMotionValue(measured);
   const routed: IAutoMovieMotionHumanBase.IRouted = measured.value;
   // The hold grows in over the ramp, never past half the walk's steps.
@@ -134,33 +129,9 @@ export function carry(
   if (!clock.success) return { ...clock, errors: [...(measured.success ? [] : measured.errors), ...clock.errors], warnings: [...(measured.warnings ?? []), ...(clock.warnings ?? [])] };
   const phases: IAutoMovieMotionHumanPhases<CarryInstant> = clock.value;
 
-  const walked: IAutoMovieMotionHumanAuthoring.IPartOutcome = prepareHumanOperand(context, phases, "travel", {
-    type: "travel",
-    props: {
-      ...route,
-      start: "start",
-      end: "end",
-    },
-  }, 0);
-  const travelled: Exclude<IAutoMovieMotionHumanAuthoring.IPartOutcome, IAutoMovieMotionHumanPreparedPart> =
-    "success" in walked ? walked : { success: true, value: walked };
-  const warnings: readonly IAutoMovieMotionError[] = [
-    ...(measured.warnings ?? []),
-    ...(clock.warnings ?? []),
-    ...(travelled.warnings ?? []),
-  ];
-  const metadata = warnings.length === 0 ? {} : { warnings };
-  const support = measured.success
-    ? { ...travelled, ...metadata }
-    : {
-        ...measured,
-        value: travelled.value,
-        errors: [
-          ...measured.errors,
-          ...(travelled.success ? [] : travelled.errors),
-        ],
-        ...metadata,
-      };
+  const support: ReturnType<typeof travel.place> = travel.place({
+    phases, start: "start", end: "end",
+  }, clock);
   return prepareHumanSupportedAction(context, phases, support, (base) => {
   // The holds, each in the body's root frame.
   const placed: ICarryPlaces = carryPlaces(context, how, loaded);
