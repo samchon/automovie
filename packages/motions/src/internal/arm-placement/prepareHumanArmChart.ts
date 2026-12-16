@@ -40,6 +40,24 @@ export function prepareHumanArmChart(
   ).direction;
   const forward: ReturnType<typeof read> = read(clinical([90, 0, 0]));
   const most: number = 180 - AutoMovieCoreRomTolerance;
+  const radians: number = Math.PI / 180;
+  let rate: number | undefined;
+  function bound(values: Float64Array, maximum: number, native: boolean): number {
+    const ray: number = 2 * Math.PI / values.length;
+    let steepest: number = 0;
+    for (let i: number = 0; i < values.length; ++i) {
+      const a: number = values[i]!;
+      const b: number = values[(i + 1) % values.length]!;
+      // With swing s, ray limit R, maximum G and disc radius k, the outer
+      // chart solves Gk = s + (G-R)t², t = 2s/R-1. Implicit differentiation
+      // gives ds/dR as a weighted mean of t² and s/R, both <= Gk/R.
+      // The native chart and the extension beyond k=1 have ds/dR=k.
+      const sensitivity: number = native ? 1 : maximum / Math.min(a, b);
+      steepest = Math.max(steepest, Math.abs(a - b) * sensitivity / ray);
+    }
+    // Both polar scales are at most G and k |d azimuth| <= |dq|.
+    return (maximum + steepest) * radians;
+  }
   // A restricted shoulder can put the forward pose on its boundary. A polar
   // chart there has outward rays of zero length. Use the joint's native disc
   // in that case, including its original radii for the trajectory rate bound.
@@ -47,6 +65,10 @@ export function prepareHumanArmChart(
     return {
       table: joint.region.table,
       greatest: joint.region.greatest,
+      get swingRate(): number {
+        rate ??= bound(joint.region.table, joint.region.greatest, true);
+        return rate;
+      },
       encode: engine,
       place(at: IAutoMovieSwingTwistChartPosition): IAutoMovieQuaternion {
         const k: number = Math.hypot(at.x, at.y);
@@ -69,7 +91,6 @@ export function prepareHumanArmChart(
     ),
   );
   const e2: IAutoMovieVector3 = AutoMovieCoreVector3.cross(centre, e1);
-  const radians: number = Math.PI / 180;
 
   function tangent(azimuth: number): IAutoMovieVector3 {
     const a: number = azimuth * radians;
@@ -160,9 +181,33 @@ export function prepareHumanArmChart(
     return values[before]! + (values[after]! - values[before]!) * share;
   }
 
+  // An azimuthal equidistant chart has one angular scale at its centre.
+  // Scaling every point by its ray's range instead transmits even a distant
+  // boundary corner to a straight reach across the centre. Use the longest
+  // ray G for the common scale. On the outer half of each ray of length R,
+  // add the unique quadratic correction with zero initial value and slope
+  // that maps R to the unit circle. Its derivative is nonnegative since G >= R.
+  const greatest: number = Math.max(...table);
+  function distance(swing: number, limit: number): number {
+    if (swing >= limit) return swing / limit;
+    const t: number = Math.max(0, 2 * swing / limit - 1);
+    return (swing + (greatest - limit) * t * t) / greatest;
+  }
+  function angle(k: number, limit: number): number {
+    if (k >= 1) return k * limit;
+    const delta: number = k * greatest - limit / 2;
+    if (delta <= 0) return k * greatest;
+    // Rationalize the positive root so the inverse stays regular at R = G.
+    return limit / 2 + 2 * delta /
+      (1 + Math.sqrt(1 + 16 * (greatest - limit) * delta / (limit * limit)));
+  }
   return {
     table,
-    greatest: Math.max(...table),
+    greatest,
+    get swingRate(): number {
+      rate ??= bound(table, greatest, false);
+      return rate;
+    },
     encode(q: IAutoMovieQuaternion): IAutoMovieSwingTwistChartPosition {
       const d: IAutoMovieVector3 = read(q).direction;
       const swing: number =
@@ -173,7 +218,7 @@ export function prepareHumanArmChart(
           ? 0
           : Math.atan2(AutoMovieCoreVector3.dot(d, e2), AutoMovieCoreVector3.dot(d, e1)) /
             radians;
-      const k: number = swing / along(table, azimuth);
+      const k: number = distance(swing, along(table, azimuth));
       return {
         x: k * Math.cos(azimuth * radians),
         y: k * Math.sin(azimuth * radians),
@@ -183,7 +228,7 @@ export function prepareHumanArmChart(
     place(at: IAutoMovieSwingTwistChartPosition): IAutoMovieQuaternion {
       const k: number = Math.hypot(at.x, at.y);
       const azimuth: number = k > 0 ? Math.atan2(at.y, at.x) / radians : 0;
-      const swing: number = Math.min(k * along(table, azimuth), along(far, azimuth));
+      const swing: number = Math.min(angle(k, along(table, azimuth)), along(far, azimuth));
       return placed(engineOf(direction(tangent(azimuth), swing), at.twist));
     },
   };

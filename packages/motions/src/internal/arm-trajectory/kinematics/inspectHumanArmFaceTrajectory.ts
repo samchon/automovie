@@ -66,17 +66,8 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
   const radians = Math.PI / 180;
   // The planning chart's own boundary bounds its swing rate.
   const chart = prepareHumanArmChart(setup);
-  const table = chart.table;
   const radius = chart.greatest * radians;
-  const ray = (2 * Math.PI) / table.length;
-  let steepest = 0;
-  for (let i = 0; i < table.length; ++i)
-    steepest = Math.max(
-      steepest,
-      (Math.abs(table[i]! - table[(i + 1) % table.length]!) * radians) / ray,
-    );
-  // For the swing vector r(azimuth) q, |q d(azimuth)| <= |dq|.
-  const swingRate = (radius + steepest) / HUMAN_ARM_CHART_SCALE;
+  const swingRate = chart.swingRate / HUMAN_ARM_CHART_SCALE;
   const resolution = AutoMovieCoreRomTolerance * radians * levers[0]!;
   const tolerance = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
   const misses: number[] = [];

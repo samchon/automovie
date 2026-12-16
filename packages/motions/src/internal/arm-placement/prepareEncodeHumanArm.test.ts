@@ -1,5 +1,5 @@
 import { nclose, qclose } from "@automovie/config";
-import { AutoMovieCoreKinematics, AutoMovieCoreSwingTwistRange } from "@automovie/core";
+import { AutoMovieCoreKinematics, AutoMovieCoreSwingTwistRange, AutoMovieCoreVector3 } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -19,6 +19,35 @@ import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
 describe("prepareEncodeHumanArm", () => {
+  test("a shoulder's inner swing is isotropic and its boundary and inverse survive every ray", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    for (const side of ["left", "right"] as const) {
+      const setup: ReturnType<typeof prepareHumanArmSetup> = prepareHumanArmSetup(body, side);
+      const chart: ReturnType<typeof prepareHumanArmChart> = prepareHumanArmChart(setup);
+      const read: ReturnType<typeof AutoMovieCoreSwingTwistRange.prepareRead> =
+        AutoMovieCoreSwingTwistRange.prepareRead(setup.joint);
+      const centre: ReturnType<typeof read> = read(chart.place({ x: 0, y: 0, twist: 0 }));
+      const inner: number = Math.min(...chart.table) / 2;
+      for (const [index, limit] of chart.table.entries()) {
+        const azimuth: number = 2 * Math.PI * index / chart.table.length;
+        let previous: number = 0;
+        for (const k of [inner / chart.greatest, 0.5, 0.75, 1]) {
+          const x: number = k * Math.cos(azimuth);
+          const y: number = k * Math.sin(azimuth);
+          const q: ReturnType<typeof chart.place> = chart.place({ x, y, twist: 0 });
+          const angle: number = Math.acos(AutoMovieCoreVector3.dot(centre.direction, read(q).direction)) * 180 / Math.PI;
+          assert.ok(angle > previous);
+          if (previous === 0) assert.ok(nclose(angle, inner));
+          if (k === 1) assert.ok(nclose(angle, limit));
+          const encoded: ReturnType<typeof chart.encode> = chart.encode(q);
+          assert.ok(nclose(encoded.x, x) && nclose(encoded.y, y));
+          assert.ok(qclose(chart.place(encoded), q, 1e-6));
+          previous = angle;
+        }
+      }
+    }
+  });
+
   test("round-trips a shoulder whose authored reach puts forward motion on the boundary", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const limit: IAutoMovieJointConstraint =
