@@ -28,8 +28,10 @@ function prepare(
       (): void => undefined,
     );
   }
+  // Exercise two codec versions with the same underlying skin identity.
+  const skin = (spec as { skinSpec?: unknown } | null)?.skinSpec ?? spec;
   const identity: string = `sha256:${createHash("sha256")
-    .update(JSON.stringify(spec ?? null))
+    .update(JSON.stringify(skin ?? null))
     .digest("hex")}`;
   const archive: Uint8Array = createSkinArchiveFixture(
     identity,
