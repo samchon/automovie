@@ -13,6 +13,6 @@ Intersect measured ranges with assembly constraints. Report conflicting choices 
 
 Derive each usable region and its axes from the feature that carries it. Follow that part through its full travel, including motion inherited from its supports.
 
-## Measure the result
+Derive the visible surface, collision shape and interaction site from the same dimensions. Exclude mounts and obstructions from the usable span of a grip.
 
-Recover dimensions from finished parts across contrasting proportions. Check mass distribution against the moving solids. Verify approach, contact and clearance throughout the action on both coarse and detailed forms.
+[Verify the finished form](../verification/SKILL.md) with the parts and bodies it must fit.

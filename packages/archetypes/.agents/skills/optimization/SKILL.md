@@ -1,26 +1,20 @@
 ---
 name: optimization
-description: Minimizes construction work across requests and edits at equal quality.
+description: Chooses the simplest representation that can answer a construction query.
 ---
 
 # Construction optimization
 
-Use one construction law for editing and delivery. Stop as soon as the answer is known and no remaining operation can change it.
+Use one construction law for editing and delivery. Stop at the earliest representation that determines the requested result.
 
-## Plan before building
+## Choose the representation
 
-Trace requested results and mandatory checks back to their inputs. Compute each shared prerequisite once when its inputs and branch are known. Preserve the order of observable reads and refusals.
+Derive a point on a plane directly from its local coordinates. To decide whether it survives a cut, account for every operation that can change the boundary. Neither question requires tessellation if the analytic boundary suffices.
 
-Separate local shape from placement. Moving a rigid part changes its occupied space while preserving its local geometry.
+Solve fixed dimensions and geometric constraints before searching. Restrict the search to the remaining degrees of freedom.
 
-## Edit incrementally
+## Separate shape from placement
 
-Propagate invalidation forward from changed inputs. Rebuild only the invalid results reachable backward from the current request.
+Bind dimensions once to prepare local geometry, pivots and contact frames. For a pose, evaluate only the requested parts and their ancestors. Derive each placement from rest so a previous pose cannot affect the result.
 
-Keep provisional results separate until the edit succeeds. A failed edit must leave the last valid model usable.
-
-## Verify the saving
-
-Compare edited results and refusals with fresh construction at identical detail and precision.
-
-Judge reuse over the caller's whole workload. Include preparation, copying and retained memory. A saving over repeated edits may disappear on a single build.
+Keep a direct calculation for independent results. Consider a [compiled plan](../compiler/SKILL.md) when several requests share work or edits preserve expensive intermediate results.
