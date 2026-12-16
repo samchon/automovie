@@ -11,7 +11,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanHeadEarPartsOf } from "../head-ear-parts/humanHeadEarPartsOf";
+import { humanHeadEarFrameOf } from "../head-ear-frame/humanHeadEarFrameOf";
+import { buildHumanMeasuredAuricle } from "../head-ear-parts/buildHumanMeasuredAuricle";
 import { humanHeadEyePartsOf } from "../head-eye-parts/humanHeadEyePartsOf";
 import { humanHeadFeaturesPrepare } from "../head-features/humanHeadFeaturesPrepare";
 import { humanHeadInnerPartsOf } from "../head-inner-parts/humanHeadInnerPartsOf";
@@ -59,14 +60,20 @@ export function humanHeadOriginalSourcesCreate(
   let lowerStudies: IAutoMovieViewPart[] | undefined;
 
   /**
-   * Prepare only the canonical host and the five factory closures at explicit
-   * regional demand.
+   * Prepare the canonical host and its factories at explicit regional demand.
    */
   function prepare(): IAutoMovieHumanHeadFeatures.IPrepared {
-    top ??= humanHeadFeaturesPrepare(
-      base.closed().tape.plan,
-      base.closed().tape.part,
+    if (top !== undefined) return top;
+    const { plan, part } = base.closed().tape;
+    top = humanHeadFeaturesPrepare(
+      plan,
+      part,
       attempts,
+      (side) => buildHumanMeasuredAuricle(
+        plan,
+        part,
+        humanHeadEarFrameOf(plan, part, side === "left" ? 1 : -1, ears[side], places?.ears?.[side]),
+      ),
     );
     return top;
   }
@@ -261,13 +268,6 @@ export function humanHeadOriginalSourcesCreate(
         closedHost(),
         [
           ...outer,
-          ...humanHeadEarPartsOf(
-            plan,
-            mass,
-            ears,
-            places?.ears,
-            attempts,
-          ),
           ...humanHeadInnerPartsOf(plan, parents, attempts),
         ],
         humanHeadEyePartsOf(plan),

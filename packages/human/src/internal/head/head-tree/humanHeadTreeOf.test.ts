@@ -65,11 +65,21 @@ test.each([M_AVERAGE, F_AVERAGE])("the auricles and orbit cutters join the origi
   assert.deepEqual(result.diagnostics.map((d) => [d.node, d.contract, d.detail.slice(0, 130)]), []);
 });
 
-test("the measured brow tape closes on the canonical head", () => {
+test("the closed brow tape supports independent, reusable ear originals", () => {
   const head = AutoMovieHumanBodyLaw.prepareSources(F_AVERAGE.params).headSource();
   assert.ok(head.success);
   const { tape } = head.value.source.closed();
   assert.ok(Math.abs(tape.path.lengthMm - tape.targetMm) <= 1e-8);
+  const left = head.value.originals(["auricle.left"]);
+  assert.deepEqual([...left.sources.keys()], [tape.part.name, "auricle.left"]);
+  assert.equal(left.sources.get(tape.part.name), tape.part);
+  assert.equal(left.lofts.size, 0);
+  const both = head.value.originals(["auricle.right", "auricle.left"]);
+  assert.equal(both.sources.get("auricle.left"), left.sources.get("auricle.left"));
+  assert.ok(both.sources.has("auricle.right"));
+  assert.equal(both.sources.size, 3);
+  const complete = head.value.originals();
+  for (const [name, part] of both.sources) assert.equal(complete.sources.get(name), part);
 });
 
 test.each([M_AVERAGE, F_AVERAGE])("the head and neck seat share physical origin derivatives", (person) => {

@@ -1,10 +1,8 @@
 import { humanHeadFeaturesNames } from "../head-features/humanHeadFeaturesNames";
 
 /**
- * Existing public regional-name protocol, before any host or source is
- * acquired. Nested/ear names are admitted requests for the existing whole
- * catalogue; listing them is neither a constructor nor a new S01
- * composition.
+ * Regional names available before acquiring a host. Each ear is an
+ * independent top-level source on the closed scalp.
  */
 export function humanHeadOriginalSourcesNames(): string[] {
   return [
