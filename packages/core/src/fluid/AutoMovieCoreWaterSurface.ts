@@ -38,6 +38,14 @@ export namespace AutoMovieCoreWaterSurface {
     at: (x: number, z: number, t: number) => ISample;
 
     /**
+     * Bind one film second for repeated world-space height, normal and
+     * velocity queries with the same inverse and checks as `at`.
+     *
+     * @throws RangeError If the time phase is unrepresentable.
+     */
+    frame: (t: number) => (x: number, z: number) => ISample;
+
+    /**
      * World position of the particle whose rest coordinates are `x`, `z`.
      *
      * @throws RangeError If the phase or horizontal position is unrepresentable.

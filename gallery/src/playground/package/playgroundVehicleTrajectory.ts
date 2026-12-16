@@ -326,9 +326,10 @@ function drive(
     vehicle.value,
     trajectory,
     object.subject,
-    ocean === undefined ? undefined : (time): IAutoMovieMotionGround => ({
-      height: (x, z): number => ocean.at(x, z, time).height,
-    }),
+    ocean === undefined ? undefined : (time): IAutoMovieMotionGround => {
+      const at = ocean.frame(time);
+      return { height: (x, z): number => at(x, z).height };
+    },
   );
   return { ...planned, warnings: [...(vehicle.warnings ?? []), ...(planned.warnings ?? [])] };
 }

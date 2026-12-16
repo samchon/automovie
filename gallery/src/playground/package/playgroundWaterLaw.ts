@@ -192,8 +192,9 @@ export function playgroundWaterLaw(
       const positions: number[] = rest.mesh.positions.slice();
       const normals: number[] = [];
       const flow: number[] = [];
+      const at = water.frame(time);
       for (let i: number = 0; i < positions.length; i += 3) {
-        const sample = water.at(positions[i]!, positions[i + 2]!, time);
+        const sample = at(positions[i]!, positions[i + 2]!);
         positions[i + 1] = sample.height;
         normals.push(jsonZero(sample.normal.x), jsonZero(sample.normal.y), jsonZero(sample.normal.z));
         flow.push(jsonZero(sample.velocity.x), jsonZero(sample.velocity.z));
