@@ -165,7 +165,7 @@ export function prepareQuadrupedSwingGoal(
     // The trunk advances with time while the ground chord starts at rest.
     // Easing the transfer a second time lets the moving shoulder outrun
     // its released paw, even when both stance endpoints are reachable.
-    const share: number = swing.carried ? 0 : weightQuadrupedSwingChord(elapsed);
+    const share: number = swing.carried ? 0 : weightQuadrupedSwingChord(elapsed, "elapsed");
     const target: QuadrupedHoofTrackAim = prepared(state, along, share);
     const obstacleLift: number = typeof swing.obstacleLift === "number"
       ? swing.obstacleLift

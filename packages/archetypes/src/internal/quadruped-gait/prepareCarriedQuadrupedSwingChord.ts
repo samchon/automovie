@@ -32,7 +32,7 @@ export function prepareCarriedQuadrupedSwingChord(
   return (
     current: IAutoMovieTransform,
     amount: number,
-    share: number = weightQuadrupedSwingChord(amount),
+    share: number = weightQuadrupedSwingChord(amount, "eased"),
   ): IAutoMovieVector3 => {
     const body: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       current.translation,

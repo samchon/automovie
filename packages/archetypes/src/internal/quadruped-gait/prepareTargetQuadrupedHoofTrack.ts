@@ -57,7 +57,7 @@ export function prepareTargetQuadrupedHoofTrack(
     const value: QuadrupedHoofTrackTarget = (
       state: AutoMovieArchetypeTrajectory.IState,
       amount: number,
-      share: number = weightQuadrupedSwingChord(amount),
+      share: number = weightQuadrupedSwingChord(amount, "eased"),
     ): QuadrupedHoofTrackAim => ({
       z: blendQuadrupedSwingChord(
         lifting + groundTravel * amount - state.progress,
