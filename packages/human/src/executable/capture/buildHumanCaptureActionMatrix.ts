@@ -46,6 +46,7 @@ export function buildHumanCaptureActionMatrix(
   kind: "tongue-matrix" | "mouth-matrix" | "combined-matrix" | "expression-matrix" | "report",
   centre: THREE.Vector3,
   size: number,
+  onPlaced?: () => void,
 ): IHumanCaptureActionScene {
   const { prepared, instance, root, scene, camera }: IHumanVisemeScene = input;
   let fps: number = 1;
@@ -144,11 +145,13 @@ export function buildHumanCaptureActionMatrix(
         // the previous override before the player writes this expression.
         if (placed?.target !== undefined)
           for (const write of shapes.get(placed.target)!) write(0);
+        placed = undefined;
         AutoMovieRenderSceneMotion.applyExpression(instance.model, sample.expression, action.visemes);
         if (action.target !== undefined)
           for (const write of shapes.get(action.target)!) write(1);
         instance.applyPose(sample.pose);
         root.updateMatrixWorld(true);
+        onPlaced?.();
         placed = action;
       }
       let range: number;

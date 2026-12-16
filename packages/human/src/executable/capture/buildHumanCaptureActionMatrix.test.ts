@@ -3,6 +3,7 @@ import { AutoMovieCoreArkitChannels } from "@automovie/core";
 import type {
   IAutoMovieCaptureInstant,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanUnderwear,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -24,6 +25,8 @@ import type { IHumanCaptureExpressionFrame } from "./IHumanCaptureExpressionFram
 import { buildHumanCaptureActionMatrix } from "./buildHumanCaptureActionMatrix";
 import { listHumanCaptureExpressionFrames } from "./listHumanCaptureExpressionFrames";
 import { listHumanCaptureMouthActions } from "./listHumanCaptureMouthActions";
+import { buildHumanUnderwearMatrix } from "./underwear/buildHumanUnderwearMatrix";
+import { prepareHumanUnderwearMount } from "./underwear/prepareHumanUnderwearMount";
 
 test("registered mouth captures sample lower edge travel and omit unavailable guidance", (): void => {
   const { skin } = prepareHumanSkinTube(false);
@@ -64,7 +67,9 @@ interface IActionView {
 }
 
 function createView(
-  kind: Parameters<typeof buildHumanCaptureActionMatrix>[1] | "matrix" | "closeups",
+  kind: Parameters<typeof buildHumanCaptureActionMatrix>[1] | "matrix" | "closeups" |
+    Parameters<typeof buildHumanUnderwearMatrix>[3],
+  protocol?: "report-dressed",
 ): IActionView {
   const face: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
   const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(false).skin;
@@ -108,9 +113,11 @@ function createView(
     },
   };
   const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
-  const matrix: IHumanCaptureActionScene = kind === "matrix" || kind === "closeups"
-    ? buildHumanCaptureBodyMatrix(input, kind, centre, size)
-    : buildHumanCaptureActionMatrix(input, kind, centre, size);
+  const matrix: IHumanCaptureActionScene = typeof kind === "function"
+    ? buildHumanUnderwearMatrix(input, centre, size, kind, protocol)
+    : kind === "matrix" || kind === "closeups"
+      ? buildHumanCaptureBodyMatrix(input, kind, centre, size)
+      : buildHumanCaptureActionMatrix(input, kind, centre, size);
   const times: Map<string, number> = new Map();
   for (const instant of matrix.instants!) times.set(instant.label, instant.seconds);
   assert.equal(times.size, matrix.instants!.length);
@@ -124,14 +131,150 @@ function createView(
   };
 }
 
-test("the report returns to the same portrait after a whole-body pose", async (): Promise<void> => {
-  const { matrix, seek }: IActionView = createView("report");
+test("fitted layers follow posed knees once per pose and hide incomplete placements", async (): Promise<void> => {
+  const knees: THREE.Vector3[] = [];
+  let hideTop: boolean = false;
+  let disposed: boolean = false;
+  const { matrix, instance }: IActionView = createView((
+    _prepared: IAutoMovieHumanPreparedSkin,
+    current: IAutoMovieRenderModelInstance,
+    choice: IAutoMovieHumanUnderwear,
+  ) => {
+    const body: THREE.Object3D | undefined = current.model.parts.get("body");
+    assert.ok(body instanceof THREE.SkinnedMesh);
+    assert.ok(body.material instanceof THREE.MeshStandardMaterial);
+    assert.ok(body.matrixWorld.equals(current.model.object.matrixWorld));
+    assert.equal(body.material.vertexColors, false);
+    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: choice.color });
+    const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const top: THREE.Mesh = new THREE.Mesh(geometry, material);
+    const bottom: THREE.Mesh = new THREE.Mesh(geometry, material);
+    top.name = `underwear.${choice.top}`;
+    bottom.name = `underwear.${choice.bottom}`;
+    current.model.object.add(top, bottom);
+    return {
+      update(): void {
+        top.visible = !hideTop;
+        knees.push(current.model.bones.get("rightLowerLeg")!.getWorldPosition(new THREE.Vector3()));
+      },
+      dispose(): void {
+        disposed = true;
+        current.model.object.remove(top, bottom);
+        material.dispose();
+        geometry.dispose();
+      },
+    };
+  });
+  const root: THREE.Object3D = instance.model.object.parent!;
   try {
-    assert.equal(matrix.instants!.length, 10);
+    assert.equal(root.visible, false);
+    for (const time of [0, 1, 2, 3]) await matrix.seek(time);
+    assert.equal(root.visible, true);
+    assert.equal(knees.length, 1);
+    await matrix.seek(4);
+    await matrix.seek(5);
+    assert.ok(knees[0]!.distanceTo(knees[1]!) > 0.01);
+    assert.ok(knees[1]!.distanceTo(knees[2]!) > 0.01);
+    hideTop = true;
+    await assert.rejects(matrix.seek(6), /opaque garment surface underwear\.bra/u);
+    assert.equal(root.visible, false);
+    hideTop = false;
+    await matrix.seek(7);
+    assert.equal(root.visible, true);
+    assert.equal(knees.length, 5);
+    assert.ok(knees[2]!.distanceTo(knees[4]!) < 1e-12);
+  } finally {
+    matrix.dispose();
+  }
+  assert.ok(disposed);
+});
+
+test("dressed report follows posed thighs and excludes wrist and finger joins at waist level", async (): Promise<void> => {
+  const { matrix, instance }: IActionView = createView((
+    prepared: IAutoMovieHumanPreparedSkin,
+    current: IAutoMovieRenderModelInstance,
+    choice: IAutoMovieHumanUnderwear,
+  ) => prepareHumanUnderwearMount({
+    ...prepared,
+    owners: prepared.owners.map((owner: string): string =>
+      owner.replace(/^hand/u, "wrist.arm").replace(/^finger/u, "root.finger"),
+    ),
+  }, current, choice), "report-dressed");
+  const model: THREE.Object3D = instance.model.object;
+  try {
+    assert.equal(matrix.instants![16]!.label, "seated-90-90 | body | front-right");
+    await matrix.seek(0);
+    const shorts: THREE.Object3D | undefined = model.getObjectByName("underwear.boxerBriefs");
+    assert.ok(shorts instanceof THREE.Mesh);
+    const positions: THREE.BufferAttribute = shorts.geometry.getAttribute("position");
+    assert.ok(positions.count > 0);
+    // The outer thigh lies within 0.2 m of the axis while the hands
+    // lie beyond 0.38 m. Neither joins nor clearance can span that gap.
+    for (let i: number = 0; i < positions.count; ++i)
+      assert.ok(Math.abs(positions.getZ(i)) < 0.25);
+    const rest: Float32Array = new Float32Array(positions.array);
+    await matrix.seek(16);
+    assert.ok(rest.some((value: number, i: number): boolean => Math.abs(value - positions.array[i]!) > 0.01));
+    await matrix.seek(0);
+    assert.deepEqual(positions.array, rest);
+  } finally {
+    matrix.dispose();
+  }
+  assert.equal(model.getObjectByName("underwear.boxerBriefs"), undefined);
+  await assert.rejects(matrix.seek(0), /Disposed garment/u);
+});
+
+test("the report returns to the same portrait after a whole-body pose", async (): Promise<void> => {
+  const { matrix, instance, seek }: IActionView = createView("report");
+  try {
+    const instants: readonly IAutoMovieCaptureInstant[] = matrix.instants!;
+    assert.equal(instants.length, 35);
+    assert.deepEqual(
+      instants.slice(0, 10).map((row: IAutoMovieCaptureInstant): string => row.label),
+      [
+        "neutral | body | front",
+        "arm-overhead-flexion | body | front-right",
+        "arm-forward | body | front-right",
+        "elbow-full-flexion | body | front-right",
+        "spine-side-bend | body | front-right",
+        "neutral | face | front",
+        "happy | face | front",
+        "angry | face | front",
+        "sad | face | front",
+        "surprised | face | front",
+      ],
+    );
+    const poses: Set<string> = new Set();
+    const expressions: Set<string> = new Set();
+    for (const [index, instant] of instants.entries()) {
+      assert.equal(instant.seconds, index);
+      const { action } = matrix.frames[index]!;
+      const { pose, expression } = action.sample;
+      if (expression === null) poses.add(JSON.stringify(pose.joints));
+      else expressions.add(JSON.stringify(expression));
+    }
+    assert.equal(poses.size, 17);
+    assert.equal(expressions.size, 18);
     await seek("happy | face | front");
     const eye: THREE.Vector3 = matrix.camera.position.clone();
     await seek("neutral | body | front");
     assert.ok(matrix.camera.position.distanceTo(eye) > 0.01);
+    const indexTip: THREE.Object3D = instance.model.bones.get("rightIndexDistal")!;
+    await seek("fist | hand | right");
+    const curled: THREE.Vector3 = indexTip.getWorldPosition(new THREE.Vector3());
+    await seek("hand-spread | hand | right");
+    assert.ok(curled.distanceTo(indexTip.getWorldPosition(new THREE.Vector3())) > 0.01);
+    const jaw: THREE.Quaternion = instance.model.bones.get("jaw")!.quaternion;
+    const closed: THREE.Quaternion = jaw.clone();
+    await seek("open-jaw | face | front");
+    assert.ok(closed.angleTo(jaw) > 0.01);
+    const portrait: THREE.Matrix4 = matrix.camera.matrixWorld.clone();
+    const projection: THREE.Matrix4 = matrix.camera.projectionMatrix.clone();
+    await seek("right-wink-brow | face | front");
+    assert.ok(closed.angleTo(jaw) < 1e-6);
+    // Expression changes cannot reframe a comparison through the jaw.
+    assert.ok(matrix.camera.matrixWorld.equals(portrait));
+    assert.ok(matrix.camera.projectionMatrix.equals(projection));
     await seek("happy | face | front");
     assert.ok(matrix.camera.position.distanceTo(eye) < 1e-6);
   } finally {

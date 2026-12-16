@@ -34,6 +34,7 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
       "body-closeups",
       "expression-matrix",
       "report",
+      "report-dressed",
       "mouth-matrix",
       "combined-matrix",
       "viseme-matrix",
@@ -41,6 +42,7 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
       "contact-matrix-before",
       "contact-matrix",
       "hair-matrix",
+      "underwear",
     ],
     probes: (): AutoMovieHumanEmptyProbes.IProbe[] =>
       AutoMovieHumanEmptyProbes.list(HUMAN_F1_EMPTY_PROBES),

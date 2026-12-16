@@ -1,0 +1,59 @@
+import { AutoMovieCoreMath } from "@automovie/core";
+import type {
+  IAutoMovieGarmentWearer,
+  IAutoMovieResolvedPhysicalVertices,
+} from "@automovie/interface";
+
+/**
+ * Share a cut and its normal across explicit skin seams. Only submit the
+ * declared rows to Core. The other rows have no evidence of a shared bind
+ * and may touch briefly even when the two surfaces move independently.
+ */
+export function resolveUnderwearSeams(
+  wearer: IAutoMovieGarmentWearer,
+  accepted: Uint8Array | undefined,
+): Uint32Array | undefined {
+  const { physicalVertices, positions } = wearer;
+  if (physicalVertices === undefined) return undefined;
+  const { vertices, sources } = physicalVertices;
+  if (vertices.length !== positions.length / 3)
+    throw new RangeError("Expected one seam reference per wearer vertex.");
+  // Core interns source pairs by their serialized key. Non-finite IDs
+  // would all serialize as null, incorrectly joining independent edges.
+  for (const { domain, id } of sources)
+    if (!domain.trim() || !Number.isSafeInteger(id) || id < 0)
+      throw new RangeError("Invalid wearer seam source.");
+  const references: number[] = [];
+  const points: number[] = [];
+  const rows: number[] = [];
+  for (let i: number = 0; i < vertices.length; ++i) {
+    const ref: number | null = vertices[i]!;
+    if (ref === null) continue;
+    if (!Number.isInteger(ref) || ref < 0 || ref >= sources.length)
+      throw new RangeError("Invalid wearer seam reference.");
+    references.push(ref);
+    rows.push(i);
+    points.push(positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!);
+  }
+  if (rows.length === 0) return undefined;
+  const physical: IAutoMovieResolvedPhysicalVertices =
+    AutoMovieCoreMath.resolveMeshPhysicalVertices({
+      positions: points,
+      physicalVertices: { sources, vertices: references },
+    });
+  // A material vertex is in the pattern if at least one incidence is.
+  // Prefer an accepted skin row so its motion remains available at the cut.
+  const representative: number[] = [];
+  for (let i: number = 0; i < rows.length; ++i) {
+    const id: number = physical.vertices[i]!;
+    const prior: number | undefined = representative[id];
+    const row: number = rows[i]!;
+    if (prior === undefined || (accepted && !accepted[prior] && accepted[row]))
+      representative[id] = row;
+  }
+  const mapped: Uint32Array = new Uint32Array(vertices.length);
+  for (let i: number = 0; i < vertices.length; ++i) mapped[i] = i;
+  for (let i: number = 0; i < rows.length; ++i)
+    mapped[rows[i]!] = representative[physical.vertices[i]!]!;
+  return mapped;
+}

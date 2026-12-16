@@ -45,6 +45,7 @@
     }
   },
   "devDependencies": {
+    "@automovie/archetypes": "workspace:^",
     "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/recovery": "workspace:^",

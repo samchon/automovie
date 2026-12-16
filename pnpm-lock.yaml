@@ -641,6 +641,9 @@ importers:
         specifier: catalog:samchon
         version: 3.0.0
     devDependencies:
+      '@automovie/archetypes':
+        specifier: workspace:^
+        version: link:../archetypes
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config

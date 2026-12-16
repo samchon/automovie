@@ -5,6 +5,7 @@ export type * from "./AutoMovieHumanHairline";
 export type * from "./AutoMovieHumanLowerUnderwear";
 export type * from "./AutoMovieHumanSkinPreparationStageName";
 export type * from "./AutoMovieHumanUpperUnderwear";
+export type * from "./IAutoMovieGarmentWearer";
 export type * from "./IAutoMovieHumanAcne";
 export type * from "./IAutoMovieHumanFreckles";
 export type * from "./IAutoMovieHumanHandSkinTargets";

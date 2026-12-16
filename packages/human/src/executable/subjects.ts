@@ -31,7 +31,9 @@ import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
  * `f1` draws the static reference realization. `f1@conic-inputs` reads
  * the authored sections before conversion to view lofts. `f1@loft-grid`
  * draws every sampled ring and longitudinal rail. `f1@report`
- * presents five body poses followed by five facial expressions.
+ * presents body poses, hand details and facial expressions.
+ * `f1@underwear` draws a fitted sports set on a matte mannequin in
+ * neutral, seated and sprint poses. Use the beauty pass for garment colour.
  * Each posed subject binds
  * its skin once. `f1@pose-matrix` and `f1@pose-closeups` use the driven
  * body for the ROM sweep and joint close-ups. `f1@pose-matrix-corrective`

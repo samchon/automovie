@@ -22,6 +22,8 @@ import { buildHumanCaptureBodyMatrix } from "./capture/buildHumanCaptureBodyMatr
 import { buildHumanCaptureContactMatrix } from "./capture/buildHumanCaptureContactMatrix";
 import { buildHumanCaptureVisemeMatrix } from "./capture/buildHumanCaptureVisemeMatrix";
 import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHairMatrix";
+import { buildHumanUnderwearMatrix } from "./capture/underwear/buildHumanUnderwearMatrix";
+import { prepareHumanUnderwearMount } from "./capture/underwear/prepareHumanUnderwearMount";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { poseFromCaptureMatrix } from "./capture/poseFromCaptureMatrix";
 import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
@@ -126,6 +128,8 @@ export function buildPreparedPoseMatrix(
   phase("matrix");
   if (
     pose === "hair-matrix" ||
+    pose === "underwear" ||
+    pose === "report-dressed" ||
     pose === "body-matrix" ||
     pose === "body-closeups" ||
     pose === "contact-matrix" ||
@@ -151,6 +155,8 @@ export function buildPreparedPoseMatrix(
       dispose,
     };
     try {
+      if (pose === "underwear" || pose === "report-dressed")
+        return buildHumanUnderwearMatrix(input, centre, size, prepareHumanUnderwearMount, pose);
       if (pose === "hair-matrix")
         return buildHumanCaptureHairMatrix({ ...input, mouth });
       if (pose === "body-matrix" || pose === "body-closeups")
