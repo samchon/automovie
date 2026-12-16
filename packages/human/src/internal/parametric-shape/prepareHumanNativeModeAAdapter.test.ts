@@ -649,6 +649,16 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     );
     assert.strictEqual(sameSkeletonFrame.restFrames, neutralFrame.restFrames);
 
+    // Explicit geometry and skeleton already supply both outputs.
+    const overridden: IHumanParametricShapeFrame = session.evaluate({
+      modeA: session.nativeAdapter!.adapt(zero).modeA,
+      skeletonFrames: original.frames,
+      get nativeFields(): typeof zero {
+        throw new Error("unexpected native field demand");
+      },
+    });
+    assert.equal(overridden.identity, true);
+
     // 2. Extreme anisotropic stature + girth + cranial wall edit.
     const editedFields: IAutoMovieHumanF1NativeLaw.IFields = {
       ...zero,
@@ -937,6 +947,60 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     }
   });
 
+  test("refuses cold-only controls rather than returning a neutral preview", () => {
+    const zero: ReturnType<typeof createSyntheticFields> = createSyntheticFields();
+    const adapter: ReturnType<typeof prepareHumanNativeModeAAdapter> =
+      prepareHumanNativeModeAAdapter({
+        original: createSyntheticAssembly(zero),
+        zero,
+        servedOwners: ["trunk"],
+        calibration: SYNTHETIC_CALIBRATION,
+        eyeParams: createSyntheticEyeParams(),
+        reposeFamily: reposeSyntheticFamily,
+      });
+    for (const key of ["breast", "nose"] as const) {
+      const roots: typeof zero.roots = {
+        ...zero.roots,
+        [key]: { ...zero.roots[key], depth: zero.roots[key].depth + 1 },
+      };
+      assert.throws(() => adapter.adapt({ ...zero, roots }), /full construction/);
+    }
+    assert.throws(
+      () => adapter.adapt({ ...zero, breastProjection: zero.breastProjection + 1 }),
+      /full construction/,
+    );
+    assert.equal(adapter.adapt(zero).identity, true);
+  });
+
+  test("refuses infinite calipers before any edited skeleton extraction", () => {
+    const zero: ReturnType<typeof createSyntheticFields> = createSyntheticFields();
+    let extracts: number = 0;
+    const config: IHumanNativeModeAConfig = {
+      original: createSyntheticAssembly(zero),
+      zero,
+      servedOwners: ["trunk"],
+      calibration: SYNTHETIC_CALIBRATION,
+      eyeParams: createSyntheticEyeParams(),
+      extractSkeleton: (fields: typeof zero): ReturnType<typeof extractHumanNativeSkeleton> => {
+        ++extracts;
+        return extractHumanNativeSkeleton(fields);
+      },
+      reposeFamily: reposeSyntheticFamily,
+    };
+    const adapter: ReturnType<typeof prepareHumanNativeModeAAdapter> =
+      prepareHumanNativeModeAAdapter(config);
+    const invalid: typeof zero = {
+      ...zero,
+      arm: { ...zero.arm, wrist: { depth: Infinity, breadth: 48 } },
+    };
+    assert.throws(() => adapter.adapt(invalid), /arm.wrist/);
+    assert.throws(
+      () => prepareHumanNativeModeAAdapter({ ...config, zero: invalid }),
+      /arm.wrist/,
+    );
+    assert.equal(extracts, 1);
+  });
+
   test("refuses non-positive native calipers cleanly", () => {
     const zero: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
     const original = createSyntheticAssembly(zero);
@@ -985,6 +1049,51 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     // Confirm adapter ownerSpecs can be passed directly into prepareHumanModeAEvaluator.
     assert.equal(adapter.ownerSpecs.has("trunk"), true);
     assert.equal(typeof prepareHumanModeAEvaluator, "function");
+  });
+
+  test("registered foot edits transport both toe axes using the native ankle span", () => {
+    const zero: ReturnType<typeof createSyntheticFields> = createSyntheticFields();
+    const adapter: AutoMovieHumanParametricShape.INativeModeAAdapter =
+      AutoMovieHumanParametricShape.prepareNativeModeA({
+        original: createSyntheticAssembly(zero),
+        zero,
+        servedOwners: ["toe.big", "toe.big.mirror"],
+        calibration: SYNTHETIC_CALIBRATION,
+        eyeParams: createSyntheticEyeParams(),
+        reposeFamily: reposeSyntheticFamily,
+      });
+    const measurements: (length: number) => Parameters<typeof AutoMovieHumanParametricShape.editExtremities>[1] = (footLength: number): Parameters<
+      typeof AutoMovieHumanParametricShape.editExtremities
+    >[1] => ({
+      feet: {
+        left: { footLength, footBreadth: 90, ankleHeight: 70 },
+        right: { footLength, footBreadth: 90, ankleHeight: 70 },
+      },
+    });
+    const edited: typeof zero = AutoMovieHumanParametricShape.editExtremities(
+      zero,
+      measurements(250),
+      measurements(300),
+    );
+    const before: AutoMovieHumanParametricShape.INativeModeAAdaptResult = adapter.adapt(zero);
+    const after: typeof before = adapter.adapt(edited);
+    // 20% of the 245 mm ankle run is 49 mm. Subtracting translated world
+    // coordinates incurs roundoff at metre scale, bounded here in mm.
+    for (const name of ["toe.big", "toe.big.mirror"]) {
+      const start: AutoMovieVector3Tuple = before.modeA.owners.get(name)!.axis.at(0).origin;
+      const moved: AutoMovieVector3Tuple = after.modeA.owners.get(name)!.axis.at(0).origin;
+      assert.ok(Math.abs(moved[0] - start[0] - 49) <= 1e-12);
+      assert.ok(Math.abs(moved[1] - start[1]) <= 1e-12);
+      assert.ok(Math.abs(moved[2] - start[2]) <= 1e-12);
+    }
+    assert.strictEqual(edited.extremities, zero.extremities);
+    assert.strictEqual(edited.lengths.phalanges, zero.lengths.phalanges);
+    assert.strictEqual(AutoMovieHumanParametricShape.editExtremities(
+      zero,
+      measurements(250),
+      measurements(250),
+    ), zero);
+    assert.strictEqual(adapter.adapt(zero), before);
   });
 
   test("adapts finger and toe digits with foot-sole carry stretch and preserves neutral identity", () => {

@@ -1,4 +1,6 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
+import type { IAutoMovieHumanHandWindow } from "../hand/IAutoMovieHumanHandWindow";
+import type { IAutoMovieHumanDigitSpan } from "./IAutoMovieHumanDigitSpan";
 
 /**
  * Calibration-millimetre foot dimensions and the map from normalized foot
@@ -8,8 +10,29 @@ import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVe
  * Human supplies their runtime values.
  */
 export namespace IAutoMovieHumanFootFrame {
+  /** Per-ray section controls, indexed from the hallux. */
+  export interface IToeProfile {
+    /** Taper measurements along this ray only. */
+    knots?: IAutoMovieHumanDigitSpan.Knots;
+
+    /** Local plantar pad proportions. */
+    pulp?: IAutoMovieHumanHandWindow.IMass;
+  }
+
+  /** Plan registration shared by the bone, web and skin readers. */
+  export interface IRegistration {
+    /** Ankle centre as fractions of heel-to-tip length and foot breadth. */
+    ankleSite?: readonly [number, number];
+
+    /** Independently observed profiles, with absent rays using the prior. */
+    toeProfiles?: Readonly<Partial<Record<number, IToeProfile>>>;
+  }
+
   /** A foot's dimensions in calibration millimetres. */
-  export interface IDimensions {
+  export interface IDimensions extends IRegistration {
+    /** Outward rotation about the ankle in radians. */
+    yaw?: number;
+
     /** Back of the heel to the tip of the longest toe. */
     length: number;
 
@@ -21,7 +44,7 @@ export namespace IAutoMovieHumanFootFrame {
   }
 
   /** A foot's frame: its scales and the map from normalised coordinates. */
-  export interface IFrame {
+  export interface IFrame extends IRegistration {
     /** Foot length, mm. */
     L: number;
 

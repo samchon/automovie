@@ -221,10 +221,17 @@ export function prepareHumanParametricShape(
             entriesReconstructed: 0,
           };
 
-    // Adapt native fields once when the native Mode-A adapter is configured.
+    // An explicit owner update and explicit frames supersede the corresponding
+    // native inputs. Read a live field supplier at most once and only on demand.
+    const needsOwners: boolean =
+      nativeAdapter !== null && modeA !== null && request.modeA === undefined;
+    const needsFrames: boolean =
+      skeletonConfig !== undefined && request.skeletonFrames === undefined;
+    const nativeFields: IHumanParametricShapeRequest["nativeFields"] =
+      needsOwners || needsFrames ? request.nativeFields : undefined;
     const adaptedNative: IHumanNativeModeAAdaptResult | null =
-      request.nativeFields !== undefined && nativeAdapter !== null
-        ? nativeAdapter.adapt(request.nativeFields)
+      nativeFields !== undefined && nativeAdapter !== null
+        ? nativeAdapter.adapt(nativeFields)
         : null;
 
     // Restore only vertices modified on the previous frame back to neutral.
@@ -378,7 +385,9 @@ export function prepareHumanParametricShape(
     let explicitFrames:
       | ReadonlyMap<string, IAutoMovieHumanSegmentFrame>
       | undefined;
-    if (request.skeletonFrames !== undefined) {
+    if (skeletonConfig === undefined) {
+      explicitFrames = undefined;
+    } else if (request.skeletonFrames !== undefined) {
       explicitFrames =
         skeletonConfig !== undefined &&
         request.skeletonFrames === skeletonConfig.baseFrames
@@ -388,8 +397,8 @@ export function prepareHumanParametricShape(
       explicitFrames = adaptedNative.skeletonIdentity
         ? undefined
         : adaptedNative.frames;
-    } else if (request.nativeFields !== undefined) {
-      explicitFrames = extractHumanNativeSkeleton(request.nativeFields).frames;
+    } else if (nativeFields !== undefined) {
+      explicitFrames = extractHumanNativeSkeleton(nativeFields).frames;
     }
 
     const hasJointOffsets: boolean =

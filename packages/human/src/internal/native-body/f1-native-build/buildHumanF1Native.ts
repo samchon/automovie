@@ -26,7 +26,7 @@ import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "../../calibration/f1-native-ca
 import { humanF1NativeCalibrationRatio } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
 import { humanF1NativeCalibrationSame } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationSame";
 import { humanF1NativeCalibrationTranslated } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationTranslated";
-import { humanF1SegmentLengthsStretch } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsStretch";
+import { humanF1SegmentLengthsAxes } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsAxes";
 import { humanNativeFeatureLawResolve } from "../../calibration/native-feature-law/humanNativeFeatureLawResolve";
 import { humanF1BreastProjectionAttachment } from "../../chest/f1-breast-projection/humanF1BreastProjectionAttachment";
 import { humanF1BreastProjectionPlace } from "../../chest/f1-breast-projection/humanF1BreastProjectionPlace";
@@ -38,7 +38,6 @@ import { humanNativeFamilyCreate } from "../../conic/native-family/humanNativeFa
 import { humanNativeSourceLawCreate } from "../../conic/native-source-law/humanNativeSourceLawCreate";
 import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
-import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { buildHumanF1NativeRoots } from "../../root-attachment/f1-native-roots/buildHumanF1NativeRoots";
 import { humanNativeScaleProfileCreate } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
@@ -55,6 +54,9 @@ import { humanMaterialPathCreate } from "../../kinematics/material-path/humanMat
 import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";
 import { HUMAN_F1_PLACING_POINTS } from "../f1-placing/HUMAN_F1_PLACING_POINTS";
 import { buildHumanWallScaleProfile } from "../native-scaling/buildHumanWallScaleProfile";
+import { carryHumanToeCalipers } from "../native-scaling/carryHumanToeCalipers";
+import { humanHandScaleSites } from "../native-scaling/humanHandScaleSites";
+import { validateHumanNativeCalipers } from "../native-scaling/validateHumanNativeCalipers";
 import { measureHumanShoulderReach } from "../native-scaling/measureHumanShoulderReach";
 import { placeHumanHeadAttachments } from "../native-scaling/placeHumanHeadAttachments";
 import { prepareHumanWallPoint } from "../native-scaling/prepareHumanWallPoint";
@@ -81,24 +83,7 @@ export function buildHumanF1Native(
   nostrilAdvance: IHumanNostrilAdvanceParams,
 ): HumanF1NativeBuildResult {
   const fields: HumanF1NativeBuildRequest["fields"] = request.fields;
-  const groups: Record<string, Record<string, ISize>> = request.scope ===
-  "all"
-    ? {
-        wall: request.fields.wall,
-        roots: request.fields.roots,
-        arm: request.fields.arm,
-        leg: request.fields.leg,
-        extremities: request.fields.extremities,
-      }
-    : { wall: fields.wall, roots: fields.roots };
-  for (const [group, entries] of Object.entries(groups))
-    for (const [name, value] of Object.entries(entries))
-      if (value.depth <= 0 || value.breadth <= 0)
-        throw new Error(
-          "positive native calipers required at " + group + "." + name,
-        );
-  if (fields.breastProjection <= 0)
-    throw new Error("breastProjection must be positive");
+  validateHumanNativeCalipers(fields, request.scope);
   // Lengths enter through each family's course in material stations (NativeCourse).
   const trunkAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(
     original.body.trunk,
@@ -420,19 +405,14 @@ export function buildHumanF1Native(
     }
   }
   const fullFields: IFields = request.fields;
-  const handScale: AutoMovieVector2Tuple =
-    humanF1NativeCalibrationRatio(
-      fullFields.extremities.hand,
-      zero.extremities.hand,
-    );
-  const handProfile: (station: number) => AutoMovieVector2Tuple =
-    humanNativeScaleProfileCreate([
-      [
-        HUMAN_F1_NATIVE_CALIBRATION_ARM.at(-1)![1],
-        humanF1NativeCalibrationRatio(fullFields.arm.wrist, zero.arm.wrist),
-      ],
-      [HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES.hand, handScale],
-    ]);
+  const handSites: ReturnType<typeof humanHandScaleSites> = humanHandScaleSites(
+    fullFields,
+    zero,
+    HUMAN_F1_NATIVE_CALIBRATION_ARM.at(-1)![1],
+    HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES.hand,
+  );
+  const handProfile: AutoMovieHumanNativeScaleProfile.IScale =
+    humanNativeScaleProfileCreate(handSites);
   const handFeatures: IAutoMovieLoftRelief[] =
     humanNativeFeatureLawResolve(
       original.body.hand.reliefs ?? [],
@@ -450,13 +430,7 @@ export function buildHumanF1Native(
       bone.body.hand,
       handProfile,
       handPath,
-      measured(original.body.hand, handPath, handFeatures, [
-        [
-          HUMAN_F1_NATIVE_CALIBRATION_ARM.at(-1)![1],
-          humanF1NativeCalibrationRatio(fullFields.arm.wrist, zero.arm.wrist),
-        ],
-        [HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES.hand, handScale],
-      ]),
+      measured(original.body.hand, handPath, handFeatures, handSites),
       identity,
       (net: IAutoMovieLoftRelief): AutoMovieVector2Tuple =>
         handProfile((net.stations.start + net.stations.end) / 2),
@@ -506,46 +480,44 @@ export function buildHumanF1Native(
       ),
     ),
   );
+  const footSpread: boolean =
+    fullFields.lengths.footLength !== zero.lengths.footLength ||
+    fullFields.lengths.footBreadth !== zero.lengths.footBreadth;
+  let fingerRatio: AutoMovieVector2Tuple | undefined;
+  let toeRatio: AutoMovieVector2Tuple | undefined;
+  let foot: IAutoMovieHumanSegmentFrame | undefined;
+  let axes: ReturnType<typeof humanF1SegmentLengthsAxes> | undefined;
   const digits: IAutoMovieHumanF1.IDigit[] = bone.digits.map(
     (
       digit: IAutoMovieHumanF1.IDigit,
       k: number,
     ): IAutoMovieHumanF1.IDigit => {
-      const scale: AutoMovieVector2Tuple =
-        digit.limb === "arm"
-          ? humanF1NativeCalibrationRatio(
-              fullFields.extremities.finger,
-              zero.extremities.finger,
-            )
-          : humanF1NativeCalibrationRatio(
-              fullFields.extremities.toe,
-              zero.extremities.toe,
-            );
-      // The foot's own spread carries a toe's sections with its joint (`AutoMovieHumanF1SegmentLengths.stretch`).
-      const section: IAutoMovieLoftSectionFrame =
-        humanConicLoftAxis(digit.family).at(
-          digit.family.knots[1]!,
+      let size: AutoMovieVector2Tuple;
+      if (digit.limb === "arm") {
+        fingerRatio ??= humanF1NativeCalibrationRatio(
+          fullFields.extremities.finger,
+          zero.extremities.finger,
         );
-      const foot: IAutoMovieHumanSegmentFrame =
-        humanF1PlacementFrame("foot", bone.frames);
-      function carried(direction: readonly number[]): number {
-        return digit.limb === "arm"
-          ? 1
-          : humanF1SegmentLengthsStretch(
-              fullFields.lengths,
-              humanSegmentFrameToLocal(
-                foot,
-                AutoMovieCoreSolidVector.add(
-                  foot.origin,
-                  direction as AutoMovieVector3Tuple,
-                ),
-              ),
-            );
+        size = fingerRatio;
+      } else {
+        toeRatio ??= humanF1NativeCalibrationRatio(
+          fullFields.extremities.toe,
+          zero.extremities.toe,
+        );
+        size = toeRatio;
+        if (footSpread) {
+          foot ??= humanF1PlacementFrame("foot", bone.frames);
+          axes ??= humanF1SegmentLengthsAxes();
+          size = carryHumanToeCalipers(
+            toeRatio,
+            fullFields.lengths,
+            zero.lengths,
+            axes.foot,
+            foot,
+            digit.family,
+          );
+        }
       }
-      const size: AutoMovieVector2Tuple = [
-        scale[0] * carried(section.u),
-        scale[1] * carried(section.v),
-      ];
       return {
         ...digit,
         family: make(
@@ -633,7 +605,6 @@ export function buildHumanF1Native(
 
 type IFields = IAutoMovieHumanF1NativeLaw.IFields;
 
-type ISize = IAutoMovieHumanF1NativeLaw.ISize;
 
 interface ICreateMapsEntry {
   forward: (s: number) => number;

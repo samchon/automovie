@@ -17,6 +17,7 @@ import type {
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanBodyIdentity,
+  IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
@@ -69,7 +70,7 @@ import { buildHumanBreastFanFill } from "../../trunk-connections/breast-projecti
 import { buildHumanCrotchHostCut } from "../../trunk-connections/crotch-split/buildHumanCrotchHostCut";
 import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "../../../generation/body/surface/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Centres } from "./AutoMovieHumanF1Centres";
+import { applyHumanExtremityEdit } from "../segment-lengths/applyHumanExtremityEdit";
 import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1NeutralShoulder } from "./AutoMovieHumanF1NeutralShoulder";
@@ -89,19 +90,22 @@ import { createHumanConstructionPhaseTimer } from "../../construction-cache/crea
 import { prepareHumanSplineRingSampler } from "../../conic/conic-loft/prepareHumanSplineRingSampler";
 import { sampleHumanConicRing } from "../../conic/conic-loft/sampleHumanConicRing";
 import { sliceHumanDomedStations } from "../../conic/conic-loft/sliceHumanDomedStations";
-import { AutoMovieHumanF1Arm } from "./AutoMovieHumanF1Arm";
-import { AutoMovieHumanF1ArmEnd } from "./AutoMovieHumanF1ArmEnd";
-import { AutoMovieHumanF1ArmRoot } from "./AutoMovieHumanF1ArmRoot";
+import { HUMAN_F1_ARM } from "../../arm/f1-arm/HUMAN_F1_ARM";
+import { HUMAN_F1_ARM_END_MM } from "../../arm/f1-arm-end/HUMAN_F1_ARM_END_MM";
+import { prepareHumanArmJoin } from "../../limbs/arm-root-chords/prepareHumanArmJoin";
+import { HUMAN_F1_ARM_ROOT } from "./HUMAN_F1_ARM_ROOT";
 import { AutoMovieHumanF1Auricle } from "./AutoMovieHumanF1Auricle";
 import { AutoMovieHumanF1Breast } from "./AutoMovieHumanF1Breast";
-import { HUMAN_F1_DIGIT_ROOTS } from "../../digit/f1-digit-roots/HUMAN_F1_DIGIT_ROOTS";
+import { compileHumanDigitRegistrations } from "../../limbs/digit-roots/compileHumanDigitRegistrations";
+import { humanPalmFanNormal } from "../../limbs/digit-roots/humanPalmFanNormal";
+import { orderHumanDigitFan } from "../../limbs/digit-roots/orderHumanDigitFan";
 import { AutoMovieHumanF1EyeConstruction } from "./AutoMovieHumanF1EyeConstruction";
 import { AutoMovieHumanF1EyelidPort } from "./AutoMovieHumanF1EyelidPort";
 import { AutoMovieHumanF1MouthConstruction } from "./AutoMovieHumanF1MouthConstruction";
 import { AutoMovieHumanF1Nose } from "./AutoMovieHumanF1Nose";
 import { AutoMovieHumanF1Nostril } from "./AutoMovieHumanF1Nostril";
 import { AutoMovieHumanF1RootControls } from "./AutoMovieHumanF1RootControls";
-import { AutoMovieHumanF1ThighSeparation } from "./AutoMovieHumanF1ThighSeparation";
+import { separateHumanThighSections } from "../../trunk-connections/thigh-separation/separateHumanThighSections";
 import { AutoMovieHumanF1Trunk } from "./AutoMovieHumanF1Trunk";
 import type { IHumanNeutralAssembly } from "../placement/IHumanNeutralAssembly";
 import { placeHumanAssembly } from "../placement/placeHumanAssembly";
@@ -151,8 +155,8 @@ export namespace AutoMovieHumanF1 {
   export const BODY: IAutoMovieHumanF1.IBody = {
     trunk: AutoMovieHumanF1Trunk,
     arm: AutoMovieHumanRootMerge.extend(
-      AutoMovieHumanF1Arm,
-      AutoMovieHumanF1ArmRoot.root,
+      HUMAN_F1_ARM,
+      HUMAN_F1_ARM_ROOT,
     ),
     hand: HUMAN_F1_HAND,
     leg: HUMAN_F1_LEG,
@@ -346,10 +350,10 @@ export namespace AutoMovieHumanF1 {
   }
 
   /**
-   * Assemble the supplied body support field through its one source chain. The
-   * only accepted body field is explicit hipJointCentreBreadth; no missing
-   * clinical observation is filled from the accepted synthetic F1 calibration.
-   * The supplied breadth sets only the stored femur's pelvis-local half-span;
+   * Assemble the supplied hip support through its one source chain. Registered
+   * hand and foot observations drive only relative skeletal edits against
+   * their own neutral observations. Missing domains preserve the bind.
+   * Supplied breadth sets the femur's pelvis-local half-span.
    * AP/height, all reference rotations and other offsets stay independent.
    * Descendants follow that chain without a separate external ankle stance.
    * Central frames/datums and pose retain the fixed bilateral z=0 premise.
@@ -358,12 +362,19 @@ export namespace AutoMovieHumanF1 {
     inputs: Required<
       Pick<IAutoMovieHumanBodyIdentity, "hipJointCentreBreadth">
     >,
+    edit?: {
+      reference: IAutoMovieHumanExtremityDimensions;
+      target: IAutoMovieHumanExtremityDimensions;
+    },
   ): IAutoMovieHumanF1.IAssembly {
     const prepared: IAutoMovieHumanF1NativeLaw.IPrepared =
       referenceNativeBank();
     return nativeFrom(
       {
         ...prepared.fields,
+        lengths: edit === undefined
+          ? prepared.fields.lengths
+          : applyHumanExtremityEdit(prepared.fields.lengths, edit.reference, edit.target),
         hipJointCentreBreadth: inputs.hipJointCentreBreadth,
       },
       prepared,
@@ -393,19 +404,11 @@ export namespace AutoMovieHumanF1 {
     fields: IAutoMovieHumanF1NativeLaw.IFields,
     prepared: IAutoMovieHumanF1NativeLaw.IPrepared,
   ): IAutoMovieHumanF1.IAssembly {
-    const chain: readonly IAutoMovieHumanSegmentJoint[] =
-      AutoMovieHumanF1SegmentLengths.supportedChain(fields);
-
-    // Every stored datum at the person: spread with its hand or foot, scaled with its digit's last bone, moved with its anchoring joint.
+    const bind: ReturnType<typeof AutoMovieHumanF1SegmentLengths.bind> =
+      AutoMovieHumanF1SegmentLengths.bind(fields);
     return prepared.apply(
       fields,
-      placeHumanAssembly(
-        NEUTRAL,
-        undefined,
-        chain,
-        (name: string): AutoMovieVector3Tuple =>
-          AutoMovieHumanF1Centres.local(name, fields.lengths, chain),
-      ),
+      placeHumanAssembly(NEUTRAL, undefined, bind.chain, bind.local),
     );
   }
 
@@ -428,7 +431,7 @@ export namespace AutoMovieHumanF1 {
    * Where the arm's face ends, mm along its path, and the hand's family
    * (`HUMAN_F1_HAND`) takes over across the wrist continuation band.
    */
-  export const ARM_TO_MM: number = AutoMovieHumanF1ArmEnd.TO_MM;
+  export const ARM_TO_MM: number = HUMAN_F1_ARM_END_MM;
 
   /**
    * Where each limb's band lands on it, mm from the limb's first station
@@ -704,25 +707,22 @@ export namespace AutoMovieHumanF1 {
    *
    * @param which The limb.
    * @param placed The figure's families at a pose; absent, the reference pose.
+   * @param digitRoots Registration order for this construction.
    */
   export function fanRoots(
     which: "arm" | "leg",
     placed: IAutoMovieHumanF1.IAssembly = assemble(),
+    digitRoots: IHumanBodyConstructionParams["digitRoots"] = PARAMS.digitRoots,
   ): { name: string; root: IAutoMovieHumanF1.IRootSection }[] {
     const parent: IAutoMovieHumanConicLoft.IFamily =
       which === "arm" ? placed.body.hand : placed.body.leg;
-    return HUMAN_F1_DIGIT_ROOTS[which].slice(which === "arm" ? 1 : 0).map(
-      ({
-        digit: name,
-      }): { name: string; root: IAutoMovieHumanF1.IRootSection } => ({
-        name,
-        root: rootSection(
-          parent,
-          placed.digits.find(
-            (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === name,
-          )!.family,
-          64,
-        ),
+    return orderHumanDigitFan(placed.digits, which, digitRoots).map(
+      (family: IAutoMovieHumanConicLoft.IFamily): {
+        name: string;
+        root: IAutoMovieHumanF1.IRootSection;
+      } => ({
+        name: family.name,
+        root: rootSection(parent, family, 64),
       }),
     );
   }
@@ -743,10 +743,12 @@ export namespace AutoMovieHumanF1 {
    *
    * @param which The limb.
    * @param placed The figure's families at a pose; absent, the reference pose.
+   * @param digitRoots Registration order for this construction.
    */
   export function fanSeams(
     which: "arm" | "leg",
     placed: IAutoMovieHumanF1.IAssembly = assemble(),
+    digitRoots: IHumanBodyConstructionParams["digitRoots"] = PARAMS.digitRoots,
   ): {
     station: number;
     seams: [number, number][];
@@ -754,7 +756,11 @@ export namespace AutoMovieHumanF1 {
     normal: number[];
     up: number[];
   } {
-    const at: (name: string) => number[] = placed.point;
+    const fan: IAutoMovieHumanConicLoft.IFamily[] = orderHumanDigitFan(
+      placed.digits,
+      which,
+      digitRoots,
+    );
     const family: IAutoMovieHumanConicLoft.IFamily = {
       ...(which === "arm" ? placed.body.hand : placed.body.leg),
       tips: undefined,
@@ -763,26 +769,16 @@ export namespace AutoMovieHumanF1 {
     function sub(a: number[], b: number[]): number[] {
       return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
     }
-    const [a, b]: number[][] = [
-      sub(at("index1"), at("hand")),
-      sub(at("pinky1"), at("hand")),
-    ];
     const up: number[] =
       which === "arm"
-        ? [
-            a[1]! * b[2]! - a[2]! * b[1]!,
-            a[2]! * b[0]! - a[0]! * b[2]!,
-            a[0]! * b[1]! - a[1]! * b[0]!,
-          ]
+        ? humanPalmFanNormal(fan, placed.point("hand"))
         : placed.direction("leg.fan.up");
-    const rows: [number[], number[]][] = (
-      which === "arm"
-        ? ["pinky", "ring", "middle", "index"]
-        : ["littletoe", "ringtoe", "middletoe", "indextoe", "bigtoe"]
-    ).map((digit: string): [number[], number[]] => [
-      at(digit + "1"),
-      at(digit + "2"),
-    ]);
+    const rows: [number[], number[]][] = fan.reverse().map(
+      (digit: IAutoMovieHumanConicLoft.IFamily): [number[], number[]] => [
+        digit.centres[0]!,
+        digit.centres[1]!,
+      ],
+    );
     const seams: [number, number][] = [];
     for (let i: number = 0; i + 1 < rows.length; ++i) {
       const [p, q]: [number, number] = valley(
@@ -825,26 +821,19 @@ export namespace AutoMovieHumanF1 {
     // between their axes, 12.3 mm from each, but the big toe is the wider: its skin crossed the plane by 1.1 to 1.5 mm from 8 to 18 mm
     // along the seam, and the web scan's rays there ran on inside the big toe (31 to 47 mm) and were left out. The gap's middle stands
     // 3.1 mm toward the index toe there, and within 0.7 mm of the mean-direction plane at every other seam.
-    const names: string[] =
-      which === "arm"
-        ? ["finger.pinky", "finger.ring", "finger.middle", "finger.index"]
-        : ["toe.little", "toe.ring", "toe.middle", "toe.index", "toe.big"];
     const end: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
       family,
       family.knots,
     );
     if (end.chain === null)
       throw new Error("fanSeams: the " + which + " does not loft");
-    const firstRings: number[][][] = names.map((name: string): number[][] => {
-      const digit: IAutoMovieHumanConicLoft.IFamily = placed.digits.find(
-        (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === name,
-      )!.family;
+    const firstRings: number[][][] = fan.map((digit: IAutoMovieHumanConicLoft.IFamily): number[][] => {
       const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
         { ...digit, tips: [null, digit.tips?.[1] ?? null] },
         digit.knots,
       );
       if (loft.chain === null)
-        throw new Error("fanSeams: " + name + " does not loft");
+        throw new Error("fanSeams: " + digit.name + " does not loft");
       const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
         loft.chain;
       const knotAt: (t: number) => number[] = humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(
@@ -1115,8 +1104,6 @@ export namespace AutoMovieHumanF1 {
       }
       return resolver;
     }
-    const digitSkins: Map<string, IAutoMovieHumanConicLoft.IFamily> =
-      new Map();
     // A digit with its nail's bed, made once from its own skin; its twin's bed is the reflection's.
     function bedded(name: string): IAutoMovieHumanConicLoft.IFamily {
       let family: IAutoMovieHumanConicLoft.IFamily | undefined =
@@ -1125,10 +1112,7 @@ export namespace AutoMovieHumanF1 {
         if (profile !== undefined) profile.digitNailsCacheHits += 1;
         return family;
       }
-      const skin: IAutoMovieHumanConicLoft.IFamily = placed.digits.find(
-        (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === name,
-      )!.family;
-      digitSkins.set(name, skin);
+      const skin: IAutoMovieHumanConicLoft.IFamily = digitSkins.get(name)!;
       const nail: IHumanResolvedDigitNailParams = resolveHumanDigitNailParams(
         name,
         params.nails,
@@ -2216,6 +2200,11 @@ export namespace AutoMovieHumanF1 {
         placed.station(trunk, sampling.crownStationMm),
       );
     }
+    // Both sides share one paired profile and dimensional scale.
+    const armRoot: ReturnType<typeof prepareHumanArmJoin> =
+      prepareHumanArmJoin(params.armRoot, bands.armRoot);
+    const armScale: number = AutoMovieHumanRootMerge.size(placed.body.arm) /
+      AutoMovieHumanRootMerge.size(stored(placed.body.arm.name));
     function armLeaf(side: 1 | -1): {
       node: IAutoMovieConstructionNode;
       face: string;
@@ -2232,7 +2221,7 @@ export namespace AutoMovieHumanF1 {
           family,
           -Infinity,
           sampling.webLayerMm,
-          AutoMovieHumanF1ArmRoot.layer,
+          armRoot.layer,
           scope.wallDomain[1],
         ),
         face: family.name,
@@ -2249,15 +2238,13 @@ export namespace AutoMovieHumanF1 {
         hostFace: trunk,
         part: arm.node,
         partFace: arm.face,
-        chords: AutoMovieHumanF1ArmRoot.chords,
-        hostChords: AutoMovieHumanF1ArmRoot.hostChords,
-        scale:
-          AutoMovieHumanRootMerge.size(placed.body.arm) /
-          AutoMovieHumanRootMerge.size(stored(placed.body.arm.name)),
+        chords: armRoot.chords,
+        hostChords: armRoot.hostChords,
+        scale: armScale,
         along: true,
         mirrored: side < 0,
-        columns: bands.armRoot?.columns ?? AutoMovieHumanF1ArmRoot.columns,
-        rows: bands.armRoot?.rows ?? AutoMovieHumanF1ArmRoot.rows,
+        columns: armRoot.columns,
+        rows: armRoot.rows,
       });
       return {
         ...shoulder,
@@ -2272,7 +2259,7 @@ export namespace AutoMovieHumanF1 {
       face: string,
       side: 1 | -1,
     ): IAutoMovieConstructionFill {
-      const { stationShare, phase, radiusMm } = AutoMovieHumanF1ArmRoot.foldFill;
+      const { stationShare, phase, radiusMm } = armRoot.foldFill;
       return {
         anchor: { face: "root." + face, stationShare, phase: side * phase },
         radius: radiusMm / 1000,
@@ -2288,6 +2275,9 @@ export namespace AutoMovieHumanF1 {
       };
     }
 
+    // Shoulder-only construction ends above, before any digit registration.
+    const digitSkins: ReadonlyMap<string, IAutoMovieHumanConicLoft.IFamily> =
+      compileHumanDigitRegistrations(placed.digits, params.digitRoots);
     function limb(
       which: "arm" | "leg",
       side: 1 | -1,
@@ -2306,7 +2296,7 @@ export namespace AutoMovieHumanF1 {
         layer,
         scope.wallDomain[1],
       );
-      for (const { digit, chords, places } of HUMAN_F1_DIGIT_ROOTS[which]) {
+      for (const { digit, chords, places } of params.digitRoots[which]) {
         let own: IAutoMovieHumanConicLoft.IFamily | undefined =
           registered.get(digit);
         if (own !== undefined) {
@@ -2437,10 +2427,11 @@ export namespace AutoMovieHumanF1 {
         phaseTimer.measure(
           "thighSeparation",
           (): [IAutoMovieViewPart, IAutoMovieViewPart] =>
-            AutoMovieHumanF1ThighSeparation.separate(
+            separateHumanThighSections(
               sources.get(legs[0]!.face)!,
               sources.get(legs[1]!.face)!,
               placed.station(placed.body.leg.name, knee),
+              params.thighSeparation,
             ),
         );
       sources.set(left.name, left);
@@ -3177,7 +3168,7 @@ export namespace AutoMovieHumanF1 {
             placed.body.arm.name + ".mirror",
           );
     function past(mm: number): number {
-      return placed.station(placed.body.arm.name, AutoMovieHumanF1Arm.knots[0]! + mm);
+      return placed.station(placed.body.arm.name, HUMAN_F1_ARM.knots[0]! + mm);
     }
     const chart: (p: readonly number[]) => IHumanTrunkChartPoint =
       trunkChart(placed);

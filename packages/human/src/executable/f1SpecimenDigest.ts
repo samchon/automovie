@@ -1,16 +1,12 @@
 import { AutoMovieHumanF1 } from "../internal/native-body/f1/AutoMovieHumanF1";
 import { AutoMovieHumanF1NativeCalibration } from "../internal/native-body/f1/AutoMovieHumanF1NativeCalibration";
-import { AutoMovieHumanF1ArmEnd } from "../internal/native-body/f1/AutoMovieHumanF1ArmEnd";
-import { AutoMovieHumanF1ArmRoot } from "../internal/native-body/f1/AutoMovieHumanF1ArmRoot";
-import { HUMAN_F1_DIGIT_ROOTS } from "../internal/digit/f1-digit-roots/HUMAN_F1_DIGIT_ROOTS";
+import { HUMAN_F1_ARM_END_MM } from "../internal/arm/f1-arm-end/HUMAN_F1_ARM_END_MM";
 import { AutoMovieHumanF1DigitTipDomes } from "../internal/native-body/f1/AutoMovieHumanF1DigitTipDomes";
 import { HUMAN_F1_ARMSCYE_PARAMS } from "../internal/native-body/f1/HUMAN_F1_ARMSCYE_PARAMS";
-import { HUMAN_F1_ARM_ROOT_CHORDS_PARAMS } from "../internal/native-body/f1/HUMAN_F1_ARM_ROOT_CHORDS_PARAMS";
 import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../internal/native-body/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
 import { HUMAN_F1_CROTCH_SPLIT_PARAMS } from "../internal/native-body/f1/HUMAN_F1_CROTCH_SPLIT_PARAMS";
 import { HUMAN_F1_NEUTRAL_SHOULDER_PARAMS } from "../internal/native-body/f1/HUMAN_F1_NEUTRAL_SHOULDER_PARAMS";
 import { HUMAN_F1_NEUTRAL_THUMB_PARAMS } from "../internal/native-body/f1/HUMAN_F1_NEUTRAL_THUMB_PARAMS";
-import { HUMAN_F1_THIGH_SEPARATION_PARAMS } from "../internal/native-body/f1/HUMAN_F1_THIGH_SEPARATION_PARAMS";
 import { HUMAN_F1_TRUNK_CENTRE_PARAMS } from "../internal/native-body/f1/HUMAN_F1_TRUNK_CENTRE_PARAMS";
 import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "../internal/native-body/f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";
 import { HUMAN_F1_AURICLE_PARAMS } from "../internal/head/HUMAN_F1_AURICLE_PARAMS";
@@ -31,8 +27,8 @@ import { HUMAN_F1_ROOT_RAILS_NOSE } from "../internal/shape-curves/f1-root-rails
 import { digestSkinArgument } from "../internal/skin-rig/archive/digestSkinArgument";
 
 /**
- * Hash the neutral assembly read by placement. Eye, mouth and nail recipes
- * already enter the preparation key through the supplied construction.
+ * Hash the neutral assembly read by placement. Eye, mouth, limb joins,
+ * thigh separation and nails already enter the key through construction.
  *
  * Computed lazily once over immutable module constants (following
  * `anny/src/anny/models/model_data.py`, `8f35dc2df1c4`, Apache-2.0) so warm
@@ -53,9 +49,7 @@ export function f1SpecimenDigest(): string {
     nostril: AutoMovieHumanF1.NEUTRAL.nostril,
     placing: AutoMovieHumanF1.NEUTRAL.table,
     rootControls: AutoMovieHumanF1.NEUTRAL.roots,
-    armEndMm: AutoMovieHumanF1ArmEnd.TO_MM,
-    armRoot: AutoMovieHumanF1ArmRoot,
-    digitRoots: HUMAN_F1_DIGIT_ROOTS,
+    armEndMm: HUMAN_F1_ARM_END_MM,
     digitTipDomes: AutoMovieHumanF1DigitTipDomes,
     nativeCalibration: {
       wall: AutoMovieHumanF1NativeCalibration.WALL,
@@ -65,12 +59,10 @@ export function f1SpecimenDigest(): string {
       extremities: AutoMovieHumanF1NativeCalibration.EXTREMITIES,
     },
     armscye: HUMAN_F1_ARMSCYE_PARAMS,
-    armRootChords: HUMAN_F1_ARM_ROOT_CHORDS_PARAMS,
     breastProjection: HUMAN_F1_BREAST_PROJECTION_PARAMS,
     crotchSplit: HUMAN_F1_CROTCH_SPLIT_PARAMS,
     neutralShoulder: HUMAN_F1_NEUTRAL_SHOULDER_PARAMS,
     neutralThumb: HUMAN_F1_NEUTRAL_THUMB_PARAMS,
-    thighSeparation: HUMAN_F1_THIGH_SEPARATION_PARAMS,
     trunkCentre: HUMAN_F1_TRUNK_CENTRE_PARAMS,
     trunkLength: HUMAN_F1_TRUNK_LENGTH_PARAMS,
     rootRailsArm: HUMAN_F1_ROOT_RAILS_ARM,

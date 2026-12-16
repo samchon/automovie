@@ -4,7 +4,7 @@ import { humanConicReliefList } from "../conic/conic-relief/humanConicReliefList
 import { humanConicReliefMirrored } from "../conic/conic-relief/humanConicReliefMirrored";
 import { humanF1JointsAxisCrown } from "../kinematics/f1-joints/humanF1JointsAxisCrown";
 import { humanF1JointsAxisFloor } from "../kinematics/f1-joints/humanF1JointsAxisFloor";
-import { buildHumanTrunkWall } from "../trunk/trunk-section-family/buildHumanTrunkWall";
+import { buildHumanMeasuredWall } from "../conic/measured-section/buildHumanMeasuredWall";
 import { humanF1PlacementDirection } from "./f1-placement/humanF1PlacementDirection";
 
 /*
@@ -30,7 +30,7 @@ export const HUMAN_F1_TRUNK: IAutoMovieHumanConicLoft.IFamily = {
   centres: [humanF1JointsAxisFloor, humanF1JointsAxisCrown],
   halves: [],
   up: humanF1PlacementDirection("trunk.up"),
-  ...buildHumanTrunkWall({
+  ...buildHumanMeasuredWall({
     stations: [28, 40, 90, 116, 140, 190, 214, 276, 290, 314, 326, 418, 430, 446, 496, 522, 612, 624, 646, 658, 680, 696, 710, 716, 740, 792, 814, 834, 854, 874, 912],
     front: [132.86, 132.25, 125.61, 130.89, 136.99, 144.61, 148.62, 134.84, 131.44, 129.07, 127.78, 121.91, 118.02, 122.25, 125.58, 113.97, 60.81, 54.05, 46.34, 48.62, 56.23, 58.8, 83.9, 97.19, 119.11, 122.7, 117.42, 115.88, 115.88, 107.9, 77.23],
     back: [-86.77, -93.03, -106.41, -106.67, -102.4, -80.63, -67.1, -48.11, -47.83, -50.66, -52.79, -76.02, -77.97, -80.67, -91.16, -91.33, -81.45, -76.92, -64.11, -58.34, -49.66, -45.75, -44.57, -44.09, -43.79, -61.08, -70.79, -69.8, -67.46, -63.25, -26.52],

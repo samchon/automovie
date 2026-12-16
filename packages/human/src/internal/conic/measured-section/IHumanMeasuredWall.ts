@@ -1,13 +1,13 @@
-import type { IHumanTrunkSide } from "./IHumanTrunkSide";
+import type { IHumanMeasuredSide } from "./IHumanMeasuredSide";
 
 /**
- * Cross sections perpendicular to the trunk material axis in figure mm.
+ * Cross sections perpendicular to the material axis in figure mm.
  *
  * The chart's u axis points forward. Each section contains the chart
- * origin. Its front and back contacts lie on the sagittal plane. Keep
- * lateral observations in chart order through a change of anatomical basis.
+ * origin. Keep the signed u and v contacts in chart order through
+ * a change of anatomical basis.
  */
-export interface IHumanTrunkWall {
+export interface IHumanMeasuredWall {
   /** Increasing distances along the axis from its first centre, mm. */
   readonly stations: readonly number[];
 
@@ -17,11 +17,20 @@ export interface IHumanTrunkWall {
   /** Signed u coordinates of the posterior contacts, mm. */
   readonly back: readonly number[];
 
+  /**
+   * Signed v offsets of the +u and -u contacts in mm. Omit for a
+   * sagittal section. A mirrored section requires both offsets to be zero.
+   */
+  readonly offsets?: {
+    readonly front: readonly number[];
+    readonly back: readonly number[];
+  };
+
   /** The +v side of the envelope. */
-  readonly positive: IHumanTrunkSide;
+  readonly positive: IHumanMeasuredSide;
 
   /** The −v side or an explicit bilateral symmetry constraint. */
-  readonly negative: IHumanTrunkSide | "mirror";
+  readonly negative: IHumanMeasuredSide | "mirror";
 
   /**
    * Taut tape lengths at these exact planes in mm. Null leaves the

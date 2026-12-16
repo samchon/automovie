@@ -132,6 +132,7 @@ export function buildPreparedPoseMatrix(
     pose === "contact-matrix-before" ||
     pose === "tongue-matrix" ||
     pose === "expression-matrix" ||
+    pose === "report" ||
     pose === "mouth-matrix" ||
     pose === "combined-matrix" ||
     pose === "viseme-matrix"
@@ -156,7 +157,7 @@ export function buildPreparedPoseMatrix(
         return buildHumanCaptureBodyMatrix(
           input, pose === "body-matrix" ? "matrix" : "closeups", centre, size,
         );
-      if (pose === "tongue-matrix" || pose === "expression-matrix" || pose === "mouth-matrix" || pose === "combined-matrix")
+      if (pose === "report" || pose === "tongue-matrix" || pose === "expression-matrix" || pose === "mouth-matrix" || pose === "combined-matrix")
         return buildHumanCaptureActionMatrix({ ...input, mouth }, pose, centre, size);
       const neutralDistance: number = humanCaptureSphereDistance(size / 2);
       return pose === "viseme-matrix"

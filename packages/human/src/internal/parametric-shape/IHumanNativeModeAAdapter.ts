@@ -20,7 +20,8 @@ export interface IHumanNativeModeAAdapter {
 
   /**
    * Adapt complete native fields into Mode-A owner axes/scales and live
-   * segment rest frames in closed form.
+    * segment rest frames in closed form. A changed nose root, breast root
+    * or breast projection requires full construction and is refused.
    */
   adapt(fields: IAutoMovieHumanF1NativeLaw.IFields): IHumanNativeModeAAdaptResult;
 }

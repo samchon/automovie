@@ -1,6 +1,7 @@
 import { nclose, throwsError } from "@automovie/config";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanF1SegmentLengths,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
@@ -11,6 +12,7 @@ import { describe, test } from "vitest";
 import { HUMAN_SEGMENT_FRAME_IDENTITY } from "../../kinematics/segment-frame/HUMAN_SEGMENT_FRAME_IDENTITY";
 import { humanSegmentFrameWorld } from "../../kinematics/segment-frame/humanSegmentFrameWorld";
 import type { IHumanSegmentLengthSpec } from "./IHumanSegmentLengthSpec";
+import { applyHumanExtremityEdit } from "./applyHumanExtremityEdit";
 import { readHumanExtremityAxes } from "./readHumanExtremityAxes";
 import { readHumanSegmentLengths } from "./readHumanSegmentLengths";
 import { scaleHumanSegmentLengthChain } from "./scaleHumanSegmentLengthChain";
@@ -74,6 +76,120 @@ const SYNTHETIC_SPEC: IHumanSegmentLengthSpec = {
 };
 
 describe("segment-lengths", () => {
+  test("registered proportions move joint offsets and their own distal datums together", () => {
+    const base: ReturnType<typeof readHumanSegmentLengths> = readHumanSegmentLengths(
+      SYNTHETIC_SPEC.chain,
+      SYNTHETIC_SPEC.points,
+      SYNTHETIC_SPEC.directions,
+      SYNTHETIC_SPEC.fingers,
+    );
+    const hand: NonNullable<IAutoMovieHumanExtremityDimensions["hands"]>["left"] = { handLength: 200, palmLength: 100, handBreadth: 80, thumbLength: 60 };
+    const foot: NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] = { footLength: 240, footBreadth: 100, ankleHeight: 75 };
+    const hands: NonNullable<IAutoMovieHumanExtremityDimensions["hands"]> = { left: hand, right: hand };
+    const feet: NonNullable<IAutoMovieHumanExtremityDimensions["feet"]> = { left: foot, right: foot };
+    const larger: typeof hand = { ...hand, handLength: 250, palmLength: 125, handBreadth: 96 };
+    const longer: typeof foot = { ...foot, footLength: 300, footBreadth: 120 };
+    const edit: typeof base = applyHumanExtremityEdit(base, { hands, feet }, {
+      hands: { left: larger, right: larger },
+      feet: { left: longer, right: longer },
+    });
+
+    let reads: number = 0;
+    const bound: ReturnType<typeof scaleHumanSegmentLengthChain> =
+      scaleHumanSegmentLengthChain({
+        ...edit,
+        get handLength(): number {
+          ++reads;
+          return edit.handLength;
+        },
+      }, base, SYNTHETIC_SPEC);
+    const offset: (name: string) => AutoMovieVector3Tuple = (name: string): AutoMovieVector3Tuple =>
+      bound.chain.find((joint: IAutoMovieHumanSegmentJoint): boolean =>
+        joint.name === name,
+      )!.offset;
+    // The synthetic wrist-to-MCP run is 80 mm, distinct from either skin
+    // measurement. 1e-12 mm covers binary rounding of one affine stretch.
+    assert.ok(vclose(offset("middle.proximal"), [0, -100, 0], 1e-12));
+    assert.ok(vclose(offset("index.proximal"), [0, -100, 24], 1e-12));
+    assert.ok(vclose(offset("middle.middle"), [0, -56.25, 0], 1e-12));
+    assert.ok(vclose(bound.local("middleEnd"), [0, -27.5, 0], 1e-12));
+    assert.ok(vclose(offset("bigtoe.proximal"), [175, -50, -24], 1e-12));
+    assert.ok(vclose(bound.local("footEnd"), [212.5, -50, 0], 1e-12));
+    assert.ok(vclose(bound.local("bigtoeEnd"), [31.25, 0, 0], 1e-12));
+    assert.ok(vclose(bound.local("axisCrown"), [0, 140, 0], 1e-12));
+    assert.equal(reads, 1);
+    assert.strictEqual(applyHumanExtremityEdit(base, { hands, feet }, { hands, feet }), base);
+    assert.strictEqual(applyHumanExtremityEdit(base, { hands, feet }, {}), base);
+    assert.equal(base.handLength, 80);
+  });
+
+  test("isolates thumb flexion segments and refuses incompatible measurement edits", () => {
+    const bind: ReturnType<typeof readHumanSegmentLengths> = readHumanSegmentLengths(
+      SYNTHETIC_SPEC.chain,
+      SYNTHETIC_SPEC.points,
+      SYNTHETIC_SPEC.directions,
+      SYNTHETIC_SPEC.fingers,
+    );
+    const base: typeof bind = {
+      ...bind,
+      phalanges: { ...bind.phalanges, thumb: [38, 24, 16] },
+    };
+    const hand: NonNullable<IAutoMovieHumanExtremityDimensions["hands"]>["left"] = { handLength: 180, palmLength: 100, handBreadth: 80, thumbLength: 60 };
+    const foot: NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] = { footLength: 240, footBreadth: 100, ankleHeight: 75 };
+    const hands: NonNullable<IAutoMovieHumanExtremityDimensions["hands"]> = { left: hand, right: hand };
+    const feet: NonNullable<IAutoMovieHumanExtremityDimensions["feet"]> = { left: foot, right: foot };
+    const thumb: typeof hand = { ...hand, thumbLength: 75 };
+    const edited: typeof base = applyHumanExtremityEdit(base, { hands }, {
+      hands: { left: thumb, right: thumb },
+    });
+    // A crease at the MCP excludes the metacarpal. The dyadic ratio
+    // yields integral millimetres, checked within one arithmetic round.
+    assert.ok(vclose(edited.phalanges.thumb!, [38, 30, 20], 1e-12));
+    assert.ok(vclose(base.phalanges.thumb!, [38, 24, 16], 1e-12));
+    const palm: typeof hand = { ...hand, palmLength: 110 };
+    const ankle: typeof foot = { ...foot, ankleHeight: 78 };
+    assert.throws(() => applyHumanExtremityEdit(base, {}, { hands }), /missing reference/);
+    assert.throws(() => applyHumanExtremityEdit(base, { hands }, {
+      hands: { left: thumb, right: hand },
+    }), /asymmetric/);
+    assert.throws(() => applyHumanExtremityEdit(base, { hands }, {
+      hands: { left: palm, right: palm },
+    }), /palm/);
+    assert.throws(() => applyHumanExtremityEdit(base, { feet }, {
+      feet: { left: ankle, right: ankle },
+    }), /ankle/);
+    assert.throws(() => applyHumanExtremityEdit(base, { feet }, {
+      feet, footAssembly: "independent",
+    }), /independent/);
+  });
+
+  test("refuses unbounded segment scales including the distal fingertip", () => {
+    const ref: ReturnType<typeof readHumanSegmentLengths> = readHumanSegmentLengths(
+      SYNTHETIC_SPEC.chain,
+      SYNTHETIC_SPEC.points,
+      SYNTHETIC_SPEC.directions,
+      SYNTHETIC_SPEC.fingers,
+    );
+    for (const target of [Infinity, Number.MIN_VALUE]) {
+      assert.throws(
+        () => scaleHumanSegmentLengthChain(
+          { ...ref, handBreadth: target },
+          ref,
+          SYNTHETIC_SPEC,
+        ),
+        /handBreadth/,
+      );
+      assert.throws(
+        () => scaleHumanSegmentLengthChain(
+          { ...ref, phalanges: { ...ref.phalanges, index: [40, 25, target] } },
+          ref,
+          SYNTHETIC_SPEC,
+        ),
+        /index/,
+      );
+    }
+  });
+
   test("reads orthonormal extremity axes and exact identity round trip on synthetic chain", () => {
     const axes = readHumanExtremityAxes(
       SYNTHETIC_SPEC.chain,
@@ -99,7 +215,7 @@ describe("segment-lengths", () => {
 
     // Identity round trip preserves the chain reference itself.
     const unchanged: readonly IAutoMovieHumanSegmentJoint[] =
-      scaleHumanSegmentLengthChain(ref, ref, SYNTHETIC_SPEC);
+      scaleHumanSegmentLengthChain(ref, ref, SYNTHETIC_SPEC).chain;
     assert.strictEqual(unchanged, SYNTHETIC_SPEC.chain);
   });
 
@@ -159,7 +275,7 @@ describe("segment-lengths", () => {
       shank: ref.shank * 1.1,
     };
     const scaled: readonly IAutoMovieHumanSegmentJoint[] =
-      scaleHumanSegmentLengthChain(taller, ref, SYNTHETIC_SPEC);
+      scaleHumanSegmentLengthChain(taller, ref, SYNTHETIC_SPEC).chain;
     const frames: Map<string, IAutoMovieHumanSegmentFrame> =
       humanSegmentFrameWorld(scaled, (): undefined => undefined);
     // Ankle height stays exactly at referenceAnkleHeightMm (80 mm); pelvis rises by 420*0.15 + 400*0.10 = 103 mm.

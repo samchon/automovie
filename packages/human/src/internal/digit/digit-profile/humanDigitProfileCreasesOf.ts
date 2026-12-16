@@ -14,16 +14,16 @@ import { humanDigitProfileReadDigitJointRadius } from "./humanDigitProfileReadDi
  */
 export function humanDigitProfileCreasesOf(
   input: IAutoMovieHumanDigitProfile.IInput,
+  reliefs?: readonly { radius: number }[],
 ): IAutoMovieHumanDigitCrease.IInput[] {
   const [j0, j1] = input.joints;
   const loci: readonly number[] = input.thumb
     ? [j1, j0]
     : humanDigitCreaseLoci([0, j0, j1]);
   function nearest(at: number): number {
-    return humanDigitProfileReadDigitJointRadius(
-      input,
-      Math.abs(at - j0) < Math.abs(at - j1) ? j0 : j1,
-    );
+    const index: number = Math.abs(at - j0) < Math.abs(at - j1) ? 0 : 1;
+    return reliefs?.[index]?.radius ??
+      humanDigitProfileReadDigitJointRadius(input, input.joints[index]!);
   }
 
   return loci

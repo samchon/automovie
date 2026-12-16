@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanDigitJointRelief } from "@automovie/interface";
 
 import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
-import { HUMAN_DIGIT_JOINT_RELIEF_SHARE } from "./HUMAN_DIGIT_JOINT_RELIEF_SHARE";
+import { humanDigitJointReliefAmplitude } from "./humanDigitJointReliefAmplitude";
 
 /**
  * Its slope along the line, mm per mm.
@@ -14,8 +14,7 @@ export function humanDigitJointReliefSlope(
   s: number,
 ): number {
   return (
-    (HUMAN_DIGIT_JOINT_RELIEF_SHARE *
-      input.radius *
+    (humanDigitJointReliefAmplitude(input) *
       humanHandWindowBump((s - input.at) / input.half).slope) /
     input.half
   );

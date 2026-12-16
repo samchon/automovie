@@ -40,7 +40,7 @@ export function humanFootToeSpanOf(
     const plantar: number =
       depth * (1 - HUMAN_FOOT_PRIOR_PRIOR.toeDorsal) * taper[1];
     const pad: number = humanHandWindowMass(
-      HUMAN_HAND_WINDOW_PULP,
+      input.frame.toeProfiles?.[input.index]?.pulp ?? HUMAN_HAND_WINDOW_PULP,
       {
         length: breadth.length - joint,
         width: breadth.half(middle),

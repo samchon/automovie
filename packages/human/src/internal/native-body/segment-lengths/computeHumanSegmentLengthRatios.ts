@@ -1,5 +1,7 @@
 import type { IAutoMovieHumanF1SegmentLengths } from "@automovie/interface";
 
+import { humanSegmentLengthRatio } from "./humanSegmentLengthRatio";
+
 /**
  * Compute dimensionless positive length ratios `fields / reference` for every
  * segment length field and phalangeal chain.
@@ -17,11 +19,7 @@ export function computeHumanSegmentLengthRatios(
   function ratio(
     key: Exclude<keyof IAutoMovieHumanF1SegmentLengths.IFields, "phalanges">,
   ): number {
-    const value: number = fields[key];
-    const base: number = reference[key];
-    if (!(value > 0) || !(base > 0))
-      throw new Error("segment length must be positive: " + key);
-    return value / base;
+    return humanSegmentLengthRatio(fields[key], reference[key], key);
   }
   return {
     upperArm: ratio("upperArm"),
@@ -44,14 +42,13 @@ export function computeHumanSegmentLengthRatios(
             throw new Error("missing reference phalanges for " + digit);
           const own: IAutoMovieHumanF1SegmentLengths.IBones =
             fields.phalanges[digit] ?? base;
-          if (
-            !(own[0] > 0 && own[1] > 0 && own[2] > 0) ||
-            !(base[0] > 0 && base[1] > 0 && base[2] > 0)
-          )
-            throw new Error("phalangeal bone lengths must be positive: " + digit);
           return [
             digit,
-            [own[0] / base[0], own[1] / base[1], own[2] / base[2]],
+            [
+              humanSegmentLengthRatio(own[0], base[0], digit),
+              humanSegmentLengthRatio(own[1], base[1], digit),
+              humanSegmentLengthRatio(own[2], base[2], digit),
+            ],
           ];
         },
       ),

@@ -13,9 +13,10 @@ import { humanFootFrameOf } from "../../../internal/foot/foot-frame/humanFootFra
  * breadths; heights over the floor in millimetres, given by the caller as a
  * share of the foot length or of the lateral malleolus height, whichever the
  * landmark's basis is. The ankle's centre stands at the origin of the plan
- * (ANSUR II's ankle place, `AutoMovieHumanFootPrior.PRIOR.ankle`), and the
- * foot axis is turned out of forward by the prior's yaw (reference median),
- * the left foot lateral toward +Z.
+ * and the left lateral axis points toward +Z before rotation. Supply
+ * ankleSite and yaw to register the ankle and the toe-out angle. Absent
+ * values use the normalized prior site and reference median yaw. Each
+ * optional toe profile follows the frame to both pad and span readers.
  */
 export namespace AutoMovieHumanFootFrame {
   /**

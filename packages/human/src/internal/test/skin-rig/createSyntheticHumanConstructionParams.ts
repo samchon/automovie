@@ -51,6 +51,31 @@ export function createSyntheticHumanConstructionParams(): IHumanBodyConstruction
         partChordMm: 0.2,
       },
     },
+    armRoot: {
+      chords: {
+        baseChordsMm: [4, 5, 6, 5],
+        sampleCount: 32,
+        foldWindow: { centreRad: 0, reachRad: 0.7, falloffRad: 0.2 },
+        returnWindow: { centreRad: Math.PI, reachRad: 1, falloffRad: 0.3 },
+        armFoldAttenuation: 0.2,
+        armReturnAttenuation: 0.1,
+        trunkFoldExpansion: 0.25,
+      },
+      foldFill: { stationShare: 0.5, phase: 0.1, radiusMm: 10 },
+      layer: 1,
+      columns: 96,
+      rows: 12,
+    },
+    thighSeparation: {
+      clearanceMm: 1,
+      smoothingRadiusMm: 2,
+      angularSamples: 64,
+      refinementTolerance: 1e-7,
+    },
+    digitRoots: {
+      arm: [],
+      leg: [{ digit: "ray", chords: [1, 2, 3, 4] }],
+    },
     nails: {
       rows: [
         {

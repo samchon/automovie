@@ -124,6 +124,21 @@ function createView(
   };
 }
 
+test("the report returns to the same portrait after a whole-body pose", async (): Promise<void> => {
+  const { matrix, seek }: IActionView = createView("report");
+  try {
+    assert.equal(matrix.instants!.length, 10);
+    await seek("happy | face | front");
+    const eye: THREE.Vector3 = matrix.camera.position.clone();
+    await seek("neutral | body | front");
+    assert.ok(matrix.camera.position.distanceTo(eye) > 0.01);
+    await seek("happy | face | front");
+    assert.ok(matrix.camera.position.distanceTo(eye) < 1e-6);
+  } finally {
+    matrix.dispose();
+  }
+});
+
 test("expression sweeps retain the original cameras and place partial channels", async (): Promise<void> => {
   const { matrix, instance, prepared, seek }: IActionView = createView("expression-matrix");
   try {

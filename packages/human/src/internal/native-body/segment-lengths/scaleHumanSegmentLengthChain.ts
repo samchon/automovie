@@ -6,10 +6,9 @@ import type {
 
 import type { AutoMovieHumanSegmentScaling } from "../../../generation/anatomy/AutoMovieHumanSegmentScaling";
 import { humanSegmentScalingChain } from "../../kinematics/segment-scaling/humanSegmentScalingChain";
-import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
 import type { IHumanExtremityAxes } from "./IHumanExtremityAxes";
 import type { IHumanSegmentLengthSpec } from "./IHumanSegmentLengthSpec";
-import { computeHumanSegmentLengthRatios } from "./computeHumanSegmentLengthRatios";
+import { prepareHumanSegmentScale } from "./prepareHumanSegmentScale";
 import { readHumanExtremityAxes } from "./readHumanExtremityAxes";
 import { solveHumanElbowOffsetOnRun } from "./solveHumanElbowOffsetOnRun";
 import { standHumanSkeletonChain } from "./standHumanSkeletonChain";
@@ -48,26 +47,20 @@ export function scaleHumanSegmentLengthChain(
     spec.points,
     spec.directions,
   ),
-): readonly IAutoMovieHumanSegmentJoint[] {
-  const k: ReturnType<typeof computeHumanSegmentLengthRatios> =
-    computeHumanSegmentLengthRatios(fields, reference, spec.fingers);
+): {
+  chain: readonly IAutoMovieHumanSegmentJoint[];
+  local: (name: string) => AutoMovieVector3Tuple;
+} {
+  const scale: ReturnType<typeof prepareHumanSegmentScale> =
+    prepareHumanSegmentScale(fields, reference, spec, axes);
+  const k: typeof scale.ratios = scale.ratios;
   const spreadHand: AutoMovieHumanSegmentScaling.IOffset = {
     type: "offset",
-    transform: humanSegmentScalingSpread(
-      axes.hand[0],
-      axes.hand[1],
-      k.handLength,
-      k.handBreadth,
-    ),
+    transform: scale.hand,
   };
   const spreadFoot: AutoMovieHumanSegmentScaling.IOffset = {
     type: "offset",
-    transform: humanSegmentScalingSpread(
-      axes.foot[0],
-      axes.foot[1],
-      k.footLength,
-      k.footBreadth,
-    ),
+    transform: scale.foot,
   };
   function uniform(ratio: number): AutoMovieHumanSegmentScaling.IUniform {
     return { type: "uniform", ratio };
@@ -149,7 +142,10 @@ export function scaleHumanSegmentLengthChain(
     humanSegmentScalingChain(base, scales);
   const carried: readonly IAutoMovieHumanSegmentJoint[] =
     trunkCarry === undefined ? scaled : trunkCarry(scaled);
-  return carried === spec.chain
-    ? carried
-    : standHumanSkeletonChain(carried, spec.referenceAnkleHeightMm);
+  return {
+    chain: carried === spec.chain
+      ? carried
+      : standHumanSkeletonChain(carried, spec.referenceAnkleHeightMm),
+    local: scale.local,
+  };
 }

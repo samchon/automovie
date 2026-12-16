@@ -1,16 +1,31 @@
 import type { IAutoMovieNaturalCubicSpline } from "../../construction/assembly/IAutoMovieNaturalCubicSpline";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
+import type { IAutoMovieHumanDigitSpan } from "../limb/IAutoMovieHumanDigitSpan";
 import type { IAutoMovieHumanHandClear } from "./IAutoMovieHumanHandClear";
 import type { IAutoMovieHumanHandDigitDepthKnot } from "./IAutoMovieHumanHandDigitDepthKnot";
 import type { IAutoMovieHumanHandDigitWidthKnot } from "./IAutoMovieHumanHandDigitWidthKnot";
+import type { IAutoMovieHumanHandWindow } from "./IAutoMovieHumanHandWindow";
 
 /**
  * A digit's law in the hand form's axes: its centre line, the half width and
  * half depth of its sections along it, the way its section's phase turns, and
- * its rounded tip. The form is shared by every person; a person's hand is the
- * form through the hand's three scales.
+ * its rounded tip. The hand's three scales position the form.
+ * Per-ray calipers and reliefs calibrate its sections.
  */
 export interface IAutoMovieHumanHandDigit {
+  /** Measured taper. Without it, the thumb uses its own width and depth curves. */
+  sectionKnots?: IAutoMovieHumanDigitSpan.Knots;
+
+  /**
+   * Joint swelling as a fraction of local radius.
+   *
+   * @minimum 0
+   */
+  jointReliefShare?: number;
+
+  /** Local distal pad proportions. */
+  pulp?: IAutoMovieHumanHandWindow.IMass;
+
   /** Centre of its root at the web, where its line starts. */
   centre: AutoMovieVector3Tuple;
 

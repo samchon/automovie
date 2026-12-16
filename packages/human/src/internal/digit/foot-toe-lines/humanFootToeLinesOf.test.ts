@@ -16,6 +16,18 @@ describe("humanFootToeLinesOf", () => {
     (k: number): AutoMovieVector3Tuple => frame.at(0.74 - 0.03 * k, 0.15 + 0.17 * k, 22 - 2 * k),
   );
 
+  test("a single measured pad changes only that ray's resting height", (): void => {
+    const revised: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf({
+      length: 260, breadth: 100, ankle: 70,
+      toeProfiles: { 1: { pulp: { height: 0, width: 1, length: 1 } } },
+    });
+    const before: IAutoMovieHumanFootToeLines.ILine[] = humanFootToeLinesOf(frame, heads);
+    const after: IAutoMovieHumanFootToeLines.ILine[] = humanFootToeLinesOf(revised, heads);
+    assert.ok(pad(after[1]!) < pad(before[1]!));
+    for (const index of [0, 2, 3, 4])
+      assert.deepEqual(after[index], before[index]);
+  });
+
   test("rests each distal pad above the floor at the same height whatever the head's height", () => {
     // The tip is chosen so the line's pad share stands at the pad's plantar
     // depth plus its clearance; raising a head leaves that height alone.

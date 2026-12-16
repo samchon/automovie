@@ -13,16 +13,17 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
-import { humanConicSectionPrepare } from "../../conic/conic-section/humanConicSectionPrepare";
-import type { IHumanTrunkArcPair } from "./IHumanTrunkArcPair";
-import type { IHumanTrunkSide } from "./IHumanTrunkSide";
-import type { IHumanTrunkWall } from "./IHumanTrunkWall";
-import { buildHumanTrunkWall } from "./buildHumanTrunkWall";
+import { humanConicLoftReader } from "../conic-loft/humanConicLoftReader";
+import { humanConicSectionPrepare } from "../conic-section/humanConicSectionPrepare";
+import type { IHumanMeasuredArcPair } from "./IHumanMeasuredArcPair";
+import type { IHumanMeasuredSide } from "./IHumanMeasuredSide";
+import type { IHumanMeasuredWall } from "./IHumanMeasuredWall";
+import { buildHumanMeasuredWall } from "./buildHumanMeasuredWall";
 
 /** Two exact eighth-circle conics, scaled laterally to a half ellipse. */
-function side(reach: number): IHumanTrunkSide {
+function side(reach: number): IHumanMeasuredSide {
   const weight: number = Math.cos(Math.PI / 8);
-  const arc: IHumanTrunkArcPair = {
+  const arc: IHumanMeasuredArcPair = {
     median: new Array(4).fill(Math.SQRT2 - 1),
     axial: new Array(4).fill(weight / (1 + weight)),
     lateral: "equal",
@@ -35,7 +36,7 @@ function side(reach: number): IHumanTrunkSide {
   };
 }
 
-const wall: IHumanTrunkWall = {
+const wall: IHumanMeasuredWall = {
   stations: [0, 20, 40, 60],
   front: [20, 20, 20, 20],
   back: [-20, -20, -20, -20],
@@ -43,13 +44,13 @@ const wall: IHumanTrunkWall = {
   negative: "mirror",
 };
 
-function loft(input: IHumanTrunkWall): IAutoMovieViewLoft.IResult {
+function loft(input: IHumanMeasuredWall): IAutoMovieViewLoft.IResult {
   const family: IAutoMovieHumanConicLoft.IFamily = {
     name: "trunk",
     centres: [[0, 0, 0], [0, 60, 0]],
     halves: [],
     up: [1, 0, 0],
-    ...buildHumanTrunkWall(input),
+    ...buildHumanMeasuredWall(input),
   };
   return AutoMovieHumanConicLoft.create(family, family.knots);
 }
@@ -92,7 +93,7 @@ test("the two measured flanks can trade places without changing the sagittal sec
 });
 
 test("off-axis contacts retain unequal anterior and posterior curvatures on reflection", (): void => {
-  const positive: IHumanTrunkSide = {
+  const positive: IHumanMeasuredSide = {
     ...side(15),
     contact: [4, 4, 4, 4],
     front: {
@@ -107,7 +108,7 @@ test("off-axis contacts retain unequal anterior and posterior curvatures on refl
     },
   };
   for (const negative of ["mirror", positive] as const) {
-    const { layout, values } = buildHumanTrunkWall({ ...wall, positive, negative });
+    const { layout, values } = buildHumanMeasuredWall({ ...wall, positive, negative });
     const { input }: IAutoMovieHumanConicSection.IChain =
       humanConicSectionPrepare(layout)(values.map((row: number[]): number => row[1]!));
     // Between the front and side, the midpoint (12, 7.5) advances
@@ -121,16 +122,55 @@ test("off-axis contacts retain unequal anterior and posterior curvatures on refl
   }
 });
 
+test("four independent contacts keep their signed position and quadrant order", (): void => {
+  const { layout, values } = buildHumanMeasuredWall({
+    ...wall,
+    offsets: { front: [2, 2, 2, 2], back: [-3, -3, -3, -3] },
+    positive: { ...side(15), contact: [4, 4, 4, 4] },
+    negative: { ...side(17), contact: [-5, -5, -5, -5] },
+  });
+  const { input }: IAutoMovieHumanConicSection.IChain =
+    humanConicSectionPrepare(layout)(values.map((row: number[]): number => row[1]!));
+  assert.deepEqual([input.points[0], input.points[2], input.points[4], input.points[6]], [
+    [20, 2], [4, 15], [-20, -3], [-5, -17],
+  ]);
+});
+
+test("the axis must lie inside the curved section even when every contact is admissible", (): void => {
+  function shifted(lower: number): IHumanMeasuredWall {
+    const offset: number[] = [90, 90, 90, 90];
+    return {
+      ...wall,
+      front: [100, 100, 100, 100],
+      back: [-lower, -lower, -lower, -lower],
+      offsets: { front: offset, back: offset },
+      positive: { ...side(100), contact: offset },
+      negative: { ...side(lower), contact: offset },
+    };
+  }
+  // The southwest arc is a circle about (90,90). Both chords miss
+  // the axis but only the 130 mm radius encloses it (90 sqrt(2) mm).
+  assert.throws(() => buildHumanMeasuredWall(shifted(10)), /Invalid wall/);
+  const shape: IAutoMovieViewLoft.IResult = loft(shifted(40));
+  assert.ok(shape.chain);
+  const ring: IAutoMovieResult<AutoMovieVector3Tuple[], IAutoMovieGeometryError, null> =
+    AutoMovieCoreLoftChain.ring(shape.chain, 20, [5 * Math.PI / 4]);
+  assert.ok(ring.success);
+  const [x, , z]: AutoMovieVector3Tuple = ring.value[0]!;
+  assert.ok(nclose(Math.hypot(x, z), 130 - 90 * Math.SQRT2, 1e-10));
+});
+
 test("only the designated tape reopens a fitted pair of quarters", (): void => {
   // Give the second station smaller odds for every conic share. Solving
   // a 40π tape there must restore a circle while the first fit stays flat.
-  const original: IHumanTrunkSide = side(20);
+  const original: IHumanMeasuredSide = side(20);
+  if (original.front === "ellipse") throw new Error("Expected fitted conics.");
   function reduce(column: readonly number[]): number[] {
     return column.map((v: number, i: number): number =>
       i < 2 ? v / (2 - v) : v,
     );
   }
-  const reduced: IHumanTrunkArcPair = {
+  const reduced: IHumanMeasuredArcPair = {
     median: reduce(original.front.median),
     axial: reduce(original.front.axial),
     lateral: "equal",
@@ -154,10 +194,30 @@ test("only the designated tape reopens a fitted pair of quarters", (): void => {
 });
 
 test("invalid sites, clipped extrema and impossible tapes refuse without changing accepted controls", (): void => {
-  const accepted: ReturnType<typeof buildHumanTrunkWall> = buildHumanTrunkWall(wall);
+  const accepted: ReturnType<typeof buildHumanMeasuredWall> = buildHumanMeasuredWall(wall);
   for (const edit of [
     { stations: [0, 20, 20, 60] },
     { front: [20, 20, Infinity, 20] },
+    { offsets: { front: [1, 1, 1, 1], back: [0, 0, 0, 0] } },
+    {
+      negative: side(20),
+      offsets: { front: [19.99, 1, 1, 1], back: [0, 0, 0, 0] },
+    },
+    {
+      negative: side(20),
+      offsets: { front: [0, 0, 0, 0], back: [0, -19.99, 0, 0] },
+    },
+    { girths: new Array<number>(4) },
+    {
+      positive: {
+        ...side(20),
+        front: {
+          median: new Array<number>(4),
+          axial: [0.5, 0.5, 0.5, 0.5],
+          lateral: "equal" as const,
+        },
+      },
+    },
     { back: [-20, -20] },
     { positive: { ...side(15), reach: [12, 15, 0, 20] } },
     { negative: { ...side(15), contact: [0, 19.99, 0, 0] } },
@@ -165,11 +225,65 @@ test("invalid sites, clipped extrema and impossible tapes refuse without changin
     { girths: [null, 40 * Math.PI, 200, null] },
   ]) {
     assert.throws((): void => {
-      buildHumanTrunkWall({ ...wall, ...edit });
+      buildHumanMeasuredWall({ ...wall, ...edit });
     });
   }
   accepted.knots[0] = 5;
   accepted.values[0]![0] = 1;
   assert.ok(nclose(wall.stations[0]!, 0, 1e-14));
   assert.ok(nclose(wall.front[0]!, 20, 1e-14));
+});
+
+test("independent transverse translations preserve a round tape, its normals and all four contacts", (): void => {
+  // A moving centre on a straight axis. At each station the four contacts
+  // belong to one translated circle. Its section remains round between knots
+  // because every offset and radius is affine in the material station.
+  const contact: number[] = [1, 2, 3, 4];
+  const offsets: number[] = [-3, -1, 1, 3];
+  const shape: IAutoMovieViewLoft.IResult = loft({
+    stations: wall.stations,
+    front: [21, 22, 23, 24],
+    back: [-19, -18, -17, -16],
+    offsets: { front: offsets, back: offsets },
+    positive: { contact, reach: [17, 19, 21, 23], front: "ellipse", back: "ellipse" },
+    negative: { contact, reach: [23, 21, 19, 17], front: "ellipse", back: "ellipse" },
+    girths: [40 * Math.PI, null, null, null],
+  });
+  assert.ok(shape.surface);
+  for (const s of [0, 10, 20, 40, 55, 60]) {
+    const u: number = 1 + s / 20;
+    const v: number = s / 10 - 3;
+    for (const phase of [0, 0.3, 1.2, 2.3, 3.5, 4.9, 6.1]) {
+      const jet: IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> =
+        shape.surface.jet(s, phase);
+      assert.ok(jet.success);
+      const [x, y, z]: AutoMovieVector3Tuple = jet.value.p;
+      const [dx, , dz]: AutoMovieVector3Tuple = jet.value.v;
+      assert.ok(nclose(y, s, 1e-10));
+      assert.ok(nclose(Math.hypot(x - u, z - v), 20, 1e-10));
+      assert.ok(nclose((x - u) * dx + (z - v) * dz, 0, 1e-10));
+    }
+  }
+});
+
+test("fitted shoulders keep their raw ordinates until interpolation, measured ones cannot overshoot", (): void => {
+  const pair: IHumanMeasuredArcPair = {
+    median: [0.5, 0.5, 0.5, 0.5],
+    axial: [0.9, 0.7, 0.5, 0.3],
+    lateral: "equal",
+  };
+  assert.throws(() => buildHumanMeasuredWall({
+    ...wall,
+    positive: { ...side(20), front: pair },
+  }), /shoulder/);
+  const family: ReturnType<typeof buildHumanMeasuredWall> = buildHumanMeasuredWall({
+    ...wall,
+    positive: { ...side(20), front: { ...pair, source: "spline" } },
+  });
+  const read: (s: number) => number[] = humanConicLoftReader(family);
+  const resolve: ReturnType<typeof humanConicSectionPrepare> =
+    humanConicSectionPrepare(family.layout);
+  // The natural spline reproduces the line through all four ordinates.
+  assert.ok(nclose(resolve(read(10)).input.shoulders[0]!, 0.8, 1e-14));
+  assert.ok(resolve(read(0)).input.shoulders[0]! < 0.9);
 });

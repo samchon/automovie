@@ -34,6 +34,21 @@ describe("humanHandBonesOf", () => {
     near(moved.crease, add(at.crease, shift));
   });
 
+  test("a longer thumb leaves the wrist, palm frame and four other rays unchanged", (): void => {
+    const before: IAutoMovieHumanHandBones.IOutput =
+      humanHandBonesOf([4, 8, 6], GIVEN, "female", 1, []);
+    const after: IAutoMovieHumanHandBones.IOutput =
+      humanHandBonesOf([4, 8, 6], { ...GIVEN, thumb: 64 }, "female", 1, []);
+    assert.deepEqual(after.frame, before.frame);
+    for (const name of FINGERS)
+      assert.deepEqual(after.fingers[name].centres, before.fingers[name].centres);
+    const [, mcp, ip, tip]: AutoMovieVector3Tuple[] = after.thumb.centres;
+    assert.ok(mcp !== undefined && ip !== undefined && tip !== undefined);
+    assert.ok(Math.abs(distance(mcp, ip) + distance(ip, tip) - 64) <= TOLERANCE);
+    assert.throws(() => humanHandBonesOf([NaN, 0, 0], GIVEN, "female", 1, []));
+    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, thumb: Infinity }, "female", 1, []));
+  });
+
   test("splits the thumb's length between its proximal and distal phalanges", () => {
     const hand: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([0, 0, 0], GIVEN, "male", 1, []);
     const [, mcp, ip, tip]: AutoMovieVector3Tuple[] = hand.thumb.centres;

@@ -31,27 +31,30 @@ export function humanDigitProfileOf(
 
   // Joint windows: centred on each joint, half a turn's length either side.
   const reliefs: IAutoMovieHumanDigitJointRelief.IInput[] = input.joints.map(
-    (at: number): IAutoMovieHumanDigitJointRelief.IInput => ({
-      at,
-      half: Math.max(
-        1,
-        input.softness * humanDigitProfileReadDigitJointRadius(input, at),
-      ),
-      radius: humanDigitProfileReadDigitJointRadius(input, at),
-    }),
+    (at: number): IAutoMovieHumanDigitJointRelief.IInput => {
+      const radius: number = humanDigitProfileReadDigitJointRadius(input, at);
+      return {
+        at,
+        half: Math.max(1, input.softness * radius),
+        radius,
+        share: input.jointReliefShare,
+      };
+    },
   );
 
   const creases: IAutoMovieHumanDigitCrease.IInput[] = humanDigitProfileCreasesOf(
     input,
+    reliefs,
   );
 
   // The pulp's middle halfway from the distal joint to the apex.
   const distal: number = input.length - j1;
   const middle: number = j1 + distal / 2;
+  const [width, depth]: [number, number, number] = input.base(middle);
   const pad: IAutoMovieHumanHandWindow.IMassSize = {
     length: distal,
-    width: input.base(middle)[0],
-    depth: input.base(middle)[1],
+    width,
+    depth,
   };
 
   const plate: IAutoMovieHumanNailPlate.ISize = humanDigitProfilePlateOf(input);
@@ -83,7 +86,7 @@ export function humanDigitProfileOf(
     const w: number = humanSeamUnionBump(w0, swell);
     const palmar: number = humanSeamUnionBump(
       humanSeamCarveDent(humanSeamUnionBump(p0, swell), -groove),
-      humanHandWindowMass(HUMAN_HAND_WINDOW_PULP, pad, at - middle, 0),
+      humanHandWindowMass(input.pulp ?? HUMAN_HAND_WINDOW_PULP, pad, at - middle, 0),
     );
     const dorsal: number = humanSeamUnionBump(
       humanSeamUnionBump(d0, swell),

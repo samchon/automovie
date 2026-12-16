@@ -30,6 +30,8 @@ export function humanShoulderCapCreate(
     !Number.isFinite(line.curvature)
   )
     throw new RangeError("The shoulder needs a finite outline jet above the humeral centre");
+  const from: number = edge.y;
+  const high: IAutoMovieHumanTrunkSolve.IJet = { ...line };
   const cut: IHumanArmRootCut = humanArmRootCut(edge.humerus);
   const low: IAutoMovieHumanTrunkSolve.IJet = {
     value: humanShoulderCapExtreme(edge, cut),
@@ -38,9 +40,12 @@ export function humanShoulderCapCreate(
   };
 
   return {
-    from: edge.y,
+    from,
     to: shoulderY,
-    at: (y: number): IAutoMovieHumanTrunkSolve.IJet =>
-      humanTrunkSolveQuintic(low, line, edge.y, shoulderY, y),
+    at: (y: number): IAutoMovieHumanTrunkSolve.IJet => {
+      if (!Number.isFinite(y))
+        throw new RangeError("Shoulder height must be finite.");
+      return humanTrunkSolveQuintic(low, high, from, shoulderY, y);
+    },
   };
 }

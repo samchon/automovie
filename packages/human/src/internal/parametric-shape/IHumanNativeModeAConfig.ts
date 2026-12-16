@@ -54,7 +54,7 @@ export interface IHumanNativeModeAConfig {
   >;
 
   /**
-   * Optional eye-construction parameters for wall-coupled orbital chamber
+   * Eye-construction parameters for wall-coupled orbital chamber
    * transport (`computeHumanEyeChamberShift`).
    */
   readonly eyeParams: IHumanEyeConstructionParams;

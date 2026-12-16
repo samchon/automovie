@@ -5,7 +5,6 @@ import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanF1Placement,
   IAutoMovieHumanF1SegmentLengths,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
@@ -14,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanF1Centres } from "../native-body/f1/AutoMovieHumanF1Centres";
+import { prepareHumanNativeRest } from "./prepareHumanNativeRest";
 import { AutoMovieHumanF1Placement } from "../native-body/f1/AutoMovieHumanF1Placement";
 import type { AutoMovieHumanNativeScaleProfile } from "../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import type { AutoMovieHumanPathRuns } from "../../generation/body/surface/AutoMovieHumanPathRuns";
@@ -31,17 +31,18 @@ import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
 import type { IHumanEyeConstructionParams } from "../head/eye-construction/IHumanEyeConstructionParams";
 import { humanPathRunsIdentity } from "../kinematics/path-runs/humanPathRunsIdentity";
 import { humanPathRunsJoints } from "../kinematics/path-runs/humanPathRunsJoints";
-import { humanSegmentFrameToLocal } from "../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { humanSegmentFrameUnit } from "../kinematics/segment-frame/humanSegmentFrameUnit";
 import { humanF1NativePathCreate } from "../native-body/f1-native-path/humanF1NativePathCreate";
 import { humanMaterialPathCreate } from "../kinematics/material-path/humanMaterialPathCreate";
 import { measureHumanShoulderReach } from "../native-body/native-scaling/measureHumanShoulderReach";
 import { humanF1PlacementFrame } from "../native-body/f1-placement/humanF1PlacementFrame";
 import { buildHumanWallScaleProfile } from "../native-body/native-scaling/buildHumanWallScaleProfile";
+import { carryHumanToeCalipers } from "../native-body/native-scaling/carryHumanToeCalipers";
+import { humanHandScaleSites } from "../native-body/native-scaling/humanHandScaleSites";
+import { validateHumanNativeCalipers } from "../native-body/native-scaling/validateHumanNativeCalipers";
 import { placeHumanHeadAttachments } from "../native-body/native-scaling/placeHumanHeadAttachments";
 import { prepareHumanWallPoint } from "../native-body/native-scaling/prepareHumanWallPoint";
 import { reflectHumanViewAxis } from "../native-body/native-scaling/reflectHumanViewAxis";
-import { stretchHumanFootDirection } from "../native-body/segment-lengths/stretchHumanFootDirection";
 import { HUMAN_F1_ROOT_RAILS_ARM } from "../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_ARM";
 import { humanNativeScaleProfileConstant } from "../shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
 import { humanNativeScaleProfileCreate } from "../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
@@ -91,6 +92,7 @@ export function prepareHumanNativeModeAAdapter(
   config: IHumanNativeModeAConfig,
 ): IHumanNativeModeAAdapter {
   const { original, zero }: IHumanNativeModeAConfig = config;
+  validateHumanNativeCalipers(zero);
   const eyeParams: IHumanEyeConstructionParams =
     config.eyeParams;
   const wallSites: readonly (readonly [
@@ -112,8 +114,6 @@ export function prepareHumanNativeModeAAdapter(
     config.calibration?.legRootRailMm ?? HUMAN_F1_NATIVE_CALIBRATION_RAIL.leg;
   const extremitiesSites: Readonly<Record<"hand" | "foot", number>> =
     config.calibration?.extremities ?? HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES;
-  const footAxes: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] =
-    config.calibration?.footAxes ?? humanF1SegmentLengthsAxes().foot;
 
   const extractSkeletonFn: (
     fields: IAutoMovieHumanF1NativeLaw.IFields,
@@ -122,25 +122,7 @@ export function prepareHumanNativeModeAAdapter(
     ((fields: IAutoMovieHumanF1NativeLaw.IFields): IHumanNativeSkeletonRest =>
       extractHumanNativeSkeleton(fields));
 
-  const reposeFamilyFn: (
-    prior: IAutoMovieHumanConicLoft.IFamily,
-    frames: IAutoMovieHumanF1Placement.IFrames,
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
-    chain: readonly IAutoMovieHumanSegmentJoint[],
-  ) => IAutoMovieHumanConicLoft.IFamily =
-    config.reposeFamily ??
-    ((
-      prior: IAutoMovieHumanConicLoft.IFamily,
-      frames: IAutoMovieHumanF1Placement.IFrames,
-      fields: IAutoMovieHumanF1NativeLaw.IFields,
-      chain: readonly IAutoMovieHumanSegmentJoint[],
-    ): IAutoMovieHumanConicLoft.IFamily =>
-      AutoMovieHumanF1Placement.repose(
-        prior,
-        frames,
-        (name: string): AutoMovieVector3Tuple =>
-          AutoMovieHumanF1Centres.local(name, fields.lengths, chain),
-      ).family);
+  const customRepose: IHumanNativeModeAConfig["reposeFamily"] = config.reposeFamily;
 
   const servedFilter: ReadonlySet<string> | null =
     config.servedOwners !== undefined ? new Set(config.servedOwners) : null;
@@ -212,8 +194,9 @@ export function prepareHumanNativeModeAAdapter(
   const digitSpecs: IDigitSpec[] = [];
   for (const digit of original.digits) {
     const prior: IAutoMovieHumanConicLoft.IFamily = digit.family;
-    const refAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(prior);
     const mirrorName: string = prior.name + ".mirror";
+    if (!isServed(prior.name) && !isServed(mirrorName)) continue;
+    const refAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(prior);
     const mirrorRefAxis: IAutoMovieViewAxis.IAxis = reflectHumanViewAxis(refAxis);
     registerOwner(prior.name, refAxis, prior);
     registerOwner(mirrorName, mirrorRefAxis, prior);
@@ -227,6 +210,14 @@ export function prepareHumanNativeModeAAdapter(
       serveMirror: isServed(mirrorName),
     });
   }
+  const serveFingers: boolean = digitSpecs.some(
+    (spec: IDigitSpec): boolean => spec.digit.limb === "arm",
+  );
+  const serveToes: boolean = digitSpecs.some(
+    (spec: IDigitSpec): boolean => spec.digit.limb === "leg",
+  );
+  const footAxes: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] | undefined =
+    serveToes ? config.calibration?.footAxes ?? humanF1SegmentLengthsAxes().foot : undefined;
 
   // Precompute trunk wall geometry constants matching buildHumanF1Native.ts.
   const trunkRefFrame: IAutoMovieLoftSectionFrame = trunkRefAxis.at(0);
@@ -304,7 +295,15 @@ export function prepareHumanNativeModeAAdapter(
   function adapt(
     fields: IAutoMovieHumanF1NativeLaw.IFields,
   ): IHumanNativeModeAAdaptResult {
-    validatePositiveNativeFields(fields);
+    validateHumanNativeCalipers(fields);
+    if (
+      fields.breastProjection !== zero.breastProjection ||
+      !sameSizePair(fields.roots.breast, zero.roots.breast) ||
+      !sameSizePair(fields.roots.nose, zero.roots.nose)
+    )
+      throw new Error(
+        "nose and breast root or projection changes require full construction",
+      );
 
     const skeletonSame: boolean = sameSkeletonFields(
       fields,
@@ -343,16 +342,31 @@ export function prepareHumanNativeModeAAdapter(
       return neutralResult;
     }
 
+    const bind: ReturnType<typeof prepareHumanNativeRest> | undefined =
+      !skeletonSame && config.extractSkeleton === undefined
+        ? prepareHumanNativeRest(fields)
+        : undefined;
     const extracted: IHumanNativeSkeletonRest = skeletonSame
-      ? { chain: neutralSkeleton.chain, frames: original.frames }
-      : extractSkeletonFn(fields);
+      ? neutralSkeleton
+      : bind ?? extractSkeletonFn(fields);
     const boneFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame> =
-      extracted.frames;
+      skeletonSame ? original.frames : extracted.frames;
     const chain: readonly IAutoMovieHumanSegmentJoint[] = extracted.chain;
+
+    function repose(prior: IAutoMovieHumanConicLoft.IFamily): IAutoMovieHumanConicLoft.IFamily {
+      if (customRepose !== undefined)
+        return customRepose(prior, boneFrames, fields, chain);
+      return AutoMovieHumanF1Placement.repose(
+        prior,
+        boneFrames,
+        bind?.local ?? ((name: string): AutoMovieVector3Tuple =>
+          AutoMovieHumanF1Centres.local(name, fields.lengths, chain)),
+      ).family;
+    }
 
     const placedTrunk: IAutoMovieHumanConicLoft.IFamily = skeletonSame
       ? trunkPrior
-      : reposeFamilyFn(trunkPrior, boneFrames, fields, chain);
+      : repose(trunkPrior);
     const trunkMap: AutoMovieHumanPathRuns.IMap = skeletonSame
       ? humanPathRunsIdentity
       : humanF1TrunkLengthMap(
@@ -417,7 +431,7 @@ export function prepareHumanNativeModeAAdapter(
         ? armRefAxis
         : humanF1NativePathCreate(
             armPrior,
-            reposeFamilyFn(armPrior, boneFrames, fields, chain),
+            repose(armPrior),
             armHold,
           );
       const armScale: AutoMovieHumanNativeScaleProfile.IScale = armSame
@@ -461,23 +475,13 @@ export function prepareHumanNativeModeAAdapter(
         ? handRefAxis
         : humanF1NativePathCreate(
             handPrior,
-            reposeFamilyFn(handPrior, boneFrames, fields, chain),
+            repose(handPrior),
           );
       const handScale: AutoMovieHumanNativeScaleProfile.IScale = handSame
         ? unityScale
-        : humanNativeScaleProfileCreate([
-            [
-              wristSiteStation,
-              humanF1NativeCalibrationRatio(fields.arm.wrist, zero.arm.wrist),
-            ],
-            [
-              extremitiesSites.hand,
-              humanF1NativeCalibrationRatio(
-                fields.extremities.hand,
-                zero.extremities.hand,
-              ),
-            ],
-          ]);
+        : humanNativeScaleProfileCreate(
+            humanHandScaleSites(fields, zero, wristSiteStation, extremitiesSites.hand),
+          );
       if (serveHand)
         owners.set(handPrior.name, { axis: handAxis, scale: handScale });
       if (serveHandMirror) {
@@ -497,12 +501,7 @@ export function prepareHumanNativeModeAAdapter(
       const legAxis: IAutoMovieViewAxis.IAxis = skeletonSame
         ? legRefAxis
         : ((): IAutoMovieViewAxis.IAxis => {
-            const placedLeg: IAutoMovieHumanConicLoft.IFamily = reposeFamilyFn(
-              legPrior,
-              boneFrames,
-              fields,
-              chain,
-            );
+            const placedLeg: IAutoMovieHumanConicLoft.IFamily = repose(legPrior);
             const boneAxis: IAutoMovieViewAxis.IAxis = humanF1NativePathCreate(
               legPrior,
               placedLeg,
@@ -565,7 +564,7 @@ export function prepareHumanNativeModeAAdapter(
       }
     }
 
-    const fingerScale: AutoMovieHumanNativeScaleProfile.IScale = fingerSame
+    const fingerScale: AutoMovieHumanNativeScaleProfile.IScale = !serveFingers || fingerSame
       ? unityScale
       : humanNativeScaleProfileConstant(
           humanF1NativeCalibrationRatio(
@@ -573,51 +572,43 @@ export function prepareHumanNativeModeAAdapter(
             zero.extremities.finger,
           ),
         );
-    const toeBaseRatio: AutoMovieVector2Tuple = humanF1NativeCalibrationRatio(
-      fields.extremities.toe,
-      zero.extremities.toe,
-    );
+    const toeBaseRatio: AutoMovieVector2Tuple | undefined =
+      serveToes && !toeSame
+        ? humanF1NativeCalibrationRatio(fields.extremities.toe, zero.extremities.toe)
+        : undefined;
     const footFrame: IAutoMovieHumanSegmentFrame | undefined =
-      boneFrames.get("foot");
+      toeBaseRatio !== undefined &&
+      (fields.lengths.footLength !== zero.lengths.footLength ||
+        fields.lengths.footBreadth !== zero.lengths.footBreadth)
+        ? humanF1PlacementFrame("foot", boneFrames)
+        : undefined;
 
     for (const spec of digitSpecs) {
-      if (!spec.servePrimary && !spec.serveMirror) continue;
       const prior: IAutoMovieHumanConicLoft.IFamily = spec.digit.family;
       const placedDigit: IAutoMovieHumanConicLoft.IFamily = skeletonSame
         ? prior
-        : reposeFamilyFn(prior, boneFrames, fields, chain);
+        : repose(prior);
       const digitAxis: IAutoMovieViewAxis.IAxis = skeletonSame
         ? spec.refAxis
         : humanF1NativePathCreate(prior, placedDigit);
       let digitScale: AutoMovieHumanNativeScaleProfile.IScale;
       if (spec.digit.limb === "arm") {
         digitScale = fingerScale;
-      } else if (toeSame) {
+      } else if (toeBaseRatio === undefined) {
         digitScale = unityScale;
       } else if (footFrame === undefined) {
         digitScale = humanNativeScaleProfileConstant(toeBaseRatio);
       } else {
-        const station: number =
-          placedDigit.knots.length > 1
-            ? placedDigit.knots[1]!
-            : placedDigit.knots[0]!;
-        const section: IAutoMovieLoftSectionFrame = (
-          skeletonSame ? spec.refAxis : humanConicLoftAxis(placedDigit)
-        ).at(station);
-        const carried = (direction: AutoMovieVector3Tuple): number =>
-          stretchHumanFootDirection(
+        digitScale = humanNativeScaleProfileConstant(
+          carryHumanToeCalipers(
+            toeBaseRatio,
             fields.lengths,
             zero.lengths,
-            footAxes,
-            humanSegmentFrameToLocal(
-              footFrame,
-              AutoMovieCoreSolidVector.add(footFrame.origin, direction),
-            ),
-          );
-        digitScale = humanNativeScaleProfileConstant([
-          toeBaseRatio[0] * carried(section.u),
-          toeBaseRatio[1] * carried(section.v),
-        ]);
+            footAxes!,
+            footFrame,
+            placedDigit,
+          ),
+        );
       }
       if (spec.servePrimary)
         owners.set(spec.name, { axis: digitAxis, scale: digitScale });
@@ -670,43 +661,6 @@ function familySearchDomain(
   };
 }
 
-function checkPositiveSize(
-  value: IAutoMovieHumanF1NativeLaw.ISize,
-  label: string,
-): void {
-  if (!(value.depth > 0 && value.breadth > 0))
-    throw new Error("positive native calipers required at " + label);
-}
-
-function validatePositiveNativeFields(
-  fields: IAutoMovieHumanF1NativeLaw.IFields,
-): void {
-  checkPositiveSize(fields.wall.hipSkin, "wall.hipSkin");
-  checkPositiveSize(fields.wall.omphalionWall, "wall.omphalionWall");
-  checkPositiveSize(fields.wall.underbustWall, "wall.underbustWall");
-  checkPositiveSize(fields.wall.bustWall, "wall.bustWall");
-  checkPositiveSize(fields.wall.neckSkin, "wall.neckSkin");
-  checkPositiveSize(fields.wall.headSkin, "wall.headSkin");
-  checkPositiveSize(fields.roots.arm, "roots.arm");
-  checkPositiveSize(fields.roots.leg, "roots.leg");
-  checkPositiveSize(fields.roots.breast, "roots.breast");
-  checkPositiveSize(fields.roots.nose, "roots.nose");
-  checkPositiveSize(fields.arm.upperArm, "arm.upperArm");
-  checkPositiveSize(fields.arm.elbow, "arm.elbow");
-  checkPositiveSize(fields.arm.forearm, "arm.forearm");
-  checkPositiveSize(fields.arm.wrist, "arm.wrist");
-  checkPositiveSize(fields.leg.knee, "leg.knee");
-  checkPositiveSize(fields.leg.calf, "leg.calf");
-  checkPositiveSize(fields.leg.ankle, "leg.ankle");
-  checkPositiveSize(fields.extremities.hand, "extremities.hand");
-  checkPositiveSize(fields.extremities.foot, "extremities.foot");
-  checkPositiveSize(fields.extremities.finger, "extremities.finger");
-  checkPositiveSize(fields.extremities.toe, "extremities.toe");
-  if (!(fields.breastProjection > 0))
-    throw new Error("breastProjection must be positive");
-  if (!(fields.hipJointCentreBreadth > 0))
-    throw new Error("hipJointCentreBreadth must be positive");
-}
 
 function sameSizePair(
   a: IAutoMovieHumanF1NativeLaw.ISize,

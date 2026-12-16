@@ -8,6 +8,25 @@ import { humanConicSectionResolve } from "../../conic/conic-section/humanConicSe
 import type { IHumanDistalSection } from "./IHumanDistalSection";
 import { buildHumanDistalWall } from "./buildHumanDistalWall";
 
+test("one changed breadth affects only the transverse reach at its own station", (): void => {
+  function read(breadth: number, index: number): IAutoMovieViewChain.ISection {
+    const wall: ReturnType<typeof buildHumanDistalWall> = buildHumanDistalWall([
+      { stationMm: 0, depth: 12, breadth: 8 },
+      { stationMm: 20, depth: 10, breadth },
+    ]);
+    return AutoMovieCoreViewChain.of(humanConicSectionResolve(
+      wall.values.map((field: number[]): number => field[index]!), wall.layout,
+    ).input);
+  }
+  const first: IAutoMovieViewChain.ISection = read(14, 0);
+  const last: IAutoMovieViewChain.ISection = read(14, 1);
+  const tolerance: number = 64 * Number.EPSILON;
+  assert.ok(nclose(AutoMovieCoreViewChain.radius(first, Math.PI / 2), 4, tolerance));
+  assert.ok(nclose(AutoMovieCoreViewChain.radius(last, Math.PI / 2), 7, tolerance));
+  assert.ok(nclose(AutoMovieCoreViewChain.radius(last, 0), 5, tolerance));
+  assert.ok(nclose(AutoMovieCoreViewChain.radius(read(8, 1), 0), 5, tolerance));
+});
+
 test("two calipers and a diagonal recover a translated sheared circle on either arc layout", (): void => {
   // Image of the unit circle under (4x, 2x + 3y) + (1/4, -1/2).
   // Projecting the two columns on the diagonal gives width sqrt(90).

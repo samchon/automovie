@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanFootToeTaper } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDigitSpan,
+  IAutoMovieHumanFootToeTaper,
+} from "@automovie/interface";
 
 import { humanFootToeTaperPrepareTaper } from "../../../internal/digit/foot-toe-taper/humanFootToeTaperPrepareTaper";
 
@@ -18,7 +21,8 @@ import { humanFootToeTaperPrepareTaper } from "../../../internal/digit/foot-toe-
  * web the shares hold the web's, so the root's flare and the web surface
  * keep the toe's root. The shares give the shaft its taper toward the tip
  * and the nail side its flattening (the dorsal share falls faster than the
- * plantar one), the same law on every person.
+ * plantar one) when the prior applies. Observed profiles supply each ray's
+ * own taper and may include local increases in depth.
  */
 export namespace AutoMovieHumanFootToeTaper {
   /**
@@ -28,13 +32,15 @@ export namespace AutoMovieHumanFootToeTaper {
    * @param index Which toe, 0 for the hallux.
    * @param length The line's length, head to apex, mm.
    * @param shaft The toe's shaft half breadth, mm.
+   * @param knots Optional measured sections in web units.
    * @returns The shares at a length along the line from the head in millimetres.
    */
   export function prepareTaper(
     index: number,
     length: number,
     shaft: number,
+    knots?: IAutoMovieHumanDigitSpan.Knots,
   ): (s: number) => IAutoMovieHumanFootToeTaper.AtResult {
-    return humanFootToeTaperPrepareTaper(index, length, shaft);
+    return humanFootToeTaperPrepareTaper(index, length, shaft, knots);
   }
 }

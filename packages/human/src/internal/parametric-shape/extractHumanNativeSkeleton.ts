@@ -4,17 +4,13 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanSegmentFrame,
-  IAutoMovieHumanSegmentJoint,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1Centres } from "../native-body/f1/AutoMovieHumanF1Centres";
+import { prepareHumanNativeRest } from "./prepareHumanNativeRest";
 import { AutoMovieHumanF1Placement } from "../native-body/f1/AutoMovieHumanF1Placement";
-import { AutoMovieHumanF1SegmentLengths } from "../native-body/f1/AutoMovieHumanF1SegmentLengths";
 import type { AutoMovieHumanPathRuns } from "../../generation/body/surface/AutoMovieHumanPathRuns";
-import { admitHumanChainTopology } from "../kinematics/chain-topology/admitHumanChainTopology";
 import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_WALL";
 import { humanF1NativeCalibrationRatio } from "../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
@@ -23,7 +19,6 @@ import { humanSegmentFrameUnit } from "../kinematics/segment-frame/humanSegmentF
 import { humanMaterialPathCreate } from "../kinematics/material-path/humanMaterialPathCreate";
 import { measureHumanShoulderReach } from "../native-body/native-scaling/measureHumanShoulderReach";
 import { humanF1PlacementFrame } from "../native-body/f1-placement/humanF1PlacementFrame";
-import { AutoMovieHumanF1Placing } from "../native-body/f1/AutoMovieHumanF1Placing";
 import { buildHumanWallScaleProfile } from "../native-body/native-scaling/buildHumanWallScaleProfile";
 import { placeHumanHeadAttachments } from "../native-body/native-scaling/placeHumanHeadAttachments";
 import { prepareHumanWallPoint } from "../native-body/native-scaling/prepareHumanWallPoint";
@@ -58,13 +53,8 @@ export function extractHumanNativeSkeleton(
   fields: IAutoMovieHumanF1NativeLaw.IFields,
   reference?: IHumanNativeSkeletonReference,
 ): IHumanNativeSkeletonRest {
-  const chain: readonly IAutoMovieHumanSegmentJoint[] =
-    AutoMovieHumanF1SegmentLengths.supportedChain(fields);
-  const boneFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame> =
-    AutoMovieHumanF1Placement.frames(
-      undefined,
-      admitHumanChainTopology(AutoMovieHumanF1Placing.CHAIN, chain),
-    );
+  const { chain, frames: boneFrames, local }: ReturnType<typeof prepareHumanNativeRest> =
+    prepareHumanNativeRest(fields);
   if (
     reference === undefined ||
     !boneFrames.has("eye") ||
@@ -130,8 +120,7 @@ export function extractHumanNativeSkeleton(
       : AutoMovieHumanF1Placement.repose(
           trunkPrior,
           boneFrames,
-          (name: string): AutoMovieVector3Tuple =>
-            AutoMovieHumanF1Centres.local(name, fields.lengths, chain),
+          local,
         ).family;
   const crown: AutoMovieVector3Tuple = placedTrunk
     .centres[1]! as AutoMovieVector3Tuple;

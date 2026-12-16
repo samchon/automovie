@@ -18,15 +18,12 @@ import { humanDigitJointReliefSlope } from "../../internal/digit/digit-joint-rel
  * its slope and curvature at the window's edge, so a span's sections meet
  * the joint's window C2 whatever the amplitude.
  *
- * The amplitude is `SHARE` of the joint's radius. `SHARE` is an UPPER BOUND
- * read on f1's bone-normal digit sections in the relaxed capture: the girth
- * falls monotonically along every finger at the sections' 1.9 mm spacing,
- * with no step above 0.3 mm at the PIP or DIP, so a swelling above about 4 %
- * of the radius is not there. It is a convention until the extended-finger
- * references the quality phase needs are read.
+ * The amplitude is the measured share of the local radius. Zero suppresses
+ * the swelling. The fallback SHARE is a provisional upper bound from a
+ * relaxed hand and does not predict individual joint shape.
  */
 export namespace AutoMovieHumanDigitJointRelief {
-  /** Amplitude as a share of the joint's radius: upper bound read on f1's relaxed capture, a convention. */
+  /** Default amplitude as a share of the joint radius. */
   export const SHARE = HUMAN_DIGIT_JOINT_RELIEF_SHARE;
 
   /**

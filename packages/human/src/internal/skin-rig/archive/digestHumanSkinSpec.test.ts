@@ -134,6 +134,46 @@ describe("digestHumanSkinSpec", (): void => {
         ...SPEC,
         construction: {
           ...PARAMS,
+          thighSeparation: {
+            ...PARAMS.thighSeparation,
+            clearanceMm: PARAMS.thighSeparation.clearanceMm + 1,
+          },
+        },
+      },
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          armRoot: {
+            ...PARAMS.armRoot,
+            foldFill: {
+              ...PARAMS.armRoot.foldFill,
+              radiusMm: PARAMS.armRoot.foldFill.radiusMm + 1,
+            },
+          },
+        },
+      },
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          digitRoots: {
+            arm: [],
+            leg: [{ ...PARAMS.digitRoots.leg[0]!, chords: [1, 2, 3, 5] }],
+          },
+        },
+      },
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          nails: { ...PARAMS.nails, chordMm: PARAMS.nails.chordMm * 2 },
+        },
+      },
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
           sampling: { ...PARAMS.sampling, layerMm: PARAMS.sampling.layerMm * 2 },
         },
       },

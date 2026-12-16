@@ -1,4 +1,5 @@
 import type { IHumanDigitRootSpec } from "./IHumanDigitRootSpec";
+import { validateHumanDigitRegistration } from "./validateHumanDigitRegistration";
 
 /**
  * Validate the geometric admissibility of a digit root-attachment specification.
@@ -10,8 +11,7 @@ import type { IHumanDigitRootSpec } from "./IHumanDigitRootSpec";
  * - Every optional `places` entry must reference a non-negative integer knot index.
  */
 export function validateHumanDigitRootSpec(spec: IHumanDigitRootSpec): void {
-  if (spec.digit.length === 0)
-    throw new Error("digit root spec requires a non-empty digit name");
+  validateHumanDigitRegistration(spec);
   if (!Number.isFinite(spec.root.station))
     throw new Error("digit root requires a finite station");
   if (!Number.isFinite(spec.root.bury) || spec.root.bury <= 0)
@@ -26,27 +26,5 @@ export function validateHumanDigitRootSpec(spec: IHumanDigitRootSpec): void {
       throw new Error(
         "digit root " + spec.digit + " requires strictly positive reach shares",
       );
-  }
-  if (spec.chords.length === 0)
-    throw new Error(
-      "digit root " + spec.digit + " requires at least one blend chord",
-    );
-  for (const chord of spec.chords) {
-    if (!Number.isFinite(chord) || chord <= 0)
-      throw new Error(
-        "digit root " + spec.digit + " requires strictly positive blend chords",
-      );
-  }
-  if (spec.places !== undefined) {
-    for (const place of spec.places) {
-      if (!Number.isFinite(place.proud))
-        throw new Error("digit root requires finite wall registration");
-      if (!Number.isSafeInteger(place.knot) || place.knot < 0)
-        throw new Error(
-          "digit root " +
-            spec.digit +
-            " requires non-negative integer place knot indices",
-        );
-    }
   }
 }

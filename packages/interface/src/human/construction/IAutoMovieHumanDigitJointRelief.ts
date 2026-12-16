@@ -22,5 +22,12 @@ export namespace IAutoMovieHumanDigitJointRelief {
      * there.
      */
     radius: number;
+
+    /**
+     * Relief amplitude as a fraction of the radius, with zero for no relief.
+     *
+     * @minimum 0
+     */
+    share?: number;
   }
 }

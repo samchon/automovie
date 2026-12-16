@@ -13,6 +13,7 @@ import { humanF1SegmentLengthsReference } from "../../calibration/f1-segment-len
 import { humanF1SegmentLengthsStand } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsStand";
 import { humanF1SegmentLengthsStretch } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsStretch";
 import { AutoMovieHumanHipSupportPlacement } from "../../kinematics/hip-support/AutoMovieHumanHipSupportPlacement";
+import { prepareHumanAnchoredLocals } from "../f1-centres/prepareHumanAnchoredLocals";
 
 /**
  * f1's segment lengths as working fields (#3172) and the chain they make: each length moves the joint at its segment's far end, so the
@@ -48,7 +49,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
     fields: IAutoMovieHumanF1SegmentLengths.IFields,
     base: readonly IAutoMovieHumanSegmentJoint[] | undefined = undefined,
   ): readonly IAutoMovieHumanSegmentJoint[] {
-    return humanF1SegmentLengthsChain(fields, base);
+    return humanF1SegmentLengthsChain(fields, base).chain;
   }
 
   /**
@@ -56,14 +57,17 @@ export namespace AutoMovieHumanF1SegmentLengths {
    * Place segment endpoints by their lengths first, then set the femur's
    * lateral offset in the pelvis frame to half the bilateral hip span.
    */
-  export function supportedChain(
+  export function bind(
     fields: Pick<IAutoMovieHumanF1NativeLaw.IFields, "lengths" | "hipJointCentreBreadth">,
-  ): readonly IAutoMovieHumanSegmentJoint[] {
-    return AutoMovieHumanHipSupportPlacement.place(
-      fields,
-      chain(fields.lengths),
-      "femur",
-    );
+  ): ReturnType<typeof humanF1SegmentLengthsChain> {
+    const scaled: ReturnType<typeof humanF1SegmentLengthsChain> =
+      humanF1SegmentLengthsChain(fields.lengths);
+    const supported: readonly IAutoMovieHumanSegmentJoint[] =
+      AutoMovieHumanHipSupportPlacement.place(fields, scaled.chain, "femur");
+    return {
+      chain: supported,
+      local: prepareHumanAnchoredLocals(supported, scaled.local),
+    };
   }
 
   /**

@@ -357,31 +357,60 @@ export function inpaintHumanBodyWeights(
     boundary[slot] = undefined;
   }
 
-  const slotTables: IHumanSkinSlotTables = prepareHumanSkinSlotTables(
-    palette,
-    paletteIndex,
-    "hips",
-  );
+  const headSlot: number = paletteIndex.get("head") ?? -1;
+  let slotTables: IHumanSkinSlotTables | undefined;
+  let entrySlots: Int32Array | undefined;
+  let entryWeights: Float64Array | undefined;
+  let largest: Float64Array | undefined;
   const rowVals: Float64Array = new Float64Array(paletteCount);
   const rowUsed: Int32Array = new Int32Array(paletteCount);
-  const entrySlots: Int32Array = new Int32Array(paletteCount);
-  const entryWeights: Float64Array = new Float64Array(paletteCount);
-  const largest: Float64Array = new Float64Array(5);
 
   for (let i: number = 0; i < n; ++i) {
     const v: number = missing[i]!;
+    // A destination head share belongs to face binding even when the body
+    // query fails. A zero mask must not pick up an adjacent facial share.
+    let head: number = 0;
+    if (headSlot >= 0)
+      for (let k: number = 4 * v; k < 4 * v + 4; ++k)
+        if (boneIndices[k] === headSlot) head += weights[k]!;
+    if (head >= 1) continue;
     let usedCount: number = 0;
     let sum: number = 0;
+    let hasHeadSupport: boolean = false;
     for (let c: number = 0; c < solvedSlots.length; ++c) {
       const value: number = solvedCols[c]![i]!;
       if (value <= 0) continue;
       const slot: number = solvedSlots[c]!;
+      if (slot === headSlot) {
+        hasHeadSupport = true;
+        continue;
+      }
       rowUsed[usedCount++] = slot;
       rowVals[slot] = value;
       sum += value;
     }
-    if (usedCount === 0)
-      throw new Error(`No boundary weight reaches vertex ${v}.`);
+    if (usedCount === 0) {
+      if (!hasHeadSupport)
+        throw new Error(`No boundary weight reaches vertex ${v}.`);
+      // A head-only boundary provides no body ratios. Keep an existing
+      // transition intact. Without a transition the sole supported column
+      // gives the constant Dirichlet extension.
+      if (head > 0) continue;
+      rowUsed[usedCount++] = headSlot;
+      rowVals[headSlot] = 1;
+      sum = 1;
+    } else if (head > 0) {
+      // Locked-group normalization (Blender 93044e1, deform.cc,
+      // BKE_defvert_normalize_ex). Preserve the solved body ratios on
+      // the same remaining simplex as a direct donor match.
+      for (let k: number = 0; k < usedCount; ++k) {
+        const slot: number = rowUsed[k]!;
+        rowVals[slot] = ((1 - head) * rowVals[slot]!) / sum;
+      }
+      rowUsed[usedCount++] = headSlot;
+      rowVals[headSlot] = head;
+      sum = 1;
+    }
     if (denseRowsCsr !== undefined) {
       appendHumanBodyWeightDenseRow(
         denseRowsCsr,
@@ -409,10 +438,10 @@ export function inpaintHumanBodyWeights(
       rowUsed,
       usedCount,
       4,
-      slotTables,
-      largest,
-      entrySlots,
-      entryWeights,
+      slotTables ??= prepareHumanSkinSlotTables(palette, paletteIndex, "hips"),
+      largest ??= new Float64Array(5),
+      entrySlots ??= new Int32Array(paletteCount),
+      entryWeights ??= new Float64Array(paletteCount),
       boneIndices,
       weights,
       4 * v,

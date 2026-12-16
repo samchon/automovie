@@ -9,6 +9,7 @@ import type {
   IAutoMovieHumanShoulderCap,
   IAutoMovieHumanShoulderOutline,
   IAutoMovieHumanTrunkSection,
+  IAutoMovieHumanTrunkSolve,
 } from "@automovie/interface";
 
 import { AutoMovieHumanShoulderCap } from "../../../generation/arm/shoulder/AutoMovieHumanShoulderCap";
@@ -41,6 +42,27 @@ test("a horizontal or upward arm has no descending elliptical root", (): void =>
     const edge: IAutoMovieHumanShoulderCap.IEdge = { y: 20, z: 80, radius: 10, humerus };
     assert.throws((): number => AutoMovieHumanShoulderCap.extreme(edge), RangeError);
   }
+});
+
+test("a prepared shoulder retains both endpoint jets when the source controls are edited", (): void => {
+  const humerus: AutoMovieVector3Tuple = [0, -4, 3];
+  const edge: IAutoMovieHumanShoulderCap.IEdge = { y: 80, z: 120, radius: 20, humerus };
+  const line: IAutoMovieHumanTrunkSolve.IJet = { value: 115, slope: -0.75, curvature: 0 };
+  const cap: IAutoMovieHumanShoulderOutline =
+    AutoMovieHumanShoulderCap.create(line, 120, edge);
+  edge.y = 90;
+  line.value = 125;
+  line.slope = -1;
+  // The oblique cut stretches 20 mm to 25 mm. Both original jets
+  // lie on the same straight line through (80,145) and (120,115),
+  // which quintic Hermite interpolation must reproduce everywhere.
+  for (const y of [80, 90, 100, 110, 120]) {
+    const jet: IAutoMovieHumanTrunkSolve.IJet = cap.at(y);
+    near(jet.value, 145 - 0.75 * (y - 80));
+    near(jet.slope, -0.75);
+    near(jet.curvature, 0);
+  }
+  assert.throws(() => cap.at(NaN), RangeError);
 });
 
 test("the cut stays one radius from the axis under scale, tilt and reflection", (): void => {

@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
+import { applyHumanExtremityEdit } from "../../internal/native-body/segment-lengths/applyHumanExtremityEdit";
 import type { IHumanModeACoverageEntry } from "../../internal/parametric-shape/IHumanModeACoverageEntry";
 import type { IHumanModeAEvaluator } from "../../internal/parametric-shape/IHumanModeAEvaluator";
 import type { IHumanModeAMaster } from "../../internal/parametric-shape/IHumanModeAMaster";
@@ -94,6 +96,33 @@ export namespace AutoMovieHumanParametricShape {
   /** Prepare a unified real-time parametric shape session on one fixed master topology. */
   export function prepare(input: IInput): IEvaluator {
     return prepareHumanParametricShape(input);
+  }
+
+  /**
+   * Transfer registered hand and foot changes onto a mirrored neutral bind.
+   * Supply the result to `evaluate({ nativeFields })`. Both observations use
+   * the same clinical landmarks. Their ratios drive joint spacings, without
+   * equating a skin measurement to a bone length or fitting an absolute size.
+   *
+   * @param base Complete neutral fields including native joint separations in mm.
+   * @param reference Neutral subject's corresponding anatomical observations.
+   * @param target Updated observations. Omitted hands or feet retain their bind.
+   * @returns Fields borrowing untouched values from `base`. Treat both as immutable.
+   * @throws Error for missing measurements, invalid scales, different left/right
+   *   ratios, independent palm and hand length ratios, changed ankle height,
+   *   or independent foot assembly.
+   */
+  export function editExtremities(
+    base: IAutoMovieHumanF1NativeLaw.IFields,
+    reference: IAutoMovieHumanExtremityDimensions,
+    target: IAutoMovieHumanExtremityDimensions,
+  ): IAutoMovieHumanF1NativeLaw.IFields {
+    const lengths: typeof base.lengths = applyHumanExtremityEdit(
+      base.lengths,
+      reference,
+      target,
+    );
+    return lengths === base.lengths ? base : { ...base, lengths };
   }
 
   /** Prepare the closed-form native fields to Mode-A and skeleton adapter. */

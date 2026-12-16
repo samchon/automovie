@@ -27,7 +27,7 @@ import { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surfa
 import { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { AutoMovieHumanPeriodicRailRange } from "../../../generation/anatomy/AutoMovieHumanPeriodicRailRange";
 import { AutoMovieHumanSegmentFrame } from "../../../generation/anatomy/AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanF1ArmEnd } from "./AutoMovieHumanF1ArmEnd";
+import { HUMAN_F1_ARM_END_MM } from "../../arm/f1-arm-end/HUMAN_F1_ARM_END_MM";
 import type { AutoMovieHumanF1NativeBuild } from "./AutoMovieHumanF1NativeBuild";
 import { AutoMovieHumanF1NativeRootContact } from "./AutoMovieHumanF1NativeRootContact";
 
@@ -77,7 +77,7 @@ export namespace AutoMovieHumanF1NativeRoots {
             number,
             AutoMovieVector2Tuple,
           ] => [
-            name === "wrist" ? AutoMovieHumanF1ArmEnd.TO_MM : station,
+            name === "wrist" ? HUMAN_F1_ARM_END_MM : station,
             AutoMovieHumanF1NativeCalibration.ratio(complete().arm[name], zero.arm[name]),
           ],
         ),

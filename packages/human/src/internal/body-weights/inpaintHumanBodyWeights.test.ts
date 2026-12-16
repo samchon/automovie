@@ -1,10 +1,111 @@
+import type { AutoMovieSkinJoint } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
+import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
 import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
 import { createHumanBodyWeightDenseRows } from "./createHumanBodyWeightDenseRows";
 import { inpaintHumanBodyWeights } from "./inpaintHumanBodyWeights";
+
+test("inpainting preserves a partial head mask while transferring body ratios", (): void => {
+  // Both fixed rows have the same head:neck:chest ratio of 4:3:1.
+  // The unconstrained solution is constant. A quarter already belongs to
+  // the face, so the remaining three quarters split 3:1 across the body.
+  for (const mode of ["packed", "map", "csr"] as const) {
+    const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(3);
+    const map: Map<number, Map<AutoMovieSkinJoint, number>> = new Map();
+    const input: IHumanBodyWeightBinding = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      normals: [],
+      indices: [0, 1, 2],
+      coincident: Int32Array.of(0, 1, 2),
+      jointPositions: new Map(),
+      palette: ["head", "neck", "chest"],
+      paletteIndex: new Map([["head", 0], ["neck", 1], ["chest", 2]]),
+      boneIndices: [0, 2, 0, 0, 0, 1, 2, 0, 0, 1, 2, 0],
+      weights: [0.25, 0.75, 0, 0, 0.5, 0.375, 0.125, 0, 0.5, 0.375, 0.125, 0],
+    };
+    if (mode === "map") input.denseRows = map;
+    if (mode === "csr") input.denseRowsCsr = rows;
+    inpaintHumanBodyWeights(input, [0]);
+    const actual: number[] = [0, 0, 0];
+    if (mode === "map") {
+      for (const [joint, weight] of map.get(0)!)
+        actual[input.paletteIndex.get(joint)!] = weight;
+    } else {
+      const slots: ArrayLike<number> = mode === "csr" ? rows.slots : input.boneIndices;
+      const values: ArrayLike<number> = mode === "csr" ? rows.weights : input.weights;
+      const count: number = mode === "csr" ? rows.counts[0]! : 4;
+      for (let i: number = 0; i < count; ++i) {
+        const slot: number = slots[i]!;
+        actual[slot] = actual[slot]! + values[i]!;
+      }
+    }
+    // A scalar solve and two normalizations take fewer than 16 rounded
+    // operations on unit weights. All input ratios are dyadic.
+    for (const [i, expected] of [0.25, 9 / 16, 3 / 16].entries())
+      assert.ok(Math.abs(actual[i]! - expected) <= 16 * Number.EPSILON,
+        `${mode} ${input.palette[i]} received ${actual[i]}, expected ${expected}`);
+  }
+});
+
+test("body support cannot import a neighbour's face mask into the neck", (): void => {
+  const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(3);
+  inpaintHumanBodyWeights({
+    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+    normals: [],
+    indices: [0, 1, 2],
+    coincident: Int32Array.of(0, 1, 2),
+    jointPositions: new Map(),
+    palette: ["neck", "head"],
+    paletteIndex: new Map([["neck", 0], ["head", 1]]),
+    boneIndices: [0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
+    weights: [1, 0, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
+    denseRowsCsr: rows,
+  }, [0]);
+  // With only one admissible body column its normalized share is one.
+  assert.equal(rows.counts[0], 1);
+  assert.equal(rows.slots[0], 0);
+  assert.equal(rows.weights[0], 1);
+});
+
+test("head-only support keeps the original neck binding across welded copies", (): void => {
+  const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(4);
+  const input: IHumanBodyWeightBinding = {
+    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0],
+    normals: [],
+    indices: [3, 1, 2],
+    coincident: Int32Array.of(0, 1, 2, 0),
+    jointPositions: new Map(),
+    palette: ["neck", "head"],
+    paletteIndex: new Map([["neck", 0], ["head", 1]]),
+    boneIndices: [0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    weights: [0.75, 0.25, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    denseRowsCsr: rows,
+  };
+  inpaintHumanBodyWeights(input, [0]);
+  assert.equal(rows.starts[0], -1);
+  const outBoneIndices: number[] = [];
+  const outWeights: number[] = [];
+  shareHumanBodySkinWeights({
+    ...input,
+    share(): void {},
+    slots: 8,
+    outBoneIndices,
+    outWeights,
+  });
+  // These dyadic shares fit exactly. Both seam occurrences must use
+  // the retained row even though the copy started with unit head weight.
+  for (const vertex of [0, 3]) {
+    const offset: number = vertex * 8;
+    assert.equal(outBoneIndices[offset], 0);
+    assert.equal(outBoneIndices[offset + 1], 1);
+    assert.equal(outWeights[offset], 0.75);
+    assert.equal(outWeights[offset + 1], 0.25);
+  }
+});
 
 test("a large fan grows one row of stiffness products independently of unrelated vertices", (): void => {
   const spokes: number = 96;

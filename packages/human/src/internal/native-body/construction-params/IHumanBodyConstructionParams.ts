@@ -3,9 +3,12 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
+import type { IHumanArmRootChordsParams } from "../../limbs/arm-root-chords/IHumanArmRootChordsParams";
+import type { IHumanDigitRegistrations } from "../../limbs/digit-roots/IHumanDigitRegistrations";
 import type { IHumanDigitNailsParams } from "../../limbs/nails/IHumanDigitNailsParams";
 import type { IHumanBreastFanFillParams } from "../../trunk-connections/breast-projection/IHumanBreastFanFillParams";
 import type { IHumanCrotchSplitParams } from "../../trunk-connections/crotch-split/IHumanCrotchSplitParams";
+import type { IHumanThighSeparationParams } from "../../trunk-connections/thigh-separation/IHumanThighSeparationParams";
 import type { IHumanNosePortRetreatParams } from "../port-loop/IHumanNosePortRetreatParams";
 import type { IHumanHeadConstruction } from "../../head/construction/IHumanHeadConstruction";
 
@@ -24,8 +27,53 @@ export interface IHumanBodyConstructionParams {
 
   /** Crotch split seam profile (`Source` HM08 topology; `Own` depths), outer thigh host-cut peak rise, and groin/thigh banding (`ESTIMATE`). */
   readonly crotch: IHumanCrotchSplitParams;
+  /** Bilateral clearance and smoothing in the material chart above the knee. */
+  readonly thighSeparation: IHumanThighSeparationParams;
+  /** Arm-to-trunk join. The neutral arm already includes its buried section. */
+  readonly armRoot: {
+    /** Circumferential blend widths on each side of the seam. */
+    readonly chords: IHumanArmRootChordsParams;
+    /** Local fill along the anterior crease. */
+    readonly foldFill: {
+      /**
+       * Fraction along the attachment.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly stationShare: number;
+      /** Phase of the fill centre on the closed section, radians. */
+      readonly phase: number;
+      /**
+       * Fill radius in millimetres.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly radiusMm: number;
+    };
+    /**
+     * Sampling interval in millimetres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly layer: number;
+    /**
+     * Circumferential sample count before a band resolution override.
+     *
+     * @minimum 1
+     */
+    readonly columns: number;
+    /**
+     * Transverse sample count before a band resolution override.
+     *
+     * @minimum 1
+     */
+    readonly rows: number;
+  };
   /** Distal segment, plate proportions and skin fitting controls for each nail. */
   readonly nails: IHumanDigitNailsParams;
+  /** Chords and contact registrations at the limb ends in merge order. */
+  readonly digitRoots: IHumanDigitRegistrations;
   /** Base layer spacing and localized refinement windows (`ESTIMATE` tessellation controls). */
   readonly sampling: {
     readonly layerMm: number;

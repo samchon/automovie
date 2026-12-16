@@ -40,7 +40,10 @@ export function humanFootToeBreadthOf(
   // by the root's flare and the pulp.
   const flare: (s: number) => number =
     humanFootToeRootFlarePrepareFactor(length);
-  const taper = humanFootToeTaperPrepareTaper(input.index, length, shaft);
+  const taper: ReturnType<typeof humanFootToeTaperPrepareTaper> =
+    humanFootToeTaperPrepareTaper(
+      input.index, length, shaft, input.frame.toeProfiles?.[input.index]?.knots,
+    );
   const pulp: (ratio: number) => number =
     humanFootToePulpPrepareFactor(input.index);
   function shape(s: number): number {

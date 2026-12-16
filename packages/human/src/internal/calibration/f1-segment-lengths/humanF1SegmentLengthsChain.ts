@@ -17,7 +17,7 @@ import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "./HUMAN_F1_SEGMENT_LENGTHS_F1";
 export function humanF1SegmentLengthsChain(
   fields: IAutoMovieHumanF1SegmentLengths.IFields,
   base: readonly IAutoMovieHumanSegmentJoint[] = HUMAN_F1_SEGMENT_LENGTH_SPEC.chain,
-): readonly IAutoMovieHumanSegmentJoint[] {
+): ReturnType<typeof scaleHumanSegmentLengthChain> {
   return scaleHumanSegmentLengthChain(
     fields,
     HUMAN_F1_SEGMENT_LENGTHS_F1,

@@ -24,6 +24,7 @@ import { listHumanCaptureActionFrames } from "./listHumanCaptureActionFrames";
 import { listHumanCaptureCombinedActions } from "./listHumanCaptureCombinedActions";
 import { listHumanCaptureExpressionActions } from "./listHumanCaptureExpressionActions";
 import { listHumanCaptureMouthActions } from "./listHumanCaptureMouthActions";
+import { listHumanReportFrames } from "./listHumanReportFrames";
 import { listHumanCaptureTongueActions } from "./listHumanCaptureTongueActions";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
@@ -42,7 +43,7 @@ import { prepareHumanCapturePhrase } from "./viseme/prepareHumanCapturePhrase";
  */
 export function buildHumanCaptureActionMatrix(
   input: IHumanVisemeScene,
-  kind: "tongue-matrix" | "mouth-matrix" | "combined-matrix" | "expression-matrix",
+  kind: "tongue-matrix" | "mouth-matrix" | "combined-matrix" | "expression-matrix" | "report",
   centre: THREE.Vector3,
   size: number,
 ): IHumanCaptureActionScene {
@@ -51,7 +52,11 @@ export function buildHumanCaptureActionMatrix(
   let actions: IHumanCaptureAction[];
   let mouth: IHumanCaptureFraming | undefined;
   const shapes: Map<string, Array<(weight: number) => void>> = new Map();
-  if (kind === "combined-matrix") {
+  let plan: IHumanCaptureActionPlan | undefined;
+  if (kind === "report") {
+    plan = listHumanReportFrames(prepared.skeleton);
+    actions = plan.frames.map((frame: IHumanCaptureActionFrame) => frame.action);
+  } else if (kind === "combined-matrix") {
     const phrase: IHumanCapturePhrase = prepareHumanCapturePhrase(input.person);
     fps = phrase.fps;
     actions = listHumanCaptureCombinedActions(prepared, phrase);
@@ -91,10 +96,9 @@ export function buildHumanCaptureActionMatrix(
         }
       });
   }
-  const { frames, sweep }: IHumanCaptureActionPlan = listHumanCaptureActionFrames(
-    actions,
-    kind,
-  );
+  const { frames, sweep }: IHumanCaptureActionPlan = kind === "report"
+    ? plan!
+    : listHumanCaptureActionFrames(actions, kind);
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = prepareHumanCaptureSamples(
     prepared,
     actions,

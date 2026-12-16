@@ -542,7 +542,7 @@ describe("prepared skin archive", (): void => {
   test("changes the archive version with prepared output", (): void => {
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [56, "e8c077c9f88a37349bb417f10e16faa64f55f79314fca6d44043e3c768843a13"],
+      [57, "f30916ce1df1f81efa0aa4972e2a088d89e47805fa98172cbf0aa841a6cc0e8e"],
     );
   });
 });

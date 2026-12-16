@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanDigitProfile } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDigitProfile,
+  IAutoMovieHumanDigitSpan,
+} from "@automovie/interface";
 
 import { humanDigitProfileNail } from "../../internal/digit/digit-profile/humanDigitProfileNail";
 import { humanDigitProfileOf } from "../../internal/digit/digit-profile/humanDigitProfileOf";
@@ -33,12 +36,14 @@ export namespace AutoMovieHumanDigitProfile {
    *
    * @param root The finger's own half width and half depth at its root, mm.
    * @param stations Arc lengths of the root, PIP, DIP and the cap's start, mm.
+   * @param knots Optional per-ray width and depth readings in web units.
    */
   export function span(
     root: IAutoMovieHumanDigitProfile.SpanRoot,
     stations: IAutoMovieHumanDigitProfile.SpanStations,
+    knots?: IAutoMovieHumanDigitSpan.Knots,
   ): IAutoMovieHumanDigitProfile.SpanResult {
-    return humanDigitProfileSpan(root, stations);
+    return humanDigitProfileSpan(root, stations, knots);
   }
 
   /**

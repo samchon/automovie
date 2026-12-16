@@ -29,8 +29,9 @@ export interface IHumanParametricShapeRequest {
   readonly skeletonFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
 
   /**
-   * Optional complete native fields for fast skeleton chain extraction when
-   * `skeletonFrames` is not supplied explicitly.
+   * Complete native inputs for configured wall and skeleton consumers.
+   * Explicit updates take precedence for each consumer. Nose and breast
+   * root edits and changes to breast projection require full construction.
    */
   readonly nativeFields?: IAutoMovieHumanF1NativeLaw.IFields;
 
