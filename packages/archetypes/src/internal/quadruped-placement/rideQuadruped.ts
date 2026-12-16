@@ -559,7 +559,16 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     const events = !worldAnchors && ground === undefined && strides.total > 0
       ? new Map<number, number>([[0, strides.secondsAt(0)], [strides.total, strides.secondsAt(strides.total)]])
       : undefined;
-    const supportPhase = events === undefined ? undefined : (phase: number): void => {
+    const changes = new Map<number, number>();
+    const supportPhase = events === undefined ? undefined : (phase: number, stanceEnd?: number): void => {
+      if (stanceEnd !== undefined) {
+        const start: number = Math.max(0, phase);
+        const end: number = Math.min(stanceEnd, strides.total);
+        if (start < end) {
+          changes.set(start, (changes.get(start) ?? 0) + 1);
+          changes.set(end, (changes.get(end) ?? 0) - 1);
+        }
+      }
       if (phase > 0 && phase < strides.total && !events.has(phase))
         events.set(phase, strides.secondsAt(phase));
     };
@@ -599,6 +608,16 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     const rightHind = prepareGoal("rightHind");
     let course: ReturnType<typeof prepareQuadrupedSupportCourse> | undefined;
     if (events !== undefined) {
+      // Height and fore-aft shift can follow two active reach limits.
+      // A third planted limb can exclude their intersection between the
+      // individual stance keys. Solve the shared overlap at its own centre.
+      let previous: number = 0;
+      let planted: number = 0;
+      for (const [phase, change] of [...changes].sort(([a], [b]) => a - b)) {
+        if (planted >= 3) supportPhase?.((previous + phase) / 2);
+        planted += change;
+        previous = phase;
+      }
       const known = new Set(instants.map(({ time }) => time));
       for (const { time } of footwork.instants) {
         const phase = strides.phaseAt(time);

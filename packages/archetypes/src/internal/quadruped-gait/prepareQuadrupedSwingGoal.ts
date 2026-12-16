@@ -32,7 +32,7 @@ import { weightQuadrupedSwingChord } from "./weightQuadrupedSwingChord";
 export function prepareQuadrupedSwingGoal(
   track: IQuadrupedSwingGoalTrack,
   input: IQuadrupedSwingGoalLimb,
-  supportPhase?: (phase: number) => void,
+  supportPhase?: (phase: number, stanceEnd?: number) => void,
 ): (
   state: AutoMovieArchetypeTrajectory.IState,
   phase: number,
@@ -77,8 +77,9 @@ export function prepareQuadrupedSwingGoal(
       liftOff < coming - phase && strides.total - phase >= liftOff;
     if (supportPhase !== undefined) {
       const off: number = phase + liftOff;
-      supportPhase(phase);
-      supportPhase((phase + Math.min(off, coming)) / 2);
+      const end: number = Math.min(off, coming);
+      supportPhase(phase, end);
+      supportPhase((phase + end) / 2);
       if (spansSwing) {
         supportPhase(off);
         supportPhase((off + coming) / 2);

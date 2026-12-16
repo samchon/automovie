@@ -157,6 +157,36 @@ describe("rideQuadruped", (): void => {
     }
   });
 
+  test("keeps all three planted feet fixed across a gallop support transfer", () => {
+    for (const [kind, speed, transfers] of [
+      ["pony", 7.635158948830932, [0.3861037745696909]],
+      ["donkey", 6.930883553442412, [0.34489769078670435, 0.6758802191683833]],
+    ] as const) {
+      const animal = requireArchetypeFixture(AutoMovieArchetypeQuadruped.create({ kind }, 1));
+      const ride = requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(animal, {
+        start: { x: 0, z: 0, heading: 0 },
+        legs: [{ kind: "straight", length: 5 }],
+        cruise: speed, startSpeed: speed, endSpeed: speed,
+      }, "gallop"));
+      function planted(time: number) {
+        const sample = ride.at(time);
+        const result = sample.articulation;
+        assert.ok(result !== undefined);
+        if (!result.success) assert.fail(JSON.stringify(result.errors));
+        assert.equal(sample.archetype, result.value);
+        const { limbs } = readQuadrupedJoints(result.value);
+        return (["leftFore", "rightFore", "leftHind"] as const).map((id) =>
+          AutoMovieCoreVector3.add(limbs[id][4]!, sample.placement.translation));
+      }
+      for (const middle of transfers) {
+        const reference = planted(middle);
+        for (const delta of [0.003, -0.003, 0.001, -0.001, 0])
+          for (const [index, point] of planted(middle + delta).entries())
+            assert.ok(vclose(point, reference[index]!, 1e-9), `${kind} at ${middle + delta} s`);
+      }
+    }
+  });
+
   test("follows the same carpal branch through overlapping stance and a slide stop", () => {
     const slide = requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(horse, {
       start: { x: 0, z: 0, heading: 0 },
