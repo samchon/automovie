@@ -23,7 +23,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { HUMAN_REACH_OPPOSED } from "../reach-placement/HUMAN_REACH_OPPOSED";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
 import type { IHumanReachTrajectoryHold } from "../reach-placement/IHumanReachTrajectoryHold";
@@ -230,12 +229,11 @@ export function stages(
         // The effector held on the path's first point the way a goal holds
         // it, then carried rigidly along the path in the frame: the path lies
         // in the frame, so every point of it turns the effector as the first
-        // point does, and the goal's point and bend move by the path's step.
+        // point does, and the goal's point and bend move by the path's step,
+        // stated in the frame's own axes; the goal sample removes the turn the
+        // effector frame lays on the hand before it carries the step.
         function traceStep(t: number): IAutoMovieVector3 {
-          const step: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(traced.local(t), first);
-          return align === "contact"
-            ? AutoMovieCoreQuaternion.rotateVector(HUMAN_REACH_OPPOSED, step)
-            : step;
+          return AutoMovieCoreVector3.subtract(traced.local(t), first);
         }
         const opened: ReturnType<typeof prepareGoal> = prepareGoal({
           trace: traceStep,

@@ -21,6 +21,7 @@ import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pos
 import { DOWN } from "../reference-frames/DOWN";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
+import type { HumanReachEffectorFrame } from "./HumanReachEffectorFrame";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import type { IFolded } from "./prepare-fold-human-reach/IFolded";
 import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
@@ -55,10 +56,7 @@ export function prepareFoldHumanReach(
   props: IHumanReachTrajectoryGoal,
   limb: "arm" | "leg",
   share: number,
-  frame: (
-    posture: IAutoMovieMotionHumanPosture,
-    t: number,
-  ) => IAutoMovieRigidTransform,
+  frame: HumanReachEffectorFrame,
   toward:
     | ((posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieVector3)
     | undefined,

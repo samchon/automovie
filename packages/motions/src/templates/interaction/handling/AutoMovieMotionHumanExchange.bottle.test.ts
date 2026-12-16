@@ -30,6 +30,7 @@ import {
 } from "../../../index";
 import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { HUMAN_ARM_COORDINATE_RATES } from "../../../internal/arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
 
 test("two right hands exchange the stock bottle on the same handle in either placement order", () => {
   const rig = AutoMovieHumanCanonicalBody.prepare(m1, { id: "m1", mass: 75 });
@@ -111,6 +112,43 @@ test("two right hands exchange the stock bottle on the same handle in either pla
     }
   }
   const wrist = AutoMovieCoreBoneIndex.rightHand;
+  // A rigid bottle can follow a discontinuous wrist without slipping. Bound
+  // the wrist's own turn in the forearm and the bottle's travel independently
+  // of the attachment reader, including the pickup-to-offer transition.
+  const forearm = AutoMovieCoreBoneIndex.rightLowerArm;
+  const wristRate = ((HUMAN_ARM_COORDINATE_RATES[6]! + HUMAN_ARM_COORDINATE_RATES[7]!) * Math.PI) / 180;
+  function checkTravel(read: typeof giver, from: number, until: number): void {
+    const steps = Math.ceil((until - from) * 120);
+    const dt = (until - from) / steps;
+    const sample = (time: number) => {
+      const bones = read(time);
+      const hand = bones[wrist]!;
+      const lower = bones[forearm]!.worldRotation;
+      return {
+        wrist: hand.worldPosition,
+        lower,
+        relative: AutoMovieCoreQuaternion.multiply(AutoMovieCoreQuaternion.inverse(lower), hand.worldRotation),
+        bottle: prop(time).position,
+      };
+    };
+    let last = sample(from);
+    const radius = AutoMovieCoreVector3.distance(last.wrist, last.bottle);
+    for (let step = 1; step <= steps; ++step) {
+      const time = step === steps ? until : from + step * dt;
+      const next = sample(time);
+      const turn = AutoMovieCoreQuaternion.angle(last.relative, next.relative);
+      assert.ok(turn <= wristRate * dt, `wrist rate ${turn / dt} rad/s at ${time}`);
+      // The orbital chord is bounded by the arc. Include the same 1 mm
+      // attachment budget checked below at each of the two endpoints.
+      const arc = radius * (AutoMovieCoreQuaternion.angle(last.lower, next.lower) + wristRate * dt);
+      const travel = AutoMovieCoreVector3.distance(last.bottle, next.bottle);
+      assert.ok(travel <= AutoMovieCoreVector3.distance(last.wrist, next.wrist) + arc + 2 * 0.001,
+        `bottle speed ${travel / dt} m/s at ${time}`);
+      last = next;
+    }
+  }
+  checkTravel(giver, pickup, release);
+  checkTravel(receiver, take, film.end);
   const digits = ["Thumb", "Index", "Middle", "Ring", "Little"].map((digit) =>
     body.profile.segments.filter((segment) => segment.bone.startsWith(`right${digit}`))
       .flatMap((segment) => segment.shapes.flatMap((shape) => bottle.shapes!.map((solid) => {

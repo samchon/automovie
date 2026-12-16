@@ -14,6 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { HUMAN_REACH_GRIP_FRAME } from "../reach-placement/HUMAN_REACH_GRIP_FRAME";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IGrasp } from "./IGrasp";
 import { OPPOSED } from "./OPPOSED";
@@ -77,11 +78,17 @@ export function prepareRigid(
   const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     carried.rotation,
   );
+  // The attachment already maps the prop point to the hand's grip frame.
+  // A body socket used as a destination must not turn that frame again.
+  const hand = {
+    type: "hand", side: grasp.side, surface: "grip",
+    [HUMAN_REACH_GRIP_FRAME]: true,
+  } as const;
   return {
     ...point,
     value: {
       ...goal,
-      effector: { type: "hand", side: grasp.side, surface: "grip" },
+      effector: hand,
       offset: offsetBy(carried),
       align: "frame",
       approach: AutoMovieCoreQuaternion.rotateVector(inverse, approach),

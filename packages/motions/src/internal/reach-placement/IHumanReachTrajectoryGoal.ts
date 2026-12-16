@@ -25,7 +25,7 @@ export interface IHumanReachTrajectoryGoal {
   driveShin?: true;
   /** Let a requested pelvis shift place the hip before solving the knee. */
   shift?: true;
-  /** Displacement from the first trace point, in the aligned effector frame. */
+  /** Displacement from the first trace point, in the target frame's own axes. */
   trace?: (t: number) => IAutoMovieVector3;
   shape: IAutoMovieMotionHumanHand.Shape;
   opening: number;

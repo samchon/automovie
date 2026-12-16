@@ -16,8 +16,9 @@ import { IDENTITY } from "../reference-frames/IDENTITY";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 import { HUMAN_REACH_OPPOSED } from "./HUMAN_REACH_OPPOSED";
-import type { IHumanReachSample } from "./IHumanReachSample";
+import type { HumanReachEffectorFrame } from "./HumanReachEffectorFrame";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
+import { humanReachSocketTurn } from "./humanReachSocketTurn";
 import { humanReachTrajectoryPartner } from "./humanReachTrajectoryPartner";
 import { humanReachTrajectoryTracked } from "./humanReachTrajectoryTracked";
 
@@ -25,13 +26,15 @@ import { humanReachTrajectoryTracked } from "./humanReachTrajectoryTracked";
  * The effector frame of a goal at a second on the posture so far there: the
  * target read live at that second or frozen at the hold's opening, a partner
  * read a reaction delay earlier until the contact instant, composed with the
- * goal's offset, turned to oppose a contact, and moved back along the approach
- * by the read's distance.
+ * goal's offset, turned for a hand on a body socket's surface frame
+ * (`humanReachSocketTurn`), turned to oppose a contact, and moved back along
+ * the approach by the read's distance. The two turns are published as the
+ * effector's own turn (`HumanReachEffectorFrame.face`).
  */
 export function prepareHumanReachEffectorFrame(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
-): IHumanReachSample<IAutoMovieRigidTransform> {
+): HumanReachEffectorFrame {
   const goal: IAutoMovieMotionHumanEffectorGoal = props.goal;
   const live: boolean =
     goal.track === undefined
@@ -60,6 +63,15 @@ export function prepareHumanReachEffectorFrame(
   // `moveit_core/robot_state/src/attached_body.cpp`,
   // `AttachedBody::computeTransform`).
   const turn: IAutoMovieQuaternion = goal.offset?.rotation ?? IDENTITY;
+  // The effector's own turn in the goal's frame, decided here once: a hand
+  // on a body socket's surface frame takes its forward from the socket's +X
+  // (`humanReachSocketTurn`), and a contact then turns it half a turn.
+  const socket: IAutoMovieQuaternion | undefined = humanReachSocketTurn(context, goal);
+  const face: IAutoMovieQuaternion | undefined = contact
+    ? socket === undefined
+      ? HUMAN_REACH_OPPOSED
+      : AutoMovieCoreQuaternion.multiply(socket, HUMAN_REACH_OPPOSED)
+    : socket;
   const local: IAutoMovieRigidTransform = {
     position: AutoMovieCoreVector3.subtract(
       goal.offset?.position ?? ZERO,
@@ -68,10 +80,9 @@ export function prepareHumanReachEffectorFrame(
         props.back,
       ),
     ),
-    rotation: contact
-      ? AutoMovieCoreQuaternion.multiply(turn, HUMAN_REACH_OPPOSED)
-      : turn,
+    rotation: face === undefined ? turn : AutoMovieCoreQuaternion.multiply(turn, face),
   };
+  const faced: Pick<HumanReachEffectorFrame, "face"> = face === undefined ? {} : { face };
   const contactTime: number = context.offset + props.contact;
   const target: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
     context,
@@ -125,6 +136,7 @@ export function prepareHumanReachEffectorFrame(
       }
       return Object.assign(snapshot, {
         ...(warnings?.length ? {} : { fixed: snapshot() }),
+        ...faced,
         observe(
           _posture: IAutoMovieMotionHumanPosture,
           _time: number,
@@ -162,5 +174,5 @@ export function prepareHumanReachEffectorFrame(
     axes?.({ ...frame.value.rotation });
     return { ...frame, value };
   }
-  return Object.assign(read, { observe });
+  return Object.assign(read, { ...faced, observe });
 }

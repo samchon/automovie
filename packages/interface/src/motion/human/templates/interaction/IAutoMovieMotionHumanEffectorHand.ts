@@ -1,7 +1,14 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
 
-/** A hand surface. */
+/**
+ * A hand surface.
+ *
+ * The surface's outward normal is the effector frame's +Y and its forward the
+ * frame's +Z. On the grip socket of an arm's `hang` or `carry` place, on the
+ * performer's own palm sockets, and on an offset of either, the forward lies
+ * on the target's +X instead, the socket's own forward.
+ */
 export interface IAutoMovieMotionHumanEffectorHand {
   /** The variant's tag. */
   type: "hand";

@@ -16,8 +16,8 @@ import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHuman
 import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrameFailure";
+import type { HumanReachEffectorFrame } from "../HumanReachEffectorFrame";
 import type { HumanReachTrajectoryRead } from "../HumanReachTrajectoryRead";
-import type { IHumanReachSample } from "../IHumanReachSample";
 import type { IHumanReachTrajectoryGoal } from "../IHumanReachTrajectoryGoal";
 import { prepareFreeHumanReach } from "../prepareFreeHumanReach";
 import { prepareHumanReachGoalSample } from "../prepareHumanReachGoalSample";
@@ -33,7 +33,7 @@ import { rested } from "./rested";
 export function prepareArmGoal(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
-  frame: IHumanReachSample<IAutoMovieRigidTransform>,
+  frame: HumanReachEffectorFrame,
   offset: IAutoMovieVector3,
   turn: (at: IAutoMovieRigidTransform) => IAutoMovieQuaternion,
 ): HumanReachTrajectoryRead {

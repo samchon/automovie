@@ -15,9 +15,11 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanReachGoalStage,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -34,6 +36,7 @@ import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/Au
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
+import { prepareHumanFrameLimbPlacePosture } from "../reference-frames/prepareHumanFrameLimbPlacePosture";
 import { reachArm } from "./reachArm";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -294,7 +297,8 @@ describe("reachArm", async () => {
     assert.equal(refusal.kind, "reach");
     assert.equal(refusal.axis, "stages[0].goal.target");
     assert.match(refusal.reason, /a crouch would sink the hips 250 mm, past the \d+ mm the planted (left|right) ankle allows/);
-    // The lean takes the lowering's place, and the feet stay flat.
+    // With lowering and leaning available, the palm reaches the target while
+    // both feet stay planted at contact.
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       display(sampled(requireMotionValue(arm(["lower", "lean"])))(phases.time("contact"))),
     );
@@ -310,6 +314,222 @@ describe("reachArm", async () => {
         assert.ok(moved <= AutoMovieCoreFilmTolerance.REFINEMENT, `the ${side} ${socket.socket} moved ${moved} m`);
       }
     }
+  });
+
+  /** A point 0.45 m ahead of the shoulder that an upright crouch `drop` deep brings within reach. */
+  function below(drop: number): IAutoMovieVector3 {
+    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+      limb: "rightArm",
+      side: "right",
+      target: world(point),
+      effector: goal.effector,
+    })(0)).reach;
+    return {
+      x: shoulder.x,
+      y: shoulder.y - drop - Math.sqrt(reach * reach - 0.45 * 0.45),
+      z: shoulder.z + 0.45,
+    };
+  }
+
+  test("holds a lowering two goals share through the later one, keeping each within reach", () => {
+    // Each crouch fits over the planted feet; the later goal needs the deeper
+    // one, and the crouch the earlier goal recruited stays down until it.
+    const first: IAutoMovieVector3 = below(0.05);
+    const second: IAutoMovieVector3 = below(0.12);
+    const read = sampled(requireMotionValue(reachArm(context, {
+      ...props,
+      stages: [
+        { type: "goal", goal: { ...goal, target: world(first) }, start: "contact" },
+        { type: "goal", goal: { ...goal, target: world(second) }, start: "release" },
+      ],
+      recourse: ["lower"],
+    })));
+    for (const [instant, target] of [["contact", first], ["release", second]] as const) {
+      const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+        display(read(phases.time(instant))),
+      );
+      const palm: number = AutoMovieCoreVector3.distance(
+        prepareFrame(body, "right", "palm", "relaxed")(bones).point,
+        target,
+      );
+      assert.ok(palm < NEAR, `the palm missed the ${instant} goal by ${palm} m`);
+    }
+  });
+
+  test("passes a later goal that no crouch shared with an earlier one keeps within reach to the next rung", () => {
+    // The later goal lies the arm's reach ahead and 5 cm below the shoulder:
+    // a 5 cm crouch alone brings it within reach, and the earlier goal's
+    // 12 cm crouch carries the shoulder 7 cm below it, out of reach again.
+    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+      limb: "rightArm",
+      side: "right",
+      target: world(point),
+      effector: goal.effector,
+    })(0)).reach;
+    const level: IAutoMovieVector3 = {
+      x: shoulder.x,
+      y: shoulder.y - 0.05,
+      z: shoulder.z + reach,
+    };
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(reachArm(context, {
+      ...props,
+      stages: [
+        { type: "goal", goal: { ...goal, target: world(below(0.12)) }, start: "contact" },
+        { type: "goal", goal: { ...goal, target: world(level) }, start: "release" },
+      ],
+      recourse: ["lower"],
+    }));
+    assert.equal(refusal.kind, "reach");
+    assert.equal(refusal.axis, "stages[1].goal.target");
+  });
+
+  /**
+   * The entered grip's frame, its normal on +Y and the forward across it on
+   * +Z, as a framed goal aligns the hand: a target the arm meets with its own
+   * entered hand, a few millimetres beyond its default margin.
+   */
+  function enteredGrip(): IAutoMovieRigidTransform {
+    const frame = prepareFrame(body, "right", "grip", "relaxed")(
+      body.poseResolution.resolveMap(context.entry.pose),
+    );
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
+        frame.forward,
+        AutoMovieCoreVector3.scale(frame.normal, AutoMovieCoreVector3.dot(frame.normal, frame.forward)),
+      ),
+    );
+    return {
+      position: frame.point,
+      rotation: AutoMovieCoreMath.quaternionFromBasis(
+        AutoMovieCoreVector3.cross(frame.normal, across),
+        frame.normal,
+        across,
+      ),
+    };
+  }
+
+  /** A grip goal at a frame at the upright instant, with a ladder of lower alone. */
+  function returned(goal: IAutoMovieMotionHumanEffectorGoal): ReturnType<typeof reachArm> {
+    return reachArm(context, {
+      ...props,
+      stages: [{ type: "goal", goal, start: "release" }],
+      upright: "release",
+      recourse: ["lower"],
+    });
+  }
+
+  test("meets the entered grip's frame on the risen body with its own entered hand", () => {
+    const entered: IAutoMovieRigidTransform = enteredGrip();
+    const grip: IAutoMovieMotionHumanEffectorGoal = {
+      effector: { type: "hand", side: "right", surface: "grip" },
+      target: { type: "world", transform: entered },
+    };
+    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+      limb: "rightArm",
+      side: "right",
+      target: grip.target,
+      effector: grip.effector,
+    })(0)).reach;
+    assert.ok(AutoMovieCoreVector3.distance(shoulder, entered.position) > reach, "the entered grip lies beyond the default margin");
+    const read = sampled(requireMotionValue(returned(grip)));
+    for (let t: number = 0; t <= phases.time("release"); t += 0.1)
+      assert.ok(
+        Math.abs(read(t).root.y - context.entry.posture.root.y) < 0.001,
+        `the body stays upright at ${t} s`,
+      );
+    const shown = prepareFrame(body, "right", "grip", "relaxed")(
+      body.poseResolution.resolveMap(display(read(phases.time("release")))),
+    );
+    const off: number = AutoMovieCoreVector3.distance(shown.point, entered.position);
+    assert.ok(off <= AutoMovieCoreFilmTolerance.REFINEMENT, `the grip lies ${off} m off the entered grip`);
+    const turned: number = (AutoMovieCoreVector3.angleBetween(
+      shown.normal,
+      AutoMovieCoreQuaternion.rotateVector(entered.rotation, { x: 0, y: 1, z: 0 }),
+    ) * 180) / Math.PI;
+    assert.ok(turned <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE, `the grip turns ${turned} degrees off the entered grip`);
+  });
+
+  test("meets its own hang place on the risen body with the hand hung as the place holds it", () => {
+    // The hang place is the grip socket of the arm hung straight, which no
+    // bend of the default margin reaches; the arm hung there already meets
+    // it, so the body stays upright and the hand is shown placed and turned
+    // as the hung hand.
+    const read = sampled(requireMotionValue(returned({
+      effector: { type: "hand", side: "right", surface: "grip" },
+      target: { type: "place", name: "hang", side: "right" },
+    })));
+    const root: IAutoMovieVector3 = context.entry.posture.root;
+    for (let t: number = 0; t <= phases.time("release"); t += 0.1) {
+      const moved: number = AutoMovieCoreVector3.distance(read(t).root, root);
+      assert.ok(moved < 0.001, `the root moves ${moved} m at ${t} s`);
+    }
+    const hung = demand.map(display(
+      prepareHumanFrameLimbPlacePosture(context, "hang", "right", "arm", 0)(context.entry.posture),
+    ))[AutoMovieCoreBoneIndex.rightHand]!;
+    const shown = demand.map(display(read(phases.time("release"))))[AutoMovieCoreBoneIndex.rightHand]!;
+    const off: number = AutoMovieCoreVector3.distance(shown.worldPosition, hung.worldPosition);
+    assert.ok(off <= AutoMovieCoreFilmTolerance.REFINEMENT, `the hand lies ${off} m off the hung hand`);
+    const turned: number =
+      (AutoMovieCoreQuaternion.angle(shown.worldRotation, hung.worldRotation) * 180) / Math.PI;
+    assert.ok(turned <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE, `the hand turns ${turned} degrees off the hung hand`);
+  });
+
+  test("refuses the entered grip's point on the risen body with the hand framed otherwise", () => {
+    // A world target unturned frames the hand palm-up, a turn the entered hand
+    // does not hold: its wrist would lie elsewhere, so the arm does not
+    // already meet it, and on the risen body no lowering serves it.
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(returned({
+      effector: { type: "hand", side: "right", surface: "grip" },
+      target: world(enteredGrip().position),
+    }));
+    assert.equal(refusal.kind, "reach");
+    assert.equal(refusal.axis, "stages[0].goal.target");
+  });
+
+  test("refuses the entered grip's frame on the risen body when the goal authors its margin", () => {
+    // An authored margin, even the default's own 30 degrees, is the goal's
+    // to keep, though the arm already holds the target.
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(returned({
+      effector: { type: "hand", side: "right", surface: "grip" },
+      target: { type: "world", transform: enteredGrip() },
+      margin: { type: "bend", least: 30 },
+    }));
+    assert.equal(refusal.kind, "reach");
+    assert.equal(refusal.axis, "stages[0].goal.target");
+  });
+
+  test("refuses a held prop the other hand holds, even at that prop's own frame", () => {
+    const resolved: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
+    const frame: IAutoMovieRigidTransform = {
+      position: prepareFrame(body, "left", "grip", "relaxed")(resolved).point,
+      rotation: resolved[AutoMovieCoreBoneIndex.leftHand]!.worldRotation,
+    };
+    const prop: IAutoMovieMotionHumanProp = {
+      subject: "load",
+      frame,
+      points: {},
+      shapes: [],
+      affordances: [],
+    };
+    const holding: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
+      props: [prop],
+      holds: { left: prop.subject },
+    });
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(reachArm(holding, {
+      ...props,
+      stages: [{
+        type: "goal",
+        goal: {
+          effector: { type: "held", prop: prop.subject },
+          target: { type: "world", transform: frame },
+          align: "frame",
+        },
+        start: "release",
+      }],
+      upright: "release",
+      recourse: ["lower"],
+    }));
+    assert.equal(refusal.kind, "affordance");
   });
 
   describe("a touching stage", () => {

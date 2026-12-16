@@ -1,9 +1,16 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -16,6 +23,7 @@ import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTraj
 import { observeHumanReach } from "../reach-placement/observeHumanReach";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import { ORIGIN } from "../reference-frames/ORIGIN";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -128,4 +136,67 @@ test("a trace preserves the refusal of its moving hand goal", async (): Promise<
   assert.equal(read.success, false);
   assert.equal(read.value, null);
   assert.deepEqual(read.errors, [lost]);
+});
+
+/**
+ * A trace runs along its path in the frame it names, whatever turn lays the
+ * hand on that frame.
+ *
+ * Scenarios:
+ *
+ * 1. A right index tip traces along +X of the performer's own left palm
+ *    socket, a socket frame the hand is laid on with its forward on +X: the
+ *    wrist moves along that frame's +X, in `contact` and in `frame`.
+ * 2. The same path in a world frame copying that socket's transform moves the
+ *    wrist the same way.
+ */
+test("a trace on a socket's frame runs along the frame's own axes", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    await humanFixtureBody("m-average"), {},
+  );
+  const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const phases: IAutoMovieMotionHumanPhases<string> = requireMotionValue(AutoMovieMotionHumanPhases.of(
+    context, { approach: 0.5, hold: 1.5, release: 0.5 },
+  ));
+  const begins: number = phases.time("contact");
+  const ends: number = phases.time("release");
+  const entry: ReturnType<typeof goalAtEntry> = goalAtEntry(context, "rightArm", "right");
+  const palm: IAutoMovieMotionFrameTarget = { type: "site", site: "palmLeft" };
+  const socket: IAutoMovieRigidTransform = requireMotionValue(prepareHumanFrame(context, palm)(
+    (): IAutoMovieMotionHumanPosture => posture,
+  ).at(begins));
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    socket.rotation,
+    { x: 1, y: 0, z: 0 },
+  );
+  for (const frame of [palm, { type: "world", transform: socket }] as const satisfies readonly IAutoMovieMotionFrameTarget[])
+    for (const align of ["contact", "frame"] as const) {
+      const plan: NonNullable<ReturnType<typeof stages>["value"]> = requireMotionValue(stages(
+        context,
+        {
+          phases,
+          stages: [{
+            type: "trace", frame, align,
+            start: "contact", end: "release",
+            effector: { type: "hand", side: "right", surface: "indexTip" },
+            path: {
+              type: "polyline",
+              points: [{ x: 0, y: 0, z: 0 }, { x: 0.05, y: 0, z: 0 }],
+            },
+          }],
+        },
+        "right", "arm", "relaxed", entry.point, [], [],
+        (props): ReturnType<Parameters<typeof stages>[8]> =>
+          prepareHumanReachTrajectoryArmResult(context, props),
+      ));
+      const from: IAutoMovieHumanLimbGoal = requireMotionValue(observeHumanReach(plan.read, posture, begins));
+      const to: IAutoMovieHumanLimbGoal = requireMotionValue(observeHumanReach(plan.read, posture, ends));
+      const moved: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(to.point, from.point);
+      assert.ok(AutoMovieCoreVector3.length(moved) > 0.01, `${frame.type} ${align} moved`);
+      const off: number = (AutoMovieCoreVector3.angleBetween(moved, along) * 180) / Math.PI;
+      assert.ok(
+        off <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+        `${frame.type} ${align} trace ${off.toFixed(3)} deg off the frame's +X`,
+      );
+    }
 });

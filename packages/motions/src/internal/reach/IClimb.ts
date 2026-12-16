@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
+import type { IPitchedLower } from "./IPitchedLower";
+import type { IReachMiss } from "./IReachMiss";
 import type { IRecruit } from "./IRecruit";
 import type { IRisen } from "./IRisen";
 import type { IStepped } from "./IStepped";
@@ -20,6 +22,10 @@ export interface IClimb {
   climbed: boolean;
   leans: readonly IAutoMovieMotionHumanTrunk.IWithinLean[];
   lower?: IRecruit | undefined;
+
+  /** The goals the recruited `lower` serves, each read again when another joins. */
+  lowered?: readonly IReachMiss[];
+  pitchedLower?: IPitchedLower;
   fixedLower?: IAutoMovieMotionHumanPreparedPart;
   turn?: IRecruit;
   risen?: IRisen;

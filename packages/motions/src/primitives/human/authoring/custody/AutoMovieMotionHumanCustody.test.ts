@@ -72,6 +72,8 @@ import {
   prepareReadPreparedVector,
 } from "../../../../internal/prepared-track-sampling/prepareReadPreparedVector";
 import { IDENTITY } from "../../../../internal/reference-frames/IDENTITY";
+import { prepareHumanFrame } from "../../../../internal/reference-frames/prepareHumanFrame";
+import { prepareHumanFrameLimbPlacePosture } from "../../../../internal/reference-frames/prepareHumanFrameLimbPlacePosture";
 import { ORIGIN } from "../../../../internal/reference-frames/ORIGIN";
 import { ZERO } from "../../../../internal/reference-frames/ZERO";
 import {
@@ -1122,6 +1124,47 @@ describe("custody give receive", () => {
           AutoMovieCoreFilmTolerance.SITE,
         ), "the offered prop keeps its rigid lateral offset");
     }
+    // The emptied hand ends hanging at the side: its displayed grip lies on
+    // the hang place read on the displayed body, which no crouch was
+    // recruited to reach. The action's window is half-open, so its last
+    // shown instant is the end's left limit.
+    const last: number = phases.end * (1 - Number.EPSILON);
+    const ended: IAutoMovieMotionHumanPosture = read(
+      last,
+      inputs.map((input: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>): IAutoMovieMotionFrameSample => requireMotionValue(input(last))),
+      undefined,
+      giver.entry.posture,
+    );
+    const hang: IAutoMovieRigidTransform = requireMotionValue(
+      prepareHumanFrame(giver, { type: "place", name: "hang", side: "right" })(
+        (): IAutoMovieMotionHumanPosture => ended,
+      ).at(last),
+    );
+    const hanging: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOfPose(
+      body,
+      "right",
+      "grip",
+    )(display(ended)).point;
+    assert.ok(
+      AutoMovieCoreVector3.distance(hanging, hang.position) <= AutoMovieCoreFilmTolerance.REFINEMENT,
+      `the emptied grip lies ${(1000 * AutoMovieCoreVector3.distance(hanging, hang.position)).toFixed(3)} mm off its hang place`,
+    );
+    // The body ends where it entered, and the emptied hand is turned as the
+    // arm hung there shows it, not merely placed on its grip.
+    const sunk: number = AutoMovieCoreVector3.distance(ended.root, giver.entry.posture.root);
+    assert.ok(sunk < 0.001, `the giver's root ends ${sunk} m from its entry`);
+    const hungHand: IAutoMovieResolvedBone = body.poseResolution.resolveMap(display(
+      prepareHumanFrameLimbPlacePosture(giver, "hang", "right", "arm", 0)(ended),
+    ))[AutoMovieCoreBoneIndex.rightHand]!;
+    const endedHand: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
+      display(ended),
+    )[AutoMovieCoreBoneIndex.rightHand]!;
+    const turned: number =
+      (AutoMovieCoreQuaternion.angle(endedHand.worldRotation, hungHand.worldRotation) * 180) / Math.PI;
+    assert.ok(
+      turned <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+      `the emptied hand turns ${turned.toFixed(3)} degrees off the hung hand`,
+    );
 
     const taking: IAutoMovieMotionHumanPreparedPart =
       requireMotionValue(AutoMovieMotionHumanCustody.receive(receiver, {
@@ -1879,7 +1922,14 @@ describe("custody launch", () => {
  *
  * 1. The first key is below standing reach. An empty ladder refuses it.
  * 2. The lower rung closes that key and the root returns by the upright
- *    instant while the lead hand keeps its prop.
+ *    instant while the lead hand keeps its prop, the displayed hand holding
+ *    the neutral key there.
+ * 3. A neutral key alone at the upright instant is the entered hold, which
+ *    the arm meets itself: no lowering is recruited, and the displayed hand
+ *    holds it.
+ * 4. A key at the upright instant a centimetre farther out than the entered
+ *    hold lies beyond the arm on the risen body, which no lowering serves,
+ *    so a ladder of lower alone refuses it.
  */
 describe("custody move recourse", () => {
   test("A held path recruits the same first viable recourse as an empty hand", async () => {
@@ -1961,8 +2011,146 @@ describe("custody move recourse", () => {
     assert.ok(dropped.root.y < context.entry.posture.root.y - 0.1);
     assert.ok(Math.abs(returned.root.y - context.entry.posture.root.y) < 0.001);
     assert.equal(part.holds[0]?.prop, prop.subject);
+    // The neutral key at the upright instant is the entered hold, which the
+    // risen body's arm meets itself: the displayed hand holds the prop there.
+    assertHeldAt(context, motion, phases.time("raised"), neutral);
+  });
+
+  test("A neutral key at the upright instant recruits no lowering", async () => {
+    const { context, neutral, phases, props } = await moveFixture();
+    const part: Extract<ReturnType<typeof AutoMovieMotionHumanCustody.move>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanCustody.move(context, {
+      ...props,
+      path: [{ time: "raised", pose: neutral }],
+      recourse: ["lower"],
+    }));
+    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [part],
+    }));
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
+    for (let t: number = 0; t <= phases.time("raised"); t += 0.25)
+      assert.ok(
+        Math.abs(read(t, [], ["root"], context.entry.posture).root.y - context.entry.posture.root.y) < 0.001,
+        `the body stays upright at ${t} s`,
+      );
+    assertHeldAt(context, motion, phases.time("raised"), neutral);
+  });
+
+  test("A key at the upright instant beyond the arm and not its entered hold is refused", async () => {
+    const { context, low, neutral, props, shoulder } = await moveFixture();
+    // The entered hold carried a centimetre farther out from the shoulder.
+    const farther: IAutoMovieRigidTransform = {
+      position: AutoMovieCoreVector3.add(
+        neutral.position,
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(neutral.position, shoulder)),
+          0.01,
+        ),
+      ),
+      rotation: neutral.rotation,
+    };
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanCustody.move(context, {
+        ...props,
+        path: [
+          { time: "low", pose: low },
+          { time: "raised", pose: farther },
+        ],
+        recourse: ["lower"],
+      }),
+    );
+    assert.equal(refused.kind, "reach");
+    assert.equal(refused.axis, "stages[1].goal.target");
   });
 });
+
+/** The held-path fixture of the custody move recourse tests. */
+async function moveFixture() {
+  const body = await humanFixtureBody("m-average");
+  const standing = motionActionContext(body, {});
+  const bones = body.poseResolution.resolveMap(standing.entry.pose);
+  const shoulder: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+  const grip = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip")(
+    standing.entry.pose,
+  );
+  const neutral: IAutoMovieRigidTransform = {
+    position: grip.point,
+    rotation: bones[AutoMovieCoreBoneIndex.rightHand]!.worldRotation,
+  };
+  const prop: IAutoMovieMotionHumanProp = {
+    subject: "load",
+    frame: neutral,
+    points: {},
+    shapes: [],
+    affordances: [],
+  };
+  const context = motionActionContext(body, {}, {
+    props: [prop],
+    holds: { right: prop.subject },
+  });
+  const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "approach" | "low" | "raised"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
+    phases: [
+      { name: "approach", length: 2, fixed: true },
+      { name: "low", length: 2, fixed: true },
+      { name: "raised", length: 1, fixed: true },
+    ],
+  }));
+  const low: IAutoMovieRigidTransform = {
+    position: { x: shoulder.x, y: shoulder.y - 0.85, z: shoulder.z + 0.3 },
+    rotation: neutral.rotation,
+  };
+  const props = {
+    phases,
+    lead: "right",
+    prop: prop.subject,
+    frame: {
+      type: "world",
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: AutoMovieCoreQuaternion.identity(),
+      },
+    },
+    upright: "raised",
+  } as const;
+  return { context, low, neutral, phases, props, shoulder };
+}
+
+/**
+ * The displayed right hand holds its grip on a pose at a second, read with the
+ * motion's own inputs: the grip within `REFINEMENT` of the pose's point and
+ * the hand turned within `REFINEMENT_ANGLE` of its rotation.
+ */
+function assertHeldAt(
+  context: IAutoMovieMotionHumanActionContext,
+  motion: IAutoMovieMotionHumanPrepared,
+  t: number,
+  pose: IAutoMovieRigidTransform,
+): void {
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
+  const inputs: IAutoMovieMotionFrameSample[] = motion.inputs.map(
+    ({ target, delay }: IAutoMovieMotionHumanPrepared["inputs"][number]): IAutoMovieMotionFrameSample =>
+      requireMotionValue(AutoMovieMotionHumanFrame.prepareSample(context, {
+        target,
+        ...(delay === undefined ? {} : { delay }),
+      })(t)),
+  );
+  const shown: IAutoMoviePose = AutoMovieMotionHumanPosture.prepareDisplay(context.body)(
+    read(t, inputs, undefined, context.entry.posture),
+  );
+  const grip: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    context.body,
+    "right",
+    "grip",
+  )(shown).point;
+  const hand: IAutoMovieResolvedBone =
+    context.body.poseResolution.resolveMap(shown)[AutoMovieCoreBoneIndex.rightHand]!;
+  const off: number = AutoMovieCoreVector3.distance(grip, pose.position);
+  const turned: number =
+    (AutoMovieCoreQuaternion.angle(hand.worldRotation, pose.rotation) * 180) / Math.PI;
+  assert.ok(off <= AutoMovieCoreFilmTolerance.REFINEMENT, `the grip lies ${(1000 * off).toFixed(3)} mm off at ${t} s`);
+  assert.ok(turned <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE, `the hand turns ${turned.toFixed(3)} degrees off at ${t} s`);
+}
 
 /**
  * A loaded pace keeps the unloaded metabolic rate.
