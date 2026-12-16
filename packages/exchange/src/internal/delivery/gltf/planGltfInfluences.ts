@@ -138,4 +138,3 @@ export function planGltfInfluences(
       "The source skin cannot address this vertex consistently.", "Repair its palette and weights.");
   }
 }
-

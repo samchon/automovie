@@ -54,10 +54,14 @@ interface IBlender {
   meshes: IBlenderMesh[];
 }
 
-interface IGodot {
+interface IGodot<T> {
   version: string;
+  editor: boolean;
+  parsedMeshes: number;
+  classes: string[];
+  animations: string[];
   images: number;
-  meshes: IGodotMesh[];
+  meshes: T[];
 }
 
 interface IRig {
@@ -121,13 +125,9 @@ export async function test_e2e_export_native(): Promise<void> {
         "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
         "--python", path.join(__dirname, "inspect_blender.py"), "--", main,
       ], moved));
-      const runtime: IGodot = JSON.parse(await observe(godot, [
-        "--headless", "--script", path.join(__dirname, "inspect_godot.gd"), "--", main,
-      ], moved));
+      const runtime: IGodot<IGodotMesh> = await observeGodot(godot, moved, [main], []);
       assert.deepEqual(author.version, [5, 2, 6]);
-      assert.match(runtime.version, /^4\.8(?:\.0)?\.stable\./);
       assert.equal(author.meshes.length, 1);
-      assert.equal(runtime.meshes.length, 1);
       const surface: IBlenderMesh = author.meshes[0]!;
       const card: IGodotMesh = runtime.meshes[0]!;
       assert.equal(surface.backfaceCulling, false);
@@ -214,11 +214,8 @@ async function inspectRig(
       "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
       "--python", path.join(__dirname, "inspect_blender.py"), "--", main,
     ], directory));
-    const runtime: { meshes: IGodotRig[] } = JSON.parse(await observe(godot, [
-      "--headless", "--script", path.join(__dirname, "inspect_godot.gd"), "--", main,
-    ], directory));
+    const runtime: IGodot<IGodotRig> = await observeGodot(godot, directory, [main], ["slide"]);
     assert.equal(author.meshes.length, 1);
-    assert.equal(runtime.meshes.length, 1);
     const data: IGodotRig = runtime.meshes[0]!;
     assert.equal(author.fps, 24);
     assert.equal(author.base, 1);
@@ -266,10 +263,7 @@ async function inspectRig(
       });
       assert.equal(negative.issues.truncated, false);
       assert.equal(negative.issues.numErrors + negative.issues.numWarnings, 0, JSON.stringify(negative));
-      const damaged: { meshes: IGodotRig[] } = JSON.parse(await observe(godot, [
-        "--headless", "--script", path.join(__dirname, "inspect_godot.gd"), "--", main,
-      ], directory));
-      assert.equal(damaged.meshes.length, 1);
+      const damaged: IGodot<IGodotRig> = await observeGodot(godot, directory, [main], ["slide"]);
       assert.throws((): void => verifyRig(damaged.meshes[0]!), eight ? /influence width/u : /posed vertex/u);
     }
 
@@ -415,11 +409,8 @@ async function inspectTimeline(blender: string, godot: string, validator: IValid
         "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
         "--python", path.join(__dirname, "inspect_blender.py"), "--", ...seeks,
       ], directory));
-      const runtime: { meshes: number[][] } = JSON.parse(await observe(godot, [
-        "--headless", "--script", path.join(__dirname, "inspect_godot.gd"), "--", ...seeks,
-      ], directory));
+      const runtime: IGodot<number[]> = await observeGodot(godot, directory, seeks, ["take"]);
       assert.equal(author.meshes.length, 1);
-      assert.equal(runtime.meshes.length, 1);
       samples.set(shot.asset, [author.meshes[0]!, runtime.meshes[0]!]);
     }
     assert.equal(samples.size, 2);
@@ -450,11 +441,40 @@ async function inspectTimeline(blender: string, godot: string, validator: IValid
   }
 }
 
+/**
+ * Godot 4.8 (6b1d9928d) Main::setup selects the project manager without a
+ * project. Its editor hint makes initialize_gltf_module skip the runtime
+ * mesh converter. Keep the imported files outside this probe's project.
+ */
+async function observeGodot<T>(
+  godot: string,
+  directory: string,
+  args: string[],
+  animations: string[],
+): Promise<IGodot<T>> {
+  const observation: IGodot<T> = JSON.parse(await observe(godot, [
+    "--headless", "--path", __dirname, "--script", "res://inspect_godot.gd", "--", ...args,
+  ], directory));
+  const details: string = JSON.stringify({
+    asset: args[0], editor: observation.editor, parsedMeshes: observation.parsedMeshes,
+    classes: observation.classes, animations: observation.animations,
+  });
+  assert.match(observation.version, /^4\.8(?:\.0)?\.stable\./);
+  assert.equal(observation.editor, false, details);
+  assert.equal(observation.parsedMeshes, 1, details);
+  assert.equal(observation.classes.includes("ImporterMeshInstance3D"), false, details);
+  assert.equal(observation.meshes.length, 1, details);
+  assert.deepEqual(observation.animations, animations, details);
+  return observation;
+}
+
 async function observe(executable: string, args: string[], cwd: string): Promise<string> {
   const { stdout, stderr }: { stdout: string; stderr: string } = await promisify(execFile)(executable, args, {
     cwd, encoding: "utf8", timeout: 30000, killSignal: "SIGKILL", maxBuffer: 256 * 1024,
   });
   const prefix: string = "AUTOMOVIE_OBSERVATION ";
+  if (stderr.trim().length) console.warn(executable, args, stderr);
+  assert.doesNotMatch(stderr, /^(?:SCRIPT )?ERROR:/mu);
   const readings: string[] = stdout.split(/\r?\n/).filter((line: string): boolean => line.startsWith(prefix));
   assert.equal(readings.length, 1, stdout + stderr);
   return readings[0]!.slice(prefix.length);

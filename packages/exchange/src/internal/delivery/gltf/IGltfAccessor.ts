@@ -31,4 +31,3 @@ export interface IGltfAccessor {
   /** Per-component upper bounds in encoded precision. */
   readonly max?: readonly number[];
 }
-

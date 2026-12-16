@@ -22,9 +22,11 @@ func _observe() -> void:
 		player = child
 		break
 	var readings := []
+	var classes := []
 	var pending := [scene]
 	while not pending.is_empty():
 		var node: Node = pending.pop_back()
+		classes.append(node.get_class())
 		pending.append_array(node.get_children())
 		if node is MeshInstance3D:
 			var mesh: Mesh = node.mesh
@@ -91,6 +93,10 @@ func _observe() -> void:
 			})
 	print("AUTOMOVIE_OBSERVATION " + JSON.stringify({
 		"version": Engine.get_version_info().string,
+		"editor": Engine.is_editor_hint(),
+		"parsedMeshes": state.get_meshes().size(),
+		"classes": classes,
+		"animations": Array(player.get_animation_list()) if player != null else [],
 		"images": state.get_images().size(),
 		"meshes": readings,
 	}))

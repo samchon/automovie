@@ -52,5 +52,3 @@ export interface IGltfAsset {
   /** Punctual lights in source order. */
   readonly lights: IGltfLight[];
 }
-
-

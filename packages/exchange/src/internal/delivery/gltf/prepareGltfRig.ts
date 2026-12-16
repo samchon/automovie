@@ -108,4 +108,3 @@ export function prepareGltfRig(
     return { index, bind, stretch };
   }
 }
-
