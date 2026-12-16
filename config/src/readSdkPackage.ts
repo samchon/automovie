@@ -24,9 +24,20 @@ export function readSdkPackage(
   const manifest: ISdkManifest = JSON.parse(source);
   assert.ok(manifest.publishConfig.exports["."], `${manifest.name} has no root export`);
   assert.ok(manifest.files.includes("lib"), `${manifest.name} does not ship lib`);
+  const guides = new Map([
+    ["./AGENTS.md", "AGENTS.md"],
+    ["./.agents/skills/*.md", ".agents/skills/**/*.md"],
+  ]);
+  const published = manifest.publishConfig.exports;
+  if (Array.from(guides.keys()).some((key) => Object.hasOwn(published, key)))
+    for (const [key, pattern] of guides) {
+      assert.ok(Object.hasOwn(published, key), `${manifest.name} missing guide export ${key}`);
+      assert.equal(published[key], key, `${manifest.name} ${key} must point to itself`);
+      assert.ok(manifest.files.includes(pattern), `${manifest.name} does not ship ${pattern}`);
+    }
   const entries: string[] = [];
-  for (const [key, entry] of Object.entries(manifest.publishConfig.exports)) {
-    if (key === "./package.json") continue;
+  for (const [key, entry] of Object.entries(published)) {
+    if (key === "./package.json" || guides.has(key)) continue;
     assert.ok(typeof entry !== "string" && entry.types && entry.types.startsWith("./lib/"),
       `${manifest.name} ${key} needs a declaration entry`);
     const file: string = entry.types.slice("./lib/".length);

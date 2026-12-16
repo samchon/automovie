@@ -31,6 +31,29 @@ test("discovers the same published family and executable in source and declarati
   assert.deepEqual(built.files, ["lib", "!lib/internal/test"]);
 });
 
+test("inspects SDK code separately from published authoring guides", () => {
+  const guides = {
+    "./AGENTS.md": "./AGENTS.md",
+    "./.agents/skills/*.md": "./.agents/skills/*.md",
+  };
+  const files = [...manifest.files, "AGENTS.md", ".agents/skills/**/*.md"];
+  const exports = { ...manifest.publishConfig.exports, ...guides };
+  for (const built of [false, true]) {
+    const read = (entries: ISdkManifest["publishConfig"]["exports"], shipped = files) =>
+      readSdkPackage("unit", built, JSON.stringify({
+        ...manifest, files: shipped, publishConfig: { ...manifest.publishConfig, exports: entries },
+      }));
+    assert.deepEqual(read(exports)?.entries, read(manifest.publishConfig.exports)?.entries);
+    for (const key of Object.keys(guides)) {
+      assert.throws(() => read({ ...exports, [key]: "./lib/private.js" }), /must point/);
+      assert.throws(() => read({ ...exports, [key]: undefined }), /missing guide/);
+    }
+    for (const file of ["AGENTS.md", ".agents/skills/**/*.md"])
+      assert.throws(() => read(exports, files.filter((item) => item !== file)), /does not ship/);
+    assert.throws(() => read({ ...exports, "./codec": "./lib/codec.js" }), /needs a declaration/);
+  }
+});
+
 test("rejects an invalid package entry instead of treating it as generated output", () => {
   assert.throws(() => readSdkPackage("unit", true, "{"), SyntaxError);
   for (const [exports, reason] of [
