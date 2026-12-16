@@ -184,6 +184,8 @@ To limit displacement from changed weights, request a snapshot or clip and set a
 
 The recipient uses linear blend skinning. Replacing dual-quaternion blending requires separate approximation permission. Post-skin strain and live rig or corrective drivers need explicit omission permission. Editable morph targets carry position and optional normal deltas. Use `generation.morphWeights(modelId, partId, placementId)` to supply one default weight per target in source order. A standalone model receives `null` for the placement ID.
 
+Exchange writes these defaults as the `weights` of each placement's glTF node and leaves `mesh.weights` unset, so placements of one mesh keep their own defaults. A recipient that ignores node weights shows every target at zero. The [Godot 4.8 glTF importer](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/modules/gltf/gltf_document.cpp#L1961-L1976) reads only `mesh.weights` and applies no default to the imported `MeshInstance3D`. After such an import, read each mesh node's `weights` from the delivered file and call `set_blend_shape_value(index, weight)` on the instance created for that node. Godot creates blend shapes in glTF target order.
+
 Imported appearances and additional surface layers need further conversion support. Choose a staged scene to include cameras and lights.
 
 ### Capture a committed shape edit

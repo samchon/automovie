@@ -297,7 +297,10 @@ async function inspectRig(
     assert.equal(author.fps, 24);
     assert.equal(author.base, 1);
     verifyPlaybackRate(author);
-    if (kind === "expression") assert.deepEqual(author.slots.sort(), ["KEY", "OBJECT"]);
+    if (kind === "expression") {
+      assert.equal(author.slots.length, 2);
+      assert.deepEqual(new Set(author.slots), new Set(["KEY", "OBJECT"]));
+    }
     const slots: number = eight ? 8 : 4;
     if (eight) {
       assert.equal(author.meshes[0]!.weights.length, 3);
