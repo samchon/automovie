@@ -3481,7 +3481,7 @@ describe("base hang", () => {
 
 /**
  * A hold that states a friction bears only inside its friction cone: while it
- * carries the body before any grip, the line from its effector to the hips
+ * carries the body alone, the line from its effector to the hips
  * may lean off the hold's outward normal by at most `atan(friction)`.
  *
  * An m-average performer stands at the origin facing +Z before a fixed wall
@@ -3493,14 +3493,15 @@ describe("base hang", () => {
  *
  * Scenarios:
  *
- * 1. With a friction of 1000 (a cone of 89.94 degrees) the wall step is
- *    planned.
- * 2. With a friction of 0.1 (a cone of 5.7 degrees) it is refused as a `base`
+ * 1. With both feet bearing, the wall foot shares the load even at 0.1.
+ * 2. When the right foot lifts after the step, the wall foot bears alone.
+ *    A friction of 1000 (a cone of 89.94 degrees) admits that stance.
+ * 3. With a friction of 0.1 (a cone of 5.7 degrees) it is refused as a `base`
  *    refusal on `stances[1].holds[0].friction`, feasible from the lean's
  *    tangent up. The floor holds state no friction and are not checked.
  */
 describe("base hang friction", () => {
-  test("A hold that states a friction bears only inside its friction cone: while it carries the body before any grip, the line from its effector to the hips may lean off the hold's outward normal by at most `atan(friction)`", async () => {
+  test("only the wall foot bearing alone must keep the line to the hips inside its friction cone", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const face: IAutoMovieAffordance = {
       id: "face",
@@ -3583,14 +3584,49 @@ describe("base hang friction", () => {
         },
       ];
     }
-    assert.ok(requireMotionValue(AutoMovieMotionHumanBase.hang(context, { phases, stances: wallStep(1000) }))
-        .tracks.length > 0, "a wide cone admits the wall step");
-    const error = readMotionFinding(AutoMovieMotionHumanBase.hang(context, { phases, stances: wallStep(0.1) }));
+    function transfer(friction: number): IAutoMovieMotionHumanBase.IHangStance<string>[] {
+      const stances = wallStep(friction);
+      // Keep the planted wall foot and lift its companion at the step.
+      stances.push({
+        time: "end",
+        holds: [stances[1]!.holds[0]!],
+        free: [{ type: "foot", side: "right" }],
+      });
+      return stances;
+    }
+    const shared: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+      AutoMovieMotionHumanBase.hang(context, { phases, stances: wallStep(0.1) }),
+    );
+    const alone: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+      AutoMovieMotionHumanBase.hang(context, { phases, stances: transfer(1000) }),
+    );
+    assert.ok(alone.tracks.length > 0, "a wide cone admits the wall step");
+    // The swing takes two thirds of the 0.6 s transfer. Both feet bear
+    // from the 0.8 s landing until the 1 s stance releases the floor foot.
+    const landing: number = 0.8 / phases.end;
+    const step: number = phases.time("step") / phases.end;
+    for (const base of [shared, alone])
+      assert.ok(base.contacts.some((w) =>
+        w.part === "leftFoot" && w.support.kind === "prop" &&
+          w.support.subject === "wall" && nclose(w.start, landing) && w.end === 1,
+      ), "the wall foot bears from landing through the end");
+    assert.ok(shared.contacts.some((w) =>
+      w.part === "rightFoot" && w.start <= landing && w.end === 1,
+    ), "the floor foot shares the load throughout");
+    assert.ok(alone.contacts.some((w) =>
+      w.part === "rightFoot" && w.start <= landing && nclose(w.end, step),
+    ), "the floor foot releases at the step");
+    assert.ok(alone.contacts.every((w) =>
+      w.part === "leftFoot" || w.end <= step,
+    ), "only the wall foot bears after the transfer");
+    const error = readMotionFinding(AutoMovieMotionHumanBase.hang(context, { phases, stances: transfer(0.1) }));
     assert.ok(error.kind === "base" &&
         error.axis === "stances[1].holds[0].friction" &&
         error.feasible?.kind === "range" &&
         error.feasible.minimum !== null &&
         error.feasible.minimum > 0.1, "a narrow cone refuses it on the hold's friction");
+    assert.ok(nclose(error.location!.filmTime!, context.offset + 1.2),
+      "the check samples the middle of the sole support interval");
   });
 });
 

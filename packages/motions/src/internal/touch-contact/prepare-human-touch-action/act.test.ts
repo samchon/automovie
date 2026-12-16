@@ -12,6 +12,7 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanPrepared,
@@ -83,51 +84,73 @@ test("an absent handhold cannot publish a grip or a contact", async (): Promise<
   assert.equal(result.errors[0]!.location?.filmTime, 3);
 });
 
-describe("act", async () => {
-  const body = await humanFixtureBody("m-average");
+describe("act", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
 
-  for (const [kind, region, x, z, yaw, moving] of [
-    ["hold", "shoulderLeft", 0, 0.6, 180, false],
-    ["press", "shoulderLeft", -0.05, 0.55, 90, false],
-    ["press", "shoulderLeft", -0.05, 0.55, 90, true],
-    ["hold", "upperArmLeft", 0.22, 0.55, 180, false],
-    ["hold", "shoulderLeft", 0, 0.6, 180, true],
+  for (const [kind, region, x, z, yaw, motion, partnerEnd] of [
+    ["hold", "shoulderLeft", 0, 0.6, 180, "still", 6],
+    ["press", "shoulderLeft", -0.05, 0.55, 90, "still", 6],
+    ["press", "shoulderLeft", -0.05, 0.55, 90, "moving", 6],
+    ["hold", "upperArmLeft", 0.22, 0.55, 180, "still", 6],
+    ["hold", "shoulderLeft", 0, 0.6, 180, "stopped", 6],
+    // Two complete sine periods cover the paced approach and contact.
+    ["hold", "shoulderLeft", 0, 0.6, 180, "moving", 4 * Math.PI],
   ] as const)
-    test(`a palm stays on the partner's ${moving ? "moving " : ""}${region} through a ${kind}`, (): void => {
+    test(`a palm stays on the partner's ${motion === "still" ? "" : motion + " "}${region} through a ${kind}`, (): void => {
       const partner: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
         at: { x, y: 0, z },
         yaw,
       }).entry.posture;
-      const carry = prepareCarryHumanPosture({ position: ZERO, rotation: IDENTITY })(partner);
-      const posture = (t: number): IAutoMovieMotionHumanPosture => moving
-        ? carry({ position: { x: 0.04 * Math.sin(t), y: 0, z: 0 }, rotation: IDENTITY })
-        : partner;
+      const carry: ReturnType<ReturnType<typeof prepareCarryHumanPosture>> | undefined =
+        motion === "still" ? undefined : prepareCarryHumanPosture({ position: ZERO, rotation: IDENTITY })(partner);
+      function posture(t: number): IAutoMovieMotionHumanPosture {
+        return carry === undefined
+          ? partner
+          : carry({ position: { x: 0.04 * Math.sin(t), y: 0, z: 0 }, rotation: IDENTITY });
+      }
       const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams> =
         motionActionContext<IAutoMovieMotionHumanTouch.IParams>(
           body,
           { kind, hand: "right", effector: "palm", target: { kind: "person", subject: "b", region } },
-          { partners: [{ subject: "b", body, plan: { end: 6, events: [], contacts: [], posture } }] },
+          { partners: [{ subject: "b", body, plan: { end: partnerEnd, events: [], contacts: [], posture } }] },
         );
-      const paced = preparePaceHumanMotion(
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(preparePaceHumanMotion(
         (input: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanTouch.touch> =>
           AutoMovieMotionHumanTouch.touch({ ...input, params: context.params }),
-      )(context);
-      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(paced.motion);
-      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-      const display = motionActionContext.prepareDisplay(body);
-      const palm = AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "palm", "flat");
-      const surface = body.surfaces.regions[region];
-      const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
-      const start: number = plan.events.find((event) => event.name === "ready")!.time;
-      const end: number = plan.events.find((event) => event.name === "relax")!.time;
+      )(context).motion);
+      const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+        AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      const display: ReturnType<typeof motionActionContext.prepareDisplay> = motionActionContext.prepareDisplay(body);
+      const palm: ReturnType<typeof AutoMovieMotionHumanHandFrame.prepareOf> =
+        AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "palm", "flat");
+      const surface: typeof body.surfaces.regions[typeof region] = body.surfaces.regions[region];
+      const point: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint> =
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
+      const start: number = plan.events.find((event: typeof plan.events[number]): boolean => event.name === "ready")!.time;
+      const end: number = plan.events.find((event: typeof plan.events[number]): boolean => event.name === "relax")!.time;
       assert.ok(start > 0 && end > start && plan.end > end);
-      for (const t of [start, (start + end) / 2, end, start]) {
-        const site = point(display(posture(t)).bones[AutoMovieCoreBoneIndex[surface.bone]]!);
+      if (motion === "moving") {
+        assert.ok(end <= partnerEnd, "the partner must move through release");
+        // A single fixed palm cannot satisfy both disjoint site bounds.
+        if (kind === "hold")
+          assert.ok(0.04 * Math.abs(Math.sin(end) - Math.sin(start)) > 2 * AutoMovieCoreFilmTolerance.SITE);
+      } else if (motion === "stopped") assert.ok(start >= partnerEnd, "the partner must have stopped before contact");
+      const bone: number = AutoMovieCoreBoneIndex[surface.bone];
+      // A finished partner holds the last displayed pose.
+      const held: IAutoMovieVector3 | undefined = motion === "moving"
+        ? undefined
+        : point(display(posture(partnerEnd)).bones[bone]!);
+      function check(t: number): void {
+        const site: IAutoMovieVector3 = held ?? point(display(posture(t)).bones[bone]!);
         const hand: IAutoMovieVector3 =
           palm(display(read(t, [], undefined, context.entry.posture)).bones).point;
         const gap: number = AutoMovieCoreVector3.distance(hand, site);
         assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `${gap} m from ${region} at ${t} s`);
       }
+      // Check both ends, the midpoint, every 60 Hz sample and a reverse seek.
+      check(start);
+      for (let frame: number = Math.floor(start * 60) + 1; frame < end * 60; ++frame) check(frame / 60);
+      for (const t of [(start + end) / 2, end, start]) check(t);
     });
 
   function perform(params: IAutoMovieMotionHumanTouch.IParams): AutoMovieMotionHumanPerformance {
