@@ -2,7 +2,6 @@ import type { ISoftBodyDihedralFold } from "../soft-body-bending/ISoftBodyDihedr
 
 export interface IFabricBend {
   readonly vertices: readonly number[];
-  readonly stiffness: number;
   readonly angle: ISoftBodyDihedralFold["angle"];
   readonly gradient: ISoftBodyDihedralFold["gradient"];
 }

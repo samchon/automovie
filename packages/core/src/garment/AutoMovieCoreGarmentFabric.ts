@@ -27,6 +27,8 @@ export namespace AutoMovieCoreGarmentFabric {
     /** Stored energies in joules. */
     readonly membrane: number;
     readonly bending: number;
+    /** Part of the bending energy on faces incident on a free edge, joules. */
+    readonly boundaryBending: number;
     /** External holding forces in newtons per particle, excluding gravity. */
     readonly reactions: readonly IAutoMovieVector3[];
   }
@@ -58,6 +60,8 @@ export namespace AutoMovieCoreGarmentFabric {
 
   export interface IPrepared {
     readonly fabric: IAutoMovieGarmentFabric;
+    /** Face indices using the averaged operator because the six-point fit is singular. */
+    readonly averagedFaces: readonly number[];
     /** Represented surface mass in kg, excluding separately lumped trim. */
     readonly mass: number;
     /**
@@ -80,7 +84,10 @@ export namespace AutoMovieCoreGarmentFabric {
   }
 
   /**
-   * Bind grain, shape gradients and hinge weights to the flat charts.
+   * Bind grain, shape gradients and isotropic bending to the flat charts.
+   * The quadratic curvature fit assumes small strains and resolved folds.
+   * Free edges carry zero slope jump. Eased seams use the mean bank length.
+   * Singular stencils use the average of incident face normals instead.
    * Report material, panel and face errors in that order.
    */
   export function prepare(

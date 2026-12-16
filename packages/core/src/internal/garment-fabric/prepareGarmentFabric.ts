@@ -12,10 +12,12 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { prepareSoftBodyDihedralAngle } from "../soft-body-bending/prepareSoftBodyDihedralAngle";
 import { prepareSoftBodyDihedralGradient } from "../soft-body-bending/prepareSoftBodyDihedralGradient";
 import type { IFabricBend } from "./IFabricBend";
+import type { IFabricCurvature } from "./IFabricCurvature";
 import type { IFabricElement } from "./IFabricElement";
 import type { IFabricSide } from "./IFabricSide";
 import { fabricCantilever } from "./fabricCantilever";
 import { measureFabric } from "./measureFabric";
+import { prepareFabricCurvature } from "./prepareFabricCurvature";
 import { stepFabricCoupon } from "./stepFabricCoupon";
 import { validateGarmentFabric } from "./validateGarmentFabric";
 
@@ -42,6 +44,7 @@ export function prepareGarmentFabric(
     reject("topology", "Incomplete triangle charts", indices.length);
   const elements: IFabricElement[] = [];
   const bends: IFabricBend[] = [];
+  const stencils: IFabricSide[][] = [];
   const sides: Map<string, IFabricSide> = new Map();
   let mass: number = 0;
   for (let i: number = 0; i + 2 < indices.length; i += 3) {
@@ -81,6 +84,8 @@ export function prepareGarmentFabric(
       continue;
     }
     elements.push({ vertices, area, warp, weft });
+    const stencil: IFabricSide[] = [];
+    stencils.push(stencil);
     mass += area * fabric.density;
     for (let k: number = 0; k < 3; ++k) {
       const j: number = (k + 1) % 3;
@@ -95,17 +100,22 @@ export function prepareGarmentFabric(
         reject(path, "Repeated directed side or duplicate triangle", draw);
         continue;
       }
-      sides.set(`${p}:${q}`, { opposite, length, area });
+      const point: IAutoMovieVector2 = flat[draw[(k + 2) % 3]!]!;
+      const tx: number = (to.x - from.x) / length;
+      const ty: number = (to.y - from.y) / length;
+      const side: IFabricSide = {
+        opposite, length, x: tx, y: ty, height: det / length,
+        along: (point.x - from.x) * tx + (point.y - from.y) * ty,
+      };
+      sides.set(`${p}:${q}`, side);
+      stencil.push(side);
       if (!other) continue;
-      // Discrete Shells (Grinspun et al., 2003). Use the mean seam length
-      // for eased banks and dual width (A1 + A2) / length so that a regular
-      // strip under cylindrical curvature integrates B * curvature² / 2.
-      const common: number = (length + other.length) / 2;
-      const stiffness: number = fabric.bending * common ** 2 / (area + other.area);
-      if (!(stiffness > 0 && Number.isFinite(stiffness)))
-        reject(path, "Unrepresentable bending weight", stiffness);
+      side.neighbor = other;
+      other.neighbor = side;
+      side.bend = bends.length;
+      other.bend = bends.length;
       bends.push({
-        vertices: [p, q, opposite, other.opposite], stiffness,
+        vertices: [p, q, opposite, other.opposite],
         angle: prepareSoftBodyDihedralAngle(p, q, opposite, other.opposite),
         gradient: prepareSoftBodyDihedralGradient(p, q, opposite, other.opposite),
       });
@@ -113,11 +123,19 @@ export function prepareGarmentFabric(
   }
   if (errors.length) return { success: false, errors, value: null };
   if (!(mass > 0 && Number.isFinite(mass))) return refuseGeometry("measurement", "Invalid fabric mass");
+  const averagedFaces: number[] = [];
+  const curvature: IFabricCurvature[][] = stencils.map((stencil, i) =>
+    prepareFabricCurvature(stencil, i, averagedFaces));
+  for (const [i, weights] of curvature.entries())
+    for (const { xx, xy, yy } of weights)
+      if (![xx, xy, yy].every(Number.isFinite))
+        reject(`faces[${i}]`, "Unrepresentable curvature operator", [xx, xy, yy]);
+  if (errors.length) return { success: false, errors, value: null };
   const material: IAutoMovieGarmentFabric = { ...fabric };
   return { success: true, value: {
-    fabric: material, mass,
+    fabric: material, mass, averagedFaces,
     measure: (positions: readonly IAutoMovieVector3[], normals: readonly IAutoMovieVector3[]): Fabric.Result<Fabric.IMeasurement> =>
-      measureFabric(material, count, elements, bends, positions, normals),
+      measureFabric(material, count, elements, bends, curvature, positions, normals),
     step: (step: Fabric.IStep): Fabric.Result<Fabric.IResponse> => stepFabricCoupon(material, step),
     cantilever: (length: number, acceleration: number): Fabric.Result<number> =>
       fabricCantilever(material, length, acceleration),

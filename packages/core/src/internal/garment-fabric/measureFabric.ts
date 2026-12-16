@@ -8,6 +8,7 @@ import type { AutoMovieCoreGarmentFabric as Fabric } from "../../garment/AutoMov
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { addScaled, cross, dot, length, scale, subtract } from "../vectors/vector3";
 import type { IFabricBend } from "./IFabricBend";
+import type { IFabricCurvature } from "./IFabricCurvature";
 import type { IFabricElement } from "./IFabricElement";
 import { yarnStress } from "./yarnStress";
 
@@ -21,6 +22,7 @@ export function measureFabric(
   count: number,
   elements: readonly IFabricElement[],
   bends: readonly IFabricBend[],
+  curvature: readonly IFabricCurvature[][],
   positions: readonly IAutoMovieVector3[],
   normals: readonly IAutoMovieVector3[],
 ): Fabric.Result<Fabric.IMeasurement> {
@@ -74,16 +76,37 @@ export function measureFabric(
     }
   }
   if (errors.length) return { success: false, errors, value: null };
+  // Zero Poisson coupling, as for the membrane. Integrate the squared
+  // Frobenius norm, then differentiate the same quadratic form. Each
+  // hinge receives the contributions of both incident triangles.
+  const angles: Float64Array = Float64Array.from(bends, (bend) => bend.angle(xyz));
+  const moments: Float64Array = new Float64Array(bends.length);
+  let boundaryBending: number = 0;
+  for (const [i, weights] of curvature.entries()) {
+    const stiffness: number = fabric.bending * elements[i]!.area;
+    let a: number = 0;
+    let b: number = 0;
+    let c: number = 0;
+    for (const { bend, xx, xy, yy } of weights) {
+      a += xx * angles[bend]!;
+      b += xy * angles[bend]!;
+      c += yy * angles[bend]!;
+    }
+    const energy: number = stiffness * (a * a + 2 * b * b + c * c) / 2;
+    bending += energy;
+    if (weights.length < 3) boundaryBending += energy;
+    for (const { bend, xx, xy, yy } of weights)
+      moments[bend]! += stiffness * (xx * a + 2 * xy * b + yy * c);
+  }
   const scratch: Float64Array = new Float64Array(12);
-  for (const bend of bends) {
-    const angle: number = bend.angle(xyz);
+  for (const [j, bend] of bends.entries()) {
+    const angle: number = angles[j]!;
     const gradient: ArrayLike<number> | null = bend.gradient(xyz, scratch);
     if (!gradient || !(Math.abs(angle) < Math.PI)) {
       errors.push(...refuseGeometry("measurement", "Unresolved fabric hinge", { value: bend.vertices }).errors);
       continue;
     }
-    const moment: number = bend.stiffness * angle;
-    bending += moment * angle / 2;
+    const moment: number = moments[j]!;
     for (const [i, vertex] of bend.vertices.entries()) {
       const force: IAutoMovieVector3 = reactions[vertex]!;
       force.x += moment * gradient[3 * i]!;
@@ -95,5 +118,5 @@ export function measureFabric(
   if (!Number.isFinite(membrane + bending) ||
       reactions.some((r: IAutoMovieVector3): boolean => ![r.x, r.y, r.z].every(Number.isFinite)))
     return refuseGeometry("measurement", "Unrepresentable fabric energy or reaction");
-  return { success: true, value: { metrics, membrane, bending, reactions } };
+  return { success: true, value: { metrics, membrane, bending, boundaryBending, reactions } };
 }

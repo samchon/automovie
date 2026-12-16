@@ -98,6 +98,11 @@ describe("garmentFabric", () => {
         ({ x: x + y / 5, y, z: 0 })), new Array<IAutoMovieVector3>(8).fill(normal)));
       assert.ok(nclose(held.metrics[0]!.shear, Math.atan(0.2), tolerance));
       assert.ok(nclose(held.metrics[0]!.areaRatio, 1, tolerance));
+      // Simple shear by 0.2 gives transverse Green strain 0.02.
+      // The work and top-edge traction include this yarn extension.
+      const top: number = held.reactions.reduce((sum, r, i) => sum + (i % 2 ? r.x : 0), 0);
+      assert.ok(nclose(held.membrane, material === woven ? 0.27 : 0.027, tolerance));
+      assert.ok(nclose(top, material === woven ? 11.6 : 1.16, tolerance));
       const response = admit(reader.step({ mode: "warp", strain: 0, load: 8, duration: 100, tolerance }));
       assert.ok(nclose(response.strain, material === woven ? 0.01 : 0.1, tolerance));
       // A 10 cm horizontal cantilever, 0.2 kg/m² under 1 m/s².
@@ -132,6 +137,86 @@ describe("garmentFabric", () => {
         const h: number = 1e-6;
         assert.ok(nclose(held.reactions[0]!.z, (energy(h) - energy(-h)) / (2 * h), 1e-8));
       }
+  });
+
+  it("converges to the same cylindrical bending energy across both diagonal directions", () => {
+    // A 1 m by 0.25 m swatch on a unit cylinder has one principal
+    // curvature of 1/m and one of zero, whichever way the chart is cut.
+    const exact: number = 0.5 * woven.bending * 0.25;
+    for (const flip of ["forward", "reverse", "alternating"]) {
+      let previous: number = Infinity;
+      for (const n of [4, 8, 16]) {
+        const flat: IAutoMovieVector2[] = [];
+        const indices: number[] = [];
+        const stride: number = 4 * n + 1;
+        for (let row: number = 0; row <= n; ++row)
+          for (let column: number = 0; column < stride; ++column) {
+            const i: number = flat.length;
+            flat.push({ x: column / (4 * n), y: row / (4 * n) });
+            if (row === n || column === stride - 1) continue;
+            const j: number = i + stride;
+            if (flip === "reverse" || (flip === "alternating" && (row + column) % 2))
+              indices.push(i, i + 1, j, j, i + 1, j + 1);
+            else indices.push(i, i + 1, j + 1, i, j + 1, j);
+          }
+        const masses: number[] = new Array<number>(flat.length).fill(0);
+        for (const i of indices) masses[i]! += 0.05 / indices.length;
+        const reader = admit(Fabric.prepare({
+          flat, indices, masses, panels: flat.map(() => "sample"),
+          particles: flat.map((_, i: number): number => i), seams: [], rims: [],
+        }, patch(warp), woven));
+        const positions = flat.map(({ x, y }) => {
+          const arc: number = (x + y) * Math.SQRT1_2;
+          return { x: Math.sin(arc), y: (y - x) * Math.SQRT1_2, z: 1 - Math.cos(arc) };
+        });
+        const normals = new Array<IAutoMovieVector3>(indices.length / 3).fill(normal);
+        const held = admit(reader.measure(positions, normals));
+        const error: number = Math.abs(held.bending / exact - 1);
+        assert.deepEqual(reader.averagedFaces, []);
+        // The 10n perimeter edges touch different triangles except at
+        // two corners on the uniform meshes. Compare the interior and
+        // free edge densities separately at the squared cell diagonal.
+        const boundary: number = (10 * n - (flip === "alternating" ? 0 : 2)) / (8 * n * n);
+        const diameter2: number = 2 / (4 * n) ** 2;
+        assert.ok(Math.abs(held.boundaryBending / (exact * boundary) - 1) < diameter2);
+        const inside: number = held.bending - held.boundaryBending;
+        assert.ok(Math.abs(inside / (exact * (1 - boundary)) - 1) < diameter2);
+        // Missing outward hinges affect at most a perimeter strip
+        // one cell wide, with area fraction below 2.5/n.
+        assert.ok(error < 2.5 / n, JSON.stringify({ n, flip, error }));
+        assert.ok(error <= previous + tolerance);
+        previous = error;
+        // Move an interior point off the cylindrical surface. The
+        // derivative must include every neighbouring triangle's moment.
+        const point: number = (n / 2) * stride + n * 2;
+        function total(dz: number): number {
+          const moved = positions.map((p, i) => i === point ? { ...p, z: p.z + dz } : p);
+          const result = admit(reader.measure(moved, normals));
+          return result.membrane + result.bending;
+        }
+        const h: number = 1e-7;
+        assert.ok(nclose(held.reactions[point]!.z, (total(h) - total(-h)) / (2 * h), 1e-8));
+      }
+    }
+  });
+
+  it("keeps a resolved fold on a cocircular six-point patch and reports the singular face", () => {
+    const flat: IAutoMovieVector2[] = Array.from({ length: 6 }, (_, i: number) => ({
+      x: 0.5 + 0.1 * Math.cos(i * Math.PI / 3), y: 0.125 + 0.1 * Math.sin(i * Math.PI / 3),
+    }));
+    const indices: number[] = [0, 2, 4, 0, 1, 2, 2, 3, 4, 4, 5, 0];
+    const reader = admit(Fabric.prepare({
+      flat, indices, masses: flat.map(() => woven.density * Math.sqrt(3) * 0.01 / 4),
+      panels: flat.map(() => "sample"), particles: flat.map((_, i: number): number => i),
+      seams: [], rims: [],
+    }, patch(warp), woven));
+    assert.deepEqual(reader.averagedFaces, [0]);
+    const normals = new Array<IAutoMovieVector3>(4).fill(normal);
+    const rest = admit(reader.measure(flat.map(({ x, y }) => ({ x, y, z: 0 })), normals));
+    assert.ok(nclose(rest.bending, 0, tolerance));
+    const held = admit(reader.measure(flat.map(({ x, y }) => ({ x, y, z: 0.1 * (x - 0.5) ** 2 })), normals));
+    assert.ok(held.bending > held.boundaryBending && held.boundaryBending > 0);
+    assert.ok(nclose(held.reactions.reduce((sum, r) => sum + r.z, 0), 0, tolerance));
   });
 
   it("matches a time constant of unloaded recovery and refuses unresolved residuals", () => {
