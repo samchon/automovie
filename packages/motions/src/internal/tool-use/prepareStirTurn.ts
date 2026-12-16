@@ -108,10 +108,17 @@ export function prepareStirTurn(
         const result = stir.trial !== undefined
           ? stir.trial(goal)
           : (fit ??= prepareFit(body, side))(goal, undefined, false, true);
-        retain?.(demand, goal, result);
         error = Number.isFinite(result.judged) ? Math.max(error, result.judged) : Infinity;
         if (best && error > bound && error >= best.error) break;
         wrist = Math.max(wrist, Math.hypot(...angles(result.pose).hand));
+        if (!Number.isFinite(wrist)) {
+          // A missing wrist score cannot win even when the tip is on target.
+          // If every roll fails, the pickup must see the same failed key.
+          demand.least = Infinity;
+          error = Infinity;
+          break;
+        }
+        retain?.(demand, goal, result);
         if (best && best.error <= bound && wrist >= least) break;
       }
       if (best === undefined || (error <= bound
