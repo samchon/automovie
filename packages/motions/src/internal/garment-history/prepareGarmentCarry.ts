@@ -1,4 +1,7 @@
-import { AutoMovieCoreGarmentBudget, AutoMovieCoreGarmentSurface, AutoMovieCoreKeyframeSearch } from "@automovie/core";
+import {
+  AutoMovieCoreGarmentBudget, AutoMovieCoreGarmentSurface,
+  AutoMovieCoreKeyframeSearch, AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   IAutoMovieError, IAutoMovieGarmentHistory, IAutoMovieMeshPhysicalSource,
   IAutoMovieMotionCurve, IAutoMovieMotionPositionTrack, IAutoMovieMotionSecondsInput,
@@ -104,24 +107,48 @@ export function prepareGarmentCarry(track: Pose.ICarry): Result {
   }
   const surface = AutoMovieCoreGarmentSurface.prepare(subject, topology);
   if (!surface.success) return surface;
-  const fitted = track.fit(keys[0]!);
+  const fitted = track.fit({ time: keys[0]!.time, support: keys[0]!.support });
   if (!fitted.success) return fitted;
   const { positions, topology: binding } = fitted.value;
   if ((binding && binding !== topology) || positions.length !== 3 * topology.masses.length)
     return refuse("fit", binding, "The declared sewn particle layout.");
   const entry: number[] = Array.from(positions);
+  const profile = shape === "minimumJerk" ? AutoMovieCoreMotionSampling.prepareMinimumJerk() : undefined;
+  // The extreme departure from the chord satisfies s'(u)=1. Symmetry
+  // leaves one root below 1/2, where u(1-u) = 1 / sqrt(30).
+  let bow: number | undefined;
   let prior: number[] = entry;
   for (const [i, key] of keys.entries()) {
     const next: number[] = i ? translate(entry, key.offset) : entry;
     if (!next.every((x: number): boolean => Number.isFinite(Math.fround(x))))
       return refuse("boundaries[" + i + "]", key, "Finite drawable particle coordinates.");
     if (i) {
-      const check = track.check(keys[i - 1]!, key, prior, next);
+      const previous = keys[i - 1]!;
+      const path = tracks[i - 1]!;
+      let deviation: number | undefined;
+      const check = track.check(
+        { time: previous.time, support: previous.support },
+        { time: key.time, support: key.support }, prior, next, {
+          at: path.at,
+          get deviation(): number {
+            if (!profile) return 0;
+            if (bow === undefined) {
+              const first: number = (1 - Math.sqrt(1 - 4 / Math.sqrt(30))) / 2;
+              bow = first - profile.share(first);
+            }
+            if (deviation === undefined)
+              deviation = bow * Math.hypot(key.offset.x - previous.offset.x,
+                key.offset.y - previous.offset.y, key.offset.z - previous.offset.z);
+            return deviation;
+          },
+        });
       if (!check.success) return { success: false, value: null, errors: check.errors };
     }
     prior = next;
   }
-  const base: IAutoMovieSoftBodySurface = surface.value(entry, 0);
+  // Consumers that record only the accepted physical keys, such as a
+  // baked take, never need material charts or the expanded normal field.
+  let base: IAutoMovieSoftBodySurface | undefined;
   const after = AutoMovieCoreKeyframeSearch.prepareFirstAfter(keys.length, (i: number): number => keys[i]!.time);
   const start: number = keys[0]!.time;
   const end: number = keys.at(-1)!.time;
@@ -131,6 +158,7 @@ export function prepareGarmentCarry(track: Pose.ICarry): Result {
       if (!(t >= start && t <= end)) return null;
       const i: number = after(t) - 1;
       const offset: Vector = i === tracks.length ? keys[i]!.offset : tracks[i]!.at(t);
+      if (!base) base = surface.value(entry, 0);
       return { time: t, support: keys[i]!.support, surface: project(base, offset, i) };
     },
     read(t: number): Dressing.IMaterial | undefined {
@@ -138,7 +166,7 @@ export function prepareGarmentCarry(track: Pose.ICarry): Result {
       const i: number = Math.min(after(t) - 1, tracks.length - 1);
       const path: IAutoMovieMotionPositionTrack = tracks[i]!;
       const u: number = (t - path.start) / (path.end - path.start);
-      const speed: number = shape === "linear" ? 1 : 30 * u * u * (1 - u) * (1 - u);
+      const speed: number = profile ? profile.rate(Math.min(u, 1 - u)) : 1;
       const rate: Vector = rates[i]!;
       const velocities: Float64Array = new Float64Array(entry.length);
       for (let j: number = 0; j < entry.length; j += 3) {

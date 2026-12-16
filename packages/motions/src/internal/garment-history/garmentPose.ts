@@ -5,7 +5,9 @@ import type {
 
 import type { AutoMovieMotionGarmentPose as Pose } from "../../garment/AutoMovieMotionGarmentPose";
 
-export function garmentPose(track: Pose.ITrack): Pose.Result {
+import type { ICurvedTrack } from "./ICurvedTrack";
+
+export function garmentPose(track: Pose.ITrack | ICurvedTrack): Pose.Result {
   const {subject,item,cut,material,topology,limit} = track;
   // A live fitter may advance the authoring clock while preparing a key.
   const boundaries: Pose.IBoundary[] = track.boundaries.map(
@@ -33,6 +35,7 @@ export function garmentPose(track: Pose.ITrack): Pose.Result {
     AutoMovieCoreGarmentSurface.prepare(subject,topology);
   if (!surface.success) return surface;
   const frames: Float64Array[] = [];
+  const curves: ((seconds: number) => number[])[] = [];
   for (const [i,key] of boundaries.entries()) {
     const result: IAutoMovieResult<Pose.IFit,IAutoMovieError,null> = track.fit({ ...key });
     if (!result.success) {
@@ -49,7 +52,14 @@ export function garmentPose(track: Pose.ITrack): Pose.Result {
       fail("boundaries[" + i + "].positions",key.time,"Finite drawable XYZ positions.");
       break;
     }
-    if (i > 0) {
+    if (i > 0 && "admit" in track) {
+      const interval = track.admit({ ...boundaries[i - 1]! }, { ...key }, frames[i - 1]!, frame);
+      if (!interval.success) {
+        errors.push(...interval.errors);
+        break;
+      }
+      curves.push(interval.value);
+    } else if (i > 0 && "check" in track) {
       const interval: IAutoMovieResult<unknown,IAutoMovieError,unknown> =
         track.check({ ...boundaries[i-1]! }, { ...key }, frames[i-1]!, frame);
       if (!interval.success) {
@@ -69,6 +79,8 @@ export function garmentPose(track: Pose.ITrack): Pose.Result {
       if (!(t >= start && t <= end)) return null;
       const i: number = after(t)-1;
       const key: Pose.IBoundary = keys[i]!;
+      if (t !== key.time && curves[i] !== undefined)
+        return { time: t, support: key.support, surface: surface.value(curves[i]!(t), i) };
       const xyz: number[] = Array.from(frames[i]!);
       if (t !== key.time) {
         const u: number = (t-key.time)/(keys[i+1]!.time-key.time);

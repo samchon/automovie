@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieCoreGarmentContact as Contact } from "@automovie/core";
 import type { IAutoMovieGarmentHistory, IAutoMovieGarmentTopology, IAutoMovieGeometryError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { it } from "vitest";
@@ -53,6 +54,31 @@ it("stops and restarts on the exact transfer key without replaying a fit", () =>
     assert.ok(nclose(material.velocities[2]!, Number.isInteger(t) ? 0 : t < 1 ? 1.875 : -1.875, 1e-12));
   }
   assert.equal(visits, 1);
+});
+
+it("keeps a curved support sweep from tunnelling through a moving sheet", () => {
+  const input: Pose.ITrack = track(() => {});
+  const indices: number[] = [0, 1, 2, 2, 1, 3];
+  // At t=1/4, the rest-to-rest lift has risen 53/512 metres while
+  // the linear sheet has risen 1/4 metre from 75/512 metres below.
+  const sheet = (z: number): number[] => [0,0,z,1,0,z,0,1,z,1,1,z];
+  const result = Pose.carry({
+    ...input, shape: "minimumJerk",
+    boundaries: input.boundaries.slice(0, 2).map((key) => ({
+      ...key, offset: { x: 0, y: 0, z: key.time },
+    })),
+    check(_a, _b, start, end, sweep) {
+      assert.equal(sweep.at(0.25).z, 53/512);
+      const inspected = Contact.check({
+        cloth: { start, end, indices, deviation: sweep.deviation },
+        wearer: { start: sheet(-75/512), end: sheet(1-75/512), indices, deviation: 0 },
+        clearance: 0, selfClearance: 0, activation: 0, timeTolerance: 1e-6, budget: 128,
+      });
+      assert.equal(inspected.value?.first?.pair, "wearer");
+      return inspected;
+    },
+  });
+  assert.ok(!result.success);
 });
 
 it("shares physical normals across UV charts and never fits on seek", () => {

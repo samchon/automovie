@@ -3,6 +3,7 @@ import type {
   IAutoMovieError, IAutoMovieGarmentHistory, IAutoMovieGarmentTopology, IAutoMovieResult, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ICurvedTrack } from "../internal/garment-history/ICurvedTrack";
 import { garmentPose } from "../internal/garment-history/garmentPose";
 import { prepareGarmentCarry } from "../internal/garment-history/prepareGarmentCarry";
 import type { AutoMovieMotionGarmentDressing } from "./AutoMovieMotionGarmentDressing";
@@ -48,7 +49,7 @@ export namespace AutoMovieMotionGarmentPose {
    * Validate identifiers, clock and cost before any fit. On a live failure
    * retain only the accepted prefix. Sampling performs no placement or solve.
    */
-  export function prepare(track: ITrack): Result {
+  export function prepare(track: ITrack | ICurvedTrack): Result {
     return garmentPose(track);
   }
 
@@ -58,8 +59,17 @@ export namespace AutoMovieMotionGarmentPose {
     readonly boundaries: readonly (IBoundary & { readonly offset: IAutoMovieVector3 })[];
     /** Stop at every key, or pass through every transfer at the same velocity. */
     readonly shape: "minimumJerk" | "linear";
-    /** Validate the whole sweep, using the declared clock for any moving obstacle. */
-    readonly check: ITrack["check"];
+    /** Validate the whole sweep on the supplied production clock. */
+    readonly check: (start: IBoundary, end: IBoundary, a: ArrayLike<number>, b: ArrayLike<number>,
+      sweep: ISweep) => ReturnType<ITrack["check"]>;
+  }
+
+  /** Shared support displacement for every physical vertex of a carried cut. */
+  export interface ISweep {
+    /** Maximum departure in metres from the chord between these two endpoints. */
+    readonly deviation: number;
+    /** Displacement from the initial entry at a production second inside this interval. */
+    readonly at: (t: number) => IAutoMovieVector3;
   }
 
   export interface ICarried extends IAutoMovieGarmentHistory {
