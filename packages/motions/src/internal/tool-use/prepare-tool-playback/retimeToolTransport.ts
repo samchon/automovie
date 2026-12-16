@@ -44,7 +44,7 @@ export function retimeToolTransport(
     const rates: ReturnType<ReturnType<typeof prepareBoundedHumanArmKnotRates>> =
       prepareBoundedHumanArmKnotRates(context)(path.x);
     const span: number = context.times.at(-1)! - context.times[0]!;
-    if (prepareHumanArmContinuousDuration(context, () => rates)(path.x) > span)
+    if (!(prepareHumanArmContinuousDuration(context, () => rates)(path.x) <= span))
       return undefined;
     return {
       admitted: true,

@@ -14,6 +14,7 @@ import type { IHumanGraspPlacement } from "../grasp/IHumanGraspPlacement";
 import { graspPlacement } from "../grasp/graspPlacement";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import type { GraspReach } from "./prepare-human-grasp-search/GraspReach";
+import type { GraspTrial } from "./prepare-human-grasp-search/GraspTrial";
 import type {
   GraspUseReader,
 } from "./prepare-human-grasp-search/GraspUseReader";
@@ -178,6 +179,10 @@ export function prepareHumanGraspSearch(
         if (resume !== undefined) return probe === undefined ? resume(best) : best;
         const { turn, tilt, wrist, grasp, preference }: ICandidate = next;
         const reference: IAutoMovieHumanLimbReference = referenceOf(grasp.pose);
+        const trial: GraspTrial | undefined =
+          fixedPosture && stages?.handJudge && stages.worstKey
+            ? (key) => fit(key, reference, false, true)
+            : undefined;
         let miss: number = grasp.miss;
         let departure: number = grasp.departure;
         const keys: IAutoMovieMotionHumanGrasp.IKeyReading[] = [
@@ -189,7 +194,9 @@ export function prepareHumanGraspSearch(
         function lost(key: IStrokeKey): boolean {
           const handJudge: boolean | undefined = fixedPosture && stages?.handJudge;
           const fitted: Pick<IFitted, "miss" | "departure" | "judged"> =
-            handJudge && key.measure !== undefined
+            trial !== undefined && key.trial?.read === trial
+              ? key.trial.score
+              : handJudge && key.measure !== undefined
               ? key.measure((): IFitted => fit(key, reference, false, true), reference)
               : fit(key, reference, false, handJudge);
           const reading: IAutoMovieMotionHumanGrasp.IKeyReading = {
@@ -228,7 +235,12 @@ export function prepareHumanGraspSearch(
           departure = Math.max(departure, lifted.departure);
           if (best.held && miss + preference >= best.least) return best;
         }
-        for (const key of stages?.before?.(wrist, grasp.shown) ?? [])
+        function keysOf(read: IStroke): ReturnType<IStroke> {
+          return trial === undefined
+            ? read(wrist, grasp.shown)
+            : read(wrist, grasp.shown, trial);
+        }
+        for (const key of stages?.before === undefined ? [] : keysOf(stages.before))
           if (lost(key)) return best;
         if (stages?.use !== undefined) {
           // A refused use is first requested after the earlier keys survive.
@@ -238,7 +250,7 @@ export function prepareHumanGraspSearch(
         }
         if (probe !== undefined && stroke !== undefined) {
           const iterator: Iterator<IAutoMovieMotionHumanGrasp.IKey> =
-            stroke(wrist, grasp.shown)[Symbol.iterator]();
+            keysOf(stroke)[Symbol.iterator]();
           // A prefix above the raw tolerance cannot win the nearest
           // pass. It can still win on cost in stable grasp-floor order.
           function advance(incumbent: IBest, limit?: number): IBest {
@@ -256,7 +268,7 @@ export function prepareHumanGraspSearch(
           }
           return advance(best, probe);
         } else if (stroke !== undefined)
-          for (const key of stroke(wrist, grasp.shown))
+          for (const key of keysOf(stroke))
             if (lost(key)) return best;
         return finish();
 

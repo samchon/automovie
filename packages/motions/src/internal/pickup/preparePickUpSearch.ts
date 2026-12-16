@@ -305,9 +305,10 @@ export function preparePickUpSearch(
     function* demandedStroke(
       _wrist: IAutoMovieMotionHumanHand.IWrist,
       shown: IAutoMovieMotionHumanHand.IWrist,
+      trial?: Parameters<ReturnType<typeof prepareGraspDemandGrip>>[1],
     ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
       if (demands !== undefined && gripOf !== undefined && demanded !== undefined)
-        for (const demand of demands(gripOf(shown))) yield demanded(demand);
+        for (const demand of demands(gripOf(shown, trial))) yield demanded(demand);
     }
 
     // A grasp whose wrist lies beyond the straight arm is tried only when

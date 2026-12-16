@@ -150,9 +150,11 @@ export function prepareHumanArmTrajectoryLay(
             const leaves: IHumanArmTrajectoryModelSite | undefined = sites[from];
             const meets: IHumanArmTrajectoryModelSite | undefined = sites[to];
             const contact: IAutoMovieVector3 | undefined =
-              leaves?.rotation !== undefined && (leaves.touch === true || leaves.skinDistance !== undefined)
+              leaves?.rotation !== undefined &&
+                (leaves.transportContact || leaves.touch === true || leaves.skinDistance !== undefined)
                 ? leaves.contact
-                : meets?.rotation !== undefined && (meets.touch === true || meets.skinDistance !== undefined)
+                : meets?.rotation !== undefined &&
+                    (meets.transportContact || meets.touch === true || meets.skinDistance !== undefined)
                   ? meets.contact
                   : undefined;
             return prepareHumanArmTrajectoryEffector(arm.setup, arms.length === 2)(

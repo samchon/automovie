@@ -12,6 +12,7 @@ import type { IFitted } from "../body-kinematics/prepare-human-grasp-search/IFit
 import type { IStrokeKey } from "../body-kinematics/prepare-human-grasp-search/IStrokeKey";
 import type { IGraspDemand } from "./IGraspDemand";
 import type { IGraspDemandScore } from "./IGraspDemandScore";
+import { graspDemandInputs } from "./graspDemandInputs";
 
 /** Keep only scalar readings for entry-posture rides and future tool demands. */
 export function prepareGraspStroke(
@@ -33,21 +34,13 @@ export function prepareGraspStroke(
       // Each ride follows the candidate's own arm configuration. The
       // demanding action instead chooses its elbow without that reference.
       const { bend } = key;
-      const { point, rotation } = demand?.frame ?? key.wrist;
-      const inputs: unknown[] = [
-        side, bend.x, bend.y, bend.z,
-        point.x, point.y, point.z,
-        rotation.x, rotation.y, rotation.z, rotation.w,
-      ];
-      if (demand === undefined)
-        inputs.push(...reference.upper, ...reference.lower, reference.weight);
-      else {
-        // A reader can move the same vector, even a non-enumerable coordinate.
-        const { tool, back, bound, least, attitude }: IGraspDemand = demand;
-        const { tip, axis } = tool;
-        inputs.push(back, bound, least, attitude, tool.side, tool.prop, tool.length,
-          tip.x, tip.y, tip.z, axis.x, axis.y, axis.z);
-      }
+      const inputs: unknown[] = [side, bend.x, bend.y, bend.z];
+      if (demand === undefined) {
+        const { point, rotation } = key.wrist;
+        inputs.push(point.x, point.y, point.z,
+          rotation.x, rotation.y, rotation.z, rotation.w,
+          ...reference.upper, ...reference.lower, reference.weight);
+      } else inputs.push(...graspDemandInputs(demand));
       return prepareFixedHumanPlan(context, slot, inputs, (): IGraspDemandScore => {
         const { miss, departure, judged }: IFitted = fit();
         return { success: true, miss, departure, judged };

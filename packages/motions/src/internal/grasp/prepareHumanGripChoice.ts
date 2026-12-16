@@ -27,6 +27,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanBendSearchStrainOf } from "../bend-search/prepareHumanBendSearchStrainOf";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { GraspTrial } from "../body-kinematics/prepare-human-grasp-search/GraspTrial";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
@@ -251,6 +252,7 @@ export function prepareHumanGripChoice(
     | ((
         wrist: IAutoMovieMotionHumanHand.IWrist,
         shown: IAutoMovieMotionHumanHand.IWrist,
+        trial?: GraspTrial,
       ) => Generator<IAutoMovieMotionHumanGrasp.IKey>)
     | undefined =
     rides.length === 0 && props.course === undefined && demands === undefined
@@ -258,6 +260,7 @@ export function prepareHumanGripChoice(
       : function* (
           wrist: IAutoMovieMotionHumanHand.IWrist,
           shown: IAutoMovieMotionHumanHand.IWrist,
+          trial?: GraspTrial,
         ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
           // The prop rides the asked wrist rigidly to each later placement,
           // as an attached body rides its link (MoveIt `AttachedBody`): the
@@ -275,7 +278,7 @@ export function prepareHumanGripChoice(
           }
           if (props.course !== undefined) yield* props.course(wrist, shown);
           if (demands !== undefined && gripOf !== undefined && demanded !== undefined)
-            for (const pose of demands(gripOf(shown))) yield measure(demanded(pose), pose);
+            for (const pose of demands(gripOf(shown, trial))) yield measure(demanded(pose), pose);
         };
   // Deduplicate digit closure by wrist coordinates within this preparation
   // call so candidate screening and search never close the same wrist twice.

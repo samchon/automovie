@@ -11,7 +11,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { GraspTrial } from "../body-kinematics/prepare-human-grasp-search/GraspTrial";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
+import { GRASP_TRIAL } from "./GRASP_TRIAL";
 import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
 
 /**
@@ -36,6 +38,7 @@ export function prepareGraspDemandGrip(
   closure?: IAutoMovieRigidTransform,
 ): (
   shown: IAutoMovieMotionHumanHand.IWrist,
+  trial?: GraspTrial,
 ) => IAutoMovieMotionHumanActionLaw.IGrip {
   const held: IAutoMovieMotionHumanPropReader = context.prop(prop);
   const world: IAutoMovieRigidTransform =
@@ -46,9 +49,10 @@ export function prepareGraspDemandGrip(
     prepareHumanHeldGrasped(context.body, side, prop, world, affordances);
   return (
     shown: IAutoMovieMotionHumanHand.IWrist,
+    trial?: GraspTrial,
   ): IAutoMovieMotionHumanActionLaw.IGrip => {
     const grasped: IAutoMovieMotionHumanHeld.IHeld = grasp(shown);
-    return {
+    const grip: IAutoMovieMotionHumanActionLaw.IGrip = {
       prop,
       side,
       tool: (
@@ -57,6 +61,8 @@ export function prepareGraspDemandGrip(
         readStrikingHeldFrame(grasped, points, context.offset),
       posture,
     };
+    if (trial !== undefined) Object.defineProperty(grip, GRASP_TRIAL, { value: trial });
+    return grip;
   };
 }
 

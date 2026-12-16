@@ -35,6 +35,7 @@ import { UNIT } from "../arm-trajectory/human-arm-trajectory-model/UNIT";
 import { prepareMotionHumanTiming } from "../authored-motion-timing/prepareMotionHumanTiming";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import {
@@ -240,8 +241,8 @@ export function motionHumanToolCycles(
       strain: strainOf(goal, bend),
     };
   }
-  // A stir holds the spoon upright from the half turn its knots fit, judged
-  // as the pickup judged the grip for it.
+  // The acquisition can change the trunk and hand. Judge the actual held
+  // frame in the posture at the start of the stroke.
   let chosen: ReturnType<typeof useToolPose>;
   if (kind === "stir") {
     const spoon: ReturnType<typeof readStrikingHeldFrame> = readStrikingHeldFrame(
@@ -251,16 +252,25 @@ export function motionHumanToolCycles(
     );
     if (!spoon.success)
       return withContactWarnings(spoon, admitted, manner, custody, faceSite, gripSite, task);
-    chosen = {
-      pose: prepareStirTurn(body, side)({
-        posture,
-        tool: spoon.value,
-        work,
-        forward,
-        left,
-        inward,
-      }).pose,
-    };
+    const turn = prepareStirTurn(body, side)({
+      posture,
+      tool: spoon.value,
+      work,
+      forward,
+      left,
+      inward,
+    });
+    if (!(turn.error * 1000 <= HUMAN_ARM_TRAJECTORY_TOLERANCE))
+      return withContactWarnings(humanValidationFailure(context, [{
+        kind: "reach",
+        axis: "grasp",
+        value: turn.roll,
+        reason: Number.isFinite(turn.error)
+          ? `the nearest tested roll (${turn.roll} degrees) misses the stirring path by ${(turn.error * 1000).toFixed(2)} mm`
+          : "the stirring path has no finite grip fit",
+        fix: "hold the tool by a grip that can keep its shaft upright throughout the circle",
+      }], 0, work.on), admitted, manner, custody, faceSite, gripSite, task);
+    chosen = { pose: turn.pose };
   } else
     chosen = kind === "screwdriver" && work.normal !== undefined
       ? { pose: posed(intoWork) }
@@ -417,10 +427,8 @@ export function motionHumanToolCycles(
         bend: bends[KNOTS / 2]!,
         contact: gripOffset,
       }, ["left", "right"]).pose);
-      // A quarter's mean speed misses the peak when the elbow turns back.
-      // Reserve a rest-to-rest blend for each equal-time subarc, using the
-      // same probe envelope as for the work phases. Playback need not stop.
-      transport = Math.max(transport, KNOTS * seconds(previous, next));
+      const { elbow, wrist, tip } = arcs(context.entry.pose, previous, next);
+      transport = Math.max(transport, KNOTS * Math.max(elbow, wrist, tip) / ENVELOPE);
       previous = next;
     }
     travel = Math.max(
@@ -670,6 +678,8 @@ export function motionHumanToolCycles(
         ? {
             work: {
               contact,
+              transportContact: true,
+              grip: gripOffset,
               speed: phaseRate * (2 * Math.PI * work.radius) / strokePeriod,
               face: (t: number): IAutoMovieVector3 => {
                 const at: ReturnType<typeof cycle> =

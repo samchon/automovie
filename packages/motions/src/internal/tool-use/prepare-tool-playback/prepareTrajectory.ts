@@ -29,6 +29,7 @@ import type {
 import {
   prepareAdmittedHumanArmTrajectory,
 } from "../../arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
+import { prepareHumanArmContinuousDuration } from "../../arm-trajectory/timing/prepareHumanArmContinuousDuration";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
 import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
@@ -123,6 +124,7 @@ export function prepareTrajectory(
         ? undefined
         : {
             ...target,
+            ...(work?.transportContact ? { transportContact: true as const } : {}),
             // The requested roll is the tool's stroke. A soft rotation
             // objective can place the tip while leaving the socket behind.
             ...(work?.grip === undefined ? {} : { freedom: { type: "fixed" as const } }),
@@ -193,6 +195,23 @@ export function prepareTrajectory(
         value: null,
         errors: [side === "left" ? mirrorHumanArmRefusal(refusal) : refusal],
       };
+    }
+    // A discretely admitted seed bypasses retimeToolTransport. Its actual
+    // bounded quintics still have to satisfy both joint rates and accelerations.
+    if (laid === initial) {
+      const { context, rates, x } = laid.read;
+      const duration = context.times.at(-1)! - context.times[0]!;
+      const required = prepareHumanArmContinuousDuration(context, () => rates!)(x);
+      if (!(required <= duration))
+        return refuseHumanMotion({
+          kind: "reach",
+          axis: "duration",
+          value: duration,
+          reason: Number.isFinite(required)
+            ? `the displayed tool trajectory needs ${required.toFixed(3)} s under uniform time scaling to meet its joint velocity and acceleration limits`
+            : "the displayed tool trajectory has no finite joint timing bound",
+          fix: "choose a smoother arm path or allow more time for the tool stroke",
+        }, segment.offset);
     }
     return { success: true, value: laid };
   }

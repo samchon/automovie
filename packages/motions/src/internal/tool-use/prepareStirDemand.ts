@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import type { GraspTrial } from "../body-kinematics/prepare-human-grasp-search/GraspTrial";
+import { GRASP_TRIAL } from "../grasp/GRASP_TRIAL";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareStirCircle } from "./prepareStirCircle";
 import { prepareStirTurn } from "./prepareStirTurn";
@@ -57,7 +59,8 @@ export function prepareStirDemand(
         if (!spoon.success || spoon.value.length <= circle.depth) return [];
         if (!basis || !Object.is(basis.yaw, grip.posture.yaw))
           basis = directions(grip.posture.yaw);
-        return turn({ ...basis, posture: grip.posture, tool: spoon.value }).demands;
+        const trial = (grip as typeof grip & { [GRASP_TRIAL]?: GraspTrial })[GRASP_TRIAL];
+        return turn({ ...basis, posture: grip.posture, tool: spoon.value, trial }).demands;
       };
     },
   };
