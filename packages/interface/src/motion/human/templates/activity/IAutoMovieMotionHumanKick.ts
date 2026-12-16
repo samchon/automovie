@@ -45,6 +45,8 @@ export namespace IAutoMovieMotionHumanKick {
      * Share of the delivery shown before returning. Omit for a committed kick.
      * A feint takes a share above zero and at most the chamber's share (about
      * 0.66). A value outside that range is refused on `feint`.
+     *
+     * @exclusiveMinimum 0
      */
     feint?: number;
 

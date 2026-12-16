@@ -23,7 +23,11 @@ export interface IAutoMovieSemanticMaskEntry {
    */
   label: string | null;
 
-  /** Exact opaque `#RRGGBB` colour, uppercase hexadecimal. */
+  /**
+   * Exact opaque `#RRGGBB` colour, uppercase hexadecimal.
+   *
+   * @pattern ^#[0-9A-F]{6}$
+   */
   color: string;
 
   /** Semantic id of the owning entity, or `null` for a root. */

@@ -2,11 +2,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareTraverse } from "./prepareTraverse";
 import { ROPE_TRAVERSE_CUTS } from "./ROPE_TRAVERSE_CUTS";
 
 /**
@@ -14,7 +13,7 @@ import { ROPE_TRAVERSE_CUTS } from "./ROPE_TRAVERSE_CUTS";
  */
 export function apparatusRopeTraverse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IRopeTraverse>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof prepareTraverse> {
   const { seconds, hold = 0, ...course }: AutoMovieMotionHumanApparatus.IRopeTraverse = context.params;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"traverse" | "settle">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -24,23 +23,14 @@ export function apparatusRopeTraverse(
       ],
     });
   if (!clock.success) return clock;
-  const base: ReturnType<typeof AutoMovieMotionHumanBase.climb<"traverse" | "settle">> =
-    AutoMovieMotionHumanBase.climb(context, {
-      phases: clock.value,
-      route: { ...course, type: "hands" },
-      start: "start",
-      end: "settle",
-    });
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: !base.success && base.value !== null
-        ? { end: base.value.end, events: (): [] => [] }
-        : clock.value,
-      base,
-      parts: [],
-      family: "ropeTraverse",
-      decisive: "settle",
+    prepareTraverse(context, {
+      clocks: [clock.value],
       interrupts: ROPE_TRAVERSE_CUTS,
+      operands: [{
+        type: "climb",
+        props: { route: { ...course, type: "hands" }, start: "start", end: "settle" },
+      }],
     }),
     clock,
   );

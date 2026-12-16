@@ -7,21 +7,21 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import {
   AutoMovieMotionHumanIntercept,
 } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanIntercept";
 import type {
   AutoMovieMotionHumanCourt,
 } from "../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import type { PrepareHumanBase } from "../part-composition/PrepareHumanBase";
+import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { CATCH_ACCEPTS } from "./prepare-court-stage-catch/CATCH_ACCEPTS";
 import { CATCH_INTERRUPTS } from "./prepare-court-stage-catch/CATCH_INTERRUPTS";
 import {
   PAIRED_CATCH_INTERRUPTS,
 } from "./prepare-court-stage-catch/PAIRED_CATCH_INTERRUPTS";
+import { prepareCatchOverlay } from "./prepare-court-stage-catch/prepareCatchOverlay";
 
 /** Prepare the launch reception with the requested hand or both palms. */
 export function prepareCourtStageCatch(
@@ -45,17 +45,20 @@ export function prepareCourtStageCatch(
         value: "part" in received.value ? received.value.part : null,
         errors: received.errors,
       };
-  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [part],
-    family: "catchObject",
-    ...(received.success ? {
-      decisive: "contact",
-      interrupts: paired ? PAIRED_CATCH_INTERRUPTS : CATCH_INTERRUPTS,
-      accepts: CATCH_ACCEPTS,
-    } : {}),
-    ...(context.carrier === undefined ? {} : { overlay: true }),
-  });
-  return withContactWarnings(composed, received);
+  const prepare: PrepareHumanBase = context.carrier === undefined
+    ? prepareHumanBaseWithPart
+    : prepareCatchOverlay;
+  return withContactWarnings(
+    prepare(context, {
+      clocks: [phases],
+      parts: [base, part],
+      family: "catchObject",
+      ...(received.success ? {
+        decisive: "contact",
+        interrupts: paired ? PAIRED_CATCH_INTERRUPTS : CATCH_INTERRUPTS,
+        accepts: CATCH_ACCEPTS,
+      } : {}),
+    }),
+    received,
+  );
 }

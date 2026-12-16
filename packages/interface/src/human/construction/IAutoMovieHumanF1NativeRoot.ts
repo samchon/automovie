@@ -76,9 +76,17 @@ export namespace IAutoMovieHumanF1NativeRoot {
   export interface IOriginalMetric {
     /** Named original material station, mm; never inferred from the frame. */
     station: number;
-    /** Bare source depth at that site, mm, positive. */
+    /**
+     * Bare source depth at that site, mm, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     depth: number;
-    /** Bare source breadth at that site, mm, positive. */
+    /**
+     * Bare source breadth at that site, mm, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     breadth: number;
   }
 

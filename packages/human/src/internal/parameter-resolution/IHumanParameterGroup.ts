@@ -1,0 +1,19 @@
+import type { IAutoMovieHumanError } from "@automovie/interface";
+
+import type { IHumanParameterRule } from "./IHumanParameterRule";
+
+/** A named group of neutral measurements in canonical field order. */
+export interface IHumanParameterGroup<
+  T = Readonly<Record<string, IHumanParameterRule>>,
+  Optional extends boolean = boolean,
+> {
+  readonly type: "group";
+  readonly fields: T;
+  /** Check relations among the fields that passed their own grammar. */
+  readonly check?: (
+    observations: Readonly<Record<string, unknown>>,
+    path: string,
+    errors: IAutoMovieHumanError[],
+  ) => void;
+  readonly optional?: Optional;
+}

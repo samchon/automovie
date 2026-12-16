@@ -10,6 +10,7 @@ import type { IInitialHumanPropCustody } from "../human-contact-windows/IInitial
 import { prepareInitialHumanPropCustody } from "../human-contact-windows/prepareInitialHumanPropCustody";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import type { IMotionScheduleBinding } from "../motion-compiler/trace/IMotionScheduleBinding";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import type { IHumanPerformanceBuildOptions } from "../performance-state/IHumanPerformanceBuildOptions";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
@@ -48,7 +49,9 @@ import { sameTracks } from "./prepare-human-playback-state/sameTracks";
  */
 export function prepareHumanPlaybackState(
   input: IAutoMovieMotionHumanPerformance.IInput,
+  explanation?: IMotionScheduleBinding,
 ): IHumanPerformanceState {
+  let pass: number = 0;
   const rawEntities: readonly IAutoMovieMotionHumanPerformance.IEntity[] =
     input.entities ?? [];
   const initialProps: IInitialHumanPropCustody = prepareInitialHumanPropCustody(
@@ -62,6 +65,7 @@ export function prepareHumanPlaybackState(
     return new HumanPerformanceState(input, entities, forces, {
       ...options,
       initialProps,
+      ...(explanation && { explanation: { ...explanation, pass: pass++ } }),
     });
   }
   const session: IHumanPlacementSession = {

@@ -2875,7 +2875,11 @@ export namespace AutoMovieCorePhysics {
 
   /** The result of `physicalShapeGjkWitness`. */
   export interface IPhysicalShapeGjkWitnessResult {
-    /** Estimated nonnegative distance, metres. */
+    /**
+     * Estimated nonnegative distance, metres.
+     *
+     * @minimum 0
+     */
     distance: number;
     /** The witness point on the second solid. */
     point: IAutoMovieVector3;

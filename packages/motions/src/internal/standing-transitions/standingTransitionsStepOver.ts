@@ -12,6 +12,7 @@ import {
   AutoMovieMotionHumanStep,
 } from "../../primitives/human/authoring/index";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileStandingStepOver } from "./compileStandingStepOver";
 import { DOUBLE_SUPPORT } from "./DOUBLE_SUPPORT";
 import { SETTLE } from "./SETTLE";
 import { STEP_OVER_CUTS } from "./STEP_OVER_CUTS";
@@ -49,13 +50,12 @@ export function standingTransitionsStepOver(
     });
   if (!clock.success) return withContactWarnings(clock, measured);
   const phases: IAutoMovieMotionHumanPhases<StepOverInstant> = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base: AutoMovieMotionHumanStep.over(context, {
+  const prepared: ReturnType<typeof compileStandingStepOver> = compileStandingStepOver(context, {
+    clocks: [phases],
+    operands: [{
+      type: "stepOver",
+      props: {
         ...landing,
-        phases,
         obstacle,
         times: {
           leadToeOff: "leadToeOff",
@@ -63,10 +63,9 @@ export function standingTransitionsStepOver(
           trailToeOff: "trailToeOff",
           trailContact: "trailContact",
         },
-      }),
-      parts: [],
-      interrupts: STEP_OVER_CUTS,
-    },
-  );
+      },
+    }],
+    interrupts: STEP_OVER_CUTS,
+  });
   return withContactWarnings(prepared, measured, clock);
 }

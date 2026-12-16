@@ -33,6 +33,8 @@ export namespace IAutoMovieMotionLead {
     /**
      * The distance kept behind the holder along its own path, metres, at least
      * 0: the line's run for a slack lead, 0 for rigid handles.
+     *
+     * @minimum 0
      */
     distance: number;
 

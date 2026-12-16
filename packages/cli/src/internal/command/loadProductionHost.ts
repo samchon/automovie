@@ -1,6 +1,8 @@
 import { createRequire } from "node:module";
 import * as path from "node:path";
 
+import { PRODUCTION_HOST_SETUP } from "./PRODUCTION_HOST_SETUP";
+
 /** Resolve from the production so a global launcher cannot select its own SDK. */
 export async function loadProductionHost(
   root: string,
@@ -23,7 +25,7 @@ export async function loadProductionHost(
     )
       throw cause;
     throw new Error(
-      `Install @automovie/host alongside this production's SDK in ${root} with pnpm add -D @automovie/host@<version> using the version from automovie --version.`,
+      `Install @automovie/host alongside this production's SDK in ${root}.\n${PRODUCTION_HOST_SETUP}`,
       { cause },
     );
   }

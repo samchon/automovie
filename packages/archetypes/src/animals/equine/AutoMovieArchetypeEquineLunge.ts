@@ -80,7 +80,11 @@ export namespace AutoMovieArchetypeEquineLunge {
     /** The side the centre is on. */
     side: Side;
 
-    /** The works, at least one. */
+    /**
+     * The works, at least one.
+     *
+     * @minItems 1
+     */
     work: readonly IWork[];
   }
 
@@ -98,7 +102,11 @@ export namespace AutoMovieArchetypeEquineLunge {
      */
     bearing: number;
 
-    /** The reins in order, alternating sides, at least one. */
+    /**
+     * The reins in order, alternating sides, at least one.
+     *
+     * @minItems 1
+     */
     reins: readonly IRein[];
 
     /**

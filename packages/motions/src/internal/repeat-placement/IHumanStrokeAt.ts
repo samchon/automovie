@@ -9,7 +9,10 @@ export interface IHumanStrokeAt {
   amplitude: number;
 
   /**
-   * The ratio of the cycle run, in [0, 1].
+   * The ratio of the cycle run.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   ratio: number;
 

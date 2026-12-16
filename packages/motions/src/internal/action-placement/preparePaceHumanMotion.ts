@@ -6,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { preserveHumanSettlement } from "../part-composition/preserveHumanSettlement";
 import type { IRefusedGroup } from "./IRefusedGroup";
 import type { ISource } from "./ISource";
 import type { ISpan } from "./ISpan";
@@ -68,7 +69,7 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       earlier: IPreparePaceHumanMotionResults | undefined,
     ): IPreparePaceHumanMotionPaced<Outcome> {
       const paced: IAutoMovieMotionHumanActionContext =
-        tempo === first ? context : { ...context, tempo };
+        tempo === first ? context : preserveHumanSettlement(context, { ...context, tempo });
       let refused: IRefusedGroup | undefined;
       const handover: IPreparePaceHumanMotionHandover =
         preparePaceHumanMotionHandover(
@@ -79,13 +80,13 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
           placing,
         );
       let notices: IAutoMovieMotionError[] | undefined;
-      const motion: Outcome = prepare({
+      const motion: Outcome = prepare(preserveHumanSettlement(paced, {
         ...paced,
         handover,
         ...(paced.notice === undefined ? {} : {
           notice: (finding): void => { (notices ??= []).push(finding); },
         }),
-      });
+      }));
       function finish(result: Outcome): IPreparePaceHumanMotionPaced<Outcome> {
         for (const finding of notices ?? [])
           if (finding.severity === "warning") paced.notice?.(finding);

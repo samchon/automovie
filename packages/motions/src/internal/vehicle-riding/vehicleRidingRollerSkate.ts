@@ -6,13 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanBaseSummary } from "../part-composition/prepareHumanBaseSummary";
 
 /**
  * Push left, push right, then coast or brake on two worn roller skates.
@@ -76,12 +77,16 @@ export function vehicleRidingRollerSkate(
       ...(crouch === undefined ? {} : { crouch }),
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: !glide.success && glide.value !== null
-      ? { end: glide.value.end, events: () => [] }
-      : phases,
-    base: withContactWarnings(glide, clock),
-    parts: [],
+  const base: typeof glide = withContactWarnings(glide, clock);
+  // The refused glide's own span has no clock form; keep its event-free prefix.
+  if (!glide.success && glide.value !== null)
+    return prepareHumanBaseSummary(context, {
+      summaries: [{ end: glide.value.end, events: () => [] }],
+      parts: [base],
+    });
+  return prepareHumanBaseOnly(context, {
+    clocks: [phases],
+    parts: [base],
     ...(glide.success ? { decisive: "leftPush" } : {}),
   });
 }

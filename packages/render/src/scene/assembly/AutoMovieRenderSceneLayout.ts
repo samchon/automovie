@@ -444,9 +444,20 @@ export namespace AutoMovieRenderSceneLayout {
 
   /** Drawing colour and total point budget for construction polylines. */
   export interface IConstructionDisplayOptions {
-    /** Line colour, a 24-bit RGB value in [0, 0xffffff]. */
+    /**
+     * Line colour, a 24-bit RGB value in [0, 0xffffff].
+     *
+     * @minimum 0
+     * @maximum 16777215
+     * @multipleOf 1
+     */
     color: number;
-    /** Most points over every line, at least one; more throws. */
+    /**
+     * Most points over every line, at least one; more throws.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     maxPoints: number;
   }
 

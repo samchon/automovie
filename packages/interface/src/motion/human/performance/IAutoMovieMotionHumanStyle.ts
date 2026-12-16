@@ -77,6 +77,8 @@ export interface IAutoMovieMotionHumanStyle {
    * The character's habitual rate as a multiple of an action's natural rate,
    * positive: a brisk or an unhurried character (`IAutoMovieMotionManner.pace`).
    * None when absent.
+   *
+   * @exclusiveMinimum 0
    */
   pace?: number;
 

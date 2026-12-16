@@ -11,7 +11,11 @@ export namespace IAutoMoviePlanFilmSamples {
     /** The frame's second `t`, film seconds. */
     seconds: number;
 
-    /** The film's frame rate, frames per second; finite and above zero. */
+    /**
+     * The film's frame rate, frames per second; finite and above zero.
+     *
+     * @exclusiveMinimum 0
+     */
     fps: number;
 
     /** The film's optics at `t`, admitted, with `samples` set. */

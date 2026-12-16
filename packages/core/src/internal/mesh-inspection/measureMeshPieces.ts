@@ -15,10 +15,10 @@ import { summarize } from "./summarize";
 export function measureMeshPieces(
   mesh: IAutoMovieMesh,
   includeBoundaryCycles: boolean = false,
-  welded?: IWeldMeshCornersResult,
+  welded?: IWeldMeshCornersResult | "exact-position",
 ): IAutoMovieMeshPiece[] {
   const { indices, corners, identities }: IWeldMeshCornersResult =
-    welded ?? weldMeshCorners(mesh, "mesh topology");
+    typeof welded === "object" ? welded : weldMeshCorners(mesh, "mesh topology", welded);
   const triangles: number = indices.length / 3;
   function live(triangle: number): boolean {
     return corners[triangle * 3]! >= 0;

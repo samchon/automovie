@@ -27,7 +27,7 @@ export function prepareContactSources(
   const active: Map<AutoMovieHumanoidBone, number> = new Map();
   const events: IContactBoundary[] = [];
   const slots: ([number, number] | null)[] = [];
-  for (const { chain, window } of windows) {
+  for (const { chain, window, plant } of windows) {
     const effector: AutoMovieHumanoidBone = chain.effector;
     if (!active.has(effector)) active.set(effector, 0);
     if (window === null) {
@@ -39,7 +39,7 @@ export function prepareContactSources(
     slots.push(pair);
     events.push(
       { time: window.start, edge: 0, effector, slots: pair },
-      { time: window.end, edge: 1, effector, slots: pair },
+      { time: plant ? window.start : window.end, edge: 1, effector, slots: pair },
     );
   }
   const ordered: AutoMovieHumanoidBone[] = [...active.keys()];
@@ -57,7 +57,7 @@ export function prepareContactSources(
   );
 
   // The map only deduplicates bindings during preparation. The clip reader
-  // uses a fixed schedule with at most two changes per hand declaration.
+  // uses a fixed schedule with at most two changes per declared contact.
   const bindings: Map<string, number> = new Map();
   const demands: AutoMovieHumanoidBone[][] = [];
   function current(): number {

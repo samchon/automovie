@@ -48,7 +48,11 @@ export namespace IAutoMovieMotionChain {
 
   /** What a chain aim reads. */
   export interface IAim {
-    /** The links, root to tip; at least one. */
+    /**
+     * The links, root to tip; at least one.
+     *
+     * @minItems 1
+     */
     chain: readonly ILink[];
 
     /**
@@ -130,7 +134,11 @@ export namespace IAutoMovieMotionChain {
 
   /** What a chain reach reads. */
   export interface IReach {
-    /** The links, root to tip; at least one, exactly two for `twoBone`. */
+    /**
+     * The links, root to tip; at least one, exactly two for `twoBone`.
+     *
+     * @minItems 1
+     */
     chain: readonly ILink[];
 
     /**

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhasesScaled,
 } from "@automovie/interface";
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { beforeAll, test } from "vitest";
 
@@ -57,6 +58,25 @@ test("keeps an instant an instant at any positive reference", () => {
     requireMotionValue(readScaledPhaseLength(context, "a", scaled("hipHeight", 0, Number.MIN_VALUE))),
     0,
   );
+});
+
+test("scales a finite time when only the intermediate size ratio overflows", (): void => {
+  // 3 / (3 × 2^-1074) has a square root of 2^537, exactly cancelling the duration.
+  const seconds: number = requireMotionValue(readScaledPhaseLength(
+    context, "a", scaled("hipHeight", 2 ** -537, 3 * Number.MIN_VALUE),
+  ));
+  assert.ok(nclose(seconds, 1, 0));
+  for (const reference of [NaN, Infinity, -Infinity]) {
+    const finding: IAutoMovieMotionError = readMotionFinding(
+      readScaledPhaseLength(context, "a", scaled("hipHeight", 0, reference)),
+    );
+    assert.equal(finding.axis, "a.reference");
+    assert.ok(Object.is(finding.value, reference));
+  }
+  const overflow: IAutoMovieMotionError = readMotionFinding(
+    readScaledPhaseLength(context, "a", scaled("hipHeight", Number.MAX_VALUE, 0.75)),
+  );
+  assert.equal(overflow.axis, "a.duration");
 });
 
 test("refuses a reference of no positive length, before the duration", () => {

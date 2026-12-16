@@ -22,10 +22,14 @@ import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
+import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
+import { prepareHumanBaseWithParts } from "../part-composition/prepareHumanBaseWithParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
 import type { IStrideSportBallThrow } from "./IStrideSportBallThrow";
 import type { Instant } from "./prepare-stride-sport-ball-throw/Instant";
+import { prepareHumanBaseWithTail } from "../part-composition/prepareHumanBaseWithTail";
 
 /** Compose the stride, arm delivery and spherical release on one clock. */
 export function prepareStrideSportBallThrow(
@@ -97,7 +101,7 @@ export function prepareStrideSportBallThrow(
     clock,
   );
   if (!planted.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: planted, parts: [] });
+    return prepareHumanBaseOnly(context, { clocks: [phases], parts: [planted] });
   const based: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
     context,
     [planted.value],
@@ -113,14 +117,17 @@ export function prepareStrideSportBallThrow(
       time: releaseTime,
     });
   if (!released.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: planted, parts: [released] });
+    return prepareHumanBaseWithPart(context, { clocks: [phases], parts: [planted, released] });
   const through: ReturnType<typeof AutoMovieMotionHumanCustody.wristLaunchDirection> = AutoMovieMotionHumanCustody.wristLaunchDirection(
     released.value,
     target,
     speed,
   );
   if (!through.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: planted, parts: [withContactWarnings(through, released)] });
+    return prepareHumanBaseWithPart(context, {
+      clocks: [phases],
+      parts: [planted, withContactWarnings(through, released)],
+    });
 
   const arm: ReturnType<typeof AutoMovieMotionHumanReach.strike<Instant>> = AutoMovieMotionHumanReach.strike(
     based,
@@ -143,7 +150,7 @@ export function prepareStrideSportBallThrow(
   );
   const reached: typeof arm = withContactWarnings(arm, released, through);
   if (!arm.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: planted, parts: [reached] });
+    return prepareHumanBaseWithPart(context, { clocks: [phases], parts: [planted, reached] });
   const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch<Instant>> = AutoMovieMotionHumanCustody.prepareLaunch(
     AutoMovieMotionHumanAuthoring.over(based, [arm.value]),
     {
@@ -156,11 +163,11 @@ export function prepareStrideSportBallThrow(
     },
   );
   if (!launch.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: planted, parts: [reached, launch] });
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: planted,
-    parts: [
+    return prepareHumanBaseWithParts(context, { clocks: [phases], parts: [planted, reached, launch] });
+  return prepareHumanBaseWithTail(context, {
+    clocks: [phases],
+    parts: [planted],
+    tails: [[
       reached,
       ...prepareReleaseHand(context, {
         phases,
@@ -168,7 +175,7 @@ export function prepareStrideSportBallThrow(
         shape: "flat",
         start: "release",
       }, launch),
-    ],
+    ]],
     decisive: "release",
     interrupts: {
       any: [

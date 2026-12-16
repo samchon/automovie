@@ -43,6 +43,7 @@ import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { reportHumanVariations } from "../../seeded-variation/reportHumanVariations";
 import { THROW_CUTS } from "../../throwing/THROW_CUTS";
 import type { IDelivery } from "../prepare-styled-sport-ball-throw/IDelivery";
+import { prepareHumanBaseWithTail } from "../../part-composition/prepareHumanBaseWithTail";
 import { OBJECT_DELIVERY } from "./OBJECT_DELIVERY";
 import { resolveThrowAttitude } from "./resolveThrowAttitude";
 
@@ -370,10 +371,10 @@ export function prepareImplementThrow(
     holds: [humanHeldHold(context, carried.value)],
   });
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [
+    prepareHumanBaseWithTail(context, {
+      clocks: [phases],
+      parts: [base],
+      tails: [[
         armPart,
         launchPart,
         reportHumanVariations([
@@ -383,7 +384,7 @@ export function prepareImplementThrow(
           ...accurate.value.uses,
           shift.use,
         ]),
-      ],
+      ]],
       decisive: "release",
       interrupts: THROW_CUTS,
     }),

@@ -64,12 +64,18 @@ export interface IAutoMovieArchetypeProps<
   /**
    * Static Coulomb friction coefficient of what the model rests on against its
    * ground, 0 to 1; null when its producer has not declared what it rests on.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   friction: number | null;
 
   /**
    * Kinetic Coulomb friction coefficient of the same pair, 0 to 1; null when no
    * measured pair gives it.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   kineticFriction: number | null;
 
@@ -95,6 +101,9 @@ export interface IAutoMovieArchetypeProps<
   /**
    * Explicit authored or calibrated normal restitution, 0 to 1; null when no
    * coefficient was declared.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   restitution: number | null;
 

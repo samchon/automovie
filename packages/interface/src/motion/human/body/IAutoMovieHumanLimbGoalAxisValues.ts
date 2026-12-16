@@ -5,7 +5,11 @@
  * either side).
  */
 export interface IAutoMovieHumanLimbGoalAxisValues {
-  /** The values, in the axis's unit, at least one: the first preferred. */
+  /**
+   * The values, in the axis's unit, at least one: the first preferred.
+   *
+   * @minItems 1
+   */
   values: readonly number[];
 
   /** The axis's unit, for a reader. */

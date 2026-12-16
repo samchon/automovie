@@ -10,9 +10,17 @@ export interface IAutoMovieAcousticPartition {
   /** Stable partition identity, unique among the request's partitions. */
   id: string;
 
-  /** Area in m^2; finite and strictly positive. */
+  /**
+   * Area in m^2; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   area: number;
 
-  /** Broadband sound reduction index in dB; finite, at or above zero. */
+  /**
+   * Broadband sound reduction index in dB; finite, at or above zero.
+   *
+   * @minimum 0
+   */
   transmissionLoss: number;
 }

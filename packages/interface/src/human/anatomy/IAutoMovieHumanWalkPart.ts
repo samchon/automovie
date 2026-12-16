@@ -27,7 +27,12 @@ export namespace IAutoMovieHumanWalkPart {
     /** The bone, 0 the first (proximal). */
     bone: number;
 
-    /** Share of that bone from its proximal centre, in `[0, 1]`. */
+    /**
+     * Share of that bone from its proximal centre.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     share: number;
 
     /**
@@ -47,7 +52,11 @@ export namespace IAutoMovieHumanWalkPart {
     /** Chain name. */
     name: string;
 
-    /** The joint centres, proximal first, at least two (one bone). */
+    /**
+     * The joint centres, proximal first, at least two (one bone).
+     *
+     * @minItems 2
+     */
     centres: AutoMovieVector3Tuple[];
 
     /**
@@ -91,7 +100,11 @@ export namespace IAutoMovieHumanWalkPart {
      */
     tip?: number;
 
-    /** Control points of every section, a multiple of 4. */
+    /**
+     * Control points of every section, a multiple of 4.
+     *
+     * @multipleOf 4
+     */
     order: number;
 
     /** Uniform phases of the chain's rings. */

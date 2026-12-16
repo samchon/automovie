@@ -1,25 +1,20 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartMoveHeld,
+  IAutoMovieMotionHumanPartReachArm,
+  IAutoMovieMotionHumanPartTrunkLean,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRacket,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import type { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type { IImplementAddress } from "./IImplementAddress";
+import type { AddressMode } from "./prepare-implement-address/AddressMode";
+import { readAddress } from "./prepare-implement-address/readAddress";
 
 /** Place the feet, trunk and two hands of an authored sporting setup. */
 export function prepareImplementAddress(
@@ -98,54 +93,44 @@ export function prepareImplementAddress(
     });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  const support: ReturnType<typeof AutoMovieMotionHumanBase.footwork> = AutoMovieMotionHumanBase.footwork(
-    context,
+  const { lean }: IAutoMovieMotionHumanRacket.IAddress = address;
+  // Each operand is read only when the composition reaches it.
+  const operands: IAutoMovieMotionHumanOperand<string>[] = [
     {
-      phases,
-      start: "start",
-      end: "end",
-      steps: [
-        {
-          side: "left",
-          target: address.feet.left,
-          time: "firstFoot",
-          point: "sole",
-        },
-        {
-          side: "right",
-          target: address.feet.right,
-          time: "ready",
-          point: "sole",
-        },
-      ],
+      type: "footwork",
+      props: {
+        start: "start",
+        end: "end",
+        steps: [
+          { side: "left", target: address.feet.left, time: "firstFoot", point: "sole" },
+          { side: "right", target: address.feet.right, time: "ready", point: "sole" },
+        ],
+      },
     },
-  );
-  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(context, phases, support, (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
-    const trunk: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> | undefined = address.lean === undefined
-      ? undefined
-      : AutoMovieMotionHumanTrunk.lean(
-          AutoMovieMotionHumanAuthoring.over(context, [base]),
-          {
-            phases,
-            start: "start",
-            end: "end",
-            rise: AutoMovieMotionHumanPhases.span(phases, "start", "ready"),
-            fall: AutoMovieMotionHumanPhases.span(phases, "relax", "end"),
-            toward: { type: "heading", azimuth: 0 },
-            angle: address.lean,
-            share: "hips",
-          },
-        );
-    if (trunk?.success === false) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [trunk], family,
-    });
-    const under: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, trunk === undefined ? [base] : [base, trunk.value]);
-    const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = trunk === undefined ? [] : [trunk];
-    if (prop === undefined && hands !== undefined) {
-      for (const side of ["left", "right"] as const) {
-        const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(under, {
-            phases,
+  ];
+  if (lean !== undefined)
+    operands.push({
+      type: "trunkLean",
+      get props(): IAutoMovieMotionHumanPartTrunkLean<string>["props"] {
+        return {
+          start: "start",
+          end: "end",
+          rise: AutoMovieMotionHumanPhases.span(phases, "start", "ready"),
+          fall: AutoMovieMotionHumanPhases.span(phases, "relax", "end"),
+          toward: { type: "heading", azimuth: 0 },
+          angle: lean,
+          share: "hips",
+        };
+      },
+    } satisfies IAutoMovieMotionHumanPartTrunkLean<string>);
+  let mode: AddressMode = "bare";
+  if (prop === undefined && hands !== undefined) {
+    mode = "rehearse";
+    for (const side of ["left", "right"] as const)
+      operands.push({
+        type: "reachArm",
+        get props(): IAutoMovieMotionHumanPartReachArm<string>["props"] {
+          return {
             side,
             start: "start",
             back: "end",
@@ -162,22 +147,22 @@ export function prepareImplementAddress(
                 },
               },
             ],
-        });
-        parts.push(arm.success ? { ...arm, value: joinHumanParts([...arm.value.base, arm.value.part]) } : arm);
-        if (!arm.success) break;
-      }
-    } else if (prop !== undefined && tool !== undefined) {
-      const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
+          };
+        },
+      } satisfies IAutoMovieMotionHumanPartReachArm<string>);
+  } else if (prop !== undefined && tool !== undefined) {
+    // The entry hold is admitted only after the stance and lean succeed.
+    mode = "move";
+    operands.push({
+      type: "moveHeld",
+      held: {
+        context,
         prop,
-        ...(hand === undefined ? {} : { side: hand }),
         axis: "implement",
-      });
-      if (held.success) {
-        const lead: AutoMovieHumanSide = held.value;
-        parts.push(AutoMovieMotionHumanCustody.move(under, {
-          phases,
-          prop,
-          lead,
+        ...(hand === undefined ? {} : { side: hand }),
+      },
+      get props(): IAutoMovieMotionHumanPartMoveHeld<string>["props"] {
+        return {
           frame: tool.frame,
           path: [
             { time: "ready", pose: tool.pose },
@@ -191,29 +176,22 @@ export function prepareImplementAddress(
                 ]),
           ],
           support: {
-            side: lead === "left" ? "right" : "left",
             site: tool.support,
             freedom: tool.freedom,
             start: "ready",
           },
           recourse: [],
-        }));
-      } else parts.push(held);
-    }
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts,
-      family,
-      decisive: "ready",
-      yields: ["head"],
-      interrupts: defineHumanCuts({
-        rows: [
-          { target: family, window: "fromRelax", blend: "deliberate" },
-          { target: "stand", window: "fromRelax", blend: "deliberate" },
-        ],
-      }),
-    });
+        };
+      },
+    } satisfies IAutoMovieMotionHumanPartMoveHeld<string>);
+  }
+  const prepared: ReturnType<typeof prepareHumanSupportedAction> = readAddress(
+    family,
+    lean !== undefined,
+    mode,
+  )(context, {
+    clocks: [phases],
+    operands,
   });
   return clock.warnings === undefined
     ? prepared

@@ -70,6 +70,8 @@ export interface IAutoMovieConstructionPort {
    * attached part. Supply at least three positive values. The periodic cubic of
    * these distances is the actual rail. Omission uses the constant rail
    * distance.
+   *
+   * @minItems 3
    */
   rails?: number[];
 
@@ -111,6 +113,9 @@ export interface IAutoMovieConstructionPort {
   /**
    * Port band columns around the loop. Use a multiple of four of at least
    * eight.
+   *
+   * @minimum 8
+   * @multipleOf 4
    */
   count: number;
 

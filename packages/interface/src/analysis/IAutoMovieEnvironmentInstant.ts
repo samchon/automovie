@@ -22,12 +22,16 @@ export interface IAutoMovieEnvironmentInstant {
   /**
    * Direct illuminance on a sun-facing surface, in lux; at or above zero. A sun
    * at or below the horizon must declare zero.
+   *
+   * @minimum 0
    */
   directNormalIlluminance: number;
 
   /**
    * Diffuse sky illuminance on an unobstructed horizontal plane, in lux; at or
    * above zero.
+   *
+   * @minimum 0
    */
   diffuseHorizontalIlluminance: number;
 

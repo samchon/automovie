@@ -14,16 +14,25 @@ export interface IHumanEquestrianRhythmResponse {
 
   /**
    * The two-point rise, 0 to 1.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   rise: number;
 
   /**
    * The flight's fold, 0 to 1.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   airborne: number;
 
   /**
    * The look's turn, 0 to 1.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   turn: number;
 }

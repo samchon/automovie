@@ -10,8 +10,8 @@ export function weightOfMass(
   density: Readonly<Record<string, number>>,
   shares: Readonly<Record<string, number>>,
 ): number {
-  const fixed: number | undefined = shares[id];
-  const relative: number = density[id] ?? 1;
+  const fixed: number | undefined = Object.hasOwn(shares, id) ? shares[id] : undefined;
+  const relative: number = Object.hasOwn(density, id) ? density[id] ?? 1 : 1;
   if (fixed === undefined && relative <= 0)
     throw new Error(`Part ${id} needs positive relative density`);
   const result: number | null =

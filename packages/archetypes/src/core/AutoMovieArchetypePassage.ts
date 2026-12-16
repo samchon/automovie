@@ -30,6 +30,8 @@ export namespace AutoMovieArchetypePassage {
      * The outline's points, metres; their convex hull on the floor is the
      * outline. A participant's are in its root's frame, `+X` to its left and
      * `+Z` ahead; an obstacle's are in the world. At least one.
+     *
+     * @minItems 1
      */
     outline: readonly IAutoMovieVector3[];
 

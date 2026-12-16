@@ -497,7 +497,11 @@ export namespace AutoMovieRenderInspection {
   export interface IPrepareRayQueryProps {
     scene: THREE.Scene;
     camera: THREE.Camera;
-    /** Nonnegative safe integer counting complete drawn triangles after filtering. */
+    /**
+     * Nonnegative safe integer counting complete drawn triangles after filtering.
+     *
+     * @minimum 0
+     */
     triangleBudget: number;
     /** Exclude blended and transmissive materials. Masks remain geometric candidates. */
     opaqueOnly: boolean;

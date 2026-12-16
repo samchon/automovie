@@ -50,6 +50,25 @@ function spec(fps: number, target: string = "Seq/One"): IAutoMovieRenderSpec {
 }
 
 describe("planRenderSequence", (): void => {
+  test("restores only whole-frame openings on the output clock", (): void => {
+    const fps: number = 24000 / 1001;
+    for (const duration of [9 / fps, 9009 / 24000, 9.5 / fps]) {
+      const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
+        sequence: sequence(null), shots: [shot("a", duration), shot("b", 7 / fps)], spec: spec(fps),
+      });
+      assert.equal(plan.frames[8]!.shot, "a");
+      assert.equal(plan.frames[10]!.shot, "b");
+      if (duration === 9.5 / fps) {
+        assert.equal(plan.frames[9]!.shot, "a");
+        assert.equal(plan.times[9], 9 / fps);
+      } else {
+        assert.equal(plan.frames[9]!.shot, "b");
+        assert.equal(plan.frames[9]!.shotTimeSeconds, 0);
+        assert.equal(plan.times[9], duration);
+      }
+    }
+  });
+
   test("abuts two cuts with no transition span and samples each frame's live shot", (): void => {
     const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
       sequence: sequence(null),

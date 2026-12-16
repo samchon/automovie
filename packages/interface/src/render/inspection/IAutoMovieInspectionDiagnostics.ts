@@ -10,6 +10,12 @@ export interface IAutoMovieInspectionDiagnostics {
    */
   readonly scope: string;
 
+  /**
+   * Model inputs observed at this placement for capture inspection. Omit when
+   * the producer cannot identify them. No geometry is reconstructed from pixels.
+   */
+  readonly model?: IAutoMovieInspectionDiagnostics.IModel;
+
   /** Time of the evaluated scene sample. */
   readonly time: IAutoMovieInspectionDiagnostics.ITime;
 
@@ -28,6 +34,45 @@ export interface IAutoMovieInspectionDiagnostics {
 
 /** Times, findings, coverage and audit of inspection diagnostics. */
 export namespace IAutoMovieInspectionDiagnostics {
+  /** Source identities for one inspected pose, independent of draw order. */
+  export interface IModel {
+    /**
+     * Identity of the actual pose evaluated by the producer.
+     *
+     * @minLength 1
+     */
+    readonly pose: string;
+
+    /**
+     * Identity of the lighting inputs when the producer can establish it.
+     *
+     * @minLength 1
+     */
+    readonly lighting?: string;
+
+    /** Observed parts, each path occurring once within the inspection scope. */
+    readonly parts: readonly IPart[];
+  }
+
+  /** Inputs known to have contributed to one part at the inspected pose. */
+  export interface IPart {
+    /**
+     * Opaque stable part path, spelled as in the checker's findings.
+     *
+     * @minLength 1
+     */
+    readonly path: string;
+
+    /**
+     * Nonempty input names and exact nonempty source identities. Include a
+     * moved part's transform and the construction inputs independently where
+     * known. Write null for a relevant input whose identity is unknown,
+     * even if absent from both rounds. Omit irrelevant inputs. Keep raw
+     * geometry out of the record.
+     */
+    readonly inputs: Readonly<Record<string, string | null>>;
+  }
+
   /**
    * A position on the film clock, optionally tied to its actual delivered frame
    * and source shot clock.

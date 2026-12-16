@@ -65,6 +65,8 @@ export namespace IAutoMovieMotionHumanPlatformDive {
     /**
      * Seconds the entry shape is held before the leading wrist crosses the
      * water; positive and shorter than the flight after release.
+     *
+     * @exclusiveMinimum 0
      */
     lineup: number;
 

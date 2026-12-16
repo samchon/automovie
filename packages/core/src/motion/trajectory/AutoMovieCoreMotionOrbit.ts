@@ -32,7 +32,12 @@ export namespace AutoMovieCoreMotionOrbit {
     /** The eccentricity, 0 or more and not 1. */
     eccentricity: number;
 
-    /** The inclination to the XZ plane, degrees, 0 to 180. */
+    /**
+     * The inclination to the XZ plane, degrees, 0 to 180.
+     *
+     * @minimum 0
+     * @maximum 180
+     */
     inclination: number;
 
     /** The ascending node about +Y from +Z toward +X, degrees. */
@@ -117,10 +122,18 @@ export namespace AutoMovieCoreMotionOrbit {
     /** The ignition's film second. */
     start: number;
 
-    /** The stages, first to last, at least one. */
+    /**
+     * The stages, first to last, at least one.
+     *
+     * @minItems 1
+     */
     stages: readonly IStage[];
 
-    /** The payload, kilograms, not negative. */
+    /**
+     * The payload, kilograms, not negative.
+     *
+     * @minimum 0
+     */
     payload: number;
 
     /** Seconds from a nonfinal burnout to separation and next ignition; 0 when absent. */
@@ -170,7 +183,11 @@ export namespace AutoMovieCoreMotionOrbit {
     /** The touchdown's film second, after `start`. */
     touchdown: number;
 
-    /** The descent speed at touchdown, metres per second, not negative. */
+    /**
+     * The descent speed at touchdown, metres per second, not negative.
+     *
+     * @minimum 0
+     */
     sink: number;
 
     /** The least thrust acceleration, metres per second squared. */

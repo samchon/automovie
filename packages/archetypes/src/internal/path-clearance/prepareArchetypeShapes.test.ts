@@ -51,6 +51,19 @@ function read(parts: readonly IAutoMovieModelPart[]): IAutoMoviePhysicalShape[] 
 }
 
 describe("ArchetypeShapes.prepare", (): void => {
+  test("editing a returned collider leaves later placements and hull points intact", (): void => {
+    const model = cubeAndRod();
+    const expected = structuredClone(model.shapes());
+    for (const shape of model.shapes()) {
+      assert.ok(shape.kind === "hull");
+      shape.points[0]!.x = 42;
+      shape.transform.position.y = 13;
+      shape.transform.rotation.w = 0;
+    }
+    assert.deepEqual(model.shapes(), expected);
+    assert.equal(model.parts[0]!.transform!.translation.y, 0.1);
+  });
+
   test("builds each hull once and shares it across reads", (): void => {
     const model: AutoMovieArchetype<never, never> = cubeAndRod();
     const reader = prepareArchetypeShapes(model.parts, model.convexCells)(model.parts, model.parts, false);
@@ -108,6 +121,83 @@ describe("ArchetypeShapes.prepare", (): void => {
     const [shape] = prepareArchetypeShapes(rest)(posed, posed, false)();
     assert.ok(shape?.kind === "box");
     assert.deepEqual(shape.halfExtents, { x: 0.5, y: 0.1, z: 0.1 });
+  });
+
+  test("prepares only occupied geometries and isolates alternating poses", (): void => {
+    const reads: number[] = [0, 0, 0, 0];
+    const wheel = (index: number): IAutoMovieModelPart =>
+      primitive(index === 0 ? "fixed" : "wheel", {
+        type: "cylinder",
+        get radius(): number {
+          reads[index] = reads[index]! + 1;
+          return 0.25 + index / 8;
+        },
+        height: 0.25,
+      });
+    let frames: number = 0;
+    const fixed: IAutoMovieModelPart = {
+      ...wheel(0),
+      get transform(): IAutoMovieModelPart["transform"] {
+        const angle: number = ++frames;
+        return {
+          translation: { x: angle, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: Math.sin(angle / 2), w: Math.cos(angle / 2) },
+          scale: { x: 1, y: 1, z: 1 },
+        };
+      },
+    };
+    const rest: IAutoMovieModelPart[] = [fixed, wheel(1)];
+    const moved: IAutoMovieModelPart[] = [fixed, wheel(2)];
+    const other: IAutoMovieModelPart[] = [fixed, wheel(3)];
+    const prepare: ReturnType<typeof prepareArchetypeShapes> = prepareArchetypeShapes(rest);
+    const pose: ReturnType<typeof prepare> = prepare(moved, rest, false);
+    const second: ReturnType<typeof prepare> = prepare(other, other, true);
+    const base: ReturnType<typeof prepare> = prepare(rest, rest, false);
+    assert.deepEqual(reads, [0, 0, 0, 0]);
+    assert.equal(frames, 0);
+    const first: IAutoMoviePhysicalShape[] = pose();
+    assert.equal(frames, 1);
+    assert.equal(first[0]!.transform.position.x, 1);
+    assert.ok(Math.abs(first[0]!.transform.rotation.z - Math.sin(0.5)) < 1e-15);
+    assert.ok(reads[0]! > 0 && reads[2]! > 0);
+    assert.equal(reads[1], 0);
+    assert.equal(reads[3], 0);
+    const fixedReads: number = reads[0]!;
+    const replacementReads: number = reads[2]!;
+    const opposite: IAutoMoviePhysicalShape[] = second();
+    const original: IAutoMoviePhysicalShape[] = base();
+    assert.equal(reads[0], fixedReads);
+    assert.equal(reads[2], replacementReads);
+    const prepared: number[] = [...reads];
+    for (const [readPose, expected] of [
+      [second, opposite], [pose, first], [base, original], [pose, first],
+    ] as const) {
+      const actual: IAutoMoviePhysicalShape[] = readPose();
+      assert.equal(actual[0]!.transform.position.x, frames);
+      assert.ok(Math.abs(actual[0]!.transform.rotation.w - Math.cos(frames / 2)) < 1e-15);
+      for (const [index, shape] of actual.entries()) {
+        const previous: IAutoMoviePhysicalShape = expected[index]!;
+        assert.ok(shape.kind === "hull" && previous.kind === "hull");
+        assert.equal(shape.hull, previous.hull);
+        assert.notEqual(shape.points[0], previous.points[0]);
+      }
+    }
+    assert.deepEqual(reads, prepared);
+    assert.equal(frames, 7);
+    moved[1] = wheel(3);
+    const edited: IAutoMoviePhysicalShape = pose()[1]!;
+    assert.ok(edited.kind === "hull");
+    // The first rim point is exactly at phase zero, with a binary radius.
+    assert.equal(edited.points[0]!.x, 0.625);
+    assert.ok(reads[3]! > prepared[3]!);
+    const editedReads: number = reads[3]!;
+    second();
+    pose();
+    moved[1] = rest[1]!;
+    const restored: IAutoMoviePhysicalShape = pose()[1]!;
+    assert.ok(restored.kind === "hull" && original[1]?.kind === "hull");
+    assert.equal(restored.hull, original[1].hull);
+    assert.deepEqual(reads, [...prepared.slice(0, 3), editedReads]);
   });
 
   test("places each instance of one shared cell at its own part's current frame", (): void => {

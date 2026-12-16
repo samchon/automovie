@@ -7,6 +7,7 @@ export * from "./IAutoMovieCaptureCommand";
 export * from "./IAutoMovieCheckCommand";
 export * from "./IAutoMovieCreateCommand";
 export * from "./IAutoMovieDoctorCommand";
+export * from "./IAutoMovieExportCommand";
 export * from "./IAutoMovieHelpCommand";
 export * from "./IAutoMovieInspectCommand";
 export * from "./IAutoMovieMotionTakeCommand";

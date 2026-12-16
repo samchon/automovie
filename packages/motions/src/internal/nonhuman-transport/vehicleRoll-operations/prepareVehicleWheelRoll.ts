@@ -34,10 +34,10 @@ export function prepareVehicleWheelRoll(
   prepareIntegrals(grid, [roll, covered], (state, weight) => {
     const value: number = factor(state);
     roll.last += weight * excess(state, value, true);
-    covered.last += weight * excess(state, value, false);
+    covered.last += weight * excess(state, Math.abs(value), false);
   });
   return {
     roll: prepareReader(grid, factor, true, roll),
-    covered: prepareDistance(grid, factor, covered),
+    covered: prepareDistance(grid, (state) => Math.abs(factor(state)), covered),
   };
 }

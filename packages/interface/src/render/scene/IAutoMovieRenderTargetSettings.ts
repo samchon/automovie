@@ -23,7 +23,11 @@ export interface IAutoMovieRenderTargetSettings {
    */
   height: number;
 
-  /** Device pixel ratio applied to the drawing buffer, finite and above zero. */
+  /**
+   * Device pixel ratio applied to the drawing buffer, finite and above zero.
+   *
+   * @exclusiveMinimum 0
+   */
   pixelRatio: number;
 
   /** Whether shadow maps are rendered at all. */
@@ -35,6 +39,10 @@ export interface IAutoMovieRenderTargetSettings {
   /** Beauty-pass tone-mapping curve. */
   toneMapping: AutoMovieToneMapping;
 
-  /** Renderer exposure multiplier, finite and above zero. */
+  /**
+   * Renderer exposure multiplier, finite and above zero.
+   *
+   * @exclusiveMinimum 0
+   */
   exposure: number;
 }

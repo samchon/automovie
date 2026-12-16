@@ -25,7 +25,11 @@ export namespace PropShapes {
 
   /** One mesh of a prop. */
   export interface IPart {
-    /** Its colour, `#rrggbb`. */
+    /**
+     * Its colour, `#rrggbb`.
+     *
+     * @pattern ^#[0-9A-Fa-f]{6}$
+     */
     colour: string;
 
     /** Its material's opacity: 1 when opaque, less for a translucent one such as a net. */

@@ -59,7 +59,12 @@ export namespace AutoMovieMotionHumanApparatus {
     /** The existing hand contacts on the fixed horizontal hinge. */
     grips: readonly [IGrip, ...IGrip[]];
 
-    /** The entry's angle from bottom, in degrees, between 0 and 180 exclusive. */
+    /**
+     * The entry's angle from bottom, in degrees, between 0 and 180 exclusive.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 180
+     */
     amplitude: number;
 
     /**

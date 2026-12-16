@@ -17,6 +17,9 @@ import type {
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
+import { prepareHumanBaseWithTail } from "../part-composition/prepareHumanBaseWithTail";
+import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
+import { prepareHumanBaseWithParts } from "../part-composition/prepareHumanBaseWithParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { poseKeysResult } from "../pose/poseKeysResult";
 import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
@@ -84,8 +87,8 @@ export function prepareDartThrow(
     ],
   });
   if (!arm.success)
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [arm],
+    return withContactWarnings(prepareHumanBaseWithPart(context, {
+      clocks: [phases], parts: [base, arm],
     }), clock);
   const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> =
     AutoMovieMotionHumanCustody.prepareLaunch(
@@ -99,13 +102,13 @@ export function prepareDartThrow(
       },
     );
   if (!launch.success)
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [arm, launch],
+    return withContactWarnings(prepareHumanBaseWithParts(context, {
+      clocks: [phases], parts: [base, arm, launch],
     }), clock);
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
+  return withContactWarnings(prepareHumanBaseWithTail(context, {
+    clocks: [phases],
+    parts: [base],
+    tails: [[
       arm,
       ...prepareReleaseHand(context, {
         phases,
@@ -114,7 +117,7 @@ export function prepareDartThrow(
         start: "release",
         end: "relax",
       }, launch),
-    ],
+    ]],
     decisive: "release",
     interrupts: DARTS_CUTS,
   }), clock);

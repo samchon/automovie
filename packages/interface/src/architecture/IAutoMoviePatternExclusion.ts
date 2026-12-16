@@ -15,6 +15,10 @@ export interface IAutoMoviePatternExclusion {
   /** Stable exclusion id, unique inside one pattern. */
   id: string;
 
-  /** Convex face-local polygon of at least three non-collinear points. */
+  /**
+   * Convex face-local polygon of at least three non-collinear points.
+   *
+   * @minItems 3
+   */
   polygon: IAutoMoviePatternPoint[];
 }

@@ -7,7 +7,7 @@ import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { createCafeKit } from "./createCafeKit";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { overlapsFurnishingRect } from "./overlapsFurnishingRect";
-import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
+import { requireFurnishingRefusal } from "../test/archetypes/requireFurnishingRefusal";
 
 const context = (seed: number | undefined): IAutoMovieEnvironmentModule.IContext => ({
   id: "cafe",

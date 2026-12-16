@@ -50,7 +50,11 @@ export interface IAutoMovieHelperDriver {
    */
   kernel: "gaussian" | "exponential" | "linear";
 
-  /** Kernel width in degrees, finite and above zero. */
+  /**
+   * Kernel width in degrees, finite and above zero.
+   *
+   * @exclusiveMinimum 0
+   */
   radius: number;
 
   /**
@@ -59,12 +63,19 @@ export interface IAutoMovieHelperDriver {
    */
   normalize: boolean;
 
-  /** Weights at or below this are zeroed, finite in `[0, 1)`. */
+  /**
+   * Weights at or below this finite threshold are zeroed.
+   *
+   * @minimum 0
+   * @exclusiveMaximum 1
+   */
   threshold: number;
 
   /**
    * Example poses, at least two, with distinct rotations. Their helper
    * articulations are what the driver adds at each.
+   *
+   * @minItems 2
    */
   poses: IAutoMovieHelperDriverPose[];
 }

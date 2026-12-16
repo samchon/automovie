@@ -58,6 +58,8 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
      * Finite positive absolute displacement bound along the normalized
      * direction, millimetres; trial offsets outside either signed bound are not
      * queried for acceptance.
+     *
+     * @exclusiveMinimum 0
      */
     maxDistanceMm: number;
   }

@@ -10,6 +10,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareActionSummary } from "./prepareActionSummary";
 
 /** Keep a refused plan's playable base without a completion cue or cuts. */
 export function prepareSportPhase(
@@ -27,11 +28,11 @@ export function prepareSportPhase(
       phases: [{ name, length: end, fixed: true, event: false }],
     });
   if (!clock.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    return prepareActionSummary(context, {
       family,
-      phases: { end, events: (): IAutoMovieMotionEvent[] => [] },
-      base,
-      parts: [clock],
+      summaries: [{ end, events: (): IAutoMovieMotionEvent[] => [] }],
+      parts: [base],
+      tails: [[clock]],
     });
   const cuts: readonly string[] = base.success && name === "act"
     ? ["stand", "walk", family]
@@ -40,11 +41,11 @@ export function prepareSportPhase(
     ...(base.warnings ?? []),
     ...(clock.warnings ?? []),
   ];
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  return prepareActionSummary(context, {
     family,
-    phases: { ...clock.value, events: (): IAutoMovieMotionEvent[] => [] },
-    base: warnings.length === 0 ? base : { ...base, warnings },
-    parts: [],
+    summaries: [{ ...clock.value, events: (): IAutoMovieMotionEvent[] => [] }],
+    parts: [warnings.length === 0 ? base : { ...base, warnings }],
+    tails: [[]],
     ...(base.success && decisive !== undefined ? { decisive } : {}),
     ...(cuts.length === 0 ? {} : {
       interrupts: Object.fromEntries(

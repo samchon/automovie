@@ -7,10 +7,19 @@
  * directly from bust-point and underbust-fold measurements.
  */
 export interface IHumanBreastFanFillParams {
-  /** Normalized station share along the mammary port band span (in [0, 1]). */
+  /**
+   * Normalized station share along the mammary port band span.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   readonly stationShare: number;
   /** Angular phase address on the positive-side mammary band, radians. */
   readonly phase: number;
-  /** Thin-plate fairing disk radius, mm (positive). */
+  /**
+   * Thin-plate fairing disk radius, mm (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly radiusMm: number;
 }

@@ -32,7 +32,6 @@ import { AutoMovieCoreSolidBody } from "../../geometry/solid/AutoMovieCoreSolidB
 import { AutoMovieCoreSolidIntersection } from "../../geometry/solid/AutoMovieCoreSolidIntersection";
 import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
 import { AutoMovieCoreSolidTrim } from "../../geometry/solid/AutoMovieCoreSolidTrim";
-import { AutoMovieCoreViewLoft } from "../../geometry/loft/AutoMovieCoreViewLoft";
 import { constructionPortRealize } from "../construction-port/constructionPortRealize";
 import { constructionProfileRealize } from "../construction-profile/constructionProfileRealize";
 import { constructionProfileSkin } from "../construction-profile/constructionProfileSkin";
@@ -45,11 +44,19 @@ import { bisect as bisectLoftStations } from "../loft/engineLoftStations/bisect"
 import type { Ring as LoftStationRing } from "../loft/engineLoftStations/Ring";
 import { solidBodyDraw } from "../solid-body/solidBodyDraw";
 import { solidBodyMergeMerge } from "../solid-body/solidBodyMergeMerge";
+import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
+import { prepareConstructionTriangleReader } from "./prepareConstructionTriangleReader";
+import { prepareConstructionVertexReader } from "./prepareConstructionVertexReader";
+import { solidBodyPublish } from "../solid-body/solidBodyPublish";
+import { SOLID_MESH_AUTHORITIES } from "../solid-mesh/SOLID_MESH_AUTHORITIES";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
 import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
+import { solidChainPointSources } from "../solid-join/solidChainPointSources";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
+import type { IConstructionSelection } from "./IConstructionSelection";
+import type { IConstructionSourceSlot } from "./IConstructionSourceSlot";
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import type { IRealizationFamilyProfile } from "./IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "./IRealizationProfiler";
@@ -65,10 +72,12 @@ import { createConstructionSeeds } from "./createConstructionSeeds";
 import { createConstructionSharedLoop } from "./createConstructionSharedLoop";
 import { createConstructionWidths } from "./createConstructionWidths";
 import { createRealizationProfiler } from "./createRealizationProfiler";
+import { detachConstructionFinding } from "./detachConstructionFinding";
 import { parameterConstructionViews } from "./parameterConstructionViews";
 import { partConstructionViews } from "./partConstructionViews";
 import { pointConstructionViews } from "./pointConstructionViews";
 import { resampleConstructionFacePhases } from "./resampleConstructionFacePhases";
+import { resolveConstructionLoft } from "./resolveConstructionLoft";
 import { restoreConstructionState } from "./restoreConstructionState";
 import { snapConstructionState } from "./snapConstructionState";
 import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
@@ -98,6 +107,7 @@ export function realizeConstruction(
 export function realizeConstruction(
   construction: IAutoMovieConstruction,
   props: IRealizeConstructionProps,
+  selection?: IConstructionSelection,
 ):
   | IAutoMovieConstructionRealization.IRealization
   | IAutoMovieConstructionRealization.IWithoutSkin;
@@ -132,6 +142,7 @@ export function realizeConstruction(
 export function realizeConstruction(
   construction: IAutoMovieConstruction,
   props: IRealizeConstructionProps,
+  selection?: IConstructionSelection,
 ):
   | IAutoMovieConstructionRealization.IRealization
   | IAutoMovieConstructionRealization.IWithoutSkin {
@@ -148,17 +159,14 @@ export function realizeConstruction(
   function execute():
     | IAutoMovieConstructionRealization.IRealization
     | IAutoMovieConstructionRealization.IWithoutSkin {
+    let probes: ReadonlySet<string> | undefined;
     function runAdmit(): void {
-      const admitted: ReturnType<typeof admitConstruction> = props.chord <= 0
-        ? refuseGeometry(
-            "construction",
-            `realizeAutoMovieConstruction: chord ${props.chord} m is not positive`,
-            { path: "$input.chord", value: props.chord },
-          )
-        : admitConstructionGrid(props.chords, props.grid);
+      const admitted: ReturnType<typeof admitConstructionGrid> = admitConstructionGrid(props);
       if (!admitted.success) throw new Error(readGeometryFailureReason(admitted));
+      probes = admitted.value;
       const admittedTree: ReturnType<typeof admitConstruction> = admitConstruction(
         construction.root,
+        selection?.slots,
       );
       if (!admittedTree.success)
         throw new Error(readGeometryFailureReason(admittedTree));
@@ -169,14 +177,14 @@ export function realizeConstruction(
   /**
    * The call's request, read once without changing construction admission.
    */
-  const withSkin: boolean = props.skin !== false;
+  const withSkin: boolean = selection?.skin ?? (props.skin !== false);
   const gridReadings: WeakMap<IAutoMovieSolidSurface, ISolidGridReadings> | undefined =
     withSkin ? new WeakMap() : undefined;
   const bisectRings:
-    | Map<string, Map<number, LoftStationRing>>
+    | Map<IAutoMovieSolidSurface, Map<number, LoftStationRing>>
     | undefined =
-    withSkin && props.grid !== undefined && props.grid.size > 0
-      ? new Map<string, Map<number, LoftStationRing>>()
+    withSkin && probes !== undefined
+      ? new Map<IAutoMovieSolidSurface, Map<number, LoftStationRing>>()
       : undefined;
   function chordOf(face: string): number {
     return (props.chords?.get(face) ?? props.chord) * CONSTRUCTION_VIEWS_SCALE;
@@ -185,6 +193,11 @@ export function realizeConstruction(
     construction.name,
     [],
   );
+  const observe: IRealizeConstructionProps["onMesh"] = withSkin ? props.onMesh : undefined;
+  const trace: IConstructionVertexTrace | undefined = selection?.trace ??
+    (observe === undefined ? undefined : { authorities: [], sources: new WeakMap(), boundary: new Map() });
+  if (trace !== undefined)
+    Object.assign(body.mesh, { [SOLID_MESH_AUTHORITIES]: trace.authorities });
   const seedGrids: Map<IAutoMovieSolidSurface, IConstructionSeedGrid> =
     new Map();
   const state: IAutoMovieConstructionState.IState = {
@@ -267,6 +280,9 @@ export function realizeConstruction(
       });
       return null;
     }
+    const slot: IConstructionSourceSlot | undefined = selection !== undefined && node.type === "source"
+      ? selection.slots.get(node)
+      : undefined;
     try {
       const part: IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError, null> =
         profiler === undefined
@@ -281,37 +297,19 @@ export function realizeConstruction(
       if (part.warnings !== undefined)
         for (const warning of part.warnings)
           note(node.name, "surface", warning.reason, [warning]);
-      if (!part.success)
+      if (!part.success) {
+        if (slot !== undefined) slot.result = part;
         return note(
           node.name,
           node.type === "source" ? "source" : "axis",
           readGeometryFailureReason(part),
           part.errors,
         );
-      const prelofted: IAutoMovieViewLoft.IResult | undefined =
-        props.lofts?.get(part.value);
-      const loft: IAutoMovieViewLoft.IResult =
-        prelofted !== undefined
-          ? ((): IAutoMovieViewLoft.IResult => {
-              if (profiler !== undefined) {
-                profiler.record.counters.loftsReused += 1;
-                profiler.family(node.name, "leaf").loftsReused += 1;
-              }
-              return prelofted;
-            })()
-          : profiler === undefined
-            ? AutoMovieCoreViewLoft.create(part.value)
-            : ((): IAutoMovieViewLoft.IResult => {
-                profiler.record.counters.loftsCreated += 1;
-                profiler.family(node.name, "leaf").loftsCreated += 1;
-                return profiler.measure(
-                  "leaf.loft",
-                  node.name,
-                  "leaf",
-                  (): IAutoMovieViewLoft.IResult =>
-                    AutoMovieCoreViewLoft.create(part.value),
-                );
-              })();
+      }
+      const loft: IAutoMovieViewLoft.IResult = resolveConstructionLoft(
+        node.name, part.value, props, profiler,
+      );
+      if (slot !== undefined) slot.result = { success: true, value: loft };
       for (const d of loft.diagnostics)
         note(node.name, d.contract, d.detail, d.findings);
       if (loft.chain === null) return null;
@@ -368,8 +366,15 @@ export function realizeConstruction(
         (pole: IAutoMovieLoftChain["pole"]): number[] =>
           pole?.source === undefined ? [] : [pole.source.station],
       );
+      // A supplied loft may replace its point reader. Do not invoke a
+      // getter to decide whether it is safe to skip that callback.
+      const origin: ReturnType<typeof solidChainPointSources.get> =
+        bisectRings !== undefined && probes?.has(node.name) === true
+          ? solidChainPointSources.get(surface)
+          : undefined;
       const captureRings: Map<number, LoftStationRing> | undefined =
-        bisectRings !== undefined && props.grid?.has(node.name) === true
+        origin?.chain === chain &&
+        Object.getOwnPropertyDescriptor(surface, "point")?.value === origin.point
           ? new Map<number, LoftStationRing>()
           : undefined;
       const stations: ReturnType<typeof bisectLoftStations> =
@@ -444,6 +449,7 @@ export function realizeConstruction(
           value: node.name,
         },
       );
+      if (slot !== undefined && slot.result === undefined) slot.result = failure;
       return note(
         node.name,
         "source",
@@ -476,12 +482,13 @@ export function realizeConstruction(
       for (const diagnostic of diagnostics) state.diagnostics.push(diagnostic);
       if (leaf === null) return;
       const { chain, surface, stations, phases, rings } = leaf;
-      if (rings !== undefined) bisectRings?.set(node.name, rings);
+      if (rings !== undefined) bisectRings?.set(surface, rings);
       state.faces.set(node.name, body.faces.length);
       body.faces.push({ surface, stations, phases, cycles: [] });
       state.chains.set(node.name, chain);
       state.chainList.push(chain);
       state.chainSurfaces.push(surface);
+      trace?.sources.set(surface, node);
     };
   }
 
@@ -788,6 +795,7 @@ export function realizeConstruction(
     const blendFace: number = body.faces.length - 1;
     state.faces.set(node.name, blendFace);
     state.blendSurfaces.push(body.faces[blendFace]!.surface);
+    trace?.sources.set(body.faces[blendFace]!.surface, node);
 
     // The blend's band, faired once the skin is drawn (`IAutoMovieConstructionJoin.fair`).
     if (node.fair !== undefined)
@@ -904,7 +912,9 @@ export function realizeConstruction(
             report(node.name, "trim", warning.reason, [warning]);
         if (!sampled.success)
           return report(node.name, "trim", readGeometryFailureReason(sampled), sampled.errors);
-        points.push(sampled.value);
+        // The surface may reuse its tuple. Keep one value for each chart
+        // until every sample succeeds and the complete hole can be emitted.
+        points.push([...sampled.value]);
       }
       const owner: number = AutoMovieCoreSolidMeshWrite.owner(body.mesh, surface);
       const vertices: number[] = points.map(
@@ -986,6 +996,8 @@ export function realizeConstruction(
 
   walk(construction.root);
   if (withSkin) {
+    if (selection?.capture === true)
+      selection.boundary = AutoMovieCoreSolidBody.publish(body);
     // Apply optional per-face display-grid tessellation budgets after all
     // analytic joins, ports, splits, continuations and trims have settled,
     // keeping shared boundary cycles intact and exact `[owner, u, v]` charts.
@@ -1016,7 +1028,7 @@ export function realizeConstruction(
               face.stations,
               nextPhases,
               activeSpec,
-              bisectRings?.get(face.surface.name),
+              bisectRings?.get(face.surface),
             );
           if (thinned.warnings !== undefined)
             for (const warning of thinned.warnings)
@@ -1149,41 +1161,16 @@ export function realizeConstruction(
           const [start, end]: [number, number] = surface.domain;
           const station: number =
             stationShare === 1 ? end : start + stationShare * (end - start);
-          if (surface.point !== undefined) {
-            const sampled: ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> =
-              surface.point(station, phase);
-            if (sampled.warnings !== undefined)
-              for (const warning of sampled.warnings)
-                report(construction.name, "fill", warning.reason, [warning]);
-            if (!sampled.success) {
-              report(
-                construction.name,
-                "fill",
-                readGeometryFailureReason(sampled),
-                sampled.errors,
-              );
-              continue;
-            }
-            point = sampled.value;
-          } else {
-            const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
-              station,
-              phase,
-            );
-            if (sampled.warnings !== undefined)
-              for (const warning of sampled.warnings)
-                report(construction.name, "fill", warning.reason, [warning]);
-            if (!sampled.success) {
-              report(
-                construction.name,
-                "fill",
-                readGeometryFailureReason(sampled),
-                sampled.errors,
-              );
-              continue;
-            }
-            point = sampled.value.p;
+          const sampled: ReturnType<typeof solidSurfacePoint> =
+            solidSurfacePoint(surface, station, phase);
+          if (sampled.warnings !== undefined)
+            for (const warning of sampled.warnings)
+              report(construction.name, "fill", warning.reason, [warning]);
+          if (!sampled.success) {
+            report(construction.name, "fill", readGeometryFailureReason(sampled), sampled.errors);
+            continue;
           }
+          point = sampled.value;
         }
         const positions: number[] = body.mesh.positions;
         let nearest: number = -1;
@@ -1241,12 +1228,12 @@ export function realizeConstruction(
   }
   const published: IAutoMovieSolidBody.IPublished =
     profiler === undefined
-      ? AutoMovieCoreSolidBody.publish(body)
+      ? solidBodyPublish(body, trace?.boundary)
       : profiler.measure(
           "body.publish",
           construction.name,
           "construction",
-          (): IAutoMovieSolidBody.IPublished => AutoMovieCoreSolidBody.publish(body),
+          (): IAutoMovieSolidBody.IPublished => solidBodyPublish(body, trace?.boundary),
         );
   if (profiler !== undefined)
     profiler.record.counters.faces = body.faces.length;
@@ -1276,8 +1263,13 @@ export function realizeConstruction(
     trims: state.trims,
     body: published,
   };
+  const diagnostics: typeof state.diagnostics = state.diagnostics.length === 0
+    ? state.diagnostics
+    : state.diagnostics.map((diagnostic) => diagnostic.findings === undefined
+      ? diagnostic
+      : { ...diagnostic, findings: diagnostic.findings.map(detachConstructionFinding) });
   if (!withSkin)
-    return { ...records, mesh: null, diagnostics: state.diagnostics };
+    return { ...records, mesh: null, diagnostics };
   const emitted: IAutoMovieConstructionRealization.IMesh =
     profiler === undefined
       ? meshConstructionSkin(body)
@@ -1292,10 +1284,15 @@ export function realizeConstruction(
     profiler.record.counters.verticesTotal = emitted.positions.length / 3;
     profiler.record.counters.trianglesTotal = emitted.indices.length / 3;
   }
+  if (trace !== undefined) {
+    trace.read = prepareConstructionVertexReader(emitted, published, records.surfaces, trace);
+    if (observe !== undefined)
+      observe(emitted, prepareConstructionTriangleReader(emitted, trace.read));
+  }
   return {
     ...records,
     mesh: emitted,
-    diagnostics: state.diagnostics,
+    diagnostics,
   };
   }
 

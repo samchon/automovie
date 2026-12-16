@@ -37,6 +37,7 @@ import { HUMAN_PATH_FINEST } from "../../action-preparation/HUMAN_PATH_FINEST";
 import { RADIANS } from "../../angle-units/RADIANS";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import type { ILeggedRefusal } from "../ILeggedRefusal";
+import type { LeggedCarriage } from "../LeggedCarriage";
 import { type ILeggedArticulationKey } from "../leggedArticulation-operations/ILeggedArticulationKey";
 import { type LeggedArticulationGuide } from "../leggedArticulation-operations/LeggedArticulationGuide";
 import { STRAIGHT } from "../leggedArticulation-operations/STRAIGHT";
@@ -92,6 +93,7 @@ export function planLeggedPose<
   Link extends string,
 >(
   props: ILeggedPoseProps<Gait, Effector, Link>,
+  receive?: (carriage: LeggedCarriage<Link>) => void,
 ): IAutoMovieMotionEntityPlan<Link> | ILeggedRefusal {
   const { reading, footfalls, trajectory, entity, prepared, neck, ground } = props;
   function boneOf(
@@ -1715,6 +1717,30 @@ export function planLeggedPose<
     const t: number = Math.min(last, Math.max(from, requested));
     return rootCarriage(t).root;
   }
+
+  // The displayed pose adds limb and tail rotations after fitting the body.
+  // A site outside those branches needs the same height cap and neck nod,
+  // including the live reach cap when there is no prepared ceiling.
+  if (ground === undefined && receive !== undefined)
+    receive((site: string): IAutoMovieMotionEntityPlan<Link>["pose"] | undefined => {
+      const target: (typeof entity.sites)[number] | undefined = entity.sites.find(
+        (own: (typeof entity.sites)[number]): boolean => own.id === site,
+      );
+      if (target === undefined) return undefined;
+      let link: Link | null = target.link;
+      while (link !== null) {
+        if (limbLinks.includes(link) || tail?.links.includes(link)) return undefined;
+        const bone: IAutoMovieArticulatedRig.IBone<Link> | undefined = boneOf(link);
+        if (bone === undefined || (bone.joint.type !== "fixed" && bone.joint.type !== "spherical"))
+          return undefined;
+        link = bone.parent;
+      }
+      return (requested: number): IAutoMovieMotionPose<Link> => {
+        const t: number = Math.min(last, Math.max(from, requested));
+        const { root, links }: ILeggedPoseCarried<Link> = rootCarriage(t);
+        return { root, links, travels: {} };
+      };
+    });
 
   return {
     entity,

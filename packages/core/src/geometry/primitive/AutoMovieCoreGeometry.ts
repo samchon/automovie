@@ -1476,13 +1476,18 @@ export namespace AutoMovieCoreGeometry {
    *   indices for each rim of a consistently wound manifold piece. Read a
    *   deforming mesh's authored topology once, then use these indices to read
    *   its posed rim positions.
+     * @param policy Omit to use authored correspondence and the weld grid.
+     *   Use "exact-position" to inspect a consumer that discards correspondence
+     *   and joins equal coordinate triples. Round coordinates to the consumer's
+     *   numerical precision before measuring its topology.
    * @returns One record per piece, in first-triangle order.
    */
   export function measureMeshPieces(
     mesh: IAutoMovieMesh,
     includeBoundaryCycles: boolean = false,
+    policy?: "exact-position",
   ): IAutoMovieMeshPiece[] {
-    return measureMeshPiecesImplementation(mesh, includeBoundaryCycles);
+    return measureMeshPiecesImplementation(mesh, includeBoundaryCycles, policy);
   }
 
   /**

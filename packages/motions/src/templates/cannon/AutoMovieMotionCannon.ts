@@ -27,10 +27,18 @@ export namespace AutoMovieMotionCannon {
     /** The bore's outward unit direction in the gun's local frame. */
     direction: IAutoMovieVector3;
 
-    /** Muzzle velocity at launch, metres per second, positive. */
+    /**
+     * Muzzle velocity at launch, metres per second, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     speed: number;
 
-    /** Round-shot diameter, metres, positive. */
+    /**
+     * Round-shot diameter, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     calibre: number;
   }
 
@@ -42,7 +50,11 @@ export namespace AutoMovieMotionCannon {
     /** Right wheel spin link (e.g. `"rightSpin"`). */
     right: Link;
 
-    /** Wheel diameter, metres, positive (57 in on M1841 field carriage). */
+    /**
+     * Wheel diameter, metres, positive (57 in on M1841 field carriage).
+     *
+     * @exclusiveMinimum 0
+     */
     diameter: number;
   }
 
@@ -110,12 +122,19 @@ export namespace AutoMovieMotionCannon {
     height?: number;
 
     /**
-     * Normal coefficient of restitution in `[0, 1]`. Required because turf
+     * Normal coefficient of restitution. Required because turf
      * hardness varies by scene.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     restitution: number;
 
-    /** Nonnegative Coulomb friction coefficient; `0` when absent. */
+    /**
+     * Nonnegative Coulomb friction coefficient; `0` when absent.
+     *
+     * @minimum 0
+     */
     friction?: number;
   }
 
@@ -151,7 +170,11 @@ export namespace AutoMovieMotionCannon {
     /** Film second of ignition and muzzle departure (e.g. `pullLanyard` `strokeEnd`). */
     start: number;
 
-    /** Positive flight duration prepared on the film clock, seconds. */
+    /**
+     * Positive flight duration prepared on the film clock, seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     duration: number;
 
     /** Level ground plane and rebound parameters. */

@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { BAR_HANG } from "../../../internal/exercise-bar/BAR_HANG";
 import { BAR_POSES } from "../../../internal/exercise-bar/BAR_POSES";
 import type { IBarRepetition } from "../../../internal/exercise-bar/IBarRepetition";
 import type { IBarStance } from "../../../internal/exercise-bar/IBarStance";
@@ -420,18 +420,19 @@ export namespace AutoMovieMotionHumanBar {
       IAutoMovieMotionHumanPrepared | null
     > =
       withContactWarnings(
-        AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          phases,
-          base: AutoMovieMotionHumanBase.hang(context, {
-            phases,
-            stances: stances.map(
-              ({ event, stance }: IBarStance): IAutoMovieMotionHumanBase.IHangStance<string> => ({
-                ...stance,
-                time: event,
-              }),
-            ),
-          }),
-          parts: [],
+        BAR_HANG(context, {
+          clocks: [phases],
+          operands: [{
+            type: "hang",
+            props: {
+              stances: stances.map(
+                ({ event, stance }: IBarStance): IAutoMovieMotionHumanBase.IHangStance<string> => ({
+                  ...stance,
+                  time: event,
+                }),
+              ),
+            },
+          }],
           interrupts: cuts,
         }),
         clock,

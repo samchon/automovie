@@ -10,42 +10,17 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-
-type Instant = "start" | "fold" | "handsDown" | "inverted" | "relax" | "release" | "end" | "ready";
-
-/** The bearing hands, laid by the first stance's solve and kept there. */
-const HANDS: readonly IAutoMovieMotionHumanSupport.IContact[] = [
-  { part: "leftHand", kind: "bear" },
-  { part: "rightHand", kind: "bear" },
-];
-
-/** The bearing feet, where the body stands and where the exit sets them. */
-const FEET: readonly IAutoMovieMotionHumanSupport.IContact[] = [
-  { part: "leftFoot", kind: "bear" },
-  { part: "rightFoot", kind: "bear" },
-];
-
-/**
- * The inverted line the hands-only stances stay nearest: the whole body a
- * half turn over, the arms in line with the trunk overhead. The stance's
- * solve keeps each wrist in its range and the centre of mass over the palms,
- * so the arms lean over the fingers as far as the wrist's extension requires.
- */
-const INVERTED: IAutoMovieMotionHumanLieDown.IPose = {
-  pitch: 180,
-  roll: 0,
-  joints: {
-    leftUpperArm: [180, 0, 0],
-    rightUpperArm: [180, 0, 0],
-  },
-};
+import { FEET } from "./FEET";
+import { HANDS } from "./HANDS";
+import type { HandstandInstant } from "./HandstandInstant";
+import { INVERTED } from "./INVERTED";
+import { prepareHandstandSupport } from "./prepareHandstandSupport";
 
 /**
  * Prepare a handstand kicked up from standing, held and stepped down
@@ -75,7 +50,7 @@ export function prepareHandstand(
   if (!held.success) return held;
   const hold: number = held.value;
   const half: number = entry.value / 2;
-  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<Instant>, IAutoMovieMotionError, null> =
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<HandstandInstant>, IAutoMovieMotionError, null> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       ...(params.manner === undefined ? {} : { manner: params.manner }),
       phases: [
@@ -88,7 +63,7 @@ export function prepareHandstand(
       names: { inverted: "ready" },
     });
   if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
+  const phases: IAutoMovieMotionHumanPhases<HandstandInstant> = clock.value;
   function span(
     from: "start" | "handsDown" | "inverted" | "relax" | "release",
     to: "handsDown" | "inverted" | "relax" | "release" | "end",
@@ -159,16 +134,12 @@ export function prepareHandstand(
       ends: { kind: "standing" },
     }),
     (supported: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanSupportedAction> => {
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base: {
+      return prepareHandstandSupport(context, {
+        clocks: [phases],
+        parts: [{
           ...supported,
           defaults: [...supported.defaults, entry.use, fold.use],
-        },
-        parts: [],
-        family: "gymnastics",
-        yields: ["head"],
-        decisive: "inverted",
+        }],
       });
     },
   );

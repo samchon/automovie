@@ -6,7 +6,8 @@ export interface IAutoMovieHumanEyePose {
   /**
    * Vertical gaze: positive up, negative down, 30 each way.
    *
-   * Accepted range [-30, 30].
+   * @minimum -30
+   * @maximum 30
    */
   vertical?: number;
 
@@ -14,7 +15,8 @@ export interface IAutoMovieHumanEyePose {
    * Horizontal gaze: positive toward the person's left, negative toward the
    * right, 45 each way.
    *
-   * Accepted range [-45, 45].
+   * @minimum -45
+   * @maximum 45
    */
   horizontal?: number;
 }

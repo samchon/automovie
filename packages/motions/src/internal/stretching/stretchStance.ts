@@ -4,20 +4,21 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanStretch,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
+import { prepareStance } from "./prepareStance";
+import { SETTLE } from "./SETTLE";
 import type { StretchStanceInstant } from "./StretchStanceInstant";
 import { prepareStretchStandingShift } from "./prepareStretchStandingShift";
 
@@ -122,9 +123,9 @@ export function stretchStance(
     props.standing,
     other,
   );
-  const base: ReturnType<typeof AutoMovieMotionHumanBase.support<StretchStanceInstant>> =
-    AutoMovieMotionHumanBase.support<StretchStanceInstant>(context, {
-      phases,
+  const support: IAutoMovieMotionHumanPartSupport<StretchStanceInstant> = {
+    type: "support",
+    props: {
       contacts: [
         AutoMovieMotionHumanFoot.entryContact<StretchStanceInstant>(
           context,
@@ -160,26 +161,18 @@ export function stretchStance(
       ],
       balance: "static",
       ends: "standing",
-    });
+    },
+  };
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      interrupts: defineHumanCuts({
-        rows: [
-          {
-            target: "any",
-            window: { start: "settled", end: 1 },
-            blend: "smooth",
-          },
-        ],
-      }),
-      phases,
-      base,
-      parts: [prepareHumanPart({ defaults: props.uses })],
+    prepareStance(context, {
+      clocks: [phases],
+      operands: [support],
+      // The defaults-only suffix, read once the support has run.
+      get parts(): [ReturnType<typeof prepareHumanPart>] {
+        return [prepareHumanPart({ defaults: props.uses })];
+      },
     }),
     clock,
     frame,
   );
 }
-
-/** Seconds the act stands on both feet after the foot returns. */
-const SETTLE: number = 0.3;

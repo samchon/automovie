@@ -1,6 +1,7 @@
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieArticulationSite,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -26,10 +27,12 @@ export function bindDisplaySite(demand: IPropDemand, id: string): number {
   if (rest === undefined && declared === undefined) return -1;
   if (rest === undefined && prop.poseAt !== undefined) return -1;
   const placed = prop.point?.(id);
-  const narrow =
+  const narrow: IAutoMovieArticulationSite | undefined =
     prop.poseAt === undefined && prop.articulate !== undefined
       ? (prop.articulateSite ?? prop.articulate.site)
       : undefined;
+  const selected: ReturnType<NonNullable<IAutoMovieArticulationSite["select"]>> | undefined =
+    narrow?.select?.(id);
   const dynamic: boolean =
     index >= 0 && (prop.poseAt !== undefined || prop.articulate !== undefined);
   function project(
@@ -87,9 +90,18 @@ export function bindDisplaySite(demand: IPropDemand, id: string): number {
             normal: moved.normal,
           },
         };
-      const site: IAutoMovieAffordance | undefined =
-        travel === undefined ? undefined : narrow?.call(prop, id, travel);
-      if (site !== undefined) return project(frame, site);
+      if (travel !== undefined && selected !== undefined) {
+        const result: ReturnType<typeof selected> = selected(travel);
+        if (result !== undefined) {
+          const sample: ISiteSample = project(frame, result.value ?? undefined);
+          if (!result.success)
+            return { ...sample, diagnostics: [...result.errors, ...(result.warnings ?? [])] };
+          return result.warnings === undefined ? sample : { ...sample, diagnostics: result.warnings };
+        }
+      } else if (travel !== undefined) {
+        const site: IAutoMovieAffordance | undefined = narrow?.call(prop, id, travel);
+        if (site !== undefined) return project(frame, site);
+      }
       return dynamic && (prop.poseAt !== undefined || travel !== undefined)
         ? undefined
         : project(frame, rest);

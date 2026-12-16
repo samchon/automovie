@@ -146,7 +146,11 @@ export namespace IAutoMovieMotionPhases {
    * @template Instant The instants the phases name.
    */
   export interface IShape<Instant extends string = string> {
-    /** The keys in time order; at least one. */
+    /**
+     * The keys in time order; at least one.
+     *
+     * @minItems 1
+     */
     keys: readonly IKey<Instant>[];
   }
 

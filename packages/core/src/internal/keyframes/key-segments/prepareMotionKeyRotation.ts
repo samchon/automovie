@@ -47,8 +47,8 @@ export function prepareMotionKeyRotation(
       Math.abs(value.z),
       Math.abs(value.w),
     );
-    // A zero or infinite quaternion names no direction.
-    if (scale === 0 || scale === Infinity)
+    // A zero or nonfinite quaternion names no direction.
+    if (scale === 0 || !Number.isFinite(scale))
       return motionKeyRotationDomain(paths.value(i), scale);
     const unit: IAutoMovieQuaternion =
       normalizeQuaternion(value);

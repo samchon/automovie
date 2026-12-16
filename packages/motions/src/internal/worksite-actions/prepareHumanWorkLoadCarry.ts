@@ -2,22 +2,19 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import type { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareCustodyShareResult } from "../prepared-tracks/prepareCustodyShareResult";
+import { prepareWorkLoadCarry } from "./prepareWorkLoadCarry";
 
 /**
  * Plan the rigid load course on each holder's shared clock.
@@ -67,42 +64,24 @@ export function prepareHumanWorkLoadCarry(
         end: "carried",
       });
   return withContactWarnings(
-    prepareHumanSupportedAction(
-      context,
-      phases,
-      support,
-      (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-        AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          phases,
-          base,
-          parts: [
-            prepareCustodyShareResult(
-              AutoMovieMotionHumanAuthoring.over(context, [base]),
-              {
-                phases,
-                prop: load,
-                frame,
-                holders,
-                path: [
-                  { time: "carry", pose: departure },
-                  { time: "carried", pose: arrival },
-                ],
-              },
-            ),
-          ],
-          decisive: "carried",
-          family: "carryWorkLoad",
-          interrupts: defineHumanCuts({
-            rows: [
-              {
-                target: "any",
-                window: { start: 1, end: 1 },
-                keep: ["stanceFoot", "grip"],
-              },
+    prepareWorkLoadCarry(context, {
+      clocks: [phases],
+      parts: [support],
+      operands: [
+        {
+          type: "custodyShare",
+          props: {
+            prop: load,
+            frame,
+            holders,
+            path: [
+              { time: "carry", pose: departure },
+              { time: "carried", pose: arrival },
             ],
-          }),
-        }),
-    ),
+          },
+        },
+      ],
+    }),
     timing,
     entered,
     planted,

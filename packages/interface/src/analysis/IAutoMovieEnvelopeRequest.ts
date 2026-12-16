@@ -37,6 +37,8 @@ export interface IAutoMovieEnvelopeRequest {
   /**
    * Envelope build-ups; at least one, at most
    * `AutoMovieCoreAnalysisMaxSamples`, with unique ids.
+   *
+   * @minItems 1
    */
   assemblies: readonly IAutoMovieEnvelopeAssembly[];
 

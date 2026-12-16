@@ -1,0 +1,82 @@
+import { AutoMovieCoreGeometry } from "@automovie/core";
+import type {
+  IAutoMovieExportError,
+  IAutoMovieExportObservation,
+  IAutoMovieGeometry,
+  IAutoMovieMesh,
+  IAutoMovieMeshPartSkin,
+  IAutoMovieMeshSkin,
+} from "@automovie/interface";
+
+import { exportError } from "../admission/exportError";
+import type { IGltfBuffer } from "./IGltfBuffer";
+import type { IGltfGeometry } from "./IGltfGeometry";
+import type { IGltfStream } from "./IGltfStream";
+import { planGltfAttribute } from "./planGltfAttribute";
+import { planGltfInfluences } from "./planGltfInfluences";
+import { planGltfMorphs } from "./planGltfMorphs";
+import { prepareGltfNormals } from "./prepareGltfNormals";
+
+/** Realize shared local streams once, before material-specific tangent frames. */
+export function prepareGltfGeometry(
+  buffer: IGltfBuffer,
+  geometry: IAutoMovieGeometry,
+  slots: 4 | 8,
+  address: string,
+): IGltfGeometry | IAutoMovieExportError {
+  const result: ReturnType<typeof AutoMovieCoreGeometry.realizeGeometry> =
+    AutoMovieCoreGeometry.realizeGeometry(geometry);
+  if (!result.success || !result.value.complete)
+    return refuse("The surface could not be tessellated completely.");
+  const mesh: IAutoMovieMesh = result.value.mesh;
+  if ((mesh.skin && mesh.partSkin) || mesh.reliefWeights || mesh.contact)
+    return refuse("The part requires additional material or deformation bindings.");
+  const attributes: Record<string, number> = {};
+  const evidence: IAutoMovieExportObservation[] = [];
+  let indices: number | undefined;
+  const count: number = mesh.positions.length / 3;
+  if (mesh.indices === null && count % 3 !== 0)
+    return refuse("The unindexed mesh has a partial triangle.");
+  const position: number | IAutoMovieExportError =
+    planGltfAttribute(buffer, "POSITION", mesh.positions, count, address, evidence);
+  if (typeof position !== "number") return position;
+  attributes.POSITION = position;
+  const stream: IGltfStream = buffer.streams.at(-1)!;
+  const positions: ArrayLike<number> = stream.values;
+  if (!(positions instanceof Float32Array)) return refuse("A position stream is required.");
+  for (const [key, values] of [
+    ["indices", mesh.indices], ["TEXCOORD_0", mesh.uvs], ["COLOR_0", mesh.colors],
+  ] as const) {
+    if (values === null || values === undefined) continue;
+    const index: number | IAutoMovieExportError = planGltfAttribute(buffer, key, values, count, address, evidence);
+    if (typeof index !== "number") return index;
+    if (key === "indices") indices = index;
+    else attributes[key] = index;
+  }
+  if (positions.length > (buffer.limit - buffer.length) / 4)
+    return exportError("capacity", address, count, "Space for the vertex normals",
+      "Normal vectors exceed the remaining output limit.", "Increase the limit or narrow the selection.");
+  const normals: Float32Array | null = prepareGltfNormals(mesh, positions);
+  if (!normals) return refuse("A referenced normal has no finite direction after realization.");
+  const normal: number | IAutoMovieExportError = planGltfAttribute(
+    buffer, "NORMAL", normals, count, address, evidence, mesh.normals ?? normals,
+  );
+  if (typeof normal !== "number") return normal;
+  attributes.NORMAL = normal;
+  const skin: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin | undefined = mesh.skin ?? mesh.partSkin;
+  const influences: ReturnType<typeof planGltfInfluences> | undefined = skin
+    ? planGltfInfluences(buffer, attributes, skin, count, slots, address) : undefined;
+  if (influences && "domain" in influences) return influences;
+  const morphs: ReturnType<typeof planGltfMorphs> | undefined = mesh.targets?.length
+    ? planGltfMorphs(buffer, mesh.targets, count, address) : undefined;
+  if (morphs && "domain" in morphs) return morphs;
+  return {
+    source: mesh, normals, evidence, attributes, indices, meshes: new Map(),
+    exactPositions: stream.exactPositions === true, positions, influences, morphs,
+  };
+
+  function refuse(reason: string): IAutoMovieExportError {
+    return exportError("binding", address, null, "A supported rest model", reason,
+      "Choose a delivery that represents the selected features.");
+  }
+}

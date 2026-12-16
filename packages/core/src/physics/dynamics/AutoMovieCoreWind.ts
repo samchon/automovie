@@ -23,7 +23,11 @@ export namespace AutoMovieCoreWind {
 
   /** A surface element in the wind. */
   export interface IElement {
-    /** Its area, square metres, not negative. */
+    /**
+     * Its area, square metres, not negative.
+     *
+     * @minimum 0
+     */
     area: number;
 
     /** Its unit normal, world. */
@@ -35,10 +39,18 @@ export namespace AutoMovieCoreWind {
     /** The air's velocity there, metres per second. */
     air: IAutoMovieVector3;
 
-    /** The drag coefficient, not negative. */
+    /**
+     * The drag coefficient, not negative.
+     *
+     * @minimum 0
+     */
     drag: number;
 
-    /** The lift coefficient, not negative. */
+    /**
+     * The lift coefficient, not negative.
+     *
+     * @minimum 0
+     */
     lift: number;
 
     /** Use both faces, or only the face whose normal points into the flow. */
@@ -91,7 +103,11 @@ export namespace AutoMovieCoreWind {
      */
     density: number;
 
-    /** The leaf area it carries, square metres, not negative. */
+    /**
+     * The leaf area it carries, square metres, not negative.
+     *
+     * @minimum 0
+     */
     leaves: number;
 
     /**

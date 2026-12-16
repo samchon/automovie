@@ -5,7 +5,7 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertBuildingRefusal } from "./assertBuildingRefusal";
+import { assertBuildingRefusal } from "../test/archetypes/assertBuildingRefusal";
 import { buildingDoor } from "./buildingDoor";
 
 const DOOR: AutoMovieArchetypeEnvironment.IBuildingDoorOpening = { id: "door", kind: "door", between: { from: "hall", to: "study" } };

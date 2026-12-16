@@ -7,159 +7,97 @@ import type {
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 
 /**
- * Largest circumferential phase count admitted for a face display grid
- * (multiple of 4, safely below V8 array length limits).
- */
-const MAX_GRID_PHASES: number = 16384;
-
-/**
- * Admit optional per-face chord overrides and display-grid tessellation
- * budgets before realization starts.
- *
- * Refuses nonpositive chord tolerances, invalid phase counts (must be an
- * integer multiple of 4 in `[12, 16384]`), nonpositive or inverted station step
- * bounds, and malformed station or phase windows with the same construction
- * refusal contract as `props.chord`.
+ * Validate the root chord, then each override and face grid in map order.
+ * Compare bounds only after both operands pass their own checks. All lengths
+ * are in metres and the phase windows are in radians. Record exactly which
+ * faces will need chord probes while visiting those fields for admission.
  */
 export function admitConstructionGrid(
-  chords: ReadonlyMap<string, number> | undefined,
-  grid: ReadonlyMap<string, IAutoMovieConstructionRealization.IFaceGrid> | undefined,
-): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
-  if (chords !== undefined) {
-    for (const [face, value] of chords) {
-      if (value <= 0)
-        return refuseGeometry(
-          "construction",
-          `realizeAutoMovieConstruction: chord ${value} m for face ${face} is not positive`,
-          { path: `$input.chords.${face}`, value },
-        );
-    }
+  props: Pick<IAutoMovieConstructionRealization.IProps, "chord" | "chords" | "grid">,
+): IAutoMovieResult<ReadonlySet<string> | undefined, IAutoMovieGeometryError, null> {
+  const errors: IAutoMovieGeometryError[] = [];
+  let probes: Set<string> | undefined;
+  function report(path: string, value: unknown, reason: string): void {
+    errors.push(...refuseGeometry(
+      "construction",
+      `realizeAutoMovieConstruction: ${reason}`,
+      { path, value },
+    ).errors);
   }
-  if (grid !== undefined) {
+  function positive(path: string, value: number | undefined, label: string): boolean {
+    if (value === undefined || !Number.isFinite(value)) report(path, value, `${label} is not finite`);
+    else if (value <= 0) report(path, value, `${label} is not positive`);
+    else return true;
+    return false;
+  }
+  function interval(
+    path: string,
+    window: IAutoMovieConstructionRealization.IFaceGridWindow | IAutoMovieConstructionRealization.IFacePhaseWindow,
+    label: string,
+  ): void {
+    const { start, end } = window;
+    if (!Number.isFinite(start)) report(`${path}.start`, start, `${label} start is not finite`);
+    if (!Number.isFinite(end)) report(`${path}.end`, end, `${label} end is not finite`);
+    if (Number.isFinite(start) && Number.isFinite(end) && end <= start)
+      report(path, window, `${label} requires end > start`);
+  }
+  function steps(
+    path: string,
+    spec: IAutoMovieConstructionRealization.IFaceGrid | IAutoMovieConstructionRealization.IFaceGridWindow,
+    face: string,
+    index?: number,
+  ): void {
+    const label: string = index === undefined ? "grid" : `grid window ${index}`;
+    const { stationChord, minStationStep: low, maxStationStep: high } = spec;
+    if (stationChord !== undefined || index !== undefined) {
+      (probes ??= new Set()).add(face);
+      positive(`${path}.stationChord`, stationChord, `${label} stationChord ${stationChord} m for face ${face}`);
+    }
+    const validLow: number | undefined = low !== undefined &&
+      positive(`${path}.minStationStep`, low, `${label} minStationStep ${low} m for face ${face}`) ? low : undefined;
+    const validHigh: number | undefined = high !== undefined &&
+      positive(`${path}.maxStationStep`, high, `${label} maxStationStep ${high} m for face ${face}`) ? high : undefined;
+    if (validLow !== undefined && validHigh !== undefined && validLow > validHigh)
+      report(
+        path,
+        index === undefined ? { minStationStep: low, maxStationStep: high } : spec,
+        index === undefined
+          ? `grid minStationStep ${low} m exceeds maxStationStep ${high} m for face ${face}`
+          : `grid window ${index} minStationStep exceeds maxStationStep on face ${face}`,
+      );
+  }
+  const { chord, chords, grid } = props;
+  positive("$input.chord", chord, `chord ${chord} m`);
+  if (chords !== undefined)
+    for (const [face, value] of chords)
+      positive(`$input.chords.${face}`, value, `chord ${value} m for face ${face}`);
+  if (grid !== undefined)
     for (const [face, spec] of grid) {
-      if (spec.stationChord !== undefined && spec.stationChord <= 0)
-        return refuseGeometry(
-          "construction",
-          `realizeAutoMovieConstruction: grid stationChord ${spec.stationChord} m for face ${face} is not positive`,
-          { path: `$input.grid.${face}.stationChord`, value: spec.stationChord },
+      const path: string = `$input.grid.${face}`;
+      steps(path, spec, face);
+      const { phases, windows, phaseWindows } = spec;
+      if (phases !== undefined && (
+        !Number.isInteger(phases) || phases < 12 || phases > 16384 || phases % 4 !== 0
+      ))
+        report(
+          `${path}.phases`, phases,
+          `grid phases ${phases} for face ${face} must be an integer multiple of 4 between 12 and 16384`,
         );
-      if (spec.minStationStep !== undefined && spec.minStationStep <= 0)
-        return refuseGeometry(
-          "construction",
-          `realizeAutoMovieConstruction: grid minStationStep ${spec.minStationStep} m for face ${face} is not positive`,
-          {
-            path: `$input.grid.${face}.minStationStep`,
-            value: spec.minStationStep,
-          },
-        );
-      if (spec.maxStationStep !== undefined && spec.maxStationStep <= 0)
-        return refuseGeometry(
-          "construction",
-          `realizeAutoMovieConstruction: grid maxStationStep ${spec.maxStationStep} m for face ${face} is not positive`,
-          {
-            path: `$input.grid.${face}.maxStationStep`,
-            value: spec.maxStationStep,
-          },
-        );
-      if (
-        spec.minStationStep !== undefined &&
-        spec.maxStationStep !== undefined &&
-        spec.minStationStep > spec.maxStationStep
-      )
-        return refuseGeometry(
-          "construction",
-          `realizeAutoMovieConstruction: grid minStationStep ${spec.minStationStep} m exceeds maxStationStep ${spec.maxStationStep} m for face ${face}`,
-          {
-            path: `$input.grid.${face}`,
-            value: {
-              minStationStep: spec.minStationStep,
-              maxStationStep: spec.maxStationStep,
-            },
-          },
-        );
-      if (
-        spec.phases !== undefined &&
-        (!Number.isInteger(spec.phases) ||
-          spec.phases < 12 ||
-          spec.phases > MAX_GRID_PHASES ||
-          spec.phases % 4 !== 0)
-      )
-        return refuseGeometry(
-          "construction",
-          `realizeAutoMovieConstruction: grid phases ${spec.phases} for face ${face} must be an integer multiple of 4 between 12 and ${MAX_GRID_PHASES}`,
-          { path: `$input.grid.${face}.phases`, value: spec.phases },
-        );
-      if (spec.windows !== undefined) {
-        for (let i: number = 0; i < spec.windows.length; ++i) {
-          const w: IAutoMovieConstructionRealization.IFaceGridWindow =
-            spec.windows[i]!;
-          if (!(w.end > w.start))
-            return refuseGeometry(
-              "construction",
-              `realizeAutoMovieConstruction: grid window ${i} on face ${face} requires end > start`,
-              { path: `$input.grid.${face}.windows[${i}]`, value: w },
-            );
-          if (w.stationChord <= 0)
-            return refuseGeometry(
-              "construction",
-              `realizeAutoMovieConstruction: grid window ${i} stationChord ${w.stationChord} m on face ${face} is not positive`,
-              {
-                path: `$input.grid.${face}.windows[${i}].stationChord`,
-                value: w.stationChord,
-              },
-            );
-          if (w.minStationStep !== undefined && w.minStationStep <= 0)
-            return refuseGeometry(
-              "construction",
-              `realizeAutoMovieConstruction: grid window ${i} minStationStep ${w.minStationStep} m on face ${face} is not positive`,
-              {
-                path: `$input.grid.${face}.windows[${i}].minStationStep`,
-                value: w.minStationStep,
-              },
-            );
-          if (w.maxStationStep !== undefined && w.maxStationStep <= 0)
-            return refuseGeometry(
-              "construction",
-              `realizeAutoMovieConstruction: grid window ${i} maxStationStep ${w.maxStationStep} m on face ${face} is not positive`,
-              {
-                path: `$input.grid.${face}.windows[${i}].maxStationStep`,
-                value: w.maxStationStep,
-              },
-            );
-          if (
-            w.minStationStep !== undefined &&
-            w.maxStationStep !== undefined &&
-            w.minStationStep > w.maxStationStep
-          )
-            return refuseGeometry(
-              "construction",
-              `realizeAutoMovieConstruction: grid window ${i} minStationStep exceeds maxStationStep on face ${face}`,
-              { path: `$input.grid.${face}.windows[${i}]`, value: w },
-            );
+      if (windows !== undefined)
+        for (const [i, window] of windows.entries()) {
+          const key: string = `${path}.windows[${i}]`;
+          interval(key, window, `grid window ${i} on face ${face}`);
+          steps(key, window, face, i);
         }
-      }
-      if (spec.phaseWindows !== undefined) {
-        for (let i: number = 0; i < spec.phaseWindows.length; ++i) {
-          const pw: IAutoMovieConstructionRealization.IFacePhaseWindow =
-            spec.phaseWindows[i]!;
-          if (!(pw.end > pw.start))
-            return refuseGeometry(
-              "construction",
-              `realizeAutoMovieConstruction: grid phaseWindow ${i} on face ${face} requires end > start`,
-              { path: `$input.grid.${face}.phaseWindows[${i}]`, value: pw },
-            );
-          if (pw.weight <= 0)
-            return refuseGeometry(
-              "construction",
-              `realizeAutoMovieConstruction: grid phaseWindow ${i} weight ${pw.weight} on face ${face} is not positive`,
-              {
-                path: `$input.grid.${face}.phaseWindows[${i}].weight`,
-                value: pw.weight,
-              },
-            );
+      if (phaseWindows !== undefined)
+        for (const [i, window] of phaseWindows.entries()) {
+          const key: string = `${path}.phaseWindows[${i}]`;
+          interval(key, window, `grid phaseWindow ${i} on face ${face}`);
+          const weight: number = window.weight;
+          positive(`${key}.weight`, weight, `grid phaseWindow ${i} weight ${weight} on face ${face}`);
         }
-      }
     }
-  }
-  return { success: true, value: null };
+  return errors.length === 0
+    ? { success: true, value: probes }
+    : { success: false, value: null, errors };
 }

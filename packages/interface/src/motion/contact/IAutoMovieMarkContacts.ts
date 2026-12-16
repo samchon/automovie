@@ -50,12 +50,16 @@ export namespace IAutoMovieMarkContacts {
     /**
      * Arrow length per newton of mean force, metres/newton; markContacts
      * rejects nonpositive values.
+     *
+     * @exclusiveMinimum 0
      */
     metresPerNewton: number;
     /**
      * Longest drawn arrow, metres; a longer arrow is drawn at this length as
      * `contact/clamped`. Absent, every arrow keeps its scaled length.
      * markContacts rejects nonpositive values.
+     *
+     * @exclusiveMinimum 0
      */
     maximumLength?: number;
     /**

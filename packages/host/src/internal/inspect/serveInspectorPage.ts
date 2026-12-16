@@ -1,3 +1,4 @@
+import type { IHumanSkinCachePlugin } from "../page/IHumanSkinCachePlugin";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import * as path from "node:path";
 
@@ -23,38 +24,51 @@ export async function serveInspectorPage(
       script: (specifier: string): string =>
         `import { AutoMovieViewerInspector } from "@automovie/viewer";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieViewerInspector.mountPage({\n  root: document.getElementById("root"),\n  subjects: subjects(${JSON.stringify(props.props ?? null)}),\n  location: window.location,\n  history: window.history,\n  captureCommand: ${JSON.stringify(props.captureCommand)},\n});\n`,
     });
+  let skin: IHumanSkinCachePlugin | undefined;
+  let server: IViteCreateServerResult | undefined;
+  let closing: Promise<void> | undefined;
+  async function release(): Promise<void> {
+    try {
+      await skin?.close();
+    } finally {
+      try {
+        await server?.close();
+      } finally {
+        page.remove();
+      }
+    }
+  }
+  function close(): Promise<void> {
+    closing ??= release();
+    return closing;
+  }
   try {
     const port: number = props.port ?? (await findAvailableLoopbackPort());
-    const server: IViteCreateServerResult = await vite.createServer({
+    skin = createHumanSkinCachePlugin(props.root, port, {
+      modulePath: path.resolve(props.root, props.module),
+    });
+    server = await vite.createServer({
       ...planProductionPageViteConfig(page),
       plugins: [
         // The inspector is a long-lived dev server where out-of-band disk
         // deletions, truncations or external rebuilds must take effect
         // immediately; keep disk authoritative instead of caching in RAM.
-        createHumanSkinCachePlugin(props.root, port, {
-          modulePath: path.resolve(props.root, props.module),
-        }),
+        skin,
         createMotionTrackPlugin(props.root, port),
       ],
       server: { host: "127.0.0.1", port, strictPort: true, open: false },
     });
-    try {
-      await server.listen();
-    } catch (error) {
-      // The server already watches the production root; a failed listen
-      // leaves that watcher, and the process, running until it is closed.
-      await server.close();
-      throw error;
-    }
+    await server.listen();
     return {
       url: `http://127.0.0.1:${port}/${page.entry}`,
-      close: async (): Promise<void> => {
-        await server.close();
-        page.remove();
-      },
+      close,
     };
   } catch (error) {
-    page.remove();
+    try {
+      await close();
+    } catch (cleanup) {
+      throw new AggregateError([error, cleanup], "Page startup and cleanup failed.");
+    }
     throw error;
   }
 }

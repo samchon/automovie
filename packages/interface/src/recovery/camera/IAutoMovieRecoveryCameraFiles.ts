@@ -30,6 +30,9 @@ export interface IAutoMovieRecoveryCameraFiles {
   /**
    * Exactly two ordered fixed captures. The first view is the seed reference
    * camera.
+   *
+   * @minItems 2
+   * @maxItems 2
    */
   views: IAutoMovieRecoveryCameraFile[];
 }

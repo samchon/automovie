@@ -5,17 +5,20 @@ import type {
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
+import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
+import type { IHumanBodySourceFactory } from "../body-sources/IHumanBodySourceFactory";
 import { humanBodySourcesCreate } from "../body-sources/humanBodySourcesCreate";
 import { humanBodyPreparationTrunkSource } from "./humanBodyPreparationTrunkSource";
 
 /** Resolve the original common definitions without requesting head, body tree or raw geometry. */
 export function humanBodyPreparationPrepareSources(
-  input: IAutoMovieHumanBodySources.IInput,
+  body: IHumanBodyDefinition,
+  create: IHumanBodySourceFactory,
 ): IAutoMovieHumanBodySources.IOriginal {
   let completingLeg: boolean = false;
   const original: IAutoMovieHumanBodySources.IOriginal =
-    humanBodySourcesCreate({
-      ...input,
+    humanBodySourcesCreate(body, (definition) => ({
+      ...create(definition),
       completeLeg: (): IAutoMovieResult<null, IAutoMovieGeometryError> => {
         if (completingLeg)
           throw new Error(
@@ -28,7 +31,7 @@ export function humanBodyPreparationPrepareSources(
           completingLeg = false;
         }
       },
-    });
+    }));
   return original;
 }
 

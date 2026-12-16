@@ -3,19 +3,19 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCarryHang,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartCustodyCarry,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHangingCarry } from "./prepareHangingCarry";
 
 /**
  * Loads carried at the sides with the arms hanging, performed over a walk
@@ -68,51 +68,52 @@ export function carryHang(
   const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
     (side: AutoMovieHumanSide): boolean => p[side] !== undefined,
   );
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: sides.flatMap(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome[] => [
-        AutoMovieMotionHumanReach.arm(context, {
-          phases,
-          side,
-          stages: [
-            {
-              type: "goal",
-              goal: {
-                effector: { type: "hand", side, surface: "grip" },
-                target: { type: "place", name: "hang", side },
-                margin: { type: "share", share: 1 },
-                tolerance: {
-                  position: {
-                    type: "ball",
-                    radius: context.body.measure.handBreadth / 2,
-                  },
-                },
-              },
-              start: "settled",
-              end: "end",
-            },
-          ],
-          // The hand closes round the handle, as `carry`'s one-handed hold.
-          shape: "fist",
-          elbow: { type: "preset", preset: "hang" },
-          // Over the walk, the arm alone lets the load down: the walk keeps
-          // the root and the trunk.
-          recourse: [],
-        }),
-        AutoMovieMotionHumanCustody.prepareCarry(context, {
-          phases,
-          prop: p[side]!,
-          sides: [side],
-          start: "start",
-          end: "end",
-        }),
-      ],
-    ),
+  return withContactWarnings(prepareHangingCarry(context, {
+    clocks: [phases],
     interrupts: INTERRUPTS,
-    overlay: true,
-    decisive: "settled",
+    // Each hand's reach, then its custody, read only once the support is entered.
+    groups: [sides.flatMap(
+      (side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand<CarryInstant>[] => [
+        {
+          type: "reachArm",
+          get props(): IAutoMovieMotionHumanPartReachArm<CarryInstant>["props"] {
+            return {
+              side,
+              stages: [
+                {
+                  type: "goal",
+                  goal: {
+                    effector: { type: "hand", side, surface: "grip" },
+                    target: { type: "place", name: "hang", side },
+                    margin: { type: "share", share: 1 },
+                    tolerance: {
+                      position: {
+                        type: "ball",
+                        radius: context.body.measure.handBreadth / 2,
+                      },
+                    },
+                  },
+                  start: "settled",
+                  end: "end",
+                },
+              ],
+              // The hand closes round the handle, as `carry`'s one-handed hold.
+              shape: "fist",
+              elbow: { type: "preset", preset: "hang" },
+              // Over the walk, the arm alone lets the load down: the walk keeps
+              // the root and the trunk.
+              recourse: [],
+            };
+          },
+        },
+        {
+          type: "custodyCarry",
+          get props(): IAutoMovieMotionHumanPartCustodyCarry<CarryInstant>["props"] {
+            return { prop: p[side]!, sides: [side], start: "start", end: "end" };
+          },
+        },
+      ],
+    )],
   }), admitted, clock);
 }
 

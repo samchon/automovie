@@ -44,6 +44,17 @@ test("refuses out-of-range coordinates by their affordance axes", (): void => {
   }
 });
 
+test("non-finite sites report both coordinates before projecting the frame", (): void => {
+  for (const [u, v] of [[NaN, NaN], [NaN, Infinity], [-Infinity, NaN]] as const) {
+    const result = atSiteArchetype("fixture", TREAD, u, v);
+    assert.equal(result.success, false);
+    assert.deepEqual(result.errors.map(({ axis, value }) => [axis, value]), [
+      ["tread.u", u],
+      ["tread.v", v],
+    ]);
+  }
+});
+
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(
     vclose(actual, expected, 1e-12),

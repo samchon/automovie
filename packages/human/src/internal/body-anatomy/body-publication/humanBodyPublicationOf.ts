@@ -26,22 +26,23 @@ export function humanBodyPublicationOf(
   diagnostics: IAutoMovieLoftContract.IDiagnostic[],
 ): IAutoMovieHumanBodyLane.IOutput {
   function finite(values: readonly number[] | undefined): boolean {
-    return values === undefined || values.every((value: number): boolean => Math.abs(value) !== Infinity);
+    return values === undefined || values.every(Number.isFinite);
   }
   function plane(f: IAutoMovieLoftSectionFrame | undefined): boolean {
     return (
-      f === undefined || [...f.origin, ...f.u, ...f.v].every((value: number): boolean => Math.abs(value) !== Infinity)
+      f === undefined || (finite(f.origin) && finite(f.u) && finite(f.v))
     );
   }
   function sound(c: IAutoMovieLoftChain): boolean {
     return c.layers.every(
       (l: IAutoMovieLoftChain.ILayer): boolean =>
-        Math.abs(l.y) !== Infinity &&
+        Number.isFinite(l.y) &&
         finite(l.coefficients) &&
         finite(l.slopes) &&
         finite(l.curvatures) &&
         finite(l.lift) &&
         finite(l.liftSlopes) &&
+        finite(l.liftCurvatures) &&
         plane(l.frame) &&
         plane(l.frameSlopes) &&
         plane(l.frameCurvatures),
@@ -56,7 +57,7 @@ export function humanBodyPublicationOf(
         producer: `lane.${c.name}`,
         level: 6,
         contract: "overflow-free chain",
-        detail: `${c.name} holds an overflowed number in a layer and is left out`,
+        detail: `${c.name} holds a non-finite number in a layer and is left out`,
       });
       return false;
     },
@@ -64,18 +65,19 @@ export function humanBodyPublicationOf(
   return {
     chains: kept,
     bodies: bodies.filter((b: IAutoMovieSolidBody.IPublished): boolean => {
-      const lost: string[] = b.faces
-        .map(
-          (f: IAutoMovieSolidBody.IPublished["faces"][number]): string =>
-            f.chain,
-        )
-        .filter((n: string): boolean => dropped.has(n));
-      if (lost.length === 0) return true;
+      if (dropped.size === 0) return true;
+      const lost: Set<string> = new Set();
+      for (const face of b.faces)
+        if (dropped.has(face.chain)) lost.add(face.chain);
+      // The chain supplying a shared point can differ from every incident face.
+      for (const point of b.points)
+        if (dropped.has(point.chain)) lost.add(point.chain);
+      if (lost.size === 0) return true;
       diagnostics.push({
         producer: `lane.${b.name}`,
         level: 6,
         contract: "overflow-free chain",
-        detail: `the body names ${lost.join(", ")}, chains left out, so it is left out`,
+        detail: `the body names ${[...lost].join(", ")}, chains left out, so it is left out`,
       });
       return false;
     }),

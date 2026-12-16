@@ -25,6 +25,8 @@ export interface IAutoMovieGrammarInput {
    * Primary-subject displacement across a cut, in metres, beyond which the
    * incoming shot must be wide to re-establish geography. Positive; defaults to
    * 10.
+   *
+   * @exclusiveMinimum 0
    */
   reestablishDistance?: number;
 }

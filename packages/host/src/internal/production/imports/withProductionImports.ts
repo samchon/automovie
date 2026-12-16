@@ -1,7 +1,8 @@
 import { realpathSync } from "node:fs";
-import { registerHooks, type ModuleHooks } from "node:module";
+import { registerHooks, type ModuleHooks, type ResolveHookSync, type ResolveFnOutput, type ResolveHookContext } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { awaitProductionLoad } from "./awaitProductionLoad";
 import { resolveProductionImport } from "./resolveProductionImport";
 
 /** Keep project-local resolution active while executing a source producer. */
@@ -9,12 +10,18 @@ export async function withProductionImports<T>(
   root: string,
   load: () => Promise<T>,
   imports?: ReadonlyMap<string, ReadonlyMap<string, string>>,
+  signal?: AbortSignal,
 ): Promise<T> {
+  signal?.throwIfAborted();
   // Node reports each importing file by its real path, so compare it with the
   // production's real path rather than a link, a short name or another alias.
   const directory: string = realpathSync.native(root);
   const hooks: ModuleHooks = registerHooks({
-    resolve: (specifier, context, next) => {
+    resolve: (
+      specifier: string,
+      context: ResolveHookContext,
+      next: Parameters<ResolveHookSync>[2],
+    ): ResolveFnOutput => {
       if (context.parentURL?.startsWith("file:") !== true)
         return next(specifier, context);
       const parent: string = fileURLToPath(context.parentURL);
@@ -30,7 +37,7 @@ export async function withProductionImports<T>(
     },
   });
   try {
-    return await load();
+    return await (signal ? awaitProductionLoad(signal, load) : load());
   } finally {
     hooks.deregister();
   }

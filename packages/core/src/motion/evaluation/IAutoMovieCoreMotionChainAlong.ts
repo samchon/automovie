@@ -18,7 +18,11 @@ export namespace IAutoMovieCoreMotionChainAlong {
 
   /** What a chain is laid from. */
   export interface IProps {
-    /** The links, head to tail, at least one. */
+    /**
+     * The links, head to tail, at least one.
+     *
+     * @minItems 1
+     */
     links: readonly ILink[];
 
     /** The path the head's leading point runs on. */

@@ -20,6 +20,8 @@ export interface IAutoMovieLoudnessIntent {
   /**
    * Largest accepted distance in LU between the measured integrated loudness
    * and `integratedLufs`; nonnegative.
+   *
+   * @minimum 0
    */
   toleranceLu: number;
 

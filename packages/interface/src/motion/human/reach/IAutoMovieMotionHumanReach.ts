@@ -94,7 +94,11 @@ export namespace IAutoMovieMotionHumanReach {
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The arm. */
     side: AutoMovieHumanSide;
-    /** The stages in clock order; at least one. */
+    /**
+     * The stages in clock order; at least one.
+     *
+     * @minItems 1
+     */
     stages: readonly IStage<Instant>[];
     /**
      * The instant the arm leaves the entry posture; the action's start when
@@ -206,7 +210,11 @@ export namespace IAutoMovieMotionHumanReach {
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The leg. */
     side: AutoMovieHumanSide;
-    /** The stages in clock order; at least one. */
+    /**
+     * The stages in clock order; at least one.
+     *
+     * @minItems 1
+     */
     stages: readonly IStage<Instant>[];
     /**
      * The instant the leg leaves the entry posture; the action's start when

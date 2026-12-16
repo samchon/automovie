@@ -153,7 +153,11 @@ export namespace AutoMovieCoreMotionCrowd {
 
   /** What everyone in a flock does. */
   export interface IFlock {
-    /** The animals, at least one. */
+    /**
+     * The animals, at least one.
+     *
+     * @minItems 1
+     */
     agents: readonly IFlockAgent[];
 
     /** Metres within which an animal moves away from the others. */
@@ -187,13 +191,22 @@ export namespace AutoMovieCoreMotionCrowd {
      */
     turn: number;
 
-    /** The spread of its heading's noise, degrees, not negative. */
+    /**
+     * The spread of its heading's noise, degrees, not negative.
+     *
+     * @minimum 0
+     */
     noise: number;
 
     /** Where the flock heads at a film second, world metres; nowhere absent. */
     goal?: (t: number) => IAutoMovieVector3;
 
-    /** The goal's weight against the others, 0 to 1; 0.5 when absent. */
+    /**
+     * The goal's weight against the others, 0 to 1; 0.5 when absent.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     lead?: number;
 
     /** Spheres it avoids; none when absent. */

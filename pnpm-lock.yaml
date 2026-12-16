@@ -192,6 +192,9 @@ catalogs:
     '@gltf-transform/core':
       specifier: ^4.5.0
       version: 4.5.0
+    gltf-validator:
+      specifier: 2.0.0-dev.3.10
+      version: 2.0.0-dev.3.10
   media:
     ffmpeg-static:
       specifier: ^5.2.0
@@ -537,6 +540,46 @@ importers:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.19.20)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
 
+  packages/exchange:
+    dependencies:
+      '@automovie/core':
+        specifier: workspace:^
+        version: link:../core
+      '@automovie/interface':
+        specifier: workspace:^
+        version: link:../interface
+      '@gltf-transform/core':
+        specifier: catalog:gltf
+        version: 4.5.0
+    devDependencies:
+      '@automovie/config':
+        specifier: workspace:^
+        version: link:../../config
+      '@ttsc/lint':
+        specifier: catalog:samchon
+        version: 0.40.1(ttsc@0.40.1(typescript@7.0.2))
+      '@types/node':
+        specifier: catalog:utils
+        version: 22.20.5
+      gltf-validator:
+        specifier: catalog:gltf
+        version: 2.0.0-dev.3.10
+      rimraf:
+        specifier: catalog:utils
+        version: 6.1.3
+      rolldown:
+        specifier: catalog:rolldown
+        version: 1.3.1
+      ttsc:
+        specifier: catalog:samchon
+        version: 0.40.1(typescript@7.0.2)
+      typescript:
+        specifier: catalog:typescript
+        version: 7.0.2
+      vitest:
+        specifier: catalog:vite
+        version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
+
   packages/host:
     dependencies:
       '@automovie/core':
@@ -555,6 +598,9 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
+      '@automovie/exchange':
+        specifier: workspace:^
+        version: link:../exchange
       '@automovie/render':
         specifier: workspace:^
         version: link:../render
@@ -652,43 +698,6 @@ importers:
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.19.20)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
-
-  packages/ingest:
-    dependencies:
-      '@automovie/core':
-        specifier: workspace:^
-        version: link:../core
-      '@automovie/interface':
-        specifier: workspace:^
-        version: link:../interface
-      '@gltf-transform/core':
-        specifier: catalog:gltf
-        version: 4.5.0
-    devDependencies:
-      '@automovie/config':
-        specifier: workspace:^
-        version: link:../../config
-      '@ttsc/lint':
-        specifier: catalog:samchon
-        version: 0.40.1(ttsc@0.40.1(typescript@7.0.2))
-      '@types/node':
-        specifier: catalog:utils
-        version: 22.20.5
-      rimraf:
-        specifier: catalog:utils
-        version: 6.1.3
-      rolldown:
-        specifier: catalog:rolldown
-        version: 1.3.1
-      ttsc:
-        specifier: catalog:samchon
-        version: 0.40.1(typescript@7.0.2)
-      typescript:
-        specifier: catalog:typescript
-        version: 7.0.2
-      vitest:
-        specifier: catalog:vite
-        version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
 
   packages/interface:
     devDependencies:
@@ -826,9 +835,9 @@ importers:
       '@automovie/core':
         specifier: workspace:^
         version: link:../core
-      '@automovie/ingest':
+      '@automovie/exchange':
         specifier: workspace:^
-        version: link:../ingest
+        version: link:../exchange
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -930,15 +939,15 @@ importers:
       '@automovie/evidence':
         specifier: workspace:^
         version: link:../packages/evidence
+      '@automovie/exchange':
+        specifier: workspace:^
+        version: link:../packages/exchange
       '@automovie/gallery':
         specifier: workspace:^
         version: link:../gallery
       '@automovie/human':
         specifier: workspace:^
         version: link:../packages/human
-      '@automovie/ingest':
-        specifier: workspace:^
-        version: link:../packages/ingest
       '@automovie/interface':
         specifier: workspace:^
         version: link:../packages/interface
@@ -988,6 +997,9 @@ importers:
       esbuild:
         specifier: catalog:vite
         version: 0.21.5
+      gltf-validator:
+        specifier: catalog:gltf
+        version: 2.0.0-dev.3.10
       playwright:
         specifier: catalog:media
         version: 1.62.0
@@ -3378,6 +3390,9 @@ packages:
   globby@11.1.0:
     resolution: {integrity: sha512-jhIXaOzy1sb8IyocaruWSn1TjmnBVs8Ayhcy83rmxNJ8q2uWKCAj3CnJY+KpGSXCueAPc0i05kVvVKtP1t9S3g==}
     engines: {node: '>=10'}
+
+  gltf-validator@2.0.0-dev.3.10:
+    resolution: {integrity: sha512-odJ4k0tRkGXiDGn78yDBg+fBbAIvBnXxh3RwAta0emSxGtyagFE8B4xELB1oYe3S5RD8Ci3uZAsZaascH2LAEQ==}
 
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
@@ -6972,6 +6987,8 @@ snapshots:
       ignore: 5.3.2
       merge2: 1.4.1
       slash: 3.0.0
+
+  gltf-validator@2.0.0-dev.3.10: {}
 
   graceful-fs@4.2.11: {}
 

@@ -12,7 +12,10 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { everydayKneel } from "./everydayKneel";
+import { KNEEL_BALANCE } from "./KNEEL_BALANCE";
+import { KNEEL_INTERRUPTS } from "./KNEEL_INTERRUPTS";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("everydayKneel", () => {
@@ -64,4 +67,15 @@ describe("everydayKneel", () => {
     for (const i of [6, 2, 4, 0, 5, 1, 3, 6])
       assert.deepEqual(read(times[i]!), forward[i]);
   });
-});
+
+  test("publishes the shared yields, balance and cuts of an admitted kneel by reference", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const params: IAutoMovieMotionHumanKneel.IParams = { kind: "one", knee: "right", hold: 0.2 };
+    const first: IAutoMovieMotionHumanPrepared = requireMotionValue(everydayKneel(motionActionContext(body, params)));
+    const second: IAutoMovieMotionHumanPrepared = requireMotionValue(everydayKneel(motionActionContext(body, params)));
+    for (const motion of [first, second]) {
+      assert.equal(motion.yields, UPPER_BODY_YIELDS);
+      assert.equal(motion.balance, KNEEL_BALANCE);
+      assert.equal(motion.interrupts, KNEEL_INTERRUPTS);
+    }
+  });});

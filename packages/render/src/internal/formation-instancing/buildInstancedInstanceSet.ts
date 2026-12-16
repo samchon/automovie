@@ -32,6 +32,7 @@ import { boundsRadius } from "./boundsRadius";
 import { instanceMatrix } from "./instanceMatrix";
 import { maximumInstanceScale } from "./maximumInstanceScale";
 import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
+import { shareInstancedGeometry } from "./shareInstancedGeometry";
 
 /**
  * Build one non-formation crowd, vegetation, prop, facade or ornament set.
@@ -74,10 +75,12 @@ export function buildInstancedInstanceSet(
       root.position.copy(toThreeVector(input.instanceSet.anchor));
       const prototypes: IAutoMovieCompiledInstancePrototype[] = [];
       const representations: Map<string, Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>> = new Map();
+      // Prototypes and tiers naming the same supplied source flatten it once.
+      const prepared: Parameters<typeof prepareInstanceSetPrototypeRepresentation>[3] = new Map();
       const errors: IAutoMovieConstraintError[] = [];
       for (const [index, prototype] of input.instanceSet.prototypes.entries()) {
         const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =
-          prepareInstanceSetPrototypeRepresentation(input, prototype, index);
+          prepareInstanceSetPrototypeRepresentation(input, prototype, index, prepared);
         if (!built.success) {
           errors.push(...built.errors);
           continue;
@@ -110,7 +113,36 @@ export function buildInstancedInstanceSet(
               slotOf(chunk.start + index),
           );
           const visibleSlots: IAutoMovieInstanceSlot[] = slots.filter(
-            (slot: IAutoMovieInstanceSlot): boolean => slot.visible,
+            (slot: IAutoMovieInstanceSlot): boolean => {
+              if (!slot.visible) return false;
+              // Core authoring requires positive scales. Direct compact inputs
+              // can bypass that admission. The batch has one front-face state,
+              // so an odd number of reversed axes cannot share its winding.
+              // Compare signs without overflowing a determinant product.
+              const { x, y, z } = slot.scale3;
+              const reflected: boolean = ((x < 0) !== (y < 0)) !== (z < 0);
+              if (
+                !reflected &&
+                x !== 0 && y !== 0 && z !== 0 &&
+                Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)
+              ) return true;
+              const field: string = input.instanceSet.layout.kind === "explicit"
+                ? `layout.transforms[${slot.slot}].scale`
+                : input.instanceSet.variation.scale3 === undefined
+                  ? "variation.scale"
+                  : "variation.scale3";
+              errors.push({
+                domain: "constraint",
+                kind: "range",
+                severity: "error",
+                path: `$input.instanceSet.${field}`,
+                value: slot.scale3,
+                expected: "A finite, nonsingular scale preserving instance winding",
+                reason: `Instance set "${input.instanceSet.id}" slot ${slot.slot} has a ${reflected ? "reflected" : "singular or nonfinite"} scale.`,
+                fix: "Use positive scale on each axis and bake any reflection into the rigid prototype.",
+              });
+              return false;
+            },
           );
           const prototypeObjects: IInstancePrototypeChunkObject[] =
             prototypes.flatMap(
@@ -148,7 +180,7 @@ export function buildInstancedInstanceSet(
                   const geometry: THREE.BufferGeometry<
                     THREE.NormalBufferAttributes,
                     THREE.BufferGeometryEventMap
-                  > = own(representation.geometry.clone());
+                  > = own(shareInstancedGeometry(representation.geometry));
                   for (const [traitIndex, traitName] of traitNames.entries())
                     geometry.setAttribute(
                       `automovieTrait${traitIndex}`,

@@ -100,6 +100,9 @@ export namespace IAutoMovieMotionHumanExercise {
      * Whole-number repetitions, at least one; 3 when absent. A repetition takes
      * the `tempo` seconds plus the kind's pause on top: 3.3 s for a squat at
      * its own pace, so 3 squats take about 9.9 s.
+     *
+     * @minimum 1
+     * @multipleOf 1
      */
     count?: number;
 

@@ -270,7 +270,11 @@ export namespace IAutoMovieMotionHumanFoot {
      */
     count: number;
 
-    /** Peak heel rocker in positive degrees about the ball of the foot. */
+    /**
+     * Peak heel rocker in positive degrees about the ball of the foot.
+     *
+     * @exclusiveMinimum 0
+     */
     angle: number;
   }
 

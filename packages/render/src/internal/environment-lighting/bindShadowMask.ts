@@ -20,7 +20,7 @@ export function bindShadowMask(mesh: THREE.Mesh): void {
     const source: THREE.Material = Array.isArray(mesh.material)
       ? selectFormationShadowPalette(geometry, mesh.material, group)
       : mesh.material;
-    const depth = material as THREE.MeshDepthMaterial | THREE.MeshDistanceMaterial;
+    const depth: THREE.MeshDepthMaterial | THREE.MeshDistanceMaterial = material as THREE.MeshDepthMaterial | THREE.MeshDistanceMaterial;
     const last: string | undefined = SHADOW_MASK_VARIANTS.get(depth);
     if (last === undefined && source.alphaTest <= 0) return;
     const vertex: boolean = source.vertexColors && geometry.getAttribute("color")?.itemSize === 4;
@@ -32,14 +32,14 @@ export function bindShadowMask(mesh: THREE.Mesh): void {
       return;
     }
     if (last === undefined) {
-      const compile = depth.onBeforeCompile;
-      const key = depth.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey &&
+      const compile: THREE.Material["onBeforeCompile"] = depth.onBeforeCompile;
+      const key: () => string = depth.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey &&
         compile === THREE.Material.prototype.onBeforeCompile
         ? (): string => "automovie"
         : depth.customProgramCacheKey.bind(depth);
-      depth.onBeforeCompile = function (shader, context): void {
+      depth.onBeforeCompile = function (shader: THREE.WebGLProgramParametersWithUniforms, context: THREE.WebGLRenderer): void {
         compile.call(this, shader, context);
-        applyMaskCoverage(shader, false);
+        applyMaskCoverage(shader, "shadow");
       };
       depth.customProgramCacheKey = (): string => key() + "::shadow-mask";
     }

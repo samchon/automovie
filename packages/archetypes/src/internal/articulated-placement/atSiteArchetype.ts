@@ -20,7 +20,7 @@ export function atSiteArchetype(
 ): AutoMovieArchetype.IAdmission<IAutoMovieTransform> {
   const errors: IAutoMovieArchetypeError[] = [];
   for (const [name, value] of Object.entries({ u, v }))
-    if (value < 0 || value > 1)
+    if (!Number.isFinite(value) || value < 0 || value > 1)
       errors.push(createArchetypeError({
         kind: "site",
         archetype,

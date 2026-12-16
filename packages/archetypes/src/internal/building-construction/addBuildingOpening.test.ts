@@ -6,7 +6,7 @@ import type { IAutoMovieEnvironmentModule, IAutoMovieVector3 } from "@automovie/
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { addBuildingOpening } from "./addBuildingOpening";
-import { assertBuildingRefusal } from "./assertBuildingRefusal";
+import { assertBuildingRefusal } from "../test/archetypes/assertBuildingRefusal";
 import { buildingFrame } from "./buildingFrame";
 import type { IBuildingAssembly } from "./IBuildingAssembly";
 import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";

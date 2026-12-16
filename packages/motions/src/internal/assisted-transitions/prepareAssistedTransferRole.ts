@@ -7,6 +7,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPartContact,
+  IAutoMovieMotionHumanPartGripOn,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
@@ -16,20 +19,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { SIDES } from "../reference-frames/SIDES";
+import { compileAssistedHelper } from "./compileAssistedHelper";
+import { compileAssistedTransferClasp } from "./compileAssistedTransferClasp";
 import { EVENTS } from "./prepare-assisted-transfer-role/EVENTS";
 import type { ISeat } from "./prepare-assisted-transfer-role/ISeat";
 import { PHASE } from "./prepare-assisted-transfer-role/PHASE";
@@ -113,22 +115,26 @@ export function prepareAssistedTransferRole(
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<TransferInstant> = clock.value;
   if (params.role === "helper")
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanGrip.on(context, {
-          phases,
-          target: { type: "site", entity: params.partner, site: palm },
-          side,
-          freedom: {
-            type: "slab",
-            normal: context.body.surfaces.sockets[palm].normal,
+    return withContactWarnings(compileAssistedHelper(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "gripOn",
+          // Read the partner's palm only once the helper's support is entered.
+          get props(): IAutoMovieMotionHumanPartGripOn<TransferInstant>["props"] {
+            return {
+              target: { type: "site", entity: params.partner, site: palm },
+              side,
+              freedom: {
+                type: "slab",
+                normal: context.body.surfaces.sockets[palm].normal,
+              },
+              time: "stand",
+              release: "release",
+              back: "end",
+            };
           },
-          time: "stand",
-          release: "release",
-          back: "end",
-        }),
+        },
       ],
     }), clock);
 
@@ -282,54 +288,51 @@ export function prepareAssistedTransferRole(
   );
 
   function placeClasp(base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const arm: ReturnType<typeof AutoMovieMotionHumanReach.arm> = AutoMovieMotionHumanReach.arm(
-      context,
-      {
-        phases,
-        side,
-        stages: [
-          {
-            type: "goal",
-            goal: {
-              effector: { type: "hand", side },
-              target: clasp,
-              track: "live",
-            },
-            start: "stand",
-            end: "release",
-          },
-        ],
-        back: "end",
-      },
-    );
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: arm.success
-        ? [
-            arm,
-            prepareHumanPart({
-              contacts: [
+    return compileAssistedTransferClasp(context, {
+      clocks: [phases],
+      parts: [base],
+      operands: [
+        {
+          type: "reachArm",
+          get props(): IAutoMovieMotionHumanPartReachArm<TransferInstant>["props"] {
+            return {
+              side,
+              stages: [
                 {
-                  part: `${side}Hand`,
-                  kind: "grip",
-                  start: phases.time("stand") / phases.end,
-                  end: phases.time("release") / phases.end,
-                  support: {
-                    kind: "person",
-                    subject: params.partner,
-                    type: "region",
-                    region: palm,
+                  type: "goal",
+                  goal: {
+                    effector: { type: "hand", side },
+                    target: clasp,
+                    track: "live",
                   },
+                  start: "stand",
+                  end: "release",
                 },
               ],
-            }),
-          ]
-        : [arm],
-      yields: ["head"],
+              back: "end",
+            };
+          },
+        },
+        {
+          type: "contact",
+          get props(): IAutoMovieMotionHumanPartContact<TransferInstant>["props"] {
+            return {
+              part: `${side}Hand`,
+              kind: "grip",
+              start: "stand",
+              end: "release",
+              support: {
+                kind: "person",
+                subject: params.partner,
+                type: "region",
+                region: palm,
+              },
+            };
+          },
+        },
+      ],
     });
   }
-
   function refuse(axis: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return {
       success: false,

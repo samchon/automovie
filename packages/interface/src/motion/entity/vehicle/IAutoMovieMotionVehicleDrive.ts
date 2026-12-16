@@ -132,7 +132,11 @@ export namespace IAutoMovieMotionVehicleDrive {
     /** The body's angle from the path at its greatest, degrees, left positive. */
     angle: number;
 
-    /** Metres the angle takes to grow and to fade, not negative. */
+    /**
+     * Metres the angle takes to grow and to fade, not negative.
+     *
+     * @minimum 0
+     */
     ramp: number;
 
     /** Whether the handbrake locks the rear wheels; false when absent. */

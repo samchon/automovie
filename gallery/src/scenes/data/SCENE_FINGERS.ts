@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeFrame } from "@automovie/archetypes";
+import { AutoMovieArchetypeFrame, AutoMovieArchetypeTable } from "@automovie/archetypes";
 import type { IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanPlay, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionHumanFingerActs } from "@automovie/motions";
 
@@ -10,7 +10,9 @@ const { act, object, person, scene, seat } = SceneBuild;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 /** Match the counter, paper and keys to the actual stock supports. */
-const BAR_TOP = ArchetypeRegistry.build("createTable", { kind: "bar" }).affordance("top").frame.translation.y;
+const BAR_TOP: number = ArchetypeRegistry.requireValue(
+  AutoMovieArchetypeTable.prepare().edit({ kind: "bar" }).read({ type: "site", id: "top" }),
+).translation.y;
 const PIANO = ArchetypeRegistry.build("createUprightPiano", {});
 const PIANO_Z = 0.38 + PIANO.affordance("keybed").frame.translation.z;
 const PAPER = { type: "site", entity: "paper", site: "face" } as const;

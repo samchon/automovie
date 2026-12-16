@@ -5,13 +5,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
+import { prepareWardrobeOverheadDress } from "./prepareWardrobeOverheadDress";
 import { prepareWardrobeOverheadPhases } from "./prepareWardrobeOverheadPhases";
+import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 
 /** Guide the neck loop above the stationary recipient before releasing it. */
 export function prepareWardrobePlaceOverHead(
@@ -24,24 +22,19 @@ export function prepareWardrobePlaceOverHead(
   );
   if (!timing.success) return timing;
   const phases: typeof timing.value = timing.value;
-  const part: ReturnType<typeof AutoMovieMotionHumanReach.overHead> = AutoMovieMotionHumanReach.overHead(
-    context,
-    {
-      type: "neckLoop",
-      phases,
-      prop,
-      partner,
-      ...(side === undefined ? {} : { side }),
-      times: { lifted: "lifted", placed: "placed", release: "release" },
-    },
-  );
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [part],
-      family: "dress",
-      decisive: "release",
+    prepareWardrobeOverheadDress(context, {
+      clocks: [phases],
+      operands: [{
+        type: "reachOverHead",
+        props: {
+          type: "neckLoop",
+          prop,
+          partner,
+          ...(side === undefined ? {} : { side }),
+          times: { lifted: "lifted", placed: "placed", release: "release" },
+        },
+      }],
       interrupts: WARDROBE_RECOVERY_CUTS,
     }),
     timing,

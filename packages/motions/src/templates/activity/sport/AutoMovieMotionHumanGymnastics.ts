@@ -9,7 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
@@ -18,6 +18,7 @@ import { prepareHandstand } from "../../../internal/gymnastics/prepareHandstand"
 import { prepareTumblingCourse } from "../../../internal/gymnastics/prepareTumblingCourse";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../../internal/human-refusal-diagnostics/refuseHumanMotion";
+import { prepareBuiltinMotion } from "../../../internal/motion-compiler/prepareBuiltinMotion";
 
 type SwingInstant = "start" | "draw" | "swing" | "end" | "relax";
 
@@ -184,12 +185,9 @@ export namespace AutoMovieMotionHumanGymnastics {
         IAutoMovieMotionError,
         IAutoMovieMotionHumanPrepared | null
       > =>
-        AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          family: "barSwing",
-          phases,
-          base,
-          parts: [],
-          decisive: "bottom1",
+        prepareBarSwing(context, {
+          clocks: [phases],
+          parts: [base],
           interrupts: cuts.value,
         }),
     );
@@ -202,3 +200,15 @@ export namespace AutoMovieMotionHumanGymnastics {
     return warnings.length === 0 ? prepared : { ...prepared, warnings };
   }
 }
+
+/** Swing on the placed pendulum, decisive at the first bottom. */
+const prepareBarSwing: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
+  prepareBuiltinMotion<string>(() =>
+    AutoMovieMotionCompiler.human<string>({
+      type: "human",
+      timing: { type: "prepared", index: 0 },
+      base: { type: "prepared", index: 0 },
+      parts: [],
+      policy: { family: "barSwing", decisive: "bottom1" },
+    }),
+  );

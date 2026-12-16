@@ -1,10 +1,12 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { addAbortListener } from "node:events";
 import { randomUUID } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 
 import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
 
+import { abortedHumanSkinPreparation } from "./abortedHumanSkinPreparation";
 import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
 import type { IHumanSkinPreparationProps } from "./IHumanSkinPreparationProps";
 
@@ -21,11 +23,13 @@ import type { IHumanSkinPreparationProps } from "./IHumanSkinPreparationProps";
 export async function runHumanSkinPreparation(
   props: IHumanSkinPreparationProps,
 ): Promise<IHumanSkinPrepareOutcome> {
+  if (props.signal?.aborted) return abortedHumanSkinPreparation();
   await mkdir(path.dirname(props.output), { recursive: true });
   const bundle: string = path.join(
     path.dirname(props.output),
     `prepare-${process.pid}-${randomUUID()}.cjs`,
   );
+  if (props.signal?.aborted) return abortedHumanSkinPreparation();
   let text: string;
   const resolvedRoot: string = path.resolve(props.root);
   const entryFile: string = path.resolve(resolvedRoot, props.entry);
@@ -51,14 +55,16 @@ export async function runHumanSkinPreparation(
           write: false,
           logLevel: "silent",
         });
+      if (props.signal?.aborted) return abortedHumanSkinPreparation();
       text = result.outputFiles[0]!.text;
       props.bundleCache?.set(cacheKey, text);
     } catch (error) {
       return { success: false, type: "build", message: messageOf(error) };
     }
   }
-  await writeFile(bundle, text);
   try {
+    await writeFile(bundle, text);
+    if (props.signal?.aborted) return abortedHumanSkinPreparation();
     return await run(props, bundle);
   } finally {
     await rm(bundle, { force: true });
@@ -78,6 +84,14 @@ async function run(
   );
   const childArgs: string[] =
     freeMiB >= 512 ? [`--max-old-space-size=${freeMiB}`, bundle] : [bundle];
+  // Encode before spawning so an unserializable input cannot orphan a child.
+  const input: string = JSON.stringify({
+    spec: props.spec,
+    output: props.output,
+    ...(props.workers === undefined ? {} : { workers: props.workers }),
+    timeoutMs: props.timeoutMs,
+  });
+  if (props.signal?.aborted) return abortedHumanSkinPreparation();
   const child: ChildProcess = spawn(process.execPath, childArgs, {
     stdio: ["pipe", "pipe", "pipe"],
   });
@@ -86,62 +100,66 @@ async function run(
     ((chunk: string): void => {
       process.stderr.write(chunk);
     });
-  child.stderr!.setEncoding("utf8");
-  child.stderr!.on("data", forward);
-  const stdout: string[] = [];
-  child.stdout!.setEncoding("utf8");
-  child.stdout!.on("data", (chunk: string): void => {
-    stdout.push(chunk);
-  });
-  // A crashing child closes its stdin; swallowing the write error keeps the
-  // close event the single settlement.
-  child.stdin!.on("error", (): void => undefined);
-  child.stdin!.end(
-    JSON.stringify({
-      spec: props.spec,
-      output: props.output,
-      ...(props.workers === undefined ? {} : { workers: props.workers }),
-      timeoutMs: props.timeoutMs,
-    }),
-  );
   return await new Promise<IHumanSkinPrepareOutcome>(
     (resolve: (outcome: IHumanSkinPrepareOutcome) => void): void => {
-      let timedOut: boolean = false;
-      const timer: NodeJS.Timeout = setTimeout((): void => {
-        timedOut = true;
-        child.kill("SIGKILL");
-      }, props.timeoutMs);
-      child.once("error", (error: unknown): void => {
-        clearTimeout(timer);
-        resolve({
-          success: false,
-          type: "run",
-          message: `preparation process failed: ${messageOf(error)}`,
-        });
+      let failure: IHumanSkinPrepareOutcome | undefined;
+      const stop = (reason: IHumanSkinPrepareOutcome): void => {
+        if (failure !== undefined) return;
+        failure = reason;
+        if (child.exitCode === null && child.signalCode === null && child.pid !== undefined)
+          child.kill("SIGKILL");
+        // A descendant can keep inherited pipes open after the child exits.
+        child.stdin!.destroy();
+        child.stdout!.destroy();
+        child.stderr!.destroy();
+      };
+      const fail = (error: unknown): void => stop({
+        success: false,
+        type: "run",
+        message: `preparation process failed: ${messageOf(error)}`,
+      });
+      const timer: NodeJS.Timeout = setTimeout((): void => stop({
+        success: false,
+        type: "run",
+        message: `preparation budget of ${props.timeoutMs} ms expired`,
+      }), props.timeoutMs);
+      const listener: Disposable | undefined = props.signal === undefined
+        ? undefined
+        : addAbortListener(props.signal, (): void => stop(abortedHumanSkinPreparation()));
+      const stdout: string[] = [];
+      child.on("error", fail);
+      child.stdout!.on("error", fail);
+      child.stderr!.on("error", fail);
+      child.stderr!.setEncoding("utf8");
+      child.stderr!.on("data", (chunk: string): void => {
+        try {
+          forward(chunk);
+        } catch (error) {
+          fail(error);
+        }
+      });
+      child.stdout!.setEncoding("utf8");
+      child.stdout!.on("data", (chunk: string): void => {
+        stdout.push(chunk);
       });
       child.once(
         "close",
         (code: number | null, signal: NodeJS.Signals | null): void => {
           clearTimeout(timer);
-          if (timedOut) {
-            resolve({
-              success: false,
-              type: "run",
-              message: `preparation budget of ${props.timeoutMs} ms expired`,
-            });
-            return;
-          }
-          if (code !== 0) {
+          listener?.[Symbol.dispose]();
+          if (failure !== undefined) resolve(failure);
+          else if (code !== 0)
             resolve({
               success: false,
               type: "run",
               message: `preparation exited with ${signal ?? code}`,
             });
-            return;
-          }
-          resolve(report(stdout.join("")));
+          else resolve(report(stdout.join("")));
         },
       );
+      // A crashing child closes stdin. Its close event owns settlement.
+      child.stdin!.on("error", (): void => undefined);
+      child.stdin!.end(input);
     },
   );
 }

@@ -9,7 +9,11 @@ export interface IAutoMovieDesignScaleCandidate {
   /** Stable, non-blank candidate identity, unique within the frame. */
   id: string;
 
-  /** Metres per one source unit; finite and strictly positive. */
+  /**
+   * Metres per one source unit; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   metersPerUnit: number;
 
   /**

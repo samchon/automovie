@@ -25,6 +25,7 @@ import { matchInstant } from "./prepare-human-fall-part/matchInstant";
 import { preparePosition } from "./prepare-human-fall-part/preparePosition";
 import { sameInstant } from "./prepare-human-fall-part/sameInstant";
 import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanCurveResult } from "./prepareHumanCurveResult";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
 
@@ -170,7 +171,7 @@ export function prepareHumanFallPart<Instant extends string>(
         },
       ),
     };
-    const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(
+    const read: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult(
       angles,
       context,
     );

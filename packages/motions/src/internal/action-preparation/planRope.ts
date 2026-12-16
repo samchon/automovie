@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanRope,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { ropeSwing } from "../human-reaction/fall/stunt-fall-pose/ropeSwing";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { upright as ropeSupportUpright } from "../rope/rope-support/upright";
 import { prepareHumanPlan } from "./prepareHumanPlan";
 import { readHumanActionPlan } from "./readHumanActionPlan";
@@ -23,7 +23,7 @@ import { readHumanActionPlan } from "./readHumanActionPlan";
  */
 export function planRope(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof prepareHumanBaseOnly> {
   const p: IAutoMovieMotionHumanRope.IParams = context.params;
   switch (p.kind) {
     case "climb":
@@ -33,11 +33,10 @@ export function planRope(
       const course = AutoMovieMotionHumanBase.prepareRopeTraverse(context, p);
       const placed = course.value;
       if (placed === null) return noHumanMotionValue(course);
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: placed.phases,
-        base: { ...course, value: placed.base },
+      return prepareHumanBaseOnly(context, {
+        clocks: [placed.phases],
+        parts: [{ ...course, value: placed.base }],
         yields: [],
-        parts: [],
       });
     }
     case "swing": {
@@ -63,11 +62,10 @@ export function planRope(
         ...(placed.warnings ?? []),
       ];
       if (placed.value === null) return { ...noHumanMotionValue(placed), warnings };
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      return prepareHumanBaseOnly(context, {
+        clocks: [clock.value],
+        parts: [{ ...placed, value: prepareHumanPlan(placed.value), warnings }],
         yields: plan.yields ?? [],
-        phases: clock.value,
-        base: { ...placed, value: prepareHumanPlan(placed.value), warnings },
-        parts: [],
       });
     }
   }

@@ -21,6 +21,7 @@ import { AutoMovieArchetypeMarks } from "../core/AutoMovieArchetypeMarks";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import { archetypeQuadrupedMarks } from "./internal/archetypeQuadrupedMarks";
+import { inspectArchetypeContacts } from "./internal/inspectArchetypeContacts";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
@@ -44,6 +45,10 @@ import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArch
  * the model at that second under its root's placement. The delivery camera
  * stands three-quarters to the front; the instrument's named views, fitted to
  * what is drawn, are how it is read. The props are not read.
+ *
+ * Placed inspection of furniture and vehicles measures declared table and
+ * car assembly relations. Collider findings describe the physical proxy.
+ * A near-boundary residual retains its sign and is reported as a candidate.
  *
  * Quadrupeds with a neutral reference also expose native `rig/*` marks: bar
  * axes and joints, independently carried parent attachments, lowest
@@ -136,7 +141,8 @@ function build(
 ): IAutoMovieRenderDrawScene {
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const ambient: THREE.AmbientLight = new THREE.AmbientLight(0xffffff, 0.75);
+  scene.add(ambient);
   const key: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 1.8);
   key.position.set(1.5, 3, 2.5);
   scene.add(key, key.target);
@@ -145,6 +151,8 @@ function build(
   const set: THREE.Group = new THREE.Group();
   set.name = "set";
   scene.add(set);
+  const contacts: ReturnType<typeof inspectArchetypeContacts> | undefined =
+    name === "furniture" || name === "vehicles" ? inspectArchetypeContacts(name) : undefined;
 
   // Each member's bounds at its first second, and the largest diagonal, which scales the gap, the margin and the grid.
   const boxes: THREE.Box3[] = entry.members.map(
@@ -254,6 +262,7 @@ function build(
           set.add(built.object);
           set.updateMatrixWorld(true);
           current.push(built);
+          contacts?.bind(built.object, posed.archetype);
           marks.push(...observed);
         },
       );
@@ -329,6 +338,15 @@ function build(
       label,
     })),
     marks: (): readonly IAutoMovieMark[] => marks,
+    ...(contacts === undefined ? {} : {
+      inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics =>
+        contacts.read(sample.time, sample.mode === "capture"
+          ? JSON.stringify([
+              ambient.color.toArray(), ambient.intensity, key.color.toArray(), key.intensity,
+              key.position.toArray(), key.target.position.toArray(),
+            ])
+          : undefined),
+    }),
     ...(geometry === undefined ? {} : {
       inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => ({
         scope: name,

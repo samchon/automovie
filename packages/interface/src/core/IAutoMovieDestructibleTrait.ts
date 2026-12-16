@@ -12,7 +12,11 @@ export interface IAutoMovieDestructibleTrait {
   /** Trait discriminator. */
   kind: "destructible";
 
-  /** Structural durability, finite and positive; a unitless budget. */
+  /**
+   * Structural durability, finite and positive; a unitless budget.
+   *
+   * @exclusiveMinimum 0
+   */
   durability: number;
 
   /** Collision and material response owned by the declared proxy. */

@@ -55,6 +55,9 @@ export class AutoMovieCoreMeshCrossingQuery {
    *
    * @param mesh Mesh whose topology, physical vertices and positions build the
    *   hierarchy.
+   * @param onPhysical Optional synchronous observer of the resolved physical
+   *   vertex IDs in render order. The values identify this rest mesh only.
+   *   Retaining the array retains no query state. An observer exception propagates.
    * @returns The measurement of posed positions, with as many scalars as the
    *   mesh's positions.
    * @throws Error when triangle buffers or physical vertices are malformed, and
@@ -63,11 +66,12 @@ export class AutoMovieCoreMeshCrossingQuery {
    */
   public static prepareSelf(
     mesh: IAutoMovieMesh,
+    onPhysical?: (vertices: readonly number[]) => void,
   ): (
     positions: ArrayLike<number>,
     options?: IAutoMovieMeshSelfCrossingOptions,
   ) => IAutoMovieMeshSelfContact {
-    return prepareMeshSelfContact(mesh);
+    return prepareMeshSelfContact(mesh, onPhysical);
   }
 
   /**

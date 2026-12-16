@@ -4,7 +4,11 @@ import type { IHumanFittedKeyPath } from "./IHumanFittedKeyPath";
  * A path's keys to place.
  */
 export interface IHumanKeyPlacement {
-  /** The seconds that must be keys, increasing, at least two. */
+  /**
+   * The seconds that must be keys, increasing, at least two.
+   *
+   * @minItems 2
+   */
   times: readonly number[];
 
   /**

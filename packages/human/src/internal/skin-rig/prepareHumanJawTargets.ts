@@ -63,9 +63,9 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  * channel's open the same face. `jawLeft`, `jawRight` and `jawForward` keep
  * their channel's name.
  *
- * A viseme's motion (`deriveHumanVisemeJaws`) is MakeHuman's own, `M = H`, so
- * its target reproduces the carried `viseme_<name>` shift outside the lip
- * paths. After compression against the dental envelope, the soft tissues
+ * An unregistered viseme uses the fitted donor motion, `M = H`. A registered
+ * jaw keeps the donor's soft component and follows its own opening arc
+ * (`deriveHumanVisemeJaws`). After compression against the dental envelope, the soft tissues
  * share a displacement field through their thickness (`prepareHumanOralTransfer`).
  * A direct shape has zero rigid displacement and uses the same material
  * neighbours as the jaw. Each viseme keeps its name. The turn also drives the opening

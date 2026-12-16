@@ -6,7 +6,7 @@
       "@automovie/archetypes": ["../archetypes/lib/index.d.ts"],
       "@automovie/core": ["../core/lib/index.d.ts"],
       "@automovie/human": ["../human/lib/index.d.ts"],
-      "@automovie/ingest": ["../ingest/lib/index.d.ts"],
+      "@automovie/exchange": ["../exchange/lib/index.d.ts"],
       "@automovie/interface": ["../interface/lib/index.d.ts"],
       "@automovie/render": ["../render/lib/index.d.ts"]
     }

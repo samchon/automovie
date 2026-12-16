@@ -43,7 +43,11 @@ export namespace IAutoMovieSurfaceGraphic {
     /** Discriminant: a self-luminous screen. */
     kind: "emissive";
 
-    /** Luminance of a white pixel, cd/m², finite and nonnegative. */
+    /**
+     * Luminance of a white pixel, cd/m², finite and nonnegative.
+     *
+     * @minimum 0
+     */
     luminance: number;
   }
 

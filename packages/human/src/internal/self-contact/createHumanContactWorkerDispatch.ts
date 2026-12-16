@@ -24,10 +24,13 @@ export function createHumanContactWorkerDispatch(): IHumanContactWorkerDispatch 
   return {
     fitRegions(
       input: IHumanContactFitInput,
+      checkpoint?: () => void,
     ): (IAutoMovieImplicitRegion | null)[] {
       return input.tasks.map(
-        (task): IAutoMovieImplicitRegion | null =>
-          evaluateHumanContactFieldTask(input.positions, input.normals, task),
+        (task): IAutoMovieImplicitRegion | null => {
+          checkpoint?.();
+          return evaluateHumanContactFieldTask(input.positions, input.normals, task);
+        },
       );
     },
     initBake(context: IHumanContactBakeContext): void {
@@ -35,14 +38,17 @@ export function createHumanContactWorkerDispatch(): IHumanContactWorkerDispatch 
     },
     sampleWave(
       requests: readonly IHumanContactSampleRequest[],
+      checkpoint?: () => void,
     ): IHumanContactSampleResult[] {
       if (evaluateSample === null)
         throw new Error(
           "Human contact worker received sampleWave before initBake.",
         );
       return requests.map(
-        (request: IHumanContactSampleRequest): IHumanContactSampleResult =>
-          evaluateSample!(request.jobIndex, request.angle),
+        (request: IHumanContactSampleRequest): IHumanContactSampleResult => {
+          checkpoint?.();
+          return evaluateSample!(request.jobIndex, request.angle);
+        },
       );
     },
     clearBake(): void {

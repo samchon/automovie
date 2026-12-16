@@ -12,10 +12,23 @@
  *   calibrate them).
  */
 export interface IHumanBreastFootprintParams {
-  /** Superior-to-inferior pole reach ratio `upper / lower` (positive). */
+  /**
+   * Superior-to-inferior pole reach ratio `upper / lower` (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly upperToLowerRatio: number;
-  /** Lateral half-width as a fraction of bust-point distance from midline (in (0, 1]). */
+  /**
+   * Lateral half-width as a fraction of bust-point distance from midline.
+   *
+   * @exclusiveMinimum 0
+   * @maximum 1
+   */
   readonly lateralReachRatio: number;
-  /** Minimum lower-pole reach floor preventing degenerate zero-height footprint, mm (positive). */
+  /**
+   * Minimum lower-pole reach floor preventing degenerate zero-height footprint, mm (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly minLowerReachMm: number;
 }

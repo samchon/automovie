@@ -1,18 +1,16 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartCustodyPlace,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanPhases,
-} from "../../primitives/human/authoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { BrickPlacementPhase } from "./BrickPlacementPhase";
+import { prepareBrickBedding } from "./prepareBrickBedding";
 
 /**
  * Place and release the held brick after its timed bedding dwell.
@@ -21,14 +19,14 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
  */
 export function prepareHumanBrickPlacement(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ISetBrick>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof prepareBrickBedding> {
   const {
     brick, side, beddingSite, course, approachSeconds, bedSeconds,
     withdrawSeconds,
   }: AutoMovieMotionHumanTasks.ISetBrick = context.params;
   const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
-    "start" | "approach" | "bedded" | "released" | "end"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    BrickPlacementPhase | "start" | "end"
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult<BrickPlacementPhase>(
     context,
     {
       phases: [
@@ -39,29 +37,25 @@ export function prepareHumanBrickPlacement(
     },
   );
   if (!timing.success) return timing;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "approach" | "bedded" | "released" | "end"
-  > = timing.value;
+  const phases: IAutoMovieMotionHumanPhases<BrickPlacementPhase | "start" | "end"> = timing.value;
+  const place: IAutoMovieMotionHumanPartCustodyPlace<BrickPlacementPhase | "start" | "end"> = {
+    type: "custodyPlace",
+    get props(): IAutoMovieMotionHumanPartCustodyPlace<BrickPlacementPhase | "start" | "end">["props"] {
+      return {
+        prop: brick,
+        side,
+        via: beddingSite,
+        target: { type: "rest", on: course },
+        freedom: { type: "fixed" },
+        start: "start",
+        time: "bedded",
+        holdEnd: "released",
+        end: "end",
+      };
+    },
+  };
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.place(context, {
-          phases,
-          prop: brick,
-          side,
-          via: beddingSite,
-          target: { type: "rest", on: course },
-          freedom: { type: "fixed" },
-          start: "start",
-          time: "bedded",
-          holdEnd: "released",
-          end: "end",
-        }),
-      ],
-      decisive: "bedded",
-    }),
+    prepareBrickBedding(context,{ clocks: [phases], operands: [place] }),
     timing,
   );
 }

@@ -5,12 +5,9 @@ import type {
 
 export function solidBodyPublish(
   body: IAutoMovieSolidBody.IBody,
+  // The final mesh can consume this same renumbering for sparse provenance.
+  index: Map<number, number> = new Map(),
 ): IAutoMovieSolidBody.IPublished {
-  /*
-   * Renumber each first-seen boundary vertex once.
-   */
-  const index: Map<number, number> = new Map();
-
   /*
    * Detached shared-boundary point records for this publication.
    */

@@ -42,7 +42,8 @@ import {
  * 2. Scrubbing turns on the far pose and returns to the near pose. The turn
  *    replays after an out-of-order read and under another seed.
  * 3. Chopping, drinking and inhaler actuation preserve the fixed cue clocks
- *    and carry the working prop through the end.
+ *    and carry the working prop through the end. Chopping and scrubbing share
+ *    one end-cut table across occurrences.
  * 4. A drop releases the prop from the stationary entry grip at its fixed cue.
  * 5. Missing grips and a negative approach length refuse.
  */
@@ -217,25 +218,33 @@ describe("daily household plan", () => {
     for (const replay of [scrubAt(0.8), wash("household-b")(0.8)])
       assert.ok(vclose(turn.position, replay.position) && qclose(turn.rotation, replay.rotation), "the scrub's turn replays its position and attitude");
 
+    const chopping: AutoMovieMotionHumanHousehold.IChopOnBoard = {
+      knife: prop.subject,
+      side: "right",
+      board: station,
+      raised: translated(0, 0.025, 0),
+      cut: translated(0, 0, 0.02),
+      clear: translated(0, 0.025, 0.02),
+      raiseSeconds: 0.4,
+      cutSeconds: 0.35,
+      liftSeconds: 0.35,
+    };
     const chop: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanHousehold.chopOnBoard(
-        held<AutoMovieMotionHumanHousehold.IChopOnBoard>({
-          knife: prop.subject,
-          side: "right",
-          board: station,
-          raised: translated(0, 0.025, 0),
-          cut: translated(0, 0, 0.02),
-          clear: translated(0, 0.025, 0.02),
-          raiseSeconds: 0.4,
-          cutSeconds: 0.35,
-          liftSeconds: 0.35,
-        }),
-      ));
+      requireMotionValue(AutoMovieMotionHumanHousehold.chopOnBoard(held(chopping)));
     expectCues(chop, "cut", [
       ["raised", 0.4],
       ["cut", 0.75],
     ]);
     expectGrip(chop, 1.1);
+    // Every occurrence shares the one end-cut table instead of a copy.
+    assert.equal(
+      requireMotionValue(AutoMovieMotionHumanHousehold.chopOnBoard(held(chopping, "household-b"))).interrupts,
+      chop.interrupts,
+    );
+    assert.equal(
+      requireMotionValue(AutoMovieMotionHumanHousehold.washDish(held(scrub))).interrupts,
+      chop.interrupts,
+    );
 
     const medicine: IAutoMovieMotionHumanPrepared =
       requireMotionValue(AutoMovieMotionHumanHousehold.takeMedicine(
@@ -263,6 +272,9 @@ describe("daily household plan", () => {
       ["lower", 1.2],
     ]);
     expectGrip(medicine, 1.8);
+    // Laundry and medicine bind the same shared end-cut table as the other chores.
+    assert.equal(laundry.interrupts, chop.interrupts);
+    assert.equal(medicine.interrupts, chop.interrupts);
 
     const pressing: IAutoMovieMotionHumanPosture = {
       ...posture,

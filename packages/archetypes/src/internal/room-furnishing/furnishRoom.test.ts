@@ -16,7 +16,7 @@ import { furnishRoom } from "./furnishRoom";
 import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
 import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
 import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
-import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
+import { requireFurnishingRefusal } from "../test/archetypes/requireFurnishingRefusal";
 
 const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
   id: "hall",

@@ -36,6 +36,8 @@ export interface IAutoMovieExplicitInstanceTransform {
    * Decoded from sRGB by `srgbHexToLinearColor` like every other palette entry;
    * see `IAutoMovieInstanceVariation.palette` for how that differs from
    * `IAutoMovieColor`.
+   *
+   * @pattern ^#[0-9A-Fa-f]{6}$
    */
   palette?: string;
 

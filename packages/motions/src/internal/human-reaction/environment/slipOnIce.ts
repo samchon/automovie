@@ -1,20 +1,13 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedPart,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import type { AutoMovieMotionHumanReaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { prepareFootSlide } from "../../motion-compiler/composition/prepareFootSlide";
 
 /** Compose a bearing heel slide and a trunk recovery on an entered stance. */
 export function slipOnIce(
@@ -69,15 +62,10 @@ export function slipOnIce(
     },
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const base: ReturnType<typeof AutoMovieMotionHumanBase.entered> = AutoMovieMotionHumanBase.entered(
+  return prepareFootSlide(
     context,
-    { phases },
-  );
-  const backward: ReturnType<typeof AutoMovieMotionHumanTrunk.lean<string>> = AutoMovieMotionHumanTrunk.lean(
-    context,
+    clock,
     {
-      phases,
       start: "slipped",
       end: "recovered",
       rise: slip,
@@ -86,34 +74,13 @@ export function slipOnIce(
       angle: lean,
       share: "spine",
     },
-  );
-  if (!backward.success) return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [backward] }), clock);
-  const heel: ReturnType<typeof AutoMovieMotionHumanFoot.slide<string>> = AutoMovieMotionHumanFoot.slide(
-    AutoMovieMotionHumanAuthoring.over(context, [base, backward.value]),
     {
-      phases,
       side,
       start: "slipped",
       end: "caught",
       along: { x: 0, y: 0, z: travel },
       part: "heel",
     },
+    "slipped",
   );
-  // Composition releases the base plants under the lean's leg tracks.
-  // Only the other leg keeps the lean's plant once the slide takes over.
-  const leanPart: IAutoMovieMotionHumanPreparedPart = heel.success
-    ? {
-        ...backward.value,
-        contacts: backward.value.contacts.filter(
-          (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
-            contact.part !== `${side}Foot` || contact.kind !== "plant",
-        ),
-      }
-    : backward.value;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: { ...clock, value: base },
-    parts: [{ ...backward, value: leanPart }, heel],
-    decisive: "slipped",
-  });
 }

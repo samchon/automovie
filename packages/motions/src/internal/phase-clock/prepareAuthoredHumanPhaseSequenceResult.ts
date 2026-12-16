@@ -20,7 +20,7 @@ import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { fixedPhaseLengths } from "./fixedPhaseLengths";
 import { locatePhaseFailure } from "./locatePhaseFailure";
 import { motionClockSequence } from "./motionClockSequence";
-import { motionMannerTime } from "./motionMannerTime";
+import { motionMannerTimeResult } from "./motionMannerTimeResult";
 import { prepareHumanPhaseAliases } from "./prepareHumanPhaseAliases";
 import { preparePhaseTiming } from "./preparePhaseTiming";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
@@ -113,7 +113,7 @@ export function prepareAuthoredHumanPhaseSequenceResult<
         }, context.offset);
       const sequence: ReturnType<typeof motionClockSequence> = motionClockSequence(phases, context.offset);
       if (!sequence.success) return sequence;
-      return { ...sequence, value: motionMannerTime(sequence.value, modifiers, spans) };
+      return motionMannerTimeResult(sequence.value, modifiers, spans);
     },
     (): IPhaseTimingLayout => ({
       modifiers,

@@ -26,9 +26,9 @@ A measured value can replace a clamp only when its measurement frame, loading an
 | Field | Range | Grade |
 | --- | --- | --- |
 | `head.eyes.*.vertical` / `horizontal` | -30 to 30 / -45 to 45 | convention (engine eye baseline) |
-| `head.jaw.opening` | 0 to 52.9 mm | measured (18-year model) |
-| `head.jaw.protrusion` | 0 to 8.5 mm | measured (6 to 18 mean) |
-| `head.jaw.lateralExcursion` | -10.35 to 10.35 mm | measured (18-year model) |
+| `head.jaw.opening` | 0 to 52.9 mm | polygon travel estimate from the 18-year model |
+| `head.jaw.protrusion` | 0 to 8.5 mm | polygon travel estimate from the age 6 to 18 mean |
+| `head.jaw.lateralExcursion` | -10.35 to 10.35 mm | symmetric polygon estimate from the 18-year model |
 | `neck.atlantoOccipital.flexion` / `lateralFlexion` | -15 to 10 / -5 to 5 | recalled (White and Panjabi) |
 | `neck.atlantoAxial.rotation` | -40 to 40 | recalled (White and Panjabi) |
 | `neck.cervical.flexion` / `lateralFlexion` / `rotation` | -30 to 35 / -40 to 40 / -20 to 20 | AAOS cervical totals less the two joints above |
@@ -102,4 +102,6 @@ These centres stand in the bind, the generated A-pose. `AutoMovieHumanNeutral` t
 - The recalled handbook pages, and frames and protocols compatible with each pose field.
 - The spine joints sit on section centroids rather than the vertebral bodies.
 - Finger and toe abduction, thumb opposition, tibial rotation and the pelvis bounds have no read source.
-- Condylar gliding of the jaw and the coupled scapulohumeral rhythm are not modelled.
+- The polygon rig omits condylar gliding and coupled scapulohumeral rhythm.
+- A registered realistic skin uses the lower incisal midpoint's straight-line travel from rest for `AutoMovieHumanJawPose.read`. The maximum active interincisal distance belongs to the head identity. Use `separation` to measure absolute distance and `readSeparation` to invert its increasing branch. The effective hinge matches the registered condyle slide at the endpoint. Intermediate motion is an estimate.
+- Positive lateral excursion moves left. Paired observations retain separate side limits. The head records their larger value by convention. A registered jaw accepts one guided command at a time. Missing guidance and combined commands are refused. Speech uses the registered opening arc. The sound envelope supplies a viseme weight.

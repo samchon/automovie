@@ -7,15 +7,8 @@ import type {
 /**
  * Turn a jaw pose into a prepared jaw's articulation.
  *
- * The opening is the chord the incisors' edge sweeps about the jaw joint, so
- * it turns the jaw `2 asin(opening / (2 reach))`; protrusion and lateral
- * excursion weigh `jawForward`, `jawLeft` and `jawRight` by the incisors'
- * edge's shift at weight 1, each clamped to `[0, 1]`.
- *
- * The jaw is MPFB2's `jaw` hinge (`rig.default.json` at d9648f3, CC0), so an
- * opening is a chord of the incisors' circle about it; the channels are
- * MakeHuman's `faceunits01` jaw targets (CC0), whose weights scale their
- * shifts linearly.
+ * Every opening command measures lower edge travel from neutral. Absolute
+ * ruler distance has a different origin and may decrease before it rises.
  *
  * @param jaw The prepared jaw.
  * @param pose The jaw pose, millimetres.
@@ -25,14 +18,33 @@ export function readHumanJawPose(
   jaw: IAutoMovieHumanPreparedSkinJaw,
   pose: IAutoMovieHumanJawPose,
 ): IAutoMovieHumanJawArticulation {
-  const opening: number = Math.max(0, pose.opening ?? 0);
+  const opening: number = pose.opening ?? 0;
   const lateral: number = pose.lateralExcursion ?? 0;
+  const forward: number = pose.protrusion ?? 0;
+  if (!Number.isFinite(opening) || !Number.isFinite(lateral) || !Number.isFinite(forward))
+    throw new RangeError("Jaw pose distances must be finite.");
+  if (jaw.type === "central-edge-ruler-v2") {
+    if (opening < 0 || opening > jaw.travel)
+      throw new RangeError("Opening exceeds the registered range.");
+    if (forward < 0 || forward > jaw.protrusion || lateral > jaw.left || -lateral > jaw.right)
+      throw new RangeError("Jaw excursion exceeds the registered guidance.");
+    if ((opening && (lateral || forward)) || (lateral && forward))
+      throw new RangeError("No registered combined jaw trajectory.");
+    return {
+      flexion: opening === 0 ? 0 : opening === jaw.travel
+        ? jaw.flexionLimit
+        : 2 * Math.asin(opening / (2 * jaw.reach)) * (180 / Math.PI),
+      jawForward: forward === 0 ? 0 : forward / jaw.protrusion,
+      jawLeft: lateral <= 0 ? 0 : lateral / jaw.left,
+      jawRight: lateral >= 0 ? 0 : -lateral / jaw.right,
+    };
+  }
   const unit = (x: number): number => Math.min(1, Math.max(0, x));
   return {
-    flexion:
-      2 * Math.asin(Math.min(1, opening / (2 * jaw.reach))) * (180 / Math.PI),
-    jawForward: unit((pose.protrusion ?? 0) / jaw.protrusion),
-    jawLeft: unit(lateral / jaw.lateral),
-    jawRight: unit(-lateral / jaw.lateral),
+    flexion: opening <= 0 ? 0
+      : 2 * Math.asin(Math.min(1, opening / (2 * jaw.reach))) * (180 / Math.PI),
+    jawForward: jaw.protrusion ? unit(forward / jaw.protrusion) : 0,
+    jawLeft: jaw.lateral ? unit(lateral / jaw.lateral) : 0,
+    jawRight: jaw.lateral ? unit(-lateral / jaw.lateral) : 0,
   };
 }

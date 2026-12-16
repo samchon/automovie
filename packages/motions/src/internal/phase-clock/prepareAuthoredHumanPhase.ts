@@ -18,7 +18,7 @@ import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { admitPhaseDuration } from "./admitPhaseDuration";
 import { fixedPhaseLengths } from "./fixedPhaseLengths";
 import { locatePhaseFailure } from "./locatePhaseFailure";
-import { motionMannerTime } from "./motionMannerTime";
+import { motionMannerTimeResult } from "./motionMannerTimeResult";
 import { prepareHumanPhaseAliases } from "./prepareHumanPhaseAliases";
 import { preparePhaseTiming } from "./preparePhaseTiming";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
@@ -127,11 +127,7 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
           retract: release,
         }, context.offset);
       if (!phrase.success) return phrase;
-      return { ...phrase, value: motionMannerTime(
-        phrase.value,
-        modifiers,
-        spans,
-      ) };
+      return motionMannerTimeResult(phrase.value, modifiers, spans);
     },
     (): IPhaseTimingLayout => ({
       modifiers,

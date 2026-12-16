@@ -11,11 +11,12 @@ export function closeConstructionSkinOwnedPoint(
   surface: IAutoMovieSolidSurface,
   station: number,
 ): ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> {
-  if (surface.point === undefined)
+  const read: IAutoMovieSolidSurface["point"] = surface.point;
+  if (read === undefined)
     return refuseGeometry(
       "surface",
       "An owned original cap requires its surface Point0 reader.",
       { path: "$input.surface.point", value: surface.name },
     );
-  return surface.point(station, 0);
+  return read.call(surface, station, 0);
 }

@@ -14,6 +14,9 @@ export interface IAutoMovieCaptureComparisonProps {
   /** The capture's folder, opened with the earlier round to compare against. */
   folder: IAutoMovieCaptureFolder.IComparison;
 
+  /** Source revision of the new stills, if available to the caller. */
+  revision?: string;
+
   /** Name of the earlier round. */
   round: string;
 

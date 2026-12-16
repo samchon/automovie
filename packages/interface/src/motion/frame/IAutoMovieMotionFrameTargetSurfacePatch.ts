@@ -55,7 +55,11 @@ export namespace IAutoMovieMotionFrameTargetSurfacePatch {
     /** The variant. */
     type: "nearest";
 
-    /** The disc's nonnegative radius, metres. */
+    /**
+     * The disc's nonnegative radius, metres.
+     *
+     * @minimum 0
+     */
     radius: number;
 
     /** The frame whose origin is approached, read at the same second. */

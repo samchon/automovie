@@ -10,7 +10,11 @@ export interface IAutoMovieIrradianceVolume {
   /** World position of probe (0, 0, 0), metres. */
   min: IAutoMovieVector3;
 
-  /** Probe pitch in metres, above zero. */
+  /**
+   * Probe pitch in metres, above zero.
+   *
+   * @exclusiveMinimum 0
+   */
   spacing: number;
 
   /** Probes along each axis, each at least one. */

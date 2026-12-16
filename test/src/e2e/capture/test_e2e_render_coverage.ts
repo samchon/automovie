@@ -23,8 +23,26 @@ export async function test_e2e_render_coverage(): Promise<void> {
     page.on("console", (message): void => {
       if (message.type() === "error") errors.push(message.text());
     });
+    await page.exposeFunction("reportCoverage", (readings: string[]): void => {
+      console.log("WebGL2 coverage", readings.join("\n"));
+    });
     await page.addScriptTag({ content });
-    const differences: string[] = await page.evaluate("Coverage.checkRenderCoverage()");
+    // Await the diagnostic handoff even on failure, within the evaluation.
+    const differences: string[] = await page.evaluate<string[]>(`
+      (async () => {
+        const readings = [];
+        let differences;
+        try {
+          differences = Coverage.checkRenderCoverage(line => readings.push(line));
+        } catch (error) {
+          try { await reportCoverage(readings); }
+          catch (relay) { console.error("Could not report WebGL2 coverage", relay); }
+          throw error;
+        }
+        await reportCoverage(readings);
+        return differences;
+      })()
+    `);
     assert.deepEqual([...errors, ...differences], []);
   } finally {
     await browser.close();

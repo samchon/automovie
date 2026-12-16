@@ -1,16 +1,17 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHeadTilt,
+  IAutoMovieMotionHumanPartLookTilt,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { HeadTiltInstant } from "./HeadTiltInstant";
+import { prepareHeadTiltOverlay } from "./prepareHeadTiltOverlay";
 
 /**
  * Tilt the head toward one shoulder, hold, and return, over the entry
@@ -52,27 +53,33 @@ export function everydayHeadTilt(
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      overlay: true,
-      interrupts: defineHumanCuts({
-        rows: [{ target: "any", window: "anytime", blend: "smooth" }],
-      }),
-      accepts: defineHumanCuts({
-        rows: [{ target: "any", window: "anytime", blend: "smooth" }],
-      }),
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanLook.tilt(context, {
-          phases,
-          start: "start",
-          end: "end",
-          rise: third,
-          fall: third,
-          roll: degrees.value,
-          toward: "right",
-        }),
+    prepareHeadTiltOverlay(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "lookTilt",
+          get props(): IAutoMovieMotionHumanPartLookTilt<HeadTiltInstant>["props"] {
+            return {
+              start: "start",
+              end: "end",
+              rise: third,
+              fall: third,
+              roll: degrees.value,
+              toward: "right",
+            };
+          },
+        } satisfies IAutoMovieMotionHumanPartLookTilt<HeadTiltInstant>,
       ],
+      get interrupts(): ReturnType<typeof defineHumanCuts> {
+        return defineHumanCuts({
+          rows: [{ target: "any", window: "anytime", blend: "smooth" }],
+        });
+      },
+      get accepts(): ReturnType<typeof defineHumanCuts> {
+        return defineHumanCuts({
+          rows: [{ target: "any", window: "anytime", blend: "smooth" }],
+        });
+      },
     }),
     clock,
   );

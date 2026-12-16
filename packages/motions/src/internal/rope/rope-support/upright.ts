@@ -9,13 +9,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { prepareBaseRopeStations } from "../../jump-rope/prepareBaseRopeStations";
+import { prepareHumanBaseWithPart } from "../../part-composition/prepareHumanBaseWithPart";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { UP } from "../../reference-frames/UP";
 import { prepareRopeFastSlide } from "../prepareRopeFastSlide";
@@ -360,27 +361,24 @@ export function upright(
   );
   const base: typeof hanging.value = hanging.value;
   if (base === null) return noHumanMotionValue(hanging);
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  return prepareHumanBaseWithPart(context, {
     yields: [],
-    phases: clock.phases,
-    base: { ...hanging, value: {
+    clocks: [clock.phases],
+    parts: [{ ...hanging, value: {
       ...base,
       ...(hanging.success ? {
         ends: p.kind === "climb" ? { kind: "hanging" } : { kind: "standing" },
       } : {}),
-    } },
-    parts: [
-      prepareHumanPart({
-        defaults: [
-          beatRead.use,
-          depthRead.use,
-          splitRead.use,
-          standOffRead.use,
-          spreadRead.use,
-          stepRead.use,
-          ...(descentRead === undefined ? [] : [descentRead.use]),
-        ],
-      }),
-    ],
+    } }, prepareHumanPart({
+      defaults: [
+        beatRead.use,
+        depthRead.use,
+        splitRead.use,
+        standOffRead.use,
+        spreadRead.use,
+        stepRead.use,
+        ...(descentRead === undefined ? [] : [descentRead.use]),
+      ],
+    })],
   });
 }

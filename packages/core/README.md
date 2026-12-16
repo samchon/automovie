@@ -17,13 +17,15 @@ import type { IAutoMovieModel } from "@automovie/interface";
 export function checkModel(model: IAutoMovieModel): void {
   const result = AutoMovieCoreModelValidation.validateModel({ model });
   if (result.success === false)
-    for (const violation of result.violations)
-      console.error(violation.path, violation.expected);
+    for (const error of result.errors)
+      console.error(error.path, error.expected, error.fix);
 }
 ```
 
-A failure lists every violation, each with the JSON path of the value and the condition it missed.
+On failure, each error identifies the input, the expected condition and a suggested correction. Inspect `result.warnings` on either branch for non-blocking findings.
 
 ## Learn more
+
+Use `@automovie/exchange` to read external media and write glTF or GLB files.
 
 The [API documents](https://automovie.dev/api/modules/_automovie_core.html) list every export.

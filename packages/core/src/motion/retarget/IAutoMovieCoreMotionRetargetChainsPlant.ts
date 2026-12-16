@@ -12,6 +12,10 @@ export interface IAutoMovieCoreMotionRetargetChainsPlant {
   /** The ground's height; the tip's own plane when absent. */
   ground?: number;
 
-  /** Seconds a plant blends in and out, not negative; 0.1 when absent. */
+  /**
+   * Seconds a plant blends in and out, not negative; 0.1 when absent.
+   *
+   * @minimum 0
+   */
   blend?: number;
 }

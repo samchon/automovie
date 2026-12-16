@@ -2,27 +2,22 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanLedge } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { GRIP } from "./GRIP";
+import { LEDGE_SHIMMY_CUTS } from "./LEDGE_SHIMMY_CUTS";
 import { OTHER_SIDE } from "./OTHER_SIDE";
 import type { ShimmyInstant } from "./ShimmyInstant";
 import { prepareLedgePhases } from "./prepareLedgePhases";
+import { prepareLedgeShimmy } from "./prepareLedgeShimmy";
 
 /**
  * Shimmy one grip pair along a ledge from an existing hang.
  */
 export function ledgeShimmy(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLedge.IShimmy>,
-): ReturnType<typeof prepareHumanSupportedAction> {
+): ReturnType<typeof prepareLedgeShimmy> {
   const {
     grips,
     next,
@@ -48,11 +43,9 @@ export function ledgeShimmy(
   );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<ShimmyInstant> = clock.value;
-  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
-    context,
-    phases,
-    AutoMovieMotionHumanBase.support(context, {
-      phases,
+  const prepared: ReturnType<typeof prepareLedgeShimmy> = prepareLedgeShimmy(context, {
+    clocks: [phases],
+    operands: [{ type: "support", props: {
       contacts: [
         {
           effector: GRIP[lead],
@@ -81,25 +74,9 @@ export function ledgeShimmy(
       ],
       balance: "free",
       ends: "hanging",
-    }),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [],
-        family: "ledgeShimmy",
-        decisive: "arrived",
-        interrupts: defineHumanCuts({
-          rows: [
-            { target: "ledgeHang", window: { start: "arrived", end: 1 } },
-            { target: "ledgeShimmy", window: { start: "arrived", end: 1 } },
-            { target: "mantle", window: { start: "arrived", end: 1 } },
-            { target: "climbUp", window: { start: "arrived", end: 1 } },
-            { target: "dropDown", window: { start: "arrived", end: 1 } },
-          ],
-        }),
-      }),
-  );
+    } }],
+    interrupts: LEDGE_SHIMMY_CUTS,
+  });
   return clock.warnings === undefined
     ? prepared
     : {

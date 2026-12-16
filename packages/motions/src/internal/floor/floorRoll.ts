@@ -9,6 +9,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileFloorRoll } from "./compileFloorRoll";
 
 /**
  * Roll over the floor, forward or backward, from a crouch back to a crouch.
@@ -66,21 +67,22 @@ export function floorRoll(
     });
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  return withContactWarnings(compileFloorRoll(context, {
     interrupts: {
       any: [{ window: { start: "risen", end: 1 }, kind: "inertialize", entry: 0 }],
     },
-    phases,
-    base: AutoMovieMotionHumanBase.roll(context, {
-      phases,
-      start: "start",
-      tucked: "tucked",
-      rolled: "rolled",
-      risen: "risen",
-      ...(context.params.direction === undefined
-        ? {}
-        : { direction: context.params.direction }),
-    }),
-    parts: [],
+    clocks: [phases],
+    operands: [{
+      type: "roll",
+      props: {
+        start: "start",
+        tucked: "tucked",
+        rolled: "rolled",
+        risen: "risen",
+        ...(context.params.direction === undefined
+          ? {}
+          : { direction: context.params.direction }),
+      },
+    }],
   }), clock);
 }

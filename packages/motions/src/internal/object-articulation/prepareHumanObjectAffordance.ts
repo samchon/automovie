@@ -1,7 +1,9 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
+  IAutoMovieArticulationSite,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -35,6 +37,8 @@ export function prepareHumanObjectAffordance(
   if (articulate === undefined) return { rest, posed, articulated: undefined };
   const narrow: IAutoMovieMotionHumanProp["articulateSite"] =
     AutoMovieMotionHumanObject.articulateSite(prop);
+  const selected: ReturnType<NonNullable<IAutoMovieArticulationSite["select"]>> | undefined =
+    narrow?.select?.(id);
   return {
     rest,
     posed,
@@ -42,18 +46,21 @@ export function prepareHumanObjectAffordance(
       travel: Readonly<Record<string, number>>,
       report?: (finding: IAutoMovieArchetypeError) => void,
     ): IAutoMovieAffordance | undefined => {
-      const projected: IAutoMovieAffordance | undefined = narrow?.call(
-        prop,
-        id,
-        travel,
-      );
-      if (projected !== undefined) return projected;
-      const model: IAutoMovieMotionHumanProp.ArticulationResult = readHumanObjectArticulation(prop, travel);
-      if (report !== undefined) {
-        for (const warning of model.warnings ?? []) report(warning);
-        if (!model.success) for (const error of model.errors) report(error);
+      if (selected === undefined) {
+        const projected: IAutoMovieAffordance | undefined = narrow?.call(prop, id, travel);
+        if (projected !== undefined) return projected;
       }
-      return posed(model.value.affordances);
+      const site: IAutoMovieResult<IAutoMovieAffordance | null, IAutoMovieArchetypeError> | undefined =
+        selected?.(travel);
+      const model: IAutoMovieMotionHumanProp.ArticulationResult | undefined =
+        site === undefined ? readHumanObjectArticulation(prop, travel) : undefined;
+      if (report !== undefined) {
+        const result: IAutoMovieResult<unknown, IAutoMovieArchetypeError> =
+          site === undefined ? model! : site;
+        for (const warning of result.warnings ?? []) report(warning);
+        if (!result.success) for (const error of result.errors) report(error);
+      }
+      return site === undefined ? posed(model!.value.affordances) : site.value ?? undefined;
     },
   };
 }

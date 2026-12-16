@@ -1,0 +1,342 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import type {
+  AutoMovieExportFeature,
+  IAutoMovieCamera,
+  IAutoMovieExportAdmission,
+  IAutoMovieExportError,
+  IAutoMovieExportFile,
+  IAutoMovieExportOptions,
+  IAutoMovieExportOutcome,
+  IAutoMovieExportReport,
+  IAutoMovieExportResource,
+  IAutoMovieExportScene,
+  IAutoMovieExportSource,
+  IAutoMovieLight,
+  IAutoMovieModel,
+  IAutoMovieScene,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+import { describe, test } from "vitest";
+
+import { AutoMovieCorePicture } from "@automovie/core";
+import { AutoMovieExport } from "../../../index";
+import { createExportModel } from "../../../internal/test/export/createExportModel";
+import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
+
+const request: IAutoMovieExportScene = {
+  type: "scene", scene: "stage", aspectRatio: 2, evaluation: { type: "rest" }, revision: "r1",
+  target: {
+    format: "gltf", recipient: "Khronos 2.0", extensions: ["KHR_lights_punctual"],
+    influences: 4, spotPenumbra: 0.25,
+  },
+  required: ["camera", "light", "geometry", "material", "texture", "hierarchy"],
+  budgets: [], allow: [{ source: null, feature: "light", loss: "approximated" }],
+  limits: { captureBytes: 4096, outputBytes: 65536, samples: 1 },
+};
+
+interface IChanges {
+  readonly repeated?: boolean;
+  readonly multiple?: boolean;
+  readonly request?: Partial<IAutoMovieExportScene>;
+  readonly mimeType?: string;
+  readonly stage?: (scene: IAutoMovieScene) => void;
+}
+
+function capture(
+  format: "gltf" | "glb",
+  release: () => void,
+  texture: IAutoMovieExportResource.ITexture,
+  changes: IChanges = {},
+): IAutoMovieExportAdmission {
+  const model: IAutoMovieModel = createExportModel();
+  model.materials[0]!.baseColorTexture = "project/image.png";
+  const ids: string[] = ["project/image.png"];
+  if (changes.multiple) {
+    model.materials[0]!.emissiveTexture = "project/j.png";
+    model.materials[0]!.occlusionTexture = "project/k.png";
+    ids.push("project/j.png", "project/k.png");
+  }
+  model.parts[0]!.geometry = {
+    type: "mesh",
+    mesh: {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null,
+      uvs: [0, 0, 1, 0, 0, 1], indices: [0, 1, 2], skin: null,
+    },
+  };
+  const transform: IAutoMovieTransform = {
+    translation: { x: 0, y: 0, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+  const scene: IAutoMovieScene = {
+    id: "stage", name: null,
+    nodes: [{ id: "placed", model: model.id, transform, motion: null, pose: null }],
+    cameras: [{
+      id: "wide", transform, fovY: 90, near: 0.1, far: 100,
+      depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.1 },
+    }],
+    lights: [{
+      id: "key", type: "spot", coneAngle: 30, intensity: 10, range: 0, transform,
+      color: { r: 1, g: 1, b: 1, a: null, hex: null },
+    }],
+  };
+  changes.stage?.(scene);
+  const result: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+    request: changes.repeated ? {
+      ...request, type: "production", production: "film", evaluation: { type: "range", start: 0, end: 2 },
+      target: { ...request.target, format },
+    } : { ...request, target: { ...request.target, format }, ...changes.request },
+    source: {
+      acquire: (): IAutoMovieExportSource.IGeneration => ({
+        revision: "r1", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+        models: [model], scenes: [scene], clips: [], outcomes: [], release,
+        production: changes.repeated ? {
+          id: "film", frames: 2, frameRate: { numerator: 24, denominator: 1 },
+          segments: [0, 1].map((origin: number): IAutoMovieExportSource.ISegment => ({
+            start: origin, end: origin + 1, scene: "stage",
+            binding: { origin, shot: "same", clip: null, topology: "constant", camera: "wide", aspectRatio: 2 },
+          })),
+        } : null,
+        resources: ids.map((id: string): IAutoMovieExportResource => ({
+          id,
+          digest: "sha256:a9bebe8d08ba64944c16dfe533d4ea61d22e7f92f4d509a1f718dc8fca08aab4",
+          mimeType: changes.mimeType ?? "image/png", bytes: 86, distributable: true, texture,
+        })),
+      }),
+    },
+  });
+  assert.ok(result.success);
+  return result.value;
+}
+
+function checker(): Buffer {
+  return Buffer.from(AutoMovieCorePicture.encodeAutoMoviePng({
+    width: 2, height: 2, channels: 4,
+    pixels: Uint8Array.of(255, 0, 0, 127, 0, 255, 0, 128, 0, 0, 255, 255, 255, 255, 255, 0),
+  }), "base64");
+}
+
+describe("staged file set", (): void => {
+  test("resolves one external PNG for two independently writable shot directories", async (): Promise<void> => {
+    const calls: string[] = [];
+    const input: IAutoMovieExportAdmission = capture("gltf", (): void => { calls.push("release"); },
+      { row: "first", premultiplied: false }, { repeated: true });
+    const borrowed: Buffer = checker();
+    const plan: Awaited<ReturnType<typeof input.prepare>> = await input.prepare(async (asset: IAutoMovieExportResource): Promise<Uint8Array> => {
+      calls.push(asset.id);
+      return borrowed;
+    });
+    assert.ok(plan.success, JSON.stringify(plan));
+    borrowed.fill(0);
+    const output: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(output.success);
+    assert.deepEqual(calls, ["project/image.png", "release"]);
+    const images: IAutoMovieExportFile[] = output.value.files.filter((file: IAutoMovieExportFile): boolean => file.mimeType === "image/png");
+    assert.equal(images.length, 2);
+    for (const [i, image] of images.entries()) {
+      assert.ok(image.name.startsWith("shot-" + i + "/"));
+      assert.deepEqual(Buffer.from(image.bytes), checker());
+      image.bytes.fill(0);
+    }
+  });
+
+  test.each(["before", "resolve", "reject"] as const)("stops on cancellation during %s and retains prior errors", async (when: string): Promise<void> => {
+    const calls: string[] = [];
+    const signal: { aborted: boolean } = { aborted: when === "before" };
+    const input: IAutoMovieExportAdmission = capture("gltf", (): void => { calls.push("release"); throw new Error("cleanup"); },
+      { row: "first", premultiplied: false }, { multiple: true });
+    const plan: Awaited<ReturnType<typeof input.prepare>> = await input.prepare(async (asset: IAutoMovieExportResource): Promise<Uint8Array | null> => {
+      calls.push(asset.id);
+      if (calls.length === 1) return null;
+      signal.aborted = true;
+      if (when === "reject") throw new Error("interrupted");
+      return checker();
+    }, signal);
+    input.dispose();
+    assert.ok(!plan.success);
+    assert.deepEqual(calls, when === "before" ? ["release"] : ["project/image.png", "project/j.png", "release"]);
+    assert.deepEqual(plan.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]), [
+      ...when === "before" ? [] : [["resource", "resources", "project/image.png"]],
+      ["cancelled", "signal", null], ["resource", "source.release", null],
+    ]);
+  });
+
+  test.each(["gltf", "glb"] as const)("validates %s after the resolver releases its bytes", async (format: "glb" | "gltf"): Promise<void> => {
+    const bytes: Uint8Array = checker();
+    let releases: number = 0;
+    const input: IAutoMovieExportAdmission = capture(
+      format, (): void => { ++releases; }, { row: "first", premultiplied: false },
+    );
+    assert.equal("sha256:" + createHash("sha256").update(bytes).digest("hex"), input.report.resources[0]!.digest);
+    const plan: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await input.prepare(async (): Promise<Uint8Array> => bytes);
+    assert.ok(plan.success);
+    assert.equal(plan.value.report.activeCamera, "wide");
+    bytes.fill(0);
+    const result: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(result.success);
+    assert.equal(releases, 1);
+    const image: IAutoMovieExportFile | undefined = result.value.files.find((file: IAutoMovieExportFile): boolean =>
+      file.mimeType === (format === "glb" ? "model/gltf-binary" : "image/png"),
+    );
+    assert.ok(image && Buffer.from(image.bytes).includes(checker()));
+    await checkGltfFiles(result.value.files);
+  });
+
+  test.each(["image/webp", "image/jpeg", "throw"])(
+    "refuses a %s resource failure and releases its generation once",
+    async (condition: string): Promise<void> => {
+      const calls: string[] = [];
+      const input: IAutoMovieExportAdmission = capture("glb", (): void => { calls.push("release"); },
+        { row: "first", premultiplied: false },
+        { mimeType: condition === "throw" ? "image/png" : condition },
+      );
+      const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await input.prepare(async (asset: IAutoMovieExportResource): Promise<Uint8Array> => {
+        calls.push(asset.id);
+        if (condition === "throw") throw new Error("reader disconnected");
+        return checker();
+      });
+      input.dispose();
+      assert.ok(!result.success);
+      assert.equal(result.errors[0]!.kind, condition === "throw" ? "resource" : "binding");
+      assert.equal(result.errors[0]!.value, "project/image.png");
+      assert.deepEqual(calls, condition === "image/webp"
+        ? ["release"] : ["project/image.png", "release"]);
+    },
+  );
+
+  test("refuses collapsed frames and finite ranges that would become unlimited", async (): Promise<void> => {
+    const calls: string[] = [];
+    const input: IAutoMovieExportAdmission = capture("gltf", (): void => { calls.push("release"); },
+      { row: "first", premultiplied: false }, {
+        request: { required: [] },
+        stage(scene: IAutoMovieScene): void {
+          const camera: IAutoMovieCamera = scene.cameras[0]!;
+          camera.transform = structuredClone(camera.transform);
+          camera.transform.scale.z = Number.MIN_VALUE;
+          const light: IAutoMovieLight = scene.lights[0]!;
+          if (light.type !== "spot") throw new Error("Expected the spot witness.");
+          light.range = Number.MIN_VALUE;
+          light.transform = structuredClone(light.transform);
+          light.transform.translation.x = Number.MAX_VALUE;
+          light.intensity = Number.MAX_VALUE;
+        },
+      });
+    const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await input.prepare(async (): Promise<Uint8Array> => {
+      calls.push("resolve");
+      return checker();
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path),
+      ["camera.transform", "light.transform", "light.range", "light.intensity"]);
+    assert.deepEqual(calls, ["release"]);
+  });
+
+  test("orders independent camera and spotlight failures before resolving images", async (): Promise<void> => {
+    let calls: number = 0;
+    const input: IAutoMovieExportAdmission = capture("gltf", (): void => {}, { row: "first", premultiplied: false }, {
+      request: {
+        camera: "absent", required: [],
+        target: { ...request.target, spotPenumbra: Number.EPSILON },
+      },
+      stage(scene: IAutoMovieScene): void {
+        const camera: IAutoMovieCamera = scene.cameras[0]!;
+        camera.near = 1;
+        camera.far = 1 + Number.EPSILON;
+        scene.cameras.push({ ...camera, id: "tiny", fovY: Number.MIN_VALUE, far: 10 });
+      },
+    });
+    const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await input.prepare(async (): Promise<Uint8Array> => {
+      ++calls;
+      return checker();
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error: IAutoMovieExportError): [string, IAutoMovieExportError["value"]] => [error.path, error.value]), [
+      ["camera", "absent"], ["camera.clip", "wide"], ["camera.fovY", "tiny"], ["spot", "key"],
+    ]);
+    assert.equal(calls, 0);
+  });
+
+  test("requires a camera aspect and a transition only for an emitted spot", async (): Promise<void> => {
+    const input: IAutoMovieExportAdmission = capture("glb", (): void => {}, { row: "first", premultiplied: false }, {
+      request: {
+        aspectRatio: Number.MIN_VALUE, required: [],
+        target: { ...request.target, spotPenumbra: undefined },
+      },
+    });
+    const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await input.prepare();
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path), ["aspectRatio", "target.spotPenumbra"]);
+  });
+
+  test("only explicit omission grants permit unrepresented lighting and display effects", async (): Promise<void> => {
+    const omitted: AutoMovieExportFeature[] = [
+      "environment", "exposure", "shadow", "tone-mapping", "light", "area-light",
+    ];
+    for (const allowed of [false, true]) {
+      const input: IAutoMovieExportAdmission = capture("gltf", (): void => {}, { row: "first", premultiplied: false }, {
+        request: {
+          required: ["camera"], target: { ...request.target, extensions: [], spotPenumbra: undefined },
+          allow: allowed ? omitted.map((feature: AutoMovieExportFeature): IAutoMovieExportOptions.IGrant => ({ feature, source: null, loss: "unsupported" })) : [],
+        },
+        stage(scene: IAutoMovieScene): void {
+          const key: IAutoMovieLight = scene.lights[0]!;
+          scene.lights.push({
+            id: "panel", type: "area", width: 1, height: 1, intensity: 1,
+            transform: key.transform, color: key.color,
+          });
+          scene.environment = {
+            image: null, background: key.color, intensity: 1, rotationDeg: 0,
+            exposure: 2, toneMapping: "neutral", shadows: { enabled: true, type: "pcf" },
+          };
+        },
+      });
+      const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await input.prepare(async (): Promise<Uint8Array> => checker());
+      if (!allowed) {
+        assert.ok(!result.success);
+        assert.deepEqual(result.errors.map((error: IAutoMovieExportError): IAutoMovieExportError["value"] => error.value), omitted);
+      } else {
+        assert.ok(result.success);
+        const report: IAutoMovieExportReport = result.value.report;
+        const skipped: IAutoMovieExportOutcome[] = report.outcomes.filter((entry: IAutoMovieExportOutcome): boolean => entry.status === "unsupported");
+        assert.deepEqual(skipped.map((entry: IAutoMovieExportOutcome): AutoMovieExportFeature => entry.feature), omitted);
+        assert.ok(skipped.every((entry: IAutoMovieExportOutcome): boolean => entry.destination === null));
+        const delivery: ReturnType<typeof result.value.write> = result.value.write();
+        assert.ok(delivery.success);
+        await checkGltfFiles(delivery.value.files);
+      }
+    }
+  });
+
+  test("refuses an unavailable image, changed digest and incompatible source orientation", async (): Promise<void> => {
+    let releases: number = 0;
+    function release(): void { ++releases; }
+    const source: IAutoMovieExportResource.ITexture = { row: "first", premultiplied: false };
+    assert.ok(!(await capture("gltf", release, source).prepare()).success);
+    assert.ok(!(await capture("gltf", release, source).prepare(
+      async (): Promise<Uint8Array> => new Uint8Array(86),
+    )).success);
+    const flipped: IAutoMovieExportAdmission = capture("glb", release, { ...source, row: "last" });
+    let calls: number = 0;
+    const rejected: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await flipped.prepare(async (): Promise<Uint8Array> => {
+      ++calls;
+      return checker();
+    });
+    assert.ok(!rejected.success && rejected.errors.some((entry: IAutoMovieExportError): boolean => entry.kind === "binding"));
+    assert.equal(calls, 0);
+    assert.equal(releases, 3);
+  });
+
+  test("disposal during resource resolution prevents any late publication", async (): Promise<void> => {
+    let releases: number = 0;
+    const input: IAutoMovieExportAdmission = capture(
+      "glb", (): void => { ++releases; }, { row: "first", premultiplied: false },
+    );
+    const plan: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await input.prepare(async (): Promise<Uint8Array> => {
+      input.dispose();
+      return checker();
+    });
+    assert.ok(!plan.success);
+    assert.equal(plan.errors[0]!.kind, "revision");
+    assert.equal(releases, 1);
+  });
+});

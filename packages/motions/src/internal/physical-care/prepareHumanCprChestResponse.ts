@@ -3,12 +3,13 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
+  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanBearing,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
+import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
@@ -43,11 +44,7 @@ export function prepareHumanCprChestResponse(
     },
   );
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [response],
-    }),
+    prepareHumanBaseWithPart<"compressionWindow">(context, { clocks: [phases], parts: [base, response] }),
     clock,
   );
 }

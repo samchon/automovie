@@ -22,6 +22,8 @@ export interface IAutoMovieEnvelopeAssembly {
   /**
    * Layers from the interior face outward; at least one, with unique ids. The
    * series sum is order-independent.
+   *
+   * @minItems 1
    */
   layers: readonly IAutoMovieEnvelopeLayer[];
 
@@ -42,6 +44,8 @@ export interface IAutoMovieEnvelopeAssembly {
   /**
    * Area in m^2, finite and above zero; weights the means and scales the fabric
    * heat loss.
+   *
+   * @exclusiveMinimum 0
    */
   area: number;
 

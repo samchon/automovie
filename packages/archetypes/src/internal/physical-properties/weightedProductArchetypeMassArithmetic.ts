@@ -15,8 +15,9 @@ import { ratioArchetypeMassArithmetic } from "./ratioArchetypeMassArithmetic";
  * @param weight Finite nonnegative relative weight of this solid.
  * @param scale Finite positive weight scale.
  * @param total Finite positive dimensionless normalized weight total.
- * @returns A call-local reader of up to three finite signed geometric factors;
- *   absent factors are one. Each result is
+ * @returns A call-local reader of up to three finite signed geometric factors.
+ *   The unit product reads the rounded allocation. Absent factors are one.
+ *   Each result is
  *   mass * weight * a * b * c / (scale * total).
  * @throws {Error} For invalid allocation premises.
  */
@@ -34,7 +35,9 @@ export function weightedProductArchetypeMassArithmetic(
   );
   if (allocated >= ARCHETYPE_MASS_ARITHMETIC_NORMAL && allocated < ARCHETYPE_MASS_ARITHMETIC_HIGH)
     return (a: number, b: number = 1, c: number = 1): number =>
-      productArchetypeMassArithmetic(allocated, a, b, c);
+      a === 1 && b === 1 && c === 1
+        ? allocated
+        : productArchetypeMassArithmetic(allocated, a, b, c);
   const numerator: IArchetypeMassArithmeticDyadic = multiplyArchetypeMassArithmetic(
     [mass, weight],
     AutoMovieCoreMath.decomposeFiniteBinary64,
@@ -44,6 +47,7 @@ export function weightedProductArchetypeMassArithmetic(
     AutoMovieCoreMath.decomposeFiniteBinary64,
   );
   return (a: number, b: number = 1, c: number = 1): number => {
+    if (a === 1 && b === 1 && c === 1) return allocated;
     if (a === 0 || b === 0 || c === 0) return 0;
     const geometric: IArchetypeMassArithmeticDyadic = multiplyArchetypeMassArithmetic(
       [a, b, c],

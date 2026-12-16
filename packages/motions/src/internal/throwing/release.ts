@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanRelease,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
@@ -14,6 +14,7 @@ import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareReleaseOverlay } from "./prepareReleaseOverlay";
 
 /**
  * Letting go: a hand opens on what it holds, and the held prop leaves it.
@@ -78,13 +79,12 @@ export function release(
         ...prefix, errors: [...sample.errors, ...prefix.errors],
       }, clock, sample);
       return withContactWarnings(
-        AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          overlay: true,
-          phases: prefix.value,
-          base: AutoMovieMotionHumanBase.entered(context, {
+        prepareReleaseOverlay(context, {
+          clocks: [prefix.value],
+          parts: [AutoMovieMotionHumanBase.entered(context, {
             phases: prefix.value,
-          }),
-          parts: [sample],
+          })],
+          tails: [[sample]],
         }),
         clock,
         prefix,
@@ -118,8 +118,13 @@ export function release(
         speed: launch.speed,
       }),
     );
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    overlay: true,
+  return prepareReleaseOverlay(context, {
+    clocks: [phases],
+    parts: [{
+      ...clock,
+      value: AutoMovieMotionHumanBase.entered(context, { phases }),
+    }],
+    tails: [parts],
     interrupts: {
       any: [
         {
@@ -130,12 +135,6 @@ export function release(
         },
       ],
     },
-    phases,
-    base: {
-      ...clock,
-      value: AutoMovieMotionHumanBase.entered(context, { phases }),
-    },
-    parts,
   });
 }
 

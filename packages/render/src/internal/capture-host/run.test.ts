@@ -4,6 +4,7 @@ import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureCellComparison,
   IAutoMovieCaptureCellRecord,
+  IAutoMovieCaptureComparison,
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
 
+import { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
 import { createCaptureMemory } from "../test/render/capture/createCaptureMemory";
 import { createCaptureFolderPort } from "../capture-evidence/createCaptureFolderPort";
 import type { ICaptureFolder } from "../capture-evidence/ICaptureFolder";
@@ -253,6 +255,71 @@ async function reference(): Promise<[string, string][]> {
 }
 
 describe("run", (): void => {
+  test("joins retained evidence by scoped path, preserving pose and audit clocks through a reopen", async (): Promise<void> => {
+    const memory: createCaptureMemory.IMemory = createCaptureMemory();
+    function scene(round: string, transform: string): IScene {
+      return {
+        subject: DUEL,
+        request: "at=0,0.1,1&subject=duel&round=" + round,
+        draw: drawDuel([], (cell: IAutoMovieCaptureCell): IAutoMovieInspectionDiagnostics => ({
+          scope: "set",
+          time: { filmTime: cell.time.seconds },
+          model: {
+            pose: "turn-" + cell.index,
+            parts: [{ path: "set/wheel", inputs: { transform } }],
+          },
+          findings: cell.index === 2 ? [] : [{
+            check: "clearance", key: "wheel", code: "gap",
+            paths: ["set/wheel"], category: "warning", confidence: "confirmed",
+            message: "wheel gap", witness: { rank: cell.index },
+          }],
+          coverage: [{
+            check: "clearance", key: "wheel", required: true, success: true,
+            paths: ["set/wheel"],
+          }],
+        })),
+      };
+    }
+    const original: IAutoMovieCaptureCompleteRecord =
+      await capture(scene("before", "left"), memory.storage);
+    const originalBytes: Uint8Array =
+      fileOf(memory, ROOT + "/rounds/before/" + PAIR[0] + ".png").slice();
+    const after: IAutoMovieCaptureCompleteRecord =
+      await capture(scene("after&compare=before", "right"), memory.storage);
+    assert.equal(after.comparison?.inspection.earlier, "abc123");
+    assert.equal(after.comparison?.inspection.current, "abc123");
+    assert.deepEqual(after.comparison?.inspection.cells.map(
+      ({ model, pixels, earlierPose, currentPose, parts }) =>
+        [model, pixels, earlierPose, currentPose, parts[0]?.changed],
+    ), [
+      ["changed", "unchanged", "turn-0", "turn-0", ["transform"]],
+      ["changed", "unchanged", "turn-1", "turn-1", ["transform"]],
+      ["changed", "unchanged", "turn-2", "turn-2", ["transform"]],
+    ]);
+    const item: IAutoMovieCaptureComparison.IDetail | null =
+      AutoMovieRenderCapture.inspectPart(original, PAIR[1], "set/wheel");
+    assert.equal(item?.part?.inputs.transform, "left");
+    assert.equal(item?.episodes?.[0]?.worst.time.outputFrame, 1);
+    assert.equal(item?.coverage?.[0]?.samples, 2);
+    assert.deepEqual(
+      AutoMovieRenderCapture.inspectPart(after, CELLS[1], "set/wheel")?.episodes,
+      [],
+    );
+    assert.equal(
+      AutoMovieRenderCapture.inspectPart(after, PAIR[1], "set/wheel")?.part?.inputs.transform,
+      "right",
+    );
+    assert.equal(AutoMovieRenderCapture.inspectPart(after, "absent", "set/wheel"), null);
+    assert.equal(
+      AutoMovieRenderCapture.inspectPart({ rows: [...after.rows, after.rows[0]!] }, PAIR[0], "set/wheel"),
+      null,
+    );
+    assert.deepEqual(
+      fileOf(memory, ROOT + "/rounds/before/" + PAIR[0] + ".png"),
+      originalBytes,
+    );
+  });
+
   test("records the SHA-256 of each encoded still after labelling and journal reuse", async (): Promise<void> => {
     const memory: createCaptureMemory.IMemory = await interrupted(four([]), CELLS[2]);
     const drawn: string[] = [];

@@ -16,9 +16,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanBodyAnatomyPrepare } from "../../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodyLawCalibrate } from "../../body-anatomy/body-law/humanBodyLawCalibrate";
 import { humanBodyLawHeadInputs } from "../../body-anatomy/body-law/humanBodyLawHeadInputs";
+import { humanBodyLawStart } from "../../body-anatomy/body-law/humanBodyLawStart";
 import { humanFootSurfaceDerive } from "../../foot/foot-surface/humanFootSurfaceDerive";
 import { humanBindingInputsRings } from "../../joint/binding-inputs/humanBindingInputsRings";
 import { humanJointCentresDerive } from "../../joint/joint-centres/humanJointCentresDerive";
@@ -39,9 +40,8 @@ export function humanSkeletonPrepare(
   params: IAutoMovieHumanParameters,
   options: IAutoMovieHumanSkeleton.IPrepareOptions = {},
 ): IAutoMovieResult<IAutoMovieHumanPoseEvaluator, IAutoMovieGeometryError, null> {
-  const anatomy: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(
-    params,
-  );
+  const definition = humanBodyAnatomyPrepare(params);
+  const { measures: anatomy } = definition;
   const height: number = anatomy.stature;
   if (height <= 0)
     return humanResultFailure(
@@ -55,13 +55,16 @@ export function humanSkeletonPrepare(
   // from, the shape law's output for these parameters.
   const warnings: IAutoMovieGeometryError[] = [];
   let calibration: IAutoMovieHumanBodyCalibration;
+  let neckLength: number | undefined;
   if (options.calibration === undefined) {
+    const generation = humanBodyLawStart(definition);
     const authored: ReturnType<typeof humanBodyLawCalibrate> = humanBodyLawCalibrate(
-      params,
+      generation,
     );
     if (!authored.success) return authored;
     if (authored.warnings !== undefined) warnings.push(...authored.warnings);
     calibration = authored.value.body;
+    neckLength = generation.sources.headInputs.neckLength;
   } else calibration = options.calibration;
   const mmScale: number = height / calibration.stature;
   const scale: number = mmScale / 1000;
@@ -81,7 +84,7 @@ export function humanSkeletonPrepare(
       calibration,
       scale,
       anatomy.neckCircumference,
-      humanBodyLawHeadInputs(params).neckLength,
+      neckLength ?? humanBodyLawHeadInputs(definition).neckLength,
     );
     if (neck.warnings !== undefined) warnings.push(...neck.warnings);
     if (!neck.success) return { ...neck, warnings };

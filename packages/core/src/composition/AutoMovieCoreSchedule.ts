@@ -299,12 +299,40 @@ export namespace AutoMovieCoreSchedule {
    *
    * A failed placement retains the authored site even through nested demands.
    * Its value keeps every completed placement, or is null when none played.
+   *
+   * @param onCallback Observe the authored site before and after each law
+   *   invocation, including nested demands. Leave borrowed inputs unchanged.
+   *   Observer exceptions are ignored. A law that returns despite an unresolved
+   *   demand exits with failure. A thrown law exits with throw. Neither result
+   *   can be replaced by a diagnostic failure.
    */
   export function resolveResult(
     composition: IAutoMovieComposition,
     laws: IAutoMovieScheduleLaws,
+    onCallback?: CallbackObserver,
   ): PlacementResult {
-    return place(composition, laws);
+    return place(composition, laws, onCallback);
+  }
+
+  /** An enter followed by one exit per reached callback, including nested demand. */
+  export type CallbackObserver = (
+    axis: IAutoMovieScheduleCallbackError["axis"],
+    site: IAutoMovieScheduleSite,
+    phase: "enter" | "return" | "failure" | "throw",
+  ) => void;
+
+  /** Isolate diagnostics at each boundary, including entry and exceptional exit. */
+  function observe(
+    observer: CallbackObserver,
+    axis: IAutoMovieScheduleCallbackError["axis"],
+    site: IAutoMovieScheduleSite,
+    phase: Parameters<CallbackObserver>[2],
+  ): void {
+    try {
+      observer(axis, site, phase);
+    } catch {
+      // A tracing failure must not suppress a law or change its committed effects.
+    }
   }
 
   /** A completed placement or the genuine schedule placed before an error. */
@@ -325,6 +353,7 @@ export namespace AutoMovieCoreSchedule {
   function place(
     composition: IAutoMovieComposition,
     laws: IAutoMovieScheduleLaws,
+    onCallback?: CallbackObserver,
   ): PlacementResult {
     let demandFailure: IAutoMovieResult.IFailure<null, PlacementError> | undefined;
     function read<ValueT>(
@@ -333,10 +362,18 @@ export namespace AutoMovieCoreSchedule {
     ): IAutoMovieResult<ValueT, PlacementError, null> {
       const outer: IAutoMovieResult.IFailure<null, PlacementError> | undefined = demandFailure;
       demandFailure = undefined;
+      let entered: IAutoMovieScheduleSite | undefined;
       try {
+        if (onCallback) {
+          const site: IAutoMovieScheduleSite = walk.site!();
+          observe(onCallback, axis, site, "enter");
+          entered = site;
+        }
         const value: ValueT = law();
+        if (entered) observe(onCallback!, axis, entered, demandFailure ? "failure" : "return");
         return demandFailure ?? { success: true, value };
       } catch (error) {
+        if (entered) observe(onCallback!, axis, entered, "throw");
         const site: IAutoMovieScheduleSite = walk.site!();
         return demandFailure ?? {
           success: false,

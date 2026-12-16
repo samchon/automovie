@@ -8,7 +8,11 @@ export interface IAutoMovieExternalMotionNodeInspection {
   /** Zero-based node index in the inspected glTF revision. */
   index: number;
 
-  /** Declared name when non-empty, otherwise `null`. */
+  /**
+   * Declared name when non-empty, otherwise `null`.
+   *
+   * @minLength 1
+   */
   name: string | null;
 
   /** Id of the node listing this one as a child, or `null` for a root. */

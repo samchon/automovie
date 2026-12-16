@@ -59,7 +59,11 @@ export namespace IAutoMovieHumanGlutealConnection {
     wall: AutoMovieVector3Tuple;
     /** Fixed anatomical posterior direction. */
     normal: AutoMovieVector3Tuple;
-    /** Strictly positive wall-to-public-apex distance, mm. */
+    /**
+     * Strictly positive wall-to-public-apex distance, mm.
+     *
+     * @exclusiveMinimum 0
+     */
     amplitude: number;
     /**
      * Internal root-axis candidate, mm; common mass preparation may retain its

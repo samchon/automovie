@@ -1,11 +1,8 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanTracePolyline,
@@ -54,28 +51,7 @@ import { traceTool } from "../../../../internal/trace/traceTool";
  */
 export namespace AutoMovieMotionHumanTrace {
   /** A straight index-pad swipe over a named screen. */
-  export interface ISwipe<Instant extends string> {
-    /** The action's phase clock. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** Contact opening and closing instants, in that order. */
-    at: readonly [start: Instant, end: Instant];
-
-    /** Optional instants to begin the approach and finish withdrawing. */
-    travel?: readonly [approach: Instant, withdrawn: Instant];
-
-    /** The free hand that swipes. */
-    side: AutoMovieHumanSide;
-
-    /** A named surface affordance on a fixed prop. */
-    screen: IAutoMovieMotionFrameTargetSite & { entity: string };
-
-    /** Opening position as a share of the screen's full width from its centre. */
-    from: number;
-
-    /** Closing position in the same units as `from`. */
-    to: number;
-  }
+  export interface ISwipe<Instant extends string> extends IAutoMovieMotionHumanTrace.ISwipe<Instant> {}
 
   /**
    * Slide the index pad along the centreline of a fixed screen.

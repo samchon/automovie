@@ -160,6 +160,9 @@ export namespace AutoMovieArchetypeSeat {
     /**
      * How many sit side by side on a bench or a sofa, 1 to 4; 2 when absent.
      * Other kinds seat one.
+     *
+     * @minimum 1
+     * @maximum 4
      */
     places?: number;
 
@@ -170,6 +173,8 @@ export namespace AutoMovieArchetypeSeat {
      * seat stays (`AutoMovieArchetype.fracture`). Finite and positive; only a
      * kind standing on legs breaks, not an office chair or a sofa. Absent, the
      * seat does not break.
+     *
+     * @exclusiveMinimum 0
      */
     fractureEnergy?: number;
   }

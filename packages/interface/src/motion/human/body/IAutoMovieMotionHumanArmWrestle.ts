@@ -31,7 +31,11 @@ export namespace IAutoMovieMotionHumanArmWrestle {
     /** How far the clasp rocks to either side while the result is unsettled, degrees. Zero holds the centre. */
     sway: number;
 
-    /** The final tilt of the joined hands, positive degrees. */
+    /**
+     * The final tilt of the joined hands, positive degrees.
+     *
+     * @exclusiveMinimum 0
+     */
     pin: number;
 
     /** Shared phase durations in seconds. */

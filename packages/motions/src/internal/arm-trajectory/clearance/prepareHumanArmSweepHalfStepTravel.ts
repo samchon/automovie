@@ -1,6 +1,7 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -47,6 +48,7 @@ export function prepareHumanArmSweepHalfStepTravel(
     const count: number = reachable?.length ?? nowShapes.length;
     for (let i: number = 0; i < count; ++i) {
       const s: number = reachable === undefined ? i : reachable[i]!;
+      if (shapes[s] === Infinity) continue;
       const now: IAutoMovieMotionHumanArmGeometry.IShape = nowShapes[s]!;
       const then: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
         onShapes[s];
@@ -58,17 +60,17 @@ export function prepareHumanArmSweepHalfStepTravel(
         then.part !== now.part
       )
         continue;
+      // A turn rotates the probe's entire lever arm, which can exceed the
+      // obstacle radius. Leave that case to the carried box. A translation
+      // uses the pose origins that the carry subtracts.
+      const a: IAutoMovieQuaternion = now.pose.rotation;
+      const b: IAutoMovieQuaternion = then.pose.rotation;
       const moved: number =
-        AutoMovieCoreVector3.distance(now.centre, then.centre) +
-        now.radius *
-          2 *
-          Math.sin(
-            AutoMovieCoreQuaternion.angle(
-              now.pose.rotation,
-              then.pose.rotation,
-            ) / 2,
-          );
-      if (moved > shapes[s]!) shapes[s] = moved;
+        a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w
+          ? AutoMovieCoreVector3.distance(now.pose.position, then.pose.position)
+          : Infinity;
+      if (!Number.isFinite(moved)) shapes[s] = Infinity;
+      else if (moved > shapes[s]!) shapes[s] = moved;
     }
   }
   // The sweep reads only the greatest travel of the current part. Squared

@@ -58,6 +58,8 @@ export namespace AutoMovieCoreMotionRotorcraft {
     /**
      * At least two waypoints on one hover or cubic flight arc. A moving arc
      * needs both endpoint velocities. Interior waypoints mark states on it.
+     *
+     * @minItems 2
      */
     waypoints: readonly IWaypoint[];
 

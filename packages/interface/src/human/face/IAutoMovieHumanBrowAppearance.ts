@@ -13,7 +13,8 @@ export interface IAutoMovieHumanBrowAppearance {
    * Factor on the brow's width across its length (Park 2017's widths: 9 mm
    * above the medial canthus, 2 mm at the tail); omitted, 1.
    *
-   * Accepted range [0.3, 2].
+   * @minimum 0.3
+   * @maximum 2
    */
   thickness?: number;
 
@@ -22,7 +23,8 @@ export interface IAutoMovieHumanBrowAppearance {
    * (0) to solid colour (1); it thins toward the head and the tail as hair
    * does. Omitted, 0.85.
    *
-   * Accepted range [0, 1].
+   * @minimum 0
+   * @maximum 1
    */
   density?: number;
 }

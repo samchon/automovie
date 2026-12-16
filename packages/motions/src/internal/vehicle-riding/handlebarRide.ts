@@ -15,6 +15,8 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { approachClock } from "./approachClock";
 import { gripPair } from "./gripPair";
 import { plants } from "./plants";
+import { prepareRidingGrips } from "./prepareRidingGrips";
+import { prepareSeatedHandlebars } from "./prepareSeatedHandlebars";
 
 /** Compose the vehicle's bank, two footrests and two handgrips. */
 export function handlebarRide(
@@ -61,12 +63,14 @@ export function handlebarRide(
         context,
         [base],
       );
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [
-          ...(posture === "seat" ? plants(riding, phases, feet, "sole") : []),
-          ...gripPair(riding, phases, grips, "barsHeld", base),
+      const prepare: typeof prepareRidingGrips = posture === "seat" ? prepareSeatedHandlebars : prepareRidingGrips;
+      return prepare(context, {
+        clocks: [phases],
+        parts: [base],
+        contexts: [riding],
+        operands: [
+          ...(posture === "seat" ? plants(feet, "sole") : []),
+          ...gripPair(grips, "barsHeld", base),
         ],
         decisive: "barsHeld",
       });

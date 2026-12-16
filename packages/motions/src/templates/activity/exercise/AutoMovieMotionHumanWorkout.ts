@@ -175,7 +175,11 @@ export namespace AutoMovieMotionHumanWorkout {
      */
     count?: number;
 
-    /** Seconds to hold a stretch, arabesque or closed hold, at least zero. */
+    /**
+     * Seconds to hold a stretch, arabesque or closed hold, at least zero.
+     *
+     * @minimum 0
+     */
     hold?: number;
 
     /** Keep the last exercise pose through the end when true. */
@@ -209,7 +213,11 @@ export namespace AutoMovieMotionHumanWorkout {
      */
     on: IAutoMovieMotionTarget;
 
-    /** Seconds held seated, at least zero; 30 when absent. */
+    /**
+     * Seconds held seated, at least zero; 30 when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
 
     /** Tempo of the way down and up and scale of the hold. */

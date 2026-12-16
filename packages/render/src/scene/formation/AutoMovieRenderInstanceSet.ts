@@ -46,7 +46,15 @@ export namespace AutoMovieRenderInstanceSet {
     throw error;
   }
 
-  /** Prepare the instance set and retain independently admitted prototypes. */
+  /**
+   * Prepare the instance set and retain independently admitted prototypes.
+   *
+   * Author each local scale as positive. A direct compact input bypassing
+   * authoring validation receives a range error for each visible slot with a
+   * reflected, singular or nonfinite scale. A partial result omits those
+   * slots and keeps the original slot indices of the remaining instances.
+   * Dispose a returned viewer object even on partial failure.
+   */
   export function prepareInstancedInstanceSet(
     input: IAutoMovieRenderBuildInstancedInstanceSetProps,
   ): IAutoMovieResult<

@@ -23,6 +23,38 @@ import { buildHumanCaptureBodyMatrix } from "./buildHumanCaptureBodyMatrix";
 import type { IHumanCaptureExpressionFrame } from "./IHumanCaptureExpressionFrame";
 import { buildHumanCaptureActionMatrix } from "./buildHumanCaptureActionMatrix";
 import { listHumanCaptureExpressionFrames } from "./listHumanCaptureExpressionFrames";
+import { listHumanCaptureMouthActions } from "./listHumanCaptureMouthActions";
+
+test("registered mouth captures sample lower edge travel and omit unavailable guidance", (): void => {
+  const { skin } = prepareHumanSkinTube(false);
+  const maximum: number = 60;
+  const phase: number = 0.04;
+  const flexionLimit: number =
+    (phase + 2 * Math.asin(Math.sqrt(maximum * maximum - 9) / 200)) * 180 / Math.PI;
+  const travel: number = 200 * Math.sin(flexionLimit * Math.PI / 360);
+  const actions: ReturnType<typeof listHumanCaptureMouthActions> = listHumanCaptureMouthActions({
+    skeleton: skin.skeleton,
+    tongueMotions: skin.tongueMotions,
+    jaw: {
+      type: "central-edge-ruler-v2", source: "measured", observation: "trial",
+      maximum, flexionLimit, phase, minimumDistance: 3, diameter: 200,
+      neutral: Math.hypot(3, 200 * Math.sin(phase / 2)),
+      reach: 100, protrusion: 0, lateral: 0, left: 0, right: 0, travel,
+    },
+  });
+  const openings: number[] = [];
+  for (const action of actions) {
+    if (!action.jaw) continue;
+    assert.equal(action.jaw.lateralExcursion, undefined);
+    assert.equal(action.jaw.protrusion, undefined);
+    openings.push(action.jaw.opening!);
+  }
+  assert.equal(openings.length, 5);
+  assert.equal(openings[0], 0);
+  assert.ok(Math.abs(openings[4]! - travel) < 1e-10);
+  for (let i: number = 1; i < openings.length; ++i)
+    assert.ok(openings[i]! > openings[i - 1]!);
+});
 
 interface IActionView {
   matrix: IHumanCaptureActionScene;

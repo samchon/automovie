@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionRealization } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionRealization,
+  IAutoMovieHumanPreparedSkinJaw,
+} from "@automovie/interface";
 
 import type { IHumanBodyConstructionParams } from "../../native-body/construction-params/IHumanBodyConstructionParams";
 import type { IHumanSkinPreparationMouthLod } from "./IHumanSkinPreparationMouthLod";
@@ -48,6 +51,9 @@ export interface IHumanSkinPreparationSpec {
 
   /** Optional mouth-piece realization chord, collar counts and display grids. */
   mouthLod?: IHumanSkinPreparationMouthLod;
+
+  /** Optional registered jaw observations in the realized mouth's figure frame. */
+  jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
 
   /** Skinning blend method, as `IPrepareHumanSkinOptions.method`. */
   method?: "linear" | "dual-quaternion";

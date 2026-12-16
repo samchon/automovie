@@ -14,6 +14,8 @@ import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { approachClock } from "./approachClock";
 import { gripPair } from "./gripPair";
+import { prepareRidingGrips } from "./prepareRidingGrips";
+import { prepareHumanBaseSummary } from "../part-composition/prepareHumanBaseSummary";
 
 /** Use the same deck law for the three supplied sources of pull. */
 export function waterGlide(
@@ -44,23 +46,20 @@ export function waterGlide(
       ...(crouch === undefined ? {} : { crouch }),
     },
   );
+  // The refused glide's own span has no clock form; keep its event-free prefix.
   if (!prepared.success) return withContactWarnings(prepared.value === null
     ? { ...prepared, value: null }
-    : AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: { end: prepared.value.end, events: () => [] }, base: prepared, parts: [],
+    : prepareHumanBaseSummary(context, {
+        summaries: [{ end: prepared.value.end, events: () => [] }],
+        parts: [prepared],
       }), clock);
   const base: typeof prepared.value = prepared.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: prepared,
-      parts: gripPair(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
-        phases,
-        grips,
-        cue,
-        base,
-      ),
+    prepareRidingGrips(context, {
+      clocks: [phases],
+      parts: [prepared],
+      contexts: [AutoMovieMotionHumanAuthoring.over(context, [base])],
+      operands: gripPair(grips, cue, base),
       decisive: cue,
     }),
     clock,

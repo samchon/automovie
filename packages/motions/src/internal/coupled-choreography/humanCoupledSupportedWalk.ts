@@ -11,12 +11,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { SupportWalkInstant } from "./SupportWalkInstant";
+import { compileHumanCoupledSupportedWalk } from "./compileHumanCoupledSupportedWalk";
 import { prepareSupportWalk } from "./prepareSupportWalk";
 
 /**
@@ -109,36 +110,31 @@ export function humanCoupledSupportedWalk(
   if (!support.success && support.value === null) return withContactWarnings({ ...support, value: null }, left, right, transport);
   const { phases, walk }: NonNullable<typeof support.value> = support.value!;
   if (!support.success)
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base: { ...support, value: walk },
-        parts: [],
+    return withContactWarnings(prepareHumanBaseOnly(context, {
+        clocks: [phases],
+        parts: [{ ...support, value: walk }],
       }), left, right, transport);
   function arm(
     side: AutoMovieHumanSide,
     goal: IAutoMovieMotionHumanEffectorGoal,
-  ): IAutoMovieMotionHumanReach.IArm<SupportWalkInstant> {
+  ): Omit<IAutoMovieMotionHumanReach.IArm<SupportWalkInstant>, "phases"> {
     return {
-      phases,
       side,
       stages: [{ type: "goal", goal, start: "walk", end: "end" }],
       beneath: walk,
       recourse: [],
     };
   }
-  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base: walk,
-      parts: [
-        AutoMovieMotionHumanReach.both(context, {
-          left: arm("left", left.value.goal),
-          right: arm("right", right.value.goal),
-        }),
-      ],
-      interrupts: {},
-    },
-  );
+  const composed: ReturnType<typeof compileHumanCoupledSupportedWalk> = compileHumanCoupledSupportedWalk(context, {
+    clocks: [phases],
+    parts: [walk],
+    operands: [{
+      type: "reachBoth",
+      props: {
+        left: arm("left", left.value.goal),
+        right: arm("right", right.value.goal),
+      },
+    }],
+  });
   return withContactWarnings(composed, left, right, transport, support);
 }

@@ -14,10 +14,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
+import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanSkinBoneSegment } from "./IHumanSkinBoneSegment";
-import { mirrorSegmentFrame } from "./mirrorSegmentFrame";
 import { segmentFrameToQuaternion } from "./segmentFrameToQuaternion";
 
 const IDENTITY_AXES: readonly [
@@ -149,7 +149,7 @@ export function deriveHumanSkinSkeleton(
     ],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
-  // The jaw turns about the centre of rotation of MetaHuman's opening.
+  // Rest remains in the figure frame. Joint axes carry the recipient tilt.
   const jawFrame: IAutoMovieHumanSegmentFrame = {
     origin: [...jaw.pivot],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
@@ -207,11 +207,18 @@ export function deriveHumanSkinSkeleton(
     abduction: { x: 1, y: 0, z: 0 },
     twist: { x: 0, y: 1, z: 0 },
   };
-  const jawAxes: IAutoMovieJointAxes = {
+  const jawAxes: IAutoMovieJointAxes = jaw.registration ? {
+    flexion: direction(jaw.registration.axes[2], -1),
+    abduction: direction(jaw.registration.axes[1], -1),
+    twist: direction(jaw.registration.axes[0], 1),
+  } : {
     flexion: { x: 0, y: 0, z: -1 },
     abduction: { x: 0, y: -1, z: 0 },
     twist: { x: 1, y: 0, z: 0 },
   };
+  function direction(v: AutoMovieVector3Tuple, sign: number): IAutoMovieVector3 {
+    return { x: sign * v[0], y: sign * v[1], z: sign * v[2] };
+  }
   // The eye turns down by flexion and toward the model's left by twist, as
   // the engine's gaze channels turn it; its roll about the line of sight is
   // closed, as Listing's law holds it (Source: von Helmholtz, Handbuch der
@@ -374,7 +381,7 @@ export function deriveHumanSkinSkeleton(
     {
       bone: "leftEye",
       parent: "head",
-      frame: mirrorSegmentFrame({
+      frame: humanSegmentFrameMirror({
         origin: [...eyeRight.origin],
         axes: [
           [...IDENTITY_AXES[0]],
@@ -475,7 +482,7 @@ export function deriveHumanSkinSkeleton(
     const oriented = (
       rightFrame: IAutoMovieHumanSegmentFrame,
     ): IAutoMovieHumanSegmentFrame =>
-      side === "right" ? rightFrame : mirrorSegmentFrame(rightFrame);
+      side === "right" ? rightFrame : humanSegmentFrameMirror(rightFrame);
 
     const shoulderBone = `${side}Shoulder` as AutoMovieHumanoidBone;
     const upperArmBone = `${side}UpperArm` as AutoMovieHumanoidBone;

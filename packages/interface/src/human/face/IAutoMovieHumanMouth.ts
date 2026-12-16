@@ -7,21 +7,24 @@ export interface IAutoMovieHumanMouth {
   /**
    * Cheilion to cheilion.
    *
-   * Accepted range [15, 90].
+   * @minimum 15
+   * @maximum 90
    */
   width: number;
 
   /**
    * Labiale superius to stomion.
    *
-   * Accepted range [1, 25].
+   * @minimum 1
+   * @maximum 25
    */
   upperVermilionHeight: number;
 
   /**
    * Stomion to labiale inferius.
    *
-   * Accepted range [1, 25].
+   * @minimum 1
+   * @maximum 25
    */
   lowerVermilionHeight: number;
 }

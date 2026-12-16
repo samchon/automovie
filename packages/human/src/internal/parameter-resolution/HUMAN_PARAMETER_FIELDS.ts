@@ -1,0 +1,244 @@
+import type { IAutoMovieHumanParameters } from "@automovie/interface";
+
+import type { IHumanParameterLayout } from "./IHumanParameterLayout";
+import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
+import { humanHeadParameterConstraints } from "./humanHeadParameterConstraints";
+import { humanParameterPair } from "./humanParameterPair";
+import { HUMAN_PARAMETER_HAIR_COLOR } from "./HUMAN_PARAMETER_HAIR_COLOR";
+
+/**
+ * Neutral JSON grammar in author field order.
+ *
+ * The limits follow the Human schema declarations. These are individual
+ * field domains. They neither predict omitted observations nor assert that a
+ * particular set of measurements can be constructed together.
+ */
+export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
+  Omit<IAutoMovieHumanParameters, "pose">
+> = {
+  body: {
+    type: "group", fields: {
+      anatomy: {
+        check: humanBodyParameterConstraints,
+        type: "group", fields: {
+          sex: { type: "choice", values: { female: true, male: true }, optional: true },
+          stature: { type: "range", min: 400, max: 2500, optional: true },
+          chestCircumference: { type: "range", min: 180, max: 2000, optional: true },
+          underbustCircumference: { type: "range", min: 150, max: 2000, optional: true },
+          waistCircumference: { type: "range", min: 180, max: 2200, optional: true },
+          highHipCircumference: { type: "range", min: 200, max: 2200, optional: true },
+          hipCircumference: { type: "range", min: 200, max: 2200, optional: true },
+          neckBaseCircumference: { type: "range", min: 150, max: 800, optional: true },
+          neckCircumference: { type: "range", min: 100, max: 700, optional: true },
+          bustPointWidth: { type: "range", min: 50, max: 450, optional: true },
+          backNeckToWaist: { type: "range", min: 100, max: 800, optional: true },
+          acrossBackShoulderWidth: { type: "range", min: 150, max: 800, optional: true },
+          sideNeckToBustPoint: { type: "range", min: 80, max: 600, optional: true },
+          upperArmLength: { type: "range", min: 50, max: 600, optional: true },
+          forearmLength: { type: "range", min: 40, max: 500, optional: true },
+          upperArmCircumference: { type: "range", min: 80, max: 800, optional: true },
+          axillaryArmCircumference: { type: "range", min: 80, max: 900, optional: true },
+          elbowCircumference: { type: "range", min: 80, max: 600, optional: true },
+          forearmCircumference: { type: "range", min: 70, max: 600, optional: true },
+          wristCircumference: { type: "range", min: 50, max: 300, optional: true },
+          forearmBreadth: { type: "range", min: 20, max: 200, optional: true },
+          forearmDepth: { type: "range", min: 15, max: 200, optional: true },
+          wristSkinBreadth: { type: "range", min: 20, max: 120, optional: true },
+          wristDepth: { type: "range", min: 15, max: 120, optional: true },
+          handCircumference: { type: "range", min: 60, max: 400, optional: true },
+          inseam: { type: "range", min: 150, max: 1300, optional: true },
+          thighCircumference: { type: "range", min: 120, max: 1300, optional: true },
+          lowerThighCircumference: { type: "range", min: 80, max: 900, optional: true },
+          kneeCircumference: { type: "range", min: 80, max: 900, optional: true },
+          calfCircumference: { type: "range", min: 90, max: 800, optional: true },
+          biacromialBreadth: { type: "range", min: 200, max: 550, optional: true },
+          acromialHeight: { type: "range", min: 600, max: 1900, optional: true },
+          cervicaleHeight: { type: "range", min: 650, max: 2000, optional: true },
+          sideNeckPointHeight: { type: "range", min: 650, max: 2000, optional: true },
+          suprasternaleHeight: { type: "range", min: 600, max: 1900, optional: true },
+          axillaHeight: { type: "range", min: 550, max: 1800, optional: true },
+          chestBreadth: { type: "range", min: 150, max: 500, optional: true },
+          chestDepth: { type: "range", min: 30, max: 700, optional: true },
+          waistHeight: { type: "range", min: 150, max: 1600, optional: true },
+          waistBreadth: { type: "range", min: 40, max: 800, optional: true },
+          waistDepth: { type: "range", min: 30, max: 800, optional: true },
+          hipBreadth: { type: "range", min: 80, max: 800, optional: true },
+          buttockDepth: { type: "range", min: 30, max: 800, optional: true },
+          bideltoidBreadth: { type: "range", min: 90, max: 900, optional: true },
+          bicristalBreadth: { type: "range", min: 50, max: 500, optional: true },
+          elbowBreadth: { type: "range", min: 35, max: 110, optional: true },
+          wristBreadth: { type: "range", min: 30, max: 90, optional: true },
+          kneeBreadth: { type: "range", min: 55, max: 150, optional: true },
+          bimalleolarBreadth: { type: "range", min: 40, max: 110, optional: true },
+          ankleCircumference: { type: "range", min: 120, max: 400, optional: true },
+          heelBreadth: { type: "range", min: 35, max: 120, optional: true },
+          ballOfFootLength: { type: "range", min: 100, max: 300, optional: true },
+          ballOfFootCircumference: { type: "range", min: 120, max: 400, optional: true },
+          heelAnkleCircumference: { type: "range", min: 180, max: 500, optional: true },
+          instepLength: { type: "range", min: 90, max: 300, optional: true },
+          glutealFurrowHeight: { type: "range", min: 350, max: 1200, optional: true },
+          midpatellaHeight: { type: "range", min: 200, max: 800, optional: true },
+          calfHeight: { type: "range", min: 150, max: 700, optional: true },
+          crotchLength: { type: "range", min: 250, max: 1400, optional: true },
+          posteriorCrotchLength: { type: "range", min: 120, max: 800, optional: true },
+          kyphoticAngle: { type: "range", min: 10, max: 100, optional: true },
+          lordoticAngle: { type: "range", min: 5, max: 90, optional: true },
+          thumbBreadth: { type: "range", min: 10, max: 40, optional: true },
+          bodyFatPercentage: { type: "range", min: 3, max: 70, optional: true },
+        }
+      }
+    }
+  },
+  head: {
+    check: humanHeadParameterConstraints,
+    type: "group", fields: {
+      length: { type: "range", min: 80, max: 260 },
+      cephalicIndex: { type: "range", min: 60, max: 110 },
+      circumference: { type: "range", min: 300, max: 700 },
+      height: { type: "range", min: 80, max: 320 },
+      faceHeight: { type: "range", min: 40, max: 180 },
+      faceWidth: { type: "range", min: 50, max: 200 },
+      mandibularWidth: { type: "range", min: 40, max: 180 },
+      minimumFrontalWidth: { type: "range", min: 50, max: 160 },
+      mouthOpening: { type: "range", min: 5, max: 90 },
+      mandibularLaterotrusion: { type: "range", min: 0, max: 25 },
+      bitragionMentonArc: { type: "range", min: 150, max: 500, optional: true },
+      bitragionSubnasaleArc: { type: "range", min: 150, max: 500, optional: true },
+      submentalInclination: { type: "range", min: -30, max: 60, optional: true },
+      subnasaleAheadOfGlabella: { type: "range", min: -40, max: 40, optional: true },
+      glabellaAheadOfNasion: { type: "range", min: -15, max: 30, optional: true },
+      glabellaAboveNasion: { type: "range", min: -10, max: 60, optional: true },
+      pogonionAheadOfGlabella: { type: "range", min: -60, max: 40, optional: true },
+      pogonionAboveMenton: { type: "range", min: 0, max: 60, optional: true },
+      tragionNasionDepth: { type: "range", min: 70, max: 180, optional: true },
+      tragionSubnasaleDepth: { type: "range", min: 70, max: 180, optional: true },
+      tragionGnathionDepth: { type: "range", min: 80, max: 200, optional: true },
+      upperLipProtrusion: { type: "range", min: -10, max: 20, optional: true },
+      lowerLipProtrusion: { type: "range", min: -10, max: 20, optional: true },
+      bitragionBreadth: { type: "range", min: 90, max: 200, optional: true },
+      nasalBridgeLength: { type: "range", min: 20, max: 80, optional: true },
+      tragionTopOfHead: { type: "range", min: 80, max: 180, optional: true },
+      upperFacialHeight: { type: "range", min: 40, max: 120, optional: true },
+      upperLipHeight: { type: "range", min: 8, max: 40, optional: true },
+      bitragionCoronalArc: { type: "range", min: 250, max: 450, optional: true },
+      cervicalArrowApexBehindTragion: { type: "range", min: 0, max: 150, optional: true },
+      cervicalArrowApexBelowTragion: { type: "range", min: 0, max: 150, optional: true },
+      face: {
+        type: "group", fields: {
+          eyePair: humanParameterPair({
+            palpebralFissureLength: { type: "range", min: 10, max: 50 },
+            palpebralFissureHeight: { type: "range", min: 3, max: 20 },
+          }),
+          intercanthalWidth: { type: "range", min: 10, max: 60 },
+          nose: {
+            type: "group", fields: {
+              width: { type: "range", min: 10, max: 70 },
+              height: { type: "range", min: 15, max: 90 },
+              protrusion: { type: "range", min: 4, max: 45 },
+            }
+          },
+          mouth: {
+            type: "group", fields: {
+              width: { type: "range", min: 15, max: 90 },
+              upperVermilionHeight: { type: "range", min: 1, max: 25 },
+              lowerVermilionHeight: { type: "range", min: 1, max: 25 },
+            }
+          },
+        }
+      },
+      earPair: humanParameterPair({
+        length: { type: "range", min: 15, max: 110 },
+        breadth: { type: "range", min: 10, max: 70 },
+        protrusion: { type: "range", min: 0, max: 50 },
+      }),
+    }
+  },
+  extremities: {
+    type: "group", optional: true, fields: {
+      hands: {
+        ...humanParameterPair({
+          handLength: { type: "range", min: 40, max: 300 },
+          handBreadth: { type: "range", min: 20, max: 160 },
+          palmLength: { type: "range", min: 20, max: 200 },
+          thumbLength: { type: "range", min: 10, max: 150 },
+        }), optional: true
+      },
+      feet: {
+        ...humanParameterPair({
+          ankleHeight: { type: "range", min: 15, max: 150 },
+          footLength: { type: "range", min: 50, max: 400 },
+          footBreadth: { type: "range", min: 20, max: 180 },
+        }), optional: true
+      },
+      footAssembly: { type: "choice", values: { independent: true, joined: true }, optional: true },
+    }
+  },
+  appearance: {
+    type: "group", optional: true, fields: {
+      skin: {
+        type: "group", fields: {
+          oiliness: { type: "range", min: 0, max: 1 },
+          wrinkles: { type: "range", min: 0, max: 1 },
+          seed: { type: "range", min: 0, max: 0xffffffff, integer: true, optional: true },
+          freckles: {
+            type: "group", optional: true, fields: {
+              density: { type: "range", min: 0, max: 40 }, diameterMm: { type: "range", min: 2, max: 6 }, contrast: { type: "range", min: 0, max: 1 }
+            }
+          },
+          moles: {
+            type: "group", optional: true, fields: {
+              count: { type: "range", min: 0, max: 200 }, diameterMm: { type: "range", min: 1, max: 6 }, contrast: { type: "range", min: 0, max: 1 }
+            }
+          },
+          acne: {
+            type: "group", optional: true, fields: {
+              density: { type: "range", min: 0, max: 10 }, diameterMm: { type: "range", min: 3, max: 10 }, severity: { type: "range", min: 0, max: 1 }
+            }
+          },
+        }
+      },
+      hair: {
+        type: "group", fields: {
+          style: {
+            type: "choice", values: { crop: true, short: true, bob: true }
+          },
+          color: HUMAN_PARAMETER_HAIR_COLOR,
+          length: { type: "range", min: 0, max: 1500 },
+          curl: {
+            type: "choice", values: { I: true, II: true, III: true, IV: true, V: true, VI: true, VII: true, VIII: true }
+          },
+          hairline: {
+            type: "choice", values: { round: true, mShaped: true, rectangular: true, bellShaped: true, triangular: true }
+          },
+        }
+      },
+      browPair: humanParameterPair({
+        color: HUMAN_PARAMETER_HAIR_COLOR, thickness: { type: "range", min: 0.3, max: 2, optional: true }, density: { type: "range", min: 0, max: 1, optional: true }
+      }),
+      lashPair: humanParameterPair({
+        color: HUMAN_PARAMETER_HAIR_COLOR, length: { type: "range", min: 0, max: 15 }
+      }),
+      underwear: {
+        type: "group", fields: {
+          bottom: {
+            type: "choice", values: { none: true, briefs: true, boxerBriefs: true }
+          },
+          top: {
+            type: "choice", values: { none: true, bra: true }
+          },
+          color: { type: "color" }
+        }
+      }
+    }
+  },
+  pigmentation: {
+    type: "group", optional: true, fields: {
+      melanin: { type: "range", min: 0, max: 0.5 },
+      eumelaninShare: { type: "range", min: 0, max: 1 },
+      haemoglobin: { type: "range", min: 0.001, max: 0.32 },
+      iris: {
+        type: "choice", values: { blue: true, gray: true, green: true, hazel: true, lightBrown: true, brown: true, darkBrown: true }
+      }
+    }
+  }
+};

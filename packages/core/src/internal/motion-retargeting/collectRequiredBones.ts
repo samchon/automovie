@@ -6,6 +6,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieCoreBoneNames } from "../../kinematics/skeleton/AutoMovieCoreBoneNames";
+import { AutoMovieCoreHumanoidLegChains } from "../../motion/retarget/AutoMovieCoreHumanoidLegChains";
 import { AutoMovieCoreText } from "../../text/AutoMovieCoreText";
 
 export function collectRequiredBones(
@@ -13,6 +14,13 @@ export function collectRequiredBones(
 ): AutoMovieHumanoidBone[] {
   const unseen: Set<AutoMovieHumanoidBone> = new Set(AutoMovieCoreBoneNames);
   unseen.delete("hips");
+  if (props.contacts?.enabled !== false && props.contacts?.plants?.length)
+    for (const chain of AutoMovieCoreHumanoidLegChains)
+      if (props.contacts.plants.some(({ foot }): boolean => foot === chain.effector)) {
+        unseen.delete(chain.upper);
+        unseen.delete(chain.lower);
+        unseen.delete(chain.effector);
+      }
   props.requiredBones?.forEach((bone: AutoMovieHumanoidBone): void => {
     unseen.delete(bone);
   });

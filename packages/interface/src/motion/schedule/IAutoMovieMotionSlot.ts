@@ -22,7 +22,11 @@ export namespace IAutoMovieMotionSlot {
     /** The site occupied. */
     site: Site;
 
-    /** The roles that may occupy it, at least one. */
+    /**
+     * The roles that may occupy it, at least one.
+     *
+     * @minItems 1
+     */
     roles: Role[];
 
     /**

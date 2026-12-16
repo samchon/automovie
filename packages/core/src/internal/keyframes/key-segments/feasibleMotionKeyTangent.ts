@@ -2,18 +2,11 @@ import type {
   AutoMovieCoreMotionKeyCurve as Curve,
 } from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
 import {
-  MOTION_KEY_ZERO,
-  absMotionKeyFraction,
-  addMotionKeyFractions,
-  compareMotionKeyFractions,
-  multiplyMotionKeyFractions,
   roundMotionKeyFraction,
-  scaleMotionKeyFraction,
-  sqrtMotionKeyFraction,
-  subtractMotionKeyFractions,
   toMotionKeyFraction,
   type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
+import { integerSqrt } from "../../exact-polynomials/motionKeyFraction/integerSqrt";
 import type { ILane } from "./ILane";
 import type { Interpolation } from "./Interpolation";
 
@@ -42,37 +35,30 @@ export function feasibleMotionKeyTangent(
     if (index < 0) continue;
     const signed: IMotionKeyFraction = lane.slopes[index]!;
     const negative: boolean = signed.numerator < 0n;
-    const slope: IMotionKeyFraction = absMotionKeyFraction(signed);
-    const held: IMotionKeyFraction = toMotionKeyFraction(
-      negative ? -opposite! : opposite!,
-    );
-    const three: IMotionKeyFraction = scaleMotionKeyFraction(slope, 3n);
-    const four: IMotionKeyFraction = scaleMotionKeyFraction(slope, 4n);
-    if (held.numerator < 0n || compareMotionKeyFractions(held, four) > 0) return null;
-    let from: IMotionKeyFraction = MOTION_KEY_ZERO;
-    let to: IMotionKeyFraction = three;
-    if (compareMotionKeyFractions(held, three) > 0) {
-      const center: IMotionKeyFraction = scaleMotionKeyFraction(
-        subtractMotionKeyFractions(scaleMotionKeyFraction(slope, 6n), held),
-        1n,
-        2n,
-      );
-      const radius: number = sqrtMotionKeyFraction(
-        scaleMotionKeyFraction(
-          multiplyMotionKeyFractions(
-            held,
-            subtractMotionKeyFractions(four, held),
-          ),
-          3n,
-          4n,
-        ),
-        -1,
-      );
-      from = subtractMotionKeyFractions(center, toMotionKeyFraction(radius));
-      to = addMotionKeyFractions(center, toMotionKeyFraction(radius));
-    }
-    low = Math.max(low, roundMotionKeyFraction(negative ? scaleMotionKeyFraction(to, -1n) : from, 1));
-    high = Math.min(high, roundMotionKeyFraction(negative ? scaleMotionKeyFraction(from, -1n) : to, -1));
+    const held: IMotionKeyFraction = toMotionKeyFraction(negative ? -opposite! : opposite!);
+    if (held.numerator < 0n) return null;
+    const rise: bigint = (negative ? -signed.numerator : signed.numerator) * held.denominator;
+    const rate: bigint = held.numerator * signed.denominator;
+    if (rate > 4n * rise) return null;
+
+    // The middle Bernstein rate 3s - x - h may be negative only if
+    // (x + h - 3s)^2 <= xh. The upper boundary always lies on that
+    // ellipse. Zero is feasible whenever the held rate h <= 3s.
+    // For nonzero radius, scale by 2^1074 so each binary64 rate is on the integer
+    // grid. Taking the integer square root now rounds both boundaries
+    // inward without losing a single representable candidate.
+    const shift: bigint = rate === 0n || rate === 4n * rise ? 0n : 1074n;
+    const center: bigint = (6n * rise - rate) << shift;
+    const radius: bigint = integerSqrt((3n * rate * (4n * rise - rate)) << (2n * shift));
+    const denominator: bigint = (signed.denominator * held.denominator) << (shift + 1n);
+    const from: bigint = rate > 3n * rise ? center - radius : 0n;
+    const to: bigint = center + radius;
+    low = Math.max(low, roundMotionKeyFraction({
+      numerator: negative ? -to : from, denominator,
+    }, 1));
+    high = Math.min(high, roundMotionKeyFraction({
+      numerator: negative ? -from : to, denominator,
+    }, -1));
   }
   // Rounding the exact interval can overflow binary64.
   return low > high || Math.abs(low) === Infinity || Math.abs(high) === Infinity

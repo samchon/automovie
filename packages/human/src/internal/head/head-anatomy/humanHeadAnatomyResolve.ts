@@ -22,13 +22,13 @@ import { HUMAN_HEAD_ANATOMY_STATURE_OVER_HEAD_HEIGHT } from "./HUMAN_HEAD_ANATOM
  * Every head measure of a person, supplied or derived.
  *
  * @param params Public input.
+ * @param body Body measures from this input when already available.
  * @returns The complete head identity, millimetres and the dimensionless index.
  */
 export function humanHeadAnatomyResolve(
   params: IAutoMovieHumanParameters,
+  body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params),
 ): IAutoMovieHumanHeadIdentity {
-  const body: IAutoMovieHumanBodyMeasures =
-    humanBodyAnatomyResolve(params);
   const k: 0 | 1 = body.sex === AutoMovieHumanSex.Female ? 0 : 1;
   const S: number = body.stature;
   const given: IAutoMovieHumanHeadAnatomy.IInput = params.head ?? {};
@@ -74,6 +74,9 @@ export function humanHeadAnatomyResolve(
     mandibularWidth: given.mandibularWidth ?? of(HUMAN_HEAD_ANATOMY_FACE.mandibularWidth),
     minimumFrontalWidth:
       given.minimumFrontalWidth ?? of(HUMAN_HEAD_ANATOMY_FACE.minimumFrontalWidth),
+    // Legacy defaults use the age-18 group of Verkouteren et al. (2022).
+    // Only supplied limits are personal observations. A maximum ruler
+    // separation is distinct from a lower incisor's displacement.
     mouthOpening: given.mouthOpening ?? of(HUMAN_HEAD_ANATOMY_FACE.mouthOpening),
     mandibularLaterotrusion:
       given.mandibularLaterotrusion ?? of(HUMAN_HEAD_ANATOMY_FACE.mandibularLaterotrusion),

@@ -68,6 +68,9 @@ export namespace AutoMovieArchetypeDog {
     /**
      * Stride-time displacement from the nominal clock, in standard deviations
      * from −1 to 1.
+     *
+     * @minimum -1
+     * @maximum 1
      */
     tempo?: number;
     /** Authored neck fitting and straight lead. Omit it for a bare dog. */

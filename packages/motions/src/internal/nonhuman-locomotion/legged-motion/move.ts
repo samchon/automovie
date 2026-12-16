@@ -1,16 +1,11 @@
-import { AutoMovieCoreEntity } from "@automovie/core";
-import type {
-  IAutoMovieEntity,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionLegged,
-} from "@automovie/interface";
+import type { IAutoMovieMotionLegged } from "@automovie/interface";
 
 import type { ILeggedMovePreparation } from "../ILeggedMovePreparation";
 import type { ILeggedPlanAdmitted } from "../ILeggedPlanAdmitted";
 import type { ILeggedRefusal } from "../ILeggedRefusal";
-import { planLeggedPose } from "../leggedPose-operations/planLeggedPose";
 import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 import { prepareLeggedTableReading } from "../leggedTable-operations/prepareLeggedTableReading";
+import { placeLeggedMove } from "./placeLeggedMove";
 import { planFootfalls } from "./planFootfalls";
 
 /**
@@ -134,34 +129,5 @@ export function move<
   const planned:
     | ILeggedPlanAdmitted<Gait, Effector>
     | ILeggedRefusal = planFootfalls(props, reading);
-  if (!planned.success) return planned;
-  let prepared: IAutoMovieEntity.IPrepared<Link, string>;
-  try {
-    prepared = AutoMovieCoreEntity.prepare(props.entity);
-  } catch (error) {
-    return {
-      success: false,
-      axis: "entity",
-      value: props.entity.id,
-      feasible: null,
-      reason: error instanceof Error ? error.message : String(error),
-      fix: "give an entity the engine admits",
-    };
-  }
-  const posed:
-    | IAutoMovieMotionEntityPlan<Link>
-    | ILeggedRefusal = planLeggedPose({
-      reading,
-      footfalls: planned.value,
-      trajectory: props.trajectory,
-      entity: props.entity,
-      prepared,
-      neck: props.neck,
-      ground: props.ground,
-      withers: props.body.withers,
-      lean: props.lean ?? false,
-      tail: props.tail,
-    });
-  if ("success" in posed) return posed;
-  return { success: true, footfalls: planned.value, plan: posed };
+  return placeLeggedMove(props, props, reading, planned);
 }

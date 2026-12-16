@@ -35,6 +35,8 @@ import { humanSegmentFrameToWorldDirection } from "../../internal/kinematics/seg
 import { humanSegmentFrameTranspose } from "../../internal/kinematics/segment-frame/humanSegmentFrameTranspose";
 import { humanSegmentFrameUnit } from "../../internal/kinematics/segment-frame/humanSegmentFrameUnit";
 import { humanSegmentFrameWorld } from "../../internal/kinematics/segment-frame/humanSegmentFrameWorld";
+import { humanCanonicalDirection } from "../../internal/parameter-resolution/humanCanonicalDirection";
+import { humanCanonicalPoint } from "../../internal/parameter-resolution/humanCanonicalPoint";
 
 /**
  * The segment-frame law: a body segment's frame built from its landmarks by a written definition, and the chain that hangs the segments
@@ -52,6 +54,22 @@ import { humanSegmentFrameWorld } from "../../internal/kinematics/segment-frame/
  * in its parent's frame, `A_parent^T (o_child - o_parent)`, is a constant of the body.
  */
 export namespace AutoMovieHumanSegmentFrame {
+  /**
+   * Convert a clinical figure point in mm to canonical metres.
+   *
+   * The shared origin stays fixed. Forward, up and anatomical right in clinical
+   * coordinates map to canonical +Z, +Y and −X. Apply the segment's world
+   * transform before calling this on a local measurement.
+   */
+  export function canonicalPoint(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+    return humanCanonicalPoint(point);
+  }
+
+  /** Rotate a clinical figure direction or axis into the canonical frame without scaling. */
+  export function canonicalDirection(vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+    return humanCanonicalDirection(vector);
+  }
+
   /** A frame from an exact Y and a hint for Z: Z is the hint made square to Y, X = Y x Z. */
   export function fromYZ(
     origin: AutoMovieVector3Tuple,

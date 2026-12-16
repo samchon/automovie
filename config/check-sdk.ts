@@ -7,15 +7,8 @@ import { API, type Project, type Snapshot } from "typescript/unstable/sync";
 import type { ISdkInventory } from "./src/ISdkInventory.ts";
 import { crossPackageImports } from "./src/crossPackageImports.ts";
 import { inspectSdk } from "./src/inspectSdk.ts";
-
-interface IManifest {
-  name: string;
-  files: string[];
-  publishConfig: {
-    bin?: Record<string, string>;
-    exports: Record<string, string | { types?: string }>;
-  };
-}
+import type { ISdkPackage } from "./src/ISdkPackage.ts";
+import { readSdkPackage } from "./src/readSdkPackage.ts";
 
 /** Read the same package entry contracts before and after declaration emission. */
 function inspectRepository(project: Project, root: string, built: boolean): string[] {
@@ -23,25 +16,17 @@ function inspectRepository(project: Project, root: string, built: boolean): stri
   const packages: string = path.join(root, "packages");
   for (const folder of fs.readdirSync(packages)) {
     const directory: string = path.join(packages, folder);
-    const manifest: IManifest = JSON.parse(
-      fs.readFileSync(path.join(directory, "package.json"), "utf8"),
+    const manifestFile: string = path.join(directory, "package.json");
+    const manifest: ISdkPackage | null = readSdkPackage(
+      folder,
+      built,
+      fs.existsSync(manifestFile)
+        ? fs.readFileSync(manifestFile, "utf8")
+        : fs.readdirSync(directory, { withFileTypes: true }),
     );
-    assert.ok(manifest.publishConfig.exports["."], `${manifest.name} has no root export`);
-    assert.ok(manifest.files.includes("lib"), `${manifest.name} does not ship lib`);
-    const entries: string[] = [];
-    for (const [key, entry] of Object.entries(manifest.publishConfig.exports)) {
-      if (key === "./package.json") continue;
-      assert.ok(typeof entry !== "string" && entry.types && entry.types.startsWith("./lib/"),
-        `${manifest.name} ${key} needs a declaration entry`);
-      const file: string = entry.types.slice("./lib/".length);
-      if (key === ".") assert.equal(file, "index.d.ts");
-      entries.push(built ? file : file.replace(/\.d\.ts$/u, ".ts"));
-    }
-    const bins: string[] = Object.values(manifest.publishConfig.bin ?? {}).map(
-      (entry: string): string => path.posix.relative("lib", entry).replace(/\.js$/u, built ? ".d.ts" : ".ts"),
-    );
+    if (manifest === null) continue;
     const report: ISdkInventory = inspectSdk(
-      project, path.join(directory, built ? "lib" : "src"), entries, bins, manifest.files,
+      project, path.join(directory, built ? "lib" : "src"), manifest.entries, manifest.bins, manifest.files,
     );
     console.log(`${manifest.name}: ${report.publicFiles} public files, ${report.rootExports} root exports, ${report.privateDeclarations.length} local declarations, ${report.internalAliases.length} internal aliases`);
     if (process.argv.includes("--inventory"))

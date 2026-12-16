@@ -7,6 +7,7 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -62,6 +63,7 @@ export function prepareSharedShaft({
     return [{ grips, changed }];
   });
   const read = preparePoseBones(body, ["leftUpperArm", "rightUpperArm"]);
+  const slots: Map<number, number> = new Map();
   const arms = setup.local.map(({ side, site, times }, index) => {
     const upper = AutoMovieCoreBoneIndex[`${side}UpperArm`];
     const elbow = body.rest[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!;
@@ -71,10 +73,13 @@ export function prepareSharedShaft({
       AutoMovieCoreVector3.distance(elbow, wrist) +
       Math.max(...choices.map(({ grips }) => AutoMovieCoreVector3.length(grips[index]!.contact))) +
       (site.length ?? 0) / 2 + AutoMovieCoreFilmTolerance.SITE;
-    return times.map((time) => ({
-      upper, radius, time,
-      point: AutoMovieCoreRigidTransform.preparePoint(setup.at(time).frame)(site.frame.translation),
-    }));
+    return times.map((time: number) => {
+      if (!slots.has(time)) slots.set(time, slots.size);
+      return {
+        upper, radius, time, slot: slots.get(time)!,
+        point: AutoMovieCoreRigidTransform.preparePoint(setup.at(time).frame)(site.frame.translation),
+      };
+    });
   }).flat();
   const maximum: number = (body.measure.thigh + body.measure.shank) / 2;
   const incline: number = humanTrunkPoseKneeInclineReach();
@@ -95,8 +100,12 @@ export function prepareSharedShaft({
         ));
       const base = keys(trial.value.trunk);
       if (!base.success) return base;
-      if (arms.some(({ upper, radius, time, point }) => {
-        const shoulder: IAutoMovieVector3 = read(base.value(time).pose)[upper]!.worldPosition;
+      // A posture key supplies both shoulders. Preserve the short circuit
+      // and never carry the frames into another pitch or depth trial.
+      const shoulders: IAutoMovieResolvedBones[] = [];
+      if (arms.some(({ upper, radius, time, slot, point }) => {
+        const bones: IAutoMovieResolvedBones = shoulders[slot] ??= read(base.value(time).pose);
+        const shoulder: IAutoMovieVector3 = bones[upper]!.worldPosition;
         return AutoMovieCoreVector3.distance(shoulder, point) > radius;
       })) continue;
       const part = trial.value.complete();

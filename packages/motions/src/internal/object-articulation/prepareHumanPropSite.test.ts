@@ -1,7 +1,14 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieArchetypeError, IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
+  IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 
 import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
@@ -89,5 +96,56 @@ describe("prepareHumanPropSite", () => {
     assert.equal(absent.value, null);
     assert.equal(finding.axis, "point");
     assert.equal(finding.location?.filmTime, 0);
+  });
+
+  // Work-count guard: a selected read projects one contact, an unsupported
+  // shortcut evaluates the complete pose, and neither is cached across times.
+  test("reads a moving pedal from the projection and a held grip from the complete pose", () => {
+    const counts = { site: 0, articulate: 0 };
+    function pedalAt(crank: number): IAutoMovieAffordance {
+      const radians: number = (crank * Math.PI) / 180;
+      return {
+        id: "pedal", kind: "pedal", extent: null,
+        frame: { translation: { x: 2 * Math.cos(radians), y: 1, z: -2 * Math.sin(radians) }, rotation: identity, scale: { x: 1, y: 1, z: 1 } },
+      };
+    }
+    function gripAt(crank: number): IAutoMovieAffordance {
+      return { ...pedalAt(crank), id: "grip", kind: "handle" };
+    }
+    const model: IAutoMovieMotionHumanObject.IModel = {
+      affordances: [pedalAt(0), gripAt(0)],
+      articulate: (state: Readonly<Record<string, number>>) => {
+        ++counts.articulate;
+        return { affordances: [pedalAt(state.crank ?? 0), gripAt(state.crank ?? 0)] };
+      },
+      prepareArticulateSite: () => (id: string, state: Readonly<Partial<Record<string, number>>>) => {
+        ++counts.site;
+        return id === "pedal" ? pedalAt(state.crank ?? 0) : undefined;
+      },
+    };
+    const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "bike", model, { type: "floor", at: { x: 1, y: 0, z: 2 }, yaw: 0 },
+    );
+    const self = new HumanPerformanceState({
+      seed: "unit", performers: [], props: [prop], composition: { type: "parallel", parts: [] },
+    });
+    const state = self.props[0]!;
+    state.travel = (t: number) => ({ crank: 30 * t });
+    const readPedal = prepareHumanPropSite(state, state.frame, "pedal");
+    const readGrip = prepareHumanPropSite(state, state.frame, "grip");
+    const readMissing = prepareHumanPropSite(state, state.frame, "missing");
+    const times: readonly number[] = [0, 1, 2, 3, 3, 2, 1, 0, 2, 0, 3, 1, 1];
+    for (const t of times) {
+      const before = { ...counts };
+      const expected = pedalAt(30 * t).frame.translation;
+      const world = { x: 1 + expected.x, y: expected.y, z: 2 + expected.z };
+      assert.ok(vclose(requireMotionValue(readPedal(t)).position, world, 1e-12), `pedal ${t}`);
+      assert.deepEqual(counts, { site: before.site + 1, articulate: before.articulate }, `pedal ${t}`);
+      assert.ok(vclose(requireMotionValue(readGrip(t)).position, world, 1e-12), `grip ${t}`);
+      assert.deepEqual(counts, { site: before.site + 2, articulate: before.articulate + 1 }, `grip ${t}`);
+      const missing = readMissing(t);
+      assert.equal(missing.value, null);
+      assert.equal(readMotionFinding(missing).axis, "point");
+    }
   });
 });

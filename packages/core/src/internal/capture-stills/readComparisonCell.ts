@@ -7,6 +7,7 @@ import { isNullableString } from "../capture-journal/isNullableString";
 import { isStrings } from "../capture-journal/isStrings";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { hasCellAddress } from "./hasCellAddress";
+import { isCaptureInspection } from "./isCaptureInspection";
 import { isResolution } from "./isResolution";
 import { readStill } from "./readStill";
 
@@ -38,10 +39,13 @@ export function readComparisonCell(
   )
     return null;
   if (row.success === false)
-    return typeof row.cause === "string" && row.motionTrails === undefined
+    return typeof row.cause === "string" &&
+      row.motionTrails === undefined &&
+      row.inspection === undefined
       ? (value as IAutoMovieCaptureCellRecord)
       : null;
   if (
+    (row.inspection !== undefined && !isCaptureInspection(row.inspection)) ||
     typeof row.hash !== "string" ||
     !isNullableString(row.backend) ||
     !isNullableString(row.camera) ||

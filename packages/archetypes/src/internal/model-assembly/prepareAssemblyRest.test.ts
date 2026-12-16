@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { archetypeBoxCorners } from "../test/archetypes/archetypeBoxCorners";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -16,6 +16,37 @@ const atRest: IAutoMovieTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
   scale: size,
 };
+
+function prototypeMember() {
+  const archetype = new AutoMovieArchetypeBuilder<"constructor", never>({
+    name: "block",
+    material: "wood",
+    draw: new AutoMovieArchetypeDrawSession<never>("block", {}, undefined),
+  })
+    .box("__proto__", size, origin, { surface: "rubber" })
+    .affordance({ id: "constructor", kind: "surface", extent: null, frame: atRest })
+    .build(4);
+  return requireArchetypeFixture(prepareAssemblyRest("unit", "block", "block", {
+    ["__proto__"]: { archetype, placement: atRest },
+  }));
+}
+
+test("a member's prototype-named sites do not supply inherited travel", (): void => {
+  const [rest, state] = prototypeMember();
+  assert.deepEqual(state, {});
+  assert.equal(rest.surfaces["__proto__/__proto__"], "rubber");
+  assert.equal(rest.affordances[0]!.id, "__proto__/constructor");
+});
+
+test("direct construction rejects duplicate contacts and part IDs", (): void => {
+  const [rest] = prototypeMember();
+  assert.throws(() => new AutoMovieArchetype({
+    ...rest, affordances: [...rest.affordances, ...rest.affordances],
+  }), /affordance.*constructor/);
+  assert.throws(() => new AutoMovieArchetype({
+    ...rest, parts: [...rest.parts, ...rest.parts],
+  }), /part.*__proto__/);
+});
 
 test("shares each member's convex cell under its prefixed id at the member's placement", (): void => {
   const panel = new AutoMovieArchetypeBuilder<never, never>({

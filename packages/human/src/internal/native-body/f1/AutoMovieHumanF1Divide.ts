@@ -108,7 +108,11 @@ export namespace AutoMovieHumanF1Divide {
     /** How far from the centre the surface divides skin, mm: the ball about the joint that holds its landmarks. */
     reach: number;
 
-    /** The part's path from the centre on, mm: the joint centres it runs through, at least two; it runs on straight past the last. */
+    /**
+     * The part's path from the centre on, mm: the joint centres it runs through, at least two; it runs on straight past the last.
+     *
+     * @minItems 2
+     */
     path: V[];
 
     /** How far from that path the part's own skin stands at most, mm: past the ball the surface divides within this of the path. */

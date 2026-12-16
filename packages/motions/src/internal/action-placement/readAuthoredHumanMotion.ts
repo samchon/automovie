@@ -9,6 +9,7 @@ import type {
 import { isHumanMissing } from "../human-performance-reading/isHumanMissing";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { HUMAN_SETTLEMENT_OBSERVERS } from "../part-composition/HUMAN_SETTLEMENT_OBSERVERS";
 
 /** Read a template's prepared output and publish the findings it supplied. */
 export function readAuthoredHumanMotion(
@@ -33,14 +34,17 @@ export function readAuthoredHumanMotion(
       notice,
     };
     if (onSettledRead !== undefined && callContext.settled !== true) {
+      const observe: () => void = onSettledRead;
+      function read(): undefined {
+        observe();
+        return undefined;
+      }
       Object.defineProperty(callContext, "settled", {
         configurable: true,
         enumerable: false,
-        get(): undefined {
-          onSettledRead();
-          return undefined;
-        },
+        get: read,
       });
+      HUMAN_SETTLEMENT_OBSERVERS.set(callContext, read);
     }
     const authored = template(callContext);
     if ("success" in authored) {

@@ -1,0 +1,18 @@
+/**
+ * Read one physical outcome supplied by the enclosing call. The reader
+ * retains the producing occurrence's prepared support and diagnostics.
+ * A refusal is a result and can select a recovery arm in this scope.
+ */
+export interface IAutoMovieMotionReceive {
+  /** The operation to lower. */
+  readonly type: "receive";
+
+  /** Authored use in this definition. */
+  readonly source: string;
+
+  /** Local parameter bound to an earlier result of this kind. */
+  readonly input: string;
+
+  /** Native result kind, including the law's refusal policy. */
+  readonly kind: "leggedMove" | "ackermannDrive";
+}

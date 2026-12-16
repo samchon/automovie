@@ -1,6 +1,8 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartTrunkLean,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanShiftStandingWeight,
 } from "@automovie/interface";
 
@@ -8,11 +10,11 @@ import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/
 import { AutoMovieMotionHumanBalance } from "../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SHIFT_TRANSFER } from "./SHIFT_TRANSFER";
+import { prepareStandingShift } from "./prepareStandingShift";
 
 /**
  * Shift the weight sideways with both feet planted: the hips travel `by`
@@ -64,41 +66,39 @@ export function everydayShiftStandingWeight(
   });
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    interrupts: {
-      any: [
-        {
-          window: { start: "shifted", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-        },
-      ],
-    },
-    // The planted legs carry the shift, leaving the arms, hands and head to
-    // overlays.
-    yields: [
-      "head",
-      "leftHand",
-      "rightHand",
-      "leftArm",
-      "rightArm",
-      "trunkTurn",
-    ],
-    phases,
-    base: withContactWarnings(AutoMovieMotionHumanBase.enteredStanding(context, { phases }), clock),
-    decisive: "shifted",
+  return prepareStandingShift(context, {
+    clocks: [phases],
     parts: [
-      AutoMovieMotionHumanTrunk.lean(context, {
-        phases,
-        start: "start",
-        end: "end",
-        rise: AutoMovieMotionHumanPhases.span(phases, "start", "shifted"),
-        fall:
-          returnSeconds === undefined
-            ? 0
-            : AutoMovieMotionHumanPhases.span(phases, "release", "end"),
-        ...shift.value,
-      }),
+      withContactWarnings(AutoMovieMotionHumanBase.enteredStanding(context, { phases }), clock),
     ],
+    operands: [
+      {
+        type: "trunkLean",
+        // The lean reads its spans only once the entered stance binds.
+        get props(): IAutoMovieMotionHumanPartTrunkLean<"start" | "transfer" | "shifted" | "release" | "returned" | "end">["props"] {
+          return {
+            start: "start",
+            end: "end",
+            rise: AutoMovieMotionHumanPhases.span(phases, "start", "shifted"),
+            fall:
+              returnSeconds === undefined
+                ? 0
+                : AutoMovieMotionHumanPhases.span(phases, "release", "end"),
+            ...shift.value,
+          };
+        },
+      },
+    ],
+    get interrupts(): IAutoMovieMotionHumanPreparedCuts {
+      return {
+        any: [
+          {
+            window: { start: "shifted", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+          },
+        ],
+      };
+    },
   });
 }

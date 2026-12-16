@@ -15,9 +15,9 @@
     "@automovie/archetypes": "workspace:^",
     "@automovie/core": "workspace:^",
     "@automovie/evidence": "workspace:^",
+    "@automovie/exchange": "workspace:^",
     "@automovie/gallery": "workspace:^",
     "@automovie/human": "workspace:^",
-    "@automovie/ingest": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@automovie/motions": "workspace:^",
     "@automovie/recovery": "workspace:^",
@@ -36,6 +36,7 @@
     "@types/three": "catalog:three",
     "chalk": "catalog:utils",
     "esbuild": "catalog:vite",
+    "gltf-validator": "catalog:gltf",
     "playwright": "catalog:media",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript"

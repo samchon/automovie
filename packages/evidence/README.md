@@ -4,6 +4,8 @@
 
 This optional package integrates existing production review data with [Evidence](https://github.com/wrtnlabs/evidence). New AutoMovie projects do not install or configure it.
 
+The public declarations use claim and configuration types from `@wrtnlabs/evidence`. Installing this package also installs that dependency. Creating a configuration does not load the external checker or run its parsers.
+
 By default the integration reads production-supplied resources under `docs/contracts/development` and `docs/contracts/story`. The optional `skills` setting selects an existing external resource root.
 
 See the [API reference](https://automovie.dev/api/modules/_automovie_evidence.html) for configuration options.

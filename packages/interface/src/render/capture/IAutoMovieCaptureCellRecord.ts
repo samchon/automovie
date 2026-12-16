@@ -1,6 +1,7 @@
 import type { IAutoMovieCaptureResolution } from "./IAutoMovieCaptureResolution";
 import type { IAutoMovieCaptureSelection } from "./IAutoMovieCaptureSelection";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
+import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionDroppedLabel } from "../inspection/IAutoMovieInspectionDroppedLabel";
 import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectionPick";
 import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspectionTrail";
@@ -71,8 +72,20 @@ export namespace IAutoMovieCaptureCellRecord {
     cause: string;
   }
 
+  /** Per-view address for the source evidence retained by this record. */
+  export interface IInspection {
+    /** Scope owning this cell's findings and coverage. */
+    readonly scope: string;
+
+    /** Source evidence supplied by the producer at this exact placement. */
+    readonly model?: IAutoMovieInspectionDiagnostics.IModel;
+  }
+
   /** A still written to the capture folder, with the evidence it drew. */
   export interface IDrawn {
+    /** Inspection scope and inputs when the placed source supplied them. */
+    readonly inspection?: IInspection;
+
     /** The still was drawn and written. */
     success: true;
 

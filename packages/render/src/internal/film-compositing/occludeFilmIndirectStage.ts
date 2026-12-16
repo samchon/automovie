@@ -5,10 +5,12 @@ import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
 import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
 import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
+import type { FilmMaskSlots } from "./FilmMaskSlots";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
 import type { IFilmOcclusionRaster } from "./IFilmOcclusionRaster";
@@ -16,6 +18,7 @@ import { collectFilmOverlays } from "./collectFilmOverlays";
 import { drawFilmIndirectPass } from "./drawFilmIndirectPass";
 import { prepareFilmIndirectTargets } from "./prepareFilmIndirectTargets";
 import { resolveFilmOcclusionMaterial } from "./resolveFilmOcclusionMaterial";
+import { restoreFilmDestination } from "./restoreFilmDestination";
 
 /**
  * Measure the occlusion visibility of this draw into the visibility target:
@@ -50,6 +53,7 @@ export function occludeFilmIndirectStage(
   // so they occlude nothing.
   const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(scene);
   const swaps: IMaterialSwap[] = [];
+  let prepared: boolean = false;
   try {
     // 4. Depth and view-space normals at the beauty raster.
     for (const object of overlays.keys()) object.layers.mask = 0;
@@ -57,7 +61,8 @@ export function occludeFilmIndirectStage(
     const meshes: THREE.Mesh[] = collectSceneMeshes(scene);
     const patched: (THREE.Material | THREE.Material[])[] = [];
     const live: Set<THREE.MeshNormalMaterial> = new Set();
-    let needsPerMeshOverride: boolean = false;
+    const masks: FilmMaskSlots = new Map();
+    let repeatedSample: boolean = props.sample > 0;
     for (let i: number = 0; i < meshes.length; ++i) {
       const mesh: THREE.Mesh = meshes[i]!;
       const cycle: IAutoMovieRenderFormationCycle | null =
@@ -68,11 +73,11 @@ export function occludeFilmIndirectStage(
       function project(source: THREE.Material): THREE.Material {
         if (!source.visible) return source;
         const normal: THREE.MeshNormalMaterial = resolveFilmOcclusionMaterial(
-          stage, cycle, dual, eight, sparse, source,
+          stage, cycle, dual, eight, sparse, source, masks,
         );
         if (normal !== stage.normal) {
+          if (repeatedSample && !stage.lastNormalVariants.has(normal)) repeatedSample = false;
           live.add(normal);
-          needsPerMeshOverride = true;
         }
         return normal;
       }
@@ -81,17 +86,22 @@ export function occludeFilmIndirectStage(
         patched.push(source.map(project));
       } else patched.push(project(source));
     }
-    // A stage can outlive its scenes. Drop the maps and cycle references of
-    // retired variants without disposing borrowed source textures.
-    for (const [cycle, modes] of stage.normalVariants) {
-      for (const [key, variant] of modes)
-        if (!live.has(variant)) {
-          modes.delete(key);
-          variant.dispose();
-        }
-      if (modes.size === 0) stage.normalVariants.delete(cycle);
+    // Accumulation starts each layer at sample zero. Equal sets on later
+    // samples reuse that layer without aging the other side of the transition.
+    // A changed set always advances retirement, even within the shutter.
+    if (!repeatedSample || live.size !== stage.lastNormalVariants.size) {
+      for (const [cycle, modes] of stage.normalVariants) {
+        for (const [key, variant] of modes)
+          if (!live.has(variant) && !stage.lastNormalVariants.has(variant)) {
+            modes.delete(key);
+            variant.dispose();
+          }
+        if (modes.size === 0) stage.normalVariants.delete(cycle);
+      }
+      stage.lastNormalVariants = live;
     }
-    if (needsPerMeshOverride) {
+    prepared = true;
+    if (live.size !== 0) {
       scene.overrideMaterial = null;
       for (let i: number = 0; i < meshes.length; ++i) {
         const mesh: THREE.Mesh = meshes[i]!;
@@ -130,12 +140,28 @@ export function occludeFilmIndirectStage(
     drawFilmIndirectPass(stage, renderer, stage.blur, targets.visibility);
     stage.uniforms.uFilmOcclusion!.value = targets.visibility.texture;
     stage.filmResolution.set(props.width, props.height);
-  } finally {
-    for (const swap of swaps) swap.mesh.material = swap.material;
-    for (const [object, mask] of overlays) object.layers.mask = mask;
-    scene.overrideMaterial = override;
-    scene.background = background;
-    renderer.setRenderTarget(priorTarget);
-    renderer.autoClear = priorClear;
+  } catch (error) {
+    const cleanup: Array<() => void> = [];
+    if (!prepared) {
+      // Earlier meshes can have rebound slots or admitted fresh cycles.
+      // Do not keep partial bindings across retries.
+      for (const modes of stage.normalVariants.values())
+        for (const variant of modes.values())
+          cleanup.push((): void => variant.dispose());
+      stage.normalVariants.clear();
+      stage.lastNormalVariants.clear();
+    }
+    for (const swap of swaps)
+      cleanup.push((): void => { swap.mesh.material = swap.material; });
+    for (const [object, mask] of overlays)
+      cleanup.push((): void => { object.layers.mask = mask; });
+    cleanup.push(
+      (): void => { scene.overrideMaterial = override; },
+      (): void => { scene.background = background; },
+      (): void => renderer.setRenderTarget(priorTarget),
+      (): void => { renderer.autoClear = priorClear; },
+    );
+    restoreRenderModeState(cleanup, { error });
   }
+  restoreFilmDestination(renderer, priorTarget, priorClear);
 }

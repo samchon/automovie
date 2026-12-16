@@ -13,6 +13,7 @@ import { SURFACE_SWIM_CUTS } from "./SURFACE_SWIM_CUTS";
 import { admitSurfaceSwimEntry } from "./admitSurfaceSwimEntry";
 import { measureBaseSwim } from "./measureBaseSwim";
 import { prepareBaseSwim } from "./prepareBaseSwim";
+import { prepareSurfaceSwimSummary } from "./prepareSurfaceSwimSummary";
 
 /** Prepare an immersed swimmer's stroke after checking that both hands are free. */
 export function prepareSurfaceSwimInPlace(
@@ -61,16 +62,14 @@ export function prepareSurfaceSwimInPlace(
       end: "end",
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: warnings.length === 0
+  return prepareSurfaceSwimSummary(context, {
+    summaries: [phases],
+    parts: [warnings.length === 0
       ? stroke
       : {
           ...stroke,
           warnings: [...warnings, ...(stroke.warnings ?? [])],
-        },
-    parts: [],
-    family: "swim",
+        }],
     interrupts: SURFACE_SWIM_CUTS,
   });
 }

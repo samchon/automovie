@@ -7,7 +7,11 @@ export interface IAutoMovieAnalysisOutcomeSolved {
   /** The solver ran and produced results. */
   success: true;
 
-  /** At least one metric, keys unique; each one measured or explicitly gapped. */
+  /**
+   * At least one metric, keys unique; each one measured or explicitly gapped.
+   *
+   * @minItems 1
+   */
   metrics: IAutoMovieAnalysisMetric[];
 
   /**

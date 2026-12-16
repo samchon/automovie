@@ -10,6 +10,10 @@ import type { IAutoMovieDrivenCurvePoint } from "./IAutoMovieDrivenCurvePoint";
  * this frame, the curve answers its first point's output.
  */
 export interface IAutoMovieDrivenCurve {
-  /** At least one control point, ordered by strictly increasing source. */
+  /**
+   * At least one control point, ordered by strictly increasing source.
+   *
+   * @minItems 1
+   */
   points: IAutoMovieDrivenCurvePoint[];
 }

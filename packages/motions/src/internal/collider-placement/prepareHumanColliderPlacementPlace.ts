@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreBoneNames,
   AutoMovieCoreQuaternion,
 } from "@automovie/core";
 import type {
@@ -16,6 +17,7 @@ import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPla
 /**
  * One ordered numerical placement serves both full and fixed-demand readers.
  * Parameter segments: The neutral segments, in their order.
+ * Parameter select: Optional demand on captured bones, after all profile reads.
  * Returns: The reader of the placed segments from posed bones, a segment whose
  * bone is absent left out.
  */
@@ -25,10 +27,11 @@ export function prepareHumanColliderPlacementPlace<Prepared = undefined>(
     segment: IAutoMovieMotionHumanColliders.ISegment,
     place: number,
   ) => Prepared,
+  select?: (bone: AutoMovieHumanoidBone) => boolean,
 ): (
   bones: IAutoMovieResolvedBones,
 ) => IHumanColliderPlacementPlaced<Prepared>[] {
-  const indexed: readonly IPreparedSegment<Prepared>[] = segments.map(
+  const captured: readonly IPreparedSegment<Prepared>[] = segments.map(
     (
       segment: IAutoMovieMotionHumanColliders.ISegment,
       place: number,
@@ -46,6 +49,12 @@ export function prepareHumanColliderPlacementPlace<Prepared = undefined>(
       shapes: segment.shapes,
     }),
   );
+  const indexed: readonly IPreparedSegment<Prepared>[] = select === undefined
+    ? captured
+    : captured.filter((entry: IPreparedSegment<Prepared>): boolean => {
+        const bone: AutoMovieHumanoidBone | undefined = AutoMovieCoreBoneNames[entry.index];
+        return bone !== undefined && select(bone);
+      });
   const count: number = indexed.length;
   return (
     bones: IAutoMovieResolvedBones,

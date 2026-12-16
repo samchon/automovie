@@ -10,7 +10,10 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHoldHandles,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
@@ -113,6 +116,72 @@ describe("carrier loaded push plan", () => {
       ],
     };
   }
+
+  test("invalid handle times refuse before reading the walk or either handle", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { offset: 8 });
+    for (const [duration, transition, axes] of [
+      [NaN, 0.5, ["duration"]],
+      [Infinity, 0.5, ["duration"]],
+      [0, 0.5, ["duration"]],
+      [2, NaN, ["transition"]],
+      [2, Infinity, ["transition"]],
+      [2, 1, ["transition"]],
+      [-1, -Infinity, ["duration", "transition"]],
+      [NaN, NaN, ["duration", "transition"]],
+    ] as const) {
+      const result: ReturnType<typeof AutoMovieMotionHumanCarrier.holdHandles> =
+        AutoMovieMotionHumanCarrier.holdHandles({
+          ...context,
+          params: { on: "bar", duration, transition },
+          get carrier(): never {
+            throw new Error("An invalid interval cannot consume a walk.");
+          },
+          prop(): never {
+            throw new Error("An invalid interval cannot resolve a handle.");
+          },
+        });
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.axis), axes);
+      for (const error of result.errors) assert.equal(error.location?.filmTime, 8);
+    }
+  });
+
+  test("a walking overlay retains only grips before the first failed handle", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const prop: IAutoMovieMotionHumanProp = gripBar(body);
+    const entry: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHoldHandles> =
+      motionActionContext(body, { on: prop.subject, duration: 2, transition: 0.5 }, { props: [prop] });
+    const context: typeof entry = {
+      ...entry,
+      carrier: {
+        name: "walk",
+        posture: (): IAutoMovieMotionHumanPosture => entry.entry.posture,
+        frame: (): never => { throw new Error("The handles already supply the target frames."); },
+      },
+    };
+    for (const [sites, hands, failures] of [
+      [{}, ["leftHand", "rightHand"], 0],
+      [{ left: "missing" }, [], 1],
+      [{ right: "missing" }, ["leftHand"], 1],
+      [{ left: "missingLeft", right: "missingRight" }, [], 2],
+    ] as const) {
+      const result: ReturnType<typeof AutoMovieMotionHumanCarrier.holdHandles> =
+        AutoMovieMotionHumanCarrier.holdHandles({ ...context, params: { ...entry.params, ...sites } });
+      assert.equal(result.success, failures === 0);
+      if (!result.success) assert.equal(result.errors.length, failures);
+      const motion: IAutoMovieMotionHumanPrepared | null = result.value;
+      assert.ok(motion?.overlay);
+      assert.deepEqual(motion.contacts.filter(
+        (contact: IAutoMovieMotionHumanPreparedContact): boolean => contact.kind === "grip",
+      ).map((contact: IAutoMovieMotionHumanPreparedContact): string => contact.part), hands);
+      if (result.success) {
+        assert.equal(time(motion, "handlesOn"), 0.5);
+        assert.equal(time(motion, "handlesOff"), 1.5);
+      }
+    }
+  });
 
   test("approaches the two handle sites from a planted stance", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

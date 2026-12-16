@@ -48,6 +48,8 @@ export namespace IAutoMovieFilmShading {
      * World radius in metres within which geometry occludes, finite and above
      * zero: about the size of the gaps the film should darken, such as 0.5 for
      * a room's corners and the ground under a figure.
+     *
+     * @exclusiveMinimum 0
      */
     radius: number;
   }

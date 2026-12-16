@@ -35,6 +35,9 @@ import type { IHumanMotionAbortFinding } from "../human-refusal-diagnostics/IHum
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IMotionScheduleBinding } from "../motion-compiler/trace/IMotionScheduleBinding";
+import type { IMotionScheduleTrace } from "../motion-compiler/trace/IMotionScheduleTrace";
+import { prepareScheduleTrace } from "../motion-compiler/trace/prepareScheduleTrace";
 import { describeUnplayedHumanActionEvent } from "../performance-cues/describeUnplayedHumanActionEvent";
 import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandonedHumanActionEvent";
 import { recordPlacedHumanActionEvents } from "../performance-cues/recordPlacedHumanActionEvents";
@@ -60,7 +63,10 @@ export function resolveHumanPerformanceSchedule(
   input: IAutoMovieMotionHumanPerformance.IInput,
   meetings: HumanMeetingIndex,
   composition: IAutoMovieComposition = input.composition,
+  explanation?: IMotionScheduleBinding,
 ): IAutoMovieSchedule {
+  const tracing: IMotionScheduleTrace | undefined =
+    explanation && prepareScheduleTrace(explanation);
   const certifiedStops: Map<IAutoMovieIntent, IAutoMovieMotionHumanSegment> =
     new Map();
   // Each performer's composed prefix, as this resolution's last append left it.
@@ -87,6 +93,7 @@ export function resolveHumanPerformanceSchedule(
       if (node.type === "at" && root !== undefined)
         skipDependent(node.part, root);
       addFinding({ ...finding, source: error, ...(root === undefined ? {} : { causedBy: root }) }, site.start);
+      tracing?.refused(root);
       return true;
     },
     timing: (
@@ -122,6 +129,7 @@ export function resolveHumanPerformanceSchedule(
           prefixes,
           context.checkCut,
           context.reserveEntry,
+          tracing?.current(),
         )(context.start);
         // A dependent alignment can refuse at this same second. Keep the
         // producer finding in the order the placements actually attempted.
@@ -138,17 +146,21 @@ export function resolveHumanPerformanceSchedule(
             collect(finding, context.start, cause);
             recorded.add(finding);
           }
+          let dropped: IAutoMovieMotionError.IDroppedAction | undefined;
           if (intent.anchor !== undefined) {
             const first: (typeof placed.errors)[number] | undefined = placed.errors[0];
-            missing.set(intent.anchor, root ?? {
+            const anchor: string = intent.anchor;
+            dropped = root ?? {
               performer: intent.subject,
               act: intent.capability,
               instance: first?.domain === "motion" && first.instance > 0
                 ? first.instance
                 : readHumanPerformanceWhere(self, intent).instance,
               anchor: intent.anchor,
-            });
+            };
+            missing.set(anchor, dropped);
           }
+          tracing?.refused(root, dropped);
         } else if (intent.anchor !== undefined) missing.delete(intent.anchor);
         return placed;
       } finally {
@@ -183,6 +195,7 @@ export function resolveHumanPerformanceSchedule(
         recordHumanRefusal(self,
           error.locate(readHumanPerformanceWhere(self, intent)),
         );
+        tracing?.refused();
         return undefined;
       }
     },
@@ -207,13 +220,16 @@ export function resolveHumanPerformanceSchedule(
         if (!overlay && entry.cut === undefined) return;
         if (overlay) {
           const where = readHumanPerformanceWhere(self, entry.intent);
-          for (const finding of humanPerformanceOverlaysFinish(self, person, entry))
-            addFinding({
+          for (const finding of humanPerformanceOverlaysFinish(self, person, entry)) {
+            const located: IAutoMovieMotionError = {
               ...finding,
               performer: finding.performer || where.performer,
               act: finding.act || where.act,
               instance: finding.instance || where.instance,
-            }, finding.location?.filmTime ?? entry.end);
+            };
+            addFinding(located, finding.location?.filmTime ?? entry.end);
+            if (tracing && located.severity === "error") tracing.refused(located.causedBy);
+          }
         }
         if (entry.cut !== undefined)
           humanPerformanceContactsCutHolds(person, entry.index, entry.end).apply();
@@ -223,6 +239,7 @@ export function resolveHumanPerformanceSchedule(
           self, error.locate(readHumanPerformanceWhere(self, entry.intent)),
           entry.end,
         );
+        tracing?.refused();
       }
     },
     realizedEnd: (entry: IAutoMovieScheduleEntry): number | undefined =>
@@ -254,6 +271,7 @@ export function resolveHumanPerformanceSchedule(
         if (!aligned.success) {
           for (const finding of aligned.errors) collect(finding, target);
           for (const warning of aligned.warnings ?? []) collect(warning, target);
+          tracing?.refused();
           return undefined;
         }
         return aligned.value;
@@ -261,14 +279,19 @@ export function resolveHumanPerformanceSchedule(
         if (!isHumanMotionAbort(error) || error.structural) throw error;
         if (findHumanPerson(self, intent.subject) === undefined) throw error;
         recordHumanRefusal(self, error.locate(where), target);
+        tracing?.refused();
         return undefined;
       }
     },
-  });
+  }, tracing?.callback);
   for (const warning of result.warnings ?? []) collect(warning);
   if (result.success) return result.value;
-  for (const finding of result.errors)
-    if (!recorded.has(finding)) collect(finding);
+  for (const finding of result.errors) {
+    if (recorded.has(finding)) continue;
+    if (tracing && finding.domain === "schedule" && finding.kind !== "callback")
+      tracing.final(finding.site);
+    collect(finding);
+  }
   return result.value ?? { entries: [], end: 0 };
 
   // A skipped subtree cannot publish its anchors. Adjacent actions on the

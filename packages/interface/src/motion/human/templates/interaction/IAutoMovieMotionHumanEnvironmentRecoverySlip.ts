@@ -12,6 +12,8 @@ export interface IAutoMovieMotionHumanEnvironmentRecoverySlip {
   /**
    * Static friction coefficient of the staged surface, dimensionless and
    * non-negative.
+   *
+   * @minimum 0
    */
   coefficient: number;
 

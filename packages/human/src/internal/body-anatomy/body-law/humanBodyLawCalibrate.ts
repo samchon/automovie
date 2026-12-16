@@ -2,21 +2,21 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyLane,
   IAutoMovieHumanBodyLaw,
-  IAutoMovieHumanParameters,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodyLaneRealize } from "../body-lane/humanBodyLaneRealize";
-import { humanBodyLawDefine } from "./humanBodyLawDefine";
+import type { IHumanBodyGeneration } from "./IHumanBodyGeneration";
+import { humanBodyLawCompose } from "./humanBodyLawCompose";
 
 /**
  * Complete the normal calibration by realizing its exact shared source
  * definition.
  */
 export function humanBodyLawCalibrate(
-  params: IAutoMovieHumanParameters,
+  generation: IHumanBodyGeneration,
 ): IAutoMovieResult<IAutoMovieHumanBodyLaw.IOutput, IAutoMovieGeometryError, null> {
-  const authored = humanBodyLawDefine(params);
+  const authored = humanBodyLawCompose(generation);
   if (!authored.success) return authored;
   const definition = authored.value;
   const { standing, head: headLane, skeleton } = definition;

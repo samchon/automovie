@@ -20,7 +20,11 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * states its volume either with a shell or with convex cells, never both.
  */
 export interface IAutoMovieSpaceShell {
-  /** Finite world-space vertices, in metres, the triangles index; at least four. */
+  /**
+   * Finite world-space vertices, in metres, the triangles index; at least four.
+   *
+   * @minItems 4
+   */
   vertices: IAutoMovieVector3[];
 
   /**
@@ -28,6 +32,8 @@ export interface IAutoMovieSpaceShell {
    * `triangles[3i+1]` and `triangles[3i+2]` are one face. Each index is a whole
    * number naming a vertex, and the length is a multiple of three with at least
    * four faces, because nothing fewer closes a solid.
+   *
+   * @minItems 12
    */
   triangles: number[];
 }

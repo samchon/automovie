@@ -43,7 +43,11 @@ export interface IAutoMovieQuadraticConicProgram {
   /** Cumulative positive constraint-row scaling, initially identity. */
   e: Float64Array;
 
-  /** Cumulative positive objective scaling, initially one. */
+  /**
+   * Cumulative positive objective scaling, initially one.
+   *
+   * @exclusiveMinimum 0
+   */
   c: number;
 
   /** Infinity norm of original q before equilibration. */

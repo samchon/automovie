@@ -1,9 +1,11 @@
+import type { IHumanSkinCachePlugin } from "./IHumanSkinCachePlugin";
 import type { IViteClientEnvironment } from "./IViteClientEnvironment";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 
 import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
+import type { IFrameBufferSlot } from "./IFrameBufferSlot";
 import type { IFrameTransport } from "./IFrameTransport";
 import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
 import { createFrameTransport } from "./createFrameTransport";
@@ -31,6 +33,7 @@ import { writeProductionModulePage } from "./writeProductionModulePage";
  */
 export async function serveProductionDrawPage(
   props: AutoMovieHostPage.IServeDrawPageInput,
+  slot?: IFrameBufferSlot,
 ): Promise<AutoMovieHostPage.IServeDrawPageHandle> {
   const vite: IVite = props.vite as IVite;
   const page: AutoMovieHostProductionPage.IWrittenPage =
@@ -49,25 +52,52 @@ export async function serveProductionDrawPage(
   const skinArchives: IHumanSkinMemoryStore | undefined =
     props.reuseSkinArchives === true ? createHumanSkinMemoryStore() : undefined;
   const bundleCache: Map<string, string> = new Map();
+  let skin: IHumanSkinCachePlugin | undefined;
+  let server: IViteDevServer | undefined;
+  let transport: IFrameTransport | undefined;
+  let closing: Promise<void> | undefined;
+  async function release(): Promise<void> {
+    try {
+      try {
+        transport?.clear();
+      } finally {
+        await skin?.close();
+      }
+    } finally {
+      skinArchives?.clear();
+      bundleCache.clear();
+      try {
+        await server?.close();
+      } finally {
+        page.remove();
+      }
+    }
+  }
+  function close(): Promise<void> {
+    closing ??= release();
+    return closing;
+  }
   try {
     const served: (() => void) | undefined = props.begin?.("vite-serve");
     const port: number = await findAvailableLoopbackPort();
-    const transport: IFrameTransport = createFrameTransport(port);
-    const server: IViteDevServer = await vite.createServer({
+    const frames: IFrameTransport = createFrameTransport(port, slot);
+    transport = frames;
+    skin = createHumanSkinCachePlugin(props.root, port, {
+      modulePath: path.resolve(props.root, props.module),
+      bundleCache,
+      ...(skinArchives === undefined ? {} : { skinArchives }),
+    });
+    server = await vite.createServer({
       ...planProductionPageViteConfig(page),
       plugins: [
-        createHumanSkinCachePlugin(props.root, port, {
-          modulePath: path.resolve(props.root, props.module),
-          bundleCache,
-          ...(skinArchives === undefined ? {} : { skinArchives }),
-        }),
+        skin,
         createMotionTrackPlugin(props.root, port),
         {
           name: "automovie-frame-transport",
           configureServer(devServer: IViteServerMiddlewareHost): void {
             devServer.middlewares.use(
               "/__automovie/frame",
-              transport.middleware,
+              frames.middleware,
             );
           },
         },
@@ -81,35 +111,26 @@ export async function serveProductionDrawPage(
         watch: null,
       },
     });
-    try {
-      const client: IViteDevServerEnvironments["client"] | undefined =
-        server.environments?.client;
-      if (client === undefined)
-        throw new Error(
-          `The Vite server in ${props.root} has no client environment. Install the Vite version required by automovie's peer dependencies.`,
-        );
-      await server.listen();
-      await settleProductionPageDependencies(client, `/${page.entryScript}`);
-    } catch (error) {
-      await server.close();
-      throw error;
-    }
+    const client: IViteDevServerEnvironments["client"] | undefined =
+      server.environments?.client;
+    if (client === undefined)
+      throw new Error(
+        `The Vite server in ${props.root} has no client environment. Install the Vite version required by automovie's peer dependencies.`,
+      );
+    await server.listen();
+    await settleProductionPageDependencies(client, `/${page.entryScript}`);
     served?.();
     return {
       url: `http://127.0.0.1:${port}/${page.entry}`,
-      frameTransport: transport.handle,
-      close: async (): Promise<void> => {
-        transport.clear();
-        skinArchives?.clear();
-        bundleCache.clear();
-        await server.close();
-        page.remove();
-      },
+      frameTransport: frames.handle,
+      close,
     };
   } catch (error) {
-    skinArchives?.clear();
-    bundleCache.clear();
-    page.remove();
+    try {
+      await close();
+    } catch (cleanup) {
+      throw new AggregateError([error, cleanup], "Page startup and cleanup failed.");
+    }
     throw error;
   }
 }

@@ -72,6 +72,8 @@ export interface IAutoMovieBuiltConnector {
   /**
    * World-space center route, including both endpoints: at least two finite
    * points, consecutive ones more than `1e-9` metres apart.
+   *
+   * @minItems 2
    */
   route: IAutoMovieVector3[];
 
@@ -91,6 +93,8 @@ export interface IAutoMovieBuiltConnector {
    * State the constant pair ({@link width} and {@link clearHeight}, both
    * positive) or the varying {@link sections}, never both and never neither, as
    * {@link IAutoMovieSurface} refuses a height rule stated twice.
+   *
+   * @exclusiveMinimum 0
    */
   width?: number;
 
@@ -103,6 +107,8 @@ export interface IAutoMovieBuiltConnector {
    * At least two entries ordered by strictly increasing
    * {@link IAutoMovieConnectorSection.at}, the first at `0` and the last at `1`,
    * so every point of the route has a section on both sides of it.
+   *
+   * @minItems 2
    */
   sections?: IAutoMovieConnectorSection[];
 

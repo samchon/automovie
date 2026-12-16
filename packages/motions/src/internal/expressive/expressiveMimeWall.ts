@@ -1,17 +1,10 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
-} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanExpressive } from "../../templates/expression/expressive/AutoMovieMotionHumanExpressive";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareMimeWall } from "./prepareMimeWall";
 import { recoveryCuts } from "./recoveryCuts";
 
 /**
@@ -24,26 +17,12 @@ export function expressiveMimeWall(
   const hand: ReturnType<typeof admitHumanEntryFreeHand> =
     admitHumanEntryFreeHand(context, { side, axis: "side" });
   if (!hand.success) return hand;
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
-    "approach" | "wallTouched" | "wallReleased"
-  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "approach", length: approach, fixed: true, event: false },
-      { name: "wallTouched", length: hold, fixed: true },
-      { name: "wallReleased", length: recover, fixed: true },
-    ],
-  });
-  if (!timed.success) return withContactWarnings(timed, hand);
-  const phases: IAutoMovieMotionHumanPhases<
-    "approach" | "wallTouched" | "wallReleased" | "start" | "end"
-  > = timed.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanReach.arm(context, {
-          phases,
+    prepareMimeWall(context, {
+      lengths: { approach, wallTouched: hold, wallReleased: recover },
+      operands: [{
+        type: "reachArm",
+        props: {
           side,
           shape: "flat",
           recourse: [],
@@ -66,13 +45,12 @@ export function expressiveMimeWall(
             },
           ],
           back: "end",
-        }),
-      ],
-      family: "mimeWall",
-      decisive: "wallTouched",
-      interrupts: recoveryCuts("wallReleased"),
+        },
+      }],
+      get interrupts(): ReturnType<typeof recoveryCuts> {
+        return recoveryCuts("wallReleased");
+      },
     }),
     hand,
-    timed,
   );
 }

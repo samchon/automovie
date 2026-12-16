@@ -1,7 +1,7 @@
-import type { AutoMovieMotionHumanTrace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
+import type { IAutoMovieMotionHumanTrace } from "@automovie/interface";
 
 export interface ISwipe extends Pick<
-  AutoMovieMotionHumanTrace.ISwipe<string>,
+  IAutoMovieMotionHumanTrace.ISwipe<string>,
   "side" | "screen" | "from" | "to"
 > {
   start: number;

@@ -22,6 +22,8 @@ export interface IAutoMovieMotionHumanLanceCouch {
   /**
    * Seconds the point takes to come from the couch onto the target's line
    * before the strike, and back up after it; positive.
+   *
+   * @exclusiveMinimum 0
    */
   lower: number;
 

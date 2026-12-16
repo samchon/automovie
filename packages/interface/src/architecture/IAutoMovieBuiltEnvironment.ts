@@ -48,6 +48,8 @@ export interface IAutoMovieBuiltEnvironment {
    * exactly one unit's roots, so nothing in the work is unattributed. A
    * skybridge is a work-owned relation between two units rather than a third
    * unit. Its connector may cross units, but its roots may not.
+   *
+   * @minItems 1
    */
   buildings: IAutoMovieBuildingUnit[];
 

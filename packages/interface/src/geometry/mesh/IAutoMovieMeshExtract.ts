@@ -79,6 +79,8 @@ export namespace IAutoMovieMeshExtract {
     /**
      * Owns points and tangent tuples in loop order, with at least four knots
      * and no repeated closing point.
+     *
+     * @minItems 4
      */
     knots: IAutoMoviePlanarHermiteKnot[];
 

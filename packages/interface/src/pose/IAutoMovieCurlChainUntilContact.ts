@@ -95,7 +95,11 @@ export namespace IAutoMovieCurlChainUntilContact {
     /** The one chain bone eligible for this overlap. */
     bone: AutoMovieHumanoidBone;
 
-    /** Maximum depth within the common root region, metres and positive. */
+    /**
+     * Maximum depth within the common root region, metres and positive.
+     *
+     * @exclusiveMinimum 0
+     */
     depth: number;
 
     /** Share of the chain bone's core, measured from its root, that may overlap. */

@@ -5,17 +5,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanPhases,
-} from "../../primitives/human/authoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTextile } from "../../templates/everyday/tasks/AutoMovieMotionHumanTextile";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { HumanWaveFlagPhase } from "./HumanWaveFlagPhase";
+import { WAVE_FLAG } from "./WAVE_FLAG";
 
 /** Wave a rigid staff and let the cloth solver follow the sewn hoist. */
 export function prepareHumanWaveFlag(
@@ -62,7 +59,7 @@ export function prepareHumanWaveFlag(
     open: "minimum",
   });
   if (!settled.success) return settled;
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing" | "extended" | "reversed", "settled">> = AutoMovieMotionHumanPhases.sequenceResult(
+  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<HumanWaveFlagPhase, "settled">> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
       phases: [
@@ -74,26 +71,25 @@ export function prepareHumanWaveFlag(
     },
   );
   if (!timing.success) return withContactWarnings(timing, out, back, settled);
-  const phases: typeof timing.value = timing.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.move(context, {
-          phases,
-          lead: side,
-          prop: staff,
-          frame,
-          path: [
-            { time: "extended", pose: outward.pose },
-            { time: "reversed", pose: inward.pose },
-            { time: "settled", pose: settle.pose },
-          ],
-          recourse: [],
-        }),
+    WAVE_FLAG(context, {
+      clocks: [timing.value],
+      operands: [
+        {
+          type: "custodyMove",
+          props: {
+            lead: side,
+            prop: staff,
+            frame,
+            path: [
+              { time: "extended", pose: outward.pose },
+              { time: "reversed", pose: inward.pose },
+              { time: "settled", pose: settle.pose },
+            ],
+            recourse: [],
+          },
+        },
       ],
-      decisive: "reversed",
     }),
     out,
     back,

@@ -16,7 +16,11 @@ export namespace AutoMovieCoreSpectralField {
    * One travelling wave: `amplitude cos(vector · point − frequency t + phase)`.
    */
   export interface IWave {
-    /** The amplitude, in the field's unit, not negative. */
+    /**
+     * The amplitude, in the field's unit, not negative.
+     *
+     * @minimum 0
+     */
     amplitude: number;
 
     /** The wave vector, radians per metre. */
@@ -89,6 +93,9 @@ export namespace AutoMovieCoreSpectralField {
     /**
      * The half angle the directions spread over, degrees, 0 to 180; 0 draws
      * every wave along `direction`.
+     *
+     * @minimum 0
+     * @maximum 180
      */
     spread: number;
 

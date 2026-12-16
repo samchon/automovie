@@ -5,7 +5,8 @@ import type {
   IAutoMovieMotionHumanSurfaceSnowGlide,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { prepareActionSummary } from "../../action-preparation/prepareActionSummary";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { normalizeSnowGlide } from "../../snow/normalizeSnowGlide";
 import { planSnowGlide } from "../../surface-glide/planSnowGlide";
@@ -26,14 +27,13 @@ export function humanSurfaceSnowGlide(
     params,
   });
   if (planned.value === null) return noHumanMotionValue(planned);
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      ...planned.value,
-      interrupts: HUMAN_SURFACE_AT_END,
-      yields: HUMAN_SURFACE_YIELDS,
-    },
-  );
+  const prepared: ReturnType<typeof prepareActionSummary> = prepareActionSummary(context, {
+    summaries: [planned.value.phases],
+    parts: [planned.value.base],
+    tails: [planned.value.parts],
+    interrupts: HUMAN_SURFACE_AT_END,
+    yields: HUMAN_SURFACE_YIELDS,
+  });
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(planned.warnings ?? []),
     ...(prepared.warnings ?? []),

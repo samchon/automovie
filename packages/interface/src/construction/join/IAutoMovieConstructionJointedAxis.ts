@@ -38,6 +38,8 @@ export interface IAutoMovieConstructionJointedAxis {
   /**
    * The first end, each joint's centre in order, and the last end, metres in
    * the construction's frame; at least two.
+   *
+   * @minItems 2
    */
   centres: IAutoMovieVector3[];
 

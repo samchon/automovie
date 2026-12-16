@@ -22,9 +22,19 @@ export interface IAutoMovieHelperTwistSwing {
   /** The humanoid bone whose rotation from its rest is split. */
   source: AutoMovieHumanoidBone;
 
-  /** Share of the source's twist, finite in `[-1, 1]`. */
+  /**
+   * Share of the source's twist; finite.
+   *
+   * @minimum -1
+   * @maximum 1
+   */
   twist: number;
 
-  /** Share of the source's swing, finite in `[-1, 1]`. */
+  /**
+   * Share of the source's swing; finite.
+   *
+   * @minimum -1
+   * @maximum 1
+   */
   swing: number;
 }

@@ -20,7 +20,11 @@ export namespace IAutoMoviePlacedContinuity {
    * instant.
    */
   export interface IEndpoint {
-    /** Canonical film presentation seconds, finite and nonnegative. */
+    /**
+     * Canonical film presentation seconds, finite and nonnegative.
+     *
+     * @minimum 0
+     */
     readonly seconds: number;
 
     /**

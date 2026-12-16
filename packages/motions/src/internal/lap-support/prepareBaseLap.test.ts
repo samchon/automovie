@@ -12,7 +12,10 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan";
 
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { handover } from "../action-placement/prepare-pace-human-motion/handover";
+import { readAuthoredHumanMotion } from "../action-placement/readAuthoredHumanMotion";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { prepareBaseLap } from "./prepareBaseLap";
 import { planSitOnLap } from "./planSitOnLap";
@@ -73,6 +76,21 @@ describe("prepareBaseLap", () => {
       prepared.contacts.filter((c: typeof prepared.contacts[number]): boolean => c.part === "seat").length,
       2,
     );
+
+    // Placing suppresses the final action reader's settlement probe.
+    const placing = { ...context, handover: handover(undefined, undefined, true) };
+    delete placing.settled;
+    let observed: boolean = false;
+    const attempt: ReturnType<typeof readAuthoredHumanMotion> = readAuthoredHumanMotion(placing, (active) => {
+      const base = requireMotionValue(prepareBaseLap(active, {
+        phases, partner: "host", times: { seated: "seated" },
+      }));
+      assert.ok(observed);
+      return AutoMovieMotionHumanAuthoring.prepareResult(active, { phases, base, parts: [] });
+    }, () => {
+      observed = true;
+    });
+    assert.ok(attempt.success);
 
     {
       const finding: IAutoMovieMotionError = readMotionFinding(prepareBaseLap(context, {

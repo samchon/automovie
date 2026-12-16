@@ -1,6 +1,7 @@
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
+  IAutoMovieHumanPreparedSkinJaw,
 } from "@automovie/interface";
 
 /** A Human's jaw joint and the motions its ARKit jaw channels give it. */
@@ -11,20 +12,37 @@ export interface IHumanJawRig {
   /** The lower central incisors' edge at rest, metres. */
   incisor: AutoMovieVector3Tuple;
 
-  /** MetaHuman's `FACIAL_C_Jaw` carried onto this head, metres. */
+  /** Registered condyle midpoint or transferred legacy facial joint, metres. */
   facialJaw: AutoMovieVector3Tuple;
 
   /**
-   * The turn about +Z of the similarity carrying MetaHuman's head onto this
-   * one, degrees.
+   * Sagittal turn of the registered forward vector or transferred head, degrees.
+   *
+   * @minimum -180
+   * @maximum 180
    */
   headTurn: number;
 
-  /** The incisors' edge's distance from the pivot, metres. */
+  /**
+   * Lower incisal edge midpoint's perpendicular distance to the hinge axis, metres.
+   *
+   * @exclusiveMinimum 0
+   */
   reach: number;
 
-  /** The flexion that opens the incisors 52.9 mm, degrees. */
+  /**
+   * Maximum flexion in degrees under this jaw's calibration.
+   *
+   * @exclusiveMinimum 0
+   * @exclusiveMaximum 180
+   */
   flexionLimit: number;
+
+  /** Registered frame and clinical measurement, absent on a legacy chord rig. */
+  registration?: {
+    axes: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
+    metric: IAutoMovieHumanPreparedSkinJaw.IInterincisal;
+  };
 
   /** Each channel's motion at weight 1. */
   channels: IHumanJawRig.IChannel[];
@@ -57,8 +75,7 @@ export namespace IHumanJawRig {
     rotation: AutoMovieQuaternionTuple;
 
     /**
-     * The slide the turn about the pivot leaves of MetaHuman's motion, in the
-     * head's frame, metres.
+     * Translation after rotation about the pivot, in the figure frame, metres.
      */
     residual: AutoMovieVector3Tuple;
 

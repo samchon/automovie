@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { PROBES as LOFT_STATION_PROBES } from "../loft/engineLoftStations/PROBES";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 
 /** Number of evenly strided ring phases probed for axial chord error. */
@@ -125,6 +126,7 @@ export function thinConstructionFaceStations(
   const ringBuffer: Float64Array | null = needChordCheck
     ? new Float64Array(n * probeCount * 3)
     : null;
+  let warnings: IAutoMovieGeometryError[] | undefined;
   if (ringBuffer !== null) {
     let probeToCachedIndex: Int32Array | null = null;
     if (cachedRings !== undefined && cachedRings.size > 0) {
@@ -155,15 +157,12 @@ export function thinConstructionFaceStations(
           point = cachedRing![cachedIndex]!;
         } else {
           const v: number = probePhases[p]!;
-          if (surface.point !== undefined) {
-            const read = surface.point(u, v);
-            if (!read.success) return read;
-            point = read.value;
-          } else {
-            const read = surface.jet(u, v);
-            if (!read.success) return read;
-            point = read.value.p;
-          }
+          const read: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(surface, u, v);
+          if (read.warnings !== undefined)
+            for (const warning of read.warnings) (warnings ??= []).push(warning);
+          if (!read.success)
+            return warnings === undefined ? read : { ...read, warnings };
+          point = read.value;
         }
         const at: number = rowOffset + 3 * p;
         ringBuffer[at] = point[0];
@@ -246,7 +245,9 @@ export function thinConstructionFaceStations(
     anchor = best;
   }
 
-  return { success: true, value: out };
+  return warnings === undefined
+    ? { success: true, value: out }
+    : { success: true, value: out, warnings };
 }
 
 /** Pick up to `RING_PROBES` evenly strided phases from the face's phase array. */

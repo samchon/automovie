@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanWork,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
@@ -17,6 +18,7 @@ import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/tim
 import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { poseKeysResult } from "./poseKeysResult";
+import { poseRoot } from "./poseRoot";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("poseKeys", () => {
@@ -59,6 +61,28 @@ describe("poseKeys", () => {
       [[0, (end - 0.5) / 2, end - 0.5], ["start", "contact", "end"]],
     ] as const)
       requireMotionValue(poseKeysResult(context, keys(angles, at)));
+  });
+
+  test("refuses unrepresentable selected joint and root motion on an admitted clock", (): void => {
+    const long: IAutoMovieMotionHumanPhases = {
+      ...phases, end: 1e100, time: (name: IAutoMovieMotionHumanPhases.Instant): number => name === "start" ? 0 : 1e100,
+    };
+    const joint: ReturnType<typeof poseKeysResult> = poseKeysResult(context, {
+      ...keys([0, 8], ["start", "end"]), phases: long, channels: ["trunk"],
+    });
+    const rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const root: ReturnType<typeof poseRoot> = poseRoot(context, {
+      phases: long,
+      keys: [
+        { time: "start", root: { position: { x: 0, y: 0, z: 0 }, rotation } },
+        { time: "end", root: { position: { x: 1, y: 0, z: 0 }, rotation } },
+      ],
+    });
+    for (const outcome of [joint, root]) {
+      assert.ok(!outcome.success);
+      assert.equal(outcome.value, null);
+      assert.equal(outcome.errors[0]!.axis, "keys");
+    }
   });
 
   test("selects nonadjacent joints after range admission without fitting unrequested goals", () => {

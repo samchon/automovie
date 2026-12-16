@@ -59,6 +59,7 @@ export namespace IAutoMovieFitPhysicalWholeBodyTarget {
      * Positive update budget, at most 64.
      *
      * @exclusiveMinimum 0
+     * @maximum 64
      */
     iterations: number;
     /**

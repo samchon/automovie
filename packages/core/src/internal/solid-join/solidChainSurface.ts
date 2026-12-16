@@ -24,6 +24,7 @@ import { prepareSampler1 } from "../surface-frame/engineLoftJet/prepareSampler1"
 import { sampler as loftJetSampler } from "../surface-frame/engineLoftJet/sampler";
 import { sampler1 as loftJetSampler1 } from "../surface-frame/engineLoftJet/sampler1";
 import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
+import { solidChainPointSources } from "./solidChainPointSources";
 import { solidSurfaceJet1 } from "./solidSurfaceJet1";
 
 export function solidChainSurface(
@@ -203,6 +204,7 @@ export function solidChainSurface(
       };
     },
   };
+  solidChainPointSources.set(value, { chain, point: value.point! });
   solidSurfaceJet1.set(
     value,
     (

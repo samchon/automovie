@@ -95,6 +95,18 @@ describe("planVideoEncoding", (): void => {
     assert.ok(plan.args.indexOf("-t") > plan.args.indexOf("-ac"));
   });
 
+  test("accepts both exact nine-frame projections while keeping the NTSC rate", (): void => {
+    const fps: number = 24000 / 1001;
+    for (const durationSeconds of [9 / fps, 9009 / 24000]) {
+      const result: ReturnType<typeof planVideoEncoding> = planVideoEncoding({
+        spec: spec(fps), durationSeconds, frameDir: "f", outputPath: "o", audio: null,
+      });
+      assert.ok(result.success);
+      assert.equal(result.value.frameCount, 9);
+      assert.deepEqual(result.value.frameRate, { numerator: 24000, denominator: 1001 });
+    }
+  });
+
   test("refuses a clock that is not a whole number of frames in range", (): void => {
     const clocks: IClock[] = [
       { fps: 24, duration: 1.01 },

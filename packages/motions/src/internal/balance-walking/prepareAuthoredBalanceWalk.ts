@@ -4,16 +4,16 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanBalanceWalk } from "../../templates/activity/exercise/AutoMovieMotionHumanBalanceWalk";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import type { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { prepareBalanceWalk } from "./prepareBalanceWalk";
 
 /** Place local footwork and keyed contacts on the named beam. */
 export function prepareAuthoredBalanceWalk(
@@ -58,39 +58,34 @@ export function prepareAuthoredBalanceWalk(
         });
   const pole: string | undefined =
     params.type === "footwork" ? params.pole : undefined;
-  return prepareHumanSupportedAction(
-    context,
-    phases,
-    clock.warnings === undefined
-      ? support
-      : { ...support, warnings: [...clock.warnings, ...(support.warnings ?? [])] },
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts:
-          pole === undefined
-            ? []
-            : [
-                AutoMovieMotionHumanCustody.prepareCarry(context, {
-                  phases,
-                  prop: pole,
-                  sides: ["left", "right"],
-                  start: "start",
-                  end: "end",
-                }),
-              ],
-        interrupts: {
-          balanceWalk: [
+  return prepareBalanceWalk(context, {
+    clocks: [phases],
+    parts: [
+      clock.warnings === undefined
+        ? support
+        : { ...support, warnings: [...clock.warnings, ...(support.warnings ?? [])] },
+    ],
+    groups: [
+      pole === undefined
+        ? []
+        : [
             {
-              window: { start: 1, end: 1 },
-              kind: "inertialize",
-              entry: 0,
-              keep: pole === undefined ? ["stanceFoot"] : ["stanceFoot", "grip"],
+              type: "custodyCarry",
+              props: { prop: pole, sides: ["left", "right"], start: "start", end: "end" },
             },
           ],
+    ],
+    // Keep the stance foot, and a carried pole's grips, through a repeated crossing.
+    interrupts: {
+      balanceWalk: [
+        {
+          window: { start: 1, end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          keep: pole === undefined ? ["stanceFoot"] : ["stanceFoot", "grip"],
         },
-        ...(params.type === "footwork" ? { decisive: "footfall1" } : {}),
-      }),
-  );
+      ],
+    } satisfies IAutoMovieMotionHumanPreparedCuts,
+    ...(params.type === "footwork" ? { decisive: "footfall1" } : {}),
+  });
 }

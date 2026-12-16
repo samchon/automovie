@@ -4,23 +4,17 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareRetainedTravelStance } from "./prepareRetainedTravelStance";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
-import { retainHumanTravelClock } from "./retainHumanTravelClock";
 
 /** Plan both route legs and hold the intermediate stance until departure. */
 export function prepareHumanRouteWithStop(
@@ -61,35 +55,20 @@ export function prepareHumanRouteWithStop(
       ],
     });
   if (!clock.success) return withContactWarnings(clock, first, second);
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "first" | "resume" | "end"
-  > = clock.value;
-  const travel: ReturnType<typeof AutoMovieMotionHumanBase.travel> = AutoMovieMotionHumanBase.travel(
-    context,
-    {
-      ...route,
-      phases,
-      start: "start",
-      end: "end",
-      pass: { target: stop, time: "resume" },
-    },
-  );
-  return prepareHumanSupportedAction(
-    context,
-    phases,
-    withContactWarnings(
-      retainHumanTravelClock(travel, phases.end),
-      first,
-      second,
-      clock,
-    ),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        interrupts: TRAVEL_STAND_AT_END,
-        decisive: "arrive",
-        phases,
-        base,
-        parts: [],
-      }),
-  );
+  return prepareRetainedTravelStance(context, {
+    clocks: [clock.value],
+    operands: [{
+      type: "travel",
+      props: {
+        ...route,
+        start: "start",
+        end: "end",
+        pass: { target: stop, time: "resume" },
+      },
+      retain: "trackEnd",
+      prior: [first, second, clock],
+    }],
+    decisive: "arrive",
+    interrupts: TRAVEL_STAND_AT_END,
+  });
 }

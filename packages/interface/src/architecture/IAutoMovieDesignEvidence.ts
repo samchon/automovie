@@ -26,6 +26,8 @@ export interface IAutoMovieDesignEvidence {
   /**
    * Candidate ids cited as the basis of the authored decision; at least one,
    * each a candidate of {@link document}.
+   *
+   * @minItems 1
    */
   candidates: string[];
 

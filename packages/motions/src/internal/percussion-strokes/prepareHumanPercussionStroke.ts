@@ -8,13 +8,12 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanInstrumentStroke,
 } from "../../primitives/human/authoring";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { PERCUSSION_STROKE_HEIGHT } from "./PERCUSSION_STROKE_HEIGHT";
+import { prepareStrokeAction } from "./prepareStrokeAction";
 
 /** Compose the full stick stroke with the entering grip still held. */
 export function prepareHumanPercussionStroke(
@@ -52,20 +51,8 @@ export function prepareHumanPercussionStroke(
   const arm: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> = stroke.success
     ? { ...stroke, value: stroke.value.arm }
     : { ...stroke, value: null };
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+  return prepareStrokeAction(context, {
+    clocks: [phases],
     parts: arm.success ? [arm, custody] : [custody, arm],
-    decisive: "contact1",
-    interrupts: {
-      any: [
-        {
-          window: { start: "recover", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("smooth"),
-        },
-      ],
-    },
   });
 }

@@ -25,6 +25,8 @@ export namespace IAutoMovieSecondaryChain {
     /**
      * The segment's undamped natural frequency, hertz; positive. Higher follows
      * the anchor more tightly.
+     *
+     * @exclusiveMinimum 0
      */
     frequency: number;
 
@@ -110,6 +112,8 @@ export namespace IAutoMovieSecondaryChain {
     /**
      * The spacing of the knots the anchor's acceleration is read at, seconds;
      * positive. `AutoMovieCoreMotionSecondary.STEP` when absent.
+     *
+     * @exclusiveMinimum 0
      */
     step?: number;
   }

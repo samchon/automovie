@@ -14,7 +14,11 @@ import { pathPrepare } from "../../internal/motion-path/pathPrepare";
 export namespace AutoMovieCoreMotionPath {
   /** The points a path passes through and how it joins them. */
   export interface IProps {
-    /** At least two points, metres; consecutive points differ. */
+    /**
+     * At least two points, metres; consecutive points differ.
+     *
+     * @minItems 2
+     */
     points: readonly IAutoMovieVector3[];
 
     /**
@@ -65,7 +69,11 @@ export namespace AutoMovieCoreMotionPath {
 
   /** The nearest place on a path to a point. */
   export interface INearest extends ISample {
-    /** The distance from the point to the path, metres, not negative. */
+    /**
+     * The distance from the point to the path, metres, not negative.
+     *
+     * @minimum 0
+     */
     gap: number;
   }
 

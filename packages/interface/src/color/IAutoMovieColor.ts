@@ -49,6 +49,8 @@ export interface IAutoMovieColor {
    * Optional sRGB `#RRGGBB` label for humans and LLMs, or `null`. Derive it
    * with `linearColorToSrgbHex`; validation refuses a label that disagrees with
    * the triple, ignoring letter case.
+   *
+   * @pattern ^#[0-9A-Fa-f]{6}$
    */
   hex: string | null;
 }

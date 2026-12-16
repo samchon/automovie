@@ -293,6 +293,8 @@ export namespace IAutoMovieMotionHumanBodyFitTypes {
     /**
      * Allowed Euclidean point distance over the selected axes, finite
      * nonnegative metres; componentwise exact contact when absent.
+     *
+     * @minimum 0
      */
     bound?: number;
 

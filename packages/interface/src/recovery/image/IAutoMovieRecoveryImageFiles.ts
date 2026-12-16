@@ -24,6 +24,10 @@ export interface IAutoMovieRecoveryImageFiles {
    */
   maxHeaderBytes: number;
 
-  /** Ordered file entries for at least three calibrated views of the object. */
+  /**
+   * Ordered file entries for at least three calibrated views of the object.
+   *
+   * @minItems 3
+   */
   views: IAutoMovieRecoveryImageFile[];
 }

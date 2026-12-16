@@ -16,6 +16,8 @@ export interface IAutoMovieFluidSolver {
   /**
    * Gravity magnitude in m/s²; strictly positive (standard gravity is
    * `9.80665`).
+   *
+   * @exclusiveMinimum 0
    */
   gravity: number;
 

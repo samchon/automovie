@@ -281,6 +281,14 @@ describe("buildInstancedFormation sparse matrices", (): void => {
       );
       assert.equal(nearMeshes.length, farMeshes.length);
       assert.ok(nearMeshes.length > 0);
+      // Both tiers name one model: one flattened, baked representation
+      // uploads once, while each batch keeps its own phases and matrices.
+      assert.equal(new Set(meshes.map((mesh) => mesh.geometry.getAttribute("position"))).size, 1);
+      assert.equal(new Set(meshes.map((mesh) => mesh.material)).size, 1);
+      assert.equal(new Set(meshes.map((mesh) => mesh.userData.automovieFormationCycle)).size, 1);
+      assert.equal(new Set(meshes.map((mesh) => mesh.geometry)).size, meshes.length);
+      assert.equal(new Set(meshes.map((mesh) => mesh.geometry.getAttribute("automoviePhase"))).size, meshes.length);
+      assert.equal(new Set(meshes.map((mesh) => mesh.instanceMatrix)).size, meshes.length);
       const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
         50,
         16 / 9,

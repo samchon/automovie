@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { FLOOR_LIE_DOWN } from "./FLOOR_LIE_DOWN";
 import { LIE_DOWN_STAGE } from "./LIE_DOWN_STAGE";
 import { lieDownRoutes } from "./lieDownRoutes";
 
@@ -54,7 +54,7 @@ export function floorLieDown(
     });
   if (!timing.success) return withContactWarnings(timing, held);
   const phases: IAutoMovieMotionHumanPhases<string> = timing.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  return withContactWarnings(FLOOR_LIE_DOWN(context, {
     interrupts: defineHumanCuts({
       rows: [
         {
@@ -73,18 +73,21 @@ export function floorLieDown(
           : []),
       ],
     }),
-    phases,
-    base: AutoMovieMotionHumanBase.lieDown(context, {
-      phases,
-      start: "getDown",
-      route: route.map(
-        ([posture, time]): IAutoMovieMotionHumanBase.IFloorStage<string> => ({
-          posture,
-          time,
-        }),
-      ),
-    }),
+    clocks: [phases],
+    operands: [
+      {
+        type: "lieDown",
+        props: {
+          start: "getDown",
+          route: route.map(
+            ([posture, time]): IAutoMovieMotionHumanBase.IFloorStage<string> => ({
+              posture,
+              time,
+            }),
+          ),
+        },
+      },
+    ],
     decisive: "settled",
-    parts: [],
   }), held, timing);
 }

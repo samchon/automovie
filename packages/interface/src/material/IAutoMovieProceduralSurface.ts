@@ -57,6 +57,8 @@ export interface IAutoMovieProceduralSurface {
    * The kind's feature size in metres, finite and above zero: ring spacing for
    * wood, stone cell size, blotch size for plaster and clay, thread spacing for
    * fabric and streak length for brushed metal.
+   *
+   * @exclusiveMinimum 0
    */
   scale: number;
 
@@ -66,7 +68,11 @@ export interface IAutoMovieProceduralSurface {
   /** Roughness at pattern values zero and one, each within [0, 1]. */
   roughness: IAutoMovieProceduralSurface.IRoughness;
 
-  /** Bump height in metres at pattern value one, finite and at least zero. */
+  /**
+   * Bump height in metres at pattern value one, finite and at least zero.
+   *
+   * @minimum 0
+   */
   relief: number;
 
   /**

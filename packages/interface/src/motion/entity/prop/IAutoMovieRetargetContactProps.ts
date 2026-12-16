@@ -1,4 +1,5 @@
 import type { IAutoMovieRetargetHandContact } from "../../retarget/IAutoMovieRetargetHandContact";
+import type { IAutoMovieRetargetPlant } from "../../retarget/IAutoMovieRetargetPlant";
 
 /**
  * Configure source-contact preservation during humanoid retargeting; omitted
@@ -29,6 +30,13 @@ export interface IAutoMovieRetargetContactProps {
    * contact is reported as a plausibility warning.
    */
   tolerance?: number;
+
+  /**
+   * Explicit foot holds replace ground detection for both legs. List each
+   * foot's holds in time order without overlap. An empty list frees both feet.
+   * Only authored keys are corrected. Between keys the clip keeps its easing.
+   */
+  plants?: readonly IAutoMovieRetargetPlant[];
 
   /** Hand contacts to preserve. Defaults to none. */
   hands?: readonly IAutoMovieRetargetHandContact[];

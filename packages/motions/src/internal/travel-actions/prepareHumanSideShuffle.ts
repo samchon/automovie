@@ -6,10 +6,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type {
   AutoMovieMotionHumanLocomotion,
@@ -18,6 +14,7 @@ import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { stepShuffleResult } from "../step/stepShuffleResult";
+import { prepareSideShuffleStep } from "./prepareSideShuffleStep";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Move the leading foot sideways and recover the other into stance. */
@@ -48,20 +45,21 @@ export function prepareHumanSideShuffle(
   if (!clock.success) return withContactWarnings(clock, based, planted);
   const phases: typeof clock.value = clock.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    prepareSideShuffleStep(context, {
+      clocks: [phases],
+      // The shuffle steps from the entered stance, so it prepares after the base.
+      get parts(): readonly ReturnType<typeof stepShuffleResult>[] {
+        return [
+          stepShuffleResult(context, {
+            phases,
+            travel,
+            start: "start",
+            end: "follow",
+            follow: { type: "step", start: "follow", end: "hold" },
+          }),
+        ];
+      },
       interrupts: TRAVEL_STAND_AT_END,
-      decisive: "step1",
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        stepShuffleResult(context, {
-          phases,
-          travel,
-          start: "start",
-          end: "follow",
-          follow: { type: "step", start: "follow", end: "hold" },
-        }),
-      ],
     }),
     based,
     planted,

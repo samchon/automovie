@@ -10,6 +10,9 @@ import type {
 
 import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
 import { release as stationarySeatAdmissionRelease } from "../locomotion/stationary-seat-admission/release";
+import type { IMotionSettlementBinding } from "../motion-compiler/trace/IMotionSettlementBinding";
+import type { IMotionSettlementReport } from "../motion-compiler/trace/IMotionSettlementReport";
+import { prepareSettlementTrace } from "../motion-compiler/trace/prepareSettlementTrace";
 import type { IPhaseTiming } from "../phase-clock/IPhaseTiming";
 import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pace-human-motion/IHandover";
 import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
@@ -36,8 +39,11 @@ export function prepareAgain(
   canSkip?: () => boolean,
   locatedMotion?: IAutoMovieMotionHumanPrepared,
   originalWarnings?: readonly IAutoMovieMotionError[],
+  explanation?: IMotionSettlementBinding,
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   const { end, events, decisive, launches } = original;
+  const explain: ReturnType<typeof prepareSettlementTrace> | undefined =
+    explanation && prepareSettlementTrace(explanation, startTime, endTime);
   // Only the occurrence's own clock can govern the placed tracks. Auxiliary
   // clocks can change independently when their targets settle.
   const whole: readonly IPhaseTiming[] | undefined =
@@ -45,13 +51,16 @@ export function prepareAgain(
   const placed: IPhaseTiming | undefined = whole?.length === 1 ? whole[0] : undefined;
   function filterWarnings(
     list: readonly IAutoMovieMotionError[] | undefined,
+    report: IMotionSettlementReport | undefined,
   ): Pick<IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError>, "warnings"> {
     const warnings: IAutoMovieMotionError[] = [];
     for (const warning of list ?? []) {
       const locatedWarning: IAutoMovieMotionError = locateFinding(warning);
       const time: number | undefined = locatedWarning.location?.filmTime;
-      if (time === undefined || (time >= startTime && time <= endTime))
+      if (time === undefined || (time >= startTime && time <= endTime)) {
         warnings.push(locatedWarning);
+        report?.published(time);
+      } else report?.filtered(time);
     }
     return warnings.length === 0 ? {} : { warnings };
   }
@@ -70,14 +79,15 @@ export function prepareAgain(
       return {
         success: true,
         value: locatedMotion,
-        ...filterWarnings(originalWarnings),
+        ...filterWarnings(originalWarnings, explain?.(true)),
       };
     }
+    const report: IMotionSettlementReport | undefined = explain?.(false);
     const handover: IPreparePaceHumanMotionHandover =
       preparePaceHumanMotionHandover({ arms, seats, mount, fixed });
     if (placed !== undefined) handover.placedSequence = placed;
     const { notice: _notice, ...settled } = settle(context);
-    const prepared = readAuthoredHumanMotion(
+    const prepared: ReturnType<typeof readAuthoredHumanMotion> = readAuthoredHumanMotion(
       {
         ...settled,
         handover,
@@ -85,10 +95,12 @@ export function prepareAgain(
       },
       template,
     );
-    const value = prepared.value ?? original;
-    const preview: boolean = attempted || !prepared.success;
+    const value: IAutoMovieMotionHumanPrepared = prepared.value ?? original;
+    const preview: IAutoMovieMotionHumanPrepared | undefined = attempted || !prepared.success
+      ? previewHumanMotion(value, attempted ? events : [])
+      : undefined;
     const motion: IAutoMovieMotionHumanPrepared = located(preview
-      ? { ...previewHumanMotion(value, attempted ? events : []), end }
+      ? { ...preview, end }
       : {
           ...value,
           end,
@@ -105,15 +117,11 @@ export function prepareAgain(
     handover.mount = undefined;
     stationarySeatAdmissionRelease(handover);
     const metadata: Pick<typeof prepared, "warnings"> = filterWarnings(
-      prepared.warnings,
+      prepared.warnings, report,
     );
-    return prepared.success
-      ? { success: true, value: motion, ...metadata }
-      : {
-          success: false,
-          value: motion,
-          errors: prepared.errors.map(locateFinding),
-          ...metadata,
-        };
+    if (prepared.success) return { success: true, value: motion, ...metadata };
+    const errors: IAutoMovieMotionError[] = prepared.errors.map(locateFinding);
+    report?.errors(errors, prepared.value === null ? undefined : preview?.end);
+    return { success: false, value: motion, errors, ...metadata };
   };
 }

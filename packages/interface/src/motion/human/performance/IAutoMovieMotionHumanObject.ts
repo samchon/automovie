@@ -116,7 +116,12 @@ export namespace IAutoMovieMotionHumanObject {
     /** The existing prop built from the same model, included in the performance. */
     owner: Pick<IAutoMovieMotionHumanProp, "subject" | "frame" | "motion">;
 
-    /** Number of cord links, at least two. The soft body has one more particle. */
+    /**
+     * Number of cord links, at least two. The soft body has one more particle.
+     *
+     * @minimum 2
+     * @multipleOf 1
+     */
     links: number;
 
     /** Total cord mass in kilograms, distributed along the line. */

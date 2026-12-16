@@ -8,6 +8,8 @@ export interface IAutoMovieVehicleDifferential<Link extends string = string> {
   /**
    * Distance from the root back to the driven axle, metres; nonnegative. 0
    * for a root on the axle.
+   *
+   * @minimum 0
    */
   rear: number;
 

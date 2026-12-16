@@ -15,6 +15,10 @@ export interface IAutoMovieSoftContact {
    */
   thickness: number;
 
-  /** The dimensionless Coulomb friction coefficient, at least zero. */
+  /**
+   * The dimensionless Coulomb friction coefficient, at least zero.
+   *
+   * @minimum 0
+   */
   friction: number;
 }

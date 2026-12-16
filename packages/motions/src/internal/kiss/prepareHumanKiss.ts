@@ -3,7 +3,8 @@ import type {
   IAutoMovieMotionHumanKiss,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { prepareActionSummary } from "../action-preparation/prepareActionSummary";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanKissAction } from "./prepareHumanKissAction";
 
@@ -20,8 +21,12 @@ export function prepareHumanKiss(
   );
   return result.success
     ? withContactWarnings(
-        AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          ...result.value,
+        prepareActionSummary(context, {
+          summaries: [result.value.phases],
+          parts: [result.value.base],
+          tails: [result.value.parts],
+          interrupts: result.value.interrupts,
+          decisive: result.value.decisive,
           family: "kiss",
         }),
         result,

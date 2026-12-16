@@ -8,16 +8,19 @@ import {
   type IAutoMovieCoreMotionPlan,
 } from "@automovie/core";
 import type {
-  AutoMovieQuadrupedLink,
+  IAutoMovieEntity,
   IAutoMovieError,
-  IAutoMovieMotionAnimalDraft,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionAnimalDraftOutput,
+  IAutoMovieMotionOutput,
+  IAutoMovieMotionPlan,
   IAutoMovieMotionError,
   IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionAnimalDraft, AutoMovieMotionFlock, AutoMovieMotionRail, AutoMovieMotionTraffic, AutoMovieMotionVehicle } from "@automovie/motions";
+import { AutoMovieMotionCompiler, AutoMovieMotionFlock, AutoMovieMotionRail, AutoMovieMotionTraffic, AutoMovieMotionVehicle } from "@automovie/motions";
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityGroupLaw } from "../structures/IPlaygroundEntityGroupLaw";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
@@ -26,6 +29,11 @@ import { playgroundLeggedMove } from "./playgroundLeggedMove";
 
 type Cart = Parameters<typeof AutoMovieArchetypeCart.towed>[0];
 type DraftFinding = IAutoMovieMotionError | IAutoMovieMotionVehicleDrive.IError;
+
+// Each call owns fresh rig and course inputs. Reuse the admitted commands.
+// The trailer follows the leader's posed hitch on its own film interval.
+let draftProgram: ReturnType<typeof AutoMovieMotionCompiler.compile> | undefined;
+let draftGeneration: number = 0;
 
 /** Prepare a group once and give each displayed subject its frame reader. */
 export function playgroundEntityGroupLaw(
@@ -65,11 +73,53 @@ export function playgroundEntityGroupLaw(
           playgroundLeggedMove.inputs(animal, law.params.trajectory, law.subjects[0]!);
         if (!input.success) return { ...input, warnings: [...(input.warnings ?? []), ...(vehicle.warnings ?? [])] };
         const { move, prepared, restLinks } = input.value;
-        const draft: IAutoMovieMotionAnimalDraft.IResult<string, string, AutoMovieQuadrupedLink, string> =
-          AutoMovieMotionAnimalDraft.prepare({
-            animal: move,
-            cart: { entity: AutoMovieCoreEntity.fromModel(cart), vehicle: vehicle.value, site: "hitch" },
-          });
+        draftProgram ??= AutoMovieMotionCompiler.compile({ roots: [{
+          name: "draft",
+          parameters: [
+            { type: "leggedTiming", name: "gait" },
+            { type: "leggedSupport", name: "animal" },
+            { type: "draftCart", name: "cart" },
+          ],
+          commands: [
+            { type: "solve", source: "walk", law: { type: "leggedTiming", timing: "gait" } },
+            { type: "solve", source: "fit", law: { type: "leggedMove", timing: 0, support: "animal" } },
+            {
+              type: "call", source: "trailer",
+              bindings: [
+                { type: "slot", slot: 1, target: "leader" },
+                { type: "input", source: "cart", target: "load" },
+              ],
+              definition: {
+                name: "tow",
+                parameters: [{ type: "leggedMove", name: "leader" }, { type: "draftCart", name: "load" }],
+                commands: [
+                  { type: "receive", source: "hitch", input: "leader", kind: "leggedMove" },
+                  { type: "solve", source: "tow", law: { type: "animalDraft", movement: 0, cart: "load" } },
+                ],
+                outputs: [1],
+              },
+            },
+          ],
+          outputs: [2],
+        }] });
+        const generation: number = ++draftGeneration;
+        const bound: ReturnType<IAutoMovieMotionPlan["bind"]> = draftProgram.success
+          ? draftProgram.value.bind([
+            { type: "leggedTiming", name: "gait", generation, value: move },
+            { type: "leggedSupport", name: "animal", generation, value: move },
+            { type: "draftCart", name: "cart", generation,
+              value: { entity: AutoMovieCoreEntity.fromModel(cart), vehicle: vehicle.value, site: "hitch" } },
+          ])
+          : draftProgram;
+        if (!bound.success)
+          return {
+            success: false, value: null,
+            errors: bound.errors.map((error) => ({ ...error, location: { ...error.location, subject: law.subjects[0]! } })),
+            warnings: [...(input.warnings ?? []), ...(vehicle.warnings ?? []), ...(bound.warnings ?? [])],
+          };
+        const outcome: IAutoMovieMotionOutput | undefined = bound.value[0];
+        if (outcome?.type !== "animalDraft") throw new Error("The draft program lost its tow outcome.");
+        const draft: IAutoMovieMotionAnimalDraftOutput["value"] = outcome.value;
         const locate: (finding: DraftFinding) => DraftFinding = (finding: DraftFinding): DraftFinding => ({
           ...finding,
           location: {
@@ -80,8 +130,12 @@ export function playgroundEntityGroupLaw(
         const warnings: IAutoMovieError[] = [
           ...(input.warnings ?? []), ...(vehicle.warnings ?? []), ...(draft.warnings ?? []).map(locate),
         ];
-        const leader: playgroundEntityLaw.IPlan | null = draft.value === null ? null :
-          playgroundEntityLaw.bind(animal, draft.value.animal.plan, prepared, restLinks);
+        let leader: playgroundEntityLaw.IPlan | null = null;
+        if (draft.value !== null) {
+          const plan: IAutoMovieMotionEntityPlan = draft.value.animal.plan;
+          if (!usesRig(plan, move.entity)) throw new Error("The draft program returned a different leader.");
+          leader = playgroundEntityLaw.bind(animal, plan, prepared, restLinks);
+        }
         if (!draft.success) return {
           success: false, warnings, errors: draft.errors.map(locate),
           value: leader === null ? null : [leader, null],
@@ -239,6 +293,14 @@ export function playgroundEntityGroupLaw(
       );
     }
   }
+}
+
+/** The shared graph erases link names. Recover them only for this exact rig. */
+function usesRig<Link extends string>(
+  plan: IAutoMovieMotionEntityPlan,
+  entity: IAutoMovieEntity<Link>,
+): plan is IAutoMovieMotionEntityPlan<Link> {
+  return plan.entity === entity;
 }
 
 function fromFrame(

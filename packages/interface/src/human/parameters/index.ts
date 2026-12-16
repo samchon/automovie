@@ -1,6 +1,7 @@
 export type * from "./AutoMovieHumanSex";
 export type * from "./AutoMovieHumanSexPair";
 export type * from "./IAutoMovieHumanAppearance";
+export type * from "./IAutoMovieHumanBmiPrior";
 export type * from "./IAutoMovieHumanBodyIdentity";
 export type * from "./IAutoMovieHumanBodyParameters";
 export type * from "./IAutoMovieHumanBuildTraits";
@@ -12,6 +13,8 @@ export type * from "./IAutoMovieHumanF1Placement";
 export type * from "./IAutoMovieHumanF1Placing";
 export type * from "./IAutoMovieHumanF1SegmentLengths";
 export type * from "./IAutoMovieHumanIdentity";
+export type * from "./IAutoMovieHumanMassPrior";
 export type * from "./IAutoMovieHumanParameters";
+export type * from "./IAutoMovieHumanSurveyPrior";
 export type * from "./IAutoMovieHumanTraits";
 export type * from "./IAutoMovieHumanTrunkBuild";

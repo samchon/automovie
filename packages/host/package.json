@@ -57,6 +57,7 @@
     }
   },
   "peerDependencies": {
+    "@automovie/exchange": "workspace:^",
     "@automovie/render": "workspace:^",
     "esbuild": "catalog:vite",
     "ffmpeg-static": "catalog:media",
@@ -64,6 +65,9 @@
     "vite": "catalog:vite"
   },
   "peerDependenciesMeta": {
+    "@automovie/exchange": {
+      "optional": true
+    },
     "@automovie/render": {
       "optional": true
     },
@@ -82,6 +86,7 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
+    "@automovie/exchange": "workspace:^",
     "@automovie/render": "workspace:^",
     "@types/node": "catalog:utils",
     "esbuild": "catalog:vite",

@@ -43,6 +43,8 @@ export interface IAutoMovieConstructionBandProfile {
   /**
    * The fall from the whole depth to none on each side of the window, radians
    * of clock, positive.
+   *
+   * @exclusiveMinimum 0
    */
   transition: number;
 }

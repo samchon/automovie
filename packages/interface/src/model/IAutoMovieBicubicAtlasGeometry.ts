@@ -73,6 +73,10 @@ export interface IAutoMovieBicubicAtlasGeometry {
   /**
    * Safe-integer emitted-vertex budget of at least three; exhaustion preserves
    * earlier complete chunks.
+   *
+   * @minimum 3
+   * @maximum 9007199254740991
+   * @multipleOf 1
    */
   maxVertices: number;
 

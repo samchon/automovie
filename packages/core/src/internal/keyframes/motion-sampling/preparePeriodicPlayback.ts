@@ -57,6 +57,15 @@ export function preparePeriodicPlayback<T>(
             : end;
     const reverseJoin: T =
       side === "both" ? closingBoth : side === "after" ? reversedStart : end;
+    // A strict interior second can round onto a source endpoint. Keep the
+    // current leg's inward limit and rate, even on a mirrored return.
+    function interior(time: number, reversed: boolean): T {
+      if (rate > 0 ? time <= from : time >= from)
+        return reversed ? reversedEnd : start;
+      if (rate > 0 ? time >= to : time <= to)
+        return reversed ? reversedStart : end;
+      return project(time, reversed ? reverseSide : forwardSide, reversed ? -rate : rate);
+    }
     return (t: number): T => {
       if (t === first) return forwardJoin;
       if (t === last) return mirror ? reverseJoin : forwardJoin;
@@ -65,7 +74,7 @@ export function preparePeriodicPlayback<T>(
         const remaining: number = last - t;
         const time: number =
           elapsed <= remaining ? from + elapsed * rate : to - remaining * rate;
-        return project(time, forwardSide, rate);
+        return interior(time, false);
       }
       const leg: number = legAt(t);
       const opening: number = seam(leg);
@@ -91,7 +100,7 @@ export function preparePeriodicPlayback<T>(
         elapsed <= remaining
           ? (reversed ? to : from) + elapsed * slope
           : (reversed ? from : to) - remaining * slope;
-      return project(time, reversed ? reverseSide : forwardSide, slope);
+      return interior(time, reversed);
     };
   };
 }

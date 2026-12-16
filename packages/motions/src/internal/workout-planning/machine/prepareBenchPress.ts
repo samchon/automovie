@@ -20,7 +20,6 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
@@ -37,6 +36,7 @@ import { SIDES } from "../../reference-frames/SIDES";
 import { UP } from "../../reference-frames/UP";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
+import { prepareBenchPressSupport } from "./prepareBenchPressSupport";
 
 /** Place the actual bar on the two-hand path while the back bears on the bench. */
 export function prepareBenchPress(
@@ -227,13 +227,18 @@ export function prepareBenchPress(
           ]),
         ];
         const attempt: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-          withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-            phases, base,
-            parts: [AutoMovieMotionHumanCustody.move(laid, {
-              phases, prop, frame: { type: "world", transform: ORIGIN }, lead, path, recourse: [],
-              support: { side: other, site: supportGrip, freedom: { type: "fixed" }, start: "lower1" },
-            })],
-            decisive: "locked",
+          withContactWarnings(prepareBenchPressSupport(context, {
+            clocks: [phases],
+            parts: [base],
+            // The bar moves over the laid body, as it would beneath it.
+            contexts: [laid],
+            operands: [{
+              type: "custodyMove",
+              props: {
+                prop, frame: { type: "world", transform: ORIGIN }, lead, path, recourse: [],
+                support: { side: other, site: supportGrip, freedom: { type: "fixed" }, start: "lower1" },
+              },
+            }],
           }), posture, localFrame, chestFrame);
         if (attempt.success) return attempt;
         firstResult ??= attempt;

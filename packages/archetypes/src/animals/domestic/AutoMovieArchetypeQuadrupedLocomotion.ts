@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
 
   /** Adds an authored running pace to the camel's observed walk. */
   export interface ICamel {
-    /** One or more running-pace clocks in increasing speed order. */
+    /**
+     * One or more running-pace clocks in increasing speed order.
+     *
+     * @minItems 1
+     */
     pace: readonly IClock[];
   }
 

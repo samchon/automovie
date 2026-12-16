@@ -38,6 +38,7 @@ export interface IAutoMoviePhysicalContactBinding {
    * Positive bounded updates in the simultaneous geometric solve, at most 32.
    *
    * @exclusiveMinimum 0
+   * @maximum 32
    */
   iterations: number;
   /**

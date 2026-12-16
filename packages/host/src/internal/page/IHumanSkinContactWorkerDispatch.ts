@@ -12,12 +12,17 @@ import type { IHumanSkinContactSampleResult } from "./IHumanSkinContactSampleRes
 export interface IHumanSkinContactWorkerDispatch {
   /** Realize one detached mesh group from a structured-cloneable recipe. */
   realizePiece?(task: unknown): unknown;
+  /** Invoke the optional checkpoint before each region and propagate a stop. */
   fitRegions(
     input: IHumanSkinContactFitInput,
+    checkpoint?: () => void,
   ): (IAutoMovieImplicitRegion | null)[];
   initBake(context: IHumanSkinContactBakeContext): void;
+  /** Invoke the optional checkpoint before each angle and propagate a stop. */
   sampleWave(
     requests: readonly IHumanSkinContactSampleRequest[],
+    checkpoint?: () => void,
   ): IHumanSkinContactSampleResult[];
+  /** Reset even after a partial initialization, previous reset or shutdown. */
   clearBake(): void;
 }

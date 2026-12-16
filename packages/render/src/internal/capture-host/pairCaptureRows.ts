@@ -3,6 +3,7 @@ import type {
   IAutoMovieCaptureComparisonProps,
 } from "@automovie/interface";
 
+import { CAPTURE_AMBIGUOUS_CAUSE } from "./CAPTURE_AMBIGUOUS_CAUSE";
 import type { ICaptureRowGroup } from "./ICaptureRowGroup";
 import type { ICaptureRowPair } from "./ICaptureRowPair";
 import { captureClockAddress } from "./captureClockAddress";
@@ -85,7 +86,7 @@ export function pairCaptureRows(
     );
     if (oldOnly.length > 0 && currentOnly.length > 0) {
       for (const row of [...oldOnly, ...currentOnly])
-        causes.set(row, "the comparison is ambiguous at this second");
+        causes.set(row, CAPTURE_AMBIGUOUS_CAUSE);
       continue;
     }
     for (const row of oldOnly)

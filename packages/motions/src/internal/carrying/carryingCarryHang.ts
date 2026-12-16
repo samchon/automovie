@@ -3,14 +3,14 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartCustodyCarry,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
@@ -18,6 +18,7 @@ import type { AutoMovieMotionHumanCarrying } from "../../templates/interaction/c
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHangingCarry } from "../prop-custody/prepareHangingCarry";
 
 /**
  * `AutoMovieMotionHumanCarrying.carryHang`: each named hand's grip socket goes to
@@ -96,36 +97,37 @@ export function carryingCarryHang(
     });
   if (!timed.success) return withContactWarnings(timed, { warnings }, travel, duration);
   const phases: IAutoMovieMotionHumanPhases<HangInstant> = timed.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: sides.flatMap(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome[] => [
-        AutoMovieMotionHumanReach.arm(context, {
-          phases,
-          side,
-          stages: [
-            { type: "goal", goal: goals[side], start: "settled", end: "end" },
-          ],
-          // The hand closes round the handle, as `carry`'s one-handed hold.
-          shape: "fist",
-          elbow: { type: "preset", preset: "hang" },
-          // Over the walk, the arm alone lets the load down: the walk keeps
-          // the root and the trunk.
-          recourse: [],
-        }),
-        AutoMovieMotionHumanCustody.prepareCarry(context, {
-          phases,
-          prop: params[side]!,
-          sides: [side],
-          start: "start",
-          end: "end",
-        }),
-      ],
-    ),
+  return withContactWarnings(prepareHangingCarry(context, {
+    clocks: [phases],
     interrupts: INTERRUPTS,
-    overlay: true,
-    decisive: "settled",
+    // Each hand's reach, then its custody, read only once the support is entered.
+    groups: [sides.flatMap(
+      (side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand<HangInstant>[] => [
+        {
+          type: "reachArm",
+          get props(): IAutoMovieMotionHumanPartReachArm<HangInstant>["props"] {
+            return {
+              side,
+              stages: [
+                { type: "goal", goal: goals[side], start: "settled", end: "end" },
+              ],
+              // The hand closes round the handle, as `carry`'s one-handed hold.
+              shape: "fist",
+              elbow: { type: "preset", preset: "hang" },
+              // Over the walk, the arm alone lets the load down: the walk keeps
+              // the root and the trunk.
+              recourse: [],
+            };
+          },
+        },
+        {
+          type: "custodyCarry",
+          get props(): IAutoMovieMotionHumanPartCustodyCarry<HangInstant>["props"] {
+            return { prop: params[side]!, sides: [side], start: "start", end: "end" };
+          },
+        },
+      ],
+    )],
   }), { warnings }, travel, duration, timed);
 }
 

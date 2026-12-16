@@ -7,12 +7,16 @@ import {
 
 import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
-import type { IHumanSkinContactBakeContext } from "./IHumanSkinContactBakeContext";
 import type { IHumanSkinContactFieldTask } from "./IHumanSkinContactFieldTask";
-import type { IHumanSkinContactSampleRequest } from "./IHumanSkinContactSampleRequest";
+import type { IHumanSkinContactFitInput } from "./IHumanSkinContactFitInput";
 import type { IHumanSkinContactSampleResult } from "./IHumanSkinContactSampleResult";
 import type { IHumanSkinContactWorkerDispatch } from "./IHumanSkinContactWorkerDispatch";
+import { checkHumanSkinContactBatch } from "./checkHumanSkinContactBatch";
 import { collectTransferableSampleBuffers } from "./collectTransferableSampleBuffers";
+import type { IQueuedFieldTask } from "./worker-protocol/IQueuedFieldTask";
+import type { IQueuedFitReplyItem } from "./worker-protocol/IQueuedFitReplyItem";
+import type { IWorkerBootData } from "./worker-protocol/IWorkerBootData";
+import type { IWorkerRequest } from "./worker-protocol/IWorkerRequest";
 
 /**
  * Run the deterministic self-contact worker message loop inside a Node
@@ -42,6 +46,12 @@ export function runHumanSkinContactWorker(
   const requestPort: MessagePort = data.requestPort ?? parentPort;
   const replyPort: MessagePort = data.replyPort;
   const dispatch: IHumanSkinContactWorkerDispatch = createDispatch();
+  // A cancelled range still owes a reply. Only this worker-private signal
+  // can discard a partial result. Real failures remain observable on drain.
+  const stopped: Error = new Error("Stopped an outstanding contact slice.");
+  function checkpoint(): void {
+    if (Atomics.load(control, CTRL_FAILED) !== 0) throw stopped;
+  }
 
   let shuttingDown: boolean = false;
   let fatalReported: boolean = false;
@@ -106,7 +116,10 @@ export function runHumanSkinContactWorker(
         if (dispatch.realizePiece === undefined)
           throw new Error("The archive entry has no piece realizer.");
         const pieces: unknown[] = [];
-        for (const task of message.tasks) pieces.push(dispatch.realizePiece(task));
+        for (const task of message.tasks) {
+          if (Atomics.load(control, CTRL_FAILED) !== 0) break;
+          pieces.push(dispatch.realizePiece(task));
+        }
         replyPort.postMessage({ ok: true, batchId, pieces });
       } else if (message.type === "fit-regions") {
         const fields: (IAutoMovieImplicitRegion | null)[] = dispatch.fitRegions(
@@ -115,24 +128,19 @@ export function runHumanSkinContactWorker(
             normals: message.normals,
             tasks: message.tasks,
           },
+          checkpoint,
         );
+        checkHumanSkinContactBatch("fit-regions", message.tasks.length, fields);
         replyPort.postMessage({ ok: true, batchId, fields });
       } else if (message.type === "fit-regions-queue") {
         // Lock-free dynamic claiming (Godot WorkerThreadPool 7c97c297793c L97-117;
         // pbrt-v3 ParallelFor 13d871faae88 L207-238) over LPT-ordered region tasks
         // keeps workers saturated despite 244x O(S^3) HRBF cost spread while
         // preserving exact index-scattered bit identity.
-        const items: {
-          readonly index: number;
-          readonly field: IAutoMovieImplicitRegion | null;
-        }[] = [];
+        const items: IQueuedFitReplyItem[] = [];
         const total: number = message.tasks.length;
         const singleTask: {
-          region: number;
-          vertices: Int32Array;
-          segment: readonly number[] | null;
-          joined: readonly [boolean, boolean];
-          samples: number;
+          -readonly [K in keyof IHumanSkinContactFieldTask]: IHumanSkinContactFieldTask[K];
         } = {
           region: 0,
           vertices: EMPTY_I32,
@@ -141,11 +149,7 @@ export function runHumanSkinContactWorker(
           samples: 0,
         };
         const singleTasks: [IHumanSkinContactFieldTask] = [singleTask];
-        const singleInput: {
-          readonly positions: Float64Array<SharedArrayBuffer>;
-          readonly normals: Float64Array<SharedArrayBuffer>;
-          readonly tasks: readonly IHumanSkinContactFieldTask[];
-        } = {
+        const singleInput: IHumanSkinContactFitInput = {
           positions: message.positions,
           normals: message.normals,
           tasks: singleTasks,
@@ -164,7 +168,7 @@ export function runHumanSkinContactWorker(
           singleTask.joined = item.joined;
           singleTask.samples = item.samples;
           const field: IAutoMovieImplicitRegion | null =
-            dispatch.fitRegions(singleInput)[0]!;
+            checkHumanSkinContactBatch("fit-regions", 1, dispatch.fitRegions(singleInput))[0]!;
           items.push({ index: item.index, field });
         }
         replyPort.postMessage({ ok: true, batchId, items });
@@ -174,7 +178,9 @@ export function runHumanSkinContactWorker(
       } else if (message.type === "sample-wave") {
         const results: IHumanSkinContactSampleResult[] = dispatch.sampleWave(
           message.requests,
+          checkpoint,
         );
+        checkHumanSkinContactBatch("sample-wave", message.requests.length, results);
         const transfers: readonly ArrayBuffer[] =
           collectTransferableSampleBuffers(
             results.length,
@@ -192,40 +198,6 @@ export function runHumanSkinContactWorker(
             : { ok: true, batchId, results },
           transfers,
         );
-      } else if (message.type === "sample-wave-queue") {
-        const items: IQueuedSampleReplyItem[] = [];
-        const total: number = message.requests.length;
-        const singleRequests: [IHumanSkinContactSampleRequest] = [
-          EMPTY_SAMPLE_REQUEST,
-        ];
-        for (;;) {
-          if (Atomics.load(control, CTRL_FAILED) !== 0) break;
-          const slot: number = Atomics.add(control, CTRL_NEXT_TASK, 1);
-          if (slot >= total) break;
-          const item: IQueuedSampleRequest = message.requests[slot]!;
-          singleRequests[0] = item.request;
-          const result: IHumanSkinContactSampleResult =
-            dispatch.sampleWave(singleRequests)[0]!;
-          items.push({ index: item.index, result });
-        }
-        const transfers: readonly ArrayBuffer[] =
-          collectTransferableSampleBuffers(
-            items.length,
-            (index: number): IHumanSkinContactSampleResult =>
-              items[index]!.result,
-          );
-        postSampleReply(
-          replyPort,
-          message.profile === true
-            ? {
-                ok: true,
-                batchId,
-                items,
-                transferredBuffers: transfers.length,
-              }
-            : { ok: true, batchId, items },
-          transfers,
-        );
       } else if (message.type === "clear-bake") {
         dispatch.clearBake();
         replyPort.postMessage({ ok: true, batchId });
@@ -235,12 +207,15 @@ export function runHumanSkinContactWorker(
       Atomics.notify(control, CTRL_PENDING);
     } catch (error: unknown) {
       inFlightBatchId = null;
-      replyPort.postMessage({
-        ok: false,
-        batchId,
-        error: formatWorkerError(error),
-      });
-      Atomics.store(control, CTRL_FAILED, 1);
+      if (error === stopped) replyPort.postMessage({ ok: true, batchId });
+      else {
+        replyPort.postMessage({
+          ok: false,
+          batchId,
+          error: formatWorkerError(error),
+        });
+        Atomics.store(control, CTRL_FAILED, 1);
+      }
       Atomics.sub(control, CTRL_PENDING, 1);
       Atomics.notify(control, CTRL_PENDING);
     }
@@ -257,10 +232,6 @@ const CTRL_FATAL: number = 3;
 const CTRL_CLOSING: number = 4;
 const CTRL_NEXT_TASK: number = 5;
 const EMPTY_I32: Int32Array = new Int32Array(0);
-const EMPTY_SAMPLE_REQUEST: IHumanSkinContactSampleRequest = {
-  jobIndex: 0,
-  angle: 0,
-};
 
 function formatWorkerError(error: unknown): string {
   return error instanceof Error ? (error.stack ?? error.message) : String(error);
@@ -275,77 +246,3 @@ function postSampleReply(
   if (transfers.length === 0) replyPort.postMessage(payload);
   else replyPort.postMessage(payload, transfers);
 }
-
-interface IQueuedSampleReplyItem {
-  readonly index: number;
-  readonly result: IHumanSkinContactSampleResult;
-}
-
-interface IWorkerBootData {
-  readonly kind: "automovie-human-contact-worker";
-  readonly workerId: number;
-  readonly control: SharedArrayBuffer;
-  readonly requestPort?: MessagePort;
-  readonly replyPort: MessagePort;
-}
-
-interface IQueuedFieldTask {
-  readonly index: number;
-  readonly region: number;
-  readonly vertexStart: number;
-  readonly vertexEnd: number;
-  readonly segment: readonly number[] | null;
-  readonly joined: readonly [boolean, boolean];
-  readonly samples: number;
-}
-
-interface IQueuedSampleRequest {
-  readonly index: number;
-  readonly request: IHumanSkinContactSampleRequest;
-}
-
-type IWorkerRequest =
-  | {
-      readonly type: "pieces";
-      readonly batchId: number;
-      readonly tasks: readonly unknown[];
-    }
-  | {
-      readonly type: "fit-regions";
-      readonly batchId: number;
-      readonly positions: Float64Array<SharedArrayBuffer>;
-      readonly normals: Float64Array<SharedArrayBuffer>;
-      readonly tasks: readonly IHumanSkinContactFieldTask[];
-    }
-  | {
-      readonly type: "fit-regions-queue";
-      readonly batchId: number;
-      readonly positions: Float64Array<SharedArrayBuffer>;
-      readonly normals: Float64Array<SharedArrayBuffer>;
-      readonly vertices: Int32Array<SharedArrayBuffer>;
-      readonly tasks: readonly IQueuedFieldTask[];
-    }
-  | {
-      readonly type: "init-bake";
-      readonly batchId: number;
-      readonly context: IHumanSkinContactBakeContext;
-    }
-  | {
-      readonly type: "sample-wave";
-      readonly batchId: number;
-      readonly requests: readonly IHumanSkinContactSampleRequest[];
-      readonly profile?: boolean;
-    }
-  | {
-      readonly type: "sample-wave-queue";
-      readonly batchId: number;
-      readonly requests: readonly IQueuedSampleRequest[];
-      readonly profile?: boolean;
-    }
-  | {
-      readonly type: "clear-bake";
-      readonly batchId: number;
-    }
-  | {
-      readonly type: "shutdown";
-    };

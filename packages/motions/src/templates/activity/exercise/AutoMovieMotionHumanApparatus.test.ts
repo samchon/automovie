@@ -43,6 +43,8 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanVerdicts,
 } from "../../../index";
+import { ROPE_LANDING_CUTS } from "../../../internal/apparatus/ROPE_LANDING_CUTS";
+import { ROPE_TRAVERSE_CUTS } from "../../../internal/apparatus/ROPE_TRAVERSE_CUTS";
 import { IDENTITY } from "../../../internal/reference-frames/IDENTITY";
 import { ZERO } from "../../../internal/reference-frames/ZERO";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
@@ -399,6 +401,7 @@ describe("exercise rope swing template plan", () => {
     assert.ok(nclose(plan.contacts[0]!.end * plan.end, params.release));
     assert.equal(plan.contacts[2]!.end, 1);
     assert.deepEqual(plan.interrupts.stand?.[0]?.keep, ["stanceFoot"]);
+    assert.equal(plan.interrupts, ROPE_LANDING_CUTS);
     assert.equal(
       readMotionFinding(
         AutoMovieMotionHumanApparatus.ropeSwing({
@@ -628,6 +631,27 @@ describe("rope monkey traverse", () => {
       assert.equal(refusal.kind, expected.kind);
       assert.equal(refusal.axis, expected.axis);
     }
+  });
+
+  test("Each occurrence plays the fitted course on its own clock and yields no channel", async (): Promise<void> => {
+    const { params, context } = await stage();
+    const course: Extract<
+      ReturnType<typeof AutoMovieMotionHumanBase.prepareRopeTraverse>, { success: true }
+    >["value"] = requireMotionValue(AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
+      ...params,
+      kind: "traverse",
+      style: "monkey",
+    }));
+    const first: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanApparatus.monkeyTraverse(context));
+    const second: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanApparatus.monkeyTraverse(context));
+    for (const motion of [first, second]) {
+      assert.deepEqual(motion.yields, []);
+      assert.equal(motion.decisive, undefined);
+      // The course's own clock, with no second measurement.
+      assert.equal(motion.end, course.phases.end);
+    }
+    assert.notEqual(first.yields, second.yields);
+    assert.deepEqual(first.events, second.events);
   });
 
   /** The mount, its hanging continuation and a holding successor, played once. */
@@ -1166,6 +1190,11 @@ describe("exercise apparatus swing plan", () => {
         ), "the fixed clock includes two ordered bottom crossings and no release");
     assert.deepStrictEqual(plan.ends?.kind, "hanging", "the terminal base remains hanging");
     assert.deepStrictEqual(plan.interrupts.any?.[0]?.keep, ["grip"], "the terminal cut keeps the grip");
+    assert.deepStrictEqual(
+      [plan.interrupts.any?.length, plan.interrupts.any?.[0]?.kind, plan.interrupts.any?.[0]?.window, plan.interrupts.any?.[0]?.entry],
+      [1, "inertialize", { start: 1, end: 1 }, 0],
+      "the sole cut inertializes into the entry at the end",
+    );
     assert.ok(plan.contacts.some(({ kind, part, support, start, end }) =>
         kind === "grip" && part === "leftHand" && support.kind === "prop" &&
           support.subject === "bar" && support.point === "grip" &&
@@ -1298,6 +1327,7 @@ describe("exercise rope traverse template plan", () => {
       requireMotionValue(AutoMovieMotionHumanApparatus.ropeTraverse(context));
     assert.equal(plan.ends?.kind, "hanging");
     assert.equal(plan.decisive, "settle");
+    assert.equal(plan.interrupts, ROPE_TRAVERSE_CUTS);
     assert.ok(nclose(plan.end, 1.7));
     for (const event of ["release1", "grasp2", "settle"])
       assertDeepClose(plan.events.find(({ name }) => name === event)?.time, 1.5);

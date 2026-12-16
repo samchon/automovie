@@ -18,3 +18,4 @@ export type * from "./IAutoMovieHumanoidRigCharacterization";
 export type * from "./IAutoMovieImportedNodeBoneMapping";
 export type * from "./IAutoMoviePreserveRetargetContacts";
 export type * from "./IAutoMovieRetargetHandContact";
+export type * from "./IAutoMovieRetargetPlant";

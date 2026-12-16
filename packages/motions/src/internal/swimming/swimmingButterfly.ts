@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
+  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
@@ -12,6 +12,7 @@ import type { AutoMovieMotionHumanSwimming } from "../../templates/activity/spor
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SURFACE_SWIM_CUTS } from "../surface-swim/SURFACE_SWIM_CUTS";
 import { admitSurfaceSwimEntry } from "../surface-swim/admitSurfaceSwimEntry";
+import { compileSwimmingButterfly } from "./compileSwimmingButterfly";
 
 /**
  * Perform whole bilateral butterfly cycles in place on a level water plane.
@@ -39,16 +40,14 @@ export function swimmingButterfly(
     });
   if (!clock.success) return withContactWarnings(clock, entered, measured);
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: clock.value,
-      base: AutoMovieMotionHumanBase.swim(context, {
+    compileSwimmingButterfly(context, {
+      clocks: [clock.value],
+      parts: [AutoMovieMotionHumanBase.swim(context, {
         ...request,
         phases: clock.value,
         start: "start",
         end: "end",
-      }),
-      parts: [],
-      family: "swim",
+      })],
       interrupts: SURFACE_SWIM_CUTS,
     }),
     entered,

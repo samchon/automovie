@@ -24,6 +24,7 @@ import { AutoMovieMotionHumanTrace } from "../../primitives/human/authoring/cont
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { composeWipe } from "./composeWipe";
 
@@ -190,10 +191,9 @@ export function wipe(
     const preparedWarnings: readonly IAutoMovieMotionError[] =
       withContactWarnings(stroke, point, placement, opening, measured, length, timed).warnings ?? [];
     if (!stroke.success)
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [{ ...stroke, ...(preparedWarnings.length === 0 ? {} : { warnings: preparedWarnings }) }],
+      return prepareHumanBaseWithPart(context, {
+        clocks: [phases],
+        parts: [base, { ...stroke, ...(preparedWarnings.length === 0 ? {} : { warnings: preparedWarnings }) }],
       });
     const traced: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
       ...stroke.value.base,

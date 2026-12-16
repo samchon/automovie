@@ -28,6 +28,8 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
 import type { IShareApproach } from "./IShareApproach";
 import type { IShareFitKey } from "./IShareFitKey";
+import { prepareShareOpening } from "./prepareShareOpening";
+import { prepareShareProjection } from "./prepareShareProjection";
 
 /**
  * Start each reach at the displayed wrist in the stationary prop frame.
@@ -75,7 +77,10 @@ export function prepareShareApproach(
   const point: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalPoint> =
     AutoMovieCoreRigidTransform.prepareLocalPoint(frame);
   const hands: Partial<Record<AutoMovieHumanSide, ReturnType<IShareApproach["hand"]>>> = {};
+  const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const value: IShareApproach = {
+    opening: prepareShareOpening(body),
+    projection: prepareShareProjection(body),
     input: {
       name: `custody.share.approach:${model.prop.subject}`,
       target: { type: "world", transform: frame },

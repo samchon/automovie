@@ -86,6 +86,8 @@ export namespace IAutoMovieConstructionContinuation {
     /**
      * The rail's distance from the part's end into the part along its station,
      * metres, positive: the part keeps the stations beyond it.
+     *
+     * @exclusiveMinimum 0
      */
     rail: number;
 

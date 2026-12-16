@@ -6,10 +6,18 @@ export interface IAutoMovieWorldRoute {
   /** Stable route id. */
   id: string;
 
-  /** At least two finite ordered centerline points in world XZ coordinates. */
+  /**
+   * At least two finite ordered centerline points in world XZ coordinates.
+   *
+   * @minItems 2
+   */
   waypoints: Array<IAutoMovieWorldRoute.IWaypoint>;
 
-  /** Finite maximum formation width in meters, strictly above zero. */
+  /**
+   * Finite maximum formation width in meters, strictly above zero.
+   *
+   * @exclusiveMinimum 0
+   */
   allowedFormationWidth: number;
 }
 

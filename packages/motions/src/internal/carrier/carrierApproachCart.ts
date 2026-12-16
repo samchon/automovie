@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartGripOn,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
@@ -31,8 +32,10 @@ import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFr
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ICartHandle } from "./ICartHandle";
+import { prepareCartGrips } from "./prepareCartGrips";
 
 /** Fit a standing arrival, then time and close the two real grips. */
 export function carrierApproachCart(
@@ -191,12 +194,10 @@ export function carrierApproachCart(
       ...earlierWarnings,
       ...(prefix.warnings ?? []),
     ];
-    const partial: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: prefix.value,
-        base: placed,
-        parts: [],
-      });
+    const partial: ReturnType<typeof prepareHumanBaseOnly> = prepareHumanBaseOnly(context, {
+      clocks: [prefix.value],
+      parts: [placed],
+    });
     return {
       success: false,
       value: partial.value,
@@ -244,7 +245,7 @@ export function carrierApproachCart(
     ...(placed.warnings ?? []),
   ];
   if (!placed.success) return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: placed, parts: [] }),
+    prepareHumanBaseOnly(context, { clocks: [phases], parts: [placed] }),
     { warnings: earlierWarnings }, schedule,
   );
   const base: IAutoMovieMotionHumanPreparedPart = placed.value;
@@ -252,25 +253,16 @@ export function carrierApproachCart(
     context,
     [base],
   );
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base: { ...base, defaults: [...base.defaults, load.use] },
-      parts: handles.map(
-        ({ side, target }: ICartHandle): ReturnType<typeof AutoMovieMotionHumanGrip.on> =>
-          AutoMovieMotionHumanGrip.on(arrived, {
-            phases,
-            target,
-            side,
-            start: "reachHandles",
-            time: "handlesOn",
-            take: false,
-          }),
-      ),
-      decisive: "handlesOn",
-    },
-  );
+  const prepared: ReturnType<typeof prepareCartGrips> = prepareCartGrips(context, {
+    clocks: [phases],
+    contexts: [arrived],
+    parts: [{ ...base, defaults: [...base.defaults, load.use] }],
+    operands: handles.map(({ side, target }: ICartHandle): IAutoMovieMotionHumanPartGripOn<"walk" | "reachHandles" | "handlesOn"> => ({
+      type: "gripOn",
+      props: { target, side, start: "reachHandles", time: "handlesOn", take: false },
+    })),
+    decisive: "handlesOn",
+  });
   return warnings.length === 0
     ? prepared
     : { ...prepared, warnings: [...warnings, ...(prepared.warnings ?? [])] };

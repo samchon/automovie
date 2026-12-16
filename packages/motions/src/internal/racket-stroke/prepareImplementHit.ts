@@ -13,9 +13,10 @@ import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custo
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import type { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import type { IImplementHitPlan } from "./IImplementHitPlan";
 import { planImplementHit } from "./planImplementHit";
+import { prepareHumanBaseWithTail } from "../part-composition/prepareHumanBaseWithTail";
+import { prepareHit } from "./prepareHit";
 
 /** Drive a held face through checked ball contact with both sporting grips. */
 export function prepareImplementHit(
@@ -50,10 +51,10 @@ export function prepareImplementHit(
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     const parts: IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>[] = [];
     function decline(part: IAutoMovieMotionHumanAuthoring.IPartOutcome): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [...parts, part],
+      return prepareHumanBaseWithTail(context, {
+        clocks: [phases],
+        parts: [base],
+        tails: [[...parts, part]],
         family: p.kind,
       });
     }
@@ -132,22 +133,27 @@ export function prepareImplementHit(
         end: "end",
       },
     );
-    if (!held.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [...parts, strike, second, held], family: p.kind,
+    if (!held.success) return prepareHumanBaseWithTail(context, {
+      clocks: [phases], parts: [base], tails: [[...parts, strike, second, held]], family: p.kind,
     });
-    const ball: ReturnType<typeof AutoMovieMotionHumanCustody.strike> = AutoMovieMotionHumanCustody.strike(
-      AutoMovieMotionHumanAuthoring.over(carrying, [second.value]),
-      plan.ball,
-    );
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [...parts, strike, second, held, ball],
+    const gripped: IAutoMovieMotionHumanPreparedPart = second.value;
+    return prepareHit(context, {
+      clocks: [phases],
+      parts: [base],
+      tails: [hit()],
       family: p.kind,
-      decisive: plan.ball.time,
-      interrupts: defineHumanCuts({
-        rows: [{ target: "stand", window: "fromRelax", blend: "deliberate" }],
-      }),
     });
+
+    /** Publish the fitted chain, then strike the ball only when the tail is read. */
+    function* hit(): Generator<IAutoMovieMotionHumanAuthoring.IPartOutcome, void, undefined> {
+      yield* parts;
+      yield strike;
+      yield second;
+      yield held;
+      yield AutoMovieMotionHumanCustody.strike(
+        AutoMovieMotionHumanAuthoring.over(carrying, [gripped]),
+        plan.ball,
+      );
+    }
   }
 }

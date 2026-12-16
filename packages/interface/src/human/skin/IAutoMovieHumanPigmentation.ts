@@ -16,7 +16,8 @@ export interface IAutoMovieHumanPigmentation {
    * 0.18 to 0.43 in darkly pigmented adults (Jacques 1998, "Skin Optics",
    * Oregon Medical Laser Center News).
    *
-   * Accepted range [0, 0.5].
+   * @minimum 0
+   * @maximum 0.5
    */
   melanin: number;
 
@@ -24,7 +25,8 @@ export interface IAutoMovieHumanPigmentation {
    * Share of eumelanin in the epidermal melanin, the rest being pheomelanin,
    * dimensionless. Donner and Jensen illustrate 0.7.
    *
-   * Accepted range [0, 1].
+   * @minimum 0
+   * @maximum 1
    */
   eumelaninShare: number;
 
@@ -32,7 +34,8 @@ export interface IAutoMovieHumanPigmentation {
    * Dermal haemoglobin volume fraction, dimensionless; the model range of
    * Donner and Jensen is about 0.001 to 0.1 and site maxima reach about 0.3.
    *
-   * Accepted range [0.001, 0.32].
+   * @minimum 0.001
+   * @maximum 0.32
    */
   haemoglobin: number;
 

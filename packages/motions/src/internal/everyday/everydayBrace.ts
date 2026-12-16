@@ -3,12 +3,14 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { BRACE_HELD } from "./BRACE_HELD";
 import { BRACE_SECONDS } from "./BRACE_SECONDS";
 import { BRACE_SET } from "./BRACE_SET";
@@ -42,17 +44,17 @@ export function everydayBrace(
     );
     if (!timed.success) return timed;
     const phases: IAutoMovieMotionHumanPhases<"start" | "prepare" | "set" | "end"> = timed.value;
-    const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-      context,
-      {
-        phases,
-        base: AutoMovieMotionHumanBase.brace(
+    const prepared: ReturnType<typeof prepareHumanBaseOnly> = prepareHumanBaseOnly<"prepare" | "set">(context, {
+      clocks: [phases],
+      parts: [
+        AutoMovieMotionHumanBase.brace(
           context,
           { phases, time: "set", ...(kind === undefined ? {} : { kind }) },
           context.params,
         ),
-        parts: [],
-        interrupts: {
+      ],
+      get interrupts(): IAutoMovieMotionHumanPreparedCuts {
+        return {
           any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
           stand: [
             {
@@ -62,9 +64,9 @@ export function everydayBrace(
               blend: AutoMovieMotionHumanCut.blend("deliberate"),
             },
           ],
-        },
+        };
       },
-    );
+    });
     const warnings: readonly IAutoMovieMotionError[] = [
       ...(timed.warnings ?? []),
       ...(prepared.warnings ?? []),

@@ -16,6 +16,18 @@ describe("prepareRotation", () => {
   const quarterY = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
   const afterX = { x: 0.5, y: 0.5, z: 0.5, w: 0.5 };
 
+  test("refuses each nonfinite held component before normalization", () => {
+    for (const axis of ["x", "y", "z", "w"] as const)
+      for (const component of [NaN, Infinity, -Infinity]) {
+        const result = prepareRotation([
+          { type: "stop", time: 0, value: { ...identity, [axis]: component } },
+        ]);
+        assert.ok(!result.success);
+        assert.equal(result.type, "domain");
+        assert.equal(result.axis, "keys[0].value");
+      }
+  });
+
   test("turns stop keys along the short arc with parent-frame rates and a peak", () => {
     for (const [from, to, expected] of [
       [identity, quarterY, xyz(0, 15 * Math.PI / 16)],

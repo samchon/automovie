@@ -40,7 +40,7 @@ import {
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import {
   prepareMotionClock,
-} from "../floor-support/kneeling/prepareMotionClock";
+} from "../phase-clock/prepareMotionClock";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import {
   prepareFrame,

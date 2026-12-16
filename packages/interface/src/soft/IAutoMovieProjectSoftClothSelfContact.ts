@@ -34,7 +34,11 @@ export namespace IAutoMovieProjectSoftClothSelfContact {
      */
     thickness: number;
 
-    /** Coulomb friction, not negative. */
+    /**
+     * Coulomb friction, not negative.
+     *
+     * @minimum 0
+     */
     friction: number;
   }
 

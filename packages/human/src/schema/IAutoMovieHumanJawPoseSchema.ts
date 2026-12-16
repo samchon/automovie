@@ -7,26 +7,25 @@ import type { IAutoMovieHumanJawPose } from "@automovie/interface";
  */
 export type IAutoMovieHumanJawPoseSchema = IAutoMovieHumanJawPose & {
   /**
-   * Interincisal opening, from 0 (closed) to 52.9 mm maximal active opening.
+   * Lower incisor travel from neutral in millimetres.
    *
    * @minimum 0
-   * @maximum 52.9
    */
   opening?: number;
 
   /**
-   * Protrusion of the lower incisors forward from rest, 0 to 8.5 mm.
+   * Forward displacement of the lower incisors from rest. The registered
+   * endpoint or polygon channel determines the limit.
    *
    * @minimum 0
-   * @maximum 8.5
    */
   protrusion?: number;
 
   /**
-   * Lateral excursion of the lower incisors: positive toward the person's left, 10.35 mm each way.
+   * Lateral excursion from the neutral lower midline, positive toward the person's left.
    *
-   * @minimum -10.35
-   * @maximum 10.35
+   * @minimum -25
+   * @maximum 25
    */
   lateralExcursion?: number;
 };

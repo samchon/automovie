@@ -8,7 +8,11 @@ export interface IAutoMovieWaterSurfaceGerstner {
   /** The still surface's height, world metres. */
   level: number;
 
-  /** The waves, at least one. */
+  /**
+   * The waves, at least one.
+   *
+   * @minItems 1
+   */
   waves: readonly IAutoMovieWaterSurfaceGerstner.IWave[];
 }
 

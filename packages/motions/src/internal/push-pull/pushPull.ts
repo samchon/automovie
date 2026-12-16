@@ -3,26 +3,25 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPushPull,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import type { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { releasedCuts } from "../carrier/releasedCuts";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareStationaryPress } from "../motion-compiler/composition/prepareStationaryPress";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compilePushPullMovedLoad } from "./compilePushPullMovedLoad";
 
 /**
  * The force a declared load resists a push with, newtons: the three cable-stack
@@ -85,32 +84,26 @@ export function pushPull(
         ],
       },
     );
-    if (!stationary.success) return withContactWarnings(stationary, timed, planned);
-    const phases: typeof stationary.value = stationary.value;
     // As in ozz RawAnimation::Validate, distinct motion keys must advance
     // the clock. Even a positive dwell may absorb the return in rounding.
+    const indistinct = (): ReturnType<typeof refuseHumanMotion> => refuseHumanMotion({
+      kind: "parameter",
+      performer: context.subject,
+      axis: "duration",
+      value: duration,
+      reason: "the pressure and return need distinct start and end times",
+      fix: "choose a dwell that leaves the release after contact and before the end",
+    }, context.offset);
+    // The admitted unbounded dwell leaves no release instant to sequence.
+    if (!stationary.success)
+      return duration === Infinity
+        ? withContactWarnings(indistinct(), timed, planned, stationary)
+        : withContactWarnings(stationary, timed, planned);
+    const phases: typeof stationary.value = stationary.value;
     const release: number = phases.time("release");
     if (!(phases.time("press") < release && release < phases.end))
-      return withContactWarnings(refuseHumanMotion({
-        kind: "parameter",
-        performer: context.subject,
-        axis: "duration",
-        value: duration,
-        reason: "the pressure and return need distinct start and end times",
-        fix: "choose a dwell that leaves the release after contact and before the end",
-      }, context.offset), timed, planned, stationary);
-    const entered: ReturnType<typeof AutoMovieMotionHumanBase.enteredStanding> =
-      AutoMovieMotionHumanBase.enteredStanding(context, { phases });
-    if (!entered.success) return withContactWarnings(entered, timed, planned, stationary);
-    const base: IAutoMovieMotionHumanPreparedPart = entered.value;
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: withContactWarnings(entered, timed, planned, stationary),
-      parts: [press.place({ phases, base, start: "press", end: "release" })],
-      decisive: "press",
-      family: "pushCarrier",
-      interrupts: releasedCuts,
-    });
+      return withContactWarnings(indistinct(), timed, planned, stationary);
+    return prepareStationaryPress(context, phases, press, [timed, planned, stationary], releasedCuts);
   }
 
   const to: IAutoMovieVector3 | undefined = params.to;
@@ -189,25 +182,17 @@ export function pushPull(
         errors: [...planned.errors, ...(placed.success ? [] : placed.errors)],
         ...metadata,
       };
-  return prepareHumanSupportedAction(context, phases, support, (base) =>
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanCustody.push(
-          AutoMovieMotionHumanAuthoring.over(context, [base]),
-          {
-            ...measured,
-            phases,
-            start: "roll",
-            end: "release",
-            release: "release",
-          },
-        ),
-      ],
-      decisive: "release",
-      family: "pushCarrier",
-      interrupts: releasedCuts,
-    }),
-  );
+  return compilePushPullMovedLoad(context, {
+    clocks: [phases],
+    parts: [support],
+    operands: [
+      {
+        type: "custodyPush",
+        get props(): Omit<IAutoMovieMotionHumanCustody.IPush<"start" | "roll" | "release" | "end">, "phases"> {
+          return { ...measured, start: "roll", end: "release", release: "release" };
+        },
+      },
+    ],
+    interrupts: releasedCuts,
+  });
 }

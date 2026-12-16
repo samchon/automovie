@@ -85,6 +85,9 @@ export namespace AutoMovieArchetypeLoad {
     /**
      * Finite extra mass between 0 and 22.5 kilograms for a crate. A sack admits
      * only zero. Defaults to zero.
+     *
+     * @minimum 0
+     * @maximum 22.5
      */
     load?: number;
   }

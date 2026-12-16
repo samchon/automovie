@@ -1,18 +1,8 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import type { AutoMovieMotionHumanExpression } from "../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { IHumanVocalEffort as IVocal } from "./IHumanVocalEffort";
-import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
-import { VOCAL_EFFORTS as VOCAL } from "./VOCAL_EFFORTS";
-import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
+import { VOCAL_PROGRAMS } from "./VOCAL_PROGRAMS";
 
 /**
  * Open the jaw and recruit the upper body for a scream or a shout.
@@ -33,38 +23,5 @@ export function planHumanVocalize(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpression.IVocalize>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { kind, hold }: AutoMovieMotionHumanExpression.IVocalize = context.params;
-  const row: IVocal = VOCAL[kind];
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
-    "prepare" | "voice" | "recover"
-  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "prepare", length: row.rise, fixed: true, event: false },
-      { name: "voice", length: hold ?? row.hold, fixed: true },
-      { name: "recover", length: VOCAL_RECOVERY, fixed: true },
-    ],
-  });
-  if (!timed.success) return timed;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "prepare" | "voice" | "recover" | "end"
-  > = timed.value;
-  return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      family: kind,
-      decisive: "voice",
-      interrupts: RECOVERY_CUTS,
-      parts: [
-        AutoMovieMotionHumanPose.add(context, {
-          phases,
-          start: "start",
-          end: "end",
-          rise: row.rise,
-          fall: VOCAL_RECOVERY,
-          angles: row.angles,
-        }),
-      ],
-    }),
-    timed,
-  );
+  return VOCAL_PROGRAMS[kind](context, hold);
 }

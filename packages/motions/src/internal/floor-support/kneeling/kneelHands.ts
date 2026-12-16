@@ -16,7 +16,7 @@ import { braceOnThigh } from "../bracing/braceOnThigh";
 import type { IKneelHandScope } from "./IKneelHandScope";
 import type { IKneelHands } from "./IKneelHands";
 import type { IKneelPhase } from "./IKneelPhase";
-import { prepareMotionClock } from "./prepareMotionClock";
+import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 
 /**
  * A kneel's hands (`kneel.plan`): onto the thighs while the hips lower and off

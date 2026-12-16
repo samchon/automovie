@@ -2,23 +2,25 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClimbLadder,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPartHandClose,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { HumanLadder } from "../../climbing/HumanLadder";
 import { prepareLadderCourse } from "../../climbing/prepareLadderCourse";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { prepareHumanBaseSummary } from "../../part-composition/prepareHumanBaseSummary";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { planLadderAccess } from "../../support-contacts/planLadderAccess";
 import { placeHumanActionResult } from "../placeHumanActionResult";
 import { prepareHumanPart } from "../prepareHumanPart";
 import { prepareHumanPlan } from "../prepareHumanPlan";
+import { CLIMB_LADDER as prepare } from "./CLIMB_LADDER";
 
 /*
  * Climbing a vertical fixed ladder from the floor before it in the four-beat
@@ -100,10 +102,9 @@ export function template(
     if (!clock.success) return withContactWarnings(access.success ? clock : { ...clock, errors: [...access.errors, ...clock.errors] }, access);
     return withContactWarnings(
       withLadder(
-        AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          phases: { ...clock.value, events: (): [] => [] },
-          base: { ...access, value: prepareHumanPlan(action) },
-          parts: [],
+        prepareHumanBaseSummary(context, {
+          summaries: [{ ...clock.value, events: (): [] => [] }],
+          parts: [{ ...access, value: prepareHumanPlan(action) }],
           family: "climbLadder",
         }),
       ),
@@ -122,20 +123,17 @@ export function template(
   const { phases, stances, defaults, closes }: typeof measured.value = measured.value;
 
   return withContactWarnings(withLadder(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.hang(context, {
-        phases,
-        stances,
-        braced: true,
-      }),
-      family: "climbLadder",
-      parts: [
-        prepareHumanPart({ defaults }),
-        // Each hand closes on its hold as it grasps and opens as it lets go.
-        ...closes.map((close: (typeof closes)[number]): ReturnType<typeof AutoMovieMotionHumanHand.close> =>
-          AutoMovieMotionHumanHand.close(context, {
-            phases,
+    prepare(context, {
+      clocks: [phases],
+      operands: [{ type: "hang", props: { stances, braced: true } }],
+      get parts(): [ReturnType<typeof prepareHumanPart>] {
+        return [prepareHumanPart({ defaults })];
+      },
+      // Each hand closes on its hold as it grasps and opens as it lets go.
+      groups: [closes.map((close: (typeof closes)[number]): IAutoMovieMotionHumanPartHandClose<string> => ({
+        type: "handClose",
+        get props(): Omit<IAutoMovieMotionHumanHand.IClose<string>, "phases"> {
+          return {
             side: close.side,
             target: {
               type: "site",
@@ -144,9 +142,9 @@ export function template(
             },
             start: close.start,
             ...(close.end === undefined ? {} : { end: close.end }),
-          }),
-        ),
-      ],
+          };
+        },
+      }))],
     }),
   ), measured);
 

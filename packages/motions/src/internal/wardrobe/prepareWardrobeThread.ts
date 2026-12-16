@@ -5,8 +5,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
@@ -16,6 +14,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 import type { IThreadRow } from "./prepare-wardrobe-thread/IThreadRow";
 import { THREAD_ROWS } from "./prepare-wardrobe-thread/THREAD_ROWS";
+import { prepareWardrobeThreadPassages } from "./prepare-wardrobe-thread/prepareWardrobeThreadPassages";
 
 /** Retain the authored opening and recovery stops when the limb threads the garment. */
 export function prepareWardrobeThread(
@@ -72,30 +71,20 @@ export function prepareWardrobeThread(
     },
   );
   if (!timing.success) return withContactWarnings(timing, natural, recovery);
-  const phases: typeof timing.value = timing.value;
-  const written = AutoMovieMotionHumanReach.thread(context, {
-    ...passing,
-    phases,
-    times: { opening: "crossing", clear: "recovery" },
-  });
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(natural?.warnings ?? []),
     ...(recovery.warnings ?? []),
     ...(timing.warnings ?? []),
   ];
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      family: "wardrobe",
-      phases,
-      base: sleeve
-        ? AutoMovieMotionHumanBase.entered(context, { phases })
-        : written,
-      parts: sleeve ? [written] : [],
-      decisive: row.clearEvent,
-      interrupts: WARDROBE_RECOVERY_CUTS,
-    },
-  );
+  const prepared: ReturnType<(typeof prepareWardrobeThreadPassages)[number]> = prepareWardrobeThreadPassages[sleeve ? 1 : 0]!(context, {
+    clocks: [timing.value],
+    operands: [{
+      type: "reachThread",
+      props: { ...passing, times: { opening: "crossing", clear: "recovery" } },
+    }],
+    decisive: row.clearEvent,
+    interrupts: WARDROBE_RECOVERY_CUTS,
+  });
   return warnings.length === 0
     ? prepared
     : { ...prepared, warnings: [...warnings, ...(prepared.warnings ?? [])] };

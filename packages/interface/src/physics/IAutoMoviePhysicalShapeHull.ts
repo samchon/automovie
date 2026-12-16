@@ -11,6 +11,8 @@ export interface IAutoMoviePhysicalShapeHull
   /**
    * At least four shape-local vertices, metres, not all in one plane; every
    * point is a vertex or lies on the hull's surface, never inside it.
+   *
+   * @minItems 4
    */
   points: IAutoMovieVector3[];
 

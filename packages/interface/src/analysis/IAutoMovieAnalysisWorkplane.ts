@@ -24,10 +24,18 @@ export interface IAutoMovieAnalysisWorkplane {
    */
   axisV: IAutoMovieVector3;
 
-  /** Extent along {@link axisU} in metres; finite and strictly positive. */
+  /**
+   * Extent along {@link axisU} in metres; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   sizeU: number;
 
-  /** Extent along {@link axisV} in metres; finite and strictly positive. */
+  /**
+   * Extent along {@link axisV} in metres; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   sizeV: number;
 
   /**

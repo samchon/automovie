@@ -55,6 +55,8 @@ export namespace AutoMovieRenderCollisionSource {
     /**
      * Particle coordinates x, y, z in object-local metres, at least two
      * distinct points.
+     *
+     * @minItems 6
      */
     readonly points: readonly number[];
   }

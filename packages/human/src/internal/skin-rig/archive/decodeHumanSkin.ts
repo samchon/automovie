@@ -15,6 +15,7 @@ import type { IHumanSkinTensorEncoding } from "./IHumanSkinTensorEncoding";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
+import { admitStoredHumanJaw } from "./admitStoredHumanJaw";
 import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
@@ -183,6 +184,7 @@ export function decodeHumanSkin(
   });
   if (used !== store.byteLength || count !== Object.keys(header).length - 1)
     throw new Error("Unconsumed prepared skin data");
+  admitStoredHumanJaw(stored.jaw);
   // Attach decoded typed base attributes under PREPARED_MESH_BUFFERS with lazy
   // boxing accessors so decode and GPU upload allocate zero boxed number[]
   // arrays while public JSON, typia and structural equality stay unchanged.

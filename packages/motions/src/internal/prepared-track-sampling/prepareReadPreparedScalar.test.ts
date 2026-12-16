@@ -1,8 +1,33 @@
+import { nclose } from "@automovie/config";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
+
+test("a held hinge skips its clock but an interior excursion needs it", (): void => {
+  let reads: number = 0;
+  const stops: [number, number, number, number] = [-0, -0, -0, -0];
+  const hinge: IAutoMovieMotionHumanPreparedCurve = {
+    get times(): readonly number[] {
+      ++reads;
+      return [0, 1, 2, 3];
+    },
+    width: 1, degree: 5, coefficients: [], stops,
+  };
+  const held: (t: number) => number = prepareReadPreparedScalar(hinge);
+  assert.equal(reads, 0);
+  stops[1] = 2;
+  const swing: (t: number) => number = prepareReadPreparedScalar(hinge);
+  assert.ok(reads > 0);
+  const bound: number = reads;
+  // The minimum-jerk share equals exactly one half at the midpoint.
+  for (const t of [0, 0.5, 1, 1.5, 2, 3, 1, -1, 4, 0.5, 0.5]) {
+    assert.ok(Object.is(held(t), -0));
+    assert.ok(nclose(swing(t), t === 1 ? 2 : t === 0.5 || t === 1.5 ? 1 : 0, 0));
+  }
+  assert.equal(reads, bound);
+});
 
 /**
  * Segment 0 on [0, 1] is 1 + 2u, segment 1 on [1, 3] is 3 - u + u^2, u the

@@ -3,9 +3,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
-import { motionClockStretch } from "./motionClockStretch";
-import { prepareMotionMannerSpanFactor } from "./prepareMotionMannerSpanFactor";
+import { motionMannerTimeResult } from "./motionMannerTimeResult";
 
 /**
  * A clock performed in a manner: the holds stretched by the hold factor, the
@@ -21,16 +19,8 @@ export function motionMannerTime(
   modifiers: Pick<IAutoMovieMotionManner.IModifiers, "tempo" | "hold">,
   spans: IAutoMovieMotionManner.ISpans = {},
 ): IAutoMovieMotionClock {
-  const fixed: readonly string[] = spans.fixed ?? [];
-  for (const name of [...(spans.holds ?? []), ...fixed]) clock.time(name);
-  if (modifiers.tempo === 1 && modifiers.hold === 1) return clock;
-
-  const factor: (opening: string) => number = prepareMotionMannerSpanFactor(
-    modifiers,
-    spans,
-  );
-  return motionClockStretch(clock, [
-    factor(MOTION_CLOCK_START),
-    ...clock.instants.map(({ name }): number => factor(name)),
-  ]);
+  const result: ReturnType<typeof motionMannerTimeResult> =
+    motionMannerTimeResult(clock, modifiers, spans);
+  if (!result.success) throw new Error(result.errors[0]!.reason, { cause: result });
+  return result.value;
 }

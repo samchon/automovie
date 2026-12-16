@@ -15,12 +15,24 @@
  * posture-dependent adductor contact are not yet modeled.
  */
 export interface IHumanThighSeparationParams {
-  /** Minimum per-thigh medial clearance from the median plane, mm (must be positive). */
+  /**
+   * Minimum per-thigh medial clearance from the median plane, mm (must be positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly clearanceMm: number;
-  /** Half-width of the C2 quartic positive rectifier transition, mm (must be positive). */
+  /**
+   * Half-width of the C2 quartic positive rectifier transition, mm (must be positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly smoothingRadiusMm: number;
   /** Uniform angular samples around each section for coarse medial search (integer >= 8). */
   readonly angularSamples: number;
-  /** Bracketed minimum refinement tolerance in phase radians (must be positive). */
+  /**
+   * Bracketed minimum refinement tolerance in phase radians (must be positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly refinementTolerance: number;
 }

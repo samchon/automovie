@@ -10,6 +10,9 @@ export interface IAutoMovieRecoveryCameraSceneBudget extends IAutoMovieRecoveryC
   /**
    * Maximum supplied source count, with at least three allowed. Active camera
    * count determines the joint design width.
+   *
+   * @minimum 3
+   * @multipleOf 1
    */
   maxViews: number;
 

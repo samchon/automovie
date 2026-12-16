@@ -2,6 +2,8 @@
 export interface IHumanQuinticSegmentSegment {
   /**
    * The segment's end on its local clock, positive seconds from zero.
+   *
+   * @exclusiveMinimum 0
    */
   end: number;
 

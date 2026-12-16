@@ -2,23 +2,17 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
-import { retainHumanTravelClock } from "./retainHumanTravelClock";
+import { prepareRetainedTravelStance } from "./prepareRetainedTravelStance";
+import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Plan low walking on the prescribed route and recover the final stance. */
 export function prepareHumanCrouchedTravel(
@@ -49,33 +43,21 @@ export function prepareHumanCrouchedTravel(
     context.params,
   );
   if (!clock.success) return withContactWarnings(clock, lowered);
-  const phases: typeof clock.value = clock.value;
-  const travel: ReturnType<typeof AutoMovieMotionHumanBase.travel> = AutoMovieMotionHumanBase.travel(
-    context,
-    {
-      ...route,
-      pace: pace ?? "slow",
-      gait: { bob: { mean: pelvis, amplitude: 0 } },
-      phases,
-      start: "move",
-      end: "hold",
-    },
-  );
-  return prepareHumanSupportedAction(
-    context,
-    phases,
-    withContactWarnings(
-      retainHumanTravelClock(travel, phases.end),
-      lowered,
-      clock,
-    ),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        interrupts: TRAVEL_STAND_AT_END,
-        decisive: "arrive",
-        phases,
-        base,
-        parts: [],
-      }),
-  );
+  return prepareRetainedTravelStance(context, {
+    clocks: [clock.value],
+    operands: [{
+      type: "travel",
+      props: {
+        ...route,
+        pace: pace ?? "slow",
+        gait: { bob: { mean: pelvis, amplitude: 0 } },
+        start: "move",
+        end: "hold",
+      },
+      retain: "trackEnd",
+      prior: [lowered, clock],
+    }],
+    decisive: "arrive",
+    interrupts: TRAVEL_STAND_AT_END,
+  });
 }

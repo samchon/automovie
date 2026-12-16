@@ -1,23 +1,19 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPartCustodyShare,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanPhases,
-} from "../../primitives/human/authoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanUtensilTasks,
 } from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
+import type { CleaningStrokeInstant } from "./CleaningStrokeInstant";
+import { prepareCleaningStroke } from "./prepareCleaningStroke";
 
 /** Share one world course across the shaft or handle grips. */
 export function prepareHumanCleaningStroke(
@@ -26,7 +22,7 @@ export function prepareHumanCleaningStroke(
   turn: "swept" | "pushed" | "forward",
   holders: readonly IAutoMovieMotionHumanCustody.IHolder<"start" | "stroke" | typeof turn | "recovered" | "end">[],
   approachSeconds?: number,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof prepareCleaningStroke> {
   const { tool, frame, ready, far, recovered, strokeSeconds, recoverSeconds } =
     context.params;
   for (const [axis, value] of [
@@ -54,43 +50,32 @@ export function prepareHumanCleaningStroke(
       ],
     });
   if (!timed.success) return timed;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "stroke" | typeof turn | "recovered" | "end"> =
-    timed.value;
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanCustody.share(
-          AutoMovieMotionHumanAuthoring.over(context, [base]),
-          {
-            phases,
-            prop: tool,
-            frame,
-            ...(approachSeconds === undefined
-              ? { holders, recourse: [] }
-              : {
-                  approach: "together" as const,
-                  holders: holders.map((holder) => ({ ...holder, start: "stroke" as const })),
-                  recourse: ["lean", "lower"] as const,
-                }),
-            path: [
-              { time: "stroke", pose: ready },
-              { time: turn, pose: far },
-              { time: "recovered", pose: recovered },
-            ],
-          },
-        ),
-      ],
-      decisive: turn,
-      family,
-      interrupts: prepareRepeatGripCut(family),
-    });
-  const warnings: readonly IAutoMovieMotionError[] = [
-    ...(timed.warnings ?? []),
-    ...(prepared.warnings ?? []),
-  ];
-  return warnings.length === 0 ? prepared : { ...prepared, warnings };
+  const share: IAutoMovieMotionHumanPartCustodyShare<CleaningStrokeInstant> = {
+    type: "custodyShare",
+    get props(): IAutoMovieMotionHumanPartCustodyShare<CleaningStrokeInstant>["props"] {
+      return {
+        prop: tool,
+        frame,
+        ...(approachSeconds === undefined
+          ? { holders, recourse: [] }
+          : {
+              approach: "together" as const,
+              holders: holders.map((holder) => ({ ...holder, start: "stroke" as const })),
+              recourse: ["lean", "lower"] as const,
+            }),
+        path: [
+          { time: "stroke", pose: ready },
+          { time: turn, pose: far },
+          { time: "recovered", pose: recovered },
+        ],
+      };
+    },
+  };
+  return withContactWarnings(prepareCleaningStroke(context, {
+    clocks: [timed.value],
+    operands: [share],
+    decisive: turn,
+    family,
+    interrupts: prepareRepeatGripCut(family),
+  }), timed);
 }

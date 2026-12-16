@@ -6,12 +6,12 @@ import { placeHumanActionResult } from "../action-preparation/placeHumanActionRe
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { handToFace } from "../held-prop/handToFace";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+import { prepareFaceSummary } from "./prepareFaceSummary";
 
 /** Rub across the nose bridge twice, then hold and release the fingertip. */
 export function prepareRubEyes(
   context: IAutoMovieMotionHumanActionContext,
-): ReturnType<typeof prepareHumanAuthoringResult> {
+): ReturnType<typeof prepareFaceSummary> {
   const task = handToFace.plan({
     ...context,
     params: {
@@ -36,12 +36,9 @@ export function prepareRubEyes(
   );
   if (placed.value === null) return noHumanMotionValue(placed);
   const motion: typeof placed.value = placed.value;
-  return prepareHumanAuthoringResult(context, {
-    phases: { end: motion.end, events: () => [] },
-    base: { ...placed, value: prepareHumanPlan(motion) },
-    parts: [],
+  return prepareFaceSummary(context, {
+    summaries: [{ end: motion.end, events: () => [] }],
+    parts: [{ ...placed, value: prepareHumanPlan(motion) }],
     decisive: "atEyes",
-    interrupts: handToFace.interrupts,
-    overlay: handToFace.overlay,
   });
 }

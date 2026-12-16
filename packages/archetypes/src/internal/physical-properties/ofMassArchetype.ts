@@ -6,35 +6,54 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
+import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
+import type { IArchetypeMassArithmeticNormalizationResult } from "./IArchetypeMassArithmeticNormalizationResult";
 import type { IMassLocal } from "./IMassLocal";
-import { MASS_AXES } from "./MASS_AXES";
-import type { MassAxis } from "./MassAxis";
-import { contributionsMass } from "./contributionsMass";
-import { finishArchetypeMassRecord } from "./finishArchetypeMassRecord";
+import type { IPlacedArchetypeSolid } from "./IPlacedArchetypeSolid";
+import { finishPlacedArchetypeMass } from "./finishPlacedArchetypeMass";
 import { localMassArchetype } from "./localMassArchetype";
 import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
 import { normalizationArchetypeMassArithmetic } from "./normalizationArchetypeMassArithmetic";
-import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
 import { vectorMeanArchetypeMassArithmetic } from "./vectorMeanArchetypeMassArithmetic";
 import { weightOfMass } from "./weightOfMass";
-import { weightedProductArchetypeMassArithmetic } from "./weightedProductArchetypeMassArithmetic";
 
-/** The mass properties of parts under a total mass. */
+/**
+ * Reduce placed solids to a mass, centre and inertia tensor in model space.
+ *
+ * @param parts Parts in the producer's order.
+ * @param mass Total mass in kilograms.
+ * @param density Relative density by part ID, defaulting to one.
+ * @param shares Explicit weights which replace density times volume.
+ * @param cells Convex cells bound to the visible geometry.
+ * @param entries Optional empty scratch list for the builder. Consume its
+ *   ordered ID and kilogram pairs only after successful reduction.
+ * @returns The complete properties without requiring a per-part mass table.
+ * @throws {Error} For invalid solids, weights or unrepresentable properties.
+ */
 export function ofMassArchetype(
   parts: readonly IAutoMovieModelPart[],
   mass: number,
   density: Readonly<Record<string, number>> = {},
   shares: Readonly<Record<string, number>> = {},
   cells: AutoMovieArchetypeConvexCell.Table = new Map(),
+  entries?: [string, number][],
 ): AutoMovieArchetypeMass.IProperties {
   massArchetypeMassRecord(mass);
-  // Each part's weight share, centroid in the model and central inertia per unit mass in its own axes.
-  const solids: ISolid[] = [];
+  const solids: IPlacedArchetypeSolid[] = [];
+  const solidWeights: number[] = [];
+  const solidCentres: IAutoMovieVector3[] = [];
   for (const part of parts) {
     const solid: IMassLocal | null = localMassArchetype(part, cells);
-    if (solid === null) continue;
+    if (solid === null) {
+      entries?.push([part.id, 0]);
+      continue;
+    }
     const share: number = weightOfMass(part.id, solid.volume, density, shares);
+    let entry: [string, number] | undefined;
+    if (entries !== undefined) {
+      entry = [part.id, 0];
+      entries.push(entry);
+    }
     const rotation: IAutoMovieQuaternion = part.transform?.rotation ?? {
       x: 0,
       y: 0,
@@ -50,12 +69,14 @@ export function ofMassArchetype(
       solid.inertiaRotation === undefined
         ? rotation
         : AutoMovieCoreQuaternion.multiply(rotation, solid.inertiaRotation);
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      origin,
+      AutoMovieCoreQuaternion.rotateVector(rotation, solid.centroid),
+    );
     solids.push({
       share,
-      centre: AutoMovieCoreVector3.add(
-        origin,
-        AutoMovieCoreQuaternion.rotateVector(rotation, solid.centroid),
-      ),
+      entry,
+      centre,
       axes: [
         AutoMovieCoreQuaternion.rotateVector(principalRotation, {
           x: 1,
@@ -75,87 +96,14 @@ export function ofMassArchetype(
       ],
       unit: solid.unit,
     });
+    solidWeights.push(share);
+    solidCentres.push(centre);
   }
-  const weights: number[] = solids.map((solid: ISolid): number => solid.share);
-  const normalized: IOfNormalized =
-    normalizationArchetypeMassArithmetic(weights);
+  const normalized: IArchetypeMassArithmeticNormalizationResult =
+    normalizationArchetypeMassArithmetic(solidWeights);
   const centre: IAutoMovieVector3 = vectorMeanArchetypeMassArithmetic(
-    solids.map((solid: ISolid): IAutoMovieVector3 => solid.centre),
-    weights,
+    solidCentres,
+    solidWeights,
   );
-
-  // I = sum of R diag(i) R^T m + m (|d|^2 E - d d^T), d from the common centre.
-  const tensor: Record<keyof AutoMovieArchetypeMass.IInertia, number[]> = contributionsMass();
-  for (const solid of solids) {
-    if (solid.share === 0) continue;
-    const product: (a: number, b?: number, c?: number) => number =
-      weightedProductArchetypeMassArithmetic(
-        mass,
-        solid.share,
-        normalized.scale,
-        normalized.total,
-      );
-    const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      solid.centre,
-      centre,
-    );
-    const principal: readonly number[] = [
-      solid.unit.x,
-      solid.unit.y,
-      solid.unit.z,
-    ];
-    function entry(a: MassAxis, b: MassAxis): number {
-      const terms: number[] = principal.map(
-        (value: number, k: number): number =>
-          product(value, solid.axes[k]![a], solid.axes[k]![b]),
-      );
-      if (a === b) {
-        for (const axis of MASS_AXES)
-          if (axis !== a) terms.push(product(d[axis], d[axis]));
-      } else terms.push(product(-d[a], d[b]));
-      return sumArchetypeMassArithmetic(terms);
-    }
-    tensor.xx.push(entry("x", "x"));
-    tensor.yy.push(entry("y", "y"));
-    tensor.zz.push(entry("z", "z"));
-    tensor.xy.push(entry("x", "y"));
-    tensor.xz.push(entry("x", "z"));
-    tensor.yz.push(entry("y", "z"));
-  }
-  return finishArchetypeMassRecord(mass, centre, tensor);
-}
-
-/** The solids' weights, normalized before they are summed. */
-interface IOfNormalized {
-  /** The largest weight, which every weight is divided by. */
-  scale: number;
-
-  /** The sum of each weight divided by `scale`, dimensionless. */
-  total: number;
-}
-
-/**
- * A part as a solid in the model: its weight share, centre, axes and central
- * inertia per unit mass.
- */
-interface ISolid {
-  /**
-   * Volume times relative density.
-   */
-  share: number;
-
-  /**
-   * Centroid in the model's space, metres.
-   */
-  centre: IAutoMovieVector3;
-
-  /**
-   * The primitive's X, Y and Z axes in the model's space.
-   */
-  axes: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-
-  /**
-   * Central moments about those axes per unit mass, square metres.
-   */
-  unit: IAutoMovieVector3;
+  return finishPlacedArchetypeMass(mass, solids, normalized, centre);
 }

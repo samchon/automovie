@@ -1,15 +1,16 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { KNEEL_BALANCE } from "./KNEEL_BALANCE";
 import { KNEEL_INTERRUPTS } from "./KNEEL_INTERRUPTS";
 
@@ -22,12 +23,20 @@ export function everydayKneel(
   const kneel: ReturnType<typeof AutoMovieMotionHumanBase.prepareKneelTransition> =
     AutoMovieMotionHumanBase.prepareKneelTransition(context, context.params);
   if (kneel.value === null) return noHumanMotionValue(kneel);
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    ...kneel.value,
-    base: { ...kneel, value: kneel.value.base },
-    parts: [],
-    ...(kneel.success
-      ? { yields: UPPER_BODY_YIELDS, interrupts: KNEEL_INTERRUPTS, balance: KNEEL_BALANCE }
-      : {}),
+  const { phases, base, decisive, yields }: IAutoMovieMotionHumanBase.IPreparedKneelTransition = kneel.value;
+  if (kneel.success)
+    return prepareHumanBaseOnly(context, {
+      clocks: [phases],
+      parts: [{ ...kneel, value: base }],
+      interrupts: KNEEL_INTERRUPTS,
+      yields: UPPER_BODY_YIELDS,
+      balance: KNEEL_BALANCE,
+      ...(decisive === undefined ? {} : { decisive }),
+    });
+  // A refused transition keeps its own yields.
+  return prepareHumanBaseOnly(context, {
+    clocks: [phases],
+    parts: [{ ...kneel, value: base }],
+    ...(yields === undefined ? {} : { yields }),
   });
 }

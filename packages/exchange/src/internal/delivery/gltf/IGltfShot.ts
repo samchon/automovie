@@ -1,0 +1,25 @@
+/** Portable clock record with no source payloads or authored identifiers. */
+export interface IGltfShot {
+  /** Portable asset URI relative to the manifest. */
+  readonly asset: string;
+  /** Pointer to the active camera node, null if there is no camera. */
+  readonly camera: string | null;
+  /** Untrimmed opening on the production frame clock. */
+  readonly origin: number;
+  /** Authored opening on the output clock, when supplied by the editor. */
+  readonly outputStartSeconds?: number;
+  /** First displayed frame. */
+  readonly start: number;
+  /** First excluded frame. */
+  readonly end: number;
+  /** Start frame relative to the entire requested interval. */
+  readonly offset: number;
+  /** Source-local time at the untrimmed opening. */
+  readonly sourceStartSeconds: number;
+  /** Source seconds per output second. */
+  readonly rate: number;
+  /** First displayed sample in output seconds since the original opening. */
+  readonly begin: number;
+  /** Last displayed sample, held for the final frame period. */
+  readonly last: number;
+}

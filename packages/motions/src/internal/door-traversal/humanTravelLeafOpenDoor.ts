@@ -17,7 +17,6 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
@@ -27,6 +26,8 @@ import { prepareStand } from "../locomotion/prepareStand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { HumanTravelLeafOpenDoorInstant as Instant } from "./HumanTravelLeafOpenDoorInstant";
 import { humanTravelLeafWalkPlan } from "./humanTravelLeafWalkPlan";
+import { prepareDoorGrip } from "./prepareDoorGrip";
+import { prepareHumanBaseSummary } from "../part-composition/prepareHumanBaseSummary";
 
 /*
  * Opening a door by its handle and holding it while the leaf swings: the hand
@@ -194,46 +195,38 @@ export function humanTravelLeafOpenDoor(
     warnings.push(...(placed.warnings ?? []));
     if (!placed.success) {
       if (placed.value === null) return { ...placed, value: null, ...notices() };
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: { end: placed.value.end, events: (): [] => [] },
-        base: { ...placed, ...notices(), value: prepareHumanPlan(placed.value) },
-        parts: [],
+      return prepareHumanBaseSummary(context, {
+        summaries: [{ end: placed.value.end, events: (): [] => [] }],
+        parts: [{ ...placed, ...notices(), value: prepareHumanPlan(placed.value) }],
       });
     }
     preparedBase = prepareHumanPlan(placed.value);
   }
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  return prepareDoorGrip(context, {
     interrupts: defineHumanCuts({
       rows: [
         { target: "walk", window: { start: 0, end: 1 }, blend: "deliberate" },
       ],
     }),
-    yields: ["head"],
-    phases,
-    base: { success: true, value: preparedBase, ...notices() },
-    parts: [
-      AutoMovieMotionHumanGrip.on(
-        context,
-        {
-          phases,
+    clocks: [phases],
+    parts: [{ success: true, value: preparedBase, ...notices() }],
+    operands: [
+      {
+        type: "gripOn",
+        props: {
           target: handle,
           side,
           start: "start",
           time: "held",
           take: false,
-          // A handle below or beyond the standing reach, such as a
-          // car door's, is taken leaning toward it, the shoulder carried
-          // forward over the handle, as master's door law took it; the
-          // act's lean leans none where the handle is within reach.
+          // Allow a lean only when the arm cannot reach from this base.
           recourse: ["lean"],
-          // The reach's recourse judges the handle on this base, as
-          // the reach check at prepare does.
           beneath: preparedBase,
           // The closure opens the hand on the way, fitted to the
           // leaning reach.
           digits: { open: "closure" },
         },
-      ),
+      },
     ],
   });
 

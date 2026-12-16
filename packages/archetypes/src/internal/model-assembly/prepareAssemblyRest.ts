@@ -189,6 +189,7 @@ export function prepareAssemblyRest<M extends Readonly<Record<string, AutoMovieA
     // the same `Id` its `affordances` carry, so every configured entry is
     // found by walking the affordances.
     for (const named of member.archetype.affordances) {
+      if (!Object.hasOwn(member.archetype.state, named.id)) continue;
       const travel: number | undefined = member.archetype.state[named.id];
       if (travel !== undefined) state[prefix(named.id)] = travel;
     }

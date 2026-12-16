@@ -43,7 +43,11 @@ export namespace AutoMovieArchetypeFracture {
 
   /** A hit on an archetype. */
   export interface IHit {
-    /** The hit's finite nonnegative energy, joules. */
+    /**
+     * The hit's finite nonnegative energy, joules.
+     *
+     * @minimum 0
+     */
     energy: number;
 
     /**

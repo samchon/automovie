@@ -1,4 +1,4 @@
-import { AutoMovieIngestFont } from "@automovie/ingest";
+import { AutoMovieIngestFont } from "@automovie/exchange";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFont,

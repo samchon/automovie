@@ -15,11 +15,23 @@
  * modeled.
  */
 export interface IHumanNeutralShoulderParams {
-  /** Bin width along inferior depth below the glenohumeral joint, mm (positive). */
+  /**
+   * Bin width along inferior depth below the glenohumeral joint, mm (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly depthBinMm: number;
-  /** Bin width along the anteroposterior axis, mm (positive). */
+  /**
+   * Bin width along the anteroposterior axis, mm (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly forwardBinMm: number;
-  /** Minimum lateral skin-to-skin clearance gap, mm (non-negative). */
+  /**
+   * Minimum lateral skin-to-skin clearance gap, mm (non-negative).
+   *
+   * @minimum 0
+   */
   readonly clearanceGapMm: number;
   /** Uniform phase samples per lofted skin ring (integer >= 8). */
   readonly ringPhases: number;

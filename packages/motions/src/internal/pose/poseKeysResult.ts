@@ -32,6 +32,8 @@ import type { IHumanGoalKey } from "../prepared-tracks/IHumanGoalKey";
 import { prepareHumanGoalTracks } from "../prepared-tracks/prepareHumanGoalTracks";
 import { encodeHumanPolynomial } from "../prepared-tracks/encodeHumanPolynomial";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { prepareHumanCurveResult } from "../prepared-tracks/prepareHumanCurveResult";
+import { refuseHumanPolynomial } from "../prepared-tracks/refuseHumanPolynomial";
 import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IViaPoints } from "./IViaPoints";
@@ -161,7 +163,7 @@ export function poseKeysResult<Instant extends string>(
   );
   // The range check has already admitted each lane. Retain its original
   // coordinate even when a preceding joint has no requested track.
-  function vector(offset: number): IAutoMovieMotionHumanPreparedCurve {
+  function vector(offset: number): IAutoMovieMotionHumanPreparedCurve | null {
     const lanes: readonly AutoMovieCoreMotionKeyCurve.IPrepared[] =
       spline.curves.slice(offset, offset + 3);
     return encodeHumanPolynomial(
@@ -231,13 +233,24 @@ export function poseKeysResult<Instant extends string>(
           );
         },
       );
+    let position: IAutoMovieMotionHumanPreparedCurve | null;
+    if (first.rotation === undefined) {
+      position = vector(0);
+      if (position === null)
+        return withContactWarnings(refuseHumanPolynomial(times.length, context), { warnings });
+    } else {
+      const path: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult(
+        { type: "vector", keys: turned }, context, true,
+      );
+      if (!path.success) return withContactWarnings(path, { warnings });
+      warnings.push(...(path.warnings ?? []));
+      position = path.value;
+    }
     const root: IAutoMovieMotionHumanPreparedRoot = {
       type: "root",
       start,
       end,
-      position: first.rotation === undefined
-        ? vector(0)
-        : prepareHumanCurve({ type: "vector", keys: turned }, true),
+      position,
       rotation: prepareHumanCurve({ type: "rotation", keys: rotations }),
     };
     if (props.support !== undefined || props.pivot !== undefined) {
@@ -309,11 +322,15 @@ export function poseKeysResult<Instant extends string>(
     prepareHumanGoalTracks(context, postures, start, end, channels);
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [...roots];
   for (const [i, bone] of bones.entries())
-    if (channels.includes(motionHumanChannel(bone)))
+    if (channels.includes(motionHumanChannel(bone))) {
+      const angles: IAutoMovieMotionHumanPreparedCurve | null = vector(6 + 3 * i);
+      if (angles === null)
+        return withContactWarnings(refuseHumanPolynomial(times.length, context), { warnings });
       tracks.push({
         type: "joint", start, end, bone, blend: "replace",
-        angles: vector(6 + 3 * i),
+        angles,
       });
+    }
   tracks.push(...goals);
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({ tracks });
   return {

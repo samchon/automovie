@@ -5,6 +5,7 @@ import type { IAutoMovieCaptureCommand } from "./IAutoMovieCaptureCommand";
 import type { IAutoMovieCheckCommand } from "./IAutoMovieCheckCommand";
 import type { IAutoMovieCreateCommand } from "./IAutoMovieCreateCommand";
 import type { IAutoMovieDoctorCommand } from "./IAutoMovieDoctorCommand";
+import type { IAutoMovieExportCommand } from "./IAutoMovieExportCommand";
 import type { IAutoMovieHelpCommand } from "./IAutoMovieHelpCommand";
 import type { IAutoMovieInspectCommand } from "./IAutoMovieInspectCommand";
 import type { IAutoMovieMotionTakeCommand } from "./IAutoMovieMotionTakeCommand";
@@ -28,6 +29,7 @@ export type IAutoMovieCommand =
   | IAutoMovieReviewCommand
   | IAutoMovieCheckCommand
   | IAutoMovieDoctorCommand
+  | IAutoMovieExportCommand
   | IAutoMoviePhysicsCommand
   | IAutoMovieMotionTakeCommand
   | IAutoMovieCandidateCommand

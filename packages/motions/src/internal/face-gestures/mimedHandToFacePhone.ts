@@ -14,12 +14,12 @@ import { admitTask } from "../held-prop/hand-to-face/admitTask";
 import { handToFace } from "../held-prop/handToFace";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+import { prepareFaceSummary } from "./prepareFaceSummary";
 
 /** Present an implied phone at the ear with the transport-paced task clock. */
 export function mimedHandToFacePhone(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
-): ReturnType<typeof prepareHumanAuthoringResult> {
+): ReturnType<typeof prepareFaceSummary> {
   const { kind, hand, prop, point, grasp, other } = context.params;
   const task: IAutoMovieMotionHumanHandToFaceTask = admitTask(kind);
   if (task.type !== "named" || task.name !== "phone")
@@ -69,13 +69,10 @@ export function mimedHandToFacePhone(
           end: motion.end,
         },
   );
-  return prepareHumanAuthoringResult(context, {
-    phases: { end: motion.end, events: () => [] },
-    base: { ...prepared, value: base },
-    parts: [],
+  return prepareFaceSummary(context, {
+    summaries: [{ end: motion.end, events: () => [] }],
+    parts: [{ ...prepared, value: base }],
     family: handToFace.name,
     decisive: "atEar",
-    interrupts: handToFace.interrupts,
-    overlay: handToFace.overlay,
   });
 }

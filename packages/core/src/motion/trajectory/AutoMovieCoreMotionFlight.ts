@@ -48,7 +48,11 @@ export namespace AutoMovieCoreMotionFlight {
     /** The flight path's angle above level, degrees. */
     climb: number;
 
-    /** The speed, metres per second, not negative. */
+    /**
+     * The speed, metres per second, not negative.
+     *
+     * @minimum 0
+     */
     speed: number;
 
     /** The film second it begins. */
@@ -60,7 +64,11 @@ export namespace AutoMovieCoreMotionFlight {
     /** Where it starts. */
     start: IStart;
 
-    /** The manoeuvres in order, at least one. */
+    /**
+     * The manoeuvres in order, at least one.
+     *
+     * @minItems 1
+     */
     legs: readonly ILeg[];
 
     /** The greatest acceleration along the path, metres per second squared. */

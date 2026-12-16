@@ -3,11 +3,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanTrace } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import type { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { prepareTouchscreenSwipe } from "./prepareTouchscreenSwipe";
 
 /**
  * Reach a fixed screen, swipe along its local X axis and withdraw.
@@ -30,28 +29,27 @@ export function everydaySwipeTouchscreen(
   );
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanTrace.swipe(context, {
-          phases,
+  const prepared: ReturnType<typeof prepareTouchscreenSwipe> = prepareTouchscreenSwipe(context, {
+    clocks: [phases],
+    operands: [
+      {
+        type: "traceSwipe",
+        props: {
           at: ["touchIn", "touchOut"],
           travel: ["approach", "withdrawn"],
           side: hand,
           screen: { type: "site", entity: prop, site: screen },
           from,
           to,
-        }),
-      ],
-      decisive: "touchOut",
-      interrupts: defineHumanCuts({
+        },
+      },
+    ],
+    get interrupts(): ReturnType<typeof defineHumanCuts> {
+      return defineHumanCuts({
         rows: [{ target: "any", window: { start: "withdrawn", end: 1 } }],
-      }),
+      });
     },
-  );
+  });
   return clock.warnings === undefined
     ? prepared
     : {

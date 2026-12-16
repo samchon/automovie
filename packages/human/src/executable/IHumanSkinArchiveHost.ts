@@ -1,5 +1,3 @@
-import type { IAutoMovieHumanF1 } from "@automovie/interface";
-
 import type { IHumanContactRunner } from "../internal/self-contact/IHumanContactRunner";
 
 import type { IHumanPieceTask } from "./IHumanPieceTask";
@@ -10,11 +8,11 @@ import type { IHumanPieceTask } from "./IHumanPieceTask";
  * with bit-identical output.
  */
 export interface IHumanSkinArchiveHost {
-  /** Return detached pieces in task order after the main-thread body finishes. */
+  /** Return opaque replies in task order for admission by the skin builder. */
   runPieces?<T>(
     tasks: readonly IHumanPieceTask[],
     body: () => T,
-  ): [T, IAutoMovieHumanF1.IPiece[][]];
+  ): [T, unknown[]];
 
   /**
    * Optional deterministic parallel runner (for example backed by Node

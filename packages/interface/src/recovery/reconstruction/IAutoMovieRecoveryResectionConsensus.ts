@@ -23,7 +23,13 @@ export interface IAutoMovieRecoveryResectionConsensus {
   /** Aggregate declared numerical errors, not a degeneracy classification. */
   numericalRefusals: number;
 
-  /** Final fixed-support refits actually entered, at most three. */
+  /**
+   * Final fixed-support refits actually entered, at most three.
+   *
+   * @minimum 0
+   * @maximum 3
+   * @multipleOf 1
+   */
   finalRefits: number;
 
   /** Whether the last converged final refit preserved exact support membership. */

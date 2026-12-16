@@ -23,10 +23,18 @@ export interface IAutoMovieAcousticRequest {
   /** Design revision being read; non-blank. */
   inputRevision: string;
 
-  /** Room volume in m^3; finite and strictly positive. */
+  /**
+   * Room volume in m^3; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   volume: number;
 
-  /** Absorbing surfaces; at least one, ids unique. */
+  /**
+   * Absorbing surfaces; at least one, ids unique.
+   *
+   * @minItems 1
+   */
   surfaces: readonly IAutoMovieAcousticSurface[];
 
   /**

@@ -11,8 +11,12 @@ import { prepareReadPreparedComponent } from "./prepareReadPreparedComponent";
 export function prepareReadPreparedScalar(
   curve: IAutoMovieMotionHumanPreparedCurve,
 ): (t: number) => number {
-  const { times, stops } = curve;
+  const { stops } = curve;
   if (stops !== undefined) {
+    const held: number = stops[0];
+    if (stops.every((value: number): boolean => Object.is(value, held)))
+      return (): number => held;
+    const times: readonly number[] = curve.times;
     const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
     const readSpan = (end: number, i: number): ((t: number) => number) =>
       prepareStopSpan(times[i]!, end, stops[i]!, stops[i + 1]!, share);

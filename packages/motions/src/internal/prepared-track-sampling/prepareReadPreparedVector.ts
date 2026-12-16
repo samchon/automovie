@@ -7,11 +7,13 @@ import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
 
 /**
  * A width-3 curve's value at a second, its end values held outside its keys.
+ * A paired rotation may supply the same segment reader when both curves
+ * have identical interior cuts.
  */
 export function prepareReadPreparedVector(
   curve: IAutoMovieMotionHumanPreparedCurve,
+  find: (t: number) => number = prepareFindPreparedSegment(curve),
 ): (t: number) => IAutoMovieVector3 {
-  const find: (t: number) => number = prepareFindPreparedSegment(curve);
   const { times, degree, coefficients }: IAutoMovieMotionHumanPreparedCurve =
     curve;
   const start: number = times[0]!;

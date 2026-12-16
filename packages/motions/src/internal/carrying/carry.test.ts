@@ -7,6 +7,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { carry } from "./carry";
+import { CARRY_INTERRUPTS } from "./carry/CARRY_INTERRUPTS";
 
 describe("carry", () => {
   test("yields the free opposite arm on one-handed carries, yields only head on two-handed carries, and slows loaded walks relative to push", async () => {
@@ -42,6 +43,7 @@ describe("carry", () => {
       }),
     ));
     assert.deepEqual(push.yields, ["head"]);
+    assert.deepEqual(push.interrupts, CARRY_INTERRUPTS);
     // A held 25% body-mass load slows walking pace relative to pushing on wheels (Middleton et al. 2022 slows above 20%).
     assert.ok(twoHands.end > push.end);
   });

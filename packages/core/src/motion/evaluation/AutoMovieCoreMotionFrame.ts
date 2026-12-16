@@ -183,7 +183,11 @@ export namespace AutoMovieCoreMotionFrame {
     /** The film second the offsets are read at where a parent gives none. */
     time: number;
 
-    /** The parents, at least one. */
+    /**
+     * The parents, at least one.
+     *
+     * @minItems 1
+     */
     parents: readonly IParent[];
   }
 

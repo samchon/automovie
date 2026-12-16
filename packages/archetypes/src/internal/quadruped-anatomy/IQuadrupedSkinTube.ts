@@ -5,10 +5,18 @@ import type { IQuadrupedSkinStation } from "./IQuadrupedSkinStation";
  * dome or a flat disc.
  */
 export interface IQuadrupedSkinTube {
-  /** The sections from one end to the other, at least two, none repeated. */
+  /**
+   * The sections from one end to the other, at least two, none repeated.
+   *
+   * @minItems 2
+   */
   stations: readonly IQuadrupedSkinStation[];
 
-  /** The vertices round each section, a multiple of four. */
+  /**
+   * The vertices round each section, a multiple of four.
+   *
+   * @multipleOf 4
+   */
   sides: number;
 
   /**

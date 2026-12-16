@@ -1,0 +1,4 @@
+/**
+ * SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT.
+ */
+export const STEREO_MASK: number = 0x0000_0003;

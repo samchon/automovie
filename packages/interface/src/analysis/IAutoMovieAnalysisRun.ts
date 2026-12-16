@@ -50,6 +50,8 @@ export interface IAutoMovieAnalysisRun {
    * Digest over protocol, version, id, domain, subject, input revision, solver,
    * settings and outcome, in the same `sha256:` form; validation recomputes
    * it.
+   *
+   * @pattern ^sha256:[0-9a-f]{64}$
    */
   digest: string;
 }

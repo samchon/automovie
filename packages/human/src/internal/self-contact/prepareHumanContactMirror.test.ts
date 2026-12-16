@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieImplicitRegion,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieResolvedBone,
@@ -378,6 +379,8 @@ test("partitioned contact executor reproduces synchronous contact bitwise across
         { length: workers },
         () => createHumanContactWorkerDispatch(),
       );
+      // Shutdown and a failed initialization can both reset an unbound lane.
+      for (const dispatcher of dispatchers) dispatcher.clearBake();
       return run({
         fitRegions(input) {
           const ranges = AutoMovieCoreImplicitSkinning.partitionRange(
@@ -387,11 +390,16 @@ test("partitioned contact executor reproduces synchronous contact bitwise across
           const out = new Array(input.tasks.length).fill(null);
           for (let w: number = ranges.length - 1; w >= 0; --w) {
             const range = ranges[w]!;
-            const fields = dispatchers[w]!.fitRegions({
-              positions: input.positions,
-              normals: input.normals,
-              tasks: input.tasks.slice(range.start, range.end),
-            });
+            let checks: number = 0;
+            const fields: (IAutoMovieImplicitRegion | null)[] = dispatchers[w]!.fitRegions(
+              {
+                positions: input.positions,
+                normals: input.normals,
+                tasks: input.tasks.slice(range.start, range.end),
+              },
+              (): void => { ++checks; },
+            );
+            assert.equal(checks, range.end - range.start);
             for (let i: number = 0; i < fields.length; ++i)
               out[range.start + i] = fields[i]!;
           }
@@ -408,16 +416,23 @@ test("partitioned contact executor reproduces synchronous contact bitwise across
               const out = new Array(requests.length).fill(undefined);
               for (let w: number = ranges.length - 1; w >= 0; --w) {
                 const range = ranges[w]!;
+                let checks: number = 0;
                 const results = dispatchers[w]!.sampleWave(
                   requests.slice(range.start, range.end),
+                  (): void => { ++checks; },
                 );
+                assert.equal(checks, range.end - range.start);
                 for (let i: number = 0; i < results.length; ++i)
                   out[range.start + i] = results[i]!;
               }
               return out;
             });
           } finally {
-            for (const dispatcher of dispatchers) dispatcher.clearBake();
+            for (const dispatcher of dispatchers) {
+              dispatcher.clearBake();
+              dispatcher.clearBake();
+              assert.throws((): void => { dispatcher.sampleWave([]); }, /before initBake/u);
+            }
           }
         },
       }) as T;

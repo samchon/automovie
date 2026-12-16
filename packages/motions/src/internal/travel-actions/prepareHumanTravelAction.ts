@@ -2,21 +2,15 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
+import { prepareSteppedTravelStance } from "./prepareSteppedTravelStance";
+import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Plan the gait within a fixed travel and terminal stance window. */
 export function prepareHumanTravelAction(
@@ -27,28 +21,15 @@ export function prepareHumanTravelAction(
     context.params,
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
   const { seconds: _seconds, wait: _wait, hold: _hold, ...request }: AutoMovieMotionHumanLocomotion.ITravel =
     context.params;
-  const travel: ReturnType<typeof AutoMovieMotionHumanStep.locomote> = AutoMovieMotionHumanStep.locomote(
-    context,
-    {
-      ...request,
-      phases,
-      start: "move",
-      end: "hold",
-    },
-  );
-  return prepareHumanSupportedAction(
-    context,
-    phases,
-    withContactWarnings(travel, clock),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        interrupts: TRAVEL_STAND_AT_END,
-        phases,
-        base,
-        parts: [],
-      }),
-  );
+  return prepareSteppedTravelStance(context, {
+    clocks: [clock.value],
+    operands: [{
+      type: "stepLocomote",
+      props: { ...request, start: "move", end: "hold" },
+      timing: clock,
+    }],
+    interrupts: TRAVEL_STAND_AT_END,
+  });
 }

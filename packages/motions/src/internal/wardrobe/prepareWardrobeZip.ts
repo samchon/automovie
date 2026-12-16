@@ -7,8 +7,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
@@ -16,12 +14,13 @@ import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dres
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareZipDrive } from "./prepareZipDrive";
 
 /** Drive the zip from its displayed start to the requested physical stop. */
 export function prepareWardrobeZip(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IZip>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const { kind, prop, side } = context.params;
+  const { kind, prop, side }: AutoMovieMotionHumanWardrobe.IZip = context.params;
   const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
     context,
     { side, axis: "side" },
@@ -76,10 +75,9 @@ export function prepareWardrobeZip(
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "approach" | "zipHeld" | "strokeEnd" | "relax" | "end"
   > = timed.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+  const prepared: ReturnType<typeof prepareZipDrive> = prepareZipDrive(
     context,
     {
-      family: "wardrobe",
       interrupts: defineHumanCuts({
         rows: [{ target: "any", window: "fromRelax" }],
       }),
@@ -93,20 +91,18 @@ export function prepareWardrobeZip(
           },
         ],
       }),
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanGrip.drive(context, {
-          phases,
+      clocks: [phases],
+      operands: [{
+        type: "gripDrive",
+        props: {
           target,
           effector: { type: "hand", side, surface: "grip" },
           mechanism: { type: "slide", travel },
           time: "zipHeld",
           holdEnd: "strokeEnd",
           end: "end",
-        }),
-      ],
-      decisive: "strokeEnd",
+        },
+      }],
     },
   );
   return withContactWarnings(prepared, { warnings }, measured, timed);

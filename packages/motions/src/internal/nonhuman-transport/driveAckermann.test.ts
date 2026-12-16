@@ -1,16 +1,23 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { nclose, qclose, vclose } from "@automovie/config";
 import type {
+  IAutoMovieMotionCycle,
   IAutoMovieMotionGround,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { vehicleEntities } from "../test/motions/vehicleEntities";
 
 import { driveAckermann } from "./driveAckermann";
+import type { IFrame } from "./prepareVehicleSlides-operations/IFrame";
+import { prepareAckermannRide } from "./driveAckermann-operations/prepareAckermannRide";
+import { prepareVehicleSlides } from "./prepareVehicleSlides";
+import type { ISlides } from "./prepareVehicleSlides-operations/ISlides";
 import type { IVehicleRide } from "./vehicleRide";
 
 type Link = vehicleEntities.CarLink;
@@ -154,6 +161,41 @@ describe("driveAckermann", () => {
         1e-9,
       ),
     );
+  });
+
+  test("rolls the inner rear wheel backwards beyond the turn centre while its clock advances", (): void => {
+    const car: ReturnType<typeof vehicleEntities.car> = vehicleEntities.car();
+    // A steering range of 80 degrees at the virtual centre wheel. The inner
+    // knuckle can cross 90 degrees, so the turn centre is between the tyres.
+    car.vehicle.ratio = 6;
+    car.vehicle.lock = 480;
+    for (const { bone, joint } of car.entity.rig.bones) {
+      if (bone !== "frontLeftWheel" && bone !== "frontRightWheel") continue;
+      assert.equal(joint.type, "revolute");
+      joint.limit = { type: "range", min: -100, max: 100 };
+    }
+    const rearRadius: number = 0.5;
+    const length: number = (W / 2 - rearRadius) * Math.PI / 2;
+    for (const reverse of [false, true]) {
+      const trajectory: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
+        start: { x: 0, z: 0, heading: 0 },
+        legs: [{ kind: "turn", radius: Math.hypot(REAR, rearRadius), angle: 90, reverse }],
+        cruise: 0.5,
+        startSpeed: 0.5,
+        endSpeed: 0.5,
+      });
+      const driven: ReturnType<typeof driveAckermann<Link>> = driveAckermann({ ...car, trajectory }, car.vehicle);
+      assert.ok(!("success" in driven));
+      const link: Link = reverse ? "rearRightSpin" : "rearLeftSpin";
+      const cycle: IAutoMovieMotionCycle = driven.cycles.find((entry: IAutoMovieMotionCycle): boolean => entry.name === `spin:${link}`)!;
+      for (const share of [1, 0.5, 0, 1]) {
+        const time: number = trajectory.end * share;
+        const spin: number = pose(driven, trajectory, time).travels[link]!;
+        const turns: number = length * share / (2 * Math.PI * RADIUS);
+        assert.ok(near(spin, (reverse ? 360 : -360) * turns, 1e-9));
+        assert.ok(near(cycle.count(time) + cycle.phase(time), turns, 1e-12));
+      }
+    }
   });
 
   test("refuses a bend past the lock with the least radius", () => {
@@ -531,6 +573,73 @@ describe("driveAckermann", () => {
       const frame = at([{ ...slip, handbrake: true }], 8);
       assert.ok(near(frame.root.rotation.y, Math.sin(Math.PI / 36), 1e-10));
       assert.ok(near(frame.travels.column!, -10 * RATIO, 1e-9));
+    });
+
+    test("keeps the two live stations when the root leaves the slide", (): void => {
+      const driven: IVehicleRide<Link> = ride(course, { slips: [slip] });
+      const time: number = course.when(8);
+      const state: IAutoMovieMotionTrajectory.IState = course.at(time);
+      let reads: number = 0;
+      const frame: IAutoMovieMotionPose<Link> = driven.pose({
+        ...state,
+        get distance(): number {
+          return ++reads === 1 ? 8 : 12;
+        },
+      }, time);
+      assert.ok(near(frame.travels.column!, -10 * RATIO, 1e-9));
+      // At the far boundary the root uses the original placement directly.
+      assert.equal(frame.root.rotation, state.placement.rotation);
+      assert.equal(reads, 3);
+      const exit: IAutoMovieMotionPose<Link> = driven.pose({ ...state, distance: 12 }, time);
+      // The same wheel track at the very same station has zero degree drift.
+      for (const spin of ["rearLeftSpin", "frontRightSpin"] as const) {
+        assert.ok(nclose(frame.travels[spin]!, exit.travels[spin]!, 0));
+        assert.ok(Object.is(frame.travels[spin], exit.travels[spin]));
+      }
+      assert.ok(driven.root);
+      for (const distance of [4, 8, 12, 13, 8]) {
+        const t: number = course.when(distance);
+        const current: IAutoMovieMotionTrajectory.IState = course.at(t);
+        const full: IAutoMovieRigidTransform = driven.pose(current, t).root;
+        const projected: IAutoMovieRigidTransform = driven.root(current, t);
+        // The straight starts at zero, with +Z forward. Only 8 m lies
+        // inside the slide here. Allow rounding in the distance inversion
+        // (metres) and the unit quaternion's absolute dot product.
+        const half: number = distance === 8 ? Math.PI / 36 : 0;
+        assert.ok(vclose(full.position, { x: 0, y: 0, z: distance }, 1e-12));
+        assert.ok(qclose(full.rotation, { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) }, 1e-12));
+        // Projection shares the same placement and exact quaternion branch.
+        assert.equal(full.position, projected.position);
+        for (const axis of ["x", "y", "z", "w"] as const)
+          assert.ok(Object.is(full.rotation[axis], projected.rotation[axis]));
+      }
+    });
+
+    test("shares the station lookup even when a slide window misses", (): void => {
+      const prepared: ReturnType<typeof prepareVehicleSlides> =
+        prepareVehicleSlides(CAR.vehicle, course, [slip]);
+      assert.ok(prepared !== undefined && !("success" in prepared));
+      const slides: ISlides = prepared;
+      const stations: number[] = [];
+      const measured: ISlides = {
+        knots: slides.knots,
+        factor: slides.factor,
+        frame(distance: number): IFrame | undefined {
+          stations.push(distance);
+          return slides.frame(distance);
+        },
+      };
+      const driven: ReturnType<typeof prepareAckermannRide<Link>> = prepareAckermannRide(
+        { ...CAR, trajectory: course, slips: [slip] }, CAR.vehicle, course, measured,
+      );
+      assert.ok(!("success" in driven));
+      const distances: number[] = [4, 8, 12, 13, 8];
+      for (const distance of distances)
+        pose(driven, course, course.when(distance));
+      // The integer stations are exactly representable at 2 m/s.
+      assert.equal(stations.length, distances.length);
+      for (const [index, metres] of distances.entries())
+        assert.ok(nclose(stations[index]!, metres, 0));
     });
 
     test("poses an aligned slide as the plain drive", () => {

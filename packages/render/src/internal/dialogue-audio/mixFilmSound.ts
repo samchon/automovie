@@ -5,7 +5,7 @@ import {
   AutoMovieCoreRenderTarget,
   AutoMovieCoreSound,
 } from "@automovie/core";
-import { AutoMovieIngestAudio } from "@automovie/ingest";
+import { AutoMovieIngestAudio } from "@automovie/exchange";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFilmSound,

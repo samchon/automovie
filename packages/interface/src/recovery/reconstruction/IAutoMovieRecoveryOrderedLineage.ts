@@ -57,7 +57,11 @@ export namespace IAutoMovieRecoveryOrderedLineage {
      */
     toleranceMm: number;
 
-    /** Caller-attested original positive curve span cap. */
+    /**
+     * Caller-attested original positive curve span cap.
+     *
+     * @exclusiveMinimum 0
+     */
     maxSpans: number;
 
     /** Caller-attested original corner classification threshold in degrees. */

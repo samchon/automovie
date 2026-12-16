@@ -18,6 +18,7 @@ import type { PrepareSplitForkSkinVec } from "./PrepareSplitForkSkinVec";
 import { prepareSplitForkSkinFork } from "./prepareSplitForkSkinFork";
 import { prepareSplitForkSkinMultiply } from "./prepareSplitForkSkinMultiply";
 import { prepareSplitForkSkinPlaneWindow } from "./prepareSplitForkSkinPlaneWindow";
+import { replaceConstructionSurfaceJet } from "./replaceConstructionSurfaceJet";
 import { stationWindow } from "./stationWindow";
 
 /**
@@ -105,16 +106,7 @@ export function prepareSplitForkSkin(
             v: number,
           ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
         | undefined = solidSurfaceJet1.get(surface);
-      const carriedSurface: IAutoMovieSolidSurface = {
-        ...surface,
-        jet,
-        ...(surface.point === undefined
-          ? {}
-          : { point: (u: number, v: number) => {
-              const sampled = jet(u, v);
-              return sampled.success ? { ...sampled, value: sampled.value.p } : sampled;
-            } }),
-      };
+      const carriedSurface: IAutoMovieSolidSurface = replaceConstructionSurfaceJet(surface, jet);
       solidSurfaceJet1.set(
         carriedSurface,
         (

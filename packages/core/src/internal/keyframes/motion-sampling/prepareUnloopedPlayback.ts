@@ -38,6 +38,10 @@ export function prepareUnloopedPlayback<T>(
     project,
   );
   const sourceOffset: number = offset * rate;
+  const low: number = Math.min(from, to);
+  const high: number = Math.max(from, to);
+  const atLow: T = rate > 0 ? opening.inward : closing.inward;
+  const atHigh: T = rate > 0 ? closing.inward : opening.inward;
   return (side: AutoMovieMotionSampleSide): ProjectedRead<T> => {
     const sourceSide: AutoMovieMotionSampleSide = playbackSourceSide(
       side,
@@ -64,6 +68,10 @@ export function prepareUnloopedPlayback<T>(
         Math.abs(displacement) === Infinity
           ? t * rate - sourceOffset
           : displacement * rate;
+      // The parent second is strictly inside. If the inverse rounds onto
+      // or past a source endpoint, only the inward limit belongs to this leg.
+      if (time <= low) return atLow;
+      if (time >= high) return atHigh;
       return project(time, sourceSide, rate);
     };
   };

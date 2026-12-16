@@ -8,8 +8,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareHumanBaseOnly } from "../../../internal/part-composition/prepareHumanBaseOnly";
 import type { IHumanPlan } from "../../../internal/action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../../internal/action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../../internal/action-preparation/prepareHumanPlan";
@@ -78,10 +78,9 @@ export namespace AutoMovieMotionHumanJumping {
         ],
       });
     if (!clock.success) return withContactWarnings(placed.success ? clock : { ...clock, errors: [...placed.errors, ...clock.errors] }, placed);
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: { ...clock.value, events: (): never[] => [] },
-      base: { ...placed, value: prepareHumanPlan(motion) },
-      parts: [],
+    return withContactWarnings(prepareHumanBaseOnly(context, {
+      clocks: [{ ...clock.value, events: (): never[] => [] }],
+      parts: [{ ...placed, value: prepareHumanPlan(motion) }],
       ...(!placed.success || motion.decisive === undefined ? {} : { decisive: motion.decisive }),
     }), clock);
   }

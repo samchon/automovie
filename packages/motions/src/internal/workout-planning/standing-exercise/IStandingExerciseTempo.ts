@@ -5,6 +5,10 @@ export interface IStandingExerciseTempo {
   /** The eccentric, bottom and concentric seconds when no tempo is given. */
   tempo: IAutoMovieMotionHumanExercise.ITempo;
 
-  /** Seconds each repetition pauses on top, at least zero. */
+  /**
+   * Seconds each repetition pauses on top, at least zero.
+   *
+   * @minimum 0
+   */
   top: number;
 }

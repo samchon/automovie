@@ -95,6 +95,17 @@ describe("digestHumanSkinSpec", (): void => {
       { ...SPEC, mouthLod: { ...SPEC.mouthLod!, chord: 0.0003 } },
       { ...SPEC, mouthLod: { ...SPEC.mouthLod!, collarColumns: 16 } },
       { ...SPEC, mouthLod: undefined },
+      {
+        ...SPEC,
+        jaw: {
+          type: "central-edge-ruler-v2",
+          head: { mouthOpening: 48, mandibularLaterotrusion: 9 },
+          leftCondyle: [0, 1540, -45],
+          rightCondyle: [0, 1540, 45],
+          occlusalForward: [1, 0, 0],
+          opening: { observation: "trial", source: "measured", separation: 48, slide: [8, -4] },
+        },
+      },
       { ...SPEC, method: "dual-quaternion" },
       { ...SPEC, correctives: false },
       { ...SPEC, contact: false },

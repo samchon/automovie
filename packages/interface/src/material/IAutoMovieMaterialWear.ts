@@ -52,6 +52,8 @@ export namespace IAutoMovieMaterialWear {
     /**
      * Distance from the feature edge in metres at which the layer fades out,
      * finite and above zero.
+     *
+     * @exclusiveMinimum 0
      */
     width: number;
 

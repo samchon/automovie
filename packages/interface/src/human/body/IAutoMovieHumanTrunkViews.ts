@@ -70,6 +70,8 @@ export namespace IAutoMovieHumanTrunkViews {
     /**
      * Half breadth of the left lateral outline from the median plane, mm,
      * positive.
+     *
+     * @exclusiveMinimum 0
      */
     half: number;
 

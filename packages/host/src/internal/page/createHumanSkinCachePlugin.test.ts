@@ -42,6 +42,7 @@ describe("createHumanSkinCachePlugin", () => {
       target: string,
       options?: IRequestOptions,
     ): Promise<IReply>;
+    stop(): Promise<void>;
     close(): Promise<void>;
   }
 
@@ -82,7 +83,8 @@ describe("createHumanSkinCachePlugin", () => {
     const port: number = (server.address() as net.AddressInfo).port;
     // The host header must name the server's port, so the plugin is built
     // once it is known; the dispatcher reads the routes live.
-    createHumanSkinCachePlugin(root, port, options).configureServer({
+    const plugin = createHumanSkinCachePlugin(root, port, options);
+    plugin.configureServer({
       middlewares: {
         use: (
           route: string,
@@ -151,6 +153,7 @@ describe("createHumanSkinCachePlugin", () => {
       port,
       root,
       request,
+      stop: plugin.close,
       close: (): Promise<void> =>
         new Promise<void>((resolve: () => void): void => {
           server.close((): void => resolve());
@@ -722,6 +725,49 @@ describe("createHumanSkinCachePlugin", () => {
   });
 
   describe("POST /prepare concurrency", () => {
+    test("shutdown drains the active stager without publishing late success", async (): Promise<void> => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"));
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        let cancelled: boolean = false;
+        let start!: () => void;
+        let release!: () => void;
+        const started: Promise<void> = new Promise<void>((resolve: () => void): void => {
+          start = resolve;
+        });
+        const gate: Promise<void> = new Promise<void>((resolve: () => void): void => {
+          release = resolve;
+        });
+        const server: IServer = await startServer(root, {
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            fs.writeFileSync(request.output, ARCHIVE);
+            start();
+            await gate;
+            cancelled = request.signal?.aborted === true;
+            return { success: true as const, identity: IDENTITY, bytes: ARCHIVE.byteLength };
+          },
+        });
+        try {
+          const post = (): Promise<IReply> => server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+          });
+          const active: Promise<IReply> = post();
+          await started;
+          const closing: Promise<void> = server.stop();
+          release();
+          await closing;
+          assert.equal((await active).status, 503);
+          assert.ok(cancelled);
+          assert.deepEqual(fs.readdirSync(path.dirname(storeFile(root))), []);
+          assert.equal((await post()).status, 503);
+        } finally {
+          release();
+          await server.close();
+        }
+      });
+    });
+
     test("identical in-flight preparations share one run", async () => {
       await withRoot(async (root: string): Promise<void> => {
         fs.mkdirSync(path.join(root, "src"), { recursive: true });

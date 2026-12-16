@@ -83,10 +83,19 @@ export namespace AutoMovieHumanFeatureTemplate {
     /** Its height at the centre, mm: positive a mound, negative a hollow. */
     height: number;
 
-    /** The footprint's superellipse exponent, at least 2; absent, 2, an ellipse. A value over 2 needs `flat`. */
+    /**
+     * The footprint's superellipse exponent, at least 2; absent, 2, an ellipse. A value over 2 needs `flat`.
+     *
+     * @minimum 2
+     */
     squareness?: number;
 
-    /** The share of the footprint's radius, in [0, 1), over which the height is whole before its ramp; absent, the bump. */
+    /**
+     * The share of the footprint's radius over which the height is whole before its ramp; absent, the bump.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
     flat?: number;
 
     /**
@@ -94,6 +103,8 @@ export namespace AutoMovieHumanFeatureTemplate {
      * chord length (`line`). The feature is then a ridge: its footprint is read by arc length along that line and signed distance
      * from it, `extent.along` is half the line's arc length, `centre` and `along` are the line's middle and its tangent there
      * (`curve`). Absent, the centre line is the straight segment through `centre` along `along`.
+     *
+     * @minItems 3
      */
     through?: AutoMovieVector3Tuple[];
 

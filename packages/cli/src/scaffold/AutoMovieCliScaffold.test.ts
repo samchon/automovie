@@ -5,6 +5,7 @@ import { toString as markdownText } from "mdast-util-to-string";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { describe, test } from "vitest";
+import { parse } from "yaml";
 
 import { AutoMovieCliScaffold } from "./AutoMovieCliScaffold";
 
@@ -26,6 +27,29 @@ import { AutoMovieCliScaffold } from "./AutoMovieCliScaffold";
  *    and no chain of links leads back to a page already on it.
  */
 describe("AutoMovieCliScaffold.create", (): void => {
+  test("installs the exchange SDK from the shared production catalog", (): void => {
+    for (const kind of ["production", "workspace"] as const) {
+      const files: Record<string, string> = AutoMovieCliScaffold.create({
+        kind,
+        name: "portable",
+      });
+      const { catalogs }: { catalogs: { automovie: Record<string, string> } } =
+        parse(files["pnpm-workspace.yaml"]!);
+      const sdk: Record<string, string> = catalogs.automovie;
+      assert.ok(sdk["@automovie/core"]);
+      assert.equal(sdk["@automovie/exchange"], sdk["@automovie/core"]);
+      const production: Record<string, string> = kind === "production"
+        ? files
+        : AutoMovieCliScaffold.create({ kind: "workspace-production", name: "film" });
+      const manifest: {
+        dependencies?: Record<string, string>;
+        devDependencies?: Record<string, string>;
+      } = JSON.parse(production["package.json"]!);
+      assert.equal(manifest.dependencies?.["@automovie/exchange"], "catalog:automovie");
+      assert.equal(manifest.devDependencies?.["@automovie/exchange"], undefined);
+    }
+  });
+
   test("installs instructions with no broken link, unreachable page or cycle in a production", (): void => {
     assert.deepEqual(
       instructionNavigation(

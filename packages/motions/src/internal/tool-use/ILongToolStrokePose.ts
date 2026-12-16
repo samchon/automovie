@@ -24,6 +24,9 @@ export interface ILongToolStrokePose {
 
   /**
    * How far toward the work the stroke has come, 0 to 1.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   reach: number;
 }

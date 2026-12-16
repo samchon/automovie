@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartGripDrive,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
@@ -11,9 +12,6 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanFoot,
-  AutoMovieMotionHumanGrip,
-  AutoMovieMotionHumanLook,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanVehicleCabin } from "../../templates/carrier/AutoMovieMotionHumanVehicleCabin";
@@ -23,6 +21,7 @@ import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ICues } from "./ICues";
+import { prepareCabinControls } from "./prepareCabinControls";
 
 /** Put the same seated contacts and two-hand division on either cabin clock. */
 export function prepare(
@@ -94,51 +93,50 @@ export function prepare(
       context,
       [base],
     );
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanFoot.plant(riding, {
-          phases,
-          side: "left",
-          target: feet.left,
-          start: "start",
-          end: "end",
-          track: "live",
-        }),
-        AutoMovieMotionHumanFoot.plant(riding, {
-          phases,
-          side: "right",
-          target: feet.right,
-          start: "start",
-          end: "end",
-          track: "live",
-        }),
-        AutoMovieMotionHumanGrip.on(riding, {
-          phases,
-          side: primaryHand,
-          target: control,
-          time: cues.scan,
-          take: false,
-          beneath: base,
-        }),
-        AutoMovieMotionHumanLook.at(riding, {
-          phases,
-          target: glance,
-          start: cues.scan,
-          end: cues.stroke,
-          recruit: "head",
-        }),
-        AutoMovieMotionHumanGrip.drive(riding, {
-          phases,
-          target: lever.target,
-          effector: { type: "hand", side: operatingHand, surface: "grip" },
-          mechanism: { type: "swing", angle: lever.angle },
-          start: cues.scan,
-          time: cues.stroke,
-          holdEnd: "recover",
-          end: "end",
-        }),
+    return prepareCabinControls(context, {
+      clocks: [phases],
+      parts: [base],
+      contexts: [riding],
+      // A live contact may change the next target before its turn.
+      operands: [
+        {
+          type: "footPlant",
+          props: {
+            side: "left",
+            get target(): IAutoMovieMotionFrameTargetSite { return feet.left; },
+            start: "start", end: "end", track: "live",
+          },
+        },
+        {
+          type: "footPlant",
+          props: {
+            side: "right",
+            get target(): IAutoMovieMotionFrameTargetSite { return feet.right; },
+            start: "start", end: "end", track: "live",
+          },
+        },
+        {
+          type: "gripOn",
+          props: { side: primaryHand, target: control, time: cues.scan, take: false, beneath: base },
+        },
+        {
+          type: "lookAt",
+          props: { target: glance, start: cues.scan, end: cues.stroke, recruit: "head" },
+        },
+        {
+          type: "gripDrive",
+          get props(): IAutoMovieMotionHumanPartGripDrive["props"] {
+            return {
+              target: lever.target,
+              effector: { type: "hand", side: operatingHand, surface: "grip" },
+              mechanism: { type: "swing", angle: lever.angle },
+              start: cues.scan,
+              time: cues.stroke,
+              holdEnd: "recover",
+              end: "end",
+            };
+          },
+        },
       ],
       decisive: cues.stroke,
     });

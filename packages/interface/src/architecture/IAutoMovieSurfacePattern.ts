@@ -46,12 +46,18 @@ export interface IAutoMovieSurfacePattern {
    */
   exclusions: IAutoMoviePatternExclusion[];
 
-  /** Nominal gap between neighbouring laid pieces in metres, at least zero. */
+  /**
+   * Nominal gap between neighbouring laid pieces in metres, at least zero.
+   *
+   * @minimum 0
+   */
   joint: number;
 
   /**
    * Metre slack a measured gap may differ from the nominal joint by, at least
    * zero.
+   *
+   * @minimum 0
    */
   jointTolerance: number;
 
@@ -59,6 +65,8 @@ export interface IAutoMovieSurfacePattern {
    * Edge-normal projection-gap cutoff in metres, at least zero, applied only to
    * pairs selected by the producer's adjacent centre buckets; it is not an
    * exhaustive Euclidean-distance neighbourhood.
+   *
+   * @minimum 0
    */
   adjacency: number;
 
@@ -73,6 +81,8 @@ export interface IAutoMovieSurfacePattern {
   /**
    * Greatest tolerated grain deviation between neighbours in degrees, at least
    * zero, or `null` to skip the grain comparison.
+   *
+   * @minimum 0
    */
   grainToleranceDeg: number | null;
 

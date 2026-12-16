@@ -38,6 +38,25 @@ function refuses(
 }
 
 describe("prepareAuthoredHumanPhaseSequenceResult", (): void => {
+  test("refuses invalid and overflowing clocks before publishing phase readers", async (): Promise<void> => {
+    const context: IAutoMovieMotionHumanActionContext = await baseContext();
+    for (const [length, tempo, axis] of [
+      [NaN, 1, "phases[0].length"],
+      [Infinity, 1, "phases[0].duration"],
+      [1, NaN, "tempo"],
+      [1, Infinity, "tempo"],
+      [Number.MAX_VALUE, 2, "end"],
+    ] as const) {
+      const result: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<string>> =
+        prepareAuthoredHumanPhaseSequenceResult({ ...context, tempo }, {
+          phases: [{ name: "reach", length }],
+        });
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.equal(result.errors[0]!.axis, axis);
+      assert.equal(result.errors[0]!.location?.subject, context.subject);
+    }
+  });
   test("opens each phase where the earlier phases' seconds end, at a neutral manner", async (): Promise<void> => {
     const context: IAutoMovieMotionHumanActionContext = await baseContext();
     const phases: IAutoMovieMotionHumanPhases<string> = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(context, {

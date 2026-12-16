@@ -26,6 +26,9 @@ export type IAutoMovieCaptureRecord =
 export namespace IAutoMovieCaptureRecord {
   /** The evidence of an earlier round needed for a new round's comparison. */
   export interface IComparison {
+    /** Source revision when the earlier record retained one. */
+    readonly revision?: string;
+
     /**
      * Earlier cells in capture order, with their comparison identity and
      * output.

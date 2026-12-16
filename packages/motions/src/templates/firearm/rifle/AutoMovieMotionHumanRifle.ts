@@ -101,7 +101,11 @@ export namespace AutoMovieMotionHumanRifle {
     /** Drum cadence in beats per minute; 120 when absent (US Army TC 3-21.5). */
     bpm?: number;
 
-    /** Positive count of drum beats to emit. */
+    /**
+     * Positive count of drum beats to emit.
+     *
+     * @exclusiveMinimum 0
+     */
     beats: number;
 
     /** First drum beat film second; 0 when absent. */

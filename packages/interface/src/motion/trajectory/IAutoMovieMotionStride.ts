@@ -97,6 +97,8 @@ export namespace IAutoMovieMotionStride {
     /**
      * The stances in time order, at least one, each starting no earlier than
      * the one before ends: a legged law's stances for this limb.
+     *
+     * @minItems 1
      */
     stances: readonly IAutoMovieMotionStride.IWindow[];
 
@@ -153,12 +155,18 @@ export namespace IAutoMovieMotionStride {
    * runs out, preparation reports the search as unresolved.
    */
   export interface IFootholdSearch {
-    /** The sole's points in its frame, metres, +Y up, at least three. */
+    /**
+     * The sole's points in its frame, metres, +Y up, at least three.
+     *
+     * @minItems 3
+     */
     sole: readonly IAutoMovieVector3[];
 
     /**
      * Maximum horizontal relocation from the gait's plant, in metres. Give a
      * finite nonnegative distance. Zero admits only the gait's plant.
+     *
+     * @minimum 0
      */
     radius: number;
 

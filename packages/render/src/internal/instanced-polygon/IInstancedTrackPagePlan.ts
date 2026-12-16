@@ -12,7 +12,11 @@ export interface IInstancedTrackPagePlan {
   /** Frame count stored in this page (`endFrame - startFrame + 1`). */
   readonly frameCount: number;
 
-  /** Texture width in RGBA32F texels (always a multiple of 2). */
+  /**
+   * Texture width in RGBA32F texels (always a multiple of 2).
+   *
+   * @multipleOf 2
+   */
   readonly width: number;
 
   /** Texture height in RGBA32F texels. */

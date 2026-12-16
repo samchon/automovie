@@ -2,11 +2,16 @@ import { AutoMovieCoreFilmTolerance, AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCourtGuard,
   IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartLookAt,
+  IAutoMovieMotionHumanPartReachArm,
+  IAutoMovieMotionHumanPartTrunkCrouch,
   IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanWalkFacingYaw,
   IAutoMovieMotionHumanWalkParams,
@@ -14,14 +19,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { SAMPLE } from "../ensemble/human-formation/SAMPLE";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
@@ -31,10 +32,13 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
 import { walkCuts } from "../locomotion/walkCuts";
 import { walkWalking } from "../locomotion/walkWalking";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { contestPalm } from "./prepare-high-hand-contest/contestPalm";
+import type { GuardInstant } from "./prepare-human-court-guard/GuardInstant";
+import type { GuardPhase } from "./prepare-human-court-guard/GuardPhase";
+import { prepareGuard } from "./prepare-human-court-guard/prepareGuard";
 
 /** Follow the delayed attacker-to-goal line with a crouched stepping plan. */
 export function prepareHumanCourtGuard(
@@ -229,19 +233,20 @@ export function prepareHumanCourtGuard(
         return withContactWarnings({
           ...standing, errors: [...refusal.errors, ...standing.errors],
         }, refusal, prefixClock);
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: prefix,
-        base: withContactWarnings(
-          {
-            success: false,
-            value: standing.value,
-            errors: refusal.errors,
-          },
-          refusal,
-          prefixClock,
-          standing,
-        ),
-        parts: [],
+      return prepareHumanBaseOnly(context, {
+        clocks: [prefix],
+        parts: [
+          withContactWarnings(
+            {
+              success: false,
+              value: standing.value,
+              errors: refusal.errors,
+            },
+            refusal,
+            prefixClock,
+            standing,
+          ),
+        ],
       });
     }
   }
@@ -272,7 +277,7 @@ export function prepareHumanCourtGuard(
     route?.value ?? undefined;
   const requestedDuration: number = last.time - context.offset;
   const duration: number = Math.max(gait?.end ?? 0, requestedDuration);
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"guarding" | "contest" | "recover">> = AutoMovieMotionHumanPhases.sequenceResult(
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<GuardPhase>> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
       phases: [
@@ -285,7 +290,7 @@ export function prepareHumanCourtGuard(
   warnings.push(...(clock.warnings ?? []));
   if (!clock.success)
     return { ...clock, errors: [...errors, ...clock.errors], ...(warnings.length === 0 ? {} : { warnings }) };
-  const phases: typeof clock.value = clock.value;
+  const phases: IAutoMovieMotionHumanPhases<GuardInstant> = clock.value;
   // When the defensive footwork arrives before the requested guard window
   // ends, hold the settled crouched stance and its terminal foot plants for
   // the remainder of `seconds` instead of truncating the action early.
@@ -335,115 +340,104 @@ export function prepareHumanCourtGuard(
     ? {}
     : { warnings };
   const base: IAutoMovieMotionHumanPreparedPart = placed.value;
-  if (errors.length > 0) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: { success: false, errors, value: base, ...notices },
-    parts: [],
+  if (errors.length > 0) return prepareHumanBaseOnly(context, {
+    clocks: [phases],
+    parts: [{ success: false, errors, value: base, ...notices }],
   });
-  const crouch: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> | undefined = gait === undefined
-    ? AutoMovieMotionHumanTrunk.crouch(context, {
-        phases,
-        start: "start",
-        end: "end",
-        rise: phases.time("contest"),
-        fall: 0,
-        depth: 0.1,
-        pitch: 7,
-      })
-    : undefined;
-  if (crouch?.success === false)
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [crouch],
-    }), notices);
-  const parts: IAutoMovieMotionHumanPreparedPart[] = crouch === undefined
-    ? []
-    : [crouch.value];
-  const traveling: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
-    context,
-    [base, ...parts],
-  );
-  const watch: ReturnType<typeof AutoMovieMotionHumanLook.at> = AutoMovieMotionHumanLook.at(
-    traveling,
-    {
-      phases,
-      start: "start",
-      end: "end",
-      target: { type: "site", entity: opponent, site: "sternum" },
-      recruit: "auto",
-      track: "live",
-      delay: reactionLag,
-      fall: 0,
-    },
-  );
-  if (!watch.success) return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases, base, parts: [...parts, watch],
-  }), notices, crouch);
-  parts.push(watch.value);
-  const assembled: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [...parts];
-  if (contest !== undefined) {
-    const contextAtContest: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
-      context,
-      [base, ...parts],
-    );
-    const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
-      contextAtContest,
-      {
-        phases,
-        side: contest,
-        shape: "flat",
-        recourse: [],
-        // Guide the elbow forward and slightly up/out in front of the shoulder
-        // so raising and holding the high contest hand stays cleanly in the
-        // forward-elevation plane without flipping across the shoulder pole or
-        // flaring backward.
-        elbow: {
-          type: "pole",
-          target: {
-            type: "offset",
-            of: { type: "place", name: "shoulder", side: contest },
-            transform: {
-              position: AutoMovieMotionHumanFrame.armOffset(context, contest, {
-                x: 0.2,
-                y: 0.15,
-                z: 0.55,
-              }),
-              rotation: IDENTITY,
-            },
-          },
-        },
-        stages: [
+  const crouching: boolean = gait === undefined;
+  // Each operand is read only when the composition reaches it.
+  const operands: IAutoMovieMotionHumanOperand<GuardInstant>[] = [
+    ...(crouching
+      ? [
           {
-            type: "goal",
-            goal: contestPalm(context, contest, 0.72, 0.42),
-            start: "contest",
-            end: "recover",
-          },
-        ],
-        back: "end",
-      },
-    );
-    assembled.push(
-      arm.success
-        ? { ...arm, value: joinHumanParts([...arm.value.base, arm.value.part]) }
-        : arm,
-    );
-  }
-  const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
+            type: "trunkCrouch",
+            get props(): IAutoMovieMotionHumanPartTrunkCrouch<GuardInstant>["props"] {
+              return {
+                start: "start",
+                end: "end",
+                rise: phases.time("contest"),
+                fall: 0,
+                depth: 0.1,
+                pitch: 7,
+              };
+            },
+          } satisfies IAutoMovieMotionHumanPartTrunkCrouch<GuardInstant>,
+        ]
+      : []),
     {
-      phases,
-      base,
-      parts: assembled,
-      family: "walk",
-      yields: GAIT_YIELDS,
-      interrupts: gait === undefined
-        ? {
-            any: [
-              { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 },
-            ],
-          }
-        : walkCuts,
+      type: "lookAt",
+      get props(): IAutoMovieMotionHumanPartLookAt<GuardInstant>["props"] {
+        return {
+          start: "start",
+          end: "end",
+          target: { type: "site", entity: opponent, site: "sternum" },
+          recruit: "auto",
+          track: "live",
+          delay: reactionLag,
+          fall: 0,
+        };
+      },
     },
+    ...(contest === undefined
+      ? []
+      : [
+          {
+            type: "reachArm",
+            get props(): IAutoMovieMotionHumanPartReachArm<GuardInstant>["props"] {
+              return {
+                side: contest,
+                shape: "flat",
+                recourse: [],
+                // Guide the elbow forward and slightly up/out in front of the shoulder
+                // so raising and holding the high contest hand stays cleanly in the
+                // forward-elevation plane without flipping across the shoulder pole or
+                // flaring backward.
+                elbow: {
+                  type: "pole",
+                  target: {
+                    type: "offset",
+                    of: { type: "place", name: "shoulder", side: contest },
+                    transform: {
+                      position: AutoMovieMotionHumanFrame.armOffset(context, contest, {
+                        x: 0.2,
+                        y: 0.15,
+                        z: 0.55,
+                      }),
+                      rotation: IDENTITY,
+                    },
+                  },
+                },
+                stages: [
+                  {
+                    type: "goal",
+                    goal: contestPalm(context, contest, 0.72, 0.42),
+                    start: "contest",
+                    end: "recover",
+                  },
+                ],
+                back: "end",
+              };
+            },
+          } satisfies IAutoMovieMotionHumanPartReachArm<GuardInstant>,
+        ]),
+  ];
+  return withContactWarnings(
+    prepareGuard[(crouching ? 2 : 0) + (contest === undefined ? 0 : 1)]!(context, {
+      clocks: [phases],
+      parts: [base],
+      operands,
+      // The shared tables keep their identities in every occurrence.
+      yields: GAIT_YIELDS,
+      get interrupts(): IAutoMovieMotionHumanPreparedCuts {
+        return crouching
+          ? {
+              any: [
+                { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 },
+              ],
+            }
+          : walkCuts;
+      },
+    }),
+    notices,
   );
-  return withContactWarnings(result, notices, crouch, watch);
 }

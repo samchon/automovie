@@ -1,18 +1,13 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanHand,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanPose,
-  AutoMovieMotionHumanRepeat,
-} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanPlay } from "../../templates/performance/play/AutoMovieMotionHumanPlay";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
@@ -21,6 +16,8 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { PUMPS } from "./PUMPS";
 import { SIGNS } from "./SIGNS";
+import { prepareSelectedSign } from "./prepareSelectedSign";
+import type { SelectedSignPhase } from "./SelectedSignPhase";
 
 /**
  * Pump a fist three times, then show a selected rock-paper-scissors sign.
@@ -63,17 +60,7 @@ export function playRockPaperScissors(
     };
   const beat: number = beatTime.value;
   const hold: number = held.value;
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
-    | "start"
-    | "prepare"
-    | "pump1"
-    | "pump2"
-    | "pump3"
-    | "present"
-    | "reveal"
-    | "relax"
-    | "end"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<SelectedSignPhase | "start" | "end">, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
       phases: [
@@ -88,32 +75,22 @@ export function playRockPaperScissors(
     },
   );
   if (!timing.success) return withContactWarnings(timing, entered, hand, beatTime, held);
-  const phases: IAutoMovieMotionHumanPhases<
-    | "start"
-    | "prepare"
-    | "pump1"
-    | "pump2"
-    | "pump3"
-    | "present"
-    | "reveal"
-    | "relax"
-    | "end"
-  > = timing.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanPose.add(context, {
-        phases,
-        start: "start",
-        end: "end",
-        rise: beat,
-        fall: beat,
-        angles: { [`${side}LowerArm`]: [flexion, 0, 0] },
-      }),
-      ...PUMPS.map(([start, end]) =>
-        AutoMovieMotionHumanRepeat.of(context, {
-          phases,
+  return withContactWarnings(prepareSelectedSign(context, {
+    clocks: [timing.value],
+    operands: [
+      {
+        type: "add",
+        props: {
+          start: "start",
+          end: "end",
+          rise: beat,
+          fall: beat,
+          angles: { [`${side}LowerArm`]: [flexion, 0, 0] },
+        },
+      },
+      ...PUMPS.map(([start, end]): IAutoMovieMotionHumanOperand<SelectedSignPhase> => ({
+        type: "of",
+        props: {
           start,
           end,
           count: 1,
@@ -121,23 +98,26 @@ export function playRockPaperScissors(
             type: "joint",
             angles: { [`${side}LowerArm`]: [pump, 0, 0] },
           },
-        }),
-      ),
-      AutoMovieMotionHumanHand.sequence(context, {
-        phases,
-        side,
-        keys: [
-          { time: "pump1", digits: SIGNS.rock, stop: true },
-          { time: "present", digits: SIGNS.rock, stop: true },
-          { time: "reveal", digits: SIGNS[sign], stop: true },
-          { time: "relax", digits: SIGNS[sign], stop: true },
-        ],
-        back: "end",
-      }),
+        },
+      })),
+      {
+        type: "handSequence",
+        props: {
+          side,
+          keys: [
+            { time: "pump1", digits: SIGNS.rock, stop: true },
+            { time: "present", digits: SIGNS.rock, stop: true },
+            { time: "reveal", digits: SIGNS[sign], stop: true },
+            { time: "relax", digits: SIGNS[sign], stop: true },
+          ],
+          back: "end",
+        },
+      },
     ],
-    decisive: "reveal",
-    interrupts: defineHumanCuts({
-      rows: [{ target: "gesture", window: "fromRelax", blend: "smooth" }],
-    }),
+    get interrupts(): ReturnType<typeof defineHumanCuts> {
+      return defineHumanCuts({
+        rows: [{ target: "gesture", window: "fromRelax", blend: "smooth" }],
+      });
+    },
   }), entered, hand, beatTime, held, timing);
 }

@@ -31,7 +31,7 @@ import {
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import {
   prepareMotionClock,
-} from "../floor-support/kneeling/prepareMotionClock";
+} from "../phase-clock/prepareMotionClock";
 import {
   prepareHumanPlacedJoint,
 } from "../martial-forms/prepareHumanPlacedJoint";

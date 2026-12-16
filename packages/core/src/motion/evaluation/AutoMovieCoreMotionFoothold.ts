@@ -23,7 +23,11 @@ export namespace AutoMovieCoreMotionFoothold {
     /** Degrees about +Y from +Z toward +X the sole points. */
     heading: number;
 
-    /** The sole's points in its frame, metres, +Y up, at least three. */
+    /**
+     * The sole's points in its frame, metres, +Y up, at least three.
+     *
+     * @minItems 3
+     */
     sole: readonly IAutoMovieVector3[];
 
     /** The ground. */
@@ -77,7 +81,11 @@ export namespace AutoMovieCoreMotionFoothold {
     /** The foothold that slips. */
     foothold: IFoothold;
 
-    /** The sliding friction, dimensionless, not negative. */
+    /**
+     * The sliding friction, dimensionless, not negative.
+     *
+     * @minimum 0
+     */
     friction: number;
 
     /** Its velocity then, metres per second, along the ground. */

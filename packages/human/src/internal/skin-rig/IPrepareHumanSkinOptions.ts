@@ -2,6 +2,7 @@ import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
+  IAutoMovieHumanPreparedSkinJaw,
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
@@ -93,6 +94,9 @@ export interface IPrepareHumanSkinOptions {
    * shares.
    */
   mouth: IAutoMovieHumanOralAnatomy;
+
+  /** Registered recipient jaw motion. Omission selects the unmeasured chord calibration. */
+  jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
 
   /**
    * The face's landmarks (millimetres), which register MakeHuman's HM08 face

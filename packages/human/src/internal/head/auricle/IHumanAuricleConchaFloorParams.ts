@@ -36,7 +36,12 @@ export interface IHumanAuricleConchaFloorParams {
   readonly coreStartStationMm: number;
   /** Concave paraboloid bowl curvature `k >= 0` in `z(r) = z_pole + 0.5 * k * r^2`, mm^-1. */
   readonly bowlCurvaturePerMm: number;
-  /** First-harmonic Fourier tangent-plane coupling `tau in [0, 1]` matching oblique floor tilt (default `0`). */
+  /**
+   * First-harmonic Fourier tangent-plane coupling `tau` matching oblique floor tilt (default `0`).
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   readonly tangentPlaneCoupling?: number;
   /** Uniform cubic B-spline row count for the synthesized concha-floor relief (`>= 8`). */
   readonly poleReliefRows: number;

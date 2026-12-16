@@ -8,6 +8,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
 
 /**
@@ -52,6 +53,29 @@ function syntheticTube(
 }
 
 describe("thinConstructionFaceStations", (): void => {
+  test("only sampled stations contribute ordered findings, including the failing probe", (): void => {
+    const base: IAutoMovieSolidSurface = syntheticTube("tube", () => 20, [0, 2]);
+    const refusal: ReturnType<typeof refuseGeometry> = refuseGeometry("surface", "missing end");
+    let reads: number = 0;
+    const surface: IAutoMovieSolidSurface = {
+      ...base,
+      get point(): NonNullable<IAutoMovieSolidSurface["point"]> {
+        ++reads;
+        return (u, v) => ({
+          ...(u === 2 ? refusal : base.point!(u, v)),
+          warnings: [{ ...refusal.errors[0]!, severity: "warning", value: u }],
+        });
+      },
+    };
+    const sampled: ReturnType<typeof thinConstructionFaceStations> =
+      thinConstructionFaceStations(surface, [0, 1, 2], [0], { stationChord: 0.001 },
+        new Map<number, AutoMovieVector3Tuple[]>([[1, [[20, 1, 0]]]]));
+    assert.equal(reads, 2);
+    assert.ok(!sampled.success);
+    assert.deepEqual(sampled.errors, refusal.errors);
+    assert.deepEqual(sampled.warnings?.map((finding) => finding.value), [0, 2]);
+  });
+
   const phases: number[] = Array.from(
     { length: 32 },
     (_: unknown, k: number): number => (2 * Math.PI * k) / 32,

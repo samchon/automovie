@@ -37,6 +37,8 @@ export interface IAutoMovieSceneEnvironment {
    * On the draw path, which delivers a production's film, the draw scene's
    * `optics` owns exposure instead (see {@link IAutoMovieFilmOptics}); this
    * value does not reach a drawn frame there.
+   *
+   * @exclusiveMinimum 0
    */
   exposure: number;
 

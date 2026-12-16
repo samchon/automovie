@@ -17,7 +17,11 @@ export interface IAutoMovieInspectionGrid {
   /** World height of the floor the grid lies on, metres. */
   y: number;
 
-  /** Spacing of the lines, positive metres. */
+  /**
+   * Spacing of the lines, positive metres.
+   *
+   * @exclusiveMinimum 0
+   */
   step: number;
 }
 

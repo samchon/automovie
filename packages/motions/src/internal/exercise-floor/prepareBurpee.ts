@@ -7,27 +7,25 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SIDES } from "../reference-frames/SIDES";
 import { standingExerciseFeet } from "../workout-planning/standing-exercise/standingExerciseFeet";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
+import { BURPEE_SUPPORTED } from "./BURPEE_SUPPORTED";
 
 /** Transfer from feet to palms and toes, bear the chest, then tuck and jump. */
 export function prepareBurpee(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.IBurpee>,
-): ReturnType<typeof prepareHumanSupportedAction> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
     context,
     ["standing"],
@@ -145,43 +143,40 @@ export function prepareBurpee(
     start: `chest${n}`, end: `press${n}`,
   })));
   return withContactWarnings(
-    prepareHumanSupportedAction(
-      context,
-      phases,
-      AutoMovieMotionHumanBase.support(context, {
-        phases,
-        contacts,
-        ends: "standing",
-        balance: "free",
-        keys: reps.flatMap(
-          (n: number): IAutoMovieMotionHumanBase.ISupportKey<string>[] => [
-            { time: `palms${n}`, posture: down },
-            { time: `plank${n}`, posture: long },
-            { time: `chest${n}`, posture: chest },
-            { time: `press${n}`, posture: chest },
-            { time: `pressed${n}`, posture: long },
-            { time: `tucked${n}`, posture: down },
-            { time: `takeoff${n}`, posture: rise },
-            { time: `landed${n}`, posture: home },
-            { time: `absorbed${n}`, posture: down },
-            { time: n === count ? "end" : `lower${n + 1}`, posture: home },
-          ],
-        ),
-        flights: reps.map(
-          (n: number): IAutoMovieMotionHumanBase.ISupportFlight<string> => ({
-            start: `takeoff${n}`,
-            end: `landed${n}`,
-          }),
-        ),
-      }),
-      (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-        AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          phases,
-          base,
-          parts: [],
-          decisive: `landed${count}`,
-        }),
-    ),
+    BURPEE_SUPPORTED(context, {
+      clocks: [phases],
+      operands: [{
+        type: "support",
+        props: {
+          contacts,
+          ends: "standing",
+          balance: "free",
+          keys: reps.flatMap(
+            (n: number): IAutoMovieMotionHumanBase.ISupportKey<string>[] => [
+              { time: `palms${n}`, posture: down },
+              { time: `plank${n}`, posture: long },
+              { time: `chest${n}`, posture: chest },
+              { time: `press${n}`, posture: chest },
+              { time: `pressed${n}`, posture: long },
+              { time: `tucked${n}`, posture: down },
+              { time: `takeoff${n}`, posture: rise },
+              { time: `landed${n}`, posture: home },
+              { time: `absorbed${n}`, posture: down },
+              { time: n === count ? "end" : `lower${n + 1}`, posture: home },
+            ],
+          ),
+          flights: reps.map(
+            (n: number): IAutoMovieMotionHumanBase.ISupportFlight<string> => ({
+              start: `takeoff${n}`,
+              end: `landed${n}`,
+            }),
+          ),
+        },
+      }],
+      get decisive(): string {
+        return `landed${count}`;
+      },
+    }),
     clock,
   );
 }

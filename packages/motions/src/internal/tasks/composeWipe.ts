@@ -7,11 +7,13 @@ import type {
   IAutoMovieMotionHumanWipe,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
 import type { IWipeStroke } from "./IWipeStroke";
 import { balanced } from "./balanced";
 import { cut } from "./cut";
+import { prepareWipeStroke } from "./prepareWipeStroke";
 
 /** Approach the stroke before withdrawing, keeping its contact if only the return fails. */
 export function composeWipe(
@@ -37,11 +39,10 @@ export function composeWipe(
     ...(approach.warnings ?? []),
   ];
   if (!approach.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
+    return prepareHumanBaseWithPart(context, {
+      clocks: [phases],
       // The failed transport returns its input trace. The palm never got there.
-      parts: [{ ...approach, value: null, ...(approachWarnings.length === 0 ? {} : { warnings: approachWarnings }) }],
+      parts: [base, { ...approach, value: null, ...(approachWarnings.length === 0 ? {} : { warnings: approachWarnings }) }],
     });
   const approached: IAutoMovieMotionHumanPreparedPart = approach.value;
   const withdrawal: ReturnType<IWipeStroke["transport"]> = stroke.transport({
@@ -66,11 +67,11 @@ export function composeWipe(
   const partial: boolean = remaining.parts.some(
     (part: IAutoMovieMotionHumanAuthoring.IPartOutcome): boolean => "success" in part && !part.success,
   );
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
+  return prepareWipeStroke(context, {
+    clocks: [phases],
     ...(remaining.balanceWindow === undefined ? {} : { balanceWindow: remaining.balanceWindow }),
     parts: [
+      base,
       { success: true, value: arm, ...(warnings.length === 0 ? {} : { warnings }) },
       prepareHumanPart({
         ...(partial ? {
@@ -88,10 +89,8 @@ export function composeWipe(
           },
         ],
       }),
-      ...remaining.parts,
     ],
-    decisive: "strokeStart",
-    overlay: true,
+    tails: [remaining.parts],
     interrupts: {
       stand: [cut()],
       walk: [cut()],

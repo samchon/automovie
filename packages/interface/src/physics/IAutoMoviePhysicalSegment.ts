@@ -31,7 +31,11 @@ export interface IAutoMoviePhysicalSegment {
   /** Principal-inertia axes in the bone-local frame. */
   inertiaRotation: IAutoMovieQuaternion;
 
-  /** At least one finite solid collider, including optional equipment shapes. */
+  /**
+   * At least one finite solid collider, including optional equipment shapes.
+   *
+   * @minItems 1
+   */
   shapes: IAutoMoviePhysicalShape[];
 
   /**

@@ -73,6 +73,8 @@ export interface IAutoMovieDrawingView {
    *
    * Derived coordinates stay in model metres whatever the scale; only the SVG
    * serializer applies it, at `1000 / scale` page millimetres per metre.
+   *
+   * @exclusiveMinimum 0
    */
   scale: number;
 
@@ -82,6 +84,8 @@ export interface IAutoMovieDrawingView {
    *
    * An element lying wholly deeper than this is drawn `hidden` rather than
    * dropped, so a footing under a slab is still stated.
+   *
+   * @minimum 0
    */
   depth: number | null;
 
@@ -93,6 +97,8 @@ export interface IAutoMovieDrawingView {
    * lies within this band is drawn `overhead`, the dashed convention floor
    * plans use for beams and wall cabinets above the cut. An `elevation` cuts
    * nothing and ignores the band.
+   *
+   * @minimum 0
    */
   overhead: number | null;
 

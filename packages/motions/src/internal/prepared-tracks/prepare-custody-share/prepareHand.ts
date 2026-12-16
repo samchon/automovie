@@ -108,6 +108,8 @@ export function prepareHand<Instant extends string>(
       command: "AutoMovieMotionHumanCustody.share",
       ...(context.work === undefined ? {} : { work: context.work }),
     },
+    setup.approach?.opening,
+    setup.approach?.projection,
   );
   warnings.push(...(fittedTrack.warnings ?? []));
   if (!fittedTrack.success) return { ...fittedTrack, errors: fittedTrack.errors.map(located), ...(warnings.length === 0 ? {} : { warnings }) };

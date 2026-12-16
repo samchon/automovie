@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/
 import { AutoMovieMotionHumanBearing } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
+import { prepareActionSummary } from "../action-preparation/prepareActionSummary";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -56,10 +57,10 @@ export function prepareSprintStart(
         part !== "leftHand" && part !== "rightHand"),
     };
   }
-  if (!placed.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: { end: start.end, events: (): IAutoMovieMotionEvent[] => [] },
-    base: { ...placed, value: partial() },
-    parts: [],
+  if (!placed.success) return prepareActionSummary(context, {
+    summaries: [{ end: start.end, events: (): IAutoMovieMotionEvent[] => [] }],
+    parts: [{ ...placed, value: partial() }],
+    tails: [[]],
     family: ATHLETICS_ACTION_NAME,
   });
   const clock: IAutoMovieMotionClock = planned.clock;
@@ -83,10 +84,10 @@ export function prepareSprintStart(
     ],
   });
   if (!timing.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: { end: start.end, events: (): IAutoMovieMotionEvent[] => [] },
-      base: { ...placed, value: partial() },
-      parts: [timing],
+    return prepareActionSummary(context, {
+      summaries: [{ end: start.end, events: (): IAutoMovieMotionEvent[] => [] }],
+      parts: [{ ...placed, value: partial() }],
+      tails: [[timing]],
       family: ATHLETICS_ACTION_NAME,
     });
   const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end"> = timing.value;
@@ -123,13 +124,13 @@ export function prepareSprintStart(
     },
   );
   const complete: boolean = arms.every((arm: Arm): boolean => arm.success);
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: { ...phases, events: (): IAutoMovieMotionEvent[] => [] },
-    base: withContactWarnings(
+  return prepareActionSummary(context, {
+    summaries: [{ ...phases, events: (): IAutoMovieMotionEvent[] => [] }],
+    parts: [withContactWarnings(
       { ...timing, value: complete ? base : partial() },
       placed,
-    ),
-    parts: arms,
+    )],
+    tails: [arms],
     family: ATHLETICS_ACTION_NAME,
     ...(complete ? { interrupts: SPRINT_START_INTERRUPTS } : {}),
     ...(complete && start.decisive !== undefined ? { decisive: start.decisive } : {}),

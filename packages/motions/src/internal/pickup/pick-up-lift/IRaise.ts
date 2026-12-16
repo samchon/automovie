@@ -13,6 +13,9 @@ export interface IRaise {
   /**
    * The share of the way down the stance holds at `lifted`, 0 to 1: 1 where
    * it does not straighten.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   share: number;
 }

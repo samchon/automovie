@@ -30,6 +30,8 @@ import { readCliPackageVersion } from "./readCliPackageVersion";
  *   stage that `--require` gates has a required check that did not pass.
  * - `render` runs the render command in the working directory as the
  *   production, resolving to 0 once the video is written.
+ * - `export` checks the production's typed delivery request in Node and
+ *   previews the report or publishes the complete portable file set.
  * - `review` runs the review command, resolving to 1 when the recorded page
  *   reported a script error.
  * - `physics`, `candidate` and `motion-take` run their command in the working

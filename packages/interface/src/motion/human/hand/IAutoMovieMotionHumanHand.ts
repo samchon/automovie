@@ -277,7 +277,11 @@ export namespace IAutoMovieMotionHumanHand {
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The hand. */
     side: AutoMovieHumanSide;
-    /** The keys, at least one, each pressed by a different digit. */
+    /**
+     * The keys, at least one, each pressed by a different digit.
+     *
+     * @minItems 1
+     */
     keys: readonly IChordKey[];
     /** The instant the tips, resting on their keys, start down. */
     start: Instant;
@@ -775,7 +779,11 @@ export namespace IAutoMovieMotionHumanHand {
     /** The hand. */
     side: AutoMovieHumanSide;
 
-    /** The keys in clock order, at least one. */
+    /**
+     * The keys in clock order, at least one.
+     *
+     * @minItems 1
+     */
     keys: readonly ISequenceKey<Instant>[];
 
     /** The digits leave their entry angles; the act's start when absent. */
@@ -955,6 +963,8 @@ export namespace IAutoMovieMotionHumanHand {
     /**
      * Seconds from onset to the stopping finger's release or the key's rise.
      * Positive, or zero for an explicitly timed key without a hold.
+     *
+     * @minimum 0
      */
     duration: number;
 

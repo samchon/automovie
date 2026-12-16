@@ -13,7 +13,8 @@ export interface IAutoMovieHumanEar {
    * lowest point of the lobule, millimetres. This line is the auricle's long
    * axis.
    *
-   * Accepted range [15, 110].
+   * @minimum 15
+   * @maximum 110
    */
   length: number;
 
@@ -22,7 +23,8 @@ export interface IAutoMovieHumanEar {
    * most posterior point of the helix, perpendicular to the long axis,
    * millimetres.
    *
-   * Accepted range [10, 70].
+   * @minimum 10
+   * @maximum 70
    */
   breadth: number;
 
@@ -30,7 +32,8 @@ export interface IAutoMovieHumanEar {
    * Protrusion: distance of the helix rim from the scalp behind it at the level
    * of the tragus, millimetres.
    *
-   * Accepted range [0, 50].
+   * @minimum 0
+   * @maximum 50
    */
   protrusion: number;
 }

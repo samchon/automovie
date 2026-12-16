@@ -65,6 +65,23 @@ describe("AutoMovieMotionHumanJumping.jump", () => {
     );
   });
 
+  test("binds each occurrence's own clock and decisive instant", async (): Promise<void> => {
+    body ??= humanFixtureBody("m-average");
+    const jumper: IAutoMovieMotionHumanBody = await body;
+    const jump = (apex: number): IAutoMovieMotionHumanPrepared =>
+      requireMotionValue(AutoMovieMotionHumanJumping.jump(
+        motionActionContext(jumper, { to: { x: 0, y: 0, z: 1 }, apex }),
+      ));
+    const low: IAutoMovieMotionHumanPrepared = jump(0.15);
+    const high: IAutoMovieMotionHumanPrepared = jump(0.3);
+    const again: IAutoMovieMotionHumanPrepared = jump(0.15);
+    // Gravity alone lengthens the higher flight. A later occurrence keeps no earlier clock.
+    assert.ok(high.end > low.end);
+    assert.equal(again.end, low.end);
+    assert.equal(again.decisive, low.decisive);
+    assert.equal(high.decisive, low.decisive);
+  });
+
   test("returns the authored turning refusal before any part is prepared", async (): Promise<void> => {
     body ??= humanFixtureBody("m-average");
     const result: ReturnType<typeof AutoMovieMotionHumanJumping.jump> =

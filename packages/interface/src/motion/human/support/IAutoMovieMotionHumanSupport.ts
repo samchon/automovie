@@ -110,7 +110,11 @@ export namespace IAutoMovieMotionHumanSupport {
 
   /** One stance: the contacts the body rests on at once. */
   export interface IStance {
-    /** The contacts, at least one. */
+    /**
+     * The contacts, at least one.
+     *
+     * @minItems 1
+     */
     contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
 
     /** Seconds the move into this stance takes; the planner's own when absent. */

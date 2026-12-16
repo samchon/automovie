@@ -8,12 +8,13 @@ import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
 /**
  * A width-4 curve's rotation at a second: the segment's origin turned by the
  * exponential of its rotation vector in the origin's own frame,
- * `origin * exp(v)`.
+ * `origin * exp(v)`. A paired point may supply the same segment reader
+ * when both curves have identical interior cuts.
  */
 export function prepareReadPreparedRotation(
   curve: IAutoMovieMotionHumanPreparedCurve,
+  find: (t: number) => number = prepareFindPreparedSegment(curve),
 ): (t: number) => IAutoMovieQuaternion {
-  const find: (t: number) => number = prepareFindPreparedSegment(curve);
   const { times, degree, coefficients, origins }: IAutoMovieMotionHumanPreparedCurve =
     curve;
   const start: number = times[0]!;

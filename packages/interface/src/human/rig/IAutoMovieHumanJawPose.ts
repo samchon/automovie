@@ -1,30 +1,32 @@
 /**
- * Mandible at the temporomandibular joints, millimetres at the incisors
- * (measured, Verkouteren 2022: the 18-year model for opening and lateral
- * excursion, the 6 to 18 mean for protrusion). The stickman turns the jaw about
- * its joint by the opening over the joint-to-chin distance; condylar gliding is
- * not modelled.
+ * Mandibular pose in millimetres at the incisors. A registered skin checks
+ * the person's observed limits. Polygon poses use an approximate hinge and
+ * separate channel limits.
  */
 export interface IAutoMovieHumanJawPose {
   /**
-   * Interincisal opening, from 0 (closed) to 52.9 mm maximal active opening.
+   * Travel from rest of the lower central edge midpoint, measured as a
+   * chord in millimetres. A registered opening follows its own hinge arc.
+   * Read absolute interincisal separation separately. Registered endpoints
+   * cannot be combined without an observed joint trajectory.
    *
-   * Accepted range [0, 52.9].
+   * @minimum 0
    */
   opening?: number;
 
   /**
-   * Protrusion of the lower incisors forward from rest, 0 to 8.5 mm.
+   * Forward displacement of the lower incisors from rest. The registered
+   * endpoint or polygon channel determines the limit.
    *
-   * Accepted range [0, 8.5].
+   * @minimum 0
    */
   protrusion?: number;
 
   /**
-   * Lateral excursion of the lower incisors: positive toward the person's left,
-   * 10.35 mm each way.
+   * Lateral excursion from the neutral lower midline, positive toward the person's left.
    *
-   * Accepted range [-10.35, 10.35].
+   * @minimum -25
+   * @maximum 25
    */
   lateralExcursion?: number;
 }

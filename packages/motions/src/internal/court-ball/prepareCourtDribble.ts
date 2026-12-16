@@ -1,34 +1,26 @@
 import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareDribble } from "../motion-compiler/composition/prepareDribble";
 
 /**
  * The dribbling palm's attitude along the root frame: its outward normal (`+Y`)
@@ -171,80 +163,27 @@ export function prepareCourtDribble(
     align: "frame",
     track: "live",
   });
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+  // The compiled dribble keeps each release before a refused push, and the
+  // cues strictly before that push, on the admitted arm.
+  const prepared: ReturnType<typeof prepareDribble> = prepareDribble(
     context,
-    {
-      phases,
-    },
-  );
-  const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
-    context,
-    [base],
-  );
-  const plannedArm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(under, {
     phases,
-    side: hand,
-    stages: [
-      ...pushes.flatMap((i: number): IAutoMovieMotionHumanReach.IStage<string>[] => [
-        { type: "goal", goal: palm(0), start: `push${i}` },
-        { type: "goal", goal: palm(stroke), start: `release${i}` },
-      ]),
-      { type: "goal", goal: palm(0), start: "held" },
-    ],
-    shape: "flat",
-    recourse: [],
-  });
-  const admittedArm: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> = plannedArm.success
-    ? {
-        ...plannedArm,
-        value: joinHumanParts([...plannedArm.value.base, plannedArm.value.part]),
-      }
-    : plannedArm;
-  let arm: IAutoMovieMotionHumanAuthoring.IPartOutcome = admittedArm;
-  const launches: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
-  if (admittedArm.success) {
-    const value: IAutoMovieMotionHumanPreparedPart = admittedArm.value;
-    const acted: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
-      under,
-      [value],
-    );
-    for (const i of pushes) {
-      const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> = AutoMovieMotionHumanCustody.prepareLaunch(
-        acted,
-        {
-          phases,
-          prop: params.ball,
-          sides: [hand],
-          ...(i === 1 ? {} : { start: `push${i}` }),
-          time: `release${i}`,
-          aim: { type: "rebound", time: i === count ? "held" : `push${i + 1}` },
-        },
-      );
-      launches.push(launch);
-      if (!launch.success) {
-        // The aggregate drops the requested clock on failure. Keep the cues
-        // before the refused push attached to its already admitted arm.
-        const refusedAt: number = phases.time(`push${i}`);
-        arm = { ...admittedArm, value: {
-          ...value,
-          events: [...value.events, ...phases.events().filter(
-            (event: IAutoMovieMotionEvent): boolean => event.time < refusedAt,
-          )],
-        } };
-        break;
-      }
-    }
-  }
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
+    hand,
+    pushes,
     {
-      phases,
-      base,
-      parts: [arm, ...launches],
-      decisive: "release1",
-      family: "dribble",
+      get stages(): IAutoMovieMotionHumanReach.IStage<string>[] {
+        return [
+          ...pushes.flatMap((i: number): IAutoMovieMotionHumanReach.IStage<string>[] => [
+            { type: "goal", goal: palm(0), start: `push${i}` },
+            { type: "goal", goal: palm(stroke), start: `release${i}` },
+          ]),
+          { type: "goal", goal: palm(0), start: "held" },
+        ];
+      },
+      get ball(): string {
+        return params.ball;
+      },
       interrupts: DRIBBLE_INTERRUPTS,
-      ...(context.carrier === undefined ? {} : { overlay: true }),
     },
   );
   return clock.warnings === undefined

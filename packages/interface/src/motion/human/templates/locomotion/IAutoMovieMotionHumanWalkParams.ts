@@ -113,6 +113,8 @@ export interface IAutoMovieMotionHumanWalkParams {
    * The multiple of a walk's own step-to-step variation in time the walk
    * keeps, at least 0; 1 when absent. Each step still stays within the most a
    * step's time may stretch. An unsteady walker varies more.
+   *
+   * @minimum 0
    */
   unevenness?: number;
 

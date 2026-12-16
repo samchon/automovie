@@ -20,7 +20,11 @@ export namespace IAutoMovieFollowPathMotion {
     /** The looping in-place gait cycle to carry along the path. */
     gait: IAutoMovieMotion;
 
-    /** World-space waypoints, at least two; `y` is ignored (see `ground`). */
+    /**
+     * World-space waypoints, at least two; `y` is ignored (see `ground`).
+     *
+     * @minItems 2
+     */
     waypoints: readonly IAutoMovieVector3[];
 
     /** Requested pace along the path, m/s. The engine snaps to whole cycles. */

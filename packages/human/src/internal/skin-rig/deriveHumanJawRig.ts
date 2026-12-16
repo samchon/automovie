@@ -13,8 +13,8 @@ import type { IHumanJawRig } from "./IHumanJawRig";
 import { humanJawAngles } from "./humanJawAngles";
 
 /**
- * Derive a Human's jaw joint and the motion each ARKit jaw channel gives it
- * from MetaHuman's jaw.
+ * Approximate an unregistered jaw from a reference rig. A registered skin
+ * instead uses deriveRegisteredHumanJaw and its own incisal observations.
  *
  * MetaHuman's head reaches this one by the similarity in the midsagittal
  * plane that carries its eyes' midpoint and lower incisors' edge onto this
@@ -31,9 +31,8 @@ import { humanJawAngles } from "./humanJawAngles";
  * the bone), and leaves as `residual` the slide that turn about the joint
  * misses of MetaHuman's motion; `jawOpen` leaves none.
  *
- * The flexion limit opens the incisors' edge 52.9 mm along its chord about
- * the pivot, the maximal active opening `IAutoMovieHumanJawPose.opening`
- * admits.
+ * The legacy limit uses a 52.9 mm lower-edge chord. This estimate gives
+ * no clinical measurement of the distance between the two dental arches.
  *
  * The logic is MPFB2's: one `jaw` bone hinged under `head` carries the
  * mandible, and `faceunits01`'s `jawOpen` turns HM08's lower teeth about one
@@ -186,7 +185,7 @@ export function deriveHumanJawRig(
   };
 }
 
-/** Maximal active interincisal opening, mm (`IAutoMovieHumanJawPose.opening`). */
+/** Legacy chord prior in mm, the midpoint of the two age-18 opening estimates. */
 const OPENING: number = 52.9;
 
 const DEGREES: number = 180 / Math.PI;

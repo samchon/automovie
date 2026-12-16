@@ -65,7 +65,15 @@ export function prepareHumanHarmonicField(
       eSlots[slot] = id;
     }
   }
-  function corner(o: number, a: number, b: number): number {
+  const observe: ReturnType<NonNullable<IHumanHarmonicProfile["onPatch"]>> | undefined =
+    profile?.onPatch?.(indices.length / 3);
+  const corner: typeof cotangent = observe === undefined
+    ? cotangent
+    : (o: number, a: number, b: number): number => {
+        observe(o, a, b);
+        return cotangent(o, a, b);
+      };
+  function cotangent(o: number, a: number, b: number): number {
     const o3: number = 3 * o;
     const a3: number = 3 * a;
     const b3: number = 3 * b;

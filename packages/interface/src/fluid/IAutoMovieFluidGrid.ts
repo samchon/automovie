@@ -27,10 +27,18 @@ export interface IAutoMovieFluidGrid {
    */
   rows: number;
 
-  /** Cell size along `+x` in metres; finite and strictly positive. */
+  /**
+   * Cell size along `+x` in metres; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   cellX: number;
 
-  /** Cell size along `+z` in metres; finite and strictly positive. */
+  /**
+   * Cell size along `+z` in metres; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   cellZ: number;
 
   /**

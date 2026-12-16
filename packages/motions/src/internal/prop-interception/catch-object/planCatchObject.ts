@@ -46,7 +46,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { prepareHumanContactFreedomCone } from "../../contact-freedom/prepareHumanContactFreedomCone";
-import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionClock";
+import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import { prepareHumanHandTarget } from "../../hand-kinematics/prepareHumanHandTarget";
 import { halfBreadth as humanHandHalfBreadth } from "../../hand-placement/human-hand/halfBreadth";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";

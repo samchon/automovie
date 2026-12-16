@@ -1,21 +1,17 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartTraceAlong,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanTrace,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { SEW_STITCH } from "./SEW_STITCH";
 
 /**
  * Stage the running stitch and the needle hand's timed digit keys.
@@ -43,63 +39,42 @@ export function prepareHumanSewStitch(
   );
   if (!timing.success) return timing;
   const phases: IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.SewInstant> = timing.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context,
-    { phases },
-  );
-  const working: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
-    context,
-    {
-      phases,
-      prop: needle,
-      sides: [side],
-      start: "start",
-      end: "end",
-    },
-  );
-  if (!working.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [working],
-    });
-  const ratio: (time: number) => number = phases.linear("start", "end");
-  const trace: ReturnType<typeof AutoMovieMotionHumanTrace.along> =
-    AutoMovieMotionHumanTrace.along(context, {
-      phases,
-      start: "start",
-      end: "end",
-      frame: fabric,
-      effector: { type: "held", prop: needle, site: tip },
-      path: {
-        type: "polyline",
-        points: [ready, pierced, underFabric, emerged, drawn],
+  // A refused grip publishes only the base and itself, without timing
+  // findings. A failed trace must not read the keys. An empty sequence
+  // retains the carry grip.
+  return SEW_STITCH(context, {
+    clocks: [phases],
+    assemblyWarnings: timing.warnings,
+    operands: [
+      {
+        type: "custodyCarry",
+        props: { prop: needle, sides: [side], start: "start", end: "end" },
       },
-      ratios: [
-        0,
-        ratio(phases.time("pierced")),
-        ratio(phases.time("underFabric")),
-        ratio(phases.time("emerged")),
-        1,
-      ],
-    });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      working,
-      trace,
-      // The fingers move on their own keys only when the author gives some;
-      // without any, the grip holds as the carry set it.
-      ...(!trace.success || digits.length === 0
-        ? []
-        : [
-            AutoMovieMotionHumanHand.sequence(
-              AutoMovieMotionHumanAuthoring.over(context, [trace.value]),
-              { phases, side, prop: needle, keys: digits },
-            ),
-          ]),
+      {
+        type: "traceAlong",
+        // The ratios are read only once the needle grip is admitted.
+        get props(): IAutoMovieMotionHumanPartTraceAlong<AutoMovieMotionHumanTasks.SewInstant>["props"] {
+          const ratio: (time: number) => number = phases.linear("start", "end");
+          return {
+            start: "start",
+            end: "end",
+            frame: fabric,
+            effector: { type: "held", prop: needle, site: tip },
+            path: {
+              type: "polyline",
+              points: [ready, pierced, underFabric, emerged, drawn],
+            },
+            ratios: [
+              0,
+              ratio(phases.time("pierced")),
+              ratio(phases.time("underFabric")),
+              ratio(phases.time("emerged")),
+              1,
+            ],
+          };
+        },
+      },
+      { type: "handSequence", props: { side, prop: needle, keys: digits } },
     ],
-    decisive: "pierced",
-  }), timing);
+  });
 }

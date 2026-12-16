@@ -3,7 +3,11 @@ export interface IAutoMovieFormationLayoutScatter {
   /** Seeded scatter layout. */
   kind: "scatter";
 
-  /** Finite scatter radius in meters, strictly above zero. */
+  /**
+   * Finite scatter radius in meters, strictly above zero.
+   *
+   * @exclusiveMinimum 0
+   */
   radius: number;
 
   /**

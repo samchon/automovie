@@ -4,26 +4,23 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBowViolinParams,
   IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanPartTraceAlong,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanInstrumentStroke,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanTrace,
 } from "../../primitives/human/authoring";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { BOW_VIOLIN } from "./BOW_VIOLIN";
 import { HUMAN_BOW_LIFT } from "./HUMAN_BOW_LIFT";
 import { HUMAN_BOW_TILT } from "./HUMAN_BOW_TILT";
 import { HUMAN_BOW_TRAVEL } from "./HUMAN_BOW_TRAVEL";
@@ -117,90 +114,62 @@ export function prepareHumanBowViolin(
     site: "hairFrog",
   };
   const elbow: IAutoMovieMotionHumanReach.IElbow = { type: "forearmLevel" };
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context,
-    { phases },
-  );
-  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
-    context,
-    {
-      phases,
-      prop: bow,
-      sides: ["right"],
-      start: "start",
-      end: "end",
-    },
-  );
-  if (!held.success)
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [held],
-    }), holder, fixture, course, clock);
-  const approaching: ReturnType<typeof AutoMovieMotionHumanReach.arm> = AutoMovieMotionHumanReach.arm(
-    context,
-    {
-      phases,
-      side: "right",
-      elbow,
-      recourse: [],
-      stages: [
-        {
-          type: "goal",
-          start: "ready",
-          touch: true,
-          goal: {
-            effector,
-            target: ready,
-            align: "contact",
-            freedom: { type: "fixed" },
-          },
-        },
-        {
-          type: "goal",
-          start: "contact",
-          touch: true,
-          goal: {
-            effector,
-            target: contact,
-            align: "contact",
-            freedom: { type: "fixed" },
-          },
-        },
-      ],
-    },
-  );
-  if (!approaching.success)
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [held, approaching],
-    }), holder, fixture, course, clock);
-  const approach: IAutoMovieMotionHumanPreparedPart = approaching.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [
-        held,
-        approaching,
-        AutoMovieMotionHumanTrace.along(
-          AutoMovieMotionHumanAuthoring.over(context, [base, approach]),
-          {
-            phases,
-            start: "contact",
-            end: "end",
-            effector,
-            frame,
-            path,
-            ratios: [0, phases.linear("contact", "end")(phases.time("lift")), 1],
+    BOW_VIOLIN(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "custodyCarry",
+          props: { prop: bow, sides: ["right"], start: "start", end: "end" },
+        },
+        {
+          type: "reachArm",
+          props: {
+            side: "right",
             elbow,
+            recourse: [],
+            stages: [
+              {
+                type: "goal",
+                start: "ready",
+                touch: true,
+                goal: {
+                  effector,
+                  target: ready,
+                  align: "contact",
+                  freedom: { type: "fixed" },
+                },
+              },
+              {
+                type: "goal",
+                start: "contact",
+                touch: true,
+                goal: {
+                  effector,
+                  target: contact,
+                  align: "contact",
+                  freedom: { type: "fixed" },
+                },
+              },
+            ],
           },
-        ),
+        },
+        {
+          type: "traceAlong",
+          // The sounding share is read only once the bow reaches the string.
+          get props(): IAutoMovieMotionHumanPartTraceAlong<HumanBowInstant>["props"] {
+            return {
+              start: "contact",
+              end: "end",
+              effector,
+              frame,
+              path,
+              ratios: [0, phases.linear("contact", "end")(phases.time("lift")), 1],
+              elbow,
+            };
+          },
+        },
       ],
-      family: "bowViolin",
-      decisive: "contact",
-      overlay: true,
     }),
     holder,
     fixture,

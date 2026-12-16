@@ -81,6 +81,8 @@ export namespace IAutoMovieMotionLegged {
     /**
      * Height at the withers, metres; positive. Unless the table is absolute it
      * scales every speed and stride time by `sqrt(withers / table.reference)`.
+     *
+     * @exclusiveMinimum 0
      */
     withers: number;
 
@@ -96,6 +98,8 @@ export namespace IAutoMovieMotionLegged {
     /**
      * Body mass, kilograms; positive. Required when the table has a mass change
      * rule (`IAutoMovieGaitTableMass`), unused otherwise.
+     *
+     * @exclusiveMinimum 0
      */
     mass?: number;
 
@@ -154,6 +158,8 @@ export namespace IAutoMovieMotionLegged {
      * inverted-pendulum walk gives out (Griffin, Kram, Wickler and Hoyt,
      * "Biomechanical and energetic determinants of the walk-trot transition in
      * horses", J Exp Biol 207:4215-4223, 2004); positive. Absent, 1.
+     *
+     * @exclusiveMinimum 0
      */
     direct?: number;
 
@@ -164,6 +170,8 @@ export namespace IAutoMovieMotionLegged {
      * (Nauwelaerts, Aerts and Clayton, "Spatio-temporal gait characteristics
      * during transitions from trot to canter in horses", Zoology 116:197-204,
      * 2013); positive. Absent, 2.5.
+     *
+     * @exclusiveMinimum 0
      */
     dissociating?: number;
   }
@@ -444,7 +452,11 @@ export namespace IAutoMovieMotionLegged {
     /** The body the table is read at. */
     body: IAutoMovieMotionLegged.IBody;
 
-    /** The postures in time order, at least two. */
+    /**
+     * The postures in time order, at least two.
+     *
+     * @minItems 2
+     */
     keys: readonly IPoseKey<Effector, Link>[];
 
     /** Shakes laid over the postures; none when absent. */

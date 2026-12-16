@@ -15,7 +15,11 @@ export interface IAutoMovieArticulatedRig<Bone extends string = string> {
   /** Stable rig identity, independent of a particular posed sample. */
   id: string;
 
-  /** Nonempty unique links, one connected parent-null root, in any order. */
+  /**
+   * Nonempty unique links, one connected parent-null root, in any order.
+   *
+   * @minItems 1
+   */
   bones: IAutoMovieArticulatedRig.IBone<Bone>[];
 }
 

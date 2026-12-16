@@ -7,10 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
+  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import { AutoMovieMotionHumanWater } from "../../primitives/human/perform/AutoMovieMotionHumanWater";
+import { compileSwimmingImmersed } from "./compileSwimmingImmersed";
 
 /**
  * Float, glide head first or perform one breaststroke in still water.
@@ -37,13 +38,10 @@ export function swimmingImmersed(
     ...clock,
     warnings: [...base.warnings, ...(clock.warnings ?? [])],
   };
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: clock.value,
-      base,
-      parts: [],
-      family: "swim",
-    });
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = compileSwimmingImmersed(context, {
+    clocks: [clock.value],
+    parts: [base],
+  });
   return clock.warnings === undefined
     ? prepared
     : {

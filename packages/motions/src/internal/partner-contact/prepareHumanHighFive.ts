@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanHighFive,
@@ -11,18 +12,20 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { handShape } from "../hand/handShape";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { HIGH_FIVE_KINDS } from "./HIGH_FIVE_KINDS";
+import { humanHighFiveCuts } from "./humanHighFiveCuts";
+import { prepareHumanHighFiveOpenPalmLeft } from "./prepareHumanHighFiveOpenPalmLeft";
+import { prepareHumanHighFiveOpenPalmRight } from "./prepareHumanHighFiveOpenPalmRight";
+import { prepareHumanHighFiveStrike } from "./prepareHumanHighFiveStrike";
 import { withContactWarnings } from "./withContactWarnings";
 
 /** Compose the shared meeting, the striking arm and any held prop. */
@@ -118,63 +121,70 @@ export function prepareHumanHighFive(
     prop === undefined ? undefined : readMotionHumanHeld(context, side, prop);
   if (glass?.success === false) return withContactWarnings(glass, result, travel, clock);
   const held: IAutoMovieMotionHumanHeld.IHeld | undefined = glass?.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "highFive",
-    interrupts: defineHumanCuts({
-      rows: [
-        { target: "stand", window: "fromRelax", blend: "smooth" },
-        { target: "touch", window: "fromRelax", blend: "smooth" },
-        { target: "walk", window: "fromRelax", blend: "smooth" },
+  // An upright open palm never carries a prop, so it takes no grip.
+  if (upright)
+    return withContactWarnings((side === "left"
+      ? prepareHumanHighFiveOpenPalmLeft
+      : prepareHumanHighFiveOpenPalmRight)(context, {
+      interrupts: humanHighFiveCuts(),
+      clocks: [phases],
+      operands: [
+        {
+          type: "reachOpenPalmReturn",
+          props: {
+            side,
+            frame: target.transform,
+            setback: clearance!,
+            time: "meet",
+            holdEnd: "rebound",
+          },
+        },
       ],
-    }),
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, {
-      phases,
-      ...(upright ? { releaseArm: side } : {}),
-    }),
-    decisive: "meet",
-    parts: [
-      upright ? AutoMovieMotionHumanReach.openPalmReturn(context, {
-        phases,
-        side,
-        frame: target.transform,
-        setback: clearance!,
-        time: "meet",
-        holdEnd: "rebound",
-      }) : AutoMovieMotionHumanReach.arm(context, {
-        phases,
-        side,
-        // Both hands meet at one shared contact, so each meets it exactly.
-        stages: [
-          { type: "goal", goal, start: "meet", end: "rebound", touch: true },
-        ],
-        back: "end",
-      }),
-      // Reach uses the closed knuckle or flat palm at both contact keys.
-      // Finish shaping on arrival and reopen only during withdrawal.
-      ...(!upright && params.prop === undefined
-        ? [
-            handShape(context, {
-              phases,
-              side,
-              shape: kind === "fist" ? "fist" : "flat",
-              start: "meet",
-              end: "rebound",
-            }, "contact"),
-          ]
-        : []),
-      // The hand that brings a held glass grips it through the whole act and
-      // keeps it after, so the performance takes the hand over from the hold
-      // instead of refusing a holding hand that moves.
-      ...(held === undefined
-        ? []
-        : [
-            prepareHumanPart({
-              contacts: [humanHeldGrip(held)],
-              holds: [humanHeldHold(context, held)],
-            }),
-          ]),
+    }), result, travel, clock, glass);
+  return withContactWarnings(prepareHumanHighFiveStrike(context, {
+    interrupts: humanHighFiveCuts(),
+    clocks: [phases],
+    operands: [
+      {
+        type: "reachArm",
+        props: {
+          side,
+          // Both hands meet at one shared contact, so each meets it exactly.
+          stages: [
+            { type: "goal", goal, start: "meet", end: "rebound", touch: true },
+          ],
+          back: "end",
+        },
+      },
     ],
-  });
-  return withContactWarnings(prepared, result, travel, clock, glass);
+    // The tail is read after the reach, so the hand shape and grip follow it.
+    get tails(): IAutoMovieMotionHumanAuthoring.IPartOutcome[][] {
+      return [[
+        // Reach uses the closed knuckle or flat palm at both contact keys.
+        // Finish shaping on arrival and reopen only during withdrawal.
+        ...(params.prop === undefined
+          ? [
+              handShape(context, {
+                phases,
+                side,
+                shape: kind === "fist" ? "fist" : "flat",
+                start: "meet",
+                end: "rebound",
+              }, "contact"),
+            ]
+          : []),
+        // The hand that brings a held glass grips it through the whole act and
+        // keeps it after, so the performance takes the hand over from the hold
+        // instead of refusing a holding hand that moves.
+        ...(held === undefined
+          ? []
+          : [
+              prepareHumanPart({
+                contacts: [humanHeldGrip(held)],
+                holds: [humanHeldHold(context, held)],
+              }),
+            ]),
+      ]];
+    },
+  }), result, travel, clock, glass);
 }

@@ -22,7 +22,7 @@ import type {
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
+import { prepareMotionClock } from "../phase-clock/prepareMotionClock";
 import { prepareHumanFootRelax } from "../foot-support/prepareHumanFootRelax";
 import { prepareHumanFootRelaxLoad } from "../foot-support/prepareHumanFootRelaxLoad";
 import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";

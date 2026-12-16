@@ -9,12 +9,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { partner as admitHumanBindingPartner } from "../law/admit-human-binding/partner";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { planDressPartner } from "./planDressPartner";
+import { prepareDressPartner } from "./prepareDressPartner";
 
 /**
  * Bind another performer with a held restraint: handcuffs closed on a wrist and
@@ -74,13 +74,11 @@ export function bindPartner(
     { to: target.value, length: link.slack },
   );
   if (!planned.success) return withContactWarnings(planned, target);
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      ...planned.value,
-      family: "bindPartner",
-      interrupts: {},
-    },
-  );
+  const prepared: ReturnType<typeof prepareDressPartner> = prepareDressPartner(context, {
+    clocks: [planned.value.phases],
+    operands: [{ type: "custodyPlace", props: planned.value.place }],
+    family: "bindPartner",
+    interrupts: {},
+  });
   return withContactWarnings(prepared, target, planned);
 }

@@ -141,7 +141,11 @@ export namespace IAutoMovieHumanConicLoft {
    * that has none (`AutoMovieHumanConicPose.twist`).
    */
   export interface IRoll {
-    /** Stations of the angle's knots, mm, increasing; at least two. */
+    /**
+     * Stations of the angle's knots, mm, increasing; at least two.
+     *
+     * @minItems 2
+     */
     knots: number[];
 
     /** The angle at each knot, radians. */

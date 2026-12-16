@@ -39,6 +39,8 @@ export interface IAutoMovieMotionManner {
    * keeps its length. A gait's speed is multiplied by 1.5
    * ({@link IAutoMovieMotionHumanWalkParams.manner}). An Effort `time` factor
    * multiplies the durations by `1 - 0.3 time` on top.
+   *
+   * @exclusiveMinimum 0
    */
   pace?: number;
 

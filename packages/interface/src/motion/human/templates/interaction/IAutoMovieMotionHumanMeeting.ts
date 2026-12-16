@@ -195,6 +195,8 @@ export namespace IAutoMovieMotionHumanMeeting {
     /**
      * The roles, at least two, each named once; the law names its role among
      * these.
+     *
+     * @minItems 2
      */
     roles: readonly IKindRole[];
 
@@ -431,7 +433,11 @@ export namespace IAutoMovieMotionHumanMeeting {
     /** Seconds the follower's footfalls lag, or its seeded touch response. */
     delay?: number;
 
-    /** The performer's touches on the partner, at least one. */
+    /**
+     * The performer's touches on the partner, at least one.
+     *
+     * @minItems 1
+     */
     holds: readonly ILinkHold[];
 
     /**

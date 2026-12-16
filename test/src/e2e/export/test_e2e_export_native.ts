@@ -1,0 +1,461 @@
+import type { IAutoMovieExportFile } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+
+import { createExportCard } from "./createExportCard";
+import { createExportRig } from "./createExportRig";
+import { createExportTimeline } from "./createExportTimeline";
+import { damageExportAccessor } from "./damageExportAccessor";
+
+interface IValidator {
+  validateBytes(bytes: Uint8Array, options: IValidationOptions): Promise<IValidation>;
+}
+
+interface IValidationOptions {
+  uri: string;
+  maxIssues: number;
+  writeTimestamp: boolean;
+  externalResourceFunction(uri: string): Promise<Uint8Array>;
+}
+
+interface IValidation {
+  issues: Record<"numErrors" | "numWarnings", number> & Record<"truncated", boolean>;
+}
+
+interface IMesh {
+  vertices: number[][];
+  faces: number;
+}
+
+interface IBlenderMesh extends IMesh {
+  thresholds: number[];
+  backfaceCulling: boolean;
+  images: Record<"size" | "alpha", number[]>[];
+}
+
+interface IGodotMesh extends IMesh {
+  cutoff: number;
+  transparency: number;
+  cull: number;
+  metallic: number;
+  roughness: number;
+  metallicChannel: number;
+  roughnessChannel: number;
+}
+
+interface IBlender {
+  version: number[];
+  meshes: IBlenderMesh[];
+}
+
+interface IGodot {
+  version: string;
+  images: number;
+  meshes: IGodotMesh[];
+}
+
+interface IRig {
+  poses: number[][][];
+  groups: number;
+  faces: number;
+}
+
+interface IBlenderRig {
+  fps: number;
+  base: number;
+  actionRanges: number[][];
+  meshes: (IRig & { weights: number[][] })[];
+}
+
+interface IGodotRig extends IMesh {
+  groups: number;
+  palettes: number[][][][];
+  packedWeights: number[];
+  bones: number[];
+}
+
+/** Observe the actual importers after moving the file set out of its original directory. */
+export async function test_e2e_export_native(): Promise<void> {
+  const blender: string | undefined = process.env.AUTOMOVIE_BLENDER;
+  const godot: string | undefined = process.env.AUTOMOVIE_GODOT;
+  assert.ok(blender && godot, "Both pinned importers are required.");
+  const validator: IValidator = createRequire(__filename)("gltf-validator");
+  await inspectTimeline(blender, godot, validator);
+  for (const format of ["gltf", "glb"] as const) {
+    for (const kind of ["part", "skeleton", "eight", "turn"] as const)
+      await inspectRig(await createExportRig(format, kind), kind, blender, godot, validator);
+    const start: number = performance.now();
+    const files: readonly IAutoMovieExportFile[] = await createExportCard(format, "Blender 5.2.6 and Godot 4.8");
+    const elapsed: number = performance.now() - start;
+    const bytes: number = files.reduce((sum: number, file: IAutoMovieExportFile): number => sum + file.bytes.byteLength, 0);
+    assert.ok(bytes <= 65536);
+    const root: string = await mkdtemp(path.join(tmpdir(), "automovie-recipient-"));
+    const moved: string = root + "-moved";
+    let directory: string = root;
+    try {
+      for (const file of files) {
+        assert.equal(file.name, path.basename(file.name));
+        await writeFile(path.join(root, file.name), file.bytes, { flag: "wx" });
+        console.log(file.name, file.bytes.length, createHash("sha256").update(file.bytes).digest("hex"));
+      }
+      await rename(root, moved);
+      directory = moved;
+      const main: string = path.join(moved, files[0]!.name);
+      const validated: IValidation = await validator.validateBytes(await readFile(main), {
+        uri: files[0]!.name, maxIssues: 0, writeTimestamp: false,
+        async externalResourceFunction(uri: string): Promise<Uint8Array> {
+          assert.ok(files.some((file: IAutoMovieExportFile): boolean => file.name === uri));
+          return readFile(path.join(moved, uri));
+        },
+      });
+      assert.equal(validated.issues.truncated, false);
+      assert.equal(validated.issues.numErrors, 0, JSON.stringify(validated));
+      assert.equal(validated.issues.numWarnings, 0, JSON.stringify(validated));
+      const author: IBlender = JSON.parse(await observe(blender, [
+        "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+        "--python", path.join(__dirname, "inspect_blender.py"), "--", main,
+      ], moved));
+      const runtime: IGodot = JSON.parse(await observe(godot, [
+        "--headless", "--script", path.join(__dirname, "inspect_godot.gd"), "--", main,
+      ], moved));
+      assert.deepEqual(author.version, [5, 2, 6]);
+      assert.match(runtime.version, /^4\.8(?:\.0)?\.stable\./);
+      assert.equal(author.meshes.length, 1);
+      assert.equal(runtime.meshes.length, 1);
+      const surface: IBlenderMesh = author.meshes[0]!;
+      const card: IGodotMesh = runtime.meshes[0]!;
+      assert.equal(surface.backfaceCulling, false);
+      assert.deepEqual(surface.thresholds, [0.5]);
+      verifyImages(surface);
+      for (const image of surface.images) {
+        assert.deepEqual(image.size, [2, 2]);
+        // Blender exposes pixels from the bottom row. The 8-bit alpha
+        // channel is linear even when the RGB channels use sRGB.
+        assert.deepEqual(image.alpha.map((a: number): number => Math.round(a * 255)), [255, 0, 127, 128]);
+      }
+      assert.equal(runtime.images, 1);
+      assert.equal(card.cull, 2);
+      assert.equal(card.transparency, 2);
+      assert.equal(card.cutoff, 0.5);
+      assert.equal(card.metallic, 0.5);
+      assert.equal(card.roughness, 0.25);
+      assert.equal(card.metallicChannel, 2);
+      assert.equal(card.roughnessChannel, 1);
+      for (const mesh of [surface, card]) {
+        assert.equal(mesh.faces, 2);
+        assert.equal(mesh.vertices.length, 4);
+        const corners: Set<string> = new Set();
+        for (const [x, y, z] of mesh.vertices) {
+          const vertical: number = mesh === surface ? z : y;
+          const depth: number = mesh === surface ? y : z;
+          assert.equal(Math.abs(depth), 0);
+          corners.add(`${x},${vertical}`);
+        }
+        assert.deepEqual(corners, new Set(["-1,-1", "-1,1", "1,-1", "1,1"]));
+      }
+      if (format === "gltf") {
+        const json: { materials: { pbrMetallicRoughness: Record<string, unknown> }[] } =
+          JSON.parse(await readFile(main, "utf8"));
+        const material: Record<string, unknown> = json.materials[0]!.pbrMetallicRoughness;
+        delete material.baseColorTexture;
+        delete material.metallicRoughnessTexture;
+        await writeFile(main, JSON.stringify(json));
+        const damaged: IBlender = JSON.parse(await observe(blender, [
+          "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+          "--python", path.join(__dirname, "inspect_blender.py"), "--", main,
+        ], moved));
+        assert.equal(damaged.meshes.length, 1);
+        assert.throws((): void => verifyImages(damaged.meshes[0]!), /missing image bindings/u);
+      }
+      console.log({ format, elapsed, bytes, processPeakKiB: process.resourceUsage().maxRSS,
+        blender: author.version, godot: runtime.version });
+    } finally {
+      await rm(directory, { recursive: true });
+    }
+  }
+}
+
+/** Exercise the same motion through a part palette and a skeletal palette. */
+async function inspectRig(
+  files: readonly IAutoMovieExportFile[],
+  kind: "part" | "skeleton" | "eight" | "turn",
+  blender: string,
+  godot: string,
+  validator: IValidator,
+): Promise<void> {
+  const eight: boolean = kind === "eight";
+  const root: string = await mkdtemp(path.join(tmpdir(), "automovie-export-rig-"));
+  let directory: string = root;
+  try {
+    for (const file of files) {
+      assert.equal(path.basename(file.name), file.name);
+      await writeFile(path.join(root, file.name), file.bytes, { flag: "wx" });
+      console.log(file.name, file.bytes.length, createHash("sha256").update(file.bytes).digest("hex"));
+    }
+    await rename(root, root + "-moved");
+    directory = root + "-moved";
+    const main: string = path.join(directory, files[0]!.name);
+    const validated: IValidation = await validator.validateBytes(await readFile(main), {
+      uri: files[0]!.name, maxIssues: 0, writeTimestamp: false,
+      async externalResourceFunction(uri: string): Promise<Uint8Array> {
+        assert.equal(uri, "scene.bin");
+        return readFile(path.join(directory, uri));
+      },
+    });
+    assert.equal(validated.issues.truncated, false);
+    assert.equal(validated.issues.numErrors + validated.issues.numWarnings, 0, JSON.stringify(validated));
+    const author: IBlenderRig = JSON.parse(await observe(blender, [
+      "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+      "--python", path.join(__dirname, "inspect_blender.py"), "--", main,
+    ], directory));
+    const runtime: { meshes: IGodotRig[] } = JSON.parse(await observe(godot, [
+      "--headless", "--script", path.join(__dirname, "inspect_godot.gd"), "--", main,
+    ], directory));
+    assert.equal(author.meshes.length, 1);
+    assert.equal(runtime.meshes.length, 1);
+    const data: IGodotRig = runtime.meshes[0]!;
+    assert.equal(author.fps, 24);
+    assert.equal(author.base, 1);
+    verifyPlaybackRate(author);
+    const slots: number = eight ? 8 : 4;
+    if (eight) {
+      assert.equal(author.meshes[0]!.weights.length, 3);
+      for (const weights of author.meshes[0]!.weights)
+        assert.deepEqual(weights, [1 / 16, 1 / 16, 1 / 16, 1 / 16, 1 / 16, 1 / 16, 1 / 16, 9 / 16]);
+      // Blender 5.2.6 imports a node key at seconds * fps * fps_base.
+      // At NTSC playback the same instant is seconds * fps / fps_base.
+      // Expose this recipient error separately from the base-one pose gate.
+      const fractional: IBlenderRig = JSON.parse(await observe(blender, [
+        "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+        "--python", path.join(__dirname, "inspect_blender.py"), "--", main, "1.001",
+      ], directory));
+      assert.equal(fractional.fps, 24);
+      assert.equal(fractional.base, Math.fround(1.001));
+      const importedEnd: number = Math.fround(24 * fractional.base);
+      const playbackEnd: number = 24 / fractional.base;
+      assert.deepEqual(fractional.actionRanges, [[0, importedEnd]]);
+      assert.ok(importedEnd > playbackEnd);
+      assert.throws((): void => verifyPlaybackRate(fractional), /one-second playback/u);
+      console.log({ importedEnd, playbackEnd, driftFrames: importedEnd - playbackEnd });
+    }
+    verifyRig(data);
+    if (main.endsWith(".gltf") && (kind === "skeleton" || eight)) {
+      if (eight) {
+        const json: { meshes: { primitives: { attributes: Record<string, number> }[] }[] } =
+          JSON.parse(await readFile(main, "utf8"));
+        const attributes: Record<string, number> = json.meshes[0]!.primitives[0]!.attributes;
+        delete attributes.JOINTS_1;
+        delete attributes.WEIGHTS_1;
+        await writeFile(path.join(directory, "scene.bin"), damageExportAccessor(files, "weights"));
+        await writeFile(main, JSON.stringify(json));
+      } else {
+        await writeFile(path.join(directory, "scene.bin"), damageExportAccessor(files, "bind"));
+      }
+      const negative: IValidation = await validator.validateBytes(await readFile(main), {
+        uri: "scene.gltf", maxIssues: 0, writeTimestamp: false,
+        async externalResourceFunction(uri: string): Promise<Uint8Array> {
+          assert.equal(uri, "scene.bin");
+          return readFile(path.join(directory, uri));
+        },
+      });
+      assert.equal(negative.issues.truncated, false);
+      assert.equal(negative.issues.numErrors + negative.issues.numWarnings, 0, JSON.stringify(negative));
+      const damaged: { meshes: IGodotRig[] } = JSON.parse(await observe(godot, [
+        "--headless", "--script", path.join(__dirname, "inspect_godot.gd"), "--", main,
+      ], directory));
+      assert.equal(damaged.meshes.length, 1);
+      assert.throws((): void => verifyRig(damaged.meshes[0]!), eight ? /influence width/u : /posed vertex/u);
+    }
+
+    function verifyRig(data: IGodotRig): void {
+      assert.equal(data.bones.length, 3 * slots, "influence width");
+      assert.equal(data.packedWeights.length, 3 * slots);
+      const used: Set<number> = new Set();
+      const rig: IRig = {
+        groups: data.groups, faces: data.faces,
+        poses: data.palettes.map((palette: number[][][]): number[][] => data.vertices.map((point: number[], vertex: number): number[] => {
+          const result: number[] = [0, 0, 0];
+          const contributing: Set<number> = new Set();
+          let sum: number = 0;
+          for (let slot: number = vertex * slots; slot < (vertex + 1) * slots; ++slot) {
+            const packed: number = data.packedWeights[slot]!;
+            if (packed === 0) continue;
+            if (eight) assert.ok(packed === 4095 || packed === 36863);
+            else assert.equal(packed, 65535);
+            sum += packed;
+            const weight: number = packed / 65535;
+            const bind: number = data.bones[slot]!;
+            contributing.add(bind);
+            used.add(bind);
+            const matrix: number[][] = palette[bind]!;
+            for (let axis: number = 0; axis < 3; ++axis)
+              result[axis] = result[axis]! + weight * (matrix[0]![axis]! * point[0]! + matrix[1]![axis]! * point[1]!
+                + matrix[2]![axis]! * point[2]! + matrix[3]![axis]!);
+          }
+          assert.equal(contributing.size, eight ? 8 : 1);
+          assert.equal(sum, eight ? 7 * 4095 + 36863 : 65535);
+          return result;
+        })),
+      };
+      assert.deepEqual(used, new Set(eight ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 1]));
+      for (const imported of [author.meshes[0]!, rig]) {
+        assert.equal(imported.groups, eight ? 8 : 2);
+        assert.equal(imported.faces, 1);
+        assert.equal(imported.poses.length, 3);
+        for (const [frame, vertices] of imported.poses.entries()) {
+          // The second vertex starts one metre left and below its pivot.
+          // At 45 degrees that vector points down with length sqrt(2).
+          // Eight binary32 ULPs at the 2 m bind coordinate cover the basis
+          // conversion, parent transform, inverse bind and final point product.
+          const limit: number = 8 / 4194304;
+          assert.equal(vertices.length, 3);
+          const remaining: number[][] = vertices.slice();
+          const angle: number = (Math.PI - 0.0002) * frame / 2;
+          const moving: [number, number] = kind === "turn"
+            ? [2 + frame / 2 - Math.cos(angle) + Math.sin(angle), 1 - Math.sin(angle) - Math.cos(angle)]
+            : frame === 0 ? [1, 0] : frame === 1 ? [2.5, 1 - Math.SQRT2] : [4, 0];
+          // Godot truncates each skin weight to UNORM16 independently. The
+          // second bank contributes the only translation, without renormalizing.
+          const total: number = imported === rig ? (7 * 4095 + 36863) / 65535 : 1;
+          const shift: number = (imported === rig ? 36863 / 65535 : 9 / 16) * frame / 2;
+          const expected: [number, number][] = eight
+            ? [[shift, 0], [total + shift, 0], [shift, total]]
+            : [[0, 0], moving, [0, 1]];
+          for (const [x, y] of expected) {
+            const index: number = remaining.findIndex(([a, b, c]: number[]): boolean =>
+              Math.hypot(a! - x, b! - (imported === rig ? y : 0), c! - (imported === rig ? 0 : y)) <= limit);
+            assert.ok(index >= 0, "posed vertex " + JSON.stringify({ frame, x, y, vertices }));
+            remaining.splice(index, 1);
+          }
+        }
+      }
+    }
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+}
+
+function verifyPlaybackRate(rig: IBlenderRig): void {
+  assert.deepEqual(rig.actionRanges, [[0, Math.fround(rig.fps / rig.base)]], "one-second playback");
+}
+
+function verifyImages(mesh: IBlenderMesh): void {
+  assert.ok(mesh.images.length >= 2, "missing image bindings");
+}
+
+interface IExportShot {
+  asset: string;
+  start: number;
+  end: number;
+  origin: number;
+  offset: number;
+  begin: number;
+  last: number;
+}
+
+interface IExportTimeline {
+  version: number;
+  interval: string;
+  terminal: string;
+  frameRate: { numerator: number; denominator: number };
+  shots: IExportShot[];
+}
+
+interface IStepAsset {
+  animations: { samplers: { interpolation: string; input: number }[] }[];
+  accessors: { count: number }[];
+}
+
+/** Seek both native importers using only the relocated manifest's cut and clock. */
+async function inspectTimeline(blender: string, godot: string, validator: IValidator): Promise<void> {
+  const files: readonly IAutoMovieExportFile[] = await createExportTimeline();
+  const root: string = await mkdtemp(path.join(tmpdir(), "automovie-ntsc-"));
+  let directory: string = root;
+  try {
+    assert.deepEqual(new Set(files.map((entry: IAutoMovieExportFile): string => entry.name)),
+      new Set(["shot-1/scene.glb", "shot-5/scene.glb", "timeline.json"]));
+    for (const file of files) {
+      const target: string = path.join(root, file.name);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, file.bytes, { flag: "wx" });
+    }
+    await rename(root, root + "-moved");
+    directory = root + "-moved";
+    const timeline: IExportTimeline = JSON.parse(await readFile(path.join(directory, "timeline.json"), "utf8"));
+    assert.equal(timeline.version, 1);
+    assert.equal(timeline.interval, "half-open");
+    assert.equal(timeline.terminal, "hold-last-frame");
+    assert.deepEqual(timeline.frameRate, { numerator: 24000, denominator: 1001 });
+    const fps: number = timeline.frameRate.numerator / timeline.frameRate.denominator;
+    const samples: Map<string, [number[], number[]]> = new Map();
+    for (const shot of timeline.shots) {
+      assert.ok(shot.asset === "shot-1/scene.glb" || shot.asset === "shot-5/scene.glb");
+      assert.equal(shot.begin, (shot.start - shot.origin) / fps);
+      assert.equal(shot.last, (shot.end - 1 - shot.origin) / fps);
+      const main: string = path.join(directory, shot.asset);
+      const bytes: Buffer = await readFile(main);
+      const validation: IValidation = await validator.validateBytes(bytes, {
+        uri: "scene.glb", maxIssues: 0, writeTimestamp: false,
+        async externalResourceFunction(): Promise<Uint8Array> { throw new Error("Unexpected URI in GLB."); },
+      });
+      assert.equal(validation.issues.truncated, false);
+      assert.equal(validation.issues.numErrors + validation.issues.numWarnings, 0, JSON.stringify(validation));
+      const json: IStepAsset = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+      const sampler: IStepAsset["animations"][number]["samplers"][number] = json.animations[0]!.samplers[0]!;
+      assert.equal(sampler.interpolation, "STEP");
+      assert.equal(json.accessors[sampler.input]!.count, 1);
+      const seeks: string[] = [main, "timeline", "0", String(shot.last - shot.begin)];
+      const author: { meshes: number[][] } = JSON.parse(await observe(blender, [
+        "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+        "--python", path.join(__dirname, "inspect_blender.py"), "--", ...seeks,
+      ], directory));
+      const runtime: { meshes: number[][] } = JSON.parse(await observe(godot, [
+        "--headless", "--script", path.join(__dirname, "inspect_godot.gd"), "--", ...seeks,
+      ], directory));
+      assert.equal(author.meshes.length, 1);
+      assert.equal(runtime.meshes.length, 1);
+      samples.set(shot.asset, [author.meshes[0]!, runtime.meshes[0]!]);
+    }
+    assert.equal(samples.size, 2);
+    for (const reader of [0, 1] as const) {
+      function verify(shots: IExportShot[]): void {
+        const replay: number[] = [];
+        for (const frame of [3, 4, 5, 6]) {
+          const owners: IExportShot[] = shots.filter((shot: IExportShot): boolean =>
+            shot.start <= frame && frame < shot.end);
+          assert.equal(owners.length, 1);
+          const shot: IExportShot = owners[0]!;
+          assert.equal(shot.offset, shot.start - 3);
+          const values: number[] = samples.get(shot.asset)![reader];
+          assert.equal(values.length, 2);
+          replay.push(values[Math.min(frame - shot.start, values.length - 1)]!);
+        }
+        assert.deepEqual(replay, [3, 3, 7, 7], "native cut replay");
+      }
+      verify(timeline.shots);
+      const shifted: IExportShot[] = structuredClone(timeline.shots);
+      shifted[0]!.end--;
+      shifted[1]!.start--;
+      shifted[1]!.offset--;
+      assert.throws((): void => verify(shifted), /native cut replay/u);
+    }
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+}
+
+async function observe(executable: string, args: string[], cwd: string): Promise<string> {
+  const { stdout, stderr }: { stdout: string; stderr: string } = await promisify(execFile)(executable, args, {
+    cwd, encoding: "utf8", timeout: 30000, killSignal: "SIGKILL", maxBuffer: 256 * 1024,
+  });
+  const prefix: string = "AUTOMOVIE_OBSERVATION ";
+  const readings: string[] = stdout.split(/\r?\n/).filter((line: string): boolean => line.startsWith(prefix));
+  assert.equal(readings.length, 1, stdout + stderr);
+  return readings[0]!.slice(prefix.length);
+}

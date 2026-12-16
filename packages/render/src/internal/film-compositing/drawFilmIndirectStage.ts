@@ -2,12 +2,14 @@ import type { IAutoMovieFilmShading } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderFilmIndirectStage } from "../../scene/lighting/AutoMovieRenderFilmIndirectStage";
+import { appendRenderFailures } from "../render-modes/appendRenderFailures";
 import { isDrawn } from "../three-kinds/isDrawn";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmIndirectStagePrior } from "./IFilmIndirectStagePrior";
 import { applyFilmIndirectPatch } from "./applyFilmIndirectPatch";
 import { occludeFilmIndirectStage } from "./occludeFilmIndirectStage";
 import { prepareFilmIndirectProbes } from "./prepareFilmIndirectProbes";
+import { restoreFilmDestination } from "./restoreFilmDestination";
 
 /**
  * Measure the shading of one second, then draw the beauty pass with it.
@@ -44,6 +46,7 @@ export function drawFilmIndirectStage(
     background: scene.background,
     override: scene.overrideMaterial,
   };
+  let failures: unknown[] | undefined;
   try {
     // 3. The probes, baked again only when their lit state changed.
     if (shading.probes !== undefined)
@@ -59,12 +62,30 @@ export function drawFilmIndirectStage(
     stage.uniforms.uFilmProbesOn!.value = shading.probes === undefined ? 0 : 1;
     stage.uniforms.uFilmOcclusionOn!.value = occlusion === undefined ? 0 : 1;
     beauty();
-  } finally {
-    stage.uniforms.uFilmOcclusionOn!.value = 0;
-    stage.uniforms.uFilmProbesOn!.value = 0;
-    scene.overrideMaterial = prior.override;
-    scene.background = prior.background;
-    renderer.setRenderTarget(prior.target);
-    renderer.autoClear = prior.autoClear;
+  } catch (error) {
+    failures = [error];
   }
+  // These writes run for every sample. Keep them independent without
+  // constructing a list of callbacks for a successful draw.
+  try {
+    stage.uniforms.uFilmOcclusionOn!.value = 0;
+  } catch (error) {
+    appendRenderFailures(failures ??= [], error);
+  }
+  try {
+    stage.uniforms.uFilmProbesOn!.value = 0;
+  } catch (error) {
+    appendRenderFailures(failures ??= [], error);
+  }
+  try {
+    scene.overrideMaterial = prior.override;
+  } catch (error) {
+    appendRenderFailures(failures ??= [], error);
+  }
+  try {
+    scene.background = prior.background;
+  } catch (error) {
+    appendRenderFailures(failures ??= [], error);
+  }
+  restoreFilmDestination(renderer, prior.target, prior.autoClear, failures);
 }

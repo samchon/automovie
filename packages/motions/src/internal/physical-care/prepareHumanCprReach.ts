@@ -1,16 +1,17 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartReachBoth,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
+  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareCprHandPlacement } from "./prepareCprHandPlacement";
 
 /**
  * Stage the kneeling performer's palms on the supplied contact frames, the
@@ -41,52 +42,52 @@ export function prepareHumanCprReach(
   );
   if (!base.success) return withContactWarnings(base, clock);
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanReach.both(context, {
-          left: {
-            phases,
-            side: "left",
-            recourse: ["lean"],
-            stages: [
-              {
-                type: "goal",
-                start: "handsPlaced",
-                end: "end",
-                touch: true,
-                goal: {
-                  effector: { type: "hand", side: "left", surface: "palm" },
-                  target: leftPalm,
-                  align: "contact",
-                  track: "frozen",
+    prepareCprHandPlacement(context, {
+      clocks: [phases],
+      parts: [base],
+      operands: [{
+        type: "reachBoth",
+        get props(): IAutoMovieMotionHumanPartReachBoth<"start" | "approach" | "handsPlaced" | "end">["props"] {
+          return {
+            left: {
+              side: "left",
+              recourse: ["lean"],
+              stages: [
+                {
+                  type: "goal",
+                  start: "handsPlaced",
+                  end: "end",
+                  touch: true,
+                  goal: {
+                    effector: { type: "hand", side: "left", surface: "palm" },
+                    target: leftPalm,
+                    align: "contact",
+                    track: "frozen",
+                  },
                 },
-              },
-            ],
-          },
-          right: {
-            phases,
-            side: "right",
-            recourse: ["lean"],
-            stages: [
-              {
-                type: "goal",
-                start: "handsPlaced",
-                end: "end",
-                touch: true,
-                goal: {
-                  effector: { type: "hand", side: "right", surface: "palm" },
-                  target: rightPalm,
-                  align: "contact",
-                  track: "frozen",
+              ],
+            },
+            right: {
+              side: "right",
+              recourse: ["lean"],
+              stages: [
+                {
+                  type: "goal",
+                  start: "handsPlaced",
+                  end: "end",
+                  touch: true,
+                  goal: {
+                    effector: { type: "hand", side: "right", surface: "palm" },
+                    target: rightPalm,
+                    align: "contact",
+                    track: "frozen",
+                  },
                 },
-              },
-            ],
-          },
-        }),
-      ],
-      decisive: "handsPlaced",
+              ],
+            },
+          };
+        },
+      }],
     }),
     clock,
   );

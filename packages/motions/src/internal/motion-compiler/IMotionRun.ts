@@ -1,0 +1,32 @@
+import type { IAutoMovieMotionDefinition, IAutoMovieMotionEmitOutput, IAutoMovieMotionProgramError } from "@automovie/interface";
+
+import type { IMotionBlock } from "./IMotionBlock";
+import type { IFlightMemo } from "./flight/IFlightMemo";
+import type { IMotionHistory } from "./IMotionHistory";
+import type { MotionTrace } from "./trace/MotionTrace";
+
+/** Isolated evaluation of a single requested binding. */
+export interface IMotionRun {
+  flight?: IFlightMemo;
+  readonly onEvent: ((event: IAutoMovieMotionEmitOutput) => void) | undefined;
+  /**
+   * Number of observation identities allocated for this run.
+   *
+   * @minimum 0
+   * @multipleOf 1
+   */
+  identities: number;
+  readonly blocks: ReadonlyMap<IAutoMovieMotionDefinition, IMotionBlock>;
+  readonly errors: IAutoMovieMotionProgramError[];
+  readonly trace: MotionTrace | undefined;
+  /**
+   * Ordinal of this binding attempt.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  readonly generation: number;
+  readonly previous: IMotionHistory;
+  readonly next: IMotionHistory;
+  accepted: boolean;
+}

@@ -48,7 +48,11 @@ export namespace IGalleryView {
     /** What the contact is for, such as `seat` or `hinge`. */
     kind: string;
 
-    /** The colour its mark is drawn in, as `#rrggbb`. */
+    /**
+     * The colour its mark is drawn in, as `#rrggbb`.
+     *
+     * @pattern ^#[0-9A-Fa-f]{6}$
+     */
     color: string;
 
     /** The range it moves through when it is an articulation with a stated travel; null otherwise. */

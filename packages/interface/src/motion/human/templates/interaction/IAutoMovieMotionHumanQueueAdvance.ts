@@ -17,6 +17,8 @@ export interface IAutoMovieMotionHumanQueueAdvance {
   /**
    * Seconds each follower waits after the walk immediately ahead ends. Finite
    * and nonnegative, default 0.
+   *
+   * @minimum 0
    */
   delay?: number;
 }

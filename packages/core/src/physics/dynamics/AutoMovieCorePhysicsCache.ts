@@ -17,8 +17,10 @@ import { prepareSamplePhysicalOwnership } from "../../internal/physical-playback
 import { readPhysicalPlaybackStep } from "../../internal/physical-playback/readPhysicalPlaybackStep";
 
 /**
- * Owned fixed-step replay data. Readers never advance a solver. Checkpoints
- * contain complete WASM state; frames contain only display/audit quantities.
+ * Owned fixed-step replay data. Readers never advance a solver.
+ *
+ * Restarting uses the XPBD world snapshot and the corresponding controller
+ * and balance checkpoints. Frames hold display and audit data.
  * Simulation producers bound storage by admitted step and segment budgets; this
  * mutable container does not enforce those budgets on direct writes.
  */

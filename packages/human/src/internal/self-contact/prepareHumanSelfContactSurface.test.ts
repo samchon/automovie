@@ -303,6 +303,52 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.ok(Math.abs(pair!.depth - 0.003) < 1e-12);
   });
 
+  it("separates a welded fold from a true crossing and a winding conflict", (): void => {
+    // Duplicate both edge endpoints. The fourth vertex crosses the common
+    // edge in the same plane, without becoming a non-neighbour.
+    const rest: number[] = [0, 0, 0, 2, 0, 0, 0, 2, 0, 2, 0, 0, 0, 0, 0, 1, -1, 0];
+    const posed: number[] = rest.slice();
+    posed[16] = 0.5;
+    for (const indices of [[0, 1, 2, 3, 4, 5], [3, 4, 5, 0, 1, 2]]) {
+      const query: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface({
+        regions: ["strip"], vertexRegions: new Int32Array(6), positions: rest, indices,
+      });
+      const open: IHumanSelfContactMeasurement = query.measure(rest);
+      const fold: IHumanSelfContactMeasurement = query.measure(posed);
+      assert.deepEqual(fold.pairs, []);
+      for (const triangle of [0, 1]) {
+        assert.deepEqual(open.inspect(triangle), {
+          openEdges: 2, invalidEdges: 0, folds: 0, collapsed: false,
+        });
+        assert.deepEqual(fold.inspect(triangle), {
+          openEdges: 2, invalidEdges: 0, folds: 1, collapsed: false,
+        });
+      }
+    }
+    const wrong: IHumanSelfContactMeasurement = prepareHumanSelfContactSurface({
+      regions: ["strip"], vertexRegions: new Int32Array(6), positions: rest,
+      indices: [0, 1, 2, 4, 3, 5],
+    }).measure(rest);
+    assert.equal(wrong.inspect(0).invalidEdges, 1);
+    assert.equal(wrong.inspect(1).folds, 0);
+    assert.throws(() => wrong.inspect(-1), /triangle/u);
+    assert.throws(() => wrong.inspect(2), /triangle/u);
+  });
+
+  it("rejects lossy index conversion before assigning regions", (): void => {
+    const surface: IHumanSelfContactSurface = join([
+      { region: 0, ...sheet(1, 1, 0, false) },
+    ]);
+    for (const index of [0.5, 0x100000000, NaN])
+      assert.throws(
+        (): IHumanSelfContactSurfaceQuery => prepareHumanSelfContactSurface({
+          ...surface,
+          indices: [index, 1, 2],
+        }),
+        /indexes a vertex/u,
+      );
+  });
+
   it("refuses a pose or a region map of another vertex count", (): void => {
     const surface: IHumanSelfContactSurface = join([
       { region: 0, ...sheet(2, 0.01, 0, false) },

@@ -69,7 +69,7 @@ function checkStandaloneLauncher(
        import { createRequire } from "node:module";
        import { AutoMovieCliCommand, AutoMovieCliScaffold } from "automovie";
        const load = createRequire(import.meta.resolve("automovie"));
-       for (const name of ["@automovie/host", "@automovie/core", "@automovie/interface"])
+       for (const name of ["@automovie/host", "@automovie/core", "@automovie/interface", "@automovie/exchange"])
          assert.throws(() => load.resolve(name), { code: "MODULE_NOT_FOUND" });
        assert.equal(AutoMovieCliScaffold.deriveProjectName("film"), "film");
        assert.deepEqual(AutoMovieCliCommand.readArguments(["--help"]), { command: "help" });

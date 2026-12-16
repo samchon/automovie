@@ -1,0 +1,153 @@
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryMapPose,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
+import { recoveryFinding } from "../operation-results/recoveryFinding";
+import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
+import type { IRecoveryPhotoBoard } from "./IRecoveryPhotoBoard";
+import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
+import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
+import type { IRecoveryPhotoBoardSolution } from "./IRecoveryPhotoBoardSolution";
+import type { IRecoveryPhotoCalibration } from "./IRecoveryPhotoCalibration";
+import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
+import type { IRecoveryPhotoCorner } from "./IRecoveryPhotoCorner";
+import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
+import { fitRecoveryPhotoBoard } from "./fitRecoveryPhotoBoard";
+import { isRecoveryPhotoLensRegular } from "./isRecoveryPhotoLensRegular";
+import { refineRecoveryPhotoBoards } from "./refineRecoveryPhotoBoards";
+import { sampleRecoveryPhotoLens } from "./sampleRecoveryPhotoLens";
+import { seedRecoveryBoardPose } from "./seedRecoveryBoardPose";
+import { seedRecoveryPhotoLens } from "./seedRecoveryPhotoLens";
+import { isRecoveryPhotoNumericalError } from "./isRecoveryPhotoNumericalError";
+
+/**
+ * Fit one shared lens from a compact, independently split board sequence.
+ *
+ * Capture keys and corner correspondence must come from the local importer.
+ * Each validation pose is fit only from its anchors with the lens frozen.
+ * Never discard held-out errors. A passing result covers only the measured
+ * corners and carries no Human scale or full-frame accuracy claim.
+ *
+ * @param boards Training and validation observations in the same capture mode.
+ * @param width Native width in pixels.
+ * @param height Native height in pixels.
+ * @param policy Support, conditioning and independent reprojection limits.
+ * @param budget Bounds observations, homography proposals per view,
+ *   iterations per fit, dense entries and SVD sweeps.
+ * @returns A forward calibration or a refusal without a partial lens.
+ */
+export function calibrateRecoveryPhotoBoards(
+  boards: readonly IRecoveryPhotoBoard[],
+  width: number,
+  height: number,
+  policy: IRecoveryPhotoCalibrationPolicy,
+  budget: IRecoveryPhotoBoardBudget,
+): IAutoMovieResult<IRecoveryPhotoCalibration, IAutoMovieRecoveryError, null> {
+  function refuse(path: string, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {
+    return { success: false, value: null, errors: [recoveryFinding(path, "refused", reason)] };
+  }
+  if (![width, height, budget.maxObservations, budget.maxLinearEntries,
+    budget.maxResectionTrials, budget.maxRefinementIterations, budget.maxSingularSweeps]
+    .every((v: number): boolean => Number.isSafeInteger(v) && v > 0))
+    return refuse("$input.budget", "Calibration needs positive safe integer dimensions and work limits.");
+  if (
+    ![policy.supportPx, policy.lossPx, policy.tolerancePx, policy.gradientPx]
+      .every((v: number): boolean => v > 0 && Number.isFinite(v)) ||
+    !(policy.minimumRatio > 0 && policy.minimumRatio < 1) ||
+    !(policy.maximumNullRatio >= 0 && policy.maximumNullRatio < 1) ||
+    !(policy.minimumSupport > 0 && policy.minimumSupport <= 1) ||
+    !Number.isInteger(policy.seed) || policy.seed < 0 || policy.seed > 0xffffffff ||
+    !(policy.lossPx ** 2 > 0 && Number.isFinite(policy.lossPx ** 2))
+  )
+    return refuse("$input.policy", "Invalid calibration precision, sampling or loss policy.");
+  let observations: number = 0;
+  let trainingCount: number = 0;
+  let trainingCorners: number = 0;
+  let largest: number = 0;
+  const captures: Set<string> = new Set<string>();
+  for (const [i, board] of boards.entries()) {
+    const path: string = `$input.boards[${i}]`;
+    observations += board.anchors.length + (board.heldOut?.length ?? 0);
+    if (observations > budget.maxObservations)
+      return refuseRecoveryCameraBudget("$input.budget.maxObservations", observations, budget.maxObservations, "Too many board corners.");
+    if (board.capture.length === 0 || captures.has(board.capture))
+      return refuse(path, "Every board requires a distinct capture.");
+    captures.add(board.capture);
+    if (board.anchors.length < 4 || board.heldOut?.length === 0)
+      return refuse(path, "Each view needs four anchors and each validation split needs unused corners.");
+    largest = Math.max(largest, board.anchors.length);
+    if (board.heldOut === null) {
+      trainingCount++;
+      trainingCorners += board.anchors.length;
+    }
+    const sites: Set<string> = new Set<string>();
+    for (const set of [board.anchors, board.heldOut ?? []])
+      for (const { site, pixel } of set) {
+        const key: string = site.join(",");
+        if (sites.has(key)) return refuse(path, "A corner appears twice within the capture.");
+        sites.add(key);
+        if (!site.every(Number.isFinite) ||
+            !(pixel[0] >= -0.5 && pixel[0] < width - 0.5 && pixel[1] >= -0.5 && pixel[1] < height - 0.5))
+          return refuse(path, "Board sites must be finite and pixels must lie inside the image.");
+      }
+  }
+  if (trainingCount < 3 || trainingCount === boards.length)
+    return refuse("$input.boards", "Supply three or more training orientations and at least one held-out capture.");
+  const columns: number = 6 * trainingCount + (policy.model === "brown" ? 9 : 5);
+  const entries: number = Math.max(81, 18 * largest, (2 * largest + 6) * 6, (2 * trainingCorners + columns) * columns);
+  if (entries > budget.maxLinearEntries)
+    return refuseRecoveryCameraBudget("$input.budget.maxLinearEntries", entries, budget.maxLinearEntries, "Board design exceeds dense storage.");
+  let path: string = "$input.boards";
+  try {
+    const fits: IRecoveryPhotoBoardFit[] = boards.map((board: IRecoveryPhotoBoard, i: number): IRecoveryPhotoBoardFit => {
+      path = `$input.boards[${i}]`;
+      return fitRecoveryPhotoBoard(board.anchors, i, policy, budget);
+    });
+    const training: IRecoveryPhotoBoardFit[] = fits.filter((_, i: number): boolean => boards[i]!.heldOut === null);
+    path = "$input.boards";
+    const lens: IRecoveryPhotoLens = seedRecoveryPhotoLens(training, width, height, policy, budget.maxSingularSweeps);
+    function initialize(view: IRecoveryPhotoBoardFit): IAutoMovieRecoveryMapPose {
+      return seedRecoveryBoardPose(view, lens, budget.maxSingularSweeps);
+    }
+    const fitted: IRecoveryPhotoBoardSolution =
+      refineRecoveryPhotoBoards({ lens, poses: training.map(initialize) }, training, true, policy, budget);
+    let anchorErrorPx: number = fitted.maximumErrorPx;
+    let heldOutErrorPx: number = 0;
+    let radius: number = fitted.radius;
+    for (const [i, fit] of fits.entries()) {
+      const heldOut: readonly IRecoveryPhotoCorner[] | null = boards[i]!.heldOut;
+      if (heldOut === null) continue;
+      path = `$input.boards[${i}]`;
+      const validation: IRecoveryPhotoBoardSolution = refineRecoveryPhotoBoards({
+        lens: fitted.lens,
+        poses: [seedRecoveryBoardPose(fit, fitted.lens, budget.maxSingularSweeps)],
+      }, [fit], false, policy, budget);
+      anchorErrorPx = Math.max(anchorErrorPx, validation.maximumErrorPx);
+      radius = Math.max(radius, validation.radius);
+      for (const corner of heldOut) {
+        const [x, y, z] = transformRecoveryMapPoint(validation.poses[0]!, [...corner.site, 0]).camera;
+        if (!(Number.isFinite(z) && z > 0)) return refuse(path, "A validation corner has invalid depth.");
+        const u: number = x / z;
+        const v: number = y / z;
+        const [px, py] = sampleRecoveryPhotoLens(u, v, fitted.lens).pixel;
+        const error: number = Math.hypot(px - corner.pixel[0], py - corner.pixel[1]);
+        if (!Number.isFinite(error)) return refuse(path, "A validation corner is unrepresentable.");
+        radius = Math.max(radius, Math.hypot(u, v));
+        heldOutErrorPx = Math.max(heldOutErrorPx, error);
+      }
+      if (heldOutErrorPx > policy.tolerancePx) return refuse(path, "Held-out reprojection exceeds tolerance.");
+    }
+    if (!isRecoveryPhotoLensRegular(fitted.lens, radius))
+      return refuse("$input.boards", "Lens regularity is unresolved on the observed disk.");
+    return { success: true, value: {
+      lens: fitted.lens, radius, anchorErrorPx, heldOutErrorPx,
+      rejected: fits.map((fit: IRecoveryPhotoBoardFit): readonly number[] => fit.rejected),
+    } };
+  } catch (error) {
+    if (isRecoveryPhotoNumericalError(error)) return refuse(path, error.message);
+    throw error;
+  }
+}

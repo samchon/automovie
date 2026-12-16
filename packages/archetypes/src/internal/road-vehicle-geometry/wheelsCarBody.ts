@@ -1,21 +1,16 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
-import type {
-  IAutoMovieAffordanceCoupling,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
-import { UP } from "../world-axes/UP";
 import { CAR_BRIGHT_METAL } from "./CAR_BRIGHT_METAL";
 import { CAR_RECIPE_HUB_PROJECTION } from "./CAR_RECIPE_HUB_PROJECTION";
-import { CAR_RECIPE_STEER_STEP } from "./CAR_RECIPE_STEER_STEP";
 import { CAR_TYRE_RUBBER } from "./CAR_TYRE_RUBBER";
-import { CAR_WHEEL_SPINS } from "./CAR_WHEEL_SPINS";
-import { CAR_WHEEL_SUSPENSIONS } from "./CAR_WHEEL_SUSPENSIONS";
+import { CAR_WHEEL_SOURCE } from "./CAR_WHEEL_SOURCE";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
-import { ackermannCarRecipe } from "./ackermannCarRecipe";
+import type { ICarWheelFacts } from "./ICarWheelFacts";
+import { demandCarWheelCentre } from "./demandCarWheelCentre";
+import { demandCarWheelContact } from "./demandCarWheelContact";
 
 /**
  * The road wheels: each on a `knob` that spins it about its axle, the front
@@ -27,6 +22,7 @@ import { ackermannCarRecipe } from "./ackermannCarRecipe";
  *
  * @param builder The car under construction.
  * @param l The layout.
+ * @param facts Wheel layout already demanded for this draw, extended in place.
  */
 export function wheelsCarBody(
   builder: AutoMovieArchetypeBuilder<
@@ -34,27 +30,13 @@ export function wheelsCarBody(
     AutoMovieArchetypeCar.Dimension
   >,
   l: ICarBodyLayout,
+  facts: ICarWheelFacts = {},
 ): void {
-  const wheelbase: number = l.d.wheelbase!;
-  const radius: number = l.d.wheelDiameter! / 2;
-  const ratio: number = l.d.steeringRatio!;
-  const lock: number = l.d.lockTurns! * 180;
-  const bump: number = l.d.bumpTravel!;
-  const droop: number = l.d.droopTravel!;
-  const track: number = 2 * (l.half - 0.08);
   const cap: number = 0.01;
   const outside: number = l.half + CAR_RECIPE_HUB_PROJECTION;
-  for (const [name, x, z] of [
-    ["front-left", 1, wheelbase / 2],
-    ["front-right", -1, wheelbase / 2],
-    ["rear-left", 1, -wheelbase / 2],
-    ["rear-right", -1, -wheelbase / 2],
-  ] as const) {
-    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-      (x * track) / 2,
-      radius,
-      z,
-    );
+  for (const { station, contacts } of CAR_WHEEL_SOURCE) {
+    const { name, side: x } = station;
+    const { y: radius, z }: IAutoMovieVector3 = demandCarWheelCentre(l.d, facts, station);
     builder.rod(
       `wheel-${name}`,
       radius,
@@ -68,74 +50,7 @@ export function wheelsCarBody(
       AutoMovieCoreVector3.create(x * (outside - cap / 2), radius, z),
       { color: CAR_BRIGHT_METAL },
     );
-    const suspension: AutoMovieArchetypeCar.Affordance =
-      CAR_WHEEL_SUSPENSIONS[name];
-    builder.affordance({
-      id: suspension,
-      kind: "slider",
-      frame: AutoMovieArchetypeFrame.facing(
-        centre,
-        AutoMovieCoreVector3.create(0, 0, 1),
-        UP,
-      ),
-      extent: null,
-      travel: bump,
-      reverse: droop,
-    });
-    const steer: "frontLeftWheel" | "frontRightWheel" | null =
-      name === "front-left"
-        ? "frontLeftWheel"
-        : name === "front-right"
-          ? "frontRightWheel"
-          : null;
-    if (steer !== null) {
-      function angle(steering: number): number {
-        return ackermannCarRecipe(steering / ratio, wheelbase, (x * track) / 2);
-      }
-
-      // Rows each side of straight, so straight ahead is a row and gives straight wheels exactly.
-      const rows: number = Math.ceil(lock / ratio / CAR_RECIPE_STEER_STEP);
-      builder.affordance({
-        id: steer,
-        kind: "wheel",
-        frame: AutoMovieArchetypeFrame.facing(
-          centre,
-          UP,
-          AutoMovieCoreVector3.create(0, 0, 1),
-        ),
-        extent: null,
-        travel: ackermannCarRecipe(lock / ratio, wheelbase, track / 2),
-        rides: suspension,
-        follows: {
-          type: "table",
-          id: "wheel",
-          table: Array.from(
-            { length: 2 * rows + 1 },
-            (_: unknown, k: number): IAutoMovieAffordanceCoupling.IPoint => {
-              const steering: number =
-                k === 0
-                  ? -lock
-                  : k === 2 * rows
-                    ? lock
-                    : (lock * (k - rows)) / rows;
-              return { leader: steering, follower: angle(steering) };
-            },
-          ),
-        },
-      });
-    }
-    builder.affordance({
-      id: CAR_WHEEL_SPINS[name],
-      kind: "knob",
-      frame: AutoMovieArchetypeFrame.facing(
-        centre,
-        AutoMovieCoreVector3.create(1, 0, 0),
-        UP,
-      ),
-      extent: null,
-      travel: 360,
-      parts: [`wheel-${name}`, `hub-${name}`],
-      rides: steer ?? suspension,
-    });
+    for (const id of contacts)
+      builder.affordance(demandCarWheelContact(l.d, facts, station, id, false));
   }
 }

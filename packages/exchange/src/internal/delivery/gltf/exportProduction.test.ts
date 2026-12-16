@@ -1,0 +1,280 @@
+import assert from "node:assert/strict";
+import type {
+  IAutoMovieExportAdmission,
+  IAutoMovieExportError,
+  IAutoMovieExportFile,
+  IAutoMovieExportProduction,
+  IAutoMovieExportOptions,
+  IAutoMovieExportSource,
+  IAutoMovieModel,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+import { type AnimationSampler, type Document, type TypedArray, WebIO } from "@gltf-transform/core";
+import { describe, test } from "vitest";
+
+import { AutoMovieExport } from "../../../index";
+import { checkGltfFiles } from "../../test/export/checkGltfFiles";
+import { createExportModel } from "../../test/export/createExportModel";
+import type { IPlaybackShot } from "../../test/export/IPlaybackShot";
+import type { IPlaybackTimeline } from "../../test/export/IPlaybackTimeline";
+
+const request: IAutoMovieExportProduction = {
+  type: "production", production: "film", revision: "rev",
+  evaluation: { type: "range", start: 0, end: 5 },
+  target: { format: "glb", recipient: "glTF Transform 4.5", extensions: [], influences: 4 },
+  required: ["timing", "camera", "geometry"], budgets: [],
+  allow: [
+    { feature: "geometry", loss: "approximated", source: null },
+    { feature: "animation", loss: "approximated", source: null },
+    { feature: "animation", loss: "baked", source: null },
+    { feature: "timing", loss: "approximated", source: null },
+  ],
+  limits: { outputBytes: 100000, captureBytes: 4096, samples: 5 },
+};
+
+async function prepare(
+  options: IAutoMovieExportProduction,
+  changes: Partial<IAutoMovieExportSource.IShot> = {},
+  configure?: (clip: IAutoMovieExportSource.IClip) => IAutoMovieExportSource.IClip,
+): ReturnType<IAutoMovieExportAdmission["prepare"]> {
+  const model: IAutoMovieModel = createExportModel();
+  const transform: IAutoMovieTransform = {
+    translation: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+  const start: number = options.evaluation.type === "frame" ? options.evaluation.frame : options.evaluation.start;
+  const segments: IAutoMovieExportSource.ISegment[] = [];
+  for (const origin of [0, 1]) {
+    const end: number = origin === 0 ? 1 : 5;
+    if (start >= end) continue;
+    segments.push({
+      start: Math.max(start, origin), end, scene: "stage",
+      binding: {
+        origin, camera: "eye", aspectRatio: 2, topology: "constant", shot: "repeat",
+        clip: origin === 0 ? "open" : "release", ...changes,
+      },
+    });
+  }
+  const clips: IAutoMovieExportSource.IClip[] = ["open", "release"].map(
+    (id: string): IAutoMovieExportSource.IClip => ({
+      id, duration: 1, channels: [{
+        source: ["scene", "stage", "placement", "prop"], path: "translation",
+        interpolation: "LINEAR", times: [0, 1],
+      }],
+      sample(time: number): number[][] {
+        const authored: number = (changes.sourceStartSeconds ?? 0) + time * (changes.rate ?? 1);
+        return [[id === "open" ? 30 : 1 + authored * 24, 0, 0]];
+      },
+    }),
+  );
+  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+    request: options,
+    source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
+      revision: "rev", captureBytes: 0, basis: "right-handed-y-up", metersPerUnit: 1,
+      models: [model], clips: configure ? clips.map(configure) : clips, resources: [], outcomes: [], release(): void {},
+      production: { id: "film", frames: 5, frameRate: { numerator: 24000, denominator: 1001 }, segments },
+      scenes: [{
+        id: "stage", name: null, lights: [],
+        nodes: [{ id: "prop", model: model.id, transform, motion: null, pose: null }],
+        cameras: [{
+          id: "eye", transform, fovY: 60, near: 0.1, far: 100,
+          depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.1 },
+        }],
+      }],
+    }) },
+  });
+  assert.ok(admitted.success);
+  return admitted.value.prepare();
+}
+
+async function deliver(
+  options: IAutoMovieExportProduction,
+  mapping?: Partial<IAutoMovieExportSource.IShot>,
+): Promise<readonly IAutoMovieExportFile[]> {
+  const plan: Awaited<ReturnType<typeof prepare>> = await prepare(options, mapping);
+  assert.ok(plan.success, JSON.stringify(plan));
+  const result: ReturnType<typeof plan.value.write> = plan.value.write();
+  assert.ok(result.success);
+  const files: readonly IAutoMovieExportFile[] = result.value.files;
+  assert.equal(files.reduce((sum: number, file: IAutoMovieExportFile): number =>
+    sum + file.bytes.length, 0), plan.value.bytes);
+  return files;
+}
+
+describe("production frame coverage", (): void => {
+  test("examines every independent channel before sampling an earlier occurrence", async (): Promise<void> => {
+    let calls: number = 0;
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare(request, {}, (clip: IAutoMovieExportSource.IClip): IAutoMovieExportSource.IClip => ({
+      ...clip,
+      channels: clip.id === "open" ? clip.channels : ["missing-a", "missing-b"].map(
+        (id: string): IAutoMovieExportSource.IChannel => ({ ...clip.channels![0]!, source: ["scene", "stage", "placement", id] }),
+      ),
+      sample(): number[][] { ++calls; return [[0, 0, 0]]; },
+    }));
+    assert.ok(!plan.success);
+    assert.equal(plan.value.activeCamera, undefined);
+    assert.deepEqual([calls, ...plan.errors.filter((error: IAutoMovieExportError): boolean => error.kind === "binding")
+      .map((error: IAutoMovieExportError): string | number | null => error.value)],
+      [0, '["scene","stage","placement","missing-a"]', '["scene","stage","placement","missing-b"]']);
+  });
+
+  test.each(["hold", "jump", "cubic"] as const)("separates a fractional-frame terminal %s from its actual clock", async (kind: "hold" | "jump" | "cubic"): Promise<void> => {
+    const seen: [number, string][] = [];
+    const begin: number = 2 / (24000 / 1001);
+    const end: number = 3 / (24000 / 1001);
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare({
+      ...request, evaluation: { type: "range", start: 3, end: 5 },
+      allow: request.allow.filter((item: IAutoMovieExportOptions.IGrant): boolean => item.feature !== "timing"),
+    }, {}, (clip: IAutoMovieExportSource.IClip): IAutoMovieExportSource.IClip => ({
+      ...clip, channels: [{ ...clip.channels![0]!, interpolation: kind === "cubic" ? "CUBICSPLINE" : "STEP",
+        times: kind === "jump" ? [0, end] : [0], derivative: (): number[] => [1, 0, 0] }],
+      sample(t: number, side: "at" | "before" | "after"): number[][] {
+        seen.push([t, side]);
+        return [[kind === "cubic" ? t : kind === "jump" && t === end && side === "at" ? 5 : 4, 0, 0]];
+      },
+    }));
+    assert.deepEqual(seen, kind === "cubic" ? [] :
+      [[begin, "at"], [begin, "after"], [end, "at"], [end, "before"]]);
+    if (kind !== "hold") {
+      assert.ok(!plan.success && plan.errors[0]!.kind === "interval");
+      assert.equal(plan.errors[0]!.value, end);
+      assert.equal(plan.errors[0]!.path, kind === "cubic" ? "clips" :
+        '["clip","take","scene","stage","placement","prop","translation"]');
+      return;
+    }
+    assert.ok(plan.success, JSON.stringify(plan));
+    const output: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(output.success);
+    const file: IAutoMovieExportFile = output.value.files[0]!;
+    await checkGltfFiles([{ ...file, name: "scene.glb" }]);
+    const doc: Document = await new WebIO().readBinary(file.bytes);
+    const sampler: AnimationSampler = doc.getRoot().listAnimations()[0]!.listSamplers()[0]!;
+    assert.deepEqual(sampler.getInput()!.getArray(), Float32Array.of(0));
+    assert.deepEqual(sampler.getOutput()!.getArray(), Float32Array.of(4, 0, 0));
+  });
+
+  test("subtracts the authored opening from absolute frame seconds and preserves it across trimming", async (): Promise<void> => {
+    const fps: number = 24000 / 1001;
+    const opening: number = 1 / fps + Number.EPSILON;
+    const options: IAutoMovieExportProduction = { ...request, evaluation: { type: "range", start: 3, end: 5 } };
+    const files: readonly IAutoMovieExportFile[] = await deliver(options, { outputStartSeconds: opening });
+    const timeline: IPlaybackTimeline = JSON.parse(new TextDecoder().decode(files[1]!.bytes));
+    assert.equal(timeline.shots[0]!.outputStartSeconds, opening);
+    assert.equal(timeline.shots[0]!.begin, 3 / fps - opening);
+    assert.equal(timeline.shots[0]!.last, 4 / fps - opening);
+    assert.notEqual(timeline.shots[0]!.begin, 2 / fps);
+    for (const outputStartSeconds of [0, 2 / fps, Number.NaN]) {
+      const refused: Awaited<ReturnType<typeof prepare>> = await prepare(options, { outputStartSeconds });
+      assert.ok(!refused.success && refused.errors[0]!.path === "production.outputStartSeconds");
+    }
+  });
+
+  test("replays a relocated affine trim from the manifest alone in nonmonotonic order", async (): Promise<void> => {
+    for (const start of [0, 2]) {
+      const files: readonly IAutoMovieExportFile[] = await deliver({
+        ...request, evaluation: { type: "range", start, end: 5 },
+      }, { rate: 1.5, sourceStartSeconds: 0.375 });
+      const assets: Map<string, Uint8Array<ArrayBuffer>> = new Map();
+      for (const file of files) assets.set("moved/" + file.name, file.bytes);
+      const timeline: IPlaybackTimeline = JSON.parse(new TextDecoder().decode(assets.get("moved/timeline.json")!));
+      assert.equal(timeline.version, 1);
+      assert.equal(timeline.interval, "half-open");
+      assert.equal(timeline.terminal, "hold-last-frame");
+      const step: number = timeline.frameRate.denominator / timeline.frameRate.numerator;
+      for (const original of [4, 0, 2, 1, 3, 4]) {
+        if (original < start) continue;
+        const index: number = original - start;
+        const matches: IPlaybackShot[] = timeline.shots.filter((shot: IPlaybackShot): boolean =>
+          index >= shot.offset && index < shot.offset + shot.end - shot.start);
+        assert.equal(matches.length, 1);
+        const shot: IPlaybackShot = matches[0]!;
+        assert.equal(shot.start + index - shot.offset, original);
+        const document: Document = await new WebIO().readBinary(assets.get("moved/" + shot.asset)!);
+        const camera: number = Number(shot.camera.slice("/nodes/".length));
+        assert.ok(document.getRoot().listNodes()[camera]!.getCamera());
+        const time: number = (index - shot.offset) * step;
+        const authored: number = shot.sourceStartSeconds + (shot.begin + time) * shot.rate;
+        if (original === 0) {
+          assert.equal(document.getRoot().listAnimations().length, 0);
+          assert.equal(document.getRoot().listNodes()[1]!.getTranslation()[0], 30);
+          continue;
+        }
+        const sampler: AnimationSampler = document.getRoot().listAnimations()[0]!.listSamplers()[0]!;
+        const x: TypedArray = sampler.getOutput()!.getArray()!;
+        const end: number = sampler.getInput()!.getArray()![1]!;
+        const actual: number = x[0]! + Math.min(1, time / end) * (x[3]! - x[0]!);
+        // One source frame advances the 24 m/s slider by 1.5015 m at 3/2 speed.
+        const expected: number = 10 + (original - 1) * 1.5015;
+        assert.ok(Math.abs(1 + 24 * authored - expected) <= 16 * Number.EPSILON);
+        // Endpoint half-ULP below 16 m plus 36 m/s times the clock half-ULP below 0.25 s.
+        assert.ok(Math.abs(actual - expected) <= 1 / 2097152 + 36 / 134217728);
+      }
+    }
+  });
+  test("isolates a one-frame cut and retains the untrimmed shot clock on a partial delivery", async (): Promise<void> => {
+    const full: readonly IAutoMovieExportFile[] = await deliver(request);
+    assert.deepEqual(full.map((file: IAutoMovieExportFile): string => file.name),
+      ["shot-0/scene.glb", "shot-1/scene.glb", "timeline.json"]);
+    const trimmed: readonly IAutoMovieExportFile[] = await deliver({
+      ...request, evaluation: { type: "range", start: 3, end: 5 },
+    });
+    assert.equal(trimmed[0]!.name, "shot-1/scene.glb");
+    const [opening, release, tail]: Document[] = await Promise.all(
+      [full[0]!, full[1]!, trimmed[0]!].map(async (file: IAutoMovieExportFile): Promise<Document> => {
+        await checkGltfFiles([{ ...file, name: "scene.glb" }]);
+        return new WebIO().readBinary(file.bytes);
+      }),
+    );
+    assert.equal(opening!.getRoot().listAnimations().length, 0);
+    assert.equal(opening!.getRoot().listNodes()[1]!.getTranslation()[0], 30);
+    for (const [document, initial] of [[release!, 1], [tail!, 3.002]] as const) {
+      const sampler: AnimationSampler = document.getRoot().listAnimations()[0]!.listSamplers()[0]!;
+      // The final sample is frame 4 in both cuts. Their local clocks
+      // therefore span three and one frame intervals respectively.
+      const intervals: number = document === release ? 3 : 1;
+      const times: TypedArray = sampler.getInput()!.getArray()!;
+      assert.equal(times.length, 2);
+      assert.equal(times[0], 0);
+      assert.equal(times[1], Math.fround(intervals * 1001 / 24000));
+      const values: TypedArray = sampler.getOutput()!.getArray()!;
+      assert.equal(values.length, 6);
+      // At four metres the maximum half-ULP on this interval is 2^-22 m.
+      assert.ok(Math.abs(values[0]! - initial) <= 1 / 4194304);
+      assert.ok(Math.abs(values[3]! - 4.003) <= 1 / 4194304);
+    }
+    assert.deepEqual(JSON.parse(new TextDecoder().decode(trimmed[1]!.bytes)), {
+      version: 1, interval: "half-open", terminal: "hold-last-frame",
+      frameRate: { numerator: 24000, denominator: 1001 },
+      shots: [{
+        asset: "shot-1/scene.glb", camera: "/nodes/0", origin: 1, start: 3, end: 5, offset: 0,
+        sourceStartSeconds: 0, rate: 1, begin: 2002 / 24000, last: 3003 / 24000,
+      }],
+    });
+  });
+
+  test("budgets the manifest and all documents together in either format", async (): Promise<void> => {
+    for (const format of ["gltf", "glb"] as const) {
+      const options: IAutoMovieExportProduction = { ...request, target: { ...request.target, format } };
+      const files: readonly IAutoMovieExportFile[] = await deliver(options);
+      let total: number = 0;
+      for (const file of files) total += file.bytes.length;
+      for (const prefix of ["shot-0/", "shot-1/"])
+        await checkGltfFiles(files.filter((file: IAutoMovieExportFile): boolean => file.name.startsWith(prefix))
+          .map((file: IAutoMovieExportFile): IAutoMovieExportFile => ({ ...file, name: file.name.slice(prefix.length) })));
+      for (const limits of [{ ...request.limits, outputBytes: total - 1 },
+        ...[2, 3, 4].map((samples: number): typeof request.limits => ({ ...request.limits, samples }))]) {
+        const result: Awaited<ReturnType<typeof prepare>> = await prepare({ ...options, limits });
+        assert.ok(!result.success);
+        assert.equal(result.errors[0]!.kind, "capacity");
+      }
+    }
+  });
+
+  test("refuses topology changes before requesting any continuous animation", async (): Promise<void> => {
+    const result: Awaited<ReturnType<typeof prepare>> = await prepare(request, { topology: "changing" });
+    assert.ok(!result.success);
+    const topology: readonly IAutoMovieExportError[] = result.errors.filter(
+      (error: IAutoMovieExportError): boolean => error.path === "topology");
+    assert.deepEqual(topology.map((error: IAutoMovieExportError): string | number | null => error.value), [0, 1]);
+  });
+});

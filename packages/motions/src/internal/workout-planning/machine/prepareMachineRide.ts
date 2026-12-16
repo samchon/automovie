@@ -13,7 +13,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../../action-entry/admitHumanEntryFreeHand";
@@ -23,6 +23,8 @@ import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHum
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { composeHumanPropSite } from "../../object-articulation/composeHumanPropSite";
 import { prepareHumanObjectAffordance } from "../../object-articulation/prepareHumanObjectAffordance";
+import { prepareHumanBaseWithPart } from "../../part-composition/prepareHumanBaseWithPart";
+import { prepareHumanBaseWithParts } from "../../part-composition/prepareHumanBaseWithParts";
 import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { UP } from "../../reference-frames/UP";
@@ -193,16 +195,14 @@ export function prepareMachineRide(
   });
   if (!fitted.success) {
     if (fitted.value === null) return { ...fitted, value: null };
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: fitted.value.phases,
-      base: fitted.value.base,
-      parts: [driven, { ...fitted, value: null }],
+    return prepareHumanBaseWithParts<"riding">(context, {
+      clocks: [fitted.value.phases],
+      parts: [fitted.value.base, driven, { ...fitted, value: null }],
     });
   }
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: { ...fitted, value: fitted.value.base },
-    parts: [driven],
+  return prepareHumanBaseWithPart(context, {
+    clocks: [phases],
+    parts: [{ ...fitted, value: fitted.value.base }, driven],
     decisive,
   });
 

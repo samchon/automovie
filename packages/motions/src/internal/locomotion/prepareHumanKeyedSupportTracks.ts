@@ -6,8 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanCurveResult } from "../prepared-tracks/prepareHumanCurveResult";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanKeyReader } from "../prepared-tracks/prepareHumanKeyReader";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedSupportKey";
 
@@ -31,10 +32,10 @@ export function prepareHumanKeyedSupportTracks(keys: readonly IKey[], end: numbe
           }
         : { time, type, value: root.position },
   );
-  const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader({
+  const read: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult({
     type: "vector",
     keys: position,
-  });
+  }, undefined, true);
   if (!read.success) return read;
   const posed: readonly IKey[] = keys.filter(
     (key: IKey): boolean => key.rootOnly !== true,
@@ -51,15 +52,25 @@ export function prepareHumanKeyedSupportTracks(keys: readonly IKey[], end: numbe
           ({ time, type, value: root.rotation }),
       ),
     }, read.value),
-    ...[...bones].map((bone: AutoMovieHumanoidBone) =>
-      prepareHumanJointTrack({
-        bone, start: 0, end, blend: "replace",
-        angles: posed.map(({ time, type, posture }: IKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
-          const [x, y, z] = posture.joints[bone] ?? [0, 0, 0];
-          return { time, type, value: { x, y, z } };
-        }),
-      }),
-    ),
   ];
-  return { ...read, value };
+  let warnings: IAutoMovieMotionError[] | undefined;
+  for (const bone of bones) {
+    const angles: AutoMovieCoreMotionKeyCurve.IVectorKey[] = posed.map(
+      ({ time, type, posture }: IKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
+        const [x, y, z] = posture.joints[bone] ?? [0, 0, 0];
+        return { time, type, value: { x, y, z } };
+      },
+    );
+    const curve: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult({
+      type: "vector", keys: angles,
+    });
+    if (!curve.success) return withContactWarnings(curve, read, { warnings });
+    if (curve.warnings !== undefined) (warnings ??= []).push(...curve.warnings);
+    value.push(prepareHumanJointTrack({
+      bone, start: 0, end, blend: "replace", angles,
+    }, curve.value));
+  }
+  return warnings === undefined
+    ? { ...read, value }
+    : { ...read, value, warnings: [...(read.warnings ?? []), ...warnings] };
 }

@@ -37,6 +37,7 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
       "tongue-matrix",
       "contact-matrix-before",
       "contact-matrix",
+      "hair-matrix",
     ],
     probes: (): AutoMovieHumanEmptyProbes.IProbe[] =>
       AutoMovieHumanEmptyProbes.list(HUMAN_F1_EMPTY_PROBES),

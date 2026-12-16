@@ -13,7 +13,9 @@ import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/
 import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileHumanCoupledSupportingWalk } from "./compileHumanCoupledSupportingWalk";
 import { prepareSupportWalk } from "./prepareSupportWalk";
 
 /**
@@ -39,10 +41,9 @@ export function humanCoupledSupportingWalk(
   if (!support.success && support.value === null) return { ...support, value: null };
   const { phases, walk }: NonNullable<typeof support.value> = support.value!;
   if (!support.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: { ...support, value: walk },
-      parts: [],
+    return prepareHumanBaseOnly(context, {
+      clocks: [phases],
+      parts: [{ ...support, value: walk }],
     });
   const far: IAutoMovieMotionHumanMeeting.ILinkHold = {
     effector: { type: "hand", side, surface: "grip" },
@@ -106,14 +107,10 @@ export function humanCoupledSupportingWalk(
         },
       )
     : undefined;
-  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base: walk,
-      parts: linked === undefined ? [reached] : [reached, linked],
-      interrupts: {},
-    },
-  );
+  const composed: ReturnType<typeof compileHumanCoupledSupportingWalk> = compileHumanCoupledSupportingWalk(context, {
+    clocks: [phases],
+    parts: [walk],
+    tails: [linked === undefined ? [reached] : [reached, linked]],
+  });
   return withContactWarnings(composed, support, drape);
 }

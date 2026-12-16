@@ -63,7 +63,11 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
      * @exclusiveMinimum 0
      */
     connect: number;
-    /** The drawn legs, ending in the brake to a stop; at least one. */
+    /**
+     * The drawn legs, ending in the brake to a stop; at least one.
+     *
+     * @minItems 1
+     */
     pull: readonly AutoMovieArchetypeQuadruped.IRideLeg[];
     /**
      * Seconds standing while the traces are unhooked, positive.
@@ -71,7 +75,11 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
      * @exclusiveMinimum 0
      */
     release: number;
-    /** The unloaded legs out of the shafts; at least one. */
+    /**
+     * The unloaded legs out of the shafts; at least one.
+     *
+     * @minItems 1
+     */
     depart: readonly AutoMovieArchetypeQuadruped.IRideLeg[];
     /** The cruising speed, metres per second. */
     cruise: number;

@@ -12,9 +12,8 @@ import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve
 export function humanBodyPreparationTrunkInputs(
   params: IAutoMovieHumanParameters,
   inputs: IAutoMovieHumanBodyLaw.ILimbInputs["legs"],
+  anatomy: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params),
 ): IAutoMovieHumanTrunkInputs {
-  const anatomy: IAutoMovieHumanBodyMeasures =
-    humanBodyAnatomyResolve(params);
   return {
     hip: inputs.hip,
     highHip: anatomy.highHipCircumference * inputs.scale,

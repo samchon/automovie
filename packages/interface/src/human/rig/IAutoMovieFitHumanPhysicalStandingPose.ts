@@ -21,10 +21,19 @@ export namespace IAutoMovieFitHumanPhysicalStandingPose {
     /** Source ground elevation in world metres. */
     floor: number;
 
-    /** Positive metre bound for the fit residual and standing contact. */
+    /**
+     * Positive metre bound for the fit residual and standing contact.
+     *
+     * @exclusiveMinimum 0
+     */
     tolerance: number;
 
-    /** Positive articulation budget, at most 64 updates. */
+    /**
+     * Positive articulation budget, at most 64 updates.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 64
+     */
     iterations: number;
   }
 

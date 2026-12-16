@@ -3,7 +3,8 @@ export interface IAutoMovieHumanWristPose {
   /**
    * Palmar flexion 80, extension 70 (AAOS).
    *
-   * Accepted range [-70, 80].
+   * @minimum -70
+   * @maximum 80
    */
   flexion?: number;
 
@@ -11,7 +12,8 @@ export interface IAutoMovieHumanWristPose {
    * Radial deviation 20, ulnar deviation 30 (recalled, Greene and Heckman
    * 1994).
    *
-   * Accepted range [-30, 20].
+   * @minimum -30
+   * @maximum 20
    */
   radialDeviation?: number;
 }

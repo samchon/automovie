@@ -40,10 +40,18 @@ export namespace AutoMovieHumanFeatureNet {
     /** The window's phases, increasing radians. */
     phases: IAutoMovieLoftRelief.IRange;
 
-    /** Controls across the stations, at least 7. */
+    /**
+     * Controls across the stations, at least 7.
+     *
+     * @minimum 7
+     */
     rows: number;
 
-    /** Controls across the phases, at least 7. */
+    /**
+     * Controls across the phases, at least 7.
+     *
+     * @minimum 7
+     */
     columns: number;
 
     /**

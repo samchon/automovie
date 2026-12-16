@@ -92,6 +92,8 @@ export namespace IAutoMovieMotionPropLaunch {
     /**
      * Optional nonnegative Coulomb friction for this launch's contacts. Absent,
      * use the body data.
+     *
+     * @minimum 0
      */
     readonly tangentialFriction?: number;
   }

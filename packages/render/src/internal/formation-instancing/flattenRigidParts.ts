@@ -10,6 +10,9 @@ import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
+import { floatTransformedAttributes } from "./floatTransformedAttributes";
+import { reverseWinding } from "./reverseWinding";
+import { trimDrawRange } from "./trimDrawRange";
 
 /**
  * Clone rigid parts into world-rest geometry in their shared traversal order.
@@ -103,7 +106,16 @@ export function flattenRigidParts(
           THREE.BufferGeometryEventMap
         > = mesh.geometry.clone();
         geometries.push(flattened);
+        // Trim before rewinding, so mirrored triples start at the range start.
+        trimDrawRange(flattened);
+        floatTransformedAttributes(flattened);
         flattened.applyMatrix4(mesh.matrixWorld);
+        // A mirroring world matrix reverses screen winding; three draws such a
+        // mesh with frontFaceCW, which a baked instance no longer gets. Reverse
+        // each triangle once on the owned clone so culling, faceDirection and
+        // raycast facing match the unflattened mesh. Normals and tangents keep
+        // the values three's vertex stage would produce for that mesh.
+        if (mesh.matrixWorld.determinant() < 0) reverseWinding(flattened);
         flattened.setAttribute(
           "automoviePart",
           new THREE.BufferAttribute(
@@ -139,10 +151,15 @@ export function flattenRigidParts(
         if (color !== undefined)
           for (let vertex: number = 0; vertex < count; ++vertex)
             for (let channel: number = 0; channel < color.itemSize; ++channel)
-              values[vertex * colorSize + channel] = color.getComponent(
-                vertex,
-                channel,
-              );
+              // getX..getW decode half floats; getComponent returns raw words.
+              values[vertex * colorSize + channel] =
+                channel === 0
+                  ? color.getX(vertex)
+                  : channel === 1
+                    ? color.getY(vertex)
+                    : channel === 2
+                      ? color.getZ(vertex)
+                      : color.getW(vertex);
         geometry.setAttribute(
           "color",
           new THREE.BufferAttribute(values, colorSize),

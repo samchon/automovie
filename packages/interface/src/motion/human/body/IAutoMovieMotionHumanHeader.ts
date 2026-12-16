@@ -45,7 +45,11 @@ export namespace IAutoMovieMotionHumanHeader {
     /** The ball's launch speed along the line, m/s; a contact only when absent. */
     speed?: number;
 
-    /** The launch's upward speed, m/s, at least 0; read only with `speed`. */
+    /**
+     * The launch's upward speed, m/s, at least 0; read only with `speed`.
+     *
+     * @minimum 0
+     */
     lift?: number;
 
     /** How it is performed; the manner times both spans. */

@@ -20,7 +20,11 @@ export namespace IAutoMovieSummarizeAnalysis {
     /** Non-blank design revision the report is a verdict about. */
     revision: string;
 
-    /** Domains the production requires an answer for; at least one, all known. */
+    /**
+     * Domains the production requires an answer for; at least one, all known.
+     *
+     * @minItems 1
+     */
     required: readonly AutoMovieAnalysisDomain[];
 
     /**

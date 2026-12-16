@@ -3,24 +3,25 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { releaseHumanContacts } from "../action-preparation/releaseHumanContacts";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { PLANNED_EVENTS_ON_REFUSAL } from "./PLANNED_EVENTS_ON_REFUSAL";
+import { composeHumanPreparation } from "./composeHumanPreparation";
 import { admitHumanParts } from "./admitHumanParts";
-import { joinHumanParts } from "./joinHumanParts";
-import { orderHumanTracks } from "./orderHumanTracks";
-import { prepareContinuingGripTracks } from "./prepareContinuingGripTracks";
 
 /** Return a composed action or its independently admitted parts and findings. */
 export function prepareHumanAuthoringResult(
-  context: Context,
+  context: Pick<IAutoMovieMotionHumanActionContext, "subject"> &
+    Partial<Pick<IAutoMovieMotionHumanActionContext, "body">>,
   props: IAutoMovieMotionHumanAuthoring.IPrepareResult,
-): IPreparedResult {
+  binding?: Pick<IAutoMovieMotionHumanBinding, "interrupts" | "accepts" | "yields" | "family" | "balance" | "balanceWindow" | "physicalWindow" | "decisive">,
+  publish?: <T>(value: T) => T,
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   let keeping: boolean = true;
@@ -37,19 +38,21 @@ export function prepareHumanAuthoringResult(
       keeping = false;
     }
   }
-  const metadata: Pick<IPreparedResult, "warnings"> =
+  const metadata: Pick<ReturnType<typeof prepareHumanAuthoringResult>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   const [base, ...parts]: readonly IAutoMovieMotionHumanPreparedPart[] = kept;
   if (base === undefined) return { success: false, value: null, errors, ...metadata };
   const admitted: ReturnType<typeof admitHumanParts> =
     admitHumanParts(context, { phases: props.phases, base, parts });
   if (keeping && admitted.success) {
-    const value: IAutoMovieMotionHumanPrepared = compose({
+    const override: string | undefined = binding?.decisive;
+    const value: IAutoMovieMotionHumanPrepared = composeHumanPreparation({
       ...props,
+      ...(override === undefined ? {} : { decisive: override }),
       base,
       parts,
-    });
-    if (props.decisive === undefined || value.decisive !== undefined)
+    }, binding, true, publish);
+    if ((override ?? props.decisive) === undefined || value.decisive !== undefined)
       return { success: true, value, ...metadata };
     return {
       success: false,
@@ -58,14 +61,14 @@ export function prepareHumanAuthoringResult(
         toHumanMotionError({
           kind: "parameter",
           axis: "decisive",
-          value: props.decisive,
+          value: override ?? props.decisive,
           feasible: {
             kind: "alternatives",
             values: value.events.map(
               (event: IAutoMovieMotionEvent): string => event.name,
             ),
           },
-          reason: `the act names no event "${props.decisive}"`,
+          reason: `the act names no event "${override ?? props.decisive}"`,
           fix: "name the decisive instant by one of the act's events",
         }),
       ],
@@ -81,113 +84,14 @@ export function prepareHumanAuthoringResult(
   const [keptBase, ...keptParts]: readonly [
     IAutoMovieMotionHumanPreparedPart, ...IAutoMovieMotionHumanPreparedPart[],
   ] = admitted.value;
-  const value: IAutoMovieMotionHumanPrepared = compose({
+  const value: IAutoMovieMotionHumanPrepared = composeHumanPreparation({
     ...retained,
     phases: { end: props.phases.end, events: (): [] => [] },
     base: keptBase,
     parts: keptParts,
-  });
+  }, binding, false, publish);
   Object.defineProperty(value, PLANNED_EVENTS_ON_REFUSAL, {
     value: props.phases.events(),
   });
   return { success: false, value, errors, ...metadata };
 }
-
-function compose(props: IPrepare): IAutoMovieMotionHumanPrepared {
-  const joined: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
-    props.base,
-    ...props.parts,
-  ]);
-  const added: Pick<
-    IAutoMovieMotionHumanPreparedPart,
-    "tracks" | "events" | "contacts" | "variations"
-  > = {
-    tracks: joined.tracks.slice(props.base.tracks.length),
-    events: joined.events.slice(props.base.events.length),
-    contacts: joined.contacts.slice(props.base.contacts.length),
-    variations: joined.variations.slice(props.base.variations.length),
-  };
-  const phased: readonly IAutoMovieMotionEvent[] = props.phases.events();
-  const phaseNames: Set<string> | undefined = props.base.events.length === 0
-    ? undefined
-    : new Set(phased.map((event: IAutoMovieMotionEvent): string => event.name));
-  const events: readonly IAutoMovieMotionEvent[] = [
-    ...phased,
-    ...props.base.events.filter(
-      (event: IAutoMovieMotionEvent): boolean =>
-        !phaseNames!.has(event.name),
-    ),
-    ...added.events,
-  ];
-  const missing: boolean =
-    props.decisive !== undefined &&
-    !events.some(
-      (event: IAutoMovieMotionEvent): boolean =>
-        event.name === props.decisive,
-    );
-  let {
-    balanceWindow,
-    physicalWindow,
-  }: IPrepare = props;
-  for (const track of props.base.tracks) {
-    if (track.type !== "posture" || track.over) continue;
-    if (balanceWindow === undefined) balanceWindow = track.balanceWindow;
-    if (physicalWindow === undefined) physicalWindow = track.physicalWindow;
-    if (balanceWindow !== undefined && physicalWindow !== undefined) break;
-  }
-  return {
-    ...joined,
-    end: props.phases.end,
-    tracks: orderHumanTracks(joined.holds.length === 0 ? joined.tracks : [
-      ...props.base.tracks,
-      ...prepareContinuingGripTracks(joined, props.phases.end),
-      ...added.tracks,
-    ], joined.inputs),
-    events,
-    contacts: props.base.contacts.length === 0 || added.tracks.length === 0 ? joined.contacts : [
-      ...releaseHumanContacts(
-        props.base.contacts,
-        added.tracks,
-        props.phases.end,
-      ),
-      ...added.contacts,
-    ],
-    variations: [
-      ...props.base.variations,
-      ...(props.phases.uses ?? []),
-      ...added.variations,
-    ],
-    cues: joined.cues.length < 2 ? joined.cues : [...joined.cues].sort(
-      (
-        a: IAutoMovieMotionHumanAuthoring.ICue,
-        b: IAutoMovieMotionHumanAuthoring.ICue,
-      ): number =>
-        a.time - b.time ||
-        (a.entity < b.entity ? -1 : a.entity > b.entity ? 1 : 0) ||
-        (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
-    ),
-    interrupts: props.interrupts ?? {},
-    ...(props.accepts === undefined ? {} : { accepts: props.accepts }),
-    ...(props.family === undefined ? {} : { family: props.family }),
-    ...(props.overlay === undefined ? {} : { overlay: props.overlay }),
-    ...(props.physical === undefined ? {} : { physical: props.physical }),
-    ...(physicalWindow === undefined ? {} : { physicalWindow }),
-    ...(props.balance === undefined ? {} : { balance: props.balance }),
-    ...(balanceWindow === undefined ? {} : { balanceWindow }),
-    ...(props.decisive === undefined || missing ? {} : { decisive: props.decisive }),
-    ...(props.yields === undefined ? {} : { yields: props.yields }),
-  };
-}
-
-type Context = Pick<IAutoMovieMotionHumanActionContext, "subject"> &
-  Partial<Pick<IAutoMovieMotionHumanActionContext, "body">>;
-type IPreparedResult = IAutoMovieResult<
-  IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null
->;
-
-type IPrepare = Omit<IAutoMovieMotionHumanAuthoring.IPrepare, "phases"> & {
-  phases: Pick<
-    IAutoMovieMotionHumanAuthoring.IPrepare["phases"],
-    "end" | "events" | "uses"
-  >;
-};

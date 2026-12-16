@@ -15,16 +15,19 @@ import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
  * anterior maximum does not locate the midsagittal front neck point.
  * Its X is instead a dependent point of the common base-path family,
  * whose public tape is closed explicitly after the normal definition.
+ *
+ * The standalone operation can adjust the neck measurements independently
+ * of the authored head. A joint body preparation supplies the head it resolved
+ * against the same observations.
  */
 export function humanHeadInputsOf(
   parameters: IAutoMovieHumanParameters,
   anatomy: IAutoMovieHumanBodyMeasures,
   sex: number,
   fat: number,
+  head: IAutoMovieHumanHeadInputs["head"] = humanHeadAnatomyResolve(parameters),
 ): IAutoMovieHumanHeadInputs {
   const cervicale: number = humanBodyFrameCreate(anatomy, 1).cervicale;
-  const head: IAutoMovieHumanHeadInputs["head"] =
-    humanHeadAnatomyResolve(parameters);
   return {
     head,
     height: anatomy.stature,

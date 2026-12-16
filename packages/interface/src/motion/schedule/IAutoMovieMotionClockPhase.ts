@@ -6,6 +6,10 @@ export interface IAutoMovieMotionClockPhase {
   /** The instant that opens the phase. */
   name: string;
 
-  /** The phase's length, seconds; not negative. */
+  /**
+   * The phase's length, seconds; not negative.
+   *
+   * @minimum 0
+   */
   duration: number;
 }

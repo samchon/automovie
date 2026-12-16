@@ -60,6 +60,7 @@ import { prepareBaseFreeCoast } from "../../../../internal/body-kinematics/prepa
 import { measureBaseClimb } from "../../../../internal/climbing/measureBaseClimb";
 import { admitStandingEntry } from "../../../../internal/entry-support/admitStandingEntry";
 import { prepareEnteredBase } from "../../../../internal/entry-support/prepareEnteredBase";
+import { prepareEnteredStandingBase } from "../../../../internal/motion-compiler/composition/prepareEnteredStandingBase";
 import { prepareBaseCrawlDescent } from "../../../../internal/floor-support/crawl/prepareBaseCrawlDescent";
 import { prepareHumanCrawl } from "../../../../internal/floor-support/crawl/prepareHumanCrawl";
 import { measureBaseKneel } from "../../../../internal/floor-support/kneeling/measureBaseKneel";
@@ -263,11 +264,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IEntered,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    const admitted: IAutoMovieResult<undefined, IAutoMovieMotionError, null> = context.carrier === undefined
-      ? admitStandingEntry(context)
-      : { success: true, value: undefined };
-    if (!admitted.success) return admitted;
-    return { ...admitted, value: prepareEnteredBase(context, props) };
+    return prepareEnteredStandingBase(context, props);
   }
 
   /**

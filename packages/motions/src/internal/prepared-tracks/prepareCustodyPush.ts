@@ -38,6 +38,7 @@ import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import { preparePushGripFits } from "../motion-compiler/contact/preparePushGripFits";
 import { prepareHumanGripChoice } from "../grasp/prepareHumanGripChoice";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -330,7 +331,7 @@ export function prepareCustodyPush<Instant extends string>(
   const stances: Map<IAutoMovieMotionHumanPosture, () => GraspStance> = new Map();
   for (const { posture, pose } of fitting) {
     let stance: GraspStance | undefined;
-    stances.set(posture, (): GraspStance => (stance ??= supportAt(posture, pose)));
+    stances.set(posture, (): GraspStance => (stance ??= supportAt(posture, pose, reuseGrip)));
   }
   // A wrist that reaches the opening bar can run out of rotation as the
   // walker turns. Carry each candidate in bar coordinates through the same
@@ -361,9 +362,10 @@ export function prepareCustodyPush<Instant extends string>(
       prepareFrameHumanBone(context.body, bone);
     return later.map((at: Shoulder): IAutoMovieVector3 => at(read));
   }
-  // Only the curve through resolved keys is independent of the scene.
   // Settlement still samples the carrier and checks every displayed grip.
+  // The arm fits and the curve have different input sets.
   const handover: IFixedHumanHandover | undefined = context.handover;
+  const reuseGrip: ReturnType<typeof preparePushGripFits> = preparePushGripFits(context.body, handover);
   const plans: NonNullable<IFixedHumanHandover["fixed"]>["push"] =
     handover?.fixed === undefined ? undefined : (handover.fixed.push ??= []);
   let ordinal: number = 0;

@@ -1,15 +1,15 @@
 import type {
-  AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPartCustodyCarry,
+  IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRacket,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
@@ -17,6 +17,7 @@ import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareSplit } from "./prepareSplit";
 
 /** Fit both plants around a split step's airborne change of stance. */
 export function prepareRacketSplitStep(
@@ -68,55 +69,51 @@ export function prepareRacketSplitStep(
     AutoMovieMotionHumanPhases.sequenceResult(context, { phases: timing });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
-    context,
-    phases,
-    AutoMovieMotionHumanBase.support(context, {
-      phases,
-      keys: [
-        { time: "dip", posture: split.dip.posture },
-        { time: "takeoff", posture: split.takeoff.posture },
-        { time: "touchdown", posture: split.flight.posture },
-        { time: "absorbed", posture: split.absorb.posture },
-        { time: "end", posture: split.settle.posture },
+  const support: IAutoMovieMotionHumanPartSupport<string>["props"] = {
+    keys: [
+      { time: "dip", posture: split.dip.posture },
+      { time: "takeoff", posture: split.takeoff.posture },
+      { time: "touchdown", posture: split.flight.posture },
+      { time: "absorbed", posture: split.absorb.posture },
+      { time: "end", posture: split.settle.posture },
+    ],
+    flights: [{ start: "takeoff", end: "touchdown" }],
+    contacts: (["left", "right"] as const).flatMap(
+      (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
+        { ...AutoMovieMotionHumanFoot.entryContact(context, side), end: "takeoff" },
+        { effector: { type: "foot", point: "sole", side }, target: split.feet[side], start: "touchdown" },
       ],
-      flights: [{ start: "takeoff", end: "touchdown" }],
-      contacts: (["left", "right"] as const).flatMap(
-        (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
-          { ...AutoMovieMotionHumanFoot.entryContact(context, side), end: "takeoff" },
-          { effector: { type: "foot", point: "sole", side }, target: split.feet[side], start: "touchdown" },
-        ],
-      ),
-      balance: "free",
-      ends: "standing",
-    }),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
-      let carry: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry<string>> | undefined;
-      if (p.implement !== undefined) {
-        const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
-          prop: p.implement,
-          ...(p.hand === undefined ? {} : { side: p.hand }),
-          axis: "implement",
-        });
-        if (!held.success) return held;
-        const lead: AutoMovieHumanSide = held.value;
-        carry = AutoMovieMotionHumanCustody.prepareCarry(context, {
-          phases,
-          prop: p.implement,
-          sides: [lead],
-          start: "start",
-          end: "end",
-        });
-      }
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        family: "racket",
+    ),
+    balance: "free",
+    ends: "standing",
+  };
+  const base: ReturnType<typeof AutoMovieMotionHumanBase.support> =
+    AutoMovieMotionHumanBase.support(context, { ...support, phases });
+  // The entry hold is read only after the support is admitted.
+  const held: ReturnType<typeof admitHumanEntryHeld> | undefined = p.implement === undefined || !base.success
+    ? undefined
+    : admitHumanEntryHeld(context, {
+        prop: p.implement,
+        ...(p.hand === undefined ? {} : { side: p.hand }),
+        axis: "implement",
+      });
+  const prepared: ReturnType<typeof prepareHumanSupportedAction> = held?.success === false
+    ? prepareHumanSupportedAction(
+        context,
         phases,
         base,
-        parts: carry === undefined ? [] : [carry],
-        decisive: "touchdown",
+        (): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> => held,
+      )
+    : prepareSplit[held === undefined ? 0 : 1]!(context, {
+        clocks: [phases],
+        parts: [base],
+        operands: held === undefined
+          ? []
+          : [{
+              type: "custodyCarry",
+              props: { prop: p.implement!, sides: [held.value], start: "start", end: "end" },
+            } satisfies IAutoMovieMotionHumanPartCustodyCarry<string>],
       });
-    },
-  );
   return clock.warnings === undefined
     ? prepared
     : {

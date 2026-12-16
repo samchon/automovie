@@ -8,10 +8,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { checkWatch as prepareCheckWatch } from "../../../internal/face-gestures/checkWatch";
 import { HABIT_ROWS } from "../../../internal/face-gestures/hand-to-face-rows/HABIT_ROWS";
+import { prepareFaceSummary } from "../../../internal/face-gestures/prepareFaceSummary";
 import { prepareRubEyes } from "../../../internal/face-gestures/prepareRubEyes";
 import { handToFace as faceTask } from "../../../internal/held-prop/handToFace";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
@@ -74,13 +74,11 @@ export namespace AutoMovieMotionHumanFace {
     const task = AutoMovieMotionHumanReach.prepareFaceTask(context);
     if (task.value === null) return noHumanMotionValue(task);
     const { end, part } = task.value;
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: { end, events: () => [] },
-      base: { ...task, value: part },
-      parts: [],
+    return prepareFaceSummary(context, {
+      summaries: [{ end, events: () => [] }],
+      parts: [{ ...task, value: part }],
       family: faceTask.name,
-      overlay: faceTask.overlay,
-      ...(task.success ? { decisive: task.value.decisive, interrupts: faceTask.interrupts } : {}),
+      ...(task.success ? { decisive: task.value.decisive } : {}),
     });
   }
 

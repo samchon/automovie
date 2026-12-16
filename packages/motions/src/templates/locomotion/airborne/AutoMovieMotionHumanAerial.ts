@@ -24,6 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
@@ -36,6 +37,7 @@ import { FLIGHT_ROTATION_TWIST } from "../../../internal/airborne-motion/FLIGHT_
 import { humanPostureHeading } from "../../../internal/body-kinematics/humanPostureHeading";
 import { prepareAssembleHumanPosture } from "../../../internal/body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../../internal/body-kinematics/preparePoseBones";
+import { prepareBuiltinMotion } from "../../../internal/motion-compiler/prepareBuiltinMotion";
 import { withContactWarnings } from "../../../internal/partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../../../internal/reference-frames/prepareHumanBeneathObservation";
 
@@ -492,28 +494,35 @@ export namespace AutoMovieMotionHumanAerial {
         ],
       });
     if (!clock.success) return clock;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "absorb" | "end"> = clock.value;
-    const landed: IAutoMovieResult<
-      IAutoMovieMotionHumanPreparedPart,
-      IAutoMovieMotionError,
-      null
-    > = AutoMovieMotionHumanFlight.land(context, {
-        phases,
-        time: "start",
-        end: "end",
-        feet: context.params.feet ?? "both",
-        ...(context.params.on === undefined ? {} : { on: context.params.on }),
-        ...(context.params.depth === undefined
-          ? {}
-          : { depth: context.params.depth }),
-    });
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: withContactWarnings(landed, clock),
-      parts: [],
-      decisive: "touchdown",
+    return prepareLanding(context, {
+      clocks: [clock.value],
+      operands: [{
+        type: "flightLand",
+        props: {
+          time: "start",
+          end: "end",
+          feet: context.params.feet ?? "both",
+          ...(context.params.on === undefined ? {} : { on: context.params.on }),
+          ...(context.params.depth === undefined
+            ? {}
+            : { depth: context.params.depth }),
+        },
+        timing: clock,
+      }],
     });
   }
+
+  /** Stand from the fitted touchdown over the absorbing clock. */
+  const prepareLanding: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
+    prepareBuiltinMotion<string>((): ReturnType<typeof AutoMovieMotionCompiler.human<string>> =>
+      AutoMovieMotionCompiler.human<string>({
+        type: "human",
+        timing: { type: "prepared", index: 0 },
+        base: { type: "input", operation: "flightLand", index: 0 },
+        parts: [],
+        policy: { decisive: "touchdown" },
+      }),
+    );
 
   /** The clock of a jump: the push, then the flight to the take-off height. */
   type Instant = "start" | "push" | "flight" | "end" | "touchdown";

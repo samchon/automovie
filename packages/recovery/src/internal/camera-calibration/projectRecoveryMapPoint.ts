@@ -1,5 +1,6 @@
 import { AutoMovieCoreMatrix3 } from "@automovie/core";
 import type {
+  AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapProjection,
@@ -21,6 +22,8 @@ import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
  * @param pose The camera's rotation and translation.
  * @param point The world point.
  * @param intrinsic The row-major calibration matrix.
+ * @param ray Optional output for the normalized coordinates used to
+ *   differentiate intrinsics. Read it only after a successful projection.
  * @returns The pixel and both Jacobians, or `null` at nonpositive depth.
  * @throws When camera coordinates, the pixel or a Jacobian overflows.
  */
@@ -28,6 +31,7 @@ export function projectRecoveryMapPoint(
   pose: IAutoMovieRecoveryMapPose,
   point: Readonly<AutoMovieVector3Tuple>,
   intrinsic: readonly number[],
+  ray?: AutoMovieVector2Tuple,
 ): IAutoMovieRecoveryMapProjection | null {
   const { rotated, camera: q }: IRecoveryMapPointCoordinates =
     transformRecoveryMapPoint(pose, point);
@@ -35,7 +39,7 @@ export function projectRecoveryMapPoint(
     throw new Error("camera-map: nonrepresentable camera coordinates");
   if (q[2]! <= 0) return null;
   const { pixel, gradient }: IRecoveryMapProjectionChart =
-    evaluateRecoveryMapProjectionChart(q, intrinsic);
+    evaluateRecoveryMapProjectionChart(q, intrinsic, ray);
   const skew: number[] = AutoMovieCoreMatrix3.skew(rotated);
   const cameraJacobian: number[][] = [],
     pointJacobian: number[][] = [];

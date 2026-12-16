@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 
 import esbuild from "esbuild";
 
+import type { IHumanSkinPreparationProps } from "./IHumanSkinPreparationProps";
 import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
 import { runHumanSkinPreparation } from "./runHumanSkinPreparation";
 
@@ -138,6 +139,28 @@ describe("runHumanSkinPreparation", () => {
       assert.equal(outcome.type, "run");
       assert.match(outcome.message, /exited with 1/u);
       assert.equal(fs.existsSync(output), false);
+    });
+  });
+
+  test("shutdown interrupts a live child and removes its bundle before settling", async (): Promise<void> => {
+    await withRoot(async (root: string, output: string): Promise<void> => {
+      const controller: AbortController = new AbortController();
+      const bundleCache: Map<string, string> = new Map([
+        [`${root}\0${fixture}`, 'console.error("started"); setInterval(() => {}, 60000);'],
+      ]);
+      const input: IHumanSkinPreparationProps = {
+        root, output, bundleCache, entry: fixture, spec: null, esbuild,
+        signal: controller.signal,
+        timeoutMs: 2_000,
+        stderr: (message: string): void => {
+          if (message.includes("started")) controller.abort();
+        },
+      };
+      const outcome: IHumanSkinPrepareOutcome = await runHumanSkinPreparation(input);
+      assert.ok(controller.signal.aborted);
+      assert.ok(!outcome.success);
+      assert.match(outcome.message, /abort/u);
+      assert.deepEqual(fs.readdirSync(path.dirname(output)), []);
     });
   });
 

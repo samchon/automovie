@@ -313,6 +313,8 @@ export namespace IAutoMovieConstructionSplit {
     /**
      * The rounding length of each derived rail's wedge edges, metres, positive
      * (`ICut.round`); absent, sharp.
+     *
+     * @exclusiveMinimum 0
      */
     round?: number;
   }
@@ -367,6 +369,8 @@ export namespace IAutoMovieConstructionSplit {
     /**
      * The ribbons' turn at each fork: radians of the loop clock on each side,
      * positive, below `pi / 2`.
+     *
+     * @exclusiveMinimum 0
      */
     corner: number;
 
@@ -379,8 +383,11 @@ export namespace IAutoMovieConstructionSplit {
      * along an arc, are kept. Inside a fork the band's corner is convex, and
      * columns leaving square to the ring and to the seam converge within about
      * the turn's window; shorter ribbons leave the rest of each column to its
-     * rail, which runs round the child in order. In `(0, 1]`; absent, 1. The
+     * rail, which runs round the child in order. Absent, 1. The
      * first seam with a profile gives the split's, as it gives `corner`.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
      */
     reach?: number;
 
@@ -415,6 +422,9 @@ export namespace IAutoMovieConstructionSplit {
      * one for each, `[a, b]` in the seam's order; absent, the forks are left as
      * drawn. The two sides of an end may want their own: between toes the web
      * stands deep on the sole and shallow on top.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
      */
     fair?: number | [number, number];
 
@@ -472,6 +482,8 @@ export namespace IAutoMovieConstructionSplit {
      * metres, positive: the child keeps the stations beyond it. Not read when
      * `cut` is given; under the split's `compose` it is the distance the
      * derived rail's planes are moved along the child's axis.
+     *
+     * @exclusiveMinimum 0
      */
     rail: number;
 
@@ -529,6 +541,8 @@ export namespace IAutoMovieConstructionSplit {
     /**
      * The fall from the crease to G2 on each side of the window, radians of
      * clock, positive.
+     *
+     * @exclusiveMinimum 0
      */
     transition: number;
   }

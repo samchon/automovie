@@ -19,7 +19,11 @@ export namespace IAutoMovieHumanHermiteCurve {
   export interface ISpan {
     /** Original source curve and span address, for boundary diagnostics. */
     address: string;
-    /** Positive physical phase interval in millimetres. */
+    /**
+     * Positive physical phase interval in millimetres.
+     *
+     * @exclusiveMinimum 0
+     */
     interval: number;
     /** First endpoint in millimetres. */
     start: [number, number, number];

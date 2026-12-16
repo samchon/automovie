@@ -7,7 +7,11 @@ import type { IAutoMovieActionTarget } from "./IAutoMovieActionTarget";
  * subject. Compilation resolves it to the distinct world-point intent shape.
  */
 export interface IAutoMovieCameraActionFocusPull {
-  /** Finite seconds from the frame action's start, at least zero. */
+  /**
+   * Finite seconds from the frame action's start, at least zero.
+   *
+   * @minimum 0
+   */
   start: number;
 
   /**

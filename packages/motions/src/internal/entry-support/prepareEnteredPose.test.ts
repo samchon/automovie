@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -50,6 +51,48 @@ describe("prepareEnteredPose", async () => {
       assert.equal(joint.entered, true);
       assert.equal(joint.blend, "replace");
       assert.equal(joint.end, 2.5);
+    }
+  });
+
+  test("a held pose reads each live degree once and owns its exact samples across attempts", (): void => {
+    const reads: string[] = [];
+    let angle: number = -0;
+    const live: IAutoMovieMotionHumanActionContext = {
+      ...context,
+      entry: {
+        ...context.entry,
+        pose: {
+          ...pose,
+          joints: [{
+            bone: "leftLowerLeg",
+            get flexion(): number { reads.push("flexion"); return angle; },
+            get abduction(): null { reads.push("abduction"); return null; },
+            get twist(): number { reads.push("twist"); return Number.MIN_VALUE; },
+          }],
+        },
+      },
+    };
+    function hold(end: number): IAutoMovieMotionHumanPreparedJoint {
+      const joint: IAutoMovieMotionHumanPreparedTrack | undefined = prepareEnteredPose(live, end).tracks[1];
+      assert.ok(joint?.type === "joint");
+      return joint;
+    }
+    const initial: IAutoMovieMotionHumanPreparedJoint = hold(1);
+    angle = 12;
+    const changed: IAutoMovieMotionHumanPreparedJoint = hold(2);
+    assert.deepEqual(reads, ["flexion", "abduction", "twist", "flexion", "abduction", "twist"]);
+    // Single keys are copied bit-for-bit. No interpolation or rounding occurs.
+    assert.deepEqual(initial.angles, { times: [0], width: 3, degree: 0, coefficients: [-0, 0, Number.MIN_VALUE] });
+    assert.deepEqual(changed.angles.coefficients, [12, 0, Number.MIN_VALUE]);
+    assert.deepEqual([initial.end, changed.end], [1, 2]);
+    assert.notEqual(initial.angles.times, changed.angles.times);
+    Reflect.set(changed.angles.coefficients, 0, -15);
+    assert.ok(Object.is(initial.angles.coefficients[0], -0));
+    assert.equal(hold(3).angles.coefficients[0], 12);
+    for (angle of [NaN, Infinity, -Infinity]) {
+      reads.length = 0;
+      assert.throws((): IAutoMovieMotionHumanPreparedJoint => hold(1), /Invalid generated vector curve/);
+      assert.deepEqual(reads, ["flexion", "abduction", "twist"]);
     }
   });
 

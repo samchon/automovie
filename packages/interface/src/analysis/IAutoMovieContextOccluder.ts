@@ -21,6 +21,8 @@ export interface IAutoMovieContextOccluder {
   /**
    * Half-spaces whose intersection is the mass; at least four, since fewer
    * cannot bound a solid in three dimensions.
+   *
+   * @minItems 4
    */
   planes: IAutoMovieHalfSpacePlane[];
 }

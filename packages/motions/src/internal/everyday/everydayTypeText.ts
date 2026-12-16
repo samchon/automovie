@@ -9,6 +9,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 
 /**
  * Type the text with both index fingers from the entry posture.
@@ -32,14 +33,10 @@ export function everydayTypeText(
   ];
   if (!timed.success) return warnings.length === 0 ? timed : { ...timed, warnings };
   const phases: IAutoMovieMotionHumanPhases<"start" | "typing" | "end"> = timed.value;
-  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases: { ...phases, events: () => [] },
-      base: typing.part,
-      parts: [],
-    },
-  );
+  const composed: ReturnType<typeof prepareHumanBaseOnly> = prepareHumanBaseOnly<"typing">(context, {
+    clocks: [{ ...phases, events: () => [] }],
+    parts: [typing.part],
+  });
   warnings.push(...(composed.warnings ?? []));
   return warnings.length === 0 ? composed : { ...composed, warnings };
 }

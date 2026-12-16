@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanStrikingAdvance,
 } from "@automovie/interface";
 
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
+import { prepareMotionClock } from "../phase-clock/prepareMotionClock";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { prepareStrikingAdvanceStance } from "./prepareStrikingAdvanceStance";
 import { readStrikingAdvancePlants } from "./readStrikingAdvancePlants";

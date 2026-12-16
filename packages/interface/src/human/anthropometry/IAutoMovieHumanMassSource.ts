@@ -18,7 +18,11 @@ export namespace IAutoMovieHumanMassSource {
     wall: AutoMovieVector3Tuple;
     /** Anatomical AP outward unit axis. */
     normal: AutoMovieVector3Tuple;
-    /** Public apex's positive distance from the actual wall, mm. */
+    /**
+     * Public apex's positive distance from the actual wall, mm.
+     *
+     * @exclusiveMinimum 0
+     */
     amplitude: number;
     /** Shared-parent-supported internal root origin, mm. */
     root: AutoMovieVector3Tuple;

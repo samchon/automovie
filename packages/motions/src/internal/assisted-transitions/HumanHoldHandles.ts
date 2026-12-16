@@ -2,15 +2,17 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHoldHandles,
+  IAutoMovieMotionHumanPartGripOn,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import type { HandlesInstant } from "./HandlesInstant";
+import { prepareHandleGrips } from "./prepareHandleGrips";
 
 /**
  * Keep both of a walker's hands on a moving implement's two handles, as a
@@ -24,7 +26,8 @@ import type { HandlesInstant } from "./HandlesInstant";
  * walk's arm swing by the end. The reach and the release take `transition`
  * seconds each, the hold the rest of `duration`.
  *
- * Refused: `parameter` on `transition` when the reach and the release do not
+ * Refused: `parameter` on each nonpositive or nonfinite time and on
+ * `transition` when the reach and the release do not
  * leave a hold (`transition` not above 0, or twice it not below `duration`);
  * `base` on `carrier` with no walk underneath; and `Grip.on`'s refusals for a
  * handle the implement does not declare or the arm cannot reach.
@@ -38,8 +41,25 @@ export function HumanHoldHandles(
     right = "rightHandle",
     duration,
     transition,
-  } = context.params;
-  if (transition <= 0 || 2 * transition >= duration)
+  }: IAutoMovieMotionHumanHoldHandles = context.params;
+  const validDuration: boolean = Number.isFinite(duration) && duration > 0;
+  const validTransition: boolean = Number.isFinite(transition) && transition > 0;
+  if (!validDuration) {
+    const findings: IHumanMotionAbortProps[] = [];
+    for (const axis of ["duration", "transition"] as const) {
+      if (axis === "duration" ? validDuration : validTransition) continue;
+      findings.push({
+        kind: "parameter",
+        axis,
+        value: axis === "duration" ? duration : transition,
+        feasible: { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" },
+        reason: "each handle interval needs a finite positive duration",
+        fix: "supply a finite number of seconds above zero",
+      });
+    }
+    return humanValidationFailure(context, findings);
+  }
+  if (!validTransition || 2 * transition >= duration)
     return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "transition",
@@ -73,16 +93,15 @@ export function HumanHoldHandles(
     });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<HandlesInstant> = clock.value;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    overlay: true,
-    base: {
+  return prepareHandleGrips(context, {
+    clocks: [phases],
+    parts: [{
       ...clock,
       value: AutoMovieMotionHumanBase.entered(context, { phases }),
-    },
-    parts: (["left", "right"] as const).map((side: AutoMovieHumanSide) =>
-      AutoMovieMotionHumanGrip.on(context, {
-        phases,
+    }],
+    operands: (["left", "right"] as const).map((side: AutoMovieHumanSide): IAutoMovieMotionHumanPartGripOn<HandlesInstant> => ({
+      type: "gripOn",
+      props: {
         target: {
           type: "site",
           entity: on,
@@ -92,7 +111,7 @@ export function HumanHoldHandles(
         time: "held",
         release: "letGo",
         back: "end",
-      }),
-    ),
+      },
+    })),
   });
 }

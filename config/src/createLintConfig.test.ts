@@ -15,7 +15,7 @@ test("import restrictions distinguish private paths from public or similarly nam
     return restrictions.some((pattern: RegExp): boolean => pattern.test(specifier));
   }
   for (const specifier of [
-    "../packages/ingest",
+    "../packages/exchange",
     "../../../packages/human/src/internal/test/fixture",
     "../../packages/core/src",
     "../../packages/core/lib/index",

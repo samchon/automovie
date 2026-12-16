@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingFootprint";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertBuildingRefusal } from "./assertBuildingRefusal";
+import { assertBuildingRefusal } from "../test/archetypes/assertBuildingRefusal";
 import { buildingPlans } from "./buildingPlans";
 import type { IBuildingPlansPlanShape } from "./IBuildingPlansPlanShape";
 

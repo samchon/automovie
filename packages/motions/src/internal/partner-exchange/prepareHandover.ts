@@ -8,15 +8,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { AutoMovieMotionHumanExchange } from "../../templates/interaction/handling/AutoMovieMotionHumanExchange";
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HANDOVER_INTERRUPTS } from "./HANDOVER_INTERRUPTS";
 import { RETAINED_OFFER_CUTS } from "./RETAINED_OFFER_CUTS";
+import { compileHandover } from "./compileHandover";
 import { prepareOfferMeeting } from "./prepareOfferMeeting";
 import { prepareOfferPhases } from "./prepareOfferPhases";
 
@@ -64,24 +62,23 @@ export function prepareHandover(
   );
   if (!clock.success) return withContactWarnings(clock, result);
   const phases: typeof clock.value = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "handOver",
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.give(context, {
-        phases,
-        prop,
-        side,
-        meeting,
-        outcome,
-        // A prop is handed over upright, turned about the vertical to offer
-        // its free grip.
-        orientation: "upright",
-      }),
-    ],
-    decisive: "offered",
+  const prepared: ReturnType<typeof compileHandover> = compileHandover(context, {
+    clocks: [phases],
     interrupts: transfers ? HANDOVER_INTERRUPTS : RETAINED_OFFER_CUTS,
+    operands: [
+      {
+        type: "custodyGive",
+        props: {
+          prop,
+          side,
+          meeting,
+          outcome,
+          // A prop is handed over upright, turned about the vertical to offer
+          // its free grip.
+          orientation: "upright",
+        },
+      },
+    ],
   });
   return withContactWarnings(prepared, result, clock);
 }

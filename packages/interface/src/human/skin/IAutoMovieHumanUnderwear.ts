@@ -15,8 +15,9 @@ export interface IAutoMovieHumanUnderwear {
   top: AutoMovieHumanUpperUnderwear;
 
   /**
-   * Garment colour as an sRGB hex `#RRGGBB`. Schema constraints: Pattern:
-   * "^#[0-9A-Fa-f]{6}$"; retained by Human's schema refinement.
+   * Garment colour as an sRGB hex `#RRGGBB`.
+   *
+   * @pattern ^#[0-9A-Fa-f]{6}$
    */
   color: string;
 }

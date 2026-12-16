@@ -47,6 +47,8 @@ export interface IAutoMovieConstructionSearchSeed {
    * plate over the whole search while its opposite line crosses it twice). A
    * fixed phase holds for one person's geometry; a window of lines lets the
    * search find the crossing on both.
+   *
+   * @exclusiveMinimum 0
    */
   phases?: number;
 

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeStageJacket,
+} from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieCoreBoneIndex,
@@ -46,6 +49,7 @@ import {
   AutoMovieMotionHumanWardrobe,
 } from "../../../index";
 import { ORIGIN } from "../../../internal/reference-frames/ORIGIN";
+import { WARDROBE_RECOVERY_CUTS } from "../../../internal/wardrobe/WARDROBE_RECOVERY_CUTS";
 import { prepareReadPreparedScalar } from "../../../internal/prepared-track-sampling/prepareReadPreparedScalar";
 import { wardrobeAffordanceFrame } from "../../../internal/apparel/hands/wardrobeAffordanceFrame";
 import { wardrobeCollar } from "../../../internal/wardrobe/wardrobeCollar";
@@ -322,6 +326,118 @@ describe("dressing wardrobe template plan dress", () => {
 });
 
 describe("wardrobe gesture admission", () => {
+  const { CLOCK_ERROR, eventTime } = wardrobeTemplatePlanFixtures;
+
+  // A precision grip 20 mm inside the edge of a 4 mm brim.
+  function brim(
+    body: IAutoMovieMotionHumanBody,
+    mode: "worn" | "missing" | "interrupted" | "blocked",
+  ) {
+    const reads: string[] = [];
+    const seat: IAutoMovieRigidTransform = {
+      position: { x: 0, y: 0.09, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const hat: IAutoMovieMotionHumanProp = {
+      subject: "hat",
+      frame: seat,
+      worn: {
+        subject: "wearer",
+        bone: "head",
+        get offset() {
+          reads.push("seat");
+          return seat;
+        },
+      },
+      points: {},
+      shapes: [{
+        id: "brim",
+        kind: "box",
+        material: "felt",
+        halfExtents: { x: 0.15, y: mode === "blocked" ? 0.06 : 0.002, z: 0.15 },
+        transform: { position: { x: 0, y: 0.002, z: 0 }, rotation: seat.rotation },
+      }],
+      affordances: mode === "missing" ? [] : [{
+        id: "hold",
+        kind: "handle",
+        frame: AutoMovieArchetypeFrame.facing(
+          { x: -0.13, y: 0.002, z: 0 },
+          { x: 0, y: 1, z: 0 },
+          { x: 0, y: 0, z: 1 },
+        ),
+        extent: null,
+        grip: "precision",
+        symmetry: "none",
+        aperture: 0.004,
+      }],
+    };
+    const context = motionActionContext(body, {
+      get prop() {
+        reads.push("prop");
+        return "hat";
+      },
+    }, {
+      subject: "wearer",
+      props: [hat],
+      holds: {
+        get left() {
+          reads.push("entry");
+          if (mode === "interrupted") throw new Error("interrupted entry");
+          return undefined;
+        },
+      },
+    });
+    reads.length = 0;
+    return { context, reads };
+  }
+
+  test("reads the seated grip after entry and restores wear on release", async () => {
+    const { context, reads } = brim(await humanFixtureBody("m-average"), "worn");
+    const motion = requireMotionValue(AutoMovieMotionHumanWardrobe.tipHat(context));
+    assert.deepEqual(reads.slice(0, reads.indexOf("seat") + 1), [
+      "prop", "prop", "prop", "entry", "prop", "seat",
+    ]);
+    assert.equal(reads.filter((read) => read === "seat").length, 1);
+    assert.equal(motion.family, "tipHat");
+    assert.equal(motion.decisive, "stroke");
+    const close = eventTime(motion, "gripClosed");
+    const top = eventTime(motion, "stroke");
+    const release = eventTime(motion, "gripOpen");
+    assert.ok(close < top && top < release);
+    assert.ok(nclose(top - close, release - top, CLOCK_ERROR));
+    assert.ok(nclose(eventTime(motion, "strokeStart"), close, CLOCK_ERROR));
+    assert.ok(nclose(eventTime(motion, "relax"), release, CLOCK_ERROR));
+    const wear = motion.wears.find((item) => item.prop === "hat");
+    assert.ok(wear && wear.bone === "head");
+    assert.ok(nclose(wear.start * motion.end, release, CLOCK_ERROR));
+    for (const cut of [motion.interrupts.stand, motion.interrupts.walk]) {
+      assert.equal(cut?.[0]?.window.start, "relax");
+      assert.equal(cut?.[0]?.kind, "inertialize");
+    }
+  });
+
+  test("skips unentered grip operands and retains only an admitted base on obstruction", async () => {
+    const body = await humanFixtureBody("m-average");
+    const missing = brim(body, "missing");
+    const refused = AutoMovieMotionHumanWardrobe.tipHat(missing.context);
+    assert.equal(readMotionFinding(refused).axis, "target.site");
+    assert.equal(refused.value, null);
+    assert.deepEqual(missing.reads, ["prop", "prop", "prop"]);
+    const interrupted = brim(body, "interrupted");
+    assert.throws(
+      () => AutoMovieMotionHumanWardrobe.tipHat(interrupted.context),
+      /interrupted entry/,
+    );
+    assert.deepEqual(interrupted.reads, [...missing.reads, "entry"]);
+    const blocked = AutoMovieMotionHumanWardrobe.tipHat(brim(body, "blocked").context);
+    const obstruction = readMotionFinding(blocked);
+    assert.equal(obstruction.kind, "reach");
+    assert.equal(obstruction.axis, "affordance");
+    assert.equal(blocked.value?.family, "tipHat");
+    assert.equal(blocked.value?.events.length, 0);
+    assert.deepEqual(blocked.value?.interrupts, {});
+  });
+
   test("reports occupied brim hands and a ring cast onto its own dresser", async () => {
     const body = await humanFixtureBody("m-average");
     const hat = AutoMovieMotionHumanWardrobe.tipHat(motionActionContext(
@@ -418,6 +534,7 @@ describe("dressing wardrobe template plan helmet", () => {
     const motion: IAutoMovieMotionHumanPrepared =
       requireMotionValue(AutoMovieMotionHumanWardrobe.dressHelmet(context));
     assert.equal(motion.decisive, "release");
+    assert.equal(motion.interrupts, WARDROBE_RECOVERY_CUTS);
     for (const [event, time] of [["lifted", 2], ["placed", 3], ["release", 3.5], ["relax", 4]] as const)
       assert.ok(nclose(eventTime(motion, event), time, CLOCK_ERROR), event);
     const wear = motion.wears.find(({ prop }) => prop === helmet.subject);
@@ -547,6 +664,7 @@ describe("dressing wardrobe template plan neck loop", () => {
     const motion: IAutoMovieMotionHumanPrepared =
       requireMotionValue(AutoMovieMotionHumanWardrobe.placeOverHead(context));
     assert.equal(motion.family, "dress");
+    assert.equal(motion.interrupts, WARDROBE_RECOVERY_CUTS);
     assert.equal(motion.decisive, "release");
     assert.equal(motion.end, 2.75);
     for (const [event, time] of [
@@ -858,6 +976,8 @@ describe("dressing wardrobe template plan thread", () => {
       seated,
     ));
     assert.equal(fitted.decisive, "footwearWorn");
+    assert.equal(fitted.interrupts, WARDROBE_RECOVERY_CUTS);
+    assert.equal(fitted.family, "wardrobe");
     assert.ok(
       nclose(eventTime(fitted, "footwearOpening"), approach, CLOCK_ERROR),
     );
@@ -1066,5 +1186,20 @@ describe("dressing wardrobe template plan zip", () => {
       assert.equal(missing.kind, "affordance");
       assert.equal(missing.path, "opening");
     }
+  });
+});
+
+describe("dressing wardrobe template plan present hand", () => {
+  test("Present the palm on the entered support and refuse a nonpositive hold", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const presented = requireMotionValue(AutoMovieMotionHumanWardrobe.presentHand(
+      motionActionContext(body, { side: "right" as const, hold: 0.5 }),
+    ));
+    assert.equal(presented.family, "presentHand");
+    assert.equal(presented.decisive, "ready");
+    assert.equal(
+      readMotionFinding(AutoMovieMotionHumanWardrobe.presentHand(motionActionContext(body, { hold: 0 }))).axis,
+      "hold",
+    );
   });
 });

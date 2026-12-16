@@ -30,6 +30,10 @@ export interface IAutoMovieMeshContact {
   /** The region pairs whose contact is resolved, as indices into `regions`. */
   pairs: [number, number][];
 
-  /** Each side's gap to the crease, metres, nonnegative. */
+  /**
+   * Each side's gap to the crease, metres, nonnegative.
+   *
+   * @minimum 0
+   */
   clearance: number;
 }

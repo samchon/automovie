@@ -1,5 +1,6 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieArticulationSite,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -13,8 +14,16 @@ export function prepareArchetypeContactReader(
   affordances: readonly IAutoMovieAffordance[],
   travels: ReadonlyMap<string, number>,
   project: AutoMovieArchetypeArticulation.Project,
-): ((id: string, state: Readonly<Partial<Record<string, number>>>) => IAutoMovieAffordance | undefined) | undefined {
-  const spanGuard =
+  retained: readonly IAutoMovieAffordance[] = affordances,
+): IAutoMovieArticulationSite<Readonly<Partial<Record<string, number>>>> | undefined {
+  type State = Readonly<Partial<Record<string, number>>>;
+  type Select = NonNullable<IAutoMovieArticulationSite<State>["select"]>;
+  type Result = ReturnType<ReturnType<Select>>;
+  interface IGuard {
+    anchors: Map<string, IAutoMovieTransform>;
+    held: Set<string>;
+  }
+  const spanGuard: IGuard | undefined =
     spans.length === 0
       ? undefined
       : {
@@ -43,22 +52,46 @@ export function prepareArchetypeContactReader(
           );
       }
   }
-  const contacts: Map<string, IAutoMovieAffordance> = new Map();
-  for (const contact of affordances) contacts.set(contact.id, contact);
-  return (
+  // Complete poses retain declaration order, including when a span is held.
+  interface IContact {
+    rest: IAutoMovieAffordance;
+    current: IAutoMovieAffordance;
+  }
+  const contacts: Map<string, IContact> = new Map();
+  for (const [index, rest] of affordances.entries())
+    contacts.set(rest.id, { rest, current: retained[index]! });
+  function resolve(
     id: string,
-    state: Readonly<Partial<Record<string, number>>>,
-  ): IAutoMovieAffordance | undefined => {
-    const contact: IAutoMovieAffordance | undefined = contacts.get(id);
-    if (contact === undefined || spanGuard?.held.has(id)) return undefined;
-    const projected = project(AutoMovieArchetypeArticulation.travels(state));
-    if (!projected.success) return undefined;
+    contact: IContact | undefined,
+    state: State,
+  ): Result {
+    const projected: ReturnType<typeof project> =
+      project(AutoMovieArchetypeArticulation.travels(state));
+    // The full pose refuses a bad travel before evaluating any span and
+    // retains the calling model, which may itself already be articulated.
+    if (!projected.success)
+      return { ...projected, value: contact?.current ?? null };
     const pose: AutoMovieArchetypeArticulation.IProjection = projected.value;
     if (spanGuard !== undefined)
       for (const [anchor, admitted] of spanGuard.anchors)
         if (!sameCarrierFrame(admitted, pose.frame(anchor)!)) return undefined;
-    return { ...contact, frame: pose.frame(id)! };
-  };
+    return {
+      success: true,
+      value: contact === undefined ? null : { ...contact.rest, frame: pose.frame(id)! },
+    };
+  }
+  function read(id: string, state: State): IAutoMovieAffordance | undefined {
+    const contact: IContact | undefined = contacts.get(id);
+    if (contact === undefined || spanGuard?.held.has(id)) return undefined;
+    const result: Result = resolve(id, contact, state);
+    return result?.success ? result.value ?? undefined : undefined;
+  }
+  function select(id: string): ReturnType<Select> {
+    if (spanGuard?.held.has(id)) return (): undefined => undefined;
+    const contact: IContact | undefined = contacts.get(id);
+    return (state: State): Result => resolve(id, contact, state);
+  }
+  return Object.assign(read, { select });
 }
 
 /** Compare the anchor origin and the rigid frame a held span reads. */

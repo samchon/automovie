@@ -68,6 +68,8 @@ export namespace IAutoMovieMotionTrajectory {
      * Seconds the entity stands still at the leg's end before it moves on,
      * positive, allowed only where the leg's speed mark is 0 and another leg
      * follows. Absent, it moves on at once.
+     *
+     * @exclusiveMinimum 0
      */
     pause?: number;
   }
@@ -100,7 +102,11 @@ export namespace IAutoMovieMotionTrajectory {
     /** Where the root starts, metres on the floor, and its heading, degrees. */
     start: IAutoMovieMotionTrajectory.ITrajectoryStart;
 
-    /** The legs in order, at least one. */
+    /**
+     * The legs in order, at least one.
+     *
+     * @minItems 1
+     */
     legs: readonly IAutoMovieMotionTrajectory.ILeg[];
 
     /**
@@ -163,6 +169,8 @@ export namespace IAutoMovieMotionTrajectory {
      * keeps its length and the trajectory its total heading change; a leg must be
      * at least as long as the halves taken from it. Absent, curvature steps at
      * such joins, as a trajectory planned before clothoids did.
+     *
+     * @exclusiveMinimum 0
      */
     transition?: number;
 
@@ -183,6 +191,8 @@ export namespace IAutoMovieMotionTrajectory {
      * acceleration is continuous and the entity comes to rest `τ` later. The
      * trajectory must start and end at rest, and every pause must last at least
      * `τ`. Absent, acceleration steps between the profile's phases.
+     *
+     * @exclusiveMinimum 0
      */
     jerk?: number;
   }
@@ -222,7 +232,11 @@ export namespace IAutoMovieMotionTrajectory {
     /** The discriminator. */
     kind: "timed";
 
-    /** The samples, at least two, their seconds strictly increasing. */
+    /**
+     * The samples, at least two, their seconds strictly increasing.
+     *
+     * @minItems 2
+     */
     samples: readonly IAutoMovieMotionTrajectory.ISample[];
   }
 

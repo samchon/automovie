@@ -2,6 +2,7 @@ import type {
   AutoMovieAcousticMaterial,
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
+  IAutoMovieArticulationSite,
   IAutoMovieBody,
   IAutoMovieMaterial,
   IAutoMovieModel,
@@ -21,7 +22,10 @@ import { reposeArchetype } from "../internal/articulated-placement/reposeArchety
 import { resolveModelSpanState } from "../internal/articulated-placement/resolveModelSpanState";
 import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
 import { archetypeAffordance } from "../internal/model-assembly/archetypeAffordance";
+import { checkArchetypeIds } from "../internal/model-assembly/checkArchetypeIds";
 import { createArchetypeBody } from "../internal/model-assembly/createArchetypeBody";
+import { detachArchetypeContacts } from "../internal/model-assembly/detachArchetypeContacts";
+import { publishArchetypePart } from "../internal/model-assembly/publishArchetypePart";
 import type { ArchetypeShapesReader } from "../internal/path-clearance/ArchetypeShapesReader";
 import { prepareArchetypeShapeReader } from "../internal/path-clearance/prepareArchetypeShapeReader";
 import { breakArchetypeModel } from "../internal/physical-properties/breakArchetypeModel";
@@ -168,12 +172,15 @@ export class AutoMovieArchetype<
   /**
    * An archetype from what a producer built, at an articulation state.
    *
-   * @param props The archetype at rest; the records are kept, not copied, so a
-   *   producer hands over ownership.
+   * @param props Rest declarations handed over by the producer. Public poses
+   *   own their rigid placements, contacts and flat material colours. Geometry
+   *   and admitted convex cells retain identity. A part skin keeps an immutable
+   *   bind frame as its joints move.
    * @param state The travel of each articulation; at rest when absent.
    * @param readShapes The shape reader from the model's earlier pose.
    * @param pose The pose reader for the same rest model.
-   * @param admission An already admitted pose of the same model and state.
+   * @param admission A newly owned, admitted pose of the same model and state.
+   * @throws {Error} For duplicate part IDs or duplicate contact IDs.
    * @throws {IAutoMovieArchetypeError} Through the articulation and
    *   {@link AutoMovieArchetypeSpan.pose} owners for unsupported travels,
    *   invalid line geometry or incompatible held contacts.
@@ -185,6 +192,8 @@ export class AutoMovieArchetype<
     pose?: IPreparedArchetypePose<Id>,
     admission?: IArchetypePose<Id>,
   ) {
+    if (pose === undefined)
+      checkArchetypeIds(props.archetype, props.parts, props.affordances);
     this.#pose = pose ?? preparePoseArchetype(props);
     const posed: IArchetypePose<Id> =
       admission ??
@@ -197,11 +206,21 @@ export class AutoMovieArchetype<
       );
     this.id = props.id;
     this.name = props.name;
-    this.parts = posed.parts;
+    this.parts = posed.parts.map(
+      (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart =>
+        publishArchetypePart(part, props.parts[index]),
+    );
     this.#travels = posed.travels;
     this.body = createArchetypeBody<Physical>(props);
     this.affordances = posed.affordances;
-    this.materials = props.materials;
+    detachArchetypeContacts(this.affordances);
+    this.materials = props.materials.map(
+      (material: IAutoMovieMaterial): IAutoMovieMaterial => ({
+        ...material,
+        baseColor: { ...material.baseColor },
+        emissive: material.emissive === null ? null : { ...material.emissive },
+      }),
+    );
     this.acoustic = props.acoustic;
     this.#rest = props;
     this.#readShapes = prepareArchetypeShapeReader(props, readShapes);
@@ -454,12 +473,11 @@ export class AutoMovieArchetype<
    * Prepare a model-space reader for a single named contact at absolute
    * travels. Spans can share the direct reader while their anchors stay in the
    * frames the model already admitted. Held span contacts use the full pose.
+   * Bind a name with `select` to distinguish a missing contact and invalid
+   * travels from a request that still needs the complete pose.
    */
   public prepareArticulateSite():
-    | ((
-        id: string,
-        state: Readonly<Partial<Record<string, number>>>,
-      ) => IAutoMovieAffordance | undefined)
+    | IAutoMovieArticulationSite<Readonly<Partial<Record<string, number>>>>
     | undefined {
     if (!AutoMovieArchetype.#usesDefaultArticulation(this)) return undefined;
     return prepareArchetypeContactReader(
@@ -467,6 +485,7 @@ export class AutoMovieArchetype<
       this.#rest.affordances,
       this.#travels,
       this.#pose.project,
+      this.affordances,
     );
   }
 
@@ -524,7 +543,9 @@ export class AutoMovieArchetype<
    * @returns The material its producer declared, or null when it declared none.
    */
   public surface(part: string): AutoMovieArchetypeFriction.Material | null {
-    return this.#rest.surfaces[part] ?? null;
+    return Object.hasOwn(this.#rest.surfaces, part)
+      ? this.#rest.surfaces[part] ?? null
+      : null;
   }
 
   /**
@@ -597,6 +618,84 @@ export class AutoMovieArchetype<
 export namespace AutoMovieArchetype {
   /** An admitted construction state or a null value with input findings. */
   export type IAdmission<Value> = IAutoMovieResult<Value, IAutoMovieArchetypeError, null>;
+
+  /** The outputs an archetype can supply in its own coordinate system. */
+  export interface IOutputs<Id extends string, Dimension extends string> {
+    /** Contact and its local extent. */
+    affordance: IAutoMovieAffordance<Id>;
+    /** Site frame in model metres. */
+    site: IAutoMovieTransform;
+    /** Total mass in kilograms. */
+    totalMass: number;
+    /** Selected solid's mass in kilograms. */
+    partMass: number;
+    /** Common centre in model metres. */
+    centerOfMass: IAutoMovieVector3;
+    /** Total, common centre and complete inertia tensor. */
+    properties: AutoMovieArchetypeMass.IProperties;
+    /** Complete independently owned publication. */
+    model: AutoMovieArchetype<Id, Dimension>;
+  }
+
+  /** Select one output and provide only its operands. */
+  export type IRequest<
+    Id extends string,
+    K extends keyof IOutputs<Id, string> = keyof IOutputs<Id, string>,
+  > = {
+    [P in K]: { type: P } & (
+      P extends "affordance" ? { id: Id } :
+      P extends "site" ? {
+        /** Contact whose extent supplies the local axes. */
+        id: Id;
+        /**
+         * First normalized coordinate. Defaults to 0.5.
+         *
+         * @minimum 0
+         * @maximum 1
+         */
+        u?: number;
+        /**
+         * Second normalized coordinate. Defaults to 0.5.
+         *
+         * @minimum 0
+         * @maximum 1
+         */
+        v?: number;
+      } :
+      P extends "partMass" ? { part: string } : Record<never, never>
+    );
+  }[K];
+
+  /** One immutable input snapshot, valid across later edits. */
+  export interface IView<Id extends string, Dimension extends string> {
+    /**
+     * Admit all parameters before computing the requested result. The first
+     * accepted request makes this edit available for reuse. Failed requests
+     * preserve previous successes. A selected fact certifies only its own work.
+     *
+     * @param request The output and its selection. A site defaults to its middle.
+     * @returns A detached result or the ordered findings with a null value.
+     * @throws {Error} For invalid producer data or unrepresentable mass arithmetic.
+     */
+    read<K extends keyof IOutputs<Id, Dimension>>(
+      request: IRequest<Id, K>,
+    ): IAdmission<IOutputs<Id, Dimension>[K]>;
+  }
+
+  /** A reader for a single live instance. */
+  export interface IReader<Params, Id extends string, Dimension extends string> {
+    /**
+     * Capture a complete replacement by reading each field in the producer's
+     * declared order once. Missing values follow the factory defaults.
+     *
+     * @param params Complete parameters for this edit.
+     * @param seed Seed for omitted dimensions and size, or omit for midpoints
+     *   and the first size.
+     * @returns A view that cannot overwrite a later accepted edit.
+     * @throws {Error} Propagates exceptions from input accessors.
+     */
+    edit(params: Params, seed?: number): IView<Id, Dimension>;
+  }
 
   /** A generated model or recoverable findings on its authored inputs. */
   export type IConstruction<Id extends string, Dimension extends string> =

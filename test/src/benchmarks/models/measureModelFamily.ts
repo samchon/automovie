@@ -1,0 +1,73 @@
+import type { AutoMovieArchetype } from "@automovie/archetypes";
+import assert from "node:assert/strict";
+
+/**
+ * Measure model and site requests independently of correctness probes.
+ * Recreating a whole model and reusing a resident model are different
+ * baselines. Report raw samples without comparing warm to cold.
+ */
+export function measureModelFamily<P, A extends string, D extends string>(
+  subject: string,
+  fixture: P,
+  replacement: P,
+  site: A,
+  create: (params: P, seed?: number) => AutoMovieArchetype.IConstruction<A, D>,
+  prepare: () => AutoMovieArchetype.IReader<P, A, D>,
+): void {
+  const fixed: AutoMovieArchetype.IConstruction<A, D> = create(fixture, 0);
+  assert.ok(fixed.success);
+  const retained: AutoMovieArchetype.IView<A, D> = prepare().edit(fixture, 0);
+  assert.ok(retained.read({ type: "site", id: site }).success);
+  const varying: AutoMovieArchetype.IReader<P, A, D> = prepare();
+  const alternating: AutoMovieArchetype.IReader<P, A, D> = prepare();
+  const tasks: Record<string, (seed: number) => unknown> = {
+    prepare,
+    capture: (): unknown => prepare().edit(fixture, 0),
+    directModel: (): unknown => create(fixture, 0),
+    firstModel: (): unknown => prepare().edit(fixture, 0).read({ type: "model" }),
+    directSite: (): unknown => create(fixture, 0).value!.siteResult(site),
+    firstSite: (): unknown => prepare().edit(fixture, 0).read({ type: "site", id: site }),
+    residentModelSite: (): unknown => fixed.value.siteResult(site),
+    residentViewSite: (): unknown => retained.read({ type: "site", id: site }),
+    variedDirect: (seed: number): unknown => create(fixture, seed),
+    variedView: (seed: number): unknown => varying.edit(fixture, seed).read({ type: "model" }),
+    alternatingDirect: (seed: number): unknown => create(seed % 2 ? replacement : fixture, seed),
+    alternatingView: (seed: number): unknown =>
+      alternating.edit(seed % 2 ? replacement : fixture, seed).read({ type: "model" }),
+  };
+  let sink: unknown;
+  const samples: Record<string, number[]> = {};
+  const count: number = 32;
+  const names: string[] = Object.keys(tasks);
+  for (let batch: number = -3; batch < 9; ++batch) {
+    for (const name of batch % 2 ? names : names.slice().reverse()) {
+      const task: (seed: number) => unknown = tasks[name]!;
+      const start: number = performance.now();
+      for (let seed: number = 0; seed < count; ++seed) sink = task(seed);
+      const elapsed: number = performance.now() - start;
+      if (batch >= 0) (samples[name] ??= []).push(1000 * elapsed / count);
+    }
+  }
+  assert.ok(sink);
+  const memory: number[] = [];
+  if (global.gc !== undefined) {
+    for (let batch: number = 0; batch < 5; ++batch) {
+      global.gc();
+      const before: number = process.memoryUsage().heapUsed;
+      const live: AutoMovieArchetype.IReader<P, A, D>[] = [];
+      for (let seed: number = 0; seed < count; ++seed) {
+        const reader: AutoMovieArchetype.IReader<P, A, D> = prepare();
+        reader.edit(fixture, seed).read({ type: "model" });
+        reader.edit(replacement, seed).read({ type: "model" });
+        live.push(reader);
+      }
+      global.gc();
+      memory.push((process.memoryUsage().heapUsed - before) / count);
+      assert.equal(live.length, count);
+    }
+  }
+  console.log(JSON.stringify({
+    subject, count, microseconds: samples, retainedBytesPerReader: memory,
+    processPeakKiB: process.resourceUsage().maxRSS,
+  }));
+}

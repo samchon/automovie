@@ -1,20 +1,19 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanTrace,
 } from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanUtensilTasks,
 } from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
+import { CUT_WITH_KNIFE_AND_FORK } from "./CUT_WITH_KNIFE_AND_FORK";
+import type { HumanCutWithKnifeAndForkPhase } from "./HumanCutWithKnifeAndForkPhase";
 
 /**
  * Stage the cutting course over the fork's support.
@@ -26,7 +25,7 @@ export function prepareHumanCutWithKnifeAndFork(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { knife, knifeSide, blade, fork, forkSide, course, path, seconds }: AutoMovieMotionHumanUtensilTasks.ICutWithKnifeAndFork =
     context.params;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"cutStart" | "cutEnd">> =
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<HumanCutWithKnifeAndForkPhase>> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "cutStart", length: seconds, fixed: true },
@@ -34,54 +33,32 @@ export function prepareHumanCutWithKnifeAndFork(
       ],
     });
   if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "cutStart" | "cutEnd" | "end"> = clock.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context,
-    { phases },
-  );
-  const steady: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
-    context,
-    {
-      phases,
-      prop: fork,
-      sides: [forkSide],
-      start: "start",
-      end: "end",
+  const phases: IAutoMovieMotionHumanPhases<"start" | HumanCutWithKnifeAndForkPhase | "end"> = clock.value;
+  return CUT_WITH_KNIFE_AND_FORK(context, {
+    clocks: [phases],
+    // The cut table is read only once both grips and the trace are admitted.
+    get interrupts(): IAutoMovieMotionHumanPreparedCuts {
+      return prepareRepeatGripCut("cutWithKnifeAndFork");
     },
-  );
-  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
-    context,
-    {
-      phases,
-      prop: knife,
-      sides: [knifeSide],
-      start: "start",
-      end: "end",
-    },
-  );
-  if (!steady.success || !held.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: !steady.success && held.success ? [held, steady] : [steady, held],
-    });
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      steady,
-      held,
-      AutoMovieMotionHumanTrace.along(context, {
-        phases,
-        start: "cutStart",
-        end: "cutEnd",
-        frame: course,
-        effector: { type: "held", prop: knife, site: blade },
-        path,
-      }),
+    operands: [
+      {
+        type: "custodyCarry",
+        props: { prop: fork, sides: [forkSide], start: "start", end: "end" },
+      },
+      {
+        type: "custodyCarry",
+        props: { prop: knife, sides: [knifeSide], start: "start", end: "end" },
+      },
+      {
+        type: "traceAlong",
+        props: {
+          start: "cutStart",
+          end: "cutEnd",
+          frame: course,
+          effector: { type: "held", prop: knife, site: blade },
+          path,
+        },
+      },
     ],
-    decisive: "cutEnd",
-    family: "cutWithKnifeAndFork",
-    interrupts: prepareRepeatGripCut("cutWithKnifeAndFork"),
   });
 }

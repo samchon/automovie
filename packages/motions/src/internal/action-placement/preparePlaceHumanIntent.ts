@@ -43,6 +43,7 @@ import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionVa
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
+import type { IMotionSettlementBinding } from "../motion-compiler/trace/IMotionSettlementBinding";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
 import { PLANNED_EVENTS_ON_REFUSAL } from "../part-composition/PLANNED_EVENTS_ON_REFUSAL";
 import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
@@ -96,6 +97,7 @@ export function preparePlaceHumanIntent(
   prefixes?: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
   admitCut?: IAutoMovieScheduleContext["checkCut"],
   reserveEntry?: IAutoMovieScheduleContext["reserveEntry"],
+  settlementTrace?: IMotionSettlementBinding,
 ): (start: number) => IAutoMovieResult<
   IAutoMovieIntentTiming,
   IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"],
@@ -456,6 +458,7 @@ export function preparePlaceHumanIntent(
             canSkipSettle,
             placedMotion,
             saved.warnings,
+            settlementTrace,
           ),
         };
         const custody: ReturnType<typeof humanPerformanceContactsHold> =
@@ -812,6 +815,7 @@ export function preparePlaceHumanIntent(
         canSkipSettle,
         placedMotion,
         authored.warnings,
+        settlementTrace,
       ),
     };
     const custody: ReturnType<typeof humanPerformanceContactsHold> =

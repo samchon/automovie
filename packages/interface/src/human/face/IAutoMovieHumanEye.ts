@@ -7,14 +7,16 @@ export interface IAutoMovieHumanEye {
   /**
    * Euclidean three-dimensional distance from endocanthion to exocanthion.
    *
-   * Accepted range [10, 50].
+   * @minimum 10
+   * @maximum 50
    */
   palpebralFissureLength: number;
 
   /**
    * Upper to lower lid margin at the pupil, eye open at rest.
    *
-   * Accepted range [3, 20].
+   * @minimum 3
+   * @maximum 20
    */
   palpebralFissureHeight: number;
 }

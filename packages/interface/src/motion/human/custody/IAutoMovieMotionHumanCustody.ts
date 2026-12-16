@@ -545,7 +545,11 @@ export namespace IAutoMovieMotionHumanCustody {
     from: string;
     /** The prop's point its line runs to (the tip). */
     to: string;
-    /** Metres per second along the line, not negative. */
+    /**
+     * Metres per second along the line, not negative.
+     *
+     * @minimum 0
+     */
     speed: number;
   }
 
@@ -736,7 +740,11 @@ export namespace IAutoMovieMotionHumanCustody {
      */
     approach?: "together";
 
-    /** The prop's poses in `frame`, in clock order, at least one. */
+    /**
+     * The prop's poses in `frame`, in clock order, at least one.
+     *
+     * @minItems 1
+     */
     path: readonly IKey<Instant>[];
 
     /**

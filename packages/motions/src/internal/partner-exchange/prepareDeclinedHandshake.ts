@@ -4,8 +4,7 @@ import type {
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
@@ -14,6 +13,8 @@ import type { AutoMovieMotionHumanExchange } from "../../templates/interaction/h
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
+import { HANDSHAKE_OFFERS } from "./HANDSHAKE_OFFERS";
+import { HANDSHAKE_STILL } from "./HANDSHAKE_STILL";
 
 /** Prepare an open palm offer or the matching stationary refusal. */
 export function prepareDeclinedHandshake(
@@ -71,18 +72,12 @@ export function prepareDeclinedHandshake(
       })
     : undefined;
   // The offering arm takes over its entry bearings when it has tracks to play.
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      family: "handshake",
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, {
-        phases,
-        ...(offered !== undefined && offered.value !== null ? { releaseArm: side } : {}),
-      }),
-      parts: offered === undefined ? [] : [offered],
-      interrupts: HANDSHAKE_INTERRUPTS,
-    },
-  );
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = offered === undefined
+    ? HANDSHAKE_STILL(context, { clocks: [phases], interrupts: HANDSHAKE_INTERRUPTS })
+    : HANDSHAKE_OFFERS[offered.value === null ? "kept" : side](context, {
+        clocks: [phases],
+        interrupts: HANDSHAKE_INTERRUPTS,
+        parts: [offered],
+      });
   return withContactWarnings(prepared, result, clock);
 }

@@ -16,6 +16,8 @@ export interface IAutoMovieFurnishingRelationFacing {
   /**
    * Clear floor in metres between the target's front box face and this
    * piece's front box face, at least zero.
+   *
+   * @minimum 0
    */
   readonly distance: number;
 

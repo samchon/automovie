@@ -33,9 +33,9 @@ const ENTRIES: readonly {
     entry: "packages/core/src/index.ts",
   },
   {
-    specifier: "@automovie/ingest",
-    file: "ingest.mjs",
-    entry: "packages/ingest/src/index.ts",
+    specifier: "@automovie/exchange",
+    file: "exchange.mjs",
+    entry: "packages/exchange/src/index.ts",
   },
   {
     specifier: "@automovie/human",

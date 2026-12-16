@@ -37,6 +37,8 @@ export interface IAutoMovieBoundaryFace {
    * The outline is a simple polygon: it may be concave, but it may not cross
    * itself, because a self-crossing outline has no inside for an opening to be
    * checked against.
+   *
+   * @minItems 3
    */
   outline: IAutoMoviePlanarPoint[];
 

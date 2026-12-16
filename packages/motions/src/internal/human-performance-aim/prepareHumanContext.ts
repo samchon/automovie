@@ -474,20 +474,20 @@ export function prepareHumanContext(
           needsSettle = true;
           if (dependency !== undefined) dependency.readOpaque = true;
         });
-  const rawEntity: ReturnType<typeof prepareEntity> = prepareEntity(
-    self,
-    playing,
-    riding,
-  );
   const context: IAutoMovieMotionHumanActionContext = {
     ...riding,
     ...(rawDemands === undefined ? {} : { prepareDemands: rawDemands }),
     ...(cut === undefined ? {} : { cut }),
-    entity: (id: string): ReturnType<typeof rawEntity> => {
-      needsSettle = true;
-      dependency?.readEntities.add(id);
-      return rawEntity(id);
-    },
+    entity: prepareEntity(self, playing, riding, (id: string, planned: boolean): void => {
+      // A declared plan is pure over film time for this build. Replanning
+      // propagates its cue changes before the next placement pass. A frame
+      // resolved from live people or props has no such guarantee.
+      if (planned) dependency?.readEntities.add(id);
+      else {
+        needsSettle = true;
+        if (dependency !== undefined) dependency.readOpaque = true;
+      }
+    }),
   };
   return {
     context,

@@ -22,7 +22,8 @@ export interface IAutoMovieHumanScalpHair {
    * the scalp: a crop is even, a short cut tapers to a third of this at the
    * nape and sides, and a bob ends at a level this far below the vertex.
    *
-   * Accepted range [0, 1500].
+   * @minimum 0
+   * @maximum 1500
    */
   length: number;
 

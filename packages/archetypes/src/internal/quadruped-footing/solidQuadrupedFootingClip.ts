@@ -33,12 +33,16 @@ export function solidQuadrupedFootingClip(
     );
     if (cell === undefined || cell.geometry !== part.geometry)
       throw new RangeError("Footing requires a matching convex cell");
-    const points: IAutoMovieVector3[] = [...cell.points];
+    // The cell owns the immutable planes. The pole and patch queries share
+    // one placement-local point buffer, including for cells without a hull.
+    const points: IAutoMovieVector3[] = cell.points.map(
+      (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
+    );
     return {
       ...base,
       kind: "hull",
       points,
-      hull: AutoMovieCorePhysicalHullFaces.build(points),
+      hull: cell.hull ?? AutoMovieCorePhysicalHullFaces.build(points),
     };
   }
   const primitive = part.geometry.shape;

@@ -10,6 +10,7 @@ import type {
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { preserveHumanSettlement } from "../part-composition/preserveHumanSettlement";
 import type { IHumanLapPrefix } from "./IHumanLapPrefix";
 import { planSitOnLap } from "./planSitOnLap";
 
@@ -29,10 +30,9 @@ export function prepareBaseLap<Instant extends string>(
       reason: "the seated instant must follow the start and lie within the phases",
       fix: "give some time for the descent before settling",
     });
-  const prepared: ReturnType<typeof planSitOnLap> = planSitOnLap({
-    ...context,
-    params: { partner, hold },
-  });
+  const prepared: ReturnType<typeof planSitOnLap> = planSitOnLap(
+    preserveHumanSettlement(context, { ...context, params: { partner, hold } }),
+  );
   if (!prepared.success) {
     const prefix: typeof prepared.value = prepared.value;
     if (prefix === null || prefix.contacts.some(

@@ -9,7 +9,11 @@
  * supplies the bearing and finite nonnegative subject bounds.
  */
 export interface IAutoMovieFramingGoal {
-  /** Stable ids of the subjects to show; at least one. */
+  /**
+   * Stable ids of the subjects to show; at least one.
+   *
+   * @minItems 1
+   */
   subjects: readonly string[];
 
   /**

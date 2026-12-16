@@ -67,6 +67,52 @@ describe("createReviewClaims", (): void => {
     });
   });
 
+  test("checks the pilot prefix, Unicode scene number, extension and exact review depth", (): void => {
+    ProductionWorkflowFixture.withRoot((root: string): void => {
+      seedReviewContracts(root);
+      const folder: string = "docs/review/draft/screenplay";
+      const props = ProductionWorkflowFixture.props(root);
+      props.narrativeScope = { mode: "first-part-pilot", part: "001-pilot" };
+      props.construction.screenplay = "evidence";
+      for (const file of [
+        "round-9/001-pilot/episode/001-open.md",
+        "001-other/episode/001-open.md",
+        "001-pilot/001-open.md",
+        "001-pilot/episode/01-open.md",
+        "001-pilot/episode/001-openXmd",
+        "001-pilot/episode/deeper/001-open.md",
+      ])
+        ProductionWorkflowFixture.write(root, `${folder}/${file}`, "# Review\n");
+      assert.equal(createReviewClaims(props, "screenplay")[0]?.root, `${folder}/round-9`);
+      ProductionWorkflowFixture.write(
+        root,
+        `${folder}/001-pilot/.episode/가😀1-.md`,
+        "# Current\n",
+      );
+      assert.equal(createReviewClaims(props, "screenplay")[0]?.root, folder);
+    });
+  });
+
+  test("keeps settings, brief, treatment and verdict selection distinct", (): void => {
+    ProductionWorkflowFixture.withRoot((root: string): void => {
+      seedReviewContracts(root);
+      const props = ProductionWorkflowFixture.props(root);
+      for (const [layer, excluded, selected] of [
+        ["settings", "outline/index.md", "123-place/.md"],
+        ["brief", "123-place/item.md", "cast/actor.md"],
+        ["treatments", "episode/001-item.md", "001-item.md"],
+        ["scripts", "verdict/other.md", "verdict/index.md"],
+      ] as const) {
+        props.construction[layer] = "evidence";
+        const folder: string = `docs/review/draft/${layer}`;
+        ProductionWorkflowFixture.write(root, `${folder}/${excluded}`, "# Excluded\n");
+        assert.deepEqual(createReviewClaims(props, layer), []);
+        ProductionWorkflowFixture.write(root, `${folder}/${selected}`, "# Selected\n");
+        assert.equal(createReviewClaims(props, layer)[0]?.root, folder);
+      }
+    });
+  });
+
   test("refuses a non-directory numeric round entry during legacy selection", (): void => {
     ProductionWorkflowFixture.withRoot((root: string): void => {
       seedReviewContracts(root);

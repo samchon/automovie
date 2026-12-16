@@ -1,0 +1,178 @@
+import type {
+  IAutoMovieExportClips,
+  IAutoMovieExportError,
+  IAutoMovieExportOptions,
+  IAutoMovieExportOutcome,
+  IAutoMovieExportRequest,
+  IAutoMovieExportSource,
+} from "@automovie/interface";
+
+import { exportError } from "../admission/exportError";
+import type { IGltfAnimation } from "./IGltfAnimation";
+import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfEvaluation } from "./IGltfEvaluation";
+import type { IGltfSampleBudget } from "./IGltfSampleBudget";
+import type { IGltfReduction } from "./IGltfReduction";
+import { prepareGltfReductionProbe } from "./prepareGltfReductionProbe";
+import type { IGltfTrack } from "./IGltfTrack";
+import { encodeGltfTrack } from "./encodeGltfTrack";
+import { checkGltfContinuity } from "./checkGltfContinuity";
+import { planGltfCuts } from "./planGltfCuts";
+import { readGltfSample } from "./readGltfSample";
+import { recordGltfObservation } from "./recordGltfObservation";
+import { refineGltfTrack } from "./refineGltfTrack";
+import { resolveGltfTracks } from "./resolveGltfTracks";
+
+/** Bind a held pose or named local animations to the same prepared hierarchy. */
+export function prepareGltfAnimation(
+  asset: IGltfAsset,
+  request: IAutoMovieExportRequest,
+  bindings: ReadonlyMap<string, IAutoMovieExportSource.IClip>,
+  outcomes: IAutoMovieExportOutcome[],
+  counter: IGltfSampleBudget,
+  studies: readonly IGltfReduction[],
+  errors: IAutoMovieExportError[],
+  pending: IGltfEvaluation,
+): void {
+  if (request.type === "production" || request.evaluation.type === "rest") return;
+  const frames: Map<string, number> = new Map();
+  const surfaces: Map<string, number> = new Map();
+  for (const outcome of outcomes) {
+    const pointer: string | undefined = outcome.destination?.pointer;
+    if (!pointer?.startsWith("/nodes/")) continue;
+    const index: number = Number(pointer.slice(7));
+    const target: Map<string, number> = outcome.feature === "geometry" ? surfaces : frames;
+    target.set(JSON.stringify(outcome.source), index);
+  }
+  const evaluation: typeof request.evaluation = request.evaluation;
+  const clips: readonly IAutoMovieExportClips.IClip[] = evaluation.type === "clips"
+    ? evaluation.clips : [{ id: evaluation.clip, start: evaluation.seconds, end: evaluation.seconds }];
+  const file: string = `scene.${request.target.format}`;
+  for (const span of clips) {
+    const binding: IAutoMovieExportSource.IClip = bindings.get(span.id)!;
+    const grid: Set<number> | null = evaluation.type === "snapshot" ? null : new Set([span.start, span.end]);
+    const tracks: IGltfTrack[] = resolveGltfTracks(asset, binding, frames, surfaces, errors,
+      (track: IGltfTrack): void => {
+        if (!grid) return;
+        planGltfCuts(track, span, pending.editorial, grid, errors);
+        if (track.channel.interpolation !== "sampled") return;
+        const tolerance: IAutoMovieExportOptions.IBudget | undefined = request.budgets.find((budget: IAutoMovieExportOptions.IBudget): boolean =>
+          budget.feature === "animation" && budget.metric === track.metric);
+        if (!tolerance || tolerance.coverage !== "sampled")
+          errors.push(exportError("loss", "animation", track.metric, "A sampled local error budget",
+            "The opaque evaluator cannot certify a continuous error bound.", "Supply a verified direct curve."));
+        else track.tolerance = tolerance.maximum;
+      });
+    if (errors.length === 0) pending.clips.push((): IAutoMovieExportError | null =>
+      run(span, binding, tracks, grid ? Array.from(grid).sort((a: number, b: number): number => a - b) : []));
+  }
+
+  function run(
+    span: IAutoMovieExportClips.IClip,
+    binding: IAutoMovieExportSource.IClip,
+    tracks: IGltfTrack[],
+    cuts: number[],
+  ): IAutoMovieExportError | null {
+    const probe: ReturnType<typeof prepareGltfReductionProbe> | undefined = studies.length
+      ? prepareGltfReductionProbe(asset, studies, tracks) : undefined;
+    const animation: IGltfAnimation = { name: span.name ?? span.id, channels: [], samplers: [] };
+    const inputs: Map<string, number> = new Map();
+    // Direct tracks retain only their own knots. Adaptive tracks can revisit
+    // the same instant across refinement and retiming, so cache their rows
+    // together without keeping the entire pose at every unrelated knot.
+    const adaptive: IGltfTrack[] = evaluation.type === "snapshot" ? [] :
+      tracks.filter((track: IGltfTrack): boolean => track.channel.interpolation === "sampled");
+    const samples: Map<number, number[][]> | undefined = adaptive.length ? new Map() : undefined;
+    let actual: number[][] | undefined;
+    const pointer: string = `/animations/${asset.animations.length}`;
+    if (evaluation.type === "snapshot") {
+      const value: ReturnType<typeof sample> = sample(span.start);
+      if (!Array.isArray(value)) return value;
+      for (const track of tracks) {
+        asset.nodes[track.node]![track.channel.path] = value[track.slot]!;
+        outcomes.push({
+          source: ["clip", span.id, ...track.channel.source, track.channel.path],
+          feature: "animation", status: "baked",
+          destination: { file, pointer: `/nodes/${track.node}/${track.channel.path}` },
+          evidence: [{ type: "measured", metric: track.metric, maximum: 0, bound: 0,
+            witness: ["local-second", String(span.start)] }],
+        });
+      }
+      return null;
+    }
+    const discontinuity: IAutoMovieExportError | null = checkGltfContinuity(tracks, span, cuts, !!probe, sample);
+    if (discontinuity) return discontinuity;
+    const verify: (() => IAutoMovieExportError | null)[] = [];
+    let nextAdaptive: number = 0;
+    for (const track of tracks) {
+      const index: number = track.channel.interpolation === "sampled" ? nextAdaptive++ : -1;
+      function read(time: number): number[] | IAutoMovieExportError {
+        const existing: number[] | undefined = samples?.get(time)?.[index];
+        if (existing) return existing;
+        const frame: ReturnType<typeof sample> = sample(time);
+        return Array.isArray(frame) ? frame[track.slot]! : frame;
+      }
+      if (track.channel.interpolation === "sampled") {
+        const failure: IAutoMovieExportError | null = refineGltfTrack(track, span.start, track.tolerance!, read);
+        if (failure) return failure;
+      }
+      const error: IAutoMovieExportError | null = encodeGltfTrack(asset.buffer, animation, inputs, track, span.start, pointer, file, outcomes,
+        read, (): boolean => ++counter.calls <= request.limits.samples, verify, samples, index, pending.interruption);
+      if (error) return error;
+    }
+    // A later channel can add a previously unseen probe for an earlier one.
+    // Finish all encoding before finalizing any observed maxima.
+    let first: IAutoMovieExportError | null = null;
+    for (const check of verify) {
+      const error: IAutoMovieExportError | null = check();
+      if (error && !first) first = error;
+    }
+    if (first) return first;
+    asset.animations.push(animation);
+    return null;
+
+    function sample(
+      time: number,
+      side: "at" | "before" | "after" = "at",
+    ): number[][] | IAutoMovieExportError {
+      const prior: IAutoMovieExportError | null = pending.interruption();
+      if (prior) return prior;
+      if (++counter.calls > request.limits.samples)
+        return exportError("capacity", "limits.samples", counter.calls, "A sufficient evaluation budget",
+          "The hard sample limit leaves the requested verification unresolved.", "Provide sufficient samples or narrow the span.");
+      const borrowed: readonly ArrayLike<number>[] = binding.sample!(time, side);
+      const stopped: IAutoMovieExportError | null = pending.interruption();
+      if (stopped) return stopped;
+      const frame: number[][] = [];
+      for (const track of tracks) {
+        const value: number[] | null = readGltfSample(track, borrowed[track.slot]);
+        if (!value || borrowed.length !== tracks.length)
+          return exportError("binding", "sample", time, "Finite vectors in declared channel order",
+            "A composed sample is incomplete or unrepresentable.", "Supply the complete local pose.");
+        if (side === "at" && time !== span.start && time !== span.end &&
+          track.channel.interpolation !== "sampled" && track.channel.times[track.cursor] !== time)
+          recordGltfObservation(track, time, value);
+        frame.push(value);
+      }
+      // Continuity still consumes every side. Reuse a spatial observation
+      // only for a bit-identical complete pose at the same cut. A STEP
+      // limit can differ even when the other channels are continuous.
+      if (probe) {
+        if (side === "at" || !actual || !identical(actual, frame))
+          probe(frame, ["clip", animation.name, "second", String(time), side]);
+        if (side === "at") actual = frame;
+      }
+      if (samples && side === "at")
+        samples.set(time, adaptive.length === tracks.length ? frame :
+          adaptive.map((track: IGltfTrack): number[] => frame[track.slot]!));
+      return frame;
+    }
+
+    function identical(a: number[][], b: number[][]): boolean {
+      for (let i: number = 0; i < a.length; ++i)
+        for (let j: number = 0; j < a[i]!.length; ++j)
+          if (!Object.is(a[i]![j], b[i]![j])) return false;
+      return true;
+    }
+  }
+}

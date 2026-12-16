@@ -12,8 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
@@ -21,6 +19,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { PAN_TOSS } from "./PAN_TOSS";
 
 /**
  * Tossing food in a held sauté pan, standing at the stove (America's Test
@@ -227,17 +226,15 @@ function planPanToss(
       },
     ),
   ];
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+  return withContactWarnings(PAN_TOSS(context, {
+    clocks: [phases],
+    operands: [
+      {
+        type: "custodyMove",
+        props: { prop: params.prop, path, frame, lead: side },
+      },
+    ],
     parts: [
-      AutoMovieMotionHumanCustody.move(context, {
-        phases,
-        prop: params.prop,
-        path,
-        frame,
-        lead: side,
-      }),
       prepareHumanPart({
         variations: [
           ...readings.flatMap(
@@ -257,7 +254,6 @@ function planPanToss(
         ],
       }),
     ],
-    decisive: "flick1",
   }), restFrame, clock);
 }
 

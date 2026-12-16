@@ -40,6 +40,8 @@ export namespace IAutoMovieLayoutText {
     /**
      * Baseline-to-baseline distance as a multiple of ascender minus descender
      * plus line gap; default 1, positive.
+     *
+     * @exclusiveMinimum 0
      */
     lineHeight?: number;
   }

@@ -1,0 +1,35 @@
+import type { IAutoMovieMotionClockCommand } from "./IAutoMovieMotionClockCommand";
+import type { IAutoMovieMotionCall } from "./IAutoMovieMotionCall";
+import type { IAutoMovieMotionCapture } from "./IAutoMovieMotionCapture";
+import type { IAutoMovieMotionComposeFrame } from "./IAutoMovieMotionComposeFrame";
+import type { IAutoMovieMotionCheck } from "./IAutoMovieMotionCheck";
+import type { IAutoMovieMotionChoice } from "./IAutoMovieMotionChoice";
+import type { IAutoMovieMotionCompose } from "./IAutoMovieMotionCompose";
+import type { IAutoMovieMotionCompute } from "./IAutoMovieMotionCompute";
+import type { IAutoMovieMotionCurve } from "./IAutoMovieMotionCurve";
+import type { IAutoMovieMotionEmit } from "./IAutoMovieMotionEmit";
+import type { IAutoMovieMotionHold } from "./IAutoMovieMotionHold";
+import type { IAutoMovieMotionOpaque } from "./IAutoMovieMotionOpaque";
+import type { IAutoMovieMotionReceive } from "./IAutoMovieMotionReceive";
+import type { IAutoMovieMotionRead } from "./IAutoMovieMotionRead";
+import type { IAutoMovieMotionRepeat } from "./IAutoMovieMotionRepeat";
+import type { IAutoMovieMotionSolve } from "./IAutoMovieMotionSolve";
+
+/** An ordered operation in a reusable motion definition. */
+export type IAutoMovieMotionCommand =
+  | IAutoMovieMotionClockCommand
+  | IAutoMovieMotionCall
+  | IAutoMovieMotionCapture
+  | IAutoMovieMotionComposeFrame
+  | IAutoMovieMotionCheck
+  | IAutoMovieMotionChoice
+  | IAutoMovieMotionCompose
+  | IAutoMovieMotionCompute
+  | IAutoMovieMotionCurve
+  | IAutoMovieMotionEmit
+  | IAutoMovieMotionHold
+  | IAutoMovieMotionOpaque
+  | IAutoMovieMotionRead
+  | IAutoMovieMotionReceive
+  | IAutoMovieMotionRepeat
+  | IAutoMovieMotionSolve;

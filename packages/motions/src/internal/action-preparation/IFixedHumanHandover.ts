@@ -9,6 +9,7 @@ import type {
 
 import type { IFitted } from "../body-kinematics/prepare-human-grasp-search/IFitted";
 import type { IGraspDemandScore } from "../grasp/IGraspDemandScore";
+import type { IPushGripFits } from "../motion-compiler/contact/IPushGripFits";
 import type { IPhaseTiming } from "../phase-clock/IPhaseTiming";
 import type { IFixedHumanPlan } from "./IFixedHumanPlan";
 
@@ -27,6 +28,8 @@ export interface IFixedHumanHandover extends IAutoMovieMotionHumanActionContext.
     grasp?: IFixedHumanPlan<IGraspDemandScore>[];
     /** Initial candidate poses at one shared entry stance. */
     placements?: IFixedHumanPlan<IAutoMovieResult.ISuccess<IFitted>>[];
+    /** Candidate arm fits before the independent material and display checks. */
+    pushGrips?: IPushGripFits[];
     /** Accepted handle curves in fit order, before displayed contact checks. */
     push?: IFixedHumanPlan<IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null>>[];
     walk: IFixedHumanPlan<IAutoMovieResult<

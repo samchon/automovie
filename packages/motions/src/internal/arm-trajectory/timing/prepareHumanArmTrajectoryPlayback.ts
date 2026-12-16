@@ -40,22 +40,48 @@ export function prepareHumanArmTrajectoryPlayback(
   rates: IHumanArmTrajectoryKnotRates,
 ): (t: number) => IAutoMovieMotionHumanArmClearance.IArm {
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup = setups[arm]!;
-  const rows: number[][] = coordinates[arm]!.map(
+  const source: readonly (readonly number[])[] = coordinates[arm]!;
+  const velocities: number[][] = rates.velocities[arm]!;
+  const accelerations: number[][] = rates.accelerations[arm]!;
+  const decode: ReturnType<typeof prepareDecodeHumanArm> =
+    prepareDecodeHumanArm(setup);
+  // A constant meets all six Hermite conditions on every interval only
+  // when both derivatives vanish at every knot. Keep negative zero on
+  // the polynomial path: Horner addition can change its sign inside a span.
+  if (stationary(source, velocities, accelerations)) {
+    const held: IAutoMovieMotionHumanArmClearance.IArm = decode(source[0]!);
+    return (): IAutoMovieMotionHumanArmClearance.IArm => ({
+      upper: [...held.upper],
+      lower: [...held.lower],
+      hand: [...held.hand],
+    });
+  }
+  const rows: number[][] = source.map(
     (row: readonly number[]): number[] => [...row],
   );
   const clock: number[] = [...times];
   const curve: (t: number) => IHumanArmTrajectoryKnotPosition =
-    prepareHumanArmKnotPositions(clock)(
-      rows,
-      rates.velocities[arm]!,
-      rates.accelerations[arm]!,
-    );
-  const decode: ReturnType<typeof prepareDecodeHumanArm> =
-    prepareDecodeHumanArm(setup);
+    prepareHumanArmKnotPositions(clock)(rows, velocities, accelerations);
   const branch: ReturnType<typeof prepareHumanArmBranch> =
     prepareHumanArmBranch(setup);
   const shoulder: ReturnType<typeof prepareSolveHumanArmShoulder> =
     prepareSolveHumanArmShoulder(setup);
+  function stationary(
+    positions: readonly (readonly number[])[],
+    speed: readonly (readonly number[])[],
+    acceleration: readonly (readonly number[])[],
+  ): boolean {
+    const first: readonly number[] = positions[0]!;
+    for (let k: number = 0; k < positions.length; ++k) {
+      const row: readonly number[] = positions[k]!;
+      for (let j: number = 0; j < row.length; ++j)
+        if (
+          row[j] !== first[j] || Object.is(row[j], -0) ||
+          speed[k]![j] !== 0 || acceleration[k]![j] !== 0
+        ) return false;
+    }
+    return true;
+  }
   // The shoulder chart reads only the first three coordinates. A moving
   // elbow or wrist can therefore keep an exactly stationary shoulder.
   function sameShoulder(c: readonly number[], row: readonly number[]): boolean {

@@ -37,6 +37,10 @@ export interface IAutoMovieCoreMotionFlightFlare {
    */
   touchdown: number;
 
-  /** The speed at the roll-out's end, metres per second, not negative. */
+  /**
+   * The speed at the roll-out's end, metres per second, not negative.
+   *
+   * @minimum 0
+   */
   speed: number;
 }

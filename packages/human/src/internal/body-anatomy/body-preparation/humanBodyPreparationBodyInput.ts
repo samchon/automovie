@@ -6,10 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { humanBodyLaneInterimOf } from "../body-lane-interim/humanBodyLaneInterimOf";
+import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
 
 /** Prepare the same lazy original factories, without evaluating unrelated siblings. */
 export function humanBodyPreparationBodyInput(
   context: IAutoMovieHumanBodySources.IOriginal,
+  definition?: IHumanBodyDefinition,
 ): IAutoMovieResult<IAutoMovieHumanBodyLane.IInput, IAutoMovieGeometryError, null> {
   if (context.body !== undefined) return { success: true, value: context.body };
   const trunk = context.trunkSolution();
@@ -26,6 +28,6 @@ export function humanBodyPreparationBodyInput(
     neckConnection: boundary.value.connection,
     sources: context.limbSources(),
     frame: context.frame,
-  });
+  }, definition);
   return { success: true, value };
 }

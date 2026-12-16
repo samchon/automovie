@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 /**
- * The largest axis scale any slot of one set can reach.
+ * The largest axis magnitude any slot of one set can reach. A direct
+ * compiled input can reverse two axes while preserving orientation.
  *
  * An explicit block states each slot's scale outright, so its own transforms
  * are the answer and the seeded ranges never apply. The reduction is a loop
@@ -20,15 +21,21 @@ export function maximumInstanceScale(
     for (const transform of instanceSet.layout.transforms)
       maximum = Math.max(
         maximum,
-        transform.scale.x,
-        transform.scale.y,
-        transform.scale.z,
+        Math.abs(transform.scale.x),
+        Math.abs(transform.scale.y),
+        Math.abs(transform.scale.z),
       );
     return maximum;
   }
   const range: IAutoMovieInstanceVariation.IScale3 | undefined =
     instanceSet.variation.scale3;
   return range === undefined
-    ? instanceSet.variation.scale.max
-    : Math.max(range.max.x, range.max.y, range.max.z);
+    ? Math.max(
+        Math.abs(instanceSet.variation.scale.min),
+        Math.abs(instanceSet.variation.scale.max),
+      )
+    : Math.max(
+        Math.abs(range.min.x), Math.abs(range.min.y), Math.abs(range.min.z),
+        Math.abs(range.max.x), Math.abs(range.max.y), Math.abs(range.max.z),
+      );
 }

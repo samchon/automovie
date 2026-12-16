@@ -18,6 +18,8 @@ export interface IAutoMovieSweepSpine {
   /**
    * Points the path passes through, in metres, at least two, no two consecutive
    * ones equal.
+   *
+   * @minItems 2
    */
   points: IAutoMovieVector3[];
 

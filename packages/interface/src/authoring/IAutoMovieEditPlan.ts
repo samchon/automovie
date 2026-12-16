@@ -21,7 +21,11 @@ export interface IAutoMovieEditPlan {
    */
   fps: number;
 
-  /** Shot placements in playback order; at least one is required. */
+  /**
+   * Shot placements in playback order; at least one is required.
+   *
+   * @minItems 1
+   */
   entries: IAutoMovieEditPlan.IEntry[];
 
   /**
@@ -121,6 +125,8 @@ export namespace IAutoMovieEditPlan {
      * shortest angle in radians within [0, pi] for rotation, or largest
      * absolute component change for scale and morph weights, both
      * dimensionless. Nonnegative.
+     *
+     * @minimum 0
      */
     tolerance: number;
   }

@@ -6,8 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { prepareCarEntry } from "../../internal/vehicle-riding/prepareCarEntry";
 
 /** Action templates that move a standing performer into a car seat. */
 export namespace AutoMovieMotionHumanCar {
@@ -35,21 +34,6 @@ export namespace AutoMovieMotionHumanCar {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const entry = AutoMovieMotionHumanBase.carEntry(context, context.params);
-    if (!entry.success) return entry.value === null
-      ? { ...entry, value: null }
-      : AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          phases: { end: entry.value.end, events: () => [] },
-          base: { ...entry, value: entry.value.base },
-          parts: [],
-        });
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: entry.value.phases,
-      base: { ...entry, value: entry.value.base },
-      parts: [],
-      decisive: "seated",
-      interrupts: {},
-      yields: ["leftHand", "rightHand", "leftArm", "rightArm"],
-    });
+    return prepareCarEntry(context, context.params, {});
   }
 }

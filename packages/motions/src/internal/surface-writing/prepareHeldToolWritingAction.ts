@@ -1,24 +1,20 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartTraceAlong,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanTrace,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanHeldTool } from "../../templates/interaction/handling/AutoMovieMotionHumanHeldTool";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { HELD_TOOL_WRITE } from "./HELD_TOOL_WRITE";
 
 /** Stage the held pen's approach, stroke and lift in the named surface frame. */
 export function prepareHeldToolWritingAction(
@@ -88,66 +84,47 @@ export function prepareHeldToolWritingAction(
   if (!timing.success) return timing;
   const phases: IAutoMovieMotionHumanPhases<string> = timing.value;
   const ratio: (seconds: number) => number = phases.linear("start", "end");
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context,
-    { phases },
-  );
-  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
-    context,
-    {
-      phases,
-      prop: tool,
-      sides: [side],
-      start: "start",
-      end: "end",
-    },
-  );
-  if (!held.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [held],
-    });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      held,
-      AutoMovieMotionHumanTrace.along(context, {
-        phases,
-        start: "start",
-        end: "end",
-        frame: surface,
-        effector: { type: "held", prop: tool, site: tip },
-        path: {
-          type: "polyline",
-          points: [
-            ready,
-            { ...first, y: 0 },
-            ...segments.map(({ point }: AutoMovieMotionHumanHeldTool.IWriteSegment): IAutoMovieVector3 => ({
-              ...point,
-              y: 0,
-            })),
-            lifted,
-          ],
+  return HELD_TOOL_WRITE(context, {
+    clocks: [phases],
+    assemblyWarnings: timing.warnings,
+    operands: [
+      {
+        type: "custodyCarry",
+        props: { prop: tool, sides: [side], start: "start", end: "end" },
+      },
+      {
+        type: "traceAlong",
+        // The course and its shares are built only once the pen is held.
+        get props(): IAutoMovieMotionHumanPartTraceAlong["props"] {
+          return {
+            start: "start",
+            end: "end",
+            frame: surface,
+            effector: { type: "held", prop: tool, site: tip },
+            path: {
+              type: "polyline",
+              points: [
+                ready,
+                { ...first, y: 0 },
+                ...segments.map(({ point }: AutoMovieMotionHumanHeldTool.IWriteSegment): IAutoMovieVector3 => ({
+                  ...point,
+                  y: 0,
+                })),
+                lifted,
+              ],
+            },
+            ratios: [
+              0,
+              ...stroke.map(
+                ({ name }: IAutoMovieMotionHumanPhases.IPhase): number =>
+                  ratio(phases.time(name)),
+              ),
+              ratio(phases.time("strokeEnd")),
+              1,
+            ],
+          };
         },
-        ratios: [
-          0,
-          ...stroke.map(
-            ({ name }: IAutoMovieMotionHumanPhases.IPhase): number =>
-              ratio(phases.time(name)),
-          ),
-          ratio(phases.time("strokeEnd")),
-          1,
-        ],
-      }),
+      },
     ],
-    family: "write",
-    decisive: "strokeStart",
-    interrupts: defineHumanCuts({
-      rows: [
-        { target: "write", window: { start: 1, end: 1 }, keep: ["grip"] },
-      ],
-    }),
-  }), timing);
+  });
 }

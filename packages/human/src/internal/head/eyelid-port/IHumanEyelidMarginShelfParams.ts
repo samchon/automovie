@@ -28,7 +28,12 @@ export interface IHumanEyelidMarginShelfParams {
   readonly lowerRecessMm: number;
   /** Medial and lateral commissural frontal outward recess at the canthi, mm (`ESTIMATE`). */
   readonly canthalRecessMm: number;
-  /** Outward ciliary-edge bevel squareness as a dimensionless fraction of margin thickness in `[0, 0.25]` (`ESTIMATE`). */
+  /**
+   * Outward ciliary-edge bevel squareness as a dimensionless fraction of margin thickness (`ESTIMATE`).
+   *
+   * @minimum 0
+   * @maximum 0.25
+   */
   readonly shelfSquareness: number;
   /** Angular taper span (radians) from each canthus over which the shelf profile fades C2 to zero (`ESTIMATE`). */
   readonly canthalFadeRad: number;

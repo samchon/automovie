@@ -30,10 +30,18 @@ export namespace IAutoMovieSurfaceGraphicLayer {
     /** Top edge, a fraction of the face's height from its top edge. */
     y: number;
 
-    /** Box width, a positive fraction of the face's width. */
+    /**
+     * Box width, a positive fraction of the face's width.
+     *
+     * @exclusiveMinimum 0
+     */
     width: number;
 
-    /** Box height, a positive fraction of the face's height. */
+    /**
+     * Box height, a positive fraction of the face's height.
+     *
+     * @exclusiveMinimum 0
+     */
     height: number;
   }
 }

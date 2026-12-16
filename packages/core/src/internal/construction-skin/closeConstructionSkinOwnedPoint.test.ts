@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
@@ -20,13 +20,25 @@ describe("closeConstructionSkinOwnedPoint", () => {
   });
 
   test("replays the tip through the surface's point reader at phase zero", () => {
+    let gets: number = 0;
     const surface: IAutoMovieSolidSurface = {
       name: "tip",
       orientation: 1,
       jet,
-      point: (u: number, v: number) => ({ success: true, value: [u, v, 7] }),
+      get point(): NonNullable<IAutoMovieSolidSurface["point"]> {
+        ++gets;
+        return function (this: IAutoMovieSolidSurface, u, v) {
+          assert.equal(this, surface);
+          return { success: true, value: [u, v, 7] };
+        };
+      },
     };
-    assert.deepEqual(requireGeometryValue(closeConstructionSkinOwnedPoint(surface, 3)), [3, 0, 7]);
+    const point: AutoMovieVector3Tuple = requireGeometryValue(closeConstructionSkinOwnedPoint(surface, 3));
+    // Zero tolerance for a direct projection of station, phase and a constant.
+    assert.ok(Object.is(point[0], 3));
+    assert.ok(Object.is(point[1], 0));
+    assert.ok(Object.is(point[2], 7));
+    assert.equal(gets, 1);
   });
 
   test("refuses a surface without a point reader", () => {

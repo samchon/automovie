@@ -5,7 +5,12 @@ export interface IAutoMovieHumanSectionSiteShoulder {
   /** Discriminator of a shoulder site. */
   type: "shoulder";
 
-  /** Conic shoulder of the site's section, in `(0, 1)`. */
+  /**
+   * Conic shoulder of the site's section.
+   *
+   * @exclusiveMinimum 0
+   * @exclusiveMaximum 1
+   */
   shoulder: number;
 
   /** Absent: the shoulder is sourced, not solved from a girth. */

@@ -165,6 +165,9 @@ export namespace AutoMovieArchetypeEquineStanceCue {
     /**
      * How far the hindquarters drop, a trunk pitch in degrees, more than 0 and
      * less than 45.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 45
      */
     pitch: number;
   }

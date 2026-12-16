@@ -1,8 +1,18 @@
-import { nclose, vclose } from "@automovie/config";
+import { nclose, throwsError, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion, AutoMovieCoreRigidTransform, AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { AutoMovieMotionHumanVehicleCabin } from "../../templates/carrier/AutoMovieMotionHumanVehicleCabin";
 import { AutoMovieMotionHumanPosture } from "../../index";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
@@ -26,6 +36,50 @@ import { vehicleCabinPilot as humanVehicleCabinPilot } from "./vehicleCabinPilot
  * 3. A lever command 1 degree beyond the hinge stop and a standing entry refuse.
  */
 describe("carrier vehicle cabin plan", () => {
+  test("a pedal reads the cabin before the next pedal and a throwing target leaves the lever untouched", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const fixture: vehicleRiderFixture.IFixture = vehicleRiderFixture.create(body, true);
+    const reads: string[] = [];
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanVehicleCabin.IDrive> = motionActionContext<AutoMovieMotionHumanVehicleCabin.IDrive>(body, {
+      primaryHand: "right",
+      seat: { site: fixture.seat, share: 0 },
+      feet: {
+        get left(): IAutoMovieMotionFrameTargetSite {
+          reads.push("left");
+          return fixture.feet.left;
+        },
+        get right(): never {
+          reads.push("right");
+          throw new Error("right pedal unavailable");
+        },
+      },
+      wheel: fixture.grips.right,
+      mirror: fixture.seat,
+      selector: {
+        get target(): IAutoMovieMotionFrameTargetSite {
+          reads.push("lever");
+          return fixture.grips.left;
+        },
+        angle: 4,
+      },
+      approach: 0.75, scan: 0.75, stroke: 0.5, recover: 0.75,
+    }, {
+      posture: fixture.posture,
+      base: { kind: "seated" },
+      supports: [],
+      props: fixture.props,
+      offset: vehicleRiderFixture.OFFSET,
+    });
+    assert.ok(throwsError((): ReturnType<typeof humanVehicleCabinDrive> => humanVehicleCabinDrive({
+      ...context,
+      prop(id: string): IAutoMovieMotionHumanPropReader {
+        if (reads.length !== 0) reads.push(id);
+        return context.prop(id);
+      },
+    }), "right pedal unavailable"));
+    assert.deepEqual(reads, ["left", fixture.feet.left.entity, "right"]);
+  });
+
   test("verify a driver or pilot keeps one control while working a separate lever", async () => {
     const body = await humanFixtureBody("m-average");
     const fixture = vehicleRiderFixture.create(body, true);

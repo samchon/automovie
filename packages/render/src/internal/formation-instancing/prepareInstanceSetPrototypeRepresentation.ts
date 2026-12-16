@@ -16,16 +16,25 @@ import { exactPaletteMaterial } from "./exactPaletteMaterial";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 import { flattenInstancedObject } from "./flattenInstancedObject";
 
-/** Prepare one prototype's complete LOD table and release it if a tier refuses. */
+/**
+ * Prepare one prototype's complete LOD table and release it if a tier refuses.
+ *
+ * A tier whose supplied model or loaded object is already in `prepared` reuses
+ * that representation; identity, not the model ID, proves the same source.
+ * Representations made here enter `prepared` only when the whole table
+ * succeeds, so a refusal releases nothing another prototype draws.
+ */
 export function prepareInstanceSetPrototypeRepresentation(
   input: IAutoMovieRenderBuildInstancedInstanceSetProps,
   prototype: IAutoMovieCompiledInstancePrototype,
   index: number,
+  prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation>,
 ): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>, IAutoMovieConstraintError, null> {
   return constructOwnedSceneResources(
     (own: <Resource extends IOwnedResource>(resource: Resource) => Resource):
       IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>, IAutoMovieConstraintError, null> => {
       const tiers: Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation> = new Map();
+      const created: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
       const errors: IAutoMovieConstraintError[] = [];
       for (const [tierIndex, lod] of prototype.lod.entries()) {
         const model: IAutoMovieModel | undefined = input.models.get(lod.runtimeModel);
@@ -41,6 +50,12 @@ export function prepareInstanceSetPrototypeRepresentation(
           continue;
         }
         const loaded: IAutoMovieRenderModelObject | undefined = input.prototypeObjects?.get(lod.runtimeModel);
+        const source: IAutoMovieModel | IAutoMovieRenderModelObject = loaded ?? model;
+        const reused: IInstanceRepresentation | undefined = prepared.get(source) ?? created.get(source);
+        if (reused !== undefined) {
+          tiers.set(lod.tier, reused);
+          continue;
+        }
         const shaped: ReturnType<typeof flattenInstancedModel> = loaded === undefined
           ? flattenInstancedModel(model, owner, undefined, `${path}.parts`)
           : flattenInstancedObject(loaded, owner, `${path}.parts`);
@@ -50,16 +65,18 @@ export function prepareInstanceSetPrototypeRepresentation(
         own(representation.geometry);
         if (loaded === undefined)
           for (const material of representation.materials) own(material);
-        tiers.set(lod.tier, {
+        const tier: IInstanceRepresentation = {
           geometry: representation.geometry,
           materials: representation.materials.map(
             (material: THREE.Material): THREE.Material => own(exactPaletteMaterial(material, loaded !== undefined)),
           ),
-        });
+        };
+        created.set(source, tier);
+        tiers.set(lod.tier, tier);
       }
-      return errors.length === 0
-        ? { success: true, value: tiers }
-        : { success: false, value: null, errors };
+      if (errors.length !== 0) return { success: false, value: null, errors };
+      for (const [source, tier] of created) prepared.set(source, tier);
+      return { success: true, value: tiers };
     },
     (result): boolean => result.success,
   );

@@ -72,7 +72,11 @@ export namespace IAutoMovieMixFilmSound {
     /** 48 kHz stereo 16-bit PCM WAVE file of the master. */
     wav: Uint8Array;
 
-    /** `sha256:` digest of `wav`. */
+    /**
+     * `sha256:` digest of `wav`.
+     *
+     * @pattern ^sha256:[0-9a-f]{64}$
+     */
     sha256: string;
 
     /** The sound plan built from the list on the film clock. */

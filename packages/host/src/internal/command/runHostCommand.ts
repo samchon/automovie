@@ -1,3 +1,4 @@
+import type { IExportCommandOutput } from "../export/IExportCommandOutput";
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type {
   IAutoMovieMotionError,
@@ -16,6 +17,13 @@ export async function runHostCommand(
   commandDirectory: string,
   describeCliError: (error: unknown) => string,
 ): Promise<number> {
+  if (command.command === "export") {
+    const { runExportCommand } = await import("../export/runExportCommand");
+    const output: IExportCommandOutput = await runExportCommand(cwd, command.args);
+    if (output.exitCode === 0) console.log(output.line);
+    else console.error(output.line);
+    return output.exitCode;
+  }
   if (command.command === "capture") {
     const { runCaptureCommand } = await import("../capture/runCaptureCommand");
     return await runCaptureCommand({

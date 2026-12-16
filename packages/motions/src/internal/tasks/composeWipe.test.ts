@@ -129,4 +129,23 @@ describe("composeWipe", (): void => {
       [span.start, span.end]), [[0, start.time], [end.time, plan.end]]);
     assert.ok(plan.events.some((event: IAutoMovieMotionEvent): boolean => event.name === "approached"));
   });
+
+  test("Each completed wipe publishes its own lift-off cuts", async (): Promise<void> => {
+    const { context, stroke }: IFixture = await fixture();
+    function prepare(): IAutoMovieMotionHumanPrepared {
+      return requireMotionValue(composeWipe(context, {
+        ...stroke,
+        transport: ({ part }: IAutoMovieMotionHumanReach.ITracedGoal): ReturnType<IWipeStroke["transport"]> =>
+          ({ success: true, value: part }),
+      }));
+    }
+    const first: IAutoMovieMotionHumanPrepared = prepare();
+    const second: IAutoMovieMotionHumanPrepared = prepare();
+    assert.equal(first.decisive, "strokeStart");
+    assert.deepEqual(Object.keys(first.interrupts).sort(), ["operate", "stand", "walk"]);
+    assert.deepEqual(second.interrupts, first.interrupts);
+    assert.notEqual(second.interrupts, first.interrupts);
+    assert.notEqual(second.interrupts.stand, first.interrupts.stand);
+    assert.notEqual(first.interrupts.stand, first.interrupts.walk);
+  });
 });

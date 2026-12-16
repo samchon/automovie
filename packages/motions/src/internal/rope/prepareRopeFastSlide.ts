@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
@@ -36,6 +36,7 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ILine as IRopeLineLine } from "./rope-line/ILine";
 import { read as ropeLineRead } from "./rope-line/read";
@@ -225,9 +226,9 @@ export function prepareRopeFastSlide(
     carries: false,
   };
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: {
+    prepareHumanBaseOnly(context, {
+      clocks: [phases],
+      parts: [{
         ...held,
         tracks: [
           ...moving.value.tracks,
@@ -248,8 +249,7 @@ export function prepareRopeFastSlide(
         ],
         defaults: defaultSpeed === undefined ? [] : [defaultSpeed.use],
         ends: { kind: "hanging" },
-      },
-      parts: [],
+      }],
     }),
     entered,
     staged,

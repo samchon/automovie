@@ -8,9 +8,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IRiseStage as IRiseStageInternal } from "./IRiseStage";
 import { RISE_ROUTES } from "./RISE_ROUTES";
@@ -79,18 +79,14 @@ export function floorGetUp(
     );
     if (!prepared.success) return withContactWarnings({ ...prepared, errors: [...base.errors, ...prepared.errors] }, admitted, timing, base);
     return withContactWarnings(
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: prepared.value,
-        base,
-        parts: [],
-      }),
+      prepareHumanBaseOnly(context, { clocks: [prepared.value], parts: [base] }),
       admitted,
       timing,
       prepared,
     );
   }
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    prepareHumanBaseOnly(context, {
       interrupts: {
         any: [
           {
@@ -100,10 +96,9 @@ export function floorGetUp(
           },
         ],
       },
-      phases,
-      base,
+      clocks: [phases],
+      parts: [base],
       decisive: "standing",
-      parts: [],
     }),
     admitted,
     timing,

@@ -194,7 +194,11 @@ export namespace AutoMovieCoreXpbdArticulation {
     /** The axis's index in the edge's axes. */
     axis: number;
 
-    /** The motor's positive cap over the substep, newton metre seconds. */
+    /**
+     * The motor's positive cap over the substep, newton metre seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     cap: number;
 
     /** The motor's negative cap over the substep, newton metre seconds. */

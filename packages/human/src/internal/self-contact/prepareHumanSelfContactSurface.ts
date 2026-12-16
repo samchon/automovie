@@ -11,8 +11,11 @@ import type { IHumanContactAccumulator } from "./IHumanContactAccumulator";
 import type { IHumanContactFace } from "./IHumanContactFace";
 import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
 import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
+import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
 import type { IHumanSelfContactSurface } from "./IHumanSelfContactSurface";
 import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
+import { inspectHumanContactFace } from "./inspectHumanContactFace";
+import type { IHumanContactFaceEvidence } from "./IHumanContactFaceEvidence";
 import { prepareHumanSelfContactDepth } from "./prepareHumanSelfContactDepth";
 
 /**
@@ -33,9 +36,39 @@ export function prepareHumanSelfContactSurface(
   const vertexCount: number = surface.positions.length / 3;
   if (surface.vertexRegions.length !== vertexCount)
     throw new Error("Self-contact needs one region per vertex.");
-  const indices: Int32Array = Int32Array.from(surface.indices);
+  // Validate original numbers before narrowing. A fractional index or a
+  // multiple of 2^32 would otherwise silently become a different vertex.
+  const original: number[] = Array.from(surface.indices);
+  const representatives: Int32Array = new Int32Array(vertexCount);
+  const filled: Int32Array = new Int32Array(vertexCount);
+  const contact: (
+    positions: ArrayLike<number>,
+    options?: IAutoMovieMeshSelfCrossingOptions,
+  ) => IAutoMovieMeshSelfContact = AutoMovieCoreMeshCrossingQuery.prepareSelf(
+    {
+      positions: Array.from(surface.positions),
+      normals: null,
+      uvs: null,
+      indices: original,
+      skin: null,
+      ...(surface.physicalVertices === undefined
+        ? {}
+        : { physicalVertices: surface.physicalVertices }),
+    },
+    (ids: readonly number[]): void => {
+      // Reuse the fan cursor as a dense first-occurrence table. Zero means
+      // unseen. Explicit seams and position-only welds follow one authority.
+      for (let v: number = 0; v < vertexCount; ++v) {
+        const id: number = ids[v]!;
+        if (filled[id] === 0) filled[id] = v + 1;
+        representatives[v] = filled[id]! - 1;
+      }
+    },
+  );
+  const indices: Int32Array = Int32Array.from(original);
   const triangleCount: number = indices.length / 3;
-  const regionCount: number = surface.regions.length;
+  const regions: readonly string[] = surface.regions;
+  const regionCount: number = regions.length;
 
   // A triangle belongs to the region most of its corners hold, else its first
   // corner's.
@@ -61,22 +94,10 @@ export function prepareHumanSelfContactSurface(
 
   // Vertices sharing a physical source are one point: the first stands for
   // the rest, and the pockets flood across seams through it.
-  const representatives: Int32Array = new Int32Array(vertexCount);
   const regionalCopies: Map<number, Map<number, number>> = new Map();
-  const firstOfSource: Map<string, number> = new Map();
   for (let v: number = 0; v < vertexCount; ++v) {
-    const id: number | null | undefined =
-      surface.physicalVertices?.vertices[v];
-    if (id === null || id === undefined) {
-      representatives[v] = v;
-      continue;
-    }
-    const source = surface.physicalVertices!.sources[id]!;
-    const key: string = `${source.domain}\u0000${source.id}`;
-    const first: number | undefined = firstOfSource.get(key);
-    if (first === undefined) firstOfSource.set(key, v);
-    representatives[v] = first ?? v;
-    if (first === undefined) continue;
+    const first: number = representatives[v]!;
+    if (first === v) continue;
     const region: number = surface.vertexRegions[v]!;
     if (surface.vertexRegions[first] === region) continue;
     let copies: Map<number, number> | undefined = regionalCopies.get(first);
@@ -98,7 +119,7 @@ export function prepareHumanSelfContactSurface(
   // fan serves the pocket walk and the closest feature's boundary test.
   const offsets: Int32Array = degrees;
   const corners: Int32Array = new Int32Array(offsets[vertexCount]!);
-  const filled: Int32Array = offsets.slice(0, vertexCount);
+  filled.set(offsets.subarray(0, vertexCount));
   for (let t: number = 0; t < triangleCount; ++t)
     for (let corner: number = 0; corner < 3; ++corner) {
       const v: number = representatives[indices[3 * t + corner]!]!;
@@ -107,23 +128,7 @@ export function prepareHumanSelfContactSurface(
       filled[v] = at + 1;
     }
 
-  const contact: (
-    positions: ArrayLike<number>,
-    options?: IAutoMovieMeshSelfCrossingOptions,
-  ) => IAutoMovieMeshSelfContact = AutoMovieCoreMeshCrossingQuery.prepareSelf(
-    {
-      positions: Array.from(surface.positions),
-      normals: null,
-      uvs: null,
-      indices: Array.from(indices),
-      skin: null,
-      ...(surface.physicalVertices === undefined
-        ? {}
-        : { physicalVertices: surface.physicalVertices }),
-    },
-  );
-  const bindDepth: ReturnType<typeof prepareHumanSelfContactDepth> =
-    prepareHumanSelfContactDepth({
+  const topology: IHumanSelfContactTopology = {
       indices,
       triangleRegions,
       vertexRegions: surface.vertexRegions,
@@ -132,7 +137,9 @@ export function prepareHumanSelfContactSurface(
       offsets,
       corners,
       regionTriangles,
-    });
+    };
+  const bindDepth: ReturnType<typeof prepareHumanSelfContactDepth> =
+    prepareHumanSelfContactDepth(topology);
 
   function measureFace(
     positions: ArrayLike<number>,
@@ -154,7 +161,7 @@ export function prepareHumanSelfContactSurface(
   }
 
   return {
-    regions: surface.regions,
+    regions,
     indices,
     triangleRegions,
     measure: (positions: ArrayLike<number>): IHumanSelfContactMeasurement => {
@@ -186,11 +193,25 @@ export function prepareHumanSelfContactSurface(
       const found: IAutoMovieMeshSelfContact = contact(positions, {
         margin: AutoMovieCoreFilmTolerance.REFINEMENT,
         onFacing: (triangle: number, other: number): void => {
-          accumulator(triangle, other).touching.add(triangle).add(other);
+          const pair: IHumanContactAccumulator = accumulator(triangle, other);
+          pair.touching.add(triangle).add(other);
+          // Facing callbacks arrive in hierarchy order. Keep one canonical
+          // pair, with constant storage per region pair even on dense skin.
+          const prior: IHumanContactAccumulator["witness"] = pair.witness;
+          if (prior === undefined || triangle < prior.triangle ||
+            (triangle === prior.triangle && other < prior.other))
+            pair.witness = { triangle, other, kind: "facing" };
         },
       });
       for (const crossing of found.crossings) {
         const pair: IHumanContactAccumulator = accumulator(crossing.triangle, crossing.other);
+        // Core already orders crossings by the two original ordinals.
+        if (pair.crossings.length === 0)
+          pair.witness = {
+            triangle: crossing.triangle,
+            other: crossing.other,
+            kind: crossing.coplanar ? "overlap" : "piercing",
+          };
         // Crossings of two regions list the lower region's triangle first.
         if (triangleRegions[crossing.triangle] === pair.low)
           pair.crossings.push(crossing.triangle, crossing.other);
@@ -221,18 +242,25 @@ export function prepareHumanSelfContactSurface(
             x.low - y.low || x.high - y.high,
         )
         .map(
-          (pair: IHumanContactAccumulator): IHumanSelfContactPair => ({
-            regions: [surface.regions[pair.low]!, surface.regions[pair.high]!],
-            crossings: pair.crossings.length / 2,
-            crossingArea: sum(pair.crossing),
-            ...depthOf(pair.low, pair.high, pair.crossings),
-            contactArea: sum(pair.touching) / 2,
-            triangles: [...pair.crossing].sort(
-              (x: number, y: number): number => x - y,
-            ),
-          }),
+          (pair: IHumanContactAccumulator): IHumanSelfContactPair => {
+            const triangles: number[] = [...pair.crossing].sort((x: number, y: number): number => x - y);
+            return {
+              regions: [regions[pair.low]!, regions[pair.high]!],
+              crossings: pair.crossings.length / 2,
+              crossingArea: sum(triangles),
+              ...depthOf(pair.low, pair.high, pair.crossings),
+              contactArea: sum([...pair.touching].sort((x: number, y: number): number => x - y)) / 2,
+              triangles,
+              witness: pair.witness!,
+            };
+          },
         );
-      return { pairs: measured, milliseconds: performance.now() - start };
+      return {
+        pairs: measured,
+        milliseconds: performance.now() - start,
+        inspect: (triangle: number): IHumanContactFaceEvidence =>
+          inspectHumanContactFace(topology, positions, triangle),
+      };
     },
   };
 }

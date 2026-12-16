@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
+import { prepareMotionClock } from "../phase-clock/prepareMotionClock";
 import type { IMotionIntervalPrepared } from "../phase-clock/IMotionIntervalPrepared";
 import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 import { prepareExtendHumanArmPhrase } from "./prepareExtendHumanArmPhrase";

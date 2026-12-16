@@ -9,6 +9,7 @@ import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHumanPlan } from "../IHumanPlan";
+import { prepareActionSummary } from "../prepareActionSummary";
 import { prepareHumanPlan } from "../prepareHumanPlan";
 import { readHumanActionPlan } from "../readHumanActionPlan";
 
@@ -35,9 +36,9 @@ export function prepareWinterPlan(
     ...clock, errors: placed.success ? clock.errors : [...placed.errors, ...clock.errors],
   }, placed);
   const yields: IAutoMovieMotionHumanActionPlan["yields"] = plan.yields ?? law.yields;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: { ...clock.value, events: (): [] => [] },
-    base: {
+  return prepareActionSummary(context, {
+    summaries: [{ ...clock.value, events: (): [] => [] }],
+    parts: [{
       ...placed,
       warnings: [...(placed.warnings ?? []), ...(clock.warnings ?? [])],
       value: prepareHumanPlan(
@@ -48,8 +49,8 @@ export function prepareWinterPlan(
               events: [...motion.events, { name: event.name, time: event.time }],
             },
       ),
-    },
-    parts: [],
+    }],
+    tails: [[]],
     interrupts: law.interrupts,
     ...(!placed.success || plan.contact === undefined ? {} : { decisive: plan.contact }),
     ...(yields === undefined ? {} : { yields }),

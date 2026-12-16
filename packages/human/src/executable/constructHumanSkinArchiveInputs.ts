@@ -18,6 +18,7 @@ import { realizeHumanEyePieces } from "../internal/head/eye-construction/realize
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
 import type { IHumanPieceTask } from "./IHumanPieceTask";
 import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
+import { readHumanPieceGroups } from "./readHumanPieceGroups";
 
 /**
  * Realize body, eyes, mouth pieces and preparation options from one
@@ -121,7 +122,7 @@ export function constructHumanSkinArchiveInputs(
   // Keep the instrumented serial reference intact. Only the realized pocket
   // names determine which globes survive publication, never their geometry.
   let real: IAutoMovieConstructionRealization.IRealization;
-  let groups: IAutoMovieHumanF1.IPiece[][] | undefined;
+  let groups: ReturnType<typeof readHumanPieceGroups> | undefined;
   if (hooks?.runPieces !== undefined && profile === undefined) {
     const tasks: IHumanPieceTask[] = [];
     for (const group of ["upper", "lower", "tongue"] as const)
@@ -136,7 +137,9 @@ export function constructHumanSkinArchiveInputs(
       chord: spec.piecesChord,
       ...(eyeGrid === undefined ? {} : { grid: eyeGrid }),
     });
-    [real, groups] = hooks.runPieces(tasks, realizeBody);
+    const [body, replies] = hooks.runPieces(tasks, realizeBody);
+    real = body;
+    groups = readHumanPieceGroups(replies);
   } else real = realizeBody();
   const eyes: IAutoMovieHumanF1.IPiece[] = realizeHumanEyePieces(
     placed,
@@ -146,7 +149,7 @@ export function constructHumanSkinArchiveInputs(
     spec.piecesChord,
     profile,
     eyeGrid,
-    groups === undefined ? undefined : groups[3]![0],
+    groups?.eye,
   );
   const mouthPieces: IAutoMovieHumanF1.IPiece[] =
     groups === undefined
@@ -155,19 +158,14 @@ export function constructHumanSkinArchiveInputs(
           profile,
           hydrateHumanSkinMouthLod(spec.mouthLod),
         )
-      : [
-          groups[0]![0]!,
-          groups[1]![0]!,
-          groups[0]![1]!,
-          groups[1]![1]!,
-          groups[2]![0]!,
-        ];
+      : groups.mouth;
   const phase: ((name: string) => void) | undefined = hooks?.phase;
   return {
     mesh: real.mesh,
     frames: placed.frames,
     options: {
       revision: spec.revision,
+      ...(spec.jaw === undefined ? {} : { jaw: spec.jaw }),
       ...(spec.skeletonId === undefined ? {} : { skeletonId: spec.skeletonId }),
       ...(spec.method === undefined ? {} : { method: spec.method }),
       ...(spec.correctives === undefined

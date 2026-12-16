@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { preserveHumanSettlement } from "../part-composition/preserveHumanSettlement";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
@@ -93,9 +94,9 @@ export function withTurningProp(
       },
     }),
   };
-  return {
+  return preserveHumanSettlement(under, {
     ...under,
     prop: (subject: string): IAutoMovieMotionHumanPropReader =>
       subject === prop ? reader : context.prop(subject),
-  };
+  });
 }

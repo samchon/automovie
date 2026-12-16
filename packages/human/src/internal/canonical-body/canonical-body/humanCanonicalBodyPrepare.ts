@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
-  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanCanonicalSolids,
   IAutoMovieHumanParameters,
@@ -16,11 +15,10 @@ import type {
 
 import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/rig/AutoMovieHumanCanonicalBind";
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
-import { humanArmConstructionExpected } from "../../arm/arm-construction/humanArmConstructionExpected";
-import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
-import { humanBodyAnatomySexOf } from "../../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
+import { humanBodyAnatomyPrepare } from "../../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
+import { humanBodyLawSourcesFromDefinition } from "../../body-anatomy/body-law/humanBodyLawSourcesFromDefinition";
 import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-strength/IHumanJointStrengthPerson";
-import { humanCanonicalBindOf } from "../canonical-bind/humanCanonicalBindOf";
+import { humanCanonicalBindFromSources } from "../canonical-bind/humanCanonicalBindFromSources";
 import { humanCanonicalProfileBuild } from "../canonical-profile/humanCanonicalProfileBuild";
 import { HUMAN_CANONICAL_BODY_DIGIT_SHARES } from "./HUMAN_CANONICAL_BODY_DIGIT_SHARES";
 import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
@@ -55,10 +53,11 @@ export function humanCanonicalBodyPrepare(
   params: IAutoMovieHumanParameters,
   options: IAutoMovieHumanCanonicalBody.IPrepareOptions,
 ): IAutoMovieHumanCanonicalBody.IBody {
+  const definition = humanBodyAnatomyPrepare(params);
+  const sources = humanBodyLawSourcesFromDefinition(definition);
   const anatomy: AutoMovieHumanCanonicalBind.IOutput =
-    humanCanonicalBindOf(params);
-  const measures: IAutoMovieHumanBodyMeasures =
-    humanBodyAnatomyResolve(params);
+    humanCanonicalBindFromSources(sources);
+  const { measures } = definition;
   const scale: number = measures.stature / anatomy.stature / 1000;
   function girth(millimetres: number): number {
     return millimetres / 1000 / (2 * Math.PI);
@@ -116,9 +115,7 @@ export function humanCanonicalBodyPrepare(
       {
         ...options,
         person: {
-          male:
-            humanBodyAnatomySexOf(params) ===
-            AutoMovieHumanSex.Male,
+          male: measures.sex === AutoMovieHumanSex.Male,
           height: measures.stature / 1000,
           mass: options.mass,
         },
@@ -130,21 +127,12 @@ export function humanCanonicalBodyPrepare(
   // it: the given hand measure, or the breadth the body predicts from its
   // stature and hand tape (world millimetres), as the arm construction reads
   // a hand without measures.
-  const predicted: number = humanArmConstructionExpected(
-    measures.stature,
-    measures.handCircumference,
-    1,
-  ).breadth;
-  const hands: NonNullable<IAutoMovieHumanParameters["extremities"]>["hands"] =
-    params.extremities?.hands;
+  const hands = sources.limbs.arms;
   return {
     ...rig,
     anthropometry: {
       handBreadth:
-        ((hands?.left?.handBreadth ?? predicted) +
-          (hands?.right?.handBreadth ?? predicted)) /
-        2 /
-        1000,
+        (hands.left.breadth + hands.right.breadth) / 2 / hands.scale / 1000,
     },
   };
 }

@@ -28,10 +28,10 @@ import { humanSkeletonLawBody } from "../../kinematics/skeleton-law/humanSkeleto
 import { humanNeckSourceOf } from "../../neck/neck-source/humanNeckSourceOf";
 import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanTrunkSolverSolve } from "../../trunk/trunk-solver/humanTrunkSolverSolve";
-import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
-import { humanBodyAnatomySexOf } from "../body-anatomy/humanBodyAnatomySexOf";
+import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
 import { humanBodyBoxDiagnose } from "../body-box/humanBodyBoxDiagnose";
 import { humanLimbSourcesCreate } from "../limb-sources/humanLimbSourcesCreate";
+import type { IHumanBodySourceFactory } from "./IHumanBodySourceFactory";
 
 /**
  * Resolve source invocation inputs and expose explicit common/original requests.
@@ -39,9 +39,12 @@ import { humanLimbSourcesCreate } from "../limb-sources/humanLimbSourcesCreate";
  * a head, trunk tree or raw chain.
  */
 export function humanBodySourcesCreate(
-  input: IAutoMovieHumanBodySources.IInput,
+  definition: IHumanBodyDefinition,
+  create: IHumanBodySourceFactory,
 ): IAutoMovieHumanBodySources.IOriginal {
-  const sex: AutoMovieHumanSex = humanBodyAnatomySexOf(input.params);
+  const { params, measures } = definition;
+  const input: IAutoMovieHumanBodySources.IInput = { ...create(definition), params };
+  const sex: AutoMovieHumanSex = measures.sex;
   const scale: number = input.limbs.legs.scale;
 
   // This is HeadLandmarks.layout's public stature arithmetic, before any
@@ -50,11 +53,9 @@ export function humanBodySourcesCreate(
     (input.headInputs.height - input.headInputs.head.height) * scale +
     input.headInputs.head.height * scale;
   const frame: IAutoMovieHumanBodyFrame.IOutput =
-    humanBodyFrameCreate(humanBodyAnatomyResolve(input.params), scale);
+    humanBodyFrameCreate(measures, scale);
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
-    ...humanBodyBoxDiagnose(
-      humanBodyAnatomyResolve(input.params),
-    ),
+    ...humanBodyBoxDiagnose(measures),
   ];
   const milliseconds: IAutoMovieHumanBodySources.IOriginal["milliseconds"] = {
     common: null,
@@ -305,7 +306,7 @@ export function humanBodySourcesCreate(
     (): IAutoMovieHumanLimbSources.IOutput => {
       limbs ??= humanLimbSourcesCreate({
         rest: limbRest(),
-        measures: humanBodyAnatomyResolve(input.params),
+        measures,
         arms: input.limbs.arms,
         feet: input.limbs.feet,
         scale,

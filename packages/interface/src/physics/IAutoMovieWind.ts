@@ -16,7 +16,11 @@ export interface IAutoMovieWind {
 export namespace IAutoMovieWind {
   /** Seeded gusts. */
   export interface IGusts {
-    /** The gusts' standard deviation over the mean speed, not negative. */
+    /**
+     * The gusts' standard deviation over the mean speed, not negative.
+     *
+     * @minimum 0
+     */
     intensity: number;
 
     /**

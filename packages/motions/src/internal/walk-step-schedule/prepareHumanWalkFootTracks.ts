@@ -125,8 +125,13 @@ export function prepareHumanWalkFootTracks(
     let time: number = 0;
     let strike: number = 0;
     const until: number = Math.max(plan.end, end - start);
-    function hold(from: number, to: number, foot: IWalkFootEnd): void {
-      if (to > from) spans.push({ start: from, end: to, hold: foot });
+    // Subtracting the opening can give the same local time for an exact
+    // landing and the next action instant. Decide only a terminal flat
+    // hold on the action clock. Swing and rocker spans stay independent.
+    const closing: number = Math.max(start + plan.end, end);
+    function hold(from: number, to: number, foot: IWalkFootEnd, final: boolean): void {
+      if (final ? closing > start + from : to > from)
+        spans.push({ start: from, end: to, hold: foot });
     }
     function plant(
       from: number,
@@ -137,7 +142,7 @@ export function prepareHumanWalkFootTracks(
       if (to > from || (from === to && to === until))
         bearing.push({ start: from, end: to, socket });
     }
-    function onHeel(until: number, down: IWalkFootEnd): void {
+    function onHeel(until: number, down: IWalkFootEnd, final: boolean = false): void {
       const flatAt: number = Math.min(until, time + 0.2 * plan.period);
       if (strike < 0 && flatAt > time) {
         const rock: (pitch: number) => IWalkFootEnd =
@@ -148,8 +153,8 @@ export function prepareHumanWalkFootTracks(
           end: flatAt,
           read: (u: number): IWalkFootEnd => rock(pitch * (1 - share(u))),
         });
-        hold(flatAt, until, down);
-      } else hold(time, until, down);
+        hold(flatAt, until, down, final);
+      } else hold(time, until, down, final);
       plant(time, until, "heel");
     }
     for (const [i, step] of own.entries()) {
@@ -279,7 +284,7 @@ export function prepareHumanWalkFootTracks(
       footprint = step;
       time = step.lands;
     }
-    onHeel(until, flat(footprint, time));
-    return { ...bake(spans, start, lever), bearing };
+    onHeel(until, flat(footprint, time), true);
+    return { ...bake(spans, start, lever, closing), bearing };
   };
 }

@@ -33,12 +33,16 @@ export namespace IAutoMovieMarkSupportWrenches {
      * Cache step each record governs, seconds: the reciprocal of the cache
      * rate; AutoMovieCoreCompositionContact.prepareMarkSupportWrenches
      * rejects nonpositive values.
+     *
+     * @exclusiveMinimum 0
      */
     interval: number;
     /**
      * Arrow length per newton, metres/newton;
      * AutoMovieCoreCompositionContact.prepareMarkSupportWrenches rejects
      * nonpositive values.
+     *
+     * @exclusiveMinimum 0
      */
     metresPerNewton: number;
   };

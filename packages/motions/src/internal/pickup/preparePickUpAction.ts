@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionHumanPickUp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { PICKUP_CUTS } from "./PICKUP_CUTS";
+import { compilePickUpAction } from "./compilePickUpAction";
 
 /** Prepare the displayed pickup with its custody and interruption rules. */
 export function preparePickUpAction(
@@ -15,15 +16,13 @@ export function preparePickUpAction(
     context,
   );
   if (!pickup.success) return pickup;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      ...pickup.value,
-      family: "pickUp",
-      interrupts: PICKUP_CUTS,
-      overlay: true,
-    },
-  );
+  const prepared: ReturnType<typeof compilePickUpAction> = compilePickUpAction(context, {
+    summaries: [pickup.value.phases],
+    parts: [pickup.value.base],
+    tails: [pickup.value.parts],
+    decisive: pickup.value.decisive,
+    interrupts: PICKUP_CUTS,
+  });
   return pickup.warnings === undefined
     ? prepared
     : {

@@ -53,6 +53,8 @@ export namespace IAutoMovieMotionProfile {
      * The centre of mass's distance from the hinge's axis, projected square to
      * the axis and to the horizontal, metres, positive: the lever gravity turns
      * it by.
+     *
+     * @exclusiveMinimum 0
      */
     arm: number;
 

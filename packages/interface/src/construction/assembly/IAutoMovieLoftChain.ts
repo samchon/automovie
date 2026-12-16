@@ -81,6 +81,8 @@ export interface IAutoMovieLoftChain {
    * At least two principal layers in increasing physical station millimetres.
    * The layer station also gives world height for an unframed horizontal
    * section.
+   *
+   * @minItems 2
    */
   layers: IAutoMovieLoftChain.ILayer[];
 

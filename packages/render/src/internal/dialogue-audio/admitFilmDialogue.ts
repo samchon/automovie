@@ -1,5 +1,5 @@
 import { AutoMovieCoreSound } from "@automovie/core";
-import { AutoMovieIngestAudio } from "@automovie/ingest";
+import { AutoMovieIngestAudio } from "@automovie/exchange";
 import type {
   IAutoMovieAdmitProductionTtsReceipt,
   IAutoMovieMixFilmSound,

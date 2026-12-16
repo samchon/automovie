@@ -25,6 +25,8 @@ export namespace IAutoMovieMotionHumanThrowPottery {
      * Seconds of the pull before tempo scaling; positive. Required: no natural
      * value is defined, so the author sets it (provisional: no timing study was
      * read).
+     *
+     * @exclusiveMinimum 0
      */
     duration: number;
   }

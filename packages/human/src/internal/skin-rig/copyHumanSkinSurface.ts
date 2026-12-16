@@ -15,11 +15,20 @@ import type { IAutoMovieConstructionRealization } from "@automovie/interface";
  * https://github.com/isl-org/Open3D/blob/v0.19.0/LICENSE
  *
  * Positions and indices become the prepared mesh's own arrays. The input
- * charts and owner labels are read-only during preparation.
+ * charts and owner labels are read-only during preparation. Keep the raw
+ * stations for binding. The separate normalized chart measures the span of
+ * each owner on the surviving rows, including distinct seam coordinates.
+ *
+ * @param source Realized surface before skin preparation.
+ * @param onRemap Receive null for identity, otherwise the retained ordinal
+ *   or -1 for each original row. The map is final and safe to retain.
  */
 export function copyHumanSkinSurface(
   source: IAutoMovieConstructionRealization.IMesh,
-): IAutoMovieConstructionRealization.IMesh {
+  onRemap?: (rawToRetained: Int32Array | null) => void,
+): IAutoMovieConstructionRealization.IMesh & {
+  readonly normalizedCoordinates: Float64Array;
+} {
   const count: number = source.positions.length / 3;
   const remap: Int32Array = new Int32Array(count);
   let used: number = 0;
@@ -31,30 +40,63 @@ export function copyHumanSkinSurface(
       ++used;
     }
   }
-  if (used === count)
-    return {
-      positions: Array.from(source.positions),
-      indices: Array.from(source.indices),
-      coordinates: source.coordinates,
-      owners: source.owners,
-    };
-
-  const positions: number[] = new Array<number>(3 * used);
-  const coordinates: number[] = new Array<number>(3 * used);
-  let next: number = 0;
-  for (let v: number = 0; v < count; ++v) {
-    if (remap[v] === 0) continue;
-    remap[v] = next;
-    for (let k: number = 0; k < 3; ++k) {
-      positions[3 * next + k] = source.positions[3 * v + k]!;
-      coordinates[3 * next + k] = source.coordinates[3 * v + k]!;
-    }
-    ++next;
+  const minimum: Float64Array = new Float64Array(source.owners.length).fill(Infinity);
+  const maximum: Float64Array = new Float64Array(source.owners.length).fill(-Infinity);
+  function measure(owner: number, station: number): void {
+    if (station < minimum[owner]!) minimum[owner] = station;
+    if (station > maximum[owner]!) maximum[owner] = station;
   }
+  let positions: number[];
+  let indices: number[];
+  let coordinates: number[];
+  if (used === count) {
+    positions = Array.from(source.positions);
+    indices = Array.from(source.indices);
+    coordinates = source.coordinates;
+    for (let i: number = 0; i < 3 * count; i += 3)
+      measure(coordinates[i]!, coordinates[i + 1]!);
+  } else {
+    positions = new Array<number>(3 * used);
+    coordinates = new Array<number>(3 * used);
+    let next: number = 0;
+    for (let v: number = 0; v < count; ++v) {
+      if (remap[v] === 0) {
+        remap[v] = -1;
+        continue;
+      }
+      remap[v] = next;
+      const from: number = 3 * v;
+      const to: number = 3 * next++;
+      const owner: number = source.coordinates[from]!;
+      const station: number = source.coordinates[from + 1]!;
+      measure(owner, station);
+      positions[to] = source.positions[from]!;
+      positions[to + 1] = source.positions[from + 1]!;
+      positions[to + 2] = source.positions[from + 2]!;
+      coordinates[to] = owner;
+      coordinates[to + 1] = station;
+      coordinates[to + 2] = source.coordinates[from + 2]!;
+    }
+    indices = source.indices.map((v: number): number => remap[v]!);
+  }
+  const spans: Float64Array = maximum;
+  for (let owner: number = 0; owner < spans.length; ++owner)
+    spans[owner] = maximum[owner]! - minimum[owner]!;
+  const normalizedCoordinates: Float64Array = new Float64Array(3 * used);
+  for (let i: number = 0; i < 3 * used; i += 3) {
+    const owner: number = coordinates[i]!;
+    const span: number = spans[owner]!;
+    normalizedCoordinates[i] = owner;
+    normalizedCoordinates[i + 1] =
+      span > 1e-9 ? (coordinates[i + 1]! - minimum[owner]!) / span : 0;
+    normalizedCoordinates[i + 2] = coordinates[i + 2]!;
+  }
+  onRemap?.(used === count ? null : remap);
   return {
     positions,
-    indices: source.indices.map((v: number): number => remap[v]!),
+    indices,
     coordinates,
     owners: source.owners,
+    normalizedCoordinates,
   };
 }

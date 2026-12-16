@@ -72,16 +72,16 @@ import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
-import { chainCoincidentHumanSkinVertices } from "./chainCoincidentHumanSkinVertices";
 import { compactHumanSkin } from "./compactHumanSkin";
 import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
 import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
+import { createHumanHarmonicProfile } from "./createHumanHarmonicProfile";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
+import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
-import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { humanVisemeJoints } from "./humanVisemeJoints";
 import { packHumanSkinTop4Weights } from "./packHumanSkinTop4Weights";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
@@ -89,6 +89,7 @@ import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
 import { prepareHumanSkinSlotTables } from "./prepareHumanSkinSlotTables";
+import { prepareHumanSkinWelds } from "./prepareHumanSkinWelds";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanSkinWeightKernel } from "./prepareHumanSkinWeightKernel";
 import { prepareHumanTongueContacts } from "./prepareHumanTongueContacts";
@@ -96,6 +97,7 @@ import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 import { solveHumanVisemeTongues } from "./solveHumanVisemeTongues";
+import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
@@ -106,6 +108,8 @@ import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
  * Every per-vertex table is a flat typed or number array indexed by vertex,
  * owner or palette joint; objects are built only where an API returns one.
  * Each stage's wall-clock time is recorded in `stages`.
+ * The internal row observer sees the final raw-to-retained map, or null
+ * when all source rows survive. Its own work is excluded from stage time.
  */
 export function prepareHumanSkin(
   source: Pick<
@@ -114,6 +118,7 @@ export function prepareHumanSkin(
   >,
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   options: IPrepareHumanSkinOptions,
+  onRemap?: (rawToRetained: Int32Array | null) => void,
 ): IAutoMovieHumanPreparedSkin {
   const revision: string = options.revision ?? "default";
   const skeletonId: string = options.skeletonId ?? "human-realistic";
@@ -147,11 +152,27 @@ export function prepareHumanSkin(
           clock += performance.now() - start;
         };
 
-  const { mouth, faceLandmarks }: IPrepareHumanSkinOptions = options;
+  const { faceLandmarks }: IPrepareHumanSkinOptions = options;
   const eye: IAutoMovieHumanSegmentFrame | undefined = frames.get("eye");
   if (eye === undefined)
     throw new Error('prepareHumanSkin: missing segment frame "eye".');
-  const jaw: IHumanJawRig = deriveHumanJawRig(eye.origin, mouth);
+  const jaw: IHumanJawRig = options.jaw === undefined
+    ? deriveHumanJawRig(eye.origin, options.mouth)
+    : deriveRegisteredHumanJaw(options.mouth, options.jaw);
+  let mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
+  if (jaw.registration) {
+    // Only the sagittal anatomy carries a 2D pivot. Intersect the
+    // registered rotation axis with z = 0. The rig retains the 3D line.
+    const axis: AutoMovieVector3Tuple = jaw.registration.axes[2];
+    const distance: number = jaw.pivot[2] / axis[2];
+    mouth = {
+      ...mouth,
+      jaw: [
+        (jaw.pivot[0] - axis[0] * distance) * 1000,
+        (jaw.pivot[1] - axis[1] * distance) * 1000,
+      ],
+    };
+  }
   const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
     frames,
     jaw,
@@ -210,36 +231,20 @@ export function prepareHumanSkin(
 
   // Body helper rays above read only indexed triangles. All following
   // fields address the vertices of the surviving surface.
-  const mesh: IAutoMovieConstructionRealization.IMesh = copyHumanSkinSurface(
+  const mesh: ReturnType<typeof copyHumanSkinSurface> = copyHumanSkinSurface(
     source,
+    onRemap === undefined
+      ? undefined
+      : (map): void => {
+          const start: number = performance.now();
+          onRemap(map);
+          clock += performance.now() - start;
+        },
   );
   const vertexCount: number = mesh.positions.length / 3;
   const ownerCount: number = mesh.owners.length;
 
-  // Normalize station coordinate `a` into [0, 1] per surface owner.
-  const ownerStationMin: Float64Array = new Float64Array(ownerCount).fill(
-    Infinity,
-  );
-  const ownerStationMax: Float64Array = new Float64Array(ownerCount).fill(
-    -Infinity,
-  );
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const oi: number = mesh.coordinates[3 * v]!;
-    const a: number = mesh.coordinates[3 * v + 1]!;
-    if (a < ownerStationMin[oi]!) ownerStationMin[oi] = a;
-    if (a > ownerStationMax[oi]!) ownerStationMax[oi] = a;
-  }
-  const coordinates: Float64Array = new Float64Array(3 * vertexCount);
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const oi: number = mesh.coordinates[3 * v]!;
-    const span: number = ownerStationMax[oi]! - ownerStationMin[oi]!;
-    coordinates[3 * v] = oi;
-    coordinates[3 * v + 1] =
-      span > 1e-9
-        ? (mesh.coordinates[3 * v + 1]! - ownerStationMin[oi]!) / span
-        : 0;
-    coordinates[3 * v + 2] = mesh.coordinates[3 * v + 2]!;
-  }
+  const coordinates: Float64Array = mesh.normalizedCoordinates;
   lap("coordinates");
 
   const tWeightSetup: number =
@@ -355,21 +360,14 @@ export function prepareHumanSkin(
   // nanometre topology for physical aliases, jaw weights and facial motion
   // to keep the two sides of the fissure independent.
   const tWeld: number = emitSubStage === undefined ? 0 : performance.now();
-  const micro: Int32Array = groupCoincidentHumanSkinVertices(
-    mesh.positions,
-    1e5,
-  );
-  const nano: Int32Array = groupCoincidentHumanSkinVertices(
-    mesh.positions,
-    1e9,
-  );
+  const { micro, nano, groups } = prepareHumanSkinWelds(mesh.positions);
   // Sum each group's weights per palette joint, in vertex then slot order, into
   // one reused accumulator; `touched` keeps first-touch order.
   const weldedBones: number[] = [0, 0, 0, 0];
   const weldedWeights: number[] = [0, 0, 0, 0];
   let weldedGroups: number = 0;
   let weldedVertices: number = 0;
-  for (const group of chainCoincidentHumanSkinVertices(micro)) {
+  for (const group of groups) {
     if (emitSubStage !== undefined) {
       ++weldedGroups;
       weldedVertices += group.length;
@@ -616,10 +614,10 @@ export function prepareHumanSkin(
       },
     });
   }
+  const corners: Map<string, symbol> | undefined =
+    emitSubStage === undefined ? undefined : new Map();
   const lidHarmonicProfile: IHumanHarmonicProfile | undefined =
-    emitSubStage === undefined
-      ? undefined
-      : { patches: 0, unknowns: 0, edges: 0, solves: 0, iterations: 0 };
+    corners === undefined ? undefined : createHumanHarmonicProfile(corners);
   if (lids !== null) {
     const tLidWeigh: number =
       emitSubStage === undefined ? 0 : performance.now();
@@ -646,6 +644,7 @@ export function prepareHumanSkin(
         counts: {
           lidVertices,
           harmonicPatches: lidHarmonicProfile!.patches,
+          ...lidHarmonicProfile!.counts,
           harmonicUnknowns: lidHarmonicProfile!.unknowns,
           harmonicEdges: lidHarmonicProfile!.edges,
           harmonicSolves: lidHarmonicProfile!.solves,
@@ -664,9 +663,7 @@ export function prepareHumanSkin(
   // Jaw weights and posed displacements share one harmonic solve operator
   // between the moving lip rims and the mucosa bound to each jaw.
   const mouthHarmonicProfile: IHumanHarmonicProfile | undefined =
-    emitSubStage === undefined
-      ? undefined
-      : { patches: 0, unknowns: 0, edges: 0, solves: 0, iterations: 0 };
+    corners === undefined ? undefined : createHumanHarmonicProfile(corners);
   const tLining: number = emitSubStage === undefined ? 0 : performance.now();
   const liningField: IHumanMouthLiningField | null = fillHumanMouthLining({
     crease,
@@ -680,6 +677,7 @@ export function prepareHumanSkin(
     weights,
     harmonicProfile: mouthHarmonicProfile,
   });
+  corners?.clear();
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "lining",
@@ -688,6 +686,7 @@ export function prepareHumanSkin(
       counts: {
         liningVertices: liningField?.vertices.length ?? 0,
         harmonicPatches: mouthHarmonicProfile!.patches,
+        ...mouthHarmonicProfile!.counts,
         harmonicUnknowns: mouthHarmonicProfile!.unknowns,
         harmonicEdges: mouthHarmonicProfile!.edges,
         harmonicSolves: mouthHarmonicProfile!.solves,
@@ -753,8 +752,12 @@ export function prepareHumanSkin(
         rims: region.rims,
         mouth,
       });
+  const registeredJaw: IAutoMovieHumanPreparedSkin["jaw"] | undefined = jaw.registration?.metric;
   const carried: IAutoMovieMeshMorphTarget[] = prepareHumanFaceUnitTargets({
     region,
+    keep: registeredJaw === undefined
+      ? undefined
+      : (name: string): boolean => supportsHumanJawChannel(registeredJaw, name),
     followers,
     coincident: nano,
     coordinates: mesh.coordinates,
@@ -1305,7 +1308,8 @@ export function prepareHumanSkin(
     mouthMeshes,
     coordinates,
     owners: mesh.owners,
-    jaw: {
+    jaw: jaw.registration?.metric ?? {
+      type: "chord",
       reach: jaw.reach * 1000,
       protrusion: incisorShift("jawForward", 0) * 1000,
       lateral:

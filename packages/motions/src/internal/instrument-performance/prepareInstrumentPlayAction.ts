@@ -13,9 +13,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
@@ -25,6 +22,7 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanHandVoice } from "../prepared-tracks/prepareHumanHandVoice";
+import { PLAY_ACTION } from "./PLAY_ACTION";
 import { prepareSupportedInstrument } from "./prepareSupportedInstrument";
 
 /** Voice the notes and reserve the performing hands and optional pedal across the passage. */
@@ -126,30 +124,17 @@ export function prepareInstrumentPlayAction(
   const foot: ReturnType<typeof AutoMovieMotionHumanFoot.pedal> | undefined = pedal === undefined
     ? undefined
     : AutoMovieMotionHumanFoot.pedal(context, { ...pedal, phases });
-  const parts: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [
-    ...(voice.success ? [voice] : []),
-    ...(supported === undefined ? [] : [{ success: true as const, value: prepareHumanPart({ contacts: [supported.value.contact] }) }]),
-    ...(foot?.success === true ? [foot] : []),
-    ...(voice.success ? [] : [voice]),
-    ...(foot?.success === false ? [foot] : []),
-  ];
+  // Publish every admitted contribution before the first refusal. Keep a
+  // pedal refusal last so the caller retains the playable hand passage.
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
+  if (voice.success) parts.push(voice);
+  if (supported !== undefined)
+    parts.push({ success: true, value: prepareHumanPart({ contacts: [supported.value.contact] }) });
+  if (foot?.success === true) parts.push(foot);
+  if (!voice.success) parts.push(voice);
+  if (foot?.success === false) parts.push(foot);
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts,
-      decisive: "note1",
-      interrupts: {
-        any: [
-          {
-            window: { start: "recover", end: 1 },
-            kind: "inertialize",
-            entry: 0,
-            blend: AutoMovieMotionHumanCut.blend("smooth"),
-          },
-        ],
-      },
-    }),
+    PLAY_ACTION(context, { clocks: [phases], tails: [parts] }),
     supported,
     hand,
     site,

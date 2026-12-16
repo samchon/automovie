@@ -8,6 +8,8 @@ export namespace IAutoMovieTrackPath {
     /**
      * Ordered XYZ waypoints in local metres, at least two for open or three for
      * closed paths.
+     *
+     * @minItems 2
      */
     points: readonly IAutoMovieVector3[];
     /**

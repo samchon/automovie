@@ -21,7 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
@@ -39,6 +39,7 @@ import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionVa
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { standQuietKey } from "../locomotion/standQuietKey";
+import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SIDES } from "../reference-frames/SIDES";
 import { UP } from "../reference-frames/UP";
@@ -262,9 +263,9 @@ export function prepareRopeRappel(
   );
   const base: IAutoMovieMotionHumanPreparedPart | null = prepared.value;
   if (base === null) return noHumanMotionValue(prepared);
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: clock.phases,
-    base: {
+  return prepareHumanBaseWithPart(context, {
+    clocks: [clock.phases],
+    parts: [{
       ...prepared,
       value: {
         ...base,
@@ -283,16 +284,13 @@ export function prepareRopeRappel(
               : contact,
         ),
       },
-    },
-    parts: [
-      prepareHumanPart({
-        defaults: [
-          beat.use,
-          step.use,
-          ...(defaultSpeed === undefined ? [] : [defaultSpeed.use]),
-        ],
-      }),
-    ],
+    }, prepareHumanPart({
+      defaults: [
+        beat.use,
+        step.use,
+        ...(defaultSpeed === undefined ? [] : [defaultSpeed.use]),
+      ],
+    })],
   });
 
   function onLine(support: IAutoMovieMotionHumanContactWindowPropSupport): boolean {

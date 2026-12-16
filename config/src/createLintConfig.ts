@@ -103,24 +103,24 @@ export function createLintConfig(
                 selector:
                   'CallExpression[callee.object.name="Math"][callee.property.name="pow"]',
                 message:
-                  "Use AutoMovieEngineMath.pow (or powBinary64 inside @automovie/engine) instead of host Math.pow.",
+                  "Use AutoMovieCoreMath.pow (or powBinary64 inside @automovie/core) instead of host Math.pow.",
               },
               {
                 selector:
                   'CallExpression[callee.object.name="Math"][callee.property.value="pow"]',
                 message:
-                  "Use AutoMovieEngineMath.pow (or powBinary64 inside @automovie/engine) instead of host Math.pow.",
+                  "Use AutoMovieCoreMath.pow (or powBinary64 inside @automovie/core) instead of host Math.pow.",
               },
               {
                 selector:
                   'BinaryExpression[operator="**"]:not([right.type="NumericLiteral"][right.value=2]):not([right.type="BigIntLiteral"]):not([left.type="BigIntLiteral"])',
                 message:
-                  "Use AutoMovieEngineMath.pow (or powBinary64 inside @automovie/engine) for non-square exponentiation.",
+                  "Use AutoMovieCoreMath.pow (or powBinary64 inside @automovie/core) for non-square exponentiation.",
               },
               {
                 selector: 'BinaryExpression[operator="**="]',
                 message:
-                  "Use AutoMovieEngineMath.pow (or powBinary64 inside @automovie/engine) instead of **=.",
+                  "Use AutoMovieCoreMath.pow (or powBinary64 inside @automovie/core) instead of **=.",
               },
             ],
           }

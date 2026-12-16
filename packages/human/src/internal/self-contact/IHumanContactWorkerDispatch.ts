@@ -14,6 +14,8 @@ export interface IHumanContactWorkerDispatch {
   /** Fit a slice of independent region tasks over shared rest arrays. */
   fitRegions(
     input: IHumanContactFitInput,
+    /** Called before each region. Propagate a thrown cancellation unchanged. */
+    checkpoint?: () => void,
   ): (IAutoMovieImplicitRegion | null)[];
 
   /** Bind one shared bake context for subsequent `sampleWave` calls. */
@@ -22,8 +24,10 @@ export interface IHumanContactWorkerDispatch {
   /** Evaluate a slice of pure angle requests against the bound bake context. */
   sampleWave(
     requests: readonly IHumanContactSampleRequest[],
+    /** Called before each angle. Propagate a thrown cancellation unchanged. */
+    checkpoint?: () => void,
   ): IHumanContactSampleResult[];
 
-  /** Release the bound bake context and its cached rest queries. */
+  /** Release the current evaluator even after failed initialization or a prior reset. */
   clearBake(): void;
 }

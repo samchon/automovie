@@ -6,12 +6,9 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import {
+import type {
   AutoMovieMotionHumanAuthoring,
 } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import {
-  AutoMovieMotionHumanBase,
-} from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
@@ -22,6 +19,7 @@ import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { ContactResponseInstant } from "./ContactResponseInstant";
+import { GIVE } from "./give/GIVE";
 import { HOLD } from "./give/HOLD";
 import { RETURN } from "./give/RETURN";
 import { RISE } from "./give/RISE";
@@ -85,7 +83,9 @@ export function give(
   if (response?.success === false) return withContactWarnings(response, strength, clock, target);
   const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = response?.value ?? trunk(context, phases, window, contact, pull, intensity);
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    GIVE(context, {
+      clocks: [phases],
+      tails: [parts],
       interrupts: defineHumanCuts({
         rows: [
           { target: "any", window: "fromStroke", blend: "smooth" },
@@ -96,10 +96,6 @@ export function give(
       accepts: defineHumanCuts({
         rows: [{ target: "any", window: "anytime", blend: "reflex" }],
       }),
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      decisive: "strokeStart",
-      parts,
     }),
     strength,
     clock,

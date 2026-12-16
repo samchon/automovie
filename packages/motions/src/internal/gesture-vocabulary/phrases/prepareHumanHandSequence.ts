@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
@@ -30,6 +31,7 @@ import { prepareFitHumanDigits } from "../../body-kinematics/prepareFitHumanDigi
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { HUMAN_DIGIT_NAMES } from "../../hand-kinematics/HUMAN_DIGIT_NAMES";
 import { readHumanDigitBones } from "../../hand-kinematics/readHumanDigitBones";
+import { compileHumanJointStops } from "../../motion-compiler/composition/compileHumanJointStops";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -264,15 +266,22 @@ export function prepareHumanHandSequence<Instant extends string>(
     staged.push({ time: back, stop: true, angles: entered });
   }
 
+  const stops: ReturnType<typeof compileHumanJointStops<IStagedKey>> = compileHumanJointStops(staged);
   const tracks: IAutoMovieMotionHumanPreparedJoint[] = digits.flatMap(
     (digit: IDigit): IAutoMovieMotionHumanPreparedJoint[] =>
       digit.bones.map(
         (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
           const slot: number = AutoMovieCoreBoneIndex[bone];
+          const end: number = phases.end;
+          const angles: IAutoMovieMotionHumanPreparedCurve | undefined = stops?.(
+            (key: IStagedKey): IAutoMovieVector3 => key.angles[slot] ?? ZERO,
+          );
+          if (angles !== undefined)
+            return { type: "joint", start, end, bone, angles, blend: "replace" };
           return prepareHumanJointTrack({
             bone,
             start,
-            end: phases.end,
+            end,
             blend: "replace",
             angles: staged.map(
               (key: IStagedKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({

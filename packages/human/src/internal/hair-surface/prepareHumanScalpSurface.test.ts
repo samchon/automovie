@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+
+import { nclose } from "@automovie/config";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
+import { test } from "vitest";
+
+import type { IHumanScalpBinding } from "./IHumanScalpBinding";
+import { prepareHumanScalpSurface } from "./prepareHumanScalpSurface";
+
+/** Centred 2 × 2 × 2 m cube with one detached foreign triangle inside. */
+function cube(scale: number): Parameters<typeof prepareHumanScalpSurface>[0] {
+  function bone(
+    name: IAutoMovieResolvedBone["bone"], x: number, y: number, z: number,
+  ): IAutoMovieResolvedBone {
+    return {
+      bone: name,
+      localRotation: { x: 0, y: 0, z: 0, w: 1 },
+      worldRotation: { x: 0, y: 0, z: 0, w: 1 },
+      worldPosition: { x, y, z },
+    };
+  }
+  const coordinates: Float64Array = new Float64Array(33);
+  for (let i: number = 8; i < 11; ++i) coordinates[3 * i] = 1;
+  return {
+    owners: ["wall", "other"], coordinates,
+    restBones: [bone("head", 0, -2, 0), bone("leftEye", 0.5, 0, -0.25), bone("rightEye", 0.5, 0, 0.25)],
+    bodyMesh: {
+      positions: [
+        -1,-1,-1, 1,-1,-1, 1,-1,1, -1,-1,1,
+        -1,1,-1, 1,1,-1, 1,1,1, -1,1,1,
+        -1,0.1,-1, 1,0.1,-1, 0,0.1,1,
+      ].map((x: number): number => x * scale),
+      indices: [
+        8,9,10, 4,6,5, 4,7,6, 1,5,6, 1,6,2, 2,6,7, 2,7,3,
+        0,4,5, 0,5,1, 3,7,4, 3,4,0, 0,1,2, 0,2,3,
+      ],
+      skin: null, normals: null, uvs: null,
+    },
+  };
+}
+
+test("skin contacts agree with independent ray-box intersections and original body weights", (): void => {
+  for (const size of [0.25, 1]) {
+    const skin: ReturnType<typeof cube> = cube(size);
+    const surface: IHumanScalpBinding = prepareHumanScalpSurface(skin, "wall", (): number => Math.PI / 2);
+    for (const a of [0, 0.45, 1.8, 3.25, 5.9])
+      for (const fraction of [0, 0.15, 0.66, 1]) {
+        const sample: ReturnType<IHumanScalpBinding["sample"]> = surface.sample(a, fraction);
+        const elevation: number = fraction * Math.PI / 2;
+        const ray: AutoMovieVector3Tuple = [
+          Math.cos(elevation) * Math.cos(a), Math.sin(elevation), Math.cos(elevation) * Math.sin(a),
+        ];
+        const extent: number = Math.max(...ray.map(Math.abs));
+        let dot: number = 0;
+        for (let k: number = 0; k < 3; ++k) {
+          // The synthetic unit cube has metre-scale coordinates. Allow
+          // rounding of the ray and its three barycentric terms.
+          assert.ok(nclose(sample.position[k]!, size * ray[k]! / extent, 1e-14));
+          let attached: number = 0;
+          for (let i: number = 0; i < 3; ++i) {
+            const vertex: number = sample.contact.vertices[i]!;
+            assert.equal(skin.coordinates[3 * vertex], 0);
+            attached += sample.contact.weights[i]! * skin.bodyMesh.positions[3 * vertex + k]!;
+          }
+          assert.ok(nclose(attached, sample.position[k]!, 1e-14));
+          dot += sample.normal[k]! * sample.tangent[k]!;
+        }
+        assert.ok(nclose(dot, 0, 1e-14));
+        assert.ok(nclose(Math.hypot(...sample.tangent), 1, 1e-14));
+        assert.ok(nclose(Math.hypot(...sample.normal), 1, 1e-14));
+        if (fraction === 0) assert.ok(sample.tangent[1] > 0);
+      }
+  }
+});
+
+test("meridians wrap to one unsigned representative and retain their original neutral geometry", (): void => {
+  const skin: ReturnType<typeof cube> = cube(1);
+  const seen: number[] = [];
+  const surface: IHumanScalpBinding = prepareHumanScalpSurface(skin, "wall", (a: number): number => {
+    seen.push(a);
+    return Math.PI / 2;
+  });
+  const a: ReturnType<typeof surface.sample> = surface.sample(-Math.PI / 2, 0);
+  const b: ReturnType<typeof surface.sample> = surface.sample(3 * Math.PI / 2, 0);
+  surface.sample(-2 * Math.PI, 0);
+  assert.deepEqual(seen, [3 * Math.PI / 2, 3 * Math.PI / 2, 0]);
+  assert.deepEqual(a, b);
+  const before: ReturnType<typeof surface.sample> = surface.sample(0, 0);
+  skin.restBones[0]!.worldPosition.y = 2;
+  skin.bodyMesh.positions.fill(0);
+  assert.deepEqual(surface.sample(0, 0), before);
+});
+
+test("refuses a missing owner, invalid meridian and missing surface instead of a substitute head", (): void => {
+  const skin: ReturnType<typeof cube> = cube(1);
+  assert.throws((): IHumanScalpBinding => prepareHumanScalpSurface(skin, "absent", (): number => 1), /owner/);
+  const surface: IHumanScalpBinding = prepareHumanScalpSurface(skin, "wall", (): number => 1);
+  assert.throws((): unknown => surface.sample(0, -1), /fraction/);
+  assert.throws((): unknown => surface.sample(Infinity, 0), /azimuth/);
+  skin.bodyMesh.indices = [1, 5, 6];
+  const open: IHumanScalpBinding = prepareHumanScalpSurface(skin, "wall", (): number => 1);
+  assert.throws((): unknown => open.sample(0, 1), /contact/);
+});

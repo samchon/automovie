@@ -225,6 +225,7 @@ export async function run(
 
       let drawing: IAutoMovieCaptureDrawing;
       let packet: IAutoMovieInspectionDiagnostics | undefined;
+      let model: IAutoMovieInspectionDiagnostics.IModel | undefined;
       try {
         drawing = await asked.drawing;
         if (
@@ -234,7 +235,14 @@ export async function run(
           throw new Error(
             `the draw returned ${drawing.picture.width}x${drawing.picture.height} pixels where the subject is ${subject.width}x${subject.height}`,
           );
-        const { diagnostics } = drawing;
+        let { diagnostics } = drawing;
+        // View-local inputs belong to the still. Keep them out of the repeated
+        // sample audit and avoid serializing them twice in the resume journal.
+        if (diagnostics?.model !== undefined) {
+          const { model: observed, ...sample } = diagnostics;
+          model = structuredClone(observed);
+          diagnostics = sample;
+        }
         if (diagnostics !== undefined) {
           const outputFrame: number | undefined =
             cell.time.frame ?? undefined;
@@ -306,6 +314,14 @@ export async function run(
         camera: drawing.camera ?? null,
         repeat: drawing.repeat ?? null,
         resolved: drawing.resolved ?? null,
+        ...(packet === undefined
+          ? {}
+          : {
+              inspection: {
+                scope: packet.scope,
+                ...(model === undefined ? {} : { model }),
+              },
+            }),
         ...(motionTrails !== undefined && motionTrails.length !== 0
           ? { motionTrails }
           : {}),
@@ -361,6 +377,7 @@ export async function run(
       : await compareRounds({
           folder,
           round: request.compare,
+          revision: props.revision,
           rows,
           match: props.match,
           tolerance: request.tolerance,

@@ -7,13 +7,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanTerrain } from "../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareTerrainTraverse } from "./prepareTerrainTraverse";
 
 /**
  * Traverse terrain over authored footfalls, then hold the last stance.
@@ -49,44 +47,28 @@ export function terrainTraverse(
       ],
     });
   if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  const footwork: ReturnType<typeof AutoMovieMotionHumanBase.footwork<string>> = AutoMovieMotionHumanBase.footwork(context, {
-    phases,
-    start: "start",
-    end: "arrived",
-    steps: steps.map(
-      (
-        { seconds: _seconds, ...step }: AutoMovieMotionHumanTerrain.ITraverseStep,
-        index: number,
-      ): IAutoMovieMotionHumanBase.IFootfall<string> => ({
-        ...step,
-        time: movement[index + 1]?.name ?? "arrived",
-      }),
-    ),
-    ...(lift === undefined ? {} : { lift }),
-    ...(on === undefined ? {} : { on }),
-  });
   // Footwork already normalizes each plant to the admitted interval.
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: footwork.success || footwork.value === null
-        ? phases
-        : { ...phases, end: footwork.value.end },
-      base: footwork,
-      parts: [],
-      decisive: "arrived",
-      family: "traverseTerrain",
-      interrupts: defineHumanCuts({
-        rows: [
-          {
-            target: "traverseTerrain",
-            window: { start: "arrived", end: 1 },
-            blend: "deliberate",
-            keep: ["stanceFoot"],
-          },
-        ],
-      }),
-      yields: ["head", "leftArm", "rightArm", "leftHand", "rightHand"],
+    prepareTerrainTraverse(context, {
+      clocks: [clock.value],
+      operands: [{
+        type: "footwork",
+        props: {
+          start: "start",
+          end: "arrived",
+          steps: steps.map(
+            (
+              { seconds: _seconds, ...step }: AutoMovieMotionHumanTerrain.ITraverseStep,
+              index: number,
+            ): IAutoMovieMotionHumanBase.IFootfall<string> => ({
+              ...step,
+              time: movement[index + 1]?.name ?? "arrived",
+            }),
+          ),
+          ...(lift === undefined ? {} : { lift }),
+          ...(on === undefined ? {} : { on }),
+        },
+      }],
     }),
     clock,
   );

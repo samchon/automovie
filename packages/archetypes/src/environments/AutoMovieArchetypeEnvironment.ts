@@ -319,7 +319,11 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     stops: Readonly<Record<string, ILiftStop>>;
 
-    /** At least two keys from time zero, in strictly increasing seconds. */
+    /**
+     * At least two keys from time zero, in strictly increasing seconds.
+     *
+     * @minItems 2
+     */
     schedule: readonly ILiftKey[];
 
     /**

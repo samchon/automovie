@@ -49,16 +49,26 @@ export interface IAutoMovieProjectile {
 export namespace IAutoMovieProjectile {
   /** Quadratic drag opposite the body's velocity relative to the air. */
   export interface IDrag {
-    /** The drag coefficient Cd, dimensionless, finite and non-negative. */
+    /**
+     * The drag coefficient Cd, dimensionless, finite and non-negative.
+     *
+     * @minimum 0
+     */
     coefficient: number;
 
     /**
      * The reference area A the coefficient is stated for, m², finite and
      * non-negative.
+     *
+     * @minimum 0
      */
     area: number;
 
-    /** The body's mass, kg, finite and positive. */
+    /**
+     * The body's mass, kg, finite and positive.
+     *
+     * @exclusiveMinimum 0
+     */
     mass: number;
 
     /** The fluid's density rho, kg/m³; `AutoMovieCoreAir.DENSITY` when absent. */

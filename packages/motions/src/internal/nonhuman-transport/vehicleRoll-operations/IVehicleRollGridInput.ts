@@ -4,10 +4,10 @@
  *
  * A signed roll is positive rolling forward: the trajectory's progress plus the
  * integral of `sign · speed · (factor(state) − 1)`, where `factor` is the
- * point's path length per metre of the trajectory point's (1 on a straight) and
+ * wheel's signed advance per metre in the direction of travel (1 on a straight) and
  * `sign` is −1 on a reversed stretch. An unsigned roll is the total path
  * length covered, the trajectory's distance plus the integral of
- * `speed · (factor(state) − 1)`; it never decreases, so it is the clock a
+ * `speed · (abs(factor(state)) − 1)`. It never decreases, so it is the clock a
  * published cycle turns on. Each knot interval of the trajectory is smooth, so it
  * is cut into `PIECES` and each piece is integrated by the fixed 5-point
  * Gauss–Legendre rule (Abramowitz and Stegun, Handbook of Mathematical

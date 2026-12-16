@@ -19,6 +19,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanRootTrackKeys } from "../prepared-tracks/IHumanRootTrackKeys";
+import { prepareHumanCurveResult } from "../prepared-tracks/prepareHumanCurveResult";
 import { prepareHumanKeyReader } from "../prepared-tracks/prepareHumanKeyReader";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { IDENTITY } from "./IDENTITY";
@@ -99,8 +100,8 @@ export function poseRoot<Instant extends string>(
       }),
     ),
   };
-  const position: ReturnType<typeof prepareHumanKeyReader> =
-    prepareHumanKeyReader({ type: "vector", keys: keys.position }, context);
+  const position: ReturnType<typeof prepareHumanCurveResult> =
+    prepareHumanCurveResult({ type: "vector", keys: keys.position }, context, true);
   if (!position.success) return position;
   const rotation: ReturnType<typeof prepareHumanKeyReader> =
     prepareHumanKeyReader({ type: "rotation", keys: keys.rotation }, context);

@@ -6,7 +6,8 @@ export interface IAutoMovieHumanHalluxPose {
   /**
    * Metatarsophalangeal flexion 45, extension 70 (AAOS).
    *
-   * Accepted range [-70, 45].
+   * @minimum -70
+   * @maximum 45
    */
   mtpFlexion?: number;
 
@@ -14,14 +15,16 @@ export interface IAutoMovieHumanHalluxPose {
    * Metatarsophalangeal abduction away from the second toe, 15 each way
    * (convention).
    *
-   * Accepted range [-15, 15].
+   * @minimum -15
+   * @maximum 15
    */
   mtpAbduction?: number;
 
   /**
    * Interphalangeal flexion, 0 to 90 (recalled, Greene and Heckman 1994).
    *
-   * Accepted range [0, 90].
+   * @minimum 0
+   * @maximum 90
    */
   ipFlexion?: number;
 }

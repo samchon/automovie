@@ -94,6 +94,8 @@ export namespace IAutoMovieConstructionComposedEnd {
     /**
      * The sections in the children's order, at least two; neighbours are
      * consecutive.
+     *
+     * @minItems 2
      */
     sections: readonly ISection[];
 

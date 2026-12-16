@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPour,
@@ -15,15 +16,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { prepareCustodyCarry } from "../custody/prepareCustodyCarry";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { UP } from "../reference-frames/UP";
+import { POUR as prepare } from "./pour/POUR";
 import { volumes } from "./pour/volumes";
 import { pourLipTrajectory } from "./pourLipTrajectory";
 import { prepareHumanPart } from "./prepareHumanPart";
@@ -129,47 +130,40 @@ export function pour(
     context,
     phases.end,
   );
-  const held: ReturnType<typeof prepareCustodyCarry> = prepareCustodyCarry(
-    context,
-    {
-      phases,
-      prop: p.source,
-      sides: [side],
-      start: "start",
-      end: "end",
-    },
-  );
-  const placed: ReturnType<typeof readHumanActionPlan> | undefined =
-    context.carrier === undefined
-      ? readHumanActionPlan(base, context)
-      : undefined;
+  // The carry runs first; the compiler then reads the placed stance, even
+  // after a refused carry, and reaches the lip path only after a held one.
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: placed === undefined
-        ? prepareHumanPart({})
-        : placed.success
+    prepare(context, {
+      clocks: [phases],
+      get parts(): IAutoMovieMotionHumanAuthoring.IPartOutcome[] {
+        if (context.carrier !== undefined) return [prepareHumanPart({})];
+        const placed: ReturnType<typeof readHumanActionPlan> =
+          readHumanActionPlan(base, context);
+        return [placed.success
           ? { ...placed, value: prepareHumanPlan(placed.value) }
           : {
               ...placed,
               value: placed.value === null
                 ? null
                 : prepareHumanPlan(placed.value),
-            },
-      decisive: "flowStart",
-      parts: held.success
-        ? [
-            held,
-            pourLipTrajectory(context, {
-              phases,
-              base,
-              side,
-              lip,
-              outward,
-              receiving,
-            }),
-          ]
-        : [held],
+            }];
+      },
+      operands: [{
+        type: "custodyCarry",
+        props: { prop: p.source, sides: [side], start: "start", end: "end" },
+      }],
+      tails: [{
+        *[Symbol.iterator](): Iterator<ReturnType<typeof pourLipTrajectory>> {
+          yield pourLipTrajectory(context, {
+            phases,
+            base,
+            side,
+            lip,
+            outward,
+            receiving,
+          });
+        },
+      }],
     }),
     received,
     timed,

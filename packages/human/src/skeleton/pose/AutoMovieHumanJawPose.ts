@@ -4,7 +4,10 @@ import type {
   IAutoMovieHumanPreparedSkinJaw,
 } from "@automovie/interface";
 
+import { humanJawOpening } from "../../internal/skin-rig/humanJawOpening";
+import { humanJawSeparation } from "../../internal/skin-rig/humanJawSeparation";
 import { readHumanJawPose } from "../../internal/skin-rig/readHumanJawPose";
+import { readHumanJawSeparation } from "../../internal/skin-rig/readHumanJawSeparation";
 
 /**
  * The jaw's articulation on a prepared skin, from the opening, protrusion and
@@ -27,17 +30,44 @@ export namespace AutoMovieHumanJawPose {
   }
 
   /**
-   * The opening between the incisors at a jaw flexion, the inverse of
-   * {@link read}'s.
+   * Travel of the lower central edge midpoint from its neutral position.
    *
    * @param prepared The prepared skin.
    * @param flexion The jaw's flexion, degrees.
-   * @returns The interincisal opening, millimetres.
+   * @returns The opening command in millimetres, zero at rest.
    */
   export function opening(
     prepared: { readonly jaw: IAutoMovieHumanPreparedSkinJaw },
     flexion: number,
   ): number {
-    return 2 * prepared.jaw.reach * Math.sin((flexion * Math.PI) / 360);
+    return humanJawOpening(prepared.jaw, flexion);
+  }
+
+  /**
+   * Absolute ruler distance, including overjet and signed overlap at rest.
+   * The two central edge midpoints supply the endpoints in millimetres.
+   */
+  export function separation(
+    prepared: { readonly jaw: IAutoMovieHumanPreparedSkinJaw },
+    flexion: number,
+  ): number {
+    return humanJawSeparation(prepared.jaw, flexion);
+  }
+
+  /**
+   * Read an absolute ruler measurement on the increasing branch only.
+   * The distance can have two solutions when the teeth overlap at rest.
+   * Use `read` for continuous animation from neutral.
+   *
+   * @param prepared A jaw with a registered upper and lower incisal edge.
+   * @param separation Straight interedge distance in millimetres.
+   * @returns The articulation for that distance on the opening branch.
+   * @throws When no registered solution exists on this branch.
+   */
+  export function readSeparation(
+    prepared: { readonly jaw: IAutoMovieHumanPreparedSkinJaw },
+    separation: number,
+  ): IAutoMovieHumanJawArticulation {
+    return readHumanJawSeparation(prepared.jaw, separation);
   }
 }

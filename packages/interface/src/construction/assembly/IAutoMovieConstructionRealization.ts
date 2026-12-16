@@ -1,4 +1,9 @@
+import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
+import type { AutoMovieVector2Tuple } from "../../geometry/primitive/AutoMovieVector2Tuple";
+import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieConstructionDiagnostic } from "./IAutoMovieConstructionDiagnostic";
+import type { IAutoMovieConstructionNode } from "./IAutoMovieConstructionNode";
 import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 import type { IAutoMoviePreparedConstructionProfile } from "./IAutoMoviePreparedConstructionProfile";
@@ -27,13 +32,23 @@ export namespace IAutoMovieConstructionRealization {
     /**
      * Largest chord departure allowed when thinning stations in this window,
      * metres, positive.
+     *
+     * @exclusiveMinimum 0
      */
     stationChord: number;
 
-    /** Optional minimum spacing between consecutive kept stations, metres, positive. */
+    /**
+     * Optional minimum spacing between consecutive kept stations, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     minStationStep?: number;
 
-    /** Optional maximum spacing between consecutive kept stations, metres, positive. */
+    /**
+     * Optional maximum spacing between consecutive kept stations, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     maxStationStep?: number;
   }
 
@@ -61,26 +76,36 @@ export namespace IAutoMovieConstructionRealization {
     /**
      * Largest chord departure allowed when thinning interior draw stations,
      * metres, positive. Absent keeps all stations produced by `bisect`.
+     *
+     * @exclusiveMinimum 0
      */
     stationChord?: number;
 
     /**
      * Minimum spacing between consecutive interior draw stations, metres,
      * positive. Absent imposes no floor beyond `stationChord`.
+     *
+     * @exclusiveMinimum 0
      */
     minStationStep?: number;
 
     /**
      * Maximum spacing between consecutive draw stations, metres, positive.
      * Prevents overly elongated triangles on flat walls.
+     *
+     * @exclusiveMinimum 0
      */
     maxStationStep?: number;
 
     /**
      * Target circumferential phase count for the draw grid, an integer
-     * multiple of 4 in `[12, 16384]`, or absent to keep the chain's declared
+     * multiple of 4, or absent to keep the chain's declared
      * phases. Always preserves `0` and `pi` alignment on periodic faces so
      * bilateral symmetry and quadrant diagonal mirroring hold.
+     *
+     * @minimum 12
+     * @maximum 16384
+     * @multipleOf 4
      */
     phases?: number;
 
@@ -104,8 +129,20 @@ export namespace IAutoMovieConstructionRealization {
    */
   export interface IProps {
     /**
+     * Receive the final raw mesh and its directed triangle reader once, after
+     * closing and fairing. Omitted by default and never called without a skin.
+     * The returned mesh and this argument are the same object. Keep it and
+     * its source declarations immutable while retaining the reader. Release
+     * the reader to release its mesh and declaration references. An observer
+     * exception propagates to the caller.
+     */
+    onMesh?: (mesh: IMesh, triangle: ITriangleReader) => void;
+
+    /**
      * The skin's chord tolerance: the largest distance between a triangle and
      * the surface it stands for, metres, positive.
+     *
+     * @exclusiveMinimum 0
      */
     chord: number;
 
@@ -155,6 +192,62 @@ export namespace IAutoMovieConstructionRealization {
      */
     lofts?: ReadonlyMap<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>;
   }
+
+  /** A directed triangle corner on one live construction publication. */
+  export interface IVertex {
+    /** Opaque invocation identity. It cannot be restored from an archive. */
+    readonly generation: symbol;
+
+    /**
+     * Original vertex ordinal before any downstream compaction or welding.
+     *
+     * @minimum 0
+     */
+    readonly raw: number;
+
+    /**
+     * Evaluating owner ordinal in the original mesh.
+     *
+     * @minimum 0
+     */
+    readonly owner: number;
+
+    /**
+     * Final published face evaluating the owner chart. An adjacent face may
+     * use this same raw vertex in a different chart.
+     *
+     * @minimum 0
+     */
+    readonly face: number;
+
+    /**
+     * Exact borrowed source, view or join declaration for the registered
+     * surface, or null for other generated charts. A matching name alone
+     * cannot establish a source occurrence.
+     */
+    readonly declaration: IAutoMovieConstructionNode | null;
+
+    /** Surface orientation after applying the face's inversion. */
+    readonly orientation: 1 | -1;
+
+    /** Original owner coordinates, station in millimetres and phase in radians on lofts. */
+    readonly chart: AutoMovieVector2Tuple;
+
+    /** Final emitted position in model metres, including any fairing. */
+    readonly position: AutoMovieVector3Tuple;
+  }
+
+  /**
+   * Read the three directed corners in final index order. Each answer owns
+   * its chart and position tuples. Unknown triangles and ambiguous or missing
+   * owners return geometry findings.
+   *
+   * @param ordinal Zero-based triangle index in the original mesh.
+   * @returns Directed raw vertices or ordered findings with a null value.
+   */
+  export type ITriangleReader = (
+    ordinal: number,
+  ) => IAutoMovieResult<readonly [IVertex, IVertex, IVertex], IAutoMovieGeometryError, null>;
 
   /**
    * Realization controls that explicitly decline the final skin, selecting the

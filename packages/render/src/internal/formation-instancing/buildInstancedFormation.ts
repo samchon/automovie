@@ -43,6 +43,7 @@ import { disposeFormationRepresentations } from "./disposeFormationRepresentatio
 import { prepareApplyFormationCycleCadence } from "./prepareApplyFormationCycleCadence";
 import { prepareFormationSpacingOffset } from "./prepareFormationSpacingOffset";
 import { prepareSlotMatrix } from "./prepareSlotMatrix";
+import { shareInstancedGeometry } from "./shareInstancedGeometry";
 
 /** Build one compact formation as chunked instance batches. */
 export function buildInstancedFormation(
@@ -102,8 +103,9 @@ export function buildInstancedFormation(
           (hero: IAutoMovieCompiledFormationHero): number => hero.slot,
         ),
       );
+      // Tiers sharing one source share its cycle, written once per frame.
       const cycles: IAutoMovieRenderFormationCycle[] = [
-        ...representations.values(),
+        ...new Set(representations.values()),
       ].flatMap(
         (
           representation: IFormationTierRepresentation,
@@ -167,7 +169,7 @@ export function buildInstancedFormation(
               const geometry: THREE.BufferGeometry<
                 THREE.NormalBufferAttributes,
                 THREE.BufferGeometryEventMap
-              > = own(representation.geometry.clone());
+              > = own(shareInstancedGeometry(representation.geometry));
               geometry.setAttribute(
                 "automoviePhase",
                 new THREE.InstancedBufferAttribute(

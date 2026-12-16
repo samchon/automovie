@@ -447,6 +447,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
         input,
         this.meetingIndex,
         composition,
+        options?.explanation,
       );
     } finally {
       this.placement = undefined;

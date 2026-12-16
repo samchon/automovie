@@ -3,10 +3,12 @@ import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
+  IAutoMovieGeometryError,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { shearConstructionPortHost } from "./shearConstructionPortHost";
 
@@ -57,6 +59,23 @@ describe("shearConstructionPortHost", () => {
     assert.ok(Math.abs(shear.toHost([100, 0.2])[0] - 100) < 1e-12);
     assert.ok(Math.abs(shear.toHost([100, 0.5])[0] - 97.3) < 1e-9);
     assert.ok(Math.abs(shear.toHost([100, 0.2 + 2 * Math.PI])[0] - 100) < 1e-9, "a whole turn away reads the same branch");
+  });
+
+  test("a sheared point keeps its fallback jet's warning and original station", (): void => {
+    const warning: IAutoMovieGeometryError = {
+      ...refuseGeometry("surface", "host station").errors[0]!, severity: "warning",
+    };
+    const host: IAutoMovieSolidSurface = {
+      ...cylinder,
+      jet: (u, v) => ({ ...cylinder.jet(u, v), warnings: [warning] }),
+    };
+    const shear: ReturnType<typeof shearConstructionPortHost> = shearConstructionPortHost(host, loop, 1);
+    const sampled: ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> =
+      shear.surface.point!(100, 0.2);
+    assert.ok(sampled.success);
+    assert.deepEqual(sampled.warnings, [warning]);
+    // The centre knot has zero bend. Its y coordinate is exactly -station in mm.
+    assert.equal(sampled.value[1], -100);
   });
 
   test("gives the chain rule's 2-jet, matching central differences", () => {

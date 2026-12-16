@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanNavigation,
@@ -23,15 +22,16 @@ import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { DISPLAY_ON_REFUSAL } from "../performance-cues/DISPLAY_ON_REFUSAL";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareLocomotion } from "../step/prepareLocomotion";
 import { ankleMiddle } from "../walk-footprints/plan-human-walk/ankleMiddle";
 import type { HumanTravelClock } from "./HumanTravelClock";
-import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
 import { prepareNavigationPrefix } from "./prepareNavigationPrefix";
+import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Query the prepared floor mesh and walk its one continuous route. */
 export function prepareHumanNavigatedTravel(
@@ -147,15 +147,10 @@ export function prepareHumanNavigatedTravel(
   if (!placed.success) errors.push(...placed.errors);
   warnings.push(...(placed.warnings ?? []));
   if (placed.value === null) return failed(holdEntry());
-  const motion: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      ...(errors.length === 0 ? { interrupts: TRAVEL_STAND_AT_END } : {}),
-      phases: errors.length === 0 ? phases : { ...phases, events: () => [] },
-      base: placed.value,
-      parts: [],
-    },
-  );
+  // A refused route keeps its walked prefix without events or travel cuts.
+  const motion: ReturnType<typeof prepareHumanBaseOnly> = errors.length === 0
+    ? prepareHumanBaseOnly(context, { clocks: [phases], parts: [placed.value], interrupts: TRAVEL_STAND_AT_END })
+    : prepareHumanBaseOnly(context, { clocks: [{ ...phases, events: () => [] }], parts: [placed.value] });
   warnings.push(...(motion.warnings ?? []));
   if (!motion.success) errors.push(...motion.errors);
   if (motion.success && errors.length === 0)
@@ -185,15 +180,11 @@ export function prepareHumanNavigatedTravel(
   }
 
   function holdEntry(): IAutoMovieMotionHumanPrepared | null {
-    const held: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-      context,
-      {
-        interrupts: TRAVEL_STAND_AT_END,
-        phases: { ...phases, events: () => [] },
-        base: AutoMovieMotionHumanBase.enteredStanding(context, { phases }),
-        parts: [],
-      },
-    );
+    const held: ReturnType<typeof prepareHumanBaseOnly> = prepareHumanBaseOnly(context, {
+      clocks: [{ ...phases, events: () => [] }],
+      parts: [AutoMovieMotionHumanBase.enteredStanding(context, { phases })],
+      interrupts: TRAVEL_STAND_AT_END,
+    });
     warnings.push(...(held.warnings ?? []));
     if (!held.success) errors.push(...held.errors);
     return held.value;

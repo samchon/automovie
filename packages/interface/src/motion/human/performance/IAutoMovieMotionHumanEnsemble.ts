@@ -55,6 +55,8 @@ export namespace IAutoMovieMotionHumanEnsemble {
     /**
      * The body pool, at least one; each member's body is drawn from it by the
      * seed.
+     *
+     * @minItems 1
      */
     bodies: readonly IAutoMovieMotionHumanBody[];
 

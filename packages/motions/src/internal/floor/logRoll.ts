@@ -6,6 +6,8 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { prepareHumanBaseSummary } from "../part-composition/prepareHumanBaseSummary";
+import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
 
 /** Roll a lying performer toward the chosen side and cut after settling. */
 export function logRoll(
@@ -17,16 +19,14 @@ export function logRoll(
   );
   if (roll.value === null) return noHumanMotionValue(roll);
   if (!roll.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: { end: roll.value.phases.end, events: () => [] },
-      base: { ...roll, value: roll.value.base },
-      parts: [],
+    return prepareHumanBaseSummary(context, {
+      summaries: [{ end: roll.value.phases.end, events: () => [] }],
+      parts: [{ ...roll, value: roll.value.base }],
     });
   const { phases, base, part }: IAutoMovieMotionHumanLogRoll.IPrepared = roll.value;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: { ...roll, value: base },
-    parts: [part],
+  return prepareHumanBaseWithPart(context, {
+    clocks: [phases],
+    parts: [{ ...roll, value: base }, part],
     decisive: "rolled",
     interrupts: {
       any: [

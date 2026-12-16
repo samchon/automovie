@@ -39,10 +39,18 @@ export namespace IAutoMovieAssemblyOpeningReveal {
      */
     resolved: IAutoMovieResolvedAssembly;
 
-    /** Structural opening width in metres before lining, strictly above zero. */
+    /**
+     * Structural opening width in metres before lining, strictly above zero.
+     *
+     * @exclusiveMinimum 0
+     */
     width: number;
 
-    /** Structural opening height in metres before lining, strictly above zero. */
+    /**
+     * Structural opening height in metres before lining, strictly above zero.
+     *
+     * @exclusiveMinimum 0
+     */
     height: number;
   }
 }

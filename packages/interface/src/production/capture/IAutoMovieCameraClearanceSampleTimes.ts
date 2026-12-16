@@ -34,7 +34,11 @@ export namespace IAutoMovieCameraClearanceSampleTimes {
     /** Shot length in seconds. */
     duration: number;
 
-    /** Fixed-clock samples per second, finite and positive. */
+    /**
+     * Fixed-clock samples per second, finite and positive.
+     *
+     * @exclusiveMinimum 0
+     */
     sampleRate: number;
 
     /** Actor motion per node; its root translation and scale move obstacles. */

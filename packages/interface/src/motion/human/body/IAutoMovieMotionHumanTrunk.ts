@@ -89,6 +89,8 @@ export namespace IAutoMovieMotionHumanTrunk {
      * The stated lean at the influence's full weight, degrees; positive; with
      * `toward`. Absent with `toward` and `shift`, the hips travel along `toward`
      * with the trunk upright, a weight shift over planted feet.
+     *
+     * @exclusiveMinimum 0
      */
     angle?: number | IForceAngle;
 

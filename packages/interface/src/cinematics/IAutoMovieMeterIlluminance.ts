@@ -85,7 +85,11 @@ export namespace IAutoMovieMeterIlluminance {
     /** The light's id. */
     light: string;
 
-    /** Its illuminance at the point, in lux; at or above zero. */
+    /**
+     * Its illuminance at the point, in lux; at or above zero.
+     *
+     * @minimum 0
+     */
     lux: number;
   }
 

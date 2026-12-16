@@ -12,8 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
@@ -26,6 +25,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { standingWorkoutArms } from "./standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "./standing-workout/standingWorkoutUpright";
+import { WALL_SIT_SUPPORT } from "./WALL_SIT_SUPPORT";
 
 /**
  * Plan a wall sit: from standing on planted feet with an upright wall behind,
@@ -143,29 +143,31 @@ export function prepareWallSit(
     ...legs("left"),
     ...legs("right"),
   });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.support<WallSitInstant>(context, {
-      phases,
-      contacts: [
-        AutoMovieMotionHumanFoot.entryContact<WallSitInstant>(context, "left"),
-        AutoMovieMotionHumanFoot.entryContact<WallSitInstant>(context, "right"),
-        {
-          effector: { type: "region", region: "lowerBack" },
-          target,
-          start: "seated",
-          end: "release",
-        } satisfies IAutoMovieMotionHumanBase.ISupportContact<WallSitInstant>,
-      ],
-      keys: [
-        { time: "seated", posture: seated, stop: true },
-        { time: "release", posture: seated, stop: true },
-        { time: "relax", posture: standingWorkoutUpright(ARMS), stop: true },
-      ],
-      balance: "free",
-      ends: "standing",
-    }),
-    parts: [],
+  return withContactWarnings(WALL_SIT_SUPPORT(context, {
+    clocks: [phases],
+    operands: [{
+      type: "support",
+      props: {
+        contacts: [
+          AutoMovieMotionHumanFoot.entryContact<WallSitInstant>(context, "left"),
+          AutoMovieMotionHumanFoot.entryContact<WallSitInstant>(context, "right"),
+          {
+            effector: { type: "region", region: "lowerBack" },
+            target,
+            start: "seated",
+            end: "release",
+          } satisfies IAutoMovieMotionHumanBase.ISupportContact<WallSitInstant>,
+        ],
+        keys: [
+          { time: "seated", posture: seated, stop: true },
+          { time: "release", posture: seated, stop: true },
+          { time: "relax", posture: standingWorkoutUpright(ARMS), stop: true },
+        ],
+        balance: "free",
+        ends: "standing",
+      },
+    }],
+    // The shared table keeps its identity in every occurrence.
     interrupts: STANDING_WORKOUT_CUTS,
   }), entered, planted, hold, targetFrame, faceFrame, backFrame, patch, clock);
 }

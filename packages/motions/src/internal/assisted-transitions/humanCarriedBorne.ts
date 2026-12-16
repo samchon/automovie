@@ -3,7 +3,8 @@ import type {
   IAutoMovieMotionHumanCarried,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { prepareActionSummary } from "../action-preparation/prepareActionSummary";
 import { HUMAN_CARRIED_CARRIES } from "./HUMAN_CARRIED_CARRIES";
 import { HUMAN_CARRIED_TAKE } from "./HUMAN_CARRIED_TAKE";
 import { humanCarriedActBorne } from "./humanCarriedActBorne";
@@ -36,16 +37,15 @@ export function humanCarriedBorne(
     HUMAN_CARRIED_TAKE,
   );
   if (!carried.success) return carried;
-  const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      ...carried.value,
-      interrupts: {
-        any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-      },
-      yields: ["head"],
+  const result: ReturnType<typeof prepareActionSummary> = prepareActionSummary(context, {
+    summaries: [carried.value.phases],
+    parts: [carried.value.base],
+    tails: [carried.value.parts],
+    interrupts: {
+      any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
     },
-  );
+    yields: ["head"],
+  });
   return carried.warnings === undefined
     ? result
     : { ...result, warnings: [...carried.warnings, ...(result.warnings ?? [])] };

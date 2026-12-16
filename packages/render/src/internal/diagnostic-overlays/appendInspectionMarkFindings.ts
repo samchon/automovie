@@ -33,6 +33,7 @@ export function appendInspectionMarkFindings(
     coverage.push({ check, key, required: false, success: true });
   }
   return {
+    ...(packet?.model === undefined ? {} : { model: packet.model }),
     scope: packet?.scope ?? scope,
     time: packet?.time ?? time,
     findings: [...(packet?.findings ?? []), ...diagnostics],

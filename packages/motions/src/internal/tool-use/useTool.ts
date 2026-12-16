@@ -14,6 +14,7 @@ import { placeHumanActionResult } from "../action-preparation/placeHumanActionRe
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { motionHumanToolCycles } from "./motionHumanToolCycles";
+import { prepareToolUseSummary } from "./prepareToolUseSummary";
 
 /** Prepare the one-handed tool cycles with their own clock and cut windows. */
 export function useTool(
@@ -56,11 +57,9 @@ export function useTool(
     warnings,
   };
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: { ...clock.value, events: () => [] },
-      base: prepareHumanPlan(motion, over),
-      parts: [],
-      overlay: true,
+    prepareToolUseSummary(context, {
+      summaries: [{ ...clock.value, events: () => [] }],
+      parts: [prepareHumanPlan(motion, over)],
       ...(motion.decisive === undefined ? {} : { decisive: motion.decisive }),
       interrupts: {
         stand: [

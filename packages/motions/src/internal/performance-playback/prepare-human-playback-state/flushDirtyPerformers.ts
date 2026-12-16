@@ -8,8 +8,8 @@ import type { IHumanRecordedPlacement } from "../../performance-state/IHumanReco
 
 /**
  * Propagate dirtiness across the performer dependency graph from changed
- * entities and force targets, returning only the clean performers' recorded
- * placements.
+ * entities and force targets. Keep clean performers and the independent
+ * prefix before a changed action's first consumer.
  *
  * Follows change-propagating incremental circuit evaluation (Alpern, Hoover,
  * Rosen, Sweeney and Zadeck 1990, "Incremental evaluation of computational
@@ -24,21 +24,21 @@ export function flushDirtyPerformers(
 ): ReadonlyMap<IAutoMovieIntent, IHumanRecordedPlacement> {
   const recorded: ReadonlyMap<IAutoMovieIntent, IHumanRecordedPlacement> =
     session.recorded ?? new Map();
-  const dirty: Set<string> = new Set<string>(dirtyForceSubjects);
-  for (const subject of session.unrecordedSubjects ?? []) dirty.add(subject);
+  const blocked: Set<string> = new Set(dirtyForceSubjects);
+  for (const subject of session.unrecordedSubjects ?? []) blocked.add(subject);
   for (const group of input.groupContacts ?? [])
-    for (const member of group.members) dirty.add(member);
+    for (const member of group.members) blocked.add(member);
   if (input.layers !== undefined)
     for (const [subject, layers] of Object.entries(input.layers))
-      if (layers.length !== 0) dirty.add(subject);
+      if (layers.length !== 0) blocked.add(subject);
 
+  const dirty: Set<string> = new Set(blocked);
+  const changed: Set<IHumanRecordedPlacement> = new Set();
   const dependents: Map<string, Set<string>> = new Map();
   for (const placement of recorded.values()) {
     const { subject, dependency } = placement;
-    if (
-      dependency.readOpaque ||
-      (dependency.readForces && dirtyForceSubjects.has(subject))
-    ) {
+    if (dependency.readOpaque) {
+      blocked.add(subject);
       dirty.add(subject);
       continue;
     }
@@ -49,6 +49,7 @@ export function flushDirtyPerformers(
         break;
       }
     if (readsDirtyEntity) {
+      changed.add(placement);
       dirty.add(subject);
       continue;
     }
@@ -72,7 +73,21 @@ export function flushDirtyPerformers(
   }
 
   const reusable: Map<IAutoMovieIntent, IHumanRecordedPlacement> = new Map();
-  for (const [intent, placement] of recorded)
-    if (!dirty.has(placement.subject)) reusable.set(intent, placement);
+  // Records are inserted as each segment is committed. A changed segment
+  // can affect every later entry pose, rate and cut on that performer.
+  // Cross-performer reads can form cycles, so keep their original fallback.
+  // Placement also checks the actual reused predecessor and cut at replay.
+  for (const [intent, placement] of recorded) {
+    const { subject, dependency } = placement;
+    if (dirty.has(subject)) {
+      if (blocked.has(subject)) continue;
+      if (!placement.baseIndependent || changed.has(placement) ||
+          dependency.readPerformers.size !== 0 || dependency.readForces) {
+        blocked.add(subject);
+        continue;
+      }
+    }
+    reusable.set(intent, placement);
+  }
   return reusable;
 }

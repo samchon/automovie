@@ -10,6 +10,8 @@ import type {
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
+import { HUMAN_SURFACE_AT_END } from "./HUMAN_SURFACE_AT_END";
+import { HUMAN_SURFACE_YIELDS } from "./HUMAN_SURFACE_YIELDS";
 import { humanSurfaceSnowGlide } from "./humanSurfaceSnowGlide";
 
 describe("humanSurfaceSnowGlide", async () => {
@@ -37,5 +39,11 @@ describe("humanSurfaceSnowGlide", async () => {
 
   test("cues a saved untagged glide's edge change at the same second as the tagged alpine one", () => {
     assert.deepEqual(edgeChanges({ duration: 2, speed: 1, edgeTransfer: transfer(1) }), [1]);
+  });
+
+  test("keeps the shared surface cut table and yielded channels on the published glide", () => {
+    const glide = requireMotionValue(humanSurfaceSnowGlide(context({ duration: 2, speed: 1, type: "alpine", edgeTransfer: transfer(1) })));
+    assert.equal(glide.interrupts, HUMAN_SURFACE_AT_END);
+    assert.equal(glide.yields, HUMAN_SURFACE_YIELDS);
   });
 });

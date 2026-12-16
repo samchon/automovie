@@ -24,6 +24,8 @@ export interface IQuadrupedSkinStation {
   /**
    * The joints the section's vertices follow: each a place in the skin's
    * joints and its weight. At most four, the weights summing to one.
+   *
+   * @maxItems 4
    */
   influences: readonly (readonly [joint: number, weight: number])[];
 }

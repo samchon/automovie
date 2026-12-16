@@ -35,6 +35,7 @@ import { KICK_FOOT_PEAK } from "./KICK_FOOT_PEAK";
 import { KICK_IMPACT } from "./KICK_IMPACT";
 import { KICK_SWING } from "./KICK_SWING";
 import { UPRIGHT } from "./UPRIGHT";
+import { prepareKick } from "./prepareKick";
 
 /**
  * Plan a standing instep kick of a lying ball: the kicking foot's instep is
@@ -263,37 +264,31 @@ export function planKickBall(
         },
       },
     });
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [
-    support,
-    motion,
-  ];
-  if (motion.success && p.speed !== undefined)
-    parts.push(
-      AutoMovieMotionHumanCustody.strike(context, {
-        phases,
-        prop: p.ball,
-        effector,
-        time: "stroke",
-        aim: {
-          type: "velocity",
-          velocity: {
-            x: line.x * p.speed,
-            y: p.lift ?? 0,
-            z: line.z * p.speed,
-          },
-        },
-      }),
-    );
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base,
-      parts,
-      family: "kickBall",
-      decisive: "stroke",
-      interrupts: {},
-    },
-  );
+  const { speed }: IAutoMovieMotionHumanKickBall.IParams = p;
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = prepareKick(context, {
+    clocks: [phases],
+    parts: [base, support, motion],
+    tails: [motion.success && speed !== undefined ? launch(speed) : []],
+  });
   return withContactWarnings(prepared, read, direction, clock, reach);
+
+  /** Send the ball off the instep only when the tail is read. */
+  function* launch(
+    pace: number,
+  ): Generator<IAutoMovieMotionHumanAuthoring.IPartOutcome, void, undefined> {
+    yield AutoMovieMotionHumanCustody.strike(context, {
+      phases,
+      prop: p.ball,
+      effector,
+      time: "stroke",
+      aim: {
+        type: "velocity",
+        velocity: {
+          x: line.x * pace,
+          y: p.lift ?? 0,
+          z: line.z * pace,
+        },
+      },
+    });
+  }
 }

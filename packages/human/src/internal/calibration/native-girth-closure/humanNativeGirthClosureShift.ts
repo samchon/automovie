@@ -18,6 +18,8 @@ export function humanNativeGirthClosureShift(values: readonly number[], layout: 
     ? layout.anchors.length - 1
     : layout.anchors.length;
   if (values.length < shoulders + arcs) throw new Error("girth closure: the field vector has " + values.length + " numbers, its layout " + (shoulders + arcs));
+  // Logit followed by sigmoid can move a share by one ulp at zero.
+  if (fullness === 0) return [...values];
   function moved(share: number): number {
     const held: number = humanConicSectionClamp(share);
     return 1 / (1 + Math.exp(-(Math.log(held / (1 - held)) + fullness)));

@@ -38,7 +38,7 @@ export function prepareContinuingGripTracks(
           end,
           angles: [{ type: "stop", time: 0, value: { x, y, z } }],
           blend: "replace",
-        }),
+        }, "generatedStops"),
         entered: true,
       });
     }

@@ -31,6 +31,7 @@ import { SCENE_SIEGE } from "./SCENE_SIEGE";
 import { SCENE_THROWING_WEAPONS } from "./SCENE_THROWING_WEAPONS";
 import { SCENE_TUG_OF_WAR } from "./SCENE_TUG_OF_WAR";
 import { TAKE_OFF } from "./TAKE_OFF";
+import { prepareParkedCar } from "./prepareParkedCar";
 
 const {
   act,
@@ -247,22 +248,8 @@ const PARKED: Readonly<ITrafficEntry> = {
   pickup: 1.5,
 };
 
-/**
- * Where an affordance of a parked car stands in the world.
- *
- * @param car The car.
- * @param x Where it is parked along X.
- * @param id The affordance.
- * @returns Its frame's origin, world metres.
- */
-function parked(
-  car: Car,
-  x: number,
-  id: AutoMovieArchetypeCar.Affordance,
-): IAutoMovieVector3 {
-  const at: IAutoMovieVector3 = car.affordance(id).frame.translation;
-  return { x: x + at.x, y: at.y, z: at.z };
-}
+const vanAt: ReturnType<typeof prepareParkedCar> = prepareParkedCar(VAN, PARKED.van);
+const pickupAt: ReturnType<typeof prepareParkedCar> = prepareParkedCar(PICKUP, PARKED.pickup);
 
 /**
  * A car's handle or grip a hand takes.
@@ -281,12 +268,12 @@ function carGrip(
 /** The van's rear-door handles, each on its own door near the middle. */
 const VAN_HANDLE: Readonly<IFootPair> =
   {
-    left: parked(VAN, PARKED.van, "cargoLeftDoorHandle"),
-    right: parked(VAN, PARKED.van, "cargoRightDoorHandle"),
+    left: vanAt("cargoLeftDoorHandle"),
+    right: vanAt("cargoRightDoorHandle"),
   };
 
 /** The cargo floor starts at the inner face of the closed rear doors. */
-const VAN_REAR: number = parked(VAN, PARKED.van, "cargoLeftDoor").z;
+const VAN_REAR: number = vanAt("cargoLeftDoor").z;
 
 /**
  * Loader's stance behind the cargo threshold to take the case up, metres.
@@ -300,21 +287,24 @@ const CASE_STANCE: number = 0.7;
 const REAR_DOOR_SWING: number = 45;
 
 /** Center the working arm on the actual hinge arc's chord from the clear side. */
-const VAN_OPEN: Car = ArchetypeRegistry.requireValue(VAN.articulate({
-  cargoLeftDoor: REAR_DOOR_SWING,
-  cargoRightDoor: REAR_DOOR_SWING,
-}));
-const VAN_STANCE = {
-  left: vanDoorStance("left", "cargoLeftDoorHandle"),
-  right: vanDoorStance("right", "cargoRightDoorHandle"),
-};
+const VAN_STANCE: Record<keyof IFootPair, ITurnPlacement> = vanDoorStances();
+
+function vanDoorStances(): Record<keyof IFootPair, ITurnPlacement> {
+  const open: ReturnType<typeof prepareParkedCar> = prepareParkedCar(VAN, PARKED.van, {
+    cargoLeftDoor: REAR_DOOR_SWING,
+    cargoRightDoor: REAR_DOOR_SWING,
+  });
+  return {
+    left: vanDoorStance("left", open("cargoLeftDoorHandle")),
+    right: vanDoorStance("right", open("cargoRightDoorHandle")),
+  };
+}
 
 function vanDoorStance(
   side: "left" | "right",
-  handle: "cargoLeftDoorHandle" | "cargoRightDoorHandle",
+  open: IAutoMovieVector3,
 ): ITurnPlacement {
   const closed = VAN_HANDLE[side];
-  const open = parked(VAN_OPEN, PARKED.van, handle);
   const along = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(open, closed));
   const sign = side === "left" ? 1 : -1;
   const inward: IAutoMovieVector3 = { x: sign * along.z, y: 0, z: -sign * along.x };
@@ -349,23 +339,17 @@ const VAN_LOAD: Readonly<IVaultPlacement> = {
 };
 
 /** The pickup's tailgate hinge along its foot, at the bed floor. */
-const TAILGATE: IAutoMovieVector3 = parked(PICKUP, PARKED.pickup, "tailgate");
+const TAILGATE: IAutoMovieVector3 = pickupAt("tailgate");
 
 /** The pickup tailgate's grip at its top edge, shut. */
-const TAILGATE_GRIP: IAutoMovieVector3 = parked(
-  PICKUP,
-  PARKED.pickup,
-  "tailgateGrip",
-);
+const TAILGATE_GRIP: IAutoMovieVector3 = pickupAt("tailgateGrip");
+
+const TAILGATE_SWING: number = PICKUP.affordance("tailgate").travel!;
 
 /** The lowered grip marks the free edge of the horizontal loading surface. */
-const TAILGATE_END: IAutoMovieVector3 = parked(
-  ArchetypeRegistry.requireValue(PICKUP.articulate({
-    tailgate: PICKUP.affordance("tailgate").travel!,
-  })),
-  PARKED.pickup,
-  "tailgateGrip",
-);
+const TAILGATE_END: IAutoMovieVector3 = prepareParkedCar(PICKUP, PARKED.pickup, {
+  tailgate: TAILGATE_SWING,
+})("tailgateGrip");
 
 /**
  * The tailgate opener's clearance behind the lowered tailgate's end, metres:
@@ -394,7 +378,7 @@ const TAILGATE_HEADING: number = -25;
 const TOOLBOX_CARRY: number = 1.2;
 
 /** The van's bonnet grip at its leading edge, shut. */
-const BONNET_GRIP: IAutoMovieVector3 = parked(VAN, PARKED.van, "bonnetGrip");
+const BONNET_GRIP: IAutoMovieVector3 = vanAt("bonnetGrip");
 
 /**
  * The bonnet opener's stance ahead of the van's front, metres: the scene's
@@ -793,7 +777,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
             prop: "case",
             to: {
               x: PARKED.van,
-              y: parked(VAN, PARKED.van, "cargo").y,
+              y: vanAt("cargo").y,
               z: VAN_REAR + VAN_LOAD.inside,
             },
           }),
@@ -818,7 +802,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
             kind: {
               kind: "hinge",
               at: carGrip("pickup", "tailgateGrip"),
-              swing: PICKUP.affordance("tailgate").travel!,
+              swing: TAILGATE_SWING,
             },
           }),
           // Shift the carrying shoulder over the loading line once the left

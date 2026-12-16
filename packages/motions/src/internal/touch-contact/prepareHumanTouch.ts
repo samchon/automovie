@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanTouch,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileHumanTouch } from "./compileHumanTouch";
 import { prepareHumanTouchAction } from "./prepareHumanTouchAction";
 
 /**
@@ -28,9 +29,12 @@ export function prepareHumanTouch(
   if (!prepared.success) return prepared;
   const value: typeof prepared.value = prepared.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      ...value,
-      family: "touch",
+    compileHumanTouch(context, {
+      summaries: [value.phases],
+      parts: [value.base],
+      tails: [value.parts],
+      interrupts: value.interrupts,
+      decisive: value.decisive,
     }),
     prepared,
   );

@@ -281,7 +281,7 @@ export function prepareQuadrupedFootingArchetype(
       poles.length === 0
         ? undefined
         : AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(
-            QuadrupedObstacleShape(part, cells),
+            QuadrupedObstacleShape(part.id, solid),
           );
     return (world: IAutoMovieTransform): IAutoMovieArchetypeError | undefined => {
       const overlaps = prepareQuadrupedFootingOverlap(lowest, world);

@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
@@ -44,6 +45,34 @@ describe("planHumanVocalize", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(planHumanVocalize(motionActionContext(body, { kind: "shout", hold: -0.1 })));
     assert.equal(refusal.kind, "parameter");
+  });
+
+  test("reads the vocal kind before the live dwell and stops before entry on timing refusal", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const reads: string[] = [];
+    let hold: number = 0.5;
+    const params: AutoMovieMotionHumanExpression.IVocalize = {
+      get kind(): "shout" {
+        reads.push("kind");
+        hold = -1;
+        return "shout";
+      },
+      get hold(): number {
+        reads.push("hold");
+        return hold;
+      },
+    };
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpression.IVocalize> = {
+      ...motionActionContext(body, params),
+      get carrier(): never {
+        throw new Error("No supporting part is needed after a timing refusal.");
+      },
+    };
+    const result: ReturnType<typeof planHumanVocalize> = planHumanVocalize(context);
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]?.axis, "phases[1].length");
+    assert.deepEqual(reads, ["kind", "hold"]);
   });
 });
 

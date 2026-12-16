@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertBuildingRefusal } from "./assertBuildingRefusal";
+import { assertBuildingRefusal } from "../test/archetypes/assertBuildingRefusal";
 import { draftBuildingRegion } from "./draftBuildingRegion";
 import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
 import type { IBuildingPlansRoom } from "./IBuildingPlansRoom";

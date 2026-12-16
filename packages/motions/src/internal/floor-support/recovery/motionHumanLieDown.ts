@@ -36,7 +36,7 @@ import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTr
 import type { FloorSeatKind } from "../FloorSeatKind";
 import type { IFloorEntryStart } from "../IFloorEntryStart";
 import type { IPrepareHumanFloorRestRest } from "../IPrepareHumanFloorRestRest";
-import { prepareMotionClock } from "../kneeling/prepareMotionClock";
+import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import { prepareFloorArmClearance } from "../prepareFloorArmClearance";
 import { prepareFloorArmSampleCount } from "../prepareFloorArmSampleCount";
 import { prepareFloorEntryReference } from "../prepareFloorEntryReference";

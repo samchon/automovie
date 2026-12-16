@@ -12,7 +12,11 @@
  *   (0 disables rounding).
  */
 export interface IHumanTrunkCentreParams {
-  /** Smoothing bandwidth as a non-negative share of the family's mean guide reach. */
+  /**
+   * Smoothing bandwidth as a non-negative share of the family's mean guide reach.
+   *
+   * @minimum 0
+   */
   readonly scaleShare: number;
   /** Uniform angular quadrature samples per section (integer >= 16). */
   readonly quadraturePhases: number;

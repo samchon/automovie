@@ -1,45 +1,12 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanCrawl,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCrawl } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareCrawl } from "./prepareCrawl";
 
 /**
  * Crawl along the entry heading for a whole number of cycles.
  */
 export function floorCrawl(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const crawling: ReturnType<typeof AutoMovieMotionHumanBase.crawl> = AutoMovieMotionHumanBase.crawl(
-    context,
-    context.params,
-  );
-  if (crawling.value === null) return noHumanMotionValue(crawling);
-  const base: typeof crawling.value = crawling.value;
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"crawling">> = AutoMovieMotionHumanPhases.sequenceResult(
-    context,
-    {
-      phases: [
-        { name: "crawling", length: base.end, fixed: true, event: false },
-      ],
-    },
-  );
-  if (!timing.success) return withContactWarnings({
-    ...timing, errors: crawling.success ? timing.errors : [...crawling.errors, ...timing.errors],
-  }, crawling);
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: timing.value,
-    base: crawling,
-    parts: [],
-    interrupts: {},
-    ...(crawling.success && context.params.kind !== "inchworm" ? { decisive: "down" } : {}),
-  }), timing);
+): ReturnType<typeof prepareCrawl> {
+  return prepareCrawl(context, context.params, {});
 }

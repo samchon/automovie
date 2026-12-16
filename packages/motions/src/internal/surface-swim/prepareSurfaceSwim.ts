@@ -13,6 +13,7 @@ import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { SURFACE_SWIM_CUTS } from "./SURFACE_SWIM_CUTS";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
+import { prepareSurfaceSwimSummary } from "./prepareSurfaceSwimSummary";
 
 /**
  * Prepare the stroke on its own clock and keep the final relaxed pose.
@@ -49,14 +50,12 @@ export function prepareSurfaceSwim(
     };
   }
   const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: { ...clock.value, events: (): never[] => [] },
-      base: {
+    prepareSurfaceSwimSummary(context, {
+      summaries: [{ ...clock.value, events: (): never[] => [] }],
+      parts: [{
         ...prepared,
         value: prepareHumanPlan({ ...stroke, base: { kind: "immersed" } }),
-      },
-      parts: [],
-      family: "swim",
+      }],
       interrupts: SURFACE_SWIM_CUTS,
     });
   return clock.warnings === undefined

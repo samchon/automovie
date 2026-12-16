@@ -6,26 +6,23 @@ import type { IAutoMovieHumanBodyAnatomy } from "../body/IAutoMovieHumanBodyAnat
  * A measure `IAutoMovieHumanBodyAnatomy` also declares (the right side there)
  * takes its range from that declaration, so no measure has two ranges.
  */
-export interface IAutoMovieHumanArmIdentity {
-  /**
-   * Acromion-radiale length: the acromion to the upper palpable edge of the
-   * radial head, millimetres. It is markedly shorter with the arm abducted,
-   * because the acromion moves toward the radiale, so it is taken hanging.
-   */
-  upperArmLength: NonNullable<IAutoMovieHumanBodyAnatomy["upperArmLength"]>;
-
-  /**
-   * Radiale-stylion length: the radial head to the tip of the radial styloid
-   * process, millimetres.
-   */
-  forearmLength: NonNullable<IAutoMovieHumanBodyAnatomy["forearmLength"]>;
-
+export interface IAutoMovieHumanArmIdentity extends Required<
+  Pick<
+    IAutoMovieHumanBodyAnatomy,
+    | "upperArmLength"
+    | "forearmLength"
+    | "upperArmCircumference"
+    | "forearmCircumference"
+    | "wristCircumference"
+  >
+> {
   /**
    * Hand length: the wrist crease at stylion to the tip of the middle finger,
    * millimetres (ANSUR II hand length; women 181.1, SD 10.1, men 193.3, SD
    * 9.9).
    *
-   * Accepted range [40, 300].
+   * @minimum 40
+   * @maximum 300
    */
   handLength: number;
 
@@ -33,7 +30,8 @@ export interface IAutoMovieHumanArmIdentity {
    * Hand breadth across the heads of the second to fifth metacarpals,
    * millimetres (ANSUR II hand breadth; women 78.2, SD 3.8, men 88.3, SD 4.4).
    *
-   * Accepted range [20, 160].
+   * @minimum 20
+   * @maximum 160
    */
   handBreadth: number;
 
@@ -43,7 +41,8 @@ export interface IAutoMovieHumanArmIdentity {
    * 6.2). This endpoint is the skin crease; its correspondence to a
    * metacarpophalangeal joint centre is not specified.
    *
-   * Accepted range [20, 200].
+   * @minimum 20
+   * @maximum 200
    */
   palmLength: number;
 
@@ -52,27 +51,10 @@ export interface IAutoMovieHumanArmIdentity {
    * metacarpophalangeal joint, to the tip, millimetres, as the 1977 US child
    * survey measures it.
    *
-   * Accepted range [10, 150].
+   * @minimum 10
+   * @maximum 150
    */
   thumbLength: number;
-
-  /**
-   * Relaxed upper arm circumference midway between acromion and olecranon, arm
-   * hanging, millimetres.
-   */
-  upperArmCircumference: NonNullable<
-    IAutoMovieHumanBodyAnatomy["upperArmCircumference"]
-  >;
-
-  /** Relaxed maximum forearm circumference, below the elbow, millimetres. */
-  forearmCircumference: NonNullable<
-    IAutoMovieHumanBodyAnatomy["forearmCircumference"]
-  >;
-
-  /** Wrist circumference over the radial styloid, millimetres. */
-  wristCircumference: NonNullable<
-    IAutoMovieHumanBodyAnatomy["wristCircumference"]
-  >;
 
   /**
    * Carrying angle: the angle in the frontal plane between the long axes of the
@@ -83,7 +65,8 @@ export interface IAutoMovieHumanArmIdentity {
    * (8.5 against 6.9 over all ages; Kaewpornsawan et al. 2018, Siriraj Med J
    * 70(4):284-288).
    *
-   * Accepted range [-30, 40].
+   * @minimum -30
+   * @maximum 40
    */
   carryingAngle: number;
 
@@ -92,14 +75,16 @@ export interface IAutoMovieHumanArmIdentity {
    * Goniometric, as in the CDC normal joint range of motion study (Soucie et
    * al. 2011, Haemophilia 17(3)): means of 164 to 179 degrees by age and sex.
    *
-   * Accepted range [0, 200].
+   * @minimum 0
+   * @maximum 200
    */
   shoulderFlexion: number;
 
   /**
    * Elbow flexion from full extension, degrees; 143 to 153 in the same study.
    *
-   * Accepted range [0, 180].
+   * @minimum 0
+   * @maximum 180
    */
   elbowFlexion: number;
 
@@ -108,21 +93,24 @@ export interface IAutoMovieHumanArmIdentity {
    * straighten fully. Means run from -0.7 (men 45 to 69) to 6.8 (girls 2 to 8)
    * in the same study.
    *
-   * Accepted range [-30, 30].
+   * @minimum -30
+   * @maximum 30
    */
   elbowHyperextension: number;
 
   /**
    * Forearm pronation from the thumb-up neutral, degrees.
    *
-   * Accepted range [0, 120].
+   * @minimum 0
+   * @maximum 120
    */
   forearmPronation: number;
 
   /**
    * Forearm supination from the thumb-up neutral, degrees.
    *
-   * Accepted range [0, 140].
+   * @minimum 0
+   * @maximum 140
    */
   forearmSupination: number;
 
@@ -133,7 +121,8 @@ export interface IAutoMovieHumanArmIdentity {
    * which is why old hands show their knuckles, tendons and veins (Hung et al.
    * 2022, Aesthet Surg J 42(10):1119-1126).
    *
-   * Accepted range [0, 30].
+   * @minimum 0
+   * @maximum 30
    */
   dorsalHandFat: number;
 }

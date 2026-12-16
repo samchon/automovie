@@ -1,11 +1,5 @@
 import {
-  absMotionKeyFraction,
-  addMotionKeyFractions,
-  divideMotionKeyFractions,
-  multiplyMotionKeyFractions,
   roundMotionKeyFraction,
-  scaleMotionKeyFraction,
-  subtractMotionKeyFractions,
   type IMotionKeyFraction,
 } from "../../exact-polynomials/motionKeyFraction";
 
@@ -20,39 +14,29 @@ export function makimaMotionKeyTangent(
   c: IMotionKeyFraction,
   d: IMotionKeyFraction,
 ): number {
-  // Equal adjacent slopes always yield that exact slope regardless of weights.
-  if (b.numerator === c.numerator && b.denominator === c.denominator) {
-    if (b.numerator === 0n) return 0;
-    const nearest: number = roundMotionKeyFraction(b);
-    return Math.abs(nearest) === Infinity
-      ? Math.sign(nearest) * Number.MAX_VALUE
-      : nearest;
+  // Each weight is |x - y| + |x + y| / 2. Multiply both weights by
+  // twice the product of all four denominators. In each weighted slope,
+  // its own denominator cancels. The final rounding needs no GCD.
+  function weight(x: IMotionKeyFraction, y: IMotionKeyFraction): bigint {
+    const u: bigint = x.numerator * y.denominator;
+    const v: bigint = y.numerator * x.denominator;
+    const diff: bigint = u - v;
+    const sum: bigint = u + v;
+    return ((diff < 0n ? -diff : diff) << 1n) + (sum < 0n ? -sum : sum);
   }
-  function weight(next: IMotionKeyFraction, prev: IMotionKeyFraction): IMotionKeyFraction {
-    return addMotionKeyFractions(
-      absMotionKeyFraction(subtractMotionKeyFractions(next, prev)),
-      scaleMotionKeyFraction(
-        absMotionKeyFraction(addMotionKeyFractions(next, prev)),
-        1n,
-        2n,
-      ),
-    );
+  let fitted: IMotionKeyFraction = b;
+  // Both weights vanish only if all four slopes are zero. Even when
+  // supplied unreduced, two zero inner slopes always give zero.
+  if (b.numerator === 0n && c.numerator === 0n) return 0;
+  if (b.numerator !== c.numerator || b.denominator !== c.denominator) {
+    const left: bigint = weight(d, c) * a.denominator;
+    const right: bigint = weight(b, a) * d.denominator;
+    fitted = {
+      numerator: left * b.numerator + right * c.numerator,
+      denominator: left * b.denominator + right * c.denominator,
+    };
   }
-  const left: IMotionKeyFraction = weight(d, c);
-  const right: IMotionKeyFraction = weight(b, a);
-  const weightSum: IMotionKeyFraction = addMotionKeyFractions(left, right);
-  const fitted: IMotionKeyFraction =
-    weightSum.numerator === 0n
-      ? scaleMotionKeyFraction(addMotionKeyFractions(b, c), 1n, 2n)
-      : divideMotionKeyFractions(
-          addMotionKeyFractions(
-            multiplyMotionKeyFractions(left, b),
-            multiplyMotionKeyFractions(right, c),
-          ),
-          weightSum,
-        );
   const nearest: number = roundMotionKeyFraction(fitted);
-  // Rounding the exact fit can overflow binary64.
   return Math.abs(nearest) === Infinity
     ? Math.sign(nearest) * Number.MAX_VALUE
     : nearest;

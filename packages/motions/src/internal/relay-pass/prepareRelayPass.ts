@@ -5,20 +5,21 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRelayPass,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import type { RelayPassPhase } from "./RelayPassPhase";
+import { compileRelayPass } from "./compileRelayPass";
 
 /**
  * The upsweep's palm attitude in the runner's root frame: the palm's outward
@@ -53,7 +54,7 @@ const UPSWEEP = { x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2, w: 0 } as const;
  */
 export function prepareRelayPass(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<(typeof compileRelayPass)[number]> {
   const params: IAutoMovieMotionHumanRelayPass.IParams = context.params;
   for (const axis of ["baton", "end"] as const)
     if (params[axis] !== undefined)
@@ -160,7 +161,7 @@ export function prepareRelayPass(
   const hold: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "handover.hold",
   }).value;
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"run" | "reach" | "pass" | "back">> = AutoMovieMotionHumanPhases.sequenceResult(
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<RelayPassPhase>> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
       phases: [
@@ -172,16 +173,11 @@ export function prepareRelayPass(
     },
   );
   if (!timed.success) return { ...timed, ...notices(zone, timed) };
-  const phases: IAutoMovieMotionHumanPhases<"start" | "run" | "reach" | "pass" | "back" | "end"> = timed.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "relayPass",
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    decisive: "pass",
-    ...(context.carrier === undefined ? {} : { overlay: true }),
-    parts: [
-      AutoMovieMotionHumanReach.arm(context, {
-        phases,
+  const phases: IAutoMovieMotionHumanPhases<"start" | RelayPassPhase | "end"> = timed.value;
+  const arm: IAutoMovieMotionHumanPartReachArm<"start" | RelayPassPhase | "end"> = {
+    type: "reachArm",
+    get props(): IAutoMovieMotionHumanPartReachArm<"start" | RelayPassPhase | "end">["props"] {
+      return {
         side,
         // The carrier owns the root, trunk and legs. An unreachable handover
         // must be repaired at the passing mark or time.
@@ -199,9 +195,13 @@ export function prepareRelayPass(
         start: "reach",
         back: "end",
         shape: outgoing ? "flat" : "fist",
-      }),
-    ],
-  });
+      };
+    },
+  };
+  const prepared: ReturnType<typeof prepareRelayPass> = compileRelayPass[context.carrier === undefined ? 0 : 1]!(
+    context,
+    { clocks: [phases], operands: [arm] },
+  );
   return { ...prepared, ...notices(zone, timed, prepared) };
 
   function notices(

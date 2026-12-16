@@ -8,8 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import type {
@@ -20,6 +19,9 @@ import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { BALANCE_RECOVERY } from "./BALANCE_RECOVERY";
+import { prepareHumanEnteredWithTail } from "../../part-composition/prepareHumanEnteredWithTail";
+import type { BalanceRecoveryInstant } from "./BalanceRecoveryInstant";
 
 /**
  * Regain balance on the feet after a bump or sudden movement underfoot.
@@ -76,9 +78,11 @@ export function balanceRecovery(
     },
   );
   if (capture.success) {
-    const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = BALANCE_RECOVERY(
       context,
       {
+        clocks: [phases],
+        parts: [capture.value],
         interrupts: defineHumanCuts({
           rows: [
             {
@@ -89,10 +93,6 @@ export function balanceRecovery(
             },
           ],
         }),
-        phases,
-        base: AutoMovieMotionHumanBase.entered(context, { phases }),
-        parts: [capture.value],
-        decisive: "disturbed",
       },
     );
     return withContactWarnings(prepared, schedule, capture);
@@ -122,13 +122,9 @@ export function balanceRecovery(
           ),
         },
       ];
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = prepareHumanEnteredWithTail<BalanceRecoveryInstant>(
     context,
-    {
-      phases: prefix,
-      base: AutoMovieMotionHumanBase.entered(context, { phases: prefix }),
-      parts,
-    },
+    { clocks: [prefix], tails: [parts] },
   );
   return withContactWarnings(
     {

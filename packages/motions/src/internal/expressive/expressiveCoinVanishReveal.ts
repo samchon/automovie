@@ -3,18 +3,14 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanHand,
-  AutoMovieMotionHumanPhases,
-} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanExpressive } from "../../templates/expression/expressive/AutoMovieMotionHumanExpressive";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareCoinDisplay } from "./prepareCoinDisplay";
 import { recoveryCuts } from "./recoveryCuts";
 
 /**
@@ -23,7 +19,8 @@ import { recoveryCuts } from "./recoveryCuts";
 export function expressiveCoinVanishReveal(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.ICoinVanishReveal>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { side, coin, open, opening, display, recover } = context.params;
+  const { side, coin, open, opening, display, recover }: AutoMovieMotionHumanExpressive.ICoinVanishReveal =
+    context.params;
   const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
     context,
     { side, axis: "side" },
@@ -67,33 +64,27 @@ export function expressiveCoinVanishReveal(
   const phases: IAutoMovieMotionHumanPhases<
     "opening" | "emptyHandShown" | "displayEnded" | "start" | "end"
   > = timed.value;
-  const carry: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
-    context,
-    {
-      phases,
-      prop: coin,
-      sides: [holder.value],
-      start: "start",
-      end: "end",
-    },
-  );
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      carry,
-      ...(carry.success ? [AutoMovieMotionHumanHand.sequence(context, {
-        phases,
-        side,
-        keys: [
-          { time: "emptyHandShown", digits: open, stop: true },
-          { time: "displayEnded", digits: [], stop: true },
-        ],
-        back: "end",
-      })] : []),
+  return withContactWarnings(prepareCoinDisplay(context, {
+    clocks: [phases],
+    operands: [
+      {
+        type: "custodyCarry",
+        props: { prop: coin, sides: [holder.value], start: "start", end: "end" },
+      },
+      {
+        type: "handSequence",
+        props: {
+          side,
+          keys: [
+            { time: "emptyHandShown", digits: open, stop: true },
+            { time: "displayEnded", digits: [], stop: true },
+          ],
+          back: "end",
+        },
+      },
     ],
-    family: "coinVanishReveal",
-    decisive: "emptyHandShown",
-    interrupts: recoveryCuts("displayEnded"),
+    get interrupts(): ReturnType<typeof recoveryCuts> {
+      return recoveryCuts("displayEnded");
+    },
   }), hand, holder, duration, timed);
 }

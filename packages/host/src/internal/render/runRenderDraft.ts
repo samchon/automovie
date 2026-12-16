@@ -2,6 +2,8 @@ import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSamplingEven,
+  IAutoMovieDrawCall,
+  IAutoMovieDrawnPicture,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionViewError,
   IAutoMovieResult,
@@ -15,7 +17,12 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
+import type { IOpenedCaptureHost } from "../capture/IOpenedCaptureHost";
+import { closeCaptureHost } from "../capture/closeCaptureHost";
+import { openCaptureHost } from "../capture/openCaptureHost";
+import { openCaptureSession } from "../capture/openCaptureSession";
+import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
+import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
@@ -50,8 +57,9 @@ export async function runRenderDraft(
         },
       ],
     };
-  const sessionHost: AutoMovieHostCaptureSession =
-    await AutoMovieHostCaptureSession.open({
+  const slot: IFrameBufferSlot = createFrameBufferSlot();
+  const sessionHost: IOpenedCaptureHost =
+    await openCaptureHost({
       root,
       env,
       module: options.module,
@@ -60,7 +68,7 @@ export async function runRenderDraft(
       ...(options.supersample === undefined
         ? {}
         : { supersample: options.supersample }),
-    });
+    }, slot);
   let stage: string | undefined;
   const retired: IAutoMovieVideoEncodingError[] = [];
   let outcome: IAutoMovieResult<
@@ -106,7 +114,7 @@ export async function runRenderDraft(
       null
     >
   > {
-    const session: AutoMovieRenderDrawSession = await sessionHost.session({
+    const session: AutoMovieRenderDrawSession = await openCaptureSession(sessionHost, {
       subject: request.subject,
       props: props.data,
     });
@@ -122,13 +130,23 @@ export async function runRenderDraft(
     const outputPath: string = path.join(directory, filename);
     const { from, to, rate }: IAutoMovieCaptureSamplingEven = interval;
     const inspection: typeof request.inspection = request.inspection;
+    let written: Uint8Array | undefined;
     const rendered: IAutoMovieResult<
       IAutoMovieDrawnVideoResult,
       IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
       null
     > = await props.render({
       ...options.draft,
-      session,
+      session: {
+        subject: session.subject,
+        draw(call: IAutoMovieDrawCall, label: string): Promise<IAutoMovieDrawnPicture> {
+          // Preview draws are serial. The previous write has completed and
+          // Render has hashed that picture before asking for the next one.
+          if (written !== undefined) slot.release(written);
+          written = undefined;
+          return session.draw(call, label);
+        },
+      },
       spec: PRODUCTION_RENDER_SPEC,
       from,
       to: to ?? session.subject.durationSeconds,
@@ -151,10 +169,12 @@ export async function runRenderDraft(
         ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
           const encoder: IFfmpegPipe = openFfmpegPipe(props.ffmpeg, args);
           return {
-            writeFrame: ({
+            writeFrame: async ({
               rgba,
-            }: IAutoMovieRenderDrawnVideoProps.IStreamFrame): Promise<void> =>
-              encoder.write(rgba),
+            }: IAutoMovieRenderDrawnVideoProps.IStreamFrame): Promise<void> => {
+              await encoder.write(rgba);
+              written = rgba;
+            },
             end: async (): Promise<void> => {
               await encoder.finish();
             },
@@ -204,7 +224,7 @@ export async function runRenderDraft(
     }
     await retire(
       "$input.sessionHost.close",
-      (): Promise<void> => sessionHost.close(),
+      (): Promise<void> => closeCaptureHost(sessionHost),
     );
   }
 }

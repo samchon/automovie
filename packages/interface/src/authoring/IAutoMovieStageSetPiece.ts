@@ -35,6 +35,8 @@ export interface IAutoMovieStageSetPiece {
   /**
    * Finite positive uniform or per-axis scale applied to the model; omitted
    * keeps the model's authored size.
+   *
+   * @exclusiveMinimum 0
    */
   scale?: number | IAutoMovieVector3;
 }

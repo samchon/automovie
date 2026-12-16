@@ -15,6 +15,7 @@ import type {
 import { AutoMovieCoreGeometry } from "../../geometry/primitive/AutoMovieCoreGeometry";
 import { validateAffordance } from "../affordance-admission/validateAffordance";
 import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
+import { renderAlphaMode } from "../render-material/renderAlphaMode";
 import { validateBody } from "../shape-validation/validateBody";
 import { validateMesh } from "../shape-validation/validateMesh";
 import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
@@ -360,7 +361,7 @@ export function validateModel(
         m.opacity,
       );
     const effectiveAlphaMode: "opaque" | "mask" | "blend" =
-      m.alphaMode ?? (m.opacity < 1 ? "blend" : "opaque");
+      renderAlphaMode(m);
     if ((m.transmission ?? 0) > 0 && effectiveAlphaMode !== "opaque")
       collector.push(
         "type",

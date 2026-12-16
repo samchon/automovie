@@ -18,7 +18,11 @@ export namespace IAutoMovieHumanTrunkMassPlacement {
     origin: AutoMovieVector3Tuple;
     /** Anatomical anterior or posterior unit direction. */
     normal: AutoMovieVector3Tuple;
-    /** Positive AP distance from wall to apex, mm. */
+    /**
+     * Positive AP distance from wall to apex, mm.
+     *
+     * @exclusiveMinimum 0
+     */
     amplitude: number;
   }
 }

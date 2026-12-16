@@ -14,6 +14,7 @@ import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { preserveHumanSettlement } from "../../part-composition/preserveHumanSettlement";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { planKneel } from "./planKneel";
 
@@ -27,7 +28,7 @@ export function prepareKneelTransitionPart(
   IAutoMovieMotionHumanBase.IPreparedKneelTransition | null
 > {
   const occurrence: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams> =
-    { ...context, params: props };
+    preserveHumanSettlement(context, { ...context, params: props });
   const planned: ReturnType<typeof planKneel> = planKneel(occurrence);
   const result: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
     planned,

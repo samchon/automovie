@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeTable as Table } from "../../furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovieArchetypeCar";
+import type { ITableSnapshot } from "../table-geometry/ITableSnapshot";
+import { prepareTableSnapshot } from "../table-geometry/prepareTableSnapshot";
+import { readTableOutput } from "../table-geometry/readTableOutput";
+import { prepareArchetypeReader } from "./prepareArchetypeReader";
+import { readArchetypeBatch } from "./readArchetypeBatch";
+
+test("interleaved readers keep separate generations and admit a rejected edit once", (): void => {
+  const previous: (ITableSnapshot | undefined)[] = [];
+  function create(): Table.IReader {
+    return prepareArchetypeReader<Table.IParams, Table.IParams, ITableSnapshot, Table.Affordance, Table.Dimension>(
+      (params) => ({ ...params }),
+      (fields, seed, prior) => {
+        previous.push(prior);
+        return prepareTableSnapshot(fields, seed, prior);
+      },
+      readTableOutput,
+    );
+  }
+  const a: Table.IReader = create();
+  const b: Table.IReader = create();
+  const first: Table.IView = a.edit({ kind: "dining", mass: 30 });
+  assert.ok(first.read({ type: "properties" }).success);
+  assert.ok(b.edit({ kind: "altar" }).read({ type: "properties" }).success);
+  const invalid: Table.IView = a.edit({ kind: "dining", mass: -1 });
+  const batch: ReturnType<typeof readArchetypeBatch<Table.Affordance, Table.Dimension>> =
+    readArchetypeBatch(invalid, "table", {
+      model: true, properties: true, totalMass: true, parts: ["top", "leg"],
+      sites: [{ type: "site", id: "front" }],
+    });
+  assert.equal(previous.length, 3);
+  assert.ok(batch.model && !batch.model.success && batch.properties && !batch.properties.success);
+  assert.deepEqual(batch.model, batch.properties);
+  Object.assign(batch.model.errors[0]!, { reason: "stale" });
+  const { feasible } = batch.model.errors[0]!;
+  assert.ok(feasible?.kind === "range");
+  Object.assign(feasible, { minimum: -100 });
+  assert.notDeepEqual(feasible, batch.properties.errors[0]!.feasible);
+  assert.notEqual(batch.properties.errors[0]!.reason, "stale");
+  assert.deepEqual(invalid.read({ type: "totalMass" }), batch.properties);
+  assert.ok(b.edit({ kind: "altar" }).read({ type: "properties" }).success);
+  assert.ok(a.edit({ kind: "dining", mass: 30 }).read({ type: "properties" }).success);
+  assert.equal(previous.length, 5);
+  assert.deepEqual(previous.slice(0, 2), [undefined, undefined]);
+  assert.ok(previous[2]?.properties && previous[3]?.properties);
+  assert.notEqual(previous[2], previous[3]);
+  assert.equal(previous[2], previous[4]);
+  assert.equal(previous[3].table.kind, "altar");
+  const untyped: Table.IParams = Object.defineProperty({ kind: "dining" as const }, "mass", {
+    enumerable: true, value: (): number => 3,
+  });
+  const opaque: Table.IView = a.edit(untyped);
+  assert.equal(opaque.read({ type: "model" }).success, false);
+  assert.equal(opaque.read({ type: "totalMass" }).success, false);
+  assert.equal(previous.length, 7);
+  const wrongSize: Table.IView = a.edit(Object.defineProperty({ kind: "serviceCounter" as const }, "size", {
+    enumerable: true, value: "height24",
+  }));
+  const issue: ReturnType<Table.IView["read"]> = wrongSize.read({ type: "totalMass" });
+  assert.ok(!issue.success);
+  const choices: typeof issue.errors[number]["feasible"] = issue.errors[0]!.feasible;
+  assert.ok(choices?.kind === "alternatives");
+  const original: typeof issue = structuredClone(issue);
+  Object.assign(choices.values, { 0: "wrong" });
+  assert.deepEqual(wrongSize.read({ type: "model" }), original);
+  assert.equal(previous.length, 8);
+});
+
+test("untyped requests cannot dispatch inherited methods or choose a second tag", (): void => {
+  for (const view of [
+    Table.prepare().edit({ kind: "dining" }),
+    Car.prepare().edit({ kind: "sedan" }),
+  ]) {
+    for (const tag of ["toString", "constructor", "__proto__", "hasOwnProperty", "unsupported"]) {
+      let calls: number = 0;
+      const request: Table.IRequest<"totalMass"> = Object.defineProperty({ type: "totalMass" as const }, "type", {
+        get(): string { return ++calls === 1 ? tag : "totalMass"; },
+      });
+      const result: AutoMovieArchetype.IAdmission<number> = view.read(request);
+      assert.equal(result.success, false);
+      assert.equal(result.value, null);
+      assert.equal(calls, 1);
+      if (!result.success) assert.equal(result.errors[0]!.value, tag);
+    }
+  }
+});
+
+test("a successful inner edit retains the reader's slots after an older capture completes", (): void => {
+  const received: (ITableSnapshot | undefined)[] = [];
+  const reader: Table.IReader = prepareArchetypeReader<
+    Table.IParams, Table.IParams, ITableSnapshot, Table.Affordance, Table.Dimension
+  >(
+    (params) => ({ ...params }),
+    (fields, seed, prior) => {
+      received.push(prior);
+      return prepareTableSnapshot(fields, seed, prior);
+    },
+    readTableOutput,
+  );
+  const old: Table.IView = reader.edit({
+    kind: "dining",
+    get mass(): number {
+      const current: Table.IView = reader.edit({ kind: "dining", mass: 31 });
+      assert.equal(current.read({ type: "totalMass" }).value, 31);
+      assert.ok(current.read({ type: "properties" }).success);
+      return 30;
+    },
+  });
+  assert.equal(old.read({ type: "totalMass" }).value, 30);
+  assert.equal(received.length, 2);
+  assert.ok(received[1]?.properties);
+  const same: Table.IView = reader.edit({ kind: "dining", mass: 31 });
+  assert.equal(same.read({ type: "totalMass" }).value, 31);
+  assert.equal(received[2], received[1]);
+  assert.ok(!reader.edit({ kind: "dining", mass: -3 }).read({ type: "properties" }).success);
+  assert.ok(reader.edit({ kind: "dining", mass: 35 }).read({ type: "properties" }).success);
+  assert.equal(received[4], received[3]);
+  assert.equal(received[4]?.properties, received[1].properties);
+});

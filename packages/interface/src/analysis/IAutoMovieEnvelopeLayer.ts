@@ -6,9 +6,17 @@ export interface IAutoMovieEnvelopeLayer {
   /** Stable layer identity, unique within its assembly. */
   id: string;
 
-  /** Thickness in metres; finite and strictly positive. */
+  /**
+   * Thickness in metres; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   thickness: number;
 
-  /** Thermal conductivity in W/(m*K); finite and strictly positive. */
+  /**
+   * Thermal conductivity in W/(m*K); finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   conductivity: number;
 }

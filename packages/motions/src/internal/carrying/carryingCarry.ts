@@ -12,7 +12,6 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanStep,
-  AutoMovieMotionHumanTrunk,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanCarrying } from "../../templates/interaction/carrying/AutoMovieMotionHumanCarrying";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
@@ -20,6 +19,7 @@ import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { prepareSharedCarry } from "../motion-compiler/composition/prepareSharedCarry";
 import { INTERRUPTS } from "./INTERRUPTS";
 import type { Instant } from "./Instant";
 import { WORLD } from "./WORLD";
@@ -102,44 +102,6 @@ export function carryingCarry(
       orientation: type === "tray" ? "upright" : "hand",
       recourse: [],
     };
-    const overBase = AutoMovieMotionHumanAuthoring.over(context, [base]);
-    const carried: ReturnType<typeof AutoMovieMotionHumanCustody.share<Instant>> =
-      AutoMovieMotionHumanCustody.share<Instant>(overBase, shareProps);
-    if (
-      !carried.success &&
-      carried.errors.every(({ kind }): boolean => kind === "reach")
-    ) {
-      for (const angle of [8, 14, 20, 26] as const) {
-        const lean = AutoMovieMotionHumanTrunk.lean(overBase, {
-          phases,
-          start: "start",
-          end: "end",
-          rise: phases.end,
-          fall: 0,
-          toward: { type: "target", target: { type: "world", transform: arrival } },
-          angle,
-          share: "spine",
-        });
-        if (!lean.success) continue;
-        const retried = AutoMovieMotionHumanCustody.share<Instant>(
-          AutoMovieMotionHumanAuthoring.over(context, [base, lean.value]),
-          shareProps,
-        );
-        if (retried.success) {
-          return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-            phases,
-            base,
-            parts: [lean, retried],
-            interrupts: INTERRUPTS,
-          });
-        }
-      }
-    }
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [carried],
-      interrupts: INTERRUPTS,
-    });
+    return prepareSharedCarry(context, base, shareProps, arrival, INTERRUPTS);
   });
 }

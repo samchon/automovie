@@ -5,29 +5,25 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCarry,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionManner,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBalance } from "../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { prepareLoadedCarry } from "../motion-compiler/composition/prepareLoadedCarry";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { CARRY_INTERRUPTS } from "./carry/CARRY_INTERRUPTS";
 import type { CarryInstant } from "./carry/CarryInstant";
@@ -217,56 +213,21 @@ export function carry(
           share: load,
           at: holds.map((hold: ICarryHold): IAutoMovieMotionFrameTarget => hold.target),
         };
-  const leaned: ReturnType<typeof AutoMovieMotionHumanBalance.leanInto<CarryInstant>> =
-    AutoMovieMotionHumanBalance.leanInto(walking, {
-      phases,
-      force,
-      start: "start",
-      end: "end",
-      by: "trunk",
-    });
-  // The travelling base owns the footfalls. Keep the trunk tilt and leave
-  // the stance command's ankle tracks to stationary bracing.
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
-  if (leaned.success) {
-    const lean: IAutoMovieMotionHumanPreparedPart = {
-      ...leaned.value,
-      tracks: leaned.value.tracks.filter((track) => track.type !== "limb"),
-    };
-    const loadedBody: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(walking, [lean]);
-    // Two loaded hands reach together (left first, as `carryPlaces` lists them).
-    parts.push(
-      arms.length === 2
-        ? AutoMovieMotionHumanReach.both(loadedBody, {
-            left: arms[0]!,
-            right: arms[1]!,
-          })
-        : AutoMovieMotionHumanReach.arm(loadedBody, arms[0]!),
-      { ...leaned, value: lean },
-    );
-  } else parts.push(leaned);
-
   // The head and an arm no load holds are the walk's to yield, as a walk's
   // own are: a one-hand or hip load leaves the other arm free.
   const free: readonly AutoMovieHumanSide[] =
     how === "oneHand" || how === "hip"
       ? [loaded === "left" ? "right" : "left"]
       : [];
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
+  return prepareLoadedCarry(context, walking, phases, base, force, arms, {
     interrupts: CARRY_INTERRUPTS,
-    parts: [
-      ...parts,
-      prepareHumanPart({
-        defaults: [
-          ramped.use,
-          ...placed.uses,
-          ...(rolling === undefined ? [] : [rolling.use]),
-        ],
-      }),
-    ],
+    get defaults(): IAutoMovieMotionHumanDefault.IUse[] {
+      return [
+        ramped.use,
+        ...placed.uses,
+        ...(rolling === undefined ? [] : [rolling.use]),
+      ];
+    },
     yields: [
       "head",
       ...free.flatMap(

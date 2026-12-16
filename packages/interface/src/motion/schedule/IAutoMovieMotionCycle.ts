@@ -127,6 +127,8 @@ export namespace IAutoMovieMotionCycle {
      * The stride table, at least one row, speeds strictly increasing: the
      * stride length interpolates linearly in speed between rows and holds the
      * first row's below it and the last's above it.
+     *
+     * @minItems 1
      */
     strides: readonly IAutoMovieMotionCycle.IStride[];
 

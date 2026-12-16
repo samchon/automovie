@@ -25,6 +25,7 @@ import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
+import { preserveHumanSettlement } from "../../part-composition/preserveHumanSettlement";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { planKneel } from "./planKneel";
 import { unavailable } from "./unavailable";
@@ -88,7 +89,7 @@ export function prepareEnteredDescent(
   const bones: IAutoMovieResolvedBones = body.poseResolution
     .prepareBones(["leftFoot", "rightFoot"])
     .map(pose);
-  const reference: IAutoMovieMotionHumanActionContext = {
+  const reference: IAutoMovieMotionHumanActionContext = preserveHumanSettlement(context, {
     ...context,
     entry: {
       ...entry,
@@ -98,12 +99,12 @@ export function prepareEnteredDescent(
       feet: { left: foot("left"), right: foot("right") },
       supports: feet,
     },
-  };
+  });
   const measured = planKneel(
-    {
+    preserveHumanSettlement(reference, {
       ...reference,
       params: { kind: "one", knee: lead, hold, rise: false },
-    },
+    }),
     "free",
   );
   if (!measured.success) return { ...measured, value: null };

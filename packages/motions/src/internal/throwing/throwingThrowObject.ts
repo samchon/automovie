@@ -18,6 +18,7 @@ import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
+import { prepareHumanBaseWithTail } from "../part-composition/prepareHumanBaseWithTail";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { THROW_CUTS } from "./THROW_CUTS";
 import { prepareReleaseHand } from "./prepareReleaseHand";
@@ -119,10 +120,10 @@ export function throwingThrowObject(
             followDisplayedHand: true,
           },
         );
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
+  return prepareHumanBaseWithTail(context, {
+    clocks: [phases],
+    parts: [base],
+    tails: [[
       arm,
       ...prepareReleaseHand(context, {
         phases,
@@ -131,7 +132,7 @@ export function throwingThrowObject(
         start: "release",
       }, launch),
       ...extra,
-    ],
+    ]],
     decisive: "release",
     interrupts: THROW_CUTS,
   });

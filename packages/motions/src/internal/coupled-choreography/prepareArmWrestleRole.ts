@@ -21,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
@@ -37,13 +36,15 @@ import { describeHumanRefusalFeasible } from "../human-refusal-diagnostics/descr
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
+import type { ArmWrestlePhase } from "./ArmWrestlePhase";
 import type { IArmWrestleTabletop } from "./IArmWrestleTabletop";
+import { compileArmWrestleRole } from "./compileArmWrestleRole";
 import { prepareTabletopArmWrestle } from "./prepareTabletopArmWrestle";
 
 /** Prepare one staged role on the shared tabletop contest clock. */
 export function prepareArmWrestleRole(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanArmWrestle.IParams>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof compileArmWrestleRole> {
   const params = context.params;
   const { role, partner, timing, sway, pin } = params;
   const other = role === "winner" ? "loser" : "winner";
@@ -120,9 +121,8 @@ export function prepareArmWrestleRole(
       fix: "stage both seated roles together and allow time to reach the table",
     }), met);
 
-  type Phase = "approach" | "set" | "go" | "turn" | "pin" | "relax";
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase>> =
-    AutoMovieMotionHumanPhases.sequenceResult<Phase>(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<ArmWrestlePhase>> =
+    AutoMovieMotionHumanPhases.sequenceResult<ArmWrestlePhase>(context, {
       phases: [
         { name: "approach", length: approach, fixed: true, event: false },
         { name: "set", length: timing.ready, fixed: true },
@@ -358,17 +358,9 @@ export function prepareArmWrestleRole(
   if (!placed.success && placed.value === null)
     return withContactWarnings({ ...placed, value: null }, met, clock);
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      family: "armWrestle",
-      phases,
-      base: { ...placed, value: prepareHumanPlan(placed.value!) },
-      parts: [],
-      decisive: "pin",
-      interrupts: {
-        any: [
-          { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
-        ],
-      },
+    compileArmWrestleRole(context, {
+      clocks: [phases],
+      parts: [{ ...placed, value: prepareHumanPlan(placed.value!) }],
     }),
     met,
     clock,

@@ -1,6 +1,8 @@
 import { constants } from "node:buffer";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+import type { IFrameBufferSlot } from "./IFrameBufferSlot";
+import type { IFrameTransfer } from "./IFrameTransfer";
 import type { IFrameTransport } from "./IFrameTransport";
 
 /**
@@ -10,7 +12,11 @@ import type { IFrameTransport } from "./IFrameTransport";
  * completion or timeout. An unreserved or already used URL cannot retain
  * bytes. Each upload uses one frame-sized buffer without Base64.
  */
-export function createFrameTransport(port: number): IFrameTransport {
+export function createFrameTransport(
+  port: number,
+  slot?: IFrameBufferSlot,
+): IFrameTransport {
+  const endpoint: string = `http://127.0.0.1:${port}/__automovie/frame?id=`;
   const transfers: Map<string, IFrameTransfer> = new Map();
 
   function discard(id: string): void {
@@ -58,7 +64,7 @@ export function createFrameTransport(port: number): IFrameTransport {
       return;
     }
 
-    let buffer: Buffer | undefined = Buffer.allocUnsafe(transfer.length);
+    let buffer: Buffer | undefined = slot?.acquire(transfer.length) ?? Buffer.allocUnsafe(transfer.length);
     let offset: number = 0;
     const finish: (status: number, reason?: string) => void =
       (status: number, reason?: string): void => {
@@ -109,7 +115,7 @@ export function createFrameTransport(port: number): IFrameTransport {
             `Frame transfer ${id} has invalid byte length ${length}`,
           );
         transfers.set(id, { length });
-        return `http://127.0.0.1:${port}${FRAME_ENDPOINT_PATH}?id=${encodeURIComponent(id)}`;
+        return endpoint + encodeURIComponent(id);
       },
       take: (id: string): Uint8Array | undefined => {
         const bytes: Uint8Array | undefined = transfers.get(id)?.bytes;
@@ -121,16 +127,7 @@ export function createFrameTransport(port: number): IFrameTransport {
     middleware,
     clear: (): void => {
       for (const id of transfers.keys()) discard(id);
+      slot?.clear();
     },
   };
 }
-
-/** One requested frame and either its live upload or its completed bytes. */
-interface IFrameTransfer {
-  readonly length: number;
-  cancel?: () => void;
-  bytes?: Uint8Array;
-}
-
-/** Path mounted on the draw page's server for raw RGBA uploads. */
-const FRAME_ENDPOINT_PATH: string = "/__automovie/frame";

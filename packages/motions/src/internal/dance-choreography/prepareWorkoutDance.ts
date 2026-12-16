@@ -9,22 +9,19 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWorkout } from "../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { locatePhaseFailure } from "../phase-clock/locatePhaseFailure";
 import { readMotionManner } from "../phase-clock/readMotionManner";
-import { HUMAN_WORKOUT_RELAX_CUT as RELAX_CUT } from "../workout-planning/HUMAN_WORKOUT_RELAX_CUT";
 import { WORKOUT_DANCE } from "./WORKOUT_DANCE";
 import { WORKOUT_DANCE_STEP } from "./WORKOUT_DANCE_STEP";
 import { WORKOUT_DANCE_SWING_SHARE } from "./WORKOUT_DANCE_SWING_SHARE";
+import { prepareDance } from "./prepareDance";
 
 /** Prepare the beat clock and the feet's and hips' figure for a standing dance. */
 export function prepareWorkoutDance(
@@ -59,26 +56,12 @@ export function prepareWorkoutDance(
   function base(
     feet: Pick<IAutoMovieMotionHumanBase.IFootwork<string>, "steps" | "sink" | "weight">,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    const feetPlaced = AutoMovieMotionHumanBase.footwork(context, {
-      phases,
-      start: "start",
-      end: "end",
-      ...feet,
+    const action: ReturnType<typeof prepareDance> = prepareDance(context, {
+      clocks: [phases],
+      operands: [{ type: "footwork", props: { start: "start", end: "end", ...feet } }],
+      omitPhaseEvents: !clock.success,
+      ...(clock.success ? { decisive: "beat1" } : {}),
     });
-    const action: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
-      context,
-      phases,
-      feetPlaced,
-      (base) =>
-        AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          phases: clock.success ? phases : { ...phases, events: () => [] },
-          base,
-          family: "dance",
-          parts: [],
-          interrupts: { dance: RELAX_CUT, stand: RELAX_CUT, walk: RELAX_CUT },
-          ...(clock.success ? { decisive: "beat1" } : {}),
-        }),
-    );
     const warnings = [...(clock.warnings ?? []), ...(action.warnings ?? [])];
     if (!clock.success) return {
       ...clock, value: action.value, warnings,

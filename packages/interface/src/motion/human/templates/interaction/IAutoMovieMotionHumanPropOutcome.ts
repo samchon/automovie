@@ -103,6 +103,8 @@ export namespace IAutoMovieMotionHumanPropOutcome {
     /**
      * Effective finite positive collider radius in metres for an explicit
      * spherical launch.
+     *
+     * @exclusiveMinimum 0
      */
     sphereRadius?: number;
     /** Initial projectile whose zero is the original launch. */

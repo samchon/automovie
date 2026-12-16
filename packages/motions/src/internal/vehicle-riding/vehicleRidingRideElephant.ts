@@ -1,14 +1,11 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanPhases,
-} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { compileVehicleRideElephant } from "./compileVehicleRideElephant";
 
 /**
  * Ride a moving elephant astride, with the seat and both thighs carried at
@@ -48,21 +45,8 @@ export function vehicleRidingRideElephant(
     },
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const support: ReturnType<typeof AutoMovieMotionHumanBase.ride> = AutoMovieMotionHumanBase.ride(
-    context,
-    {
-      ...seat,
-      phases,
-      posture: "astride",
-    },
-  );
-  return prepareHumanSupportedAction(context, phases, support, (base) =>
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [],
-      decisive: "riding",
-    }),
-  );
+  return compileVehicleRideElephant(context, {
+    clocks: [clock.value],
+    operands: [{ type: "ride", props: { ...seat, posture: "astride" } }],
+  });
 }

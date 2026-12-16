@@ -10,6 +10,9 @@ export function createHumanSkinContactWorkerPoolProfile(): IHumanSkinContactWork
     deferReady: false,
     spawnMs: 0,
     readyWaitMs: 0,
+    pieceWaitMs: 0,
+    failedOverlapWaitMs: 0,
+    joinsTruncated: false,
     sharedPackMs: 0,
     closeMs: 0,
     fitRegions: {
@@ -38,6 +41,11 @@ export function createHumanSkinContactWorkerPoolProfile(): IHumanSkinContactWork
       minWaveRequests: 0,
     },
     clearBake: {
+      calls: 0,
+      totalMs: 0,
+      waitMs: 0,
+    },
+    retryClearBake: {
       calls: 0,
       totalMs: 0,
       waitMs: 0,

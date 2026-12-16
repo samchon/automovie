@@ -24,6 +24,8 @@ export interface IAutoMovieSoftTethers {
    * The tether's length as a multiple of its rest distance, dimensionless; at
    * least 1. `1.01` lets the cloth stretch 1 % past rest before the tether
    * holds it.
+   *
+   * @minimum 1
    */
   stretch: number;
 }

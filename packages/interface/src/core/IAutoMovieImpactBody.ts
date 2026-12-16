@@ -8,18 +8,30 @@
  * execute an impact response.
  */
 export interface IAutoMovieImpactBody {
-  /** Body mass in kilograms; finite and positive. */
+  /**
+   * Body mass in kilograms; finite and positive.
+   *
+   * @exclusiveMinimum 0
+   */
   mass: number;
 
   /** Normal rebound ratio, from zero through one. */
   restitution: number;
 
-  /** Relative surface hardness, above zero and at most one (a hard shell). */
+  /**
+   * Relative surface hardness, above zero and at most one (a hard shell).
+   *
+   * @exclusiveMinimum 0
+   * @maximum 1
+   */
   hardness: number;
 
   /**
    * Relative ease of being pierced, above zero and at most one; a declared
    * material coefficient rather than proof that an impact was simulated.
+   *
+   * @exclusiveMinimum 0
+   * @maximum 1
    */
   penetrability: number;
 }

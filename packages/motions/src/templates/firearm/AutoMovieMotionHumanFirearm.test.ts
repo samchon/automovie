@@ -4,6 +4,7 @@ import { nclose } from "@automovie/config";
 import { AutoMovieArchetypeHandgun } from "@automovie/archetypes";
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -43,9 +44,10 @@ function at(plan: IAutoMovieMotionHumanPrepared, name: string): number {
   return plan.events.find((event) => event.name === name)?.time ?? -1;
 }
 
-/** A standing shooter with a compact handgun already in the right hand. */
+/** A standing shooter with a compact handgun already in one hand, the right by default. */
 async function shooter<P extends object>(
   params: P,
+  hand: AutoMovieHumanSide = "right",
 ): Promise<IAutoMovieMotionHumanActionContext<P>> {
   const body: IAutoMovieMotionHumanBody = await BODY;
   const gun: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -58,9 +60,9 @@ async function shooter<P extends object>(
   // palm on the left side of the grip (-Y_hand).
   return motionActionContext(body, params, {
     props: [gun],
-    holds: { right: gun.subject },
+    holds: { [hand]: gun.subject },
     carried: {
-      right: {
+      [hand]: {
         position: { x: -0.06, y: -0.02, z: 0 },
         rotation: { x: 0.5, y: -0.5, z: -0.5, w: 0.5 },
       },
@@ -133,7 +135,10 @@ function onRay(
  *    present and fire each grip that gun with the right hand from start to
  *    end, carrying it, and leave it held after the act, so the hand that
  *    holds the gun may lay it.
- * 6. A negative hold refuses on `hold`.
+ * 6. Aiming with the gun in the left hand reaches `presented` at 0.7 s,
+ *    leaves the head and the right arm and hand free, and keeps the gun in
+ *    the left hand after the act.
+ * 7. A negative hold refuses on `hold`.
  */
 describe("firearm template plan", () => {
   test("Aiming lays the gun on the line to the mark at 0.7 s and holds a second", async () => {
@@ -216,6 +221,17 @@ describe("firearm template plan", () => {
         `${name}: the right hand still holds the gun after the act`,
       );
     }
+  });
+
+  test("A left-handed aim leaves the head and the right side free", async () => {
+    const context = await shooter({ gun: "gun", target: DOWNRANGE, hand: "left" as const }, "left");
+    const aim: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFirearm.present(context));
+    assert.ok(nclose(at(aim, "presented"), 0.7, SECONDS), "presented at 0.7 s");
+    assert.deepStrictEqual(aim.yields, ["head", "rightArm", "rightHand"], "the head and the support arm stay free");
+    assert.ok(
+      aim.holds.some((h) => h.side === "left" && h.prop === "gun"),
+      "the left hand still holds the gun after the act",
+    );
   });
 
   test("A negative hold refuses", async () => {

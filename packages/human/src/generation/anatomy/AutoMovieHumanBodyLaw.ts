@@ -9,6 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanBodyAnatomyPrepare } from "../../internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodyLawCalibrate } from "../../internal/body-anatomy/body-law/humanBodyLawCalibrate";
 import { humanBodyLawDefine } from "../../internal/body-anatomy/body-law/humanBodyLawDefine";
 import { humanBodyLawFootDimensions } from "../../internal/body-anatomy/body-law/humanBodyLawFootDimensions";
@@ -17,6 +18,7 @@ import { humanBodyLawLimbInputs } from "../../internal/body-anatomy/body-law/hum
 import { humanBodyLawPrepare } from "../../internal/body-anatomy/body-law/humanBodyLawPrepare";
 import { humanBodyLawPrepareSources } from "../../internal/body-anatomy/body-law/humanBodyLawPrepareSources";
 import { humanBodyLawSlider } from "../../internal/body-anatomy/body-law/humanBodyLawSlider";
+import { humanBodyLawStart } from "../../internal/body-anatomy/body-law/humanBodyLawStart";
 
 /**
  * The law from the public parameters to the body the generator lofts.
@@ -37,7 +39,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function limbInputs(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanBodyLaw.ILimbInputs {
-    return humanBodyLawLimbInputs(params);
+    return humanBodyLawLimbInputs(humanBodyAnatomyPrepare(params));
   }
 
   /**
@@ -87,7 +89,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function calibrate(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieResult<IAutoMovieHumanBodyLaw.IOutput, IAutoMovieGeometryError, null> {
-    return humanBodyLawCalibrate(params);
+    return humanBodyLawCalibrate(humanBodyLawStart(humanBodyAnatomyPrepare(params)));
   }
 
   /**
@@ -137,6 +139,6 @@ export namespace AutoMovieHumanBodyLaw {
   export function headInputs(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanHeadInputs {
-    return humanBodyLawHeadInputs(params);
+    return humanBodyLawHeadInputs(humanBodyAnatomyPrepare(params));
   }
 }

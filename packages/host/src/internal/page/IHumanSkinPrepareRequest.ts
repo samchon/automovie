@@ -13,6 +13,9 @@ export interface IHumanSkinPrepareRequest {
   /** The preparation input, decoded from the request body. */
   spec: unknown;
 
+  /** Host shutdown cancels preparation for every coalesced client. */
+  signal?: AbortSignal;
+
   /**
    * The staging file the archive is written to.
    *

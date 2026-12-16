@@ -12,7 +12,11 @@
  * non-looping clip has no stride phase to resume.
  */
 export interface IAutoMovieGaitCycle {
-  /** The source gait's cycle length, seconds. Strictly positive. */
+  /**
+   * The source gait's cycle length, seconds. Strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   period: number;
 
   /**

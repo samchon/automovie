@@ -11,7 +11,11 @@ export interface IAutoMovieRecoveryContourResumePolicy {
    */
   observationIdentity: string;
 
-  /** Original positive finite polyline fitting tolerance, millimetres. */
+  /**
+   * Original positive finite polyline fitting tolerance, millimetres.
+   *
+   * @exclusiveMinimum 0
+   */
   toleranceMm: number;
 
   /** Original corner threshold in degrees, strictly between zero and 180. */
@@ -23,6 +27,8 @@ export interface IAutoMovieRecoveryContourResumePolicy {
   /**
    * Actual original positive safe-integer span budget, recorded without reusing
    * its exhausted limit.
+   *
+   * @exclusiveMinimum 0
    */
   originalMaxSpans: number;
 }

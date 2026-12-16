@@ -25,9 +25,31 @@ import type {
 
 import { F_AVERAGE } from "../../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
+import { createHumanParameterExample } from "../../test/people/createHumanParameterExample";
 
 import { humanCanonicalBodyPlace } from "./humanCanonicalBodyPlace";
 import { humanCanonicalBodyPrepare } from "./humanCanonicalBodyPrepare";
+
+test("canonical bind and profile read one stature and use the bilateral hand mean", () => {
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  let reads: number = 0;
+  Object.defineProperty(input.body.anatomy, "stature", {
+    enumerable: true,
+    get(): number {
+      ++reads;
+      return 1800;
+    },
+  });
+  input.extremities = {
+    hands: {
+      left: { handBreadth: 86, handLength: 182, palmLength: 103, thumbLength: 60 },
+      right: { handBreadth: 92, handLength: 182, palmLength: 103, thumbLength: 60 },
+    },
+  };
+  const body: IAutoMovieHumanCanonicalBody.IBody = humanCanonicalBodyPrepare(input, { id: "bilateral", mass: 72 });
+  assert.equal(body.anthropometry.handBreadth, 0.089);
+  assert.equal(reads, 1);
+});
 
 test("registers the facial sites on the head hull and the neck sites on the neck hull", () => {
   for (const [id, person] of [

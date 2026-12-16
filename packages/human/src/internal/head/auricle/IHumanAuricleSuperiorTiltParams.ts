@@ -38,7 +38,12 @@ export interface IHumanAuricleSuperiorTiltParams {
   readonly exitStartStationMm: number;
   /** Station where the C2 quintic exit returns to zero (`> exitStartStationMm` and `<= conchaFloor.blendStartStationMm`), mm. */
   readonly exitEndStationMm: number;
-  /** Upper bound on the fraction of local lateral protrusion `z - z_root(phi)` that may be tucked medially (`(0, 1)`). */
+  /**
+   * Upper bound on the fraction of local lateral protrusion `z - z_root(phi)` that may be tucked medially.
+   *
+   * @exclusiveMinimum 0
+   * @exclusiveMaximum 1
+   */
   readonly maxProtrusionFraction: number;
   /** Unit medial displacement axis pointing from the projecting pinna toward the temporal skull (e.g. `[0, 0, -1]` on `+Z` side). */
   readonly medialAxis: AutoMovieVector3Tuple;

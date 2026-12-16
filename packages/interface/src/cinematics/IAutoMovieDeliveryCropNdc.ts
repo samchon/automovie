@@ -5,26 +5,40 @@
  * {@link deliveryCropNdc} produces it from an `IAutoMovieDeliveryCrop`. NDC runs
  * from −1 at the left and bottom gate edges to +1 at the right and top ones, so
  * the top-left pixel-edge origin of the crop flips vertically here.
+ * A narrow window at the top or left can round both edges to the same NDC
+ * value. Width and height retain the original normalized spans.
  */
 export interface IAutoMovieDeliveryCropNdc {
-  /** Left crop edge in NDC, from −1 at the uncropped gate's left edge. */
+  /**
+   * Left crop edge in NDC.
+   *
+   * @minimum -1
+   * @exclusiveMaximum 1
+   */
   left: number;
 
   /**
-   * Right crop edge in NDC, up to +1 at the uncropped gate's right edge.
+   * Right crop edge in NDC.
    *
+   * @minimum -1
    * @maximum 1
    */
   right: number;
 
   /**
-   * Top crop edge in NDC, up to +1 at the uncropped gate's top edge.
+   * Top crop edge in NDC.
    *
+   * @exclusiveMinimum -1
    * @maximum 1
    */
   top: number;
 
-  /** Bottom crop edge in NDC, from −1 at the uncropped gate's bottom edge. */
+  /**
+   * Bottom crop edge in NDC.
+   *
+   * @minimum -1
+   * @maximum 1
+   */
   bottom: number;
 
   /**

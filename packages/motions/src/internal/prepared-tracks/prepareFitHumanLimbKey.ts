@@ -46,14 +46,15 @@ import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
  * as `reach`. Reuse a key's verified swivel and twist when already available.
  *
  * Each kernel a key kind needs is prepared here once, for the kinds the
- * caller's keys take (`serves`): an arm's fixed-wrist fit where a key fixes
- * the wrist, and the wrist's frame and a resting palm's contact refinement
- * where a key retains its fitted wrist.
+ * caller's keys take (`serves`). A retained wrist needs its displayed frame.
+ * Only a measured contact miss can require the point correction.
  * Parameter props: The limb, its body and the track's fixed options.
  * Parameter serves: The kinds of the keys the fit is asked, one entry per kind
  * or per key.
  * Parameter continueStraight: Whether the reader has adjacent fitted keys to
  *   carry a swivel through full extension.
+ * Parameter project: Bind this key policy's solver. Repeated searches on the
+ *   same rig can share its geometry, while each track owns its endpoint fits.
  */
 export function prepareFitHumanLimbKey(
   props: Pick<
@@ -62,6 +63,7 @@ export function prepareFitHumanLimbKey(
   >,
   serves: readonly Pick<IHumanLimbKey, "fitted" | "fixedWrist" | "retainFittedWrist" | "freeAnkle">[],
   continueStraight: boolean = false,
+  project: typeof prepareProjectHumanLimb = prepareProjectHumanLimb,
 ): (key: IHumanLimbKey, index: number) => IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null> {
   const { input, limb, body, command }: typeof props = props;
   let refusalGeometry: {
@@ -85,16 +87,16 @@ export function prepareFitHumanLimbKey(
   // An admitted key already supplies the seed. The remaining ordinary and
   // fixed-wrist keys share one rig and projection, while the latter still
   // check the displayed frame against both contact bounds.
+  const raw: ReturnType<typeof prepareProjectHumanLimb> | undefined =
+    pending.length === 0 ? undefined : project(body, limb, "key");
   const fit: ReturnType<typeof prepareFitHumanLimb> | undefined =
-    pending.length === 0
+    raw === undefined
       ? undefined
       : prepareFitHumanLimb(
           body,
           limb,
           "key",
-          pending.length === 1
-            ? prepareProjectHumanLimb(body, limb, "key")
-            : prepareKeyProjection(prepareProjectHumanLimb(body, limb, "key")),
+          pending.length === 1 ? raw : prepareKeyProjection(raw),
         );
   const fixed: ReturnType<typeof prepareFitHumanFixedWrist> | undefined =
     side !== undefined && fixing
@@ -108,10 +110,8 @@ export function prepareFitHumanLimbKey(
   const wrist: ReturnType<typeof prepareFrameHumanBone> | undefined = retaining && side !== undefined
     ? prepareFrameHumanBone(body, body.chains[limb]!.chain.effector)
     : undefined;
-  const close: ReturnType<typeof prepareFitHumanLimbKeyContact> | undefined =
-    side !== undefined && retaining
-      ? prepareFitHumanLimbKeyContact(body, side)
-      : undefined;
+  // Keeping a fitted wrist does not itself require a point correction.
+  let close: ReturnType<typeof prepareFitHumanLimbKeyContact> | undefined;
   const straight: ReturnType<typeof prepareStraightLimbSwivel> | undefined =
     continueStraight && ordinary.some(
       (key): boolean => key.retainFittedWrist !== true && key.freeAnkle !== true,
@@ -352,7 +352,7 @@ export function prepareFitHumanLimbKey(
         body.poseResolution.read(fitted.pose),
       );
       if (
-        close !== undefined &&
+        side !== undefined && retaining &&
         (goal.restsOwn !== undefined || key.refineContact === true) &&
         goal.contact !== undefined &&
         goal.rotation !== undefined
@@ -366,6 +366,7 @@ export function prepareFitHumanLimbKey(
         );
         if (AutoMovieCoreVector3.distance(anchor, actual) >
             (key.contactTolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT)) {
+          close ??= prepareFitHumanLimbKeyContact(body, side);
           const report: IHumanLimbTrackKeys["work"] = props.work;
           report?.call(props, {
             kind: "fit",

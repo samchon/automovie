@@ -179,7 +179,12 @@ export namespace AutoMovieCoreMotionVehicle {
      */
     yaw?: number;
 
-    /** The share of each belt's travel lost to slip, 0 to under 1; 0 absent. */
+    /**
+     * The share of each belt's travel lost to slip, 0 to under 1; 0 absent.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
     slip?: number;
   }
 

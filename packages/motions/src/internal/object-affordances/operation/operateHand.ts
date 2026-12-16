@@ -17,7 +17,7 @@ import type {
 
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
-import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionClock";
+import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import {
   prepareHumanHandMovingTarget,
 } from "../../hand-kinematics/prepareHumanHandMovingTarget";

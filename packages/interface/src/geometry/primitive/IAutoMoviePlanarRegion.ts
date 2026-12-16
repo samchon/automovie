@@ -12,6 +12,8 @@ export interface IAutoMoviePlanarRegion {
   /**
    * Borrowed simple outer ring with at least three finite XY points. Supply no
    * repeated closing vertex because closure is implicit.
+   *
+   * @minItems 3
    */
   outer: readonly IAutoMovieProfilePoint[];
 

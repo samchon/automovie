@@ -1,4 +1,5 @@
-import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
+import { AutoMovieArchetypeTable } from "@automovie/archetypes";
+import type { IAutoMovieMotionFrameTargetSite, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IScene } from "../structures/IScene";
@@ -16,7 +17,9 @@ const PORTRAIT: IAutoMovieMotionFrameTargetSite = {
 };
 
 /** The actual receiving plane shared by both elbows. */
-const ARM_TABLE = ArchetypeRegistry.build("createTable", { kind: "dining" }).affordance("top");
+const ARM_TABLE: IAutoMovieVector3 = ArchetypeRegistry.requireValue(
+  AutoMovieArchetypeTable.prepare().edit({ kind: "dining" }).read({ type: "site", id: "top" }),
+).translation;
 
 /** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [
@@ -354,7 +357,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
         name: "armWrestle",
         cast: { one: "tad", other: "uri" },
         params: {
-          table: ARM_TABLE.frame.translation,
+          table: ARM_TABLE,
           surface: { prop: "table", point: "top" },
           winner: "other",
           pin: 30,

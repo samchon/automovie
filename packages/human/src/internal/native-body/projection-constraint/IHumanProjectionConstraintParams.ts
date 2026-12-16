@@ -10,9 +10,17 @@
  *   root finding.
  */
 export interface IHumanProjectionConstraintParams {
-  /** Lower search bound as a positive multiple of `base` (`0 < minRatio < maxRatio`). */
+  /**
+   * Lower search bound as a positive multiple of `base` (`0 < minRatio < maxRatio`).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly minRatio: number;
-  /** Upper search bound as a positive multiple of `base` (`maxRatio > minRatio`). */
+  /**
+   * Upper search bound as a positive multiple of `base` (`maxRatio > minRatio`).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly maxRatio: number;
   /** Number of uniform bracket probes across the candidate domain (`>= 2`). */
   readonly probeCount: number;

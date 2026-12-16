@@ -51,6 +51,8 @@ export namespace IAutoMovieMinimizeMeshClearance {
      * Solved nonnegative travel in metres along the selected positive axis,
      * bounded by that vertex's largest incident face deficit; the caller
      * applies it and rechecks downstream geometry.
+     *
+     * @minimum 0
      */
     distance: number;
   }

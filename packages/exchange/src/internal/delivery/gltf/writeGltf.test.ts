@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import type { IAutoMovieExportFile } from "@automovie/interface";
+import { type Document, type GLTF, WebIO } from "@gltf-transform/core";
+import { describe, test } from "vitest";
+
+import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
+import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfBuffer } from "./IGltfBuffer";
+import { planGltfAttribute } from "./planGltfAttribute";
+import { planGltfLayout } from "./planGltfLayout";
+import { writeGltf } from "./writeGltf";
+
+function triangle(name: string): IGltfAsset {
+  const buffer: IGltfBuffer = { length: 0, limit: 1 << 20, views: [], streams: [], accessors: [] };
+  const position: ReturnType<typeof planGltfAttribute> = planGltfAttribute(
+    buffer, "POSITION", [0, 0, 0, 0.1, 0, 0, 0, 1, 0], 3, "positions",
+  );
+  const indices: ReturnType<typeof planGltfAttribute> = planGltfAttribute(
+    buffer, "indices", [0, 1, 2], 3, "indices",
+  );
+  assert.ok(typeof position === "number");
+  assert.ok(typeof indices === "number");
+  return {
+    buffer, roots: [0], nodes: [{ name, mesh: 0 }],
+    meshes: [[{ attributes: { POSITION: position }, indices, material: 0 }]],
+    materials: [{ pbrMetallicRoughness: {
+      baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 1,
+    } }],
+    images: [], cameras: [], lights: [], skins: [], animations: [],
+    textures: [], samplers: [], required: new Set(),
+  };
+}
+
+function pack(asset: IGltfAsset, format: "gltf" | "glb"): IAutoMovieExportFile[] {
+  const plan: ReturnType<typeof planGltfLayout> = planGltfLayout(asset, format, 1 << 20);
+  assert.ok("format" in plan);
+  const files: ReturnType<typeof writeGltf> = writeGltf(plan);
+  assert.ok(Array.isArray(files));
+  return files;
+}
+
+describe("portable glTF packing", (): void => {
+  test("refuses metadata that JSON would silently replace with null", (): void => {
+    for (const value of [Infinity, NaN, -Infinity]) {
+      const asset: IGltfAsset = triangle("x");
+      asset.nodes.push({ name: "invalid", matrix: [value] });
+      const plan: ReturnType<typeof planGltfLayout> = planGltfLayout(asset, "glb", 1 << 20);
+      assert.ok("domain" in plan && plan.kind === "binding");
+    }
+  });
+
+  test.each(["glb", "gltf"] as const)("decodes UTF-8 names and float32 triangle data in %s", async (format: "glb" | "gltf"): Promise<void> => {
+    const name: string = "면🎥";
+    const files: IAutoMovieExportFile[] = pack(triangle(name), format);
+    await checkGltfFiles(files);
+    function hash(file: IAutoMovieExportFile): string {
+      return createHash("sha256").update(file.bytes).digest("hex");
+    }
+    assert.deepEqual(files.map(hash), pack(triangle(name), format).map(hash));
+    const io: WebIO = new WebIO();
+    const doc: Document = format === "glb"
+      ? await io.readBinary(files[0]!.bytes)
+      : await io.readJSON({
+          json: JSON.parse(new TextDecoder().decode(files[0]!.bytes)),
+          resources: { [files[1]!.name]: files[1]!.bytes },
+        });
+    const root: ReturnType<Document["getRoot"]> = doc.getRoot();
+    assert.equal(root.listNodes()[0]!.getName(), name);
+    const positions: Float32Array = new Float32Array([0, 0, 0, 0.1, 0, 0, 0, 1, 0]);
+    assert.deepEqual(root.listAccessors()[0]!.getArray(), positions);
+    assert.deepEqual(root.listAccessors()[1]!.getArray(), Uint8Array.of(0, 1, 2));
+  });
+
+  test("writes the exact JSON and BIN chunk bounds for every JSON padding length", (): void => {
+    const padding: Set<number> = new Set();
+    for (let n: number = 1; n <= 4; ++n) {
+      const bytes: Uint8Array = pack(triangle("a".repeat(n)), "glb")[0]!.bytes;
+      const view: DataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      assert.equal(view.getUint32(8, true), bytes.length);
+      const end: number = 20 + view.getUint32(12, true);
+      assert.equal(end % 4, 0);
+      const length: number = end - bytes.lastIndexOf(0x7d, end - 1) - 1;
+      padding.add(length);
+      assert.ok(bytes.subarray(end - length, end).every((byte: number): boolean => byte === 32));
+      assert.equal(view.getUint32(end, true), 40);
+      assert.equal(bytes.length, end + 48);
+      assert.deepEqual(bytes.slice(-4), Uint8Array.of(0, 1, 2, 0));
+      const json: GLTF.IGLTF = JSON.parse(new TextDecoder().decode(bytes.subarray(20, end)));
+      assert.equal(json.buffers![0]!.byteLength, 39);
+      assert.equal(json.accessors![0]!.max![0], 13421773 / 134217728);
+    }
+    assert.equal(padding.size, 4);
+  });
+
+  test("promotes the restart code at every width and aligns subsequent streams", (): void => {
+    const { buffer }: IGltfAsset = triangle("x");
+    for (const [largest, type] of [[254, 5121], [255, 5123], [65534, 5123], [65535, 5125]]) {
+      const result: ReturnType<typeof planGltfAttribute> = planGltfAttribute(
+        buffer, "indices", [0, 1, largest], largest + 1, "indices",
+      );
+      assert.ok(typeof result === "number");
+      assert.equal(buffer.accessors[result]!.componentType, type);
+      assert.equal(buffer.views[buffer.accessors[result]!.bufferView!]!.byteOffset % 4, 0);
+    }
+  });
+
+  test("refuses incomplete and unrepresentable streams without reserving space", (): void => {
+    const { buffer }: IGltfAsset = triangle("x");
+    const before: number = buffer.length;
+    for (const indices of [[], [0, 1], [0, 1, -1], [0, 1, 2.5], [0, 1, 3], [0, 1, 0xffffffff]])
+      assert.equal(typeof planGltfAttribute(buffer, "indices", indices, 3, "indices"), "object");
+    for (const values of [[], [0, 1], [0, 1, NaN], [0, 1, Infinity], [0, 1, Number.MAX_VALUE]])
+      assert.equal(typeof planGltfAttribute(buffer, "POSITION", values, 1, "positions"), "object");
+    const oversize: ArrayLike<number> = {
+      length: 3 * 0x100000000,
+      get 0(): number { throw new Error("The size check must precede reads."); },
+    };
+    assert.equal(typeof planGltfAttribute(buffer, "indices", oversize, 3, "indices"), "object");
+    for (const value of [-Number.MIN_VALUE, 1 + Number.EPSILON])
+      assert.equal(typeof planGltfAttribute(buffer, "COLOR_0", [0, 1, value], 1, "color"), "object");
+    assert.equal(buffer.length, before);
+    assert.equal(buffer.views.length, 2);
+  });
+
+  test("accounts for headers, alignment and the uint32 GLB file limit before allocation", (): void => {
+    const asset: IGltfAsset = triangle("x");
+    for (const format of ["glb", "gltf"] as const) {
+      const total: number = pack(asset, format).reduce(
+        (sum: number, file: IAutoMovieExportFile): number => sum + file.bytes.length, 0,
+      );
+      assert.ok("format" in planGltfLayout(asset, format, total));
+      assert.ok("domain" in planGltfLayout(asset, format, total - 1));
+    }
+    asset.buffer.length = 0xfffffffc;
+    assert.ok("domain" in planGltfLayout(asset, "glb", Number.MAX_SAFE_INTEGER));
+  });
+});

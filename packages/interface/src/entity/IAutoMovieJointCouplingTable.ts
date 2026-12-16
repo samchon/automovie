@@ -13,6 +13,8 @@ export interface IAutoMovieJointCouplingTable {
    * whole range. Between points the follower is interpolated linearly. The
    * table need not be monotone: a pistol's hammer falls as its slide
    * returns.
+   *
+   * @minItems 2
    */
   points: IAutoMovieJointCoupling.IPoint[];
 

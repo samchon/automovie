@@ -515,7 +515,11 @@ export namespace AutoMovieArchetypeQuadruped {
      * them; rigid when absent.
      */
     tailFollow?: true;
-    /** The legs in order, at least one. */
+    /**
+     * The legs in order, at least one.
+     *
+     * @minItems 1
+     */
     legs: readonly IRideLeg[];
   }
 

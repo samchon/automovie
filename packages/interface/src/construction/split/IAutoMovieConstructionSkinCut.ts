@@ -35,7 +35,11 @@ export namespace IAutoMovieConstructionSkinCut {
     /** The face's skin, chart `(station mm, phase rad)`. */
     surface: IAutoMovieSolidSurface;
 
-    /** The planes, at least one. */
+    /**
+     * The planes, at least one.
+     *
+     * @minItems 1
+     */
     planes: readonly IPlane[];
 
     /**

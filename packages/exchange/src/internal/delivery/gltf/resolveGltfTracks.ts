@@ -1,0 +1,78 @@
+import { AutoMovieCoreMatrix4 } from "@automovie/core";
+import type {
+  IAutoMovieExportError,
+  IAutoMovieExportSource,
+} from "@automovie/interface";
+
+import { exportError } from "../admission/exportError";
+import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfNode } from "./IGltfNode";
+import type { IGltfTrack } from "./IGltfTrack";
+
+/** Resolve only the current clip, rejecting duplicate bindings before sampling. */
+export function resolveGltfTracks(
+  asset: IGltfAsset,
+  clip: IAutoMovieExportSource.IClip,
+  frames: ReadonlyMap<string, number>,
+  surfaces: ReadonlyMap<string, number>,
+  errors: IAutoMovieExportError[],
+  plan: (track: IGltfTrack) => void,
+): IGltfTrack[] {
+  const tracks: IGltfTrack[] = [];
+  if (!clip.channels?.length || !clip.sample) {
+    errors.push(invalid(clip.id));
+    return tracks;
+  }
+  const written: Set<string> = new Set();
+  for (const [slot, channel] of clip.channels.entries()) {
+    const result: IAutoMovieExportError | IGltfTrack = resolve(slot, channel);
+    if ("domain" in result) errors.push(result);
+    else {
+      plan(result);
+      tracks.push(result);
+    }
+  }
+  return tracks;
+
+  function resolve(slot: number, channel: IAutoMovieExportSource.IChannel): IAutoMovieExportError | IGltfTrack {
+    const source: string = JSON.stringify(channel.source);
+    const path: IAutoMovieExportSource.IChannel["path"] = channel.path;
+    const scope: string | undefined = channel.source.at(-2);
+    if ((scope === "joint" && path === "scale") || (scope === "stretch" && path !== "scale"))
+      return exportError("binding", source, path, "Rigid joint motion or separate helper stretch",
+        "Applying scale to a rigid joint would also stretch its descendants.",
+        "Address the scale-only stretch node of the weighted helper.");
+    if (channel.interpolation === "CUBICSPLINE" && (!channel.derivative || path === "rotation"))
+      return invalid(source);
+    const index: number | undefined = path === "weights" ? surfaces.get(source) : frames.get(source) ?? surfaces.get(source);
+    if (index === undefined || written.has(index + path)) return invalid(source);
+    written.add(index + path);
+    const node: IGltfNode = asset.nodes[index]!;
+    const width: number = path === "weights" ? (node.mesh === undefined ? 0 :
+      asset.meshes[node.mesh]![0]!.targets?.length ?? 0) : path === "rotation" ? 4 : 3;
+    if (!width || (node.skin !== undefined && path !== "weights")) return invalid(source);
+    if (path !== "weights" && node.matrix) {
+      const { position, rotation, scale } = AutoMovieCoreMatrix4.decompose(Array.from(node.matrix));
+      node.translation = [position.x, position.y, position.z];
+      node.rotation = [rotation.x, rotation.y, rotation.z, rotation.w];
+      node.scale = [scale.x, scale.y, scale.z];
+      delete node.matrix;
+    }
+    let last: number = -1;
+    for (const time of channel.times) {
+      if (!(time >= 0 && time > last && time <= clip.duration)) return invalid(source);
+      last = time;
+    }
+    return {
+      channel, slot, node: index, width, keys: new Map(), cursor: 0,
+      metric: path === "translation" ? "position-m" : path === "rotation" ? "angle-rad"
+        : path === "weights" ? "weight" : "scale",
+    };
+  }
+
+  function invalid(id: string): IAutoMovieExportError {
+    return exportError("binding", "clips", id, "One prepared local channel per selected property",
+      "A sample provider, node, morph target, ordered cut list or unique channel is missing.",
+      "Bind the selected hierarchy to its complete composed evaluator.");
+  }
+}

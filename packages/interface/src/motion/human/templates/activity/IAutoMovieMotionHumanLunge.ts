@@ -61,6 +61,8 @@ export interface IAutoMovieMotionHumanLunge {
    * let them go, positive; also the time the pelvis takes to turn from the
    * entry heading to the horse. A change of rein takes three of these
    * (`change`).
+   *
+   * @exclusiveMinimum 0
    */
   transition: number;
 }

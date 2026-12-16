@@ -9,9 +9,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { AutoMovieMotionHumanExchange } from "../../templates/interaction/handling/AutoMovieMotionHumanExchange";
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
@@ -20,6 +17,7 @@ import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValid
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { RECEIVE_INTERRUPTS } from "./RECEIVE_INTERRUPTS";
 import { RECEIVE_TAKEN_CUTS } from "./RECEIVE_TAKEN_CUTS";
+import { compileReceive } from "./compileReceive";
 import { prepareOfferMeeting } from "./prepareOfferMeeting";
 import { prepareOfferPhases } from "./prepareOfferPhases";
 
@@ -79,13 +77,12 @@ export function prepareReceive(
         contact,
       );
   if (offered?.success === false) return withContactWarnings(offered, result, clock);
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "receive",
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.receive(context, {
-        phases,
+  const prepared: ReturnType<typeof compileReceive> = compileReceive(context, {
+    clocks: [phases],
+    interrupts: transfers ? RECEIVE_TAKEN_CUTS : RECEIVE_INTERRUPTS,
+    operands: [{
+      type: "custodyReceive",
+      props: {
         prop,
         site: handle,
         side,
@@ -123,9 +120,8 @@ export function prepareReceive(
               ],
             }
           : {}),
-      }),
-    ],
-    interrupts: transfers ? RECEIVE_TAKEN_CUTS : RECEIVE_INTERRUPTS,
+      },
+    }],
   });
   return withContactWarnings(prepared, result, clock);
 }

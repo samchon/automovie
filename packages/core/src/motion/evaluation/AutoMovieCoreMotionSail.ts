@@ -91,7 +91,12 @@ export namespace AutoMovieCoreMotionSail {
      */
     depth: number;
 
-    /** The heel it capsizes past, degrees, 0 to 180. */
+    /**
+     * The heel it capsizes past, degrees, 0 to 180.
+     *
+     * @minimum 0
+     * @maximum 180
+     */
     vanishing: number;
   }
 
@@ -100,7 +105,11 @@ export namespace AutoMovieCoreMotionSail {
     /** The hull. */
     hull: IHull;
 
-    /** The sails, at least one. */
+    /**
+     * The sails, at least one.
+     *
+     * @minItems 1
+     */
     sails: readonly ISailPlan[];
 
     /** The true wind, world metres per second, along the way it blows. */
@@ -200,7 +209,12 @@ export namespace AutoMovieCoreMotionSail {
      */
     beam: number;
 
-    /** The bottom's rise from keel to chine, degrees, 0 to 60. */
+    /**
+     * The bottom's rise from keel to chine, degrees, 0 to 60.
+     *
+     * @minimum 0
+     * @maximum 60
+     */
     deadrise: number;
 
     /** Static keel immersion at the longitudinal centre of mass, metres. */

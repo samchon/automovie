@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { prepareHumanAnatomicalSources } from "../../anatomical-source/prepareHumanAnatomicalSources";
 import { humanSegmentFrameFromXY } from "../../kinematics/segment-frame/humanSegmentFrameFromXY";
 import type { IHumanSegmentFrameParams } from "./IHumanSegmentFrameParams";
 import { buildHumanSegmentFrames } from "./buildHumanSegmentFrames";
@@ -131,6 +132,37 @@ function determinant(axes: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tupl
 }
 
 describe("buildHumanSegmentFrames", () => {
+  test("composes a reflected index through its clinical hand and forearm before meshing", () => {
+    const { joints, landmarks, params } = syntheticInputs();
+    const segments = buildHumanSegmentFrames(
+      joints, landmarks, params, buildSyntheticEye, buildSyntheticMouth,
+    );
+    const frames = new Map(segments.map((item) => [item.name, item.frame] as const));
+    const branch = ["forearm", "hand", "index.proximal"];
+    const symmetry = new Map(branch.map((name) => [name, "right"] as const));
+    const bones = ["leftLowerArm", "leftHand", "leftIndexProximal"] as const;
+    const admitted = prepareHumanAnatomicalSources(branch.map((segment, i) => ({
+      label: "joint",
+      parent: i === 0 ? null : i - 1,
+      slot: 0,
+      segment,
+      side: "left",
+      mirror: true,
+      joint: bones[i]!,
+      domain: { type: "landmark", local: [0, 0, 0] },
+    })), frames, symmetry);
+    assert.ok(admitted.success);
+    const [arm, hand, finger] = admitted.value;
+    assert.ok(arm && hand && finger);
+    assert.equal(finger.ancestor, hand);
+    assert.equal(hand.ancestor, arm);
+    const inHand = finger.toParent([0, 0, 0]);
+    const inArm = hand.toParent(inHand);
+    const figure = arm.toParent(inArm);
+    assert.ok(vclose(figure, [joints.index1[0], joints.index1[1], -joints.index1[2]], 1e-12));
+    assert.ok(vclose(finger.local(figure), [0, 0, 0], 1e-12));
+  });
+
   test("produces parent-first, orthonormal, right-handed ISB frames for every segment", () => {
     const { joints, landmarks, params } = syntheticInputs();
     const segments: IAutoMovieHumanF1Frames.ISegment[] = buildHumanSegmentFrames(

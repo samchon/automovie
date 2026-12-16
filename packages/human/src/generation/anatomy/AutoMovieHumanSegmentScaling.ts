@@ -25,7 +25,11 @@ export namespace AutoMovieHumanSegmentScaling {
     /** Discriminates a uniform ratio. */
     type: "uniform";
 
-    /** The positive ratio. */
+    /**
+     * The positive ratio.
+     *
+     * @exclusiveMinimum 0
+     */
     ratio: number;
 
     /** Absent on a uniform edit. */

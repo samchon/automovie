@@ -14,6 +14,7 @@ import {
 } from "../../primitives/human/authoring/index";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
+import { compileSeatedHeelBounce } from "./compileSeatedHeelBounce";
 import { HEEL_BOUNCE_CUTS } from "./HEEL_BOUNCE_CUTS";
 
 /**
@@ -63,25 +64,16 @@ export function seatedTransitionsSeatedHeelBounce(
   if (!clock.success)
     return warnings.length === 0 ? clock : { ...clock, warnings };
   const phases: IAutoMovieMotionHumanPhases<"start" | "bounce" | "end"> = clock.value;
-  const bounce: ReturnType<typeof AutoMovieMotionHumanFoot.bounce<"start" | "bounce" | "end">> =
-    AutoMovieMotionHumanFoot.bounce(context, {
-      phases,
-      side,
-      count,
-      angle: amplitude,
-      start: "start",
-      end: "end",
-    });
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: {
-        ...AutoMovieMotionHumanBase.entered(context, { phases }),
-        ends: entered.value,
-      },
-      parts: [bounce],
-      family: "seatedHeelBounce",
-      ...(bounce.success ? { decisive: "heelDown", interrupts: HEEL_BOUNCE_CUTS } : {}),
+    compileSeatedHeelBounce(context, {
+      clocks: [phases],
+      ends: entered.value,
+      operands: [{
+        type: "footBounce",
+        props: { side, count, angle: amplitude, start: "start", end: "end" },
+      }],
+      decisive: "heelDown",
+      interrupts: HEEL_BOUNCE_CUTS,
     });
   return warnings.length === 0
     ? prepared

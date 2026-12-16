@@ -31,6 +31,9 @@ export interface IAutoMovieDerivedArtifact {
   /**
    * Subject or artifact ids this output was computed from; at least one,
    * distinct, each resolving within the lineage.
+   *
+   * @minItems 1
+   * @uniqueItems
    */
   inputs: string[];
 

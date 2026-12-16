@@ -27,6 +27,8 @@ export namespace IAutoMovieRecoveryOpenRunDescription {
     /**
      * Largest saved nonnegative polyline upper estimate in millimetres, or null
      * if any estimate is unavailable.
+     *
+     * @minimum 0
      */
     fitPolylineUpperEstimateMaximumMm: number | null;
 

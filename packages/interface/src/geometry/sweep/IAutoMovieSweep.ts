@@ -23,6 +23,8 @@ export interface IAutoMovieSweep {
   /**
    * Key sections in strictly increasing finite station order, with at least one
    * entry.
+   *
+   * @minItems 1
    */
   stations: IAutoMovieSweep.IStation[];
 
@@ -61,6 +63,8 @@ export interface IAutoMovieSweep {
    * Provide at least two finite positive samples spanning 0 to 1, with strictly
    * increasing coordinates. Query the resulting profile only where its positive
    * scale remains representable.
+   *
+   * @minItems 2
    */
   scale?: IAutoMovieSweep.IKnot[];
 
@@ -123,6 +127,8 @@ export namespace IAutoMovieSweep {
     /**
      * Positive finite metre radii at strictly increasing normalized spine
      * coordinates from 0 through 1, with at least two knots.
+     *
+     * @minItems 2
      */
     radii: IAutoMovieSweep.IKnot[];
   }
@@ -163,6 +169,8 @@ export namespace IAutoMovieSweep {
     /**
      * At least two authored path points. Choose absolute radius for every
      * point or signed offset for every point.
+     *
+     * @minItems 2
      */
     points: IAutoMovieSweep.IFeaturePoint[];
 

@@ -26,7 +26,11 @@ export interface IAutoMovieScript {
   /** Everyone who appears, each on a distinct scene node. */
   cast: IAutoMovieCastMember[];
 
-  /** The ordered beats, at least one, with distinct ids; each becomes a shot. */
+  /**
+   * The ordered beats, at least one, with distinct ids; each becomes a shot.
+   *
+   * @minItems 1
+   */
   beats: IAutoMovieBeat[];
 
   /**

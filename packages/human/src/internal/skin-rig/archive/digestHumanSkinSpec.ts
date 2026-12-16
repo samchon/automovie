@@ -29,6 +29,7 @@ export function digestHumanSkinSpec(spec: IHumanSkinPreparationSpec): string {
     piecesChord: spec.piecesChord,
     eyeGrid: spec.eyeGrid,
     mouthLod: spec.mouthLod,
+    jaw: spec.jaw,
     specimenDigest: spec.specimenDigest,
     // prepareHumanSkin reads bodyRig truthily, so every truthy value prepares
     // the same skin. Hash the normalized flag so equivalent inputs share one

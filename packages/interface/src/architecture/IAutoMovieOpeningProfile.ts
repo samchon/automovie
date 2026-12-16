@@ -23,6 +23,8 @@ export interface IAutoMovieOpeningProfile {
    *
    * Two is the floor because a circle can be two arcs. The resulting bounding
    * ring must enclose area, so two points without bulges still refuse.
+   *
+   * @minItems 2
    */
   outline: IAutoMoviePlanarPoint[];
 

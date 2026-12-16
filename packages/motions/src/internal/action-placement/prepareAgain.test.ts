@@ -326,7 +326,13 @@ test("settlement rechecks a shared course's endpoints before rebuilding its curv
         assert.ok(nclose(posture(t).root.x, t - 0.5, 1e-12));
       assert.equal(calls, 1);
     } else {
-      assert.ok(performance.errors.some((error) => error.axis === "path[0].pose"));
+      const refusal: (typeof performance.errors)[number] = performance.errors[0]!;
+      assert.equal(refusal.axis, "path[0].pose");
+      assert.equal(refusal.kind, "parameter");
+      assert.equal(refusal.location?.filmTime, 0.5);
+      assert.equal(refusal.performer, "a");
+      assert.equal(refusal.act, "slide");
+      assert.deepEqual(refusal.value, box.frame);
       assert.equal(calls, 2);
     }
   }

@@ -22,6 +22,10 @@ export interface IAutoMovieHelperClosure {
   /** The clinical axis both helpers close about. */
   axis: AutoMovieClinicalAxis;
 
-  /** The sum of the closing turns at which the margins meet, positive degrees. */
+  /**
+   * The sum of the closing turns at which the margins meet, positive degrees.
+   *
+   * @exclusiveMinimum 0
+   */
   contact: number;
 }

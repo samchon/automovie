@@ -4,14 +4,19 @@
  */
 export interface IAutoMovieMeshSelfCrossingOptions {
   /**
-   * Dimensionless margin in [0, 0.5) applied to segment and triangle interior
+   * Dimensionless margin applied to segment and triangle interior
    * coordinates of the crossing predicate. Omission uses zero.
+   *
+   * @minimum 0
+   * @exclusiveMaximum 0.5
    */
   interiorTolerance?: number;
 
   /**
    * Nonnegative reach in metres within which two triangles that face each
    * other and do not cross are reported. Omission or zero reports none.
+   *
+   * @minimum 0
    */
   margin?: number;
 

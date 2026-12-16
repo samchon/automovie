@@ -1,5 +1,3 @@
-import type { IAutoMovieConstructionRealization } from "@automovie/interface";
-
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import type { IHumanLidBoundaries } from "./IHumanLidBoundaries";
 
@@ -13,7 +11,12 @@ import type { IHumanLidBoundaries } from "./IHumanLidBoundaries";
  * @returns The posterior paths and the strip's fixed boundary for the face.
  */
 export function deriveHumanLidMargins(
-  mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices" | "coordinates" | "owners">,
+  mesh: {
+    readonly positions: ArrayLike<number>;
+    readonly indices: ArrayLike<number>;
+    readonly coordinates: ArrayLike<number>;
+    readonly owners: readonly string[];
+  },
 ): IHumanLidBoundaries {
   const { indices, coordinates, positions } = mesh;
   const kind: number[] = mesh.owners.map((owner: string): number =>

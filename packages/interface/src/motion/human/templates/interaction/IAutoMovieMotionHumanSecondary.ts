@@ -19,6 +19,8 @@ export namespace IAutoMovieMotionHumanSecondary {
     /**
      * The bones that swing, from the driver outward, at least one: each the
      * child of the one before, the first a child of `driver`.
+     *
+     * @minItems 1
      */
     chain: readonly AutoMovieHumanoidBone[];
 

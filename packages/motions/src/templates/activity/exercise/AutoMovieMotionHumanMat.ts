@@ -15,7 +15,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLimits } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
@@ -29,6 +28,7 @@ import { MAT_ROWS } from "../../../internal/exercise-floor/MAT_ROWS";
 import type { MatFamily } from "../../../internal/exercise-floor/MatFamily";
 import { matSalutationPoses } from "../../../internal/exercise-floor/matSalutationPoses";
 import { matStances } from "../../../internal/exercise-floor/matStances";
+import { prepareHumanBaseOnly } from "../../../internal/part-composition/prepareHumanBaseOnly";
 import { prepareBurpee } from "../../../internal/exercise-floor/prepareBurpee";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../../internal/human-refusal-diagnostics/humanValidationFailure";
@@ -108,7 +108,11 @@ export namespace AutoMovieMotionHumanMat {
      */
     count: number;
 
-    /** Seconds each repetition's top is held still, at least zero; none when absent. */
+    /**
+     * Seconds each repetition's top is held still, at least zero; none when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
 
     /** Stay in the exercise's support at the end; come up and stand when absent. */
@@ -235,10 +239,9 @@ export namespace AutoMovieMotionHumanMat {
       errors: [...(supported.success ? [] : supported.errors), ...clock.errors],
     }, supported);
     return withContactWarnings(
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: clock.value,
-        base: supported,
-        parts: [],
+      prepareHumanBaseOnly(context, {
+        clocks: [clock.value],
+        parts: [supported],
         ...(supported.success ? { decisive: `thrust${count}` } : {}),
       }),
       clock,
@@ -293,7 +296,11 @@ export namespace AutoMovieMotionHumanMat {
 
   /** One round of the sun salutation. */
   export interface ISunSalutation {
-    /** Seconds the downward dog is held still, at least zero; none when absent. */
+    /**
+     * Seconds the downward dog is held still, at least zero; none when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
 
     /** Stay in the downward dog at the end; step in and stand when absent. */

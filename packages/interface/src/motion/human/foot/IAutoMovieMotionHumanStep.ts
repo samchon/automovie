@@ -549,12 +549,16 @@ export namespace IAutoMovieMotionHumanStep {
     /**
      * Cycles performed in place, at least 1; read only without a path. One
      * when absent.
+     *
+     * @minimum 1
      */
     cycles?: number;
 
     /**
      * Metres per second, positive, or a walk's pace; the mode's comfortable
      * speed when absent.
+     *
+     * @exclusiveMinimum 0
      */
     speed?: number | IAutoMovieMotionHumanGait.WalkPace;
 

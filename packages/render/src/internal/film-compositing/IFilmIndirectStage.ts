@@ -60,13 +60,18 @@ export interface IFilmIndirectStage {
   /**
    * Cached view-space normal materials patched for formation cycles,
    * dual-quaternion or eight-slot skinning, and CSR sparse morph targets,
-   * keyed by cycle, deformation mode and mask identity. The prepass keeps
-   * only the variants used by its latest scene.
+   * keyed by cycle, deformation mode, mask layout and concurrent slot.
+   * Retain the last two layer bindings. Equal shutter samples within a layer
+   * share a binding, while any change in membership starts a new one.
+   * Incomplete preparation releases all partially rebound materials.
    */
   readonly normalVariants: Map<
     IAutoMovieRenderFormationCycle | null,
     Map<string, THREE.MeshNormalMaterial>
   >;
+
+  /** The last layer binding, used to retire variants absent twice in a row. */
+  lastNormalVariants: Set<THREE.MeshNormalMaterial>;
 
   /** The horizon search program. */
   readonly occlusion: THREE.RawShaderMaterial;

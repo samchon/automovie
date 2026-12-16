@@ -1,3 +1,5 @@
+import type { IHumanContactWitness } from "./IHumanContactWitness";
+
 import type { IHumanSelfContactDepth } from "./IHumanSelfContactDepth";
 
 /** Where two regions of one posed Human meet, or one region meets itself. */
@@ -20,4 +22,7 @@ export interface IHumanSelfContactPair extends IHumanSelfContactDepth {
 
   /** The distinct crossing triangles of both regions, as combined ordinals. */
   triangles: number[];
+
+  /** First strict crossing, otherwise the lowest facing pair by ordinal. */
+  witness?: IHumanContactWitness;
 }

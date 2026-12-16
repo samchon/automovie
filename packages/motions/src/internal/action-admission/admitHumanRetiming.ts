@@ -19,6 +19,18 @@ export function admitHumanRetiming(
   { offset, scale }: IHumanRetiming,
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const errors: IAutoMovieMotionError[] = [];
+  if (!Number.isFinite(offset))
+    errors.push(toHumanMotionError({
+      kind: "parameter", axis: "offset", value: offset,
+      reason: "a retimed part needs a finite start",
+      fix: "supply a finite offset in seconds",
+    }));
+  if (!Number.isFinite(scale) || scale <= 0)
+    errors.push(toHumanMotionError({
+      kind: "parameter", axis: "scale", value: scale,
+      reason: "a retimed part must advance through its ordered keys",
+      fix: "supply a positive finite time scale",
+    }));
   if (
     scale !== 1 &&
     (part.launches.length !== 0 ||

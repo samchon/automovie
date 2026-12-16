@@ -9,9 +9,10 @@ import { DEFAULT_HUMANOID_ROM } from "../internal/humanoid-rom/DEFAULT_HUMANOID_
  * Default anatomical range of motion of the normalized humanoid, in degrees.
  *
  * Approximate clinical goniometry norms, under the sign convention of {@link
- * IAutoMovieJointConstraint}. Both sides share one table;
+ * IAutoMovieJointConstraint}. Both sides share one table.
  * `AutoMovieCoreHumanoidRestFrame` maps each value onto its side. A missing
- * bone or a `null` axis is unconstrained on that axis. A bone's own {@link
+ * bone has no default constraint. In a three-angle constraint, a `null` axis
+ * is locked at zero clinical degrees. A bone's own {@link
  * IAutoMovieBone.constraint} overrides this fallback.
  *
  * Ball-joint swing caps use the AAOS pure-plane maxima: shoulder 180 and hip

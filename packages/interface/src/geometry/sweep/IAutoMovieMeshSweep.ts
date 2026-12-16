@@ -31,6 +31,10 @@ export namespace IAutoMovieMeshSweep {
     /**
      * Samples per loop unless parameter correspondence supplies a polygon's
      * corners. Supply a safe integer of at least three; the default is 32.
+     *
+     * @minimum 3
+     * @maximum 9007199254740991
+     * @multipleOf 1
      */
     columns?: number;
 

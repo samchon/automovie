@@ -11,6 +11,8 @@ export interface IAutoMovieMotionHumanBaseClimbHands {
   /**
    * The holds in the order they are taken, at least two. Each is a point on a
    * bar, rope or edge with +Y away from it.
+   *
+   * @minItems 2
    */
   holds: readonly IAutoMovieMotionFrameTarget[];
 

@@ -39,7 +39,11 @@ export interface IAutoMovieDesignLineage {
   /** Every identity this lineage speaks about. */
   subjects: IAutoMovieDesignSubject[];
 
-  /** Every recorded state of the authored source; at least one. */
+  /**
+   * Every recorded state of the authored source; at least one.
+   *
+   * @minItems 1
+   */
   revisions: IAutoMovieDesignRevision[];
 
   /** The construction plan, as an acyclic graph of prerequisites. */

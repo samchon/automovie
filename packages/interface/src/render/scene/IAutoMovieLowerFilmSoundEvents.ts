@@ -28,7 +28,11 @@ export namespace IAutoMovieLowerFilmSoundEvents {
     /** The film's frames per second; a frame `f` shows the second `f / fps`. */
     fps: number;
 
-    /** The film's nonnegative safe-integer frame count and exclusive end. */
+    /**
+     * The film's nonnegative safe-integer frame count and exclusive end.
+     *
+     * @minimum 0
+     */
     totalFrames: number;
 
     /**

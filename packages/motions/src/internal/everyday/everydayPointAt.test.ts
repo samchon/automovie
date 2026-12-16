@@ -69,4 +69,39 @@ describe("everydayPointAt", (): void => {
     }));
     assert.deepEqual([refusal.kind, refusal.axis], ["affordance", "side"]);
   });
+
+  test("binds a fresh cut table and its own target for each occurrence", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+    function aimAt(x: number): AutoMovieMotionHumanEveryday.IPointAt {
+      return {
+        side: "left",
+        target: {
+          type: "world",
+          transform: { position: { x, y: 1.3, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+        approach: 0.5,
+        recovery: 0.5,
+      };
+    }
+    const first: IAutoMovieMotionHumanPrepared = requireMotionValue(everydayPointAt({ ...entry, params: aimAt(0.4) }));
+    const second: IAutoMovieMotionHumanPrepared = requireMotionValue(everydayPointAt({ ...entry, params: aimAt(-0.4) }));
+    assert.equal(Object.getPrototypeOf(first.interrupts), null);
+    assert.notEqual(second.interrupts, first.interrupts);
+    assert.deepEqual(second.interrupts, first.interrupts);
+    function target(plan: IAutoMovieMotionHumanPrepared): unknown {
+      const aim: IAutoMovieMotionHumanPreparedTrack | undefined = plan.tracks.find(
+        (track: IAutoMovieMotionHumanPreparedTrack): boolean => track.type === "aim",
+      );
+      assert.ok(aim?.type === "aim");
+      assert.equal(aim.chain.at(-1)?.bone, "leftIndexProximal");
+      return plan.inputs.find((input: IAutoMovieMotionHumanPrepared["inputs"][number]): boolean => input.name === aim.input)?.target;
+    }
+    assert.deepEqual(
+      [target(first), target(second)],
+      [aimAt(0.4).target, aimAt(-0.4).target],
+      "each occurrence aims at its own target",
+    );
+    assert.ok(nclose(first.end, 1) && nclose(second.end, 1));
+  });
 });

@@ -260,7 +260,11 @@ export namespace AutoMovieViewerDisplay {
     /** The camera state of the completed view. */
     camera: ICameraStateSnapshot;
 
-    /** Scene seconds of the completed view, finite and nonnegative. */
+    /**
+     * Scene seconds of the completed view, finite and nonnegative.
+     *
+     * @minimum 0
+     */
     elapsedSeconds: number;
   }
 

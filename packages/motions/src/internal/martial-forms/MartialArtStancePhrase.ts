@@ -22,7 +22,7 @@ import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
 import { oppositeHumanSide } from "../body-kinematics/oppositeHumanSide";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
+import { prepareMotionClock } from "../phase-clock/prepareMotionClock";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";

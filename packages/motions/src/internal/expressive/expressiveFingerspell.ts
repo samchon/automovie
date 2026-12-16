@@ -1,13 +1,12 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPartHandSequence,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanHand,
+  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanExpressive } from "../../templates/expression/expressive/AutoMovieMotionHumanExpressive";
@@ -15,6 +14,7 @@ import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ILetterCue } from "./ILetterCue";
+import { prepareSpellingHand } from "./prepareSpellingHand";
 import { recoveryCuts } from "./recoveryCuts";
 
 /**
@@ -23,7 +23,7 @@ import { recoveryCuts } from "./recoveryCuts";
 export function expressiveFingerspell(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.IFingerspell>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { side, letters, approach, recover } = context.params;
+  const { side, letters, approach, recover }: AutoMovieMotionHumanExpressive.IFingerspell = context.params;
   const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
     context,
     { side, axis: "side" },
@@ -68,29 +68,30 @@ export function expressiveFingerspell(
       ],
     });
   if (!timed.success) return withContactWarnings(timed, hand, arrival);
-  const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanHand.sequence(context, {
-        phases,
-        side,
-        keys: [
-          ...cues.map(
-            ({ name, digits }: ILetterCue): IAutoMovieMotionHumanHand.ISequenceKey<string> => ({
-              time: name,
-              digits,
-              stop: name === last,
-            }),
-          ),
-          { time: "spellingEnded", digits: [], stop: true },
-        ],
-        back: "end",
-      }),
-    ],
-    family: "fingerspell",
+  return withContactWarnings(prepareSpellingHand(context, {
+    clocks: [timed.value],
+    operands: [{
+      type: "handSequence",
+      get props(): IAutoMovieMotionHumanPartHandSequence["props"] {
+        return {
+          side,
+          keys: [
+            ...cues.map(
+              ({ name, digits }: ILetterCue): IAutoMovieMotionHumanHand.ISequenceKey<string> => ({
+                time: name,
+                digits,
+                stop: name === last,
+              }),
+            ),
+            { time: "spellingEnded", digits: [], stop: true },
+          ],
+          back: "end",
+        };
+      },
+    }],
     decisive: last,
-    interrupts: recoveryCuts("spellingEnded"),
+    get interrupts(): ReturnType<typeof recoveryCuts> {
+      return recoveryCuts("spellingEnded");
+    },
   }), hand, arrival, timed);
 }

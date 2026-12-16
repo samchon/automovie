@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+
+import type { IAutoMovieHumanError } from "@automovie/interface";
+import { test } from "vitest";
+
+import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
+
+test("zero completed years stays unsupported and round-trips exactly", (): void => {
+  const result: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
+    AutoMovieHumanParameters.estimateBody(
+    { sex: "female", stature: 1600 },
+    { type: "mass", massKg: 64, ageYears: -0 },
+  );
+  assert.ok(result.success);
+  assert.equal(result.value.prior.ageYears, 0);
+  assert.equal(result.value.inferred.length, 0);
+  const restored: ReturnType<typeof AutoMovieHumanParameters.restoreBodyEstimate> =
+    AutoMovieHumanParameters.restoreBodyEstimate(result.value.identity);
+  assert.deepEqual(restored, result);
+});
+
+test("saved survey evidence replays separately from author measurements", (): void => {
+  const source: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
+    AutoMovieHumanParameters.estimateBody(
+    { sex: "male", stature: 1770, neckCircumference: 388 },
+    { type: "bmi", ageYears: 38, bmi: 25 },
+  );
+  assert.ok(source.success);
+  const estimate: AutoMovieHumanParameters.IBodyEstimate = source.value;
+  assert.equal(Object.hasOwn(estimate, "anatomy"), false);
+  assert.equal(estimate.observed.neckCircumference, 388);
+  assert.equal(estimate.observed.waistCircumference, undefined);
+  assert.ok(estimate.inferred.some((item: AutoMovieHumanParameters.IPrediction): boolean => item.key === "waistCircumference"));
+  const restored: ReturnType<typeof AutoMovieHumanParameters.restoreBodyEstimate> =
+    AutoMovieHumanParameters.restoreBodyEstimate(estimate.identity);
+  assert.ok(restored.success);
+  assert.deepEqual(restored.value, estimate);
+  assert.notEqual(restored.value.inferred, estimate.inferred);
+  assert.equal(AutoMovieHumanParameters.restore(estimate.identity).success, false);
+  const saved: Omit<AutoMovieHumanParameters.IBodyEstimate, "identity"> = JSON.parse(estimate.identity);
+  for (const field of ["schema", "policy"] as const) {
+    const result: ReturnType<typeof AutoMovieHumanParameters.restoreBodyEstimate> =
+      AutoMovieHumanParameters.restoreBodyEstimate(
+        JSON.stringify({ ...saved, [field]: saved[field] + 1 }),
+      );
+    assert.equal(result.success, false);
+    assert.equal(result.errors[0]!.path, `$.${field}`);
+  }
+  for (const changed of [
+    { ...saved, inferred: [] },
+    { ...saved, missing: [] },
+    { ...saved, observed: { ...saved.observed, sex: "unknown" } },
+    { ...saved, prior: { ...saved.prior, massKg: 78 } },
+    { ...saved, prior: { ...saved.prior, bmi: 27 } },
+  ])
+    assert.equal(AutoMovieHumanParameters.restoreBodyEstimate(JSON.stringify(changed)).success, false);
+});
+
+test("replay identifies each invalid observation and rejects extra document fields", (): void => {
+  const estimated: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
+    AutoMovieHumanParameters.estimateBody(
+    { sex: "male", stature: 1750 },
+    { type: "mass", ageYears: 35, massKg: 80 },
+  );
+  assert.ok(estimated.success);
+  const saved: Omit<AutoMovieHumanParameters.IBodyEstimate, "identity"> = JSON.parse(estimated.value.identity);
+  const observed: Record<string, unknown> = {
+    ...saved.observed, stature: "1700", waistBreadth: 300, waistDepth: 200,
+    waistCircumference: 700, unknown: true,
+  };
+  const result: ReturnType<typeof AutoMovieHumanParameters.restoreBodyEstimate> =
+    AutoMovieHumanParameters.restoreBodyEstimate(JSON.stringify({ ...saved, observed }));
+  assert.equal(result.success, false);
+  const paths: string[] = result.errors.map((error: IAutoMovieHumanError): string => error.path);
+  assert.deepEqual(paths, ["$.observed.stature", "$.observed.waistCircumference", "$.observed.unknown"]);
+  for (const error of result.errors) assert.ok(error.fix.includes(error.path));
+  const independent: ReturnType<typeof AutoMovieHumanParameters.restoreBodyEstimate> =
+    AutoMovieHumanParameters.restoreBodyEstimate(JSON.stringify({
+      ...saved,
+      observed,
+      prior: { type: "mass", ageYears: "bad", massKg: -1, bmi: 20 },
+      extra: 0,
+    }));
+  assert.equal(independent.success, false);
+  assert.deepEqual(
+    independent.errors.map((error: IAutoMovieHumanError): string => error.path),
+    [...paths, "$.prior.ageYears", "$.prior.massKg", "$.prior.bmi", "$.extra"],
+  );
+  for (const changed of [
+    { ...saved, extra: "unrecognized" },
+    { ...saved, prior: { ...saved.prior, ageYears: "35" } },
+    { ...saved, prior: { ...saved.prior, extra: true } },
+    { ...saved, inferred: [{ ...saved.inferred[0], extra: true }, ...saved.inferred.slice(1)] },
+  ])
+    assert.equal(AutoMovieHumanParameters.restoreBodyEstimate(JSON.stringify(changed)).success, false);
+});

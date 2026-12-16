@@ -16,7 +16,12 @@ import type {
   IAutoMovieCut,
   IAutoMovieError,
   IAutoMovieErrorBase,
+  IAutoMovieExportError,
   IAutoMovieGeometryError,
+  IAutoMovieHumanArmIdentity,
+  IAutoMovieHumanBodyAnatomy,
+  IAutoMovieHumanError,
+  IAutoMovieHumanLegIdentity,
   IAutoMovieInspectionError,
   IAutoMovieInspectionCameraRecordError,
   IAutoMovieInspectionDiagnostics,
@@ -62,7 +67,9 @@ type DomainError =
   | IAutoMovieCameraError
   | IAutoMovieCollisionError
   | IAutoMovieConstraintError
+  | IAutoMovieExportError
   | IAutoMovieGeometryError
+  | IAutoMovieHumanError
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
   | IAutoMoviePhysicalCoupledTargetError
@@ -81,6 +88,33 @@ type FailureBranch = Pick<IAutoMovieResult.IFailure<unknown>, "success">;
 type ByDomain<Domain extends string> = Pick<IAutoMovieErrorBase<Domain>, "domain">;
 type ByKind<Kind extends string> = Pick<IAutoMovieErrorBase<string, Kind>, "kind">;
 
+type ArmMeasure =
+  | "upperArmLength"
+  | "forearmLength"
+  | "upperArmCircumference"
+  | "forearmCircumference"
+  | "wristCircumference";
+type LegMeasure =
+  | "lowerThighCircumference"
+  | "calfCircumference"
+  | "ankleCircumference";
+
+/** Shared tapes are optional observations but required in a full limb identity. */
+export interface IHumanMeasurementContract {
+  readonly observations: Assert<Equal<
+    Pick<IAutoMovieHumanBodyAnatomy, ArmMeasure | LegMeasure>,
+    Partial<Record<ArmMeasure | LegMeasure, number>>
+  >>;
+  readonly arm: Assert<Equal<
+    Pick<IAutoMovieHumanArmIdentity, ArmMeasure>,
+    Record<ArmMeasure, number>
+  >>;
+  readonly leg: Assert<Equal<
+    Pick<IAutoMovieHumanLegIdentity, LegMeasure>,
+    Record<LegMeasure, number>
+  >>;
+}
+
 interface IPartitionType {
   readonly type: "partition";
 }
@@ -91,6 +125,15 @@ export interface IValidationContract {
   readonly mapperKeys: Assert<Equal<keyof IAutoMovieError.Mapper, IAutoMovieError["domain"]>>;
   readonly authoringFinding: Assert<Equal<IAutoMovieError.Mapper["authoring"], IAutoMovieAuthoringDiagnostic>>;
   readonly coupledTargetFinding: Assert<Equal<IAutoMovieError.Mapper["physical-coupled-target"], IAutoMoviePhysicalCoupledTargetError>>;
+  readonly exportFinding: Assert<Equal<IAutoMovieError.Mapper["export"], IAutoMovieExportError>>;
+  readonly exportValue: Assert<Equal<IAutoMovieError.Mapper["export"]["value"], string | number | null>>;
+  readonly exportKinds: Assert<Equal<IAutoMovieError.Mapper["export"]["kind"],
+    "revision" | "identity" | "binding" | "interval" | "resource" | "capacity" | "cancelled" | "policy" | "loss"
+  >>;
+  readonly humanFinding: Assert<Equal<IAutoMovieError.Mapper["human"], IAutoMovieHumanError>>;
+  readonly humanKinds: Assert<Equal<IAutoMovieError.Mapper["human"]["kind"],
+    "syntax" | "measurement" | "constraint"
+  >>;
   readonly playbackFinding: Assert<Equal<IAutoMovieError.Mapper["physical-playback"], IAutoMoviePhysicalPlaybackError>>;
   readonly physicalSimulationFinding: Assert<Equal<
     IAutoMovieError.Mapper["physical-simulation"], IAutoMoviePhysicalSimulationError

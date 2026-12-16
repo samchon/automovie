@@ -1,92 +1,25 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieMotionFrameTargetLink,
-  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanCustodyWear,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanProp,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { readWardrobeHoldingHand } from "./readWardrobeHoldingHand";
-import { wardrobeCollar } from "./wardrobeCollar";
+import type { IWardrobeJacketSeat } from "./IWardrobeJacketSeat";
+import { admitWardrobeJacketSeat } from "./admitWardrobeJacketSeat";
 
 /** Bind the jacket socket to the same collar frame the sleeve command reads. */
 export function prepareWardrobeJacketSeat(
   context: IAutoMovieMotionHumanActionContext,
-  { prop, hand = "right" }: AutoMovieMotionHumanWardrobe.IJacketOn,
+  props: AutoMovieMotionHumanWardrobe.IJacketOn,
 ): IAutoMovieResult<AutoMovieMotionHumanWardrobe.IPreparedJacketSeat, IAutoMovieMotionError, null> {
-  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
-    context,
-    prop,
-  );
-  if (!binding.success) return binding;
-  const jacket: IAutoMovieMotionHumanProp = binding.value.prop;
-  if (jacket.soft !== undefined)
-    return refuseHumanMotion({
-      kind: "parameter",
-      axis: "prop",
-      value: prop,
-      reason: "jacket seating needs rigid staged sleeve apertures",
-      fix: "use a correctly sized rigid stage jacket",
-    }, context.offset);
-  const missing: IAutoMovieMotionError[] = [];
-  for (const site of ["wear", "leftSleeveOpening", "rightSleeveOpening"]) {
-    const kind: "socket" | "aperture" = site === "wear" ? "socket" : "aperture";
-    if (!jacket.affordances?.some((point) => point.id === site && point.kind === kind))
-      missing.push(toHumanMotionError({
-        kind: "affordance",
-        axis: "opening",
-        value: site,
-        reason: "the wearable does not declare a compatible contact",
-        fix: `give the rigid jacket the ${site} ${kind}`,
-      }, context.offset));
-  }
-  if (missing.length !== 0) return { success: false, value: null, errors: missing };
-  const held: ReturnType<typeof readWardrobeHoldingHand> =
-    readWardrobeHoldingHand(context, { prop, side: hand, axis: "prop" });
-  if (!held.success) return held;
-  const side: AutoMovieHumanSide = held.value;
-  const chest: IAutoMovieMotionFrameTargetLink = {
-    type: "link",
-    link: "chest",
-  };
-  const collarAt: ReturnType<typeof wardrobeCollar> = wardrobeCollar(context);
-  if (!collarAt.success) return withContactWarnings(collarAt, held);
-  const collar: IAutoMovieMotionFrameTargetWorld = {
-    type: "world",
-    transform: collarAt.value,
-  };
-  const offset: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> =
-    AutoMovieMotionHumanFrame.prepareRelative(context, { target: collar, in: chest })(
-      0,
-    );
-  if (!offset.success) return withContactWarnings(offset, held, collarAt);
-  const target: IAutoMovieMotionHumanCustodyWear = {
-    type: "wear",
-    on: chest,
-    offset: offset.value,
-  };
-  const measured: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> = AutoMovieMotionHumanReach.prepareMeasure(context, {
-    limb: `${side}Arm`,
-    side,
-    target: collar,
-    effector: { type: "held", prop, site: "wear" },
-  })(0);
-  if (!measured.success) return withContactWarnings(measured, held, collarAt, offset);
-  const reach: number = measured.value.travel;
-  return withContactWarnings({ success: true, value: {
-    reach,
+  const admitted: ReturnType<typeof admitWardrobeJacketSeat> = admitWardrobeJacketSeat(context, props);
+  if (!admitted.success) return admitted;
+  const seat: IWardrobeJacketSeat = admitted.value;
+  return { ...admitted, value: {
+    reach: seat.reach,
     place<Instant extends string>(
       phases: IAutoMovieMotionHumanPhases<Instant>,
       start: Instant,
@@ -95,16 +28,8 @@ export function prepareWardrobeJacketSeat(
     ): ReturnType<typeof AutoMovieMotionHumanCustody.place<Instant>> {
       return AutoMovieMotionHumanCustody.place(context, {
         phases,
-        prop,
-        side,
-        target,
-        via: "wear",
-        setback: 0,
-        recourse: [],
-        start,
-        time: worn,
-        end,
+        ...seat.props(start, worn, end),
       });
     },
-  } }, held, collarAt, offset, measured);
+  } };
 }

@@ -9,6 +9,9 @@ import type {
 export interface IHumanMountFlightFlown {
   /**
    * How far through its flight the leg is, 0 to 1.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   ratio: number;
 

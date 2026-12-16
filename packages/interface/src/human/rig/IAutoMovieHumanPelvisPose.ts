@@ -8,7 +8,8 @@ export interface IAutoMovieHumanPelvisPose {
    * Sagittal tilt: positive anterior (top of the pelvis forward), negative
    * posterior.
    *
-   * Accepted range [-90, 90].
+   * @minimum -90
+   * @maximum 90
    */
   tilt?: number;
 
@@ -16,14 +17,16 @@ export interface IAutoMovieHumanPelvisPose {
    * Frontal obliquity: positive raises the left iliac crest, negative the
    * right.
    *
-   * Accepted range [-90, 90].
+   * @minimum -90
+   * @maximum 90
    */
   obliquity?: number;
 
   /**
    * Transverse rotation: positive turns the front toward the person's left.
    *
-   * Accepted range [-180, 180].
+   * @minimum -180
+   * @maximum 180
    */
   rotation?: number;
 }

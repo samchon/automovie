@@ -56,7 +56,11 @@ export namespace IAutoMovieDrawnVideoResult {
     /** The soundtrack WAVE file the encoder read. */
     file: string;
 
-    /** `sha256:` digest of that file's bytes. */
+    /**
+     * `sha256:` digest of that file's bytes.
+     *
+     * @pattern ^sha256:[0-9a-f]{64}$
+     */
     sha256: string;
 
     /**
@@ -86,7 +90,11 @@ export namespace IAutoMovieDrawnVideoResult {
   export interface IAudioReceipt {
     /** Line id. */
     line: string;
-    /** `sha256:` digest of the line's samples. */
+    /**
+     * `sha256:` digest of the line's samples.
+     *
+     * @pattern ^sha256:[0-9a-f]{64}$
+     */
     pcmDigest: string;
   }
 }

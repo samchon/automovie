@@ -24,10 +24,18 @@ export interface IAutoMovieSubjectReviewCurrentContext {
   /** Exact compiled subject revision; must equal the resolved unit's. */
   revision: string;
 
-  /** Current source compile identity, a `sha256:` hex digest. */
+  /**
+   * Current source compile identity, a `sha256:` hex digest.
+   *
+   * @pattern ^sha256:[0-9a-f]{64}$
+   */
   compileFingerprint: string;
 
-  /** Canonical ordered whole-plan identity, a `sha256:` hex digest. */
+  /**
+   * Canonical ordered whole-plan identity, a `sha256:` hex digest.
+   *
+   * @pattern ^sha256:[0-9a-f]{64}$
+   */
   planIdentity: string;
 
   /** Canonical complete capture-runtime identity JSON; non-blank. */

@@ -26,10 +26,20 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
 
   /** Authored carriage of the third and fourth bars in a folded limb chain. */
   export interface IFoldedDirections {
-    /** Third bar angle from down toward `+Z`, in degrees from −180 to 180. */
+    /**
+     * Third bar angle from down toward `+Z`, in degrees from −180 to 180.
+     *
+     * @minimum -180
+     * @maximum 180
+     */
     readonly thirdDegrees: number;
 
-    /** Terminal bar angle from down toward `+Z`, in degrees from −180 to 180. */
+    /**
+     * Terminal bar angle from down toward `+Z`, in degrees from −180 to 180.
+     *
+     * @minimum -180
+     * @maximum 180
+     */
     readonly fourthDegrees: number;
 
     /** Optional lifted transfer to a different resting footprint. */

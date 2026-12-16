@@ -6,6 +6,7 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../../../../model/AutoMovieGripKind";
 import type { IAutoMovieAffordance } from "../../../../model/IAutoMovieAffordance";
+import type { IAutoMovieArticulationSite } from "../../../../model/IAutoMovieArticulationSite";
 import type { IAutoMovieBody } from "../../../../model/IAutoMovieBody";
 import type { IAutoMoviePhysicalShape } from "../../../../physics/IAutoMoviePhysicalShape";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
@@ -190,10 +191,7 @@ export interface IAutoMovieMotionHumanProp {
    * projections prepared by its articulation adapter. Undefined leaves the
    * contact to the full articulation callback.
    */
-  articulateSite?(
-    id: string,
-    state: Readonly<Record<string, number>>,
-  ): IAutoMovieAffordance | undefined;
+  articulateSite?: IAutoMovieArticulationSite;
 
   /**
    * The prop's own movements after a trigger, each an articulation's travel

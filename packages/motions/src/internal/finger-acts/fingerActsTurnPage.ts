@@ -1,10 +1,9 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanFingerActs } from "../../templates/interaction/handling/AutoMovieMotionHumanFingerActs";
+import { preparePageDrive } from "./preparePageDrive";
 import { recoveredCuts } from "./recoveredCuts";
 
 /**
@@ -26,28 +25,23 @@ export function fingerActsTurnPage(
     },
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanGrip.drive(context, {
-          phases,
-          target: { type: "site", entity: book, site: "page-edge" },
-          effector: { type: "hand", side, surface: "grip" },
-          mechanism: { type: "swing", angle },
-          time: "pageHeld",
-          holdEnd: "pageTurned",
-          end: "end",
-        }),
-      ],
-      family: "turnPage",
-      decisive: "pageTurned",
-      interrupts: recoveredCuts("pageTurned"),
+  const prepared: ReturnType<typeof preparePageDrive> = preparePageDrive(context, {
+    clocks: [clock.value],
+    operands: [{
+      type: "gripDrive",
+      props: {
+        target: { type: "site", entity: book, site: "page-edge" },
+        effector: { type: "hand", side, surface: "grip" },
+        mechanism: { type: "swing", angle },
+        time: "pageHeld",
+        holdEnd: "pageTurned",
+        end: "end",
+      },
+    }],
+    get interrupts(): ReturnType<typeof recoveredCuts> {
+      return recoveredCuts("pageTurned");
     },
-  );
+  });
   return clock.warnings === undefined
     ? prepared
     : {

@@ -74,6 +74,8 @@ export namespace IAutoMovieMotionHumanHighJump {
      * 2g`, g 9.80665 m/s2); the flight time is the ballistic fall from that
      * apex to the landing surface. The high-jump law requires a non-negative
      * value and bounds the combined apex by the takeoff's vertical speed.
+     *
+     * @minimum 0
      */
     apexReserve?: number;
 

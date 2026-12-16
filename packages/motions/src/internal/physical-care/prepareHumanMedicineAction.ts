@@ -1,14 +1,13 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartCustodyMove,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
+  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import type {
@@ -16,6 +15,7 @@ import type {
 } from "../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareMedicineDose } from "./prepareMedicineDose";
 
 /**
  * Guide a held dose through the staged hand-to-mouth contact.
@@ -47,24 +47,30 @@ export function prepareHumanMedicineAction(
     "start" | "raise" | "atLips" | "tipped" | "lower" | "end"
   > = timing.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.move(context, {
-          phases,
-          prop: cup,
-          lead: side,
-          frame: mouth,
-          path: [
-            { time: "atLips", pose: atLips },
-            { time: "tipped", pose: tipped },
-            { time: "lower", pose: tipped },
-            { time: "end", pose: lowered },
-          ],
-        }),
+    prepareMedicineDose(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "custodyMove",
+          get props(): IAutoMovieMotionHumanPartCustodyMove<
+            "start" | "raise" | "atLips" | "tipped" | "lower" | "end"
+          >["props"] {
+            return {
+              prop: cup,
+              lead: side,
+              frame: mouth,
+              path: [
+                { time: "atLips", pose: atLips },
+                { time: "tipped", pose: tipped },
+                { time: "lower", pose: tipped },
+                { time: "end", pose: lowered },
+              ],
+            };
+          },
+        } satisfies IAutoMovieMotionHumanPartCustodyMove<
+          "start" | "raise" | "atLips" | "tipped" | "lower" | "end"
+        >,
       ],
-      decisive: "tipped",
       interrupts: HOUSEHOLD_END_CUT,
     }),
     timing,

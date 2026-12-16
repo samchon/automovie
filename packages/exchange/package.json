@@ -1,0 +1,62 @@
+{
+  "name": "@automovie/exchange",
+  "version": "0.5.1",
+  "description": "Decode model, image, font and audio data and export scenes to glTF or GLB with fidelity reports.",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
+    "prepack": "node ../../scripts/copy-package-files.ts"
+  },
+  "keywords": [],
+  "author": "Samchon",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/samchon/automovie"
+  },
+  "files": [
+    "lib",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
+    "docs/export.md",
+    "package.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "lib/index.js",
+    "types": "lib/index.d.ts",
+    "module": "lib/index.mjs",
+    "exports": {
+      ".": {
+        "types": "./lib/index.d.ts",
+        "default": "./lib/index.mjs"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "dependencies": {
+    "@automovie/core": "workspace:^",
+    "@automovie/interface": "workspace:^",
+    "@gltf-transform/core": "catalog:gltf"
+  },
+  "devDependencies": {
+    "@automovie/config": "workspace:^",
+    "gltf-validator": "catalog:gltf",
+    "rimraf": "catalog:utils",
+    "ttsc": "catalog:samchon",
+    "typescript": "catalog:typescript",
+    "@ttsc/lint": "catalog:samchon",
+    "@types/node": "catalog:utils",
+    "rolldown": "catalog:rolldown",
+    "vitest": "catalog:vite"
+  },
+  "engines": {
+    "node": ">=22.23.2"
+  }
+}

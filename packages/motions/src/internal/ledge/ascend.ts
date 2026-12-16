@@ -2,18 +2,13 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanLedge } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import type { AscentInstant } from "./AscentInstant";
 import { GRIP } from "./GRIP";
 import { OTHER_SIDE } from "./OTHER_SIDE";
+import { prepareAscent } from "./prepareAscent";
 import { prepareLedgePhases } from "./prepareLedgePhases";
 
 /** Author the support transfer shared by both ledge finishes. */
@@ -21,7 +16,7 @@ export function ascend(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLedge.IAscent>,
   family: "mantle" | "climbUp",
   ends: "crouched" | "standing",
-): ReturnType<typeof prepareHumanSupportedAction> {
+): ReturnType<typeof prepareAscent> {
   const {
     grips,
     feet,
@@ -51,11 +46,9 @@ export function ascend(
   );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<AscentInstant> = clock.value;
-  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
-    context,
-    phases,
-    AutoMovieMotionHumanBase.support(context, {
-      phases,
+  const prepared: ReturnType<typeof prepareAscent> = prepareAscent(context, {
+    clocks: [phases],
+    operands: [{ type: "support", props: {
       contacts: [
         {
           effector: GRIP.left,
@@ -89,16 +82,9 @@ export function ascend(
       ],
       balance: "free",
       ends,
-    }),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [],
-        family,
-        decisive: "bothFeetDown",
-      }),
-  );
+    } }],
+    family,
+  });
   return clock.warnings === undefined
     ? prepared
     : {

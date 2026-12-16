@@ -77,6 +77,7 @@ import {
 import {
   prepareReadHumanFoot,
 } from "../../../../internal/foot-support/prepareReadHumanFoot";
+import { DOCK_CUTS } from "../../../../internal/carrier/DOCK_CUTS";
 import { ZERO } from "../../../../internal/reference-frames/ZERO";
 import { humanFixture } from "../../../../internal/test/human/fixtures/humanFixture";
 import {
@@ -4492,6 +4493,7 @@ describe("carrier prepared dock transfer", () => {
       });
     const template: IAutoMovieMotionHumanPrepared =
       requireMotionValue(AutoMovieMotionHumanCarrier.supportTransfer(context));
+    assert.equal(template.interrupts, DOCK_CUTS);
     assert.deepEqual({
         cues: template.events.map(({ name }) => name),
         decisive: template.decisive,

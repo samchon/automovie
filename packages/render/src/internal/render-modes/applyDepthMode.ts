@@ -29,12 +29,12 @@ export function applyDepthMode(
     | THREE.Color
     | THREE.Texture<unknown, THREE.TextureEventMap>
     | null = scene.background;
-  scene.background = new THREE.Color(0x000000);
   const materials: IAutoMovieRenderModeHandle = overrideRenderModeMaterials(
     scene,
     "depth",
     (): THREE.ShaderMaterial => makeNormalizedDepthMaterial(range),
   );
+  scene.background = new THREE.Color(0x000000);
   return {
     mode: "depth",
     semantic: null,

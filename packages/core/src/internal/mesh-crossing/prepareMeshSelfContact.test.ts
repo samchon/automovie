@@ -70,6 +70,32 @@ function area(positions: readonly number[], indices: readonly number[], triangle
 }
 
 describe("prepareMeshSelfContact", () => {
+  it("exposes the rest welds once without giving the observer control of adjacency", (): void => {
+    const mesh: IAutoMovieMesh = {
+      ...strip(1, 1, 1),
+      positions: [0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 1, 1, -1, 1, 1, 1],
+      indices: [0, 1, 2, 3, 4, 5],
+    };
+    let reads: number = 0;
+    const measure: ReturnType<typeof prepareMeshSelfContact> = prepareMeshSelfContact(
+      mesh,
+      (vertices: readonly number[]): void => {
+        ++reads;
+        assert.deepEqual(vertices, [0, 1, 2, 0, 3, 4]);
+        (vertices as number[])[3] = 5;
+      },
+    );
+    const posed: number[] = mesh.positions.slice();
+    posed[9] = 0.5;
+    posed[10] = 0.5;
+    posed[11] = -1;
+    posed[12] = 0.75;
+    assert.equal(prepareMeshSelfContact({ ...mesh, positions: posed })(posed).crossings.length, 1);
+    assert.deepEqual(measure(posed).crossings, []);
+    assert.deepEqual(measure(mesh.positions).crossings, []);
+    assert.equal(reads, 1);
+  });
+
   it("streams facing pairs once without retaining them", (): void => {
     const positions: number[] = [];
     for (let i: number = 0; i < 32; ++i) {

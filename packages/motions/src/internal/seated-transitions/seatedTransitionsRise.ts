@@ -6,12 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileSeatedRise } from "./compileSeatedRise";
 import { RISE_CUTS } from "./RISE_CUTS";
 import type { SeatCue } from "./SeatCue";
 import { seatPhases } from "./seatPhases";
@@ -27,25 +24,18 @@ export function seatedTransitionsRise(
     seatPhases(context, seatOff, "standing", standing, seconds);
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<SeatCue<"standing">> = clock.value;
-  const rising: ReturnType<typeof AutoMovieMotionHumanBase.standUp> = AutoMovieMotionHumanBase.standUp(
-    context,
-    {
-      phases,
-      times: { seatOff: "seatOff", standing: "standing" },
-      ...(push === undefined ? {} : { push }),
-    },
-  );
-  if (!rising.success) return withContactWarnings(rising, clock);
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: rising.value,
-      parts: [],
-      family: "rise",
-      decisive: "standing",
+    compileSeatedRise(context, {
+      clocks: [phases],
+      operands: [{
+        type: "standUp",
+        props: {
+          times: { seatOff: "seatOff", standing: "standing" },
+          ...(push === undefined ? {} : { push }),
+        },
+      }],
       interrupts: RISE_CUTS,
     }),
     clock,
-    rising,
   );
 }

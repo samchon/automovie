@@ -9,6 +9,10 @@ import { type IProfileEntityPlan, ProfileEntityRefusal } from "./profileEntityFi
 import { type IProfileObserver, profilePlacements } from "./profilePlacements";
 import type { IProfileCase, IProfileCheckpoint, IProfileResult, IProfileStage, IProfileTiming } from "./profileTypes.mjs";
 
+// The standard worker build substitutes undefined and emits no observer.
+declare const PROFILE_WORK: typeof import("./profileWork").PROFILE_WORK | undefined;
+declare const PROFILE_MODE: import("./profileTypes.mjs").ProfileMode;
+
 /** A selectable case with the input its worker measures. */
 export interface IProfileJob extends IProfileCase {
   composition: IPlaygroundComposition | null;
@@ -23,6 +27,7 @@ function locate({
 }
 
 function enter(stage: IProfileStage["stage"]): void {
+  PROFILE_WORK?.stage(stage);
   parentPort!.postMessage({ stage, enteredMs: performance.now() } satisfies IProfileStage);
 }
 
@@ -113,10 +118,12 @@ export function serveProfile(jobs: IProfileJob[]): void {
     const { observe, completed }: IProfileObserver = profilePlacements(
       (checkpoint: IProfileCheckpoint): void => parentPort!.postMessage(checkpoint),
     );
-    host.__automovieMotionProgress = observe;
+    PROFILE_WORK?.start(jobs[index]!.id, PROFILE_MODE);
+    host.__automovieMotionProgress = PROFILE_WORK?.listen(observe) ?? observe;
     try {
       const result: IProfileResult = await measure(jobs[index]!);
       if (completed.count) result.placements = completed;
+      PROFILE_WORK?.finish(result);
       parentPort!.postMessage(result);
     } finally {
       if (previous) host.__automovieMotionProgress = previous;

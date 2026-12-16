@@ -11,12 +11,12 @@ import type {
 
 import type { AutoMovieMotionHumanAerial } from "../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
 import {
-  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanFlight,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareCanopyDescent } from "./prepareCanopyDescent";
 
 /**
  * Stage free-fall, canopy inflation and descent to the touchdown instant.
@@ -53,11 +53,8 @@ export function aerialCanopyDescent(
       });
     if (!clock.success)
       return { ...descent, value: null, errors: [...descent.errors, ...clock.errors] };
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: clock.value,
-      base: descent,
-      parts: [],
-    });
+    // The refused descent never reaches the decisive touchdown.
+    return prepareCanopyDescent(context, { clocks: [clock.value], parts: [descent] });
   }
   const { measure, inflatedDuration, place }: IAutoMovieMotionHumanFlight.IPreparedFall = descent.value;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"freeFall" | "deploy" | "full">> =
@@ -91,12 +88,7 @@ export function aerialCanopyDescent(
     keys,
   });
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: placed,
-      parts: [],
-      decisive: "touchdown",
-    }),
+    prepareCanopyDescent(context, { clocks: [phases], parts: [placed] }),
     entry,
     descent,
     clock,

@@ -52,7 +52,11 @@ export namespace IAutoMovieMotionHumanCue {
      */
     count: number;
 
-    /** Beats per bar, positive. Defaults to 4. */
+    /**
+     * Beats per bar, positive. Defaults to 4.
+     *
+     * @exclusiveMinimum 0
+     */
     meter?: number;
   }
 

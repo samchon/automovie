@@ -1,17 +1,16 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/index";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SHIFT_CUTS } from "./SHIFT_CUTS";
 import type { SeatCue } from "./SeatCue";
@@ -35,7 +34,7 @@ export function seatedTransitionsShift(
       ? AutoMovieMotionHumanBase.measureScoot(context, { by })
       : undefined;
   if (measured !== undefined && !measured.success) return measured;
-  const measure = measured?.value;
+  const measure: IAutoMovieMotionHumanBase.IScootMeasure | undefined = measured?.value;
   const seatOff: number =
     context.params.seatOff ?? measure!.slide * measure!.seatOff;
   const seatContact: number =
@@ -59,14 +58,13 @@ export function seatedTransitionsShift(
   );
   if (!shifted.success) return withContactWarnings(shifted, measured, clock);
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: shifted.value,
-      yields: UPPER_BODY_YIELDS,
-      parts: [],
+    prepareHumanBaseOnly(context, {
+      clocks: [phases],
+      parts: [shifted.value],
       family: "shift",
       decisive: "seatContact",
       interrupts: SHIFT_CUTS,
+      yields: UPPER_BODY_YIELDS,
     }),
     measured,
     clock,

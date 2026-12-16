@@ -11,6 +11,9 @@ export interface IAutoMovieDesignAnalysisOutcomeObserved {
    * on that same frame. Correlating two sheets is the authored building's job
    * through {@link IAutoMovieDesignEvidence}, which may cite candidates from
    * any frame of any document.
+   *
+   * @minItems 1
+   * @uniqueItems
    */
   candidates: string[];
 }

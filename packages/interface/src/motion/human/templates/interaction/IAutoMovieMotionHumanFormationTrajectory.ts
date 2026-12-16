@@ -12,6 +12,8 @@ export interface IAutoMovieMotionHumanFormationTrajectory {
   /**
    * The origin at film seconds, at least two, in time order; held at the
    * ends.
+   *
+   * @minItems 2
    */
   samples: readonly IAutoMovieMotionHumanFormation.ISample[];
 }

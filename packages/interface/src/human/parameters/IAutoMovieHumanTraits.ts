@@ -20,8 +20,9 @@ export interface IAutoMovieHumanTraits {
 
   /**
    * Age in years, fractional for infants. No upper limit or reference-survey
-   * coverage is implied by this field. Schema constraints: Minimum: 0; retained
-   * by Human's schema refinement.
+   * coverage is implied by this field.
+   *
+   * @minimum 0
    */
   age: number;
 
@@ -29,7 +30,8 @@ export interface IAutoMovieHumanTraits {
    * Stature in millimetres, or null for the reference population's median at
    * the given sex and age.
    *
-   * Accepted range [400, 2500].
+   * @minimum 400
+   * @maximum 2500
    */
   stature: number | null;
 
@@ -43,7 +45,8 @@ export interface IAutoMovieHumanTraits {
    * set eumelanin share and haemoglobin. This is a conventional authoring
    * scale, not a clinical phototype.
    *
-   * Accepted range [0, 1].
+   * @minimum 0
+   * @maximum 1
    */
   skinTone?: number;
 

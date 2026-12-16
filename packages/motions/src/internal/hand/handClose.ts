@@ -189,7 +189,7 @@ export function handClose<Instant extends string>(
           bone,
           blend: "replace",
           angles: keys,
-        });
+        }, "generatedStops");
       },
     ),
     events: [

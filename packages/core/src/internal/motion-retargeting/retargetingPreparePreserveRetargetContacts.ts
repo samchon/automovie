@@ -6,6 +6,7 @@ import {
   type IAutoMoviePreserveRetargetContacts,
   type IAutoMovieRetargetContactProps,
   type IAutoMovieRetargetHandContact,
+  type IAutoMovieRetargetPlant,
   type IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
@@ -32,7 +33,8 @@ import { roundContact } from "./roundContact";
 /**
  * Correct a root-scaled retarget clip at its existing authored key times
  * using each source frame's foot/declared hand contact mapped by rootScale.
- * Source slides persist; ROM-limited residuals above tolerance*rootScale are
+ * Explicit plants hold the opening key. Other slides persist.
+ * ROM-limited residuals above tolerance*rootScale are
  * collector warnings, while ground callback exceptions propagate. Inputs have
  * passed retarget admission and parallel source/target key times agree.
  */
@@ -49,8 +51,10 @@ export function retargetingPreparePreserveRetargetContacts(
   >,
 ) => IAutoMovieMotion {
   const contacts: IAutoMovieRetargetContactProps = props.contacts ?? {};
-  const groundAt: (x: number, z: number) => number =
-    AutoMovieCoreSpace.groundFunction(contacts.groundY ?? props.sourceFloor);
+  const groundAt: ((x: number, z: number) => number) | undefined =
+    contacts.plants === undefined
+      ? AutoMovieCoreSpace.groundFunction(contacts.groundY ?? props.sourceFloor)
+      : undefined;
   const tolerance: number = contacts.tolerance ?? DEFAULT_CONTACT_TOLERANCE;
 
   const sourceTopology: IAutoMovieSkeletonTopology =
@@ -62,12 +66,20 @@ export function retargetingPreparePreserveRetargetContacts(
   // an arm (or a hand contact declared against bones it does not have) is
   // skipped rather than half-solved.
   const windows: IAutoMovieContactWindow[] = [
-    ...AutoMovieCoreHumanoidLegChains.map(
+    ...(contacts.plants === undefined ? AutoMovieCoreHumanoidLegChains.map(
       (chain: IAutoMoviePlantChain): IAutoMovieContactWindow => ({
         chain,
         window: null,
       }),
-    ),
+    ) : contacts.plants.map(
+      ({ foot, start, release }: IAutoMovieRetargetPlant): IAutoMovieContactWindow => ({
+        chain: AutoMovieCoreHumanoidLegChains.find(
+          (chain: IAutoMoviePlantChain): boolean => chain.effector === foot,
+        )!,
+        window: { start, end: release ?? Infinity },
+        plant: true,
+      }),
+    )),
     ...(contacts.hands ?? []).map(
       (hand: IAutoMovieRetargetHandContact): IAutoMovieContactWindow => ({
         chain: {
@@ -145,31 +157,43 @@ export function retargetingPreparePreserveRetargetContacts(
     const pinAt: (number | undefined)[][] = frames.map(
       (): (number | undefined)[] => [],
     );
-    for (const [index, { chain }] of windows.entries()) {
+    for (const [index, { chain, window, plant }] of windows.entries()) {
       const place: number = places[index]!;
       const range: IContactSources["ranges"][number] = ranges[index] ?? null;
       if (range !== null) {
+        if (plant) {
+          const opening: number = range[0];
+          if (opening === range[1])
+            throw new RangeError("A foot plant must start at an authored key.");
+          const held: IFramePin = mapped(opening, place);
+          for (let i: number = opening; i < frames.length && frames[i]!.time < window!.end; ++i)
+            pins[i]!.push(held);
+          continue;
+        }
         for (let i: number = range[0]; i < range[1]; ++i) pin(i, place);
         continue;
       }
       const mask: boolean[] = AutoMovieCoreMotionPlanting.prepareContactMask({
         effector: chain.effector,
-        groundAt,
+        groundAt: groundAt!,
         tolerance,
       })(points);
       for (let i: number = 0; i < mask.length; ++i)
         if (mask[i]) pin(i, place);
     }
-    function pin(index: number, place: number): void {
-      const pinned: IFramePin[] = pins[index]!;
+    function mapped(index: number, place: number): IFramePin {
       const bone: number = effectors[place]!.bone;
-      const entry: IFramePin = {
+      return {
         place,
         target: AutoMovieCoreVector3.scale(
           points[index]![bone]!.worldPosition,
           props.rootScale,
         ),
       };
+    }
+    function pin(index: number, place: number): void {
+      const pinned: IFramePin[] = pins[index]!;
+      const entry: IFramePin = mapped(index, place);
       const at: number | undefined = pinAt[index]![place];
       if (at === undefined) {
         pinAt[index]![place] = pinned.length;

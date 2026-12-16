@@ -9,17 +9,17 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 import { oppositeSide } from "./dress/oppositeSide";
+import { prepareDressGrip } from "./prepareDressGrip";
+import { prepareDressSteady } from "./prepareDressSteady";
 
 /**
  * Putting on a hat or a pair of glasses held in one hand, with both hands,
@@ -118,30 +118,8 @@ export function dress(
     });
   if (!timed.success) return withContactWarnings(timed, opposing, measured);
   const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "dress",
-    interrupts: {
-      stand: [
-        {
-          window: { start: "relax", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        },
-      ],
-      walk: [
-        {
-          window: { start: "relax", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        },
-      ],
-    },
-    overlay: true,
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
+  const base: ReturnType<typeof AutoMovieMotionHumanBase.entered> = AutoMovieMotionHumanBase.entered(context, { phases });
+  const placed: ReturnType<typeof AutoMovieMotionHumanCustody.place> =
       AutoMovieMotionHumanCustody.place(context, {
         phases,
         prop: params.prop,
@@ -176,12 +154,17 @@ export function dress(
         start: "start",
         time: "stroke",
         end: "end",
-      }),
-      // A helmet held by one side wall goes on in both hands: the other hand
-      // takes the opposite wall as it arrives before the head and both let go
-      // as it is worn; any other item is steadied on the head.
-      opposite === undefined
-        ? AutoMovieMotionHumanReach.arm(context, {
+      });
+  // A helmet held by one side wall goes on in both hands: the other hand
+  // takes the opposite wall as it arrives before the head and both let go
+  // as it is worn; any other item is steadied on the head.
+  const prepared: ReturnType<typeof prepareDressGrip> = opposite === undefined
+    ? prepareDressSteady(context, {
+        clocks: [phases],
+        parts: [
+          base,
+          placed,
+          AutoMovieMotionHumanReach.arm(context, {
             phases,
             side: other,
             shape: params.item === "hat" ? "flat" : "point",
@@ -203,17 +186,23 @@ export function dress(
             ],
             start: "start",
             back: "end",
-          })
-        : AutoMovieMotionHumanGrip.on(context, {
-            phases,
+          }),
+        ],
+      })
+    : prepareDressGrip(context, {
+        clocks: [phases],
+        parts: [base, placed],
+        operands: [{
+          type: "gripOn",
+          props: {
             target: { type: "site", entity: params.prop, site: opposite },
             side: other,
             time: "strokeStart",
             release: "stroke",
             back: "end",
             take: false,
-          }),
-    ],
-    decisive: "stroke",
-  }), opposing, measured, timed);
+          },
+        }],
+      });
+  return withContactWarnings(prepared, opposing, measured, timed);
 }

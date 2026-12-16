@@ -6,7 +6,7 @@ import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 import { locateFurnishingRect } from "./locateFurnishingRect";
-import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
+import { requireFurnishingRefusal } from "../test/archetypes/requireFurnishingRefusal";
 import { reserveFurnishingClearances } from "./reserveFurnishingClearances";
 
 const DESK: IAutoMovieModel = {

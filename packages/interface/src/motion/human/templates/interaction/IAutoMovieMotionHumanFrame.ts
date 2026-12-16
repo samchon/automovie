@@ -83,7 +83,11 @@ export namespace IAutoMovieMotionHumanFrame {
     /** The variant. */
     type: "draw";
 
-    /** The disc's nonnegative radius, metres. */
+    /**
+     * The disc's nonnegative radius, metres.
+     *
+     * @minimum 0
+     */
     radius: number;
 
     /** The variation series whose first two components give the draw. */

@@ -20,6 +20,10 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 export interface IHumanSegmentFrameParams {
   /** Outward-pointing auricular plane normal direction in figure coordinates (non-zero). */
   readonly auriclePlaneNormal: AutoMovieVector3Tuple;
-  /** Positive axial distance from breast path root to dome apex origin, mm. */
+  /**
+   * Positive axial distance from breast path root to dome apex origin, mm.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly breastOriginDepthMm: number;
 }

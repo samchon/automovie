@@ -14,7 +14,7 @@ import type {
 
 import { prepareHumanPostureRawTranslated } from "../../body-kinematics/prepareHumanPostureRawTranslated";
 import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
-import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionClock";
+import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import type { IMotionIntervalPrepared } from "../../phase-clock/IMotionIntervalPrepared";
 import { prepareStrikingLegGoal } from "../../striking-legs/prepareStrikingLegGoal";

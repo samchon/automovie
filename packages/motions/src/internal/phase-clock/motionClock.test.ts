@@ -1,9 +1,24 @@
 
+import type { IAutoMovieMotionError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { motionClockResult } from "./motionClockResult";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { motionClock } from "./motionClock";
+
+test("a named action clock requires finite boundaries and instants in input order", (): void => {
+  for (const end of [NaN, Infinity, -Infinity]) {
+    const result: ReturnType<typeof motionClockResult> = motionClockResult(end, [
+      { name: "peak", time: NaN },
+      { name: "peak", time: Infinity },
+    ]);
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map(({ axis }: IAutoMovieMotionError): string => axis), [
+      "end", "instants[0].time", "instants[1].name", "instants[1].time",
+    ]);
+  }
+});
 
 test("queries ordered instants with ordinary or prototype-like names", () => {
   const clock = motionClock(4, [
@@ -31,10 +46,13 @@ test("reads the same owned record after a legitimate rename or time change", () 
   const clock = motionClock(3, [given]);
   const instant = clock.instants[0]!;
   assert.notEqual(instant, given);
+  const bound = clock.linear("start", "take");
   instant.time = 2;
   assert.equal(clock.time("take"), 2);
   instant.name = "release";
   assert.equal(clock.time("release"), 2);
+  assert.equal(bound(0.5), 0.5);
+  assert.equal(clock.linear("start", "release")(0.5), 0.25);
   assert.throws(() => clock.time("take"), /^Error: The clock has no instant "take"$/);
   assert.deepEqual(clock.events(), [{ name: "release", time: 2 }]);
 });

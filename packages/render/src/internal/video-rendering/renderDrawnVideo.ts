@@ -1,3 +1,4 @@
+import { AutoMovieCoreFrameClock } from "@automovie/core";
 import type {
   AutoMovieGuidePass,
   IAutoMovieConstraintError,
@@ -95,18 +96,26 @@ export async function renderDrawnVideo(
     : filmSound === undefined
       ? props.audio
       : `${props.frameDir}/soundtrack.wav`;
+  // Only a complete, matching hard-cut timeline can establish a duration
+  // that accumulated seconds no longer spell as one scalar quotient.
+  const grid: AutoMovieCoreFrameClock.ISchedule | null =
+    subject.cut !== undefined && subject.cut.runtime === subject.durationSeconds
+      && Number.isFinite(subject.fps) && subject.fps > 0
+      ? AutoMovieCoreFrameClock.preparePlayback(subject.fps).schedule(subject.cut)
+      : null;
+  const durationSeconds: number = grid === null ? subject.durationSeconds : grid.frames / subject.fps;
   const streaming: boolean = props.streamEncode !== undefined;
   const planned: ReturnType<typeof planVideoEncoding> = streaming
     ? planVideoRawPipeEncoding({
         spec,
-        durationSeconds: subject.durationSeconds,
+        durationSeconds,
         frameDir: props.frameDir,
         outputPath: props.outputPath,
         audio: soundtrack,
       })
     : planVideoEncoding({
         spec,
-        durationSeconds: subject.durationSeconds,
+        durationSeconds,
         frameDir: props.frameDir,
         outputPath: props.outputPath,
         audio: soundtrack,
@@ -202,7 +211,7 @@ export async function renderDrawnVideo(
   // any is drawn, so a malformed cut costs no drawing.
   const times: number[] = Array.from(
     { length: plan.frameCount },
-    (_: unknown, index: number): number => index / subject.fps,
+    (_: unknown, index: number): number => grid?.seconds(index) ?? index / subject.fps,
   );
   const cut: IAutoMovieDeliveredCutEntry[] | undefined =
     subject.cut === undefined

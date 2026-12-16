@@ -167,7 +167,8 @@ export function inpaintHumanBodyWeights(
   const bucketStarts: Int32Array = new Int32Array(activeCount + 1);
   for (let r: number = 0; r < activeCount; ++r)
     bucketStarts[r + 1] = bucketStarts[r]! + rowTripCount[r]!;
-  const bucketCursor: Int32Array = bucketStarts.slice(0, activeCount);
+  const bucketCursor: Int32Array = rowTripCount;
+  bucketCursor.set(bucketStarts.subarray(0, activeCount));
   const bucketCols: Int32Array = new Int32Array(tripLen);
   const bucketVals: Float64Array = new Float64Array(tripLen);
   for (let k: number = 0; k < tripLen; ++k) {
@@ -178,17 +179,20 @@ export function inpaintHumanBodyWeights(
     bucketVals[pos] = tripVal[k]!;
   }
 
-  const csrStarts: Int32Array = new Int32Array(activeCount + 1);
-  const csrCols: Int32Array = new Int32Array(tripLen);
-  const csrVals: Float64Array = new Float64Array(tripLen);
+  // Read each row's bounds before replacing its start. Each consumed triplet
+  // emits at most one entry, so compaction never writes past the current read.
+  const csrStarts: Int32Array = bucketStarts;
+  const csrCols: Int32Array = bucketCols;
+  const csrVals: Float64Array = bucketVals;
   const colStamp: Int32Array = new Int32Array(vertexCount);
   const colSlot: Int32Array = new Int32Array(vertexCount);
   let csrLen: number = 0;
   for (let r: number = 0; r < activeCount; ++r) {
+    const begin: number = bucketStarts[r]!;
+    const end: number = bucketStarts[r + 1]!;
     csrStarts[r] = csrLen;
     const stamp: number = r + 1;
-    const end: number = bucketStarts[r + 1]!;
-    for (let k: number = bucketStarts[r]!; k < end; ++k) {
+    for (let k: number = begin; k < end; ++k) {
       const col: number = bucketCols[k]!;
       const val: number = bucketVals[k]!;
       if (colStamp[col] !== stamp) {
@@ -214,7 +218,7 @@ export function inpaintHumanBodyWeights(
     Float64Array | undefined
   >(paletteCount);
   const boundarySlots: number[] = [];
-  const qStamp: Int32Array = new Int32Array(vertexCount);
+  const qStamp: Int32Array = colStamp.fill(0);
   const qVals: Float64Array = new Float64Array(vertexCount);
   let qUsed: Int32Array = new Int32Array(64);
   let qStampId: number = 0;

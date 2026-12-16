@@ -30,6 +30,8 @@ export namespace IAutoMovieMarkRomOvershoot {
     /**
      * ROM excess in degrees, nonnegative or positive Infinity for unmeasurable
      * ROM. Zero draws nothing; negative values throw.
+     *
+     * @minimum 0
      */
     overshoot: number;
   }

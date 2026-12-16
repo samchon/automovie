@@ -65,6 +65,9 @@ export namespace IAutoMovieHumanBodyTree {
     /**
      * Points of each trace per turn and columns of each blend, a multiple of 4
      * of at least 8.
+     *
+     * @minimum 8
+     * @multipleOf 4
      */
     count: number;
 

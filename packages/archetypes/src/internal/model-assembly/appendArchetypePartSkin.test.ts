@@ -38,6 +38,13 @@ describe("appendArchetypePartSkin", (): void => {
     const skin = model.parts.find((part): boolean => part.id === "skin");
     assert.ok(skin !== undefined && skin.geometry.type === "mesh" && skin.geometry.mesh.partSkin !== undefined);
     assert.ok(skinnedArchetypePart(skin));
+    const reposed = model.reposed(model.parts);
+    assert.ok(skin.transform !== null);
+    assert.equal(reposed.parts[2]!.transform, skin.transform);
+    assert.equal(Reflect.set(skin.transform.translation, "x", 1), false);
+    assert.equal(Reflect.set(skin.transform.rotation, "w", 0), false);
+    assert.equal(Reflect.set(skin.transform.scale, "z", 2), false);
+    assert.equal(Reflect.set(skin.transform, "translation", { x: 1, y: 0, z: 0 }), false);
     assert.deepEqual(skin.transform?.translation, { x: 0, y: 0, z: 0 });
     assert.deepEqual(skin.transform?.rotation, { x: 0, y: 0, z: 0, w: 1 });
     assert.deepEqual(

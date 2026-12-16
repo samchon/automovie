@@ -8,12 +8,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { prepareHumanBaseSummary } from "../../part-composition/prepareHumanBaseSummary";
 
 /** Keep each mobility plan's clock, events and contacts in its prepared body. */
 export function prepareMobilityPlan<P extends object>(
@@ -42,10 +42,9 @@ export function prepareMobilityPlan<P extends object>(
   }, placed);
   const phases: IAutoMovieMotionHumanPhases<"travel" | "start" | "end"> = timing.value;
   const yields: IAutoMovieMotionHumanActionLaw<P>["yields"] = plan.yields ?? action.yields;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: { ...phases, events: (): [] => [] },
-    base: { ...placed, value: prepareHumanPlan(motion) },
-    parts: [],
+  return withContactWarnings(prepareHumanBaseSummary(context, {
+    summaries: [{ ...phases, events: (): [] => [] }],
+    parts: [{ ...placed, value: prepareHumanPlan(motion) }],
     interrupts: action.interrupts,
     ...(yields === undefined ? {} : { yields }),
     ...(!placed.success || plan.contact === undefined ? {} : { decisive: plan.contact }),

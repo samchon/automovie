@@ -1,13 +1,14 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPartSwing,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
+import { prepareSwing } from "./prepareSwing";
 
 /**
  * Swing beneath stationary horizontal grips and keep holding them.
@@ -22,36 +23,28 @@ export function apparatusSwing(
     });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "swing" | "end"> = clock.value;
-  const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base: AutoMovieMotionHumanBase.swing(context, {
-        phases,
-        start: "start",
-        end: "end",
-        amplitude,
-        holds: grips.map(
-          ({ side, target }): IAutoMovieMotionHumanBase.IHold => ({
-            effector: { type: "hand", side },
-            target,
-            kind: "grip",
-          }),
-        ),
-      }),
-      parts: [],
-      interrupts: {
-        any: [
-          {
-            window: { start: 1, end: 1 },
-            kind: "inertialize",
-            entry: 0,
-            keep: ["grip"],
-          },
-        ],
-      },
-    },
-  );
+  const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = prepareSwing(context, {
+    clocks: [phases],
+    operands: [
+      {
+        type: "swing",
+        get props(): IAutoMovieMotionHumanPartSwing<"start" | "swing" | "end">["props"] {
+          return {
+            start: "start",
+            end: "end",
+            amplitude,
+            holds: grips.map(
+              ({ side, target }): IAutoMovieMotionHumanBase.IHold => ({
+                effector: { type: "hand", side },
+                target,
+                kind: "grip",
+              }),
+            ),
+          };
+        },
+      } satisfies IAutoMovieMotionHumanPartSwing<"start" | "swing" | "end">,
+    ],
+  });
   return clock.warnings === undefined
     ? result
     : { ...result, warnings: [...clock.warnings, ...(result.warnings ?? [])] };

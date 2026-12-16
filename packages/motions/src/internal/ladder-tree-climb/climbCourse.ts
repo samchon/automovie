@@ -4,18 +4,18 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanBaseSummary } from "../part-composition/prepareHumanBaseSummary";
 
 /** Place the selected public course on the authored climb clock. */
 export function climbCourse(
   context: IAutoMovieMotionHumanActionContext,
   route: IAutoMovieMotionHumanBase.IClimbRoute,
   seconds: number,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof prepareHumanBaseSummary> {
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"climb">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [{ name: "climb", length: seconds, fixed: true, event: false }],
@@ -30,12 +30,11 @@ export function climbCourse(
       end: "end",
     });
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: !base.success && base.value !== null
+    prepareHumanBaseSummary<"climb">(context, {
+      summaries: [!base.success && base.value !== null
         ? { end: base.value.end, events: (): [] => [] }
-        : phases,
-      base,
-      parts: [],
+        : phases],
+      parts: [base],
     }),
     clock,
   );

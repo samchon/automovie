@@ -3,12 +3,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPresentHand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
@@ -16,13 +15,15 @@ import { humanValidationFailure } from "../human-refusal-diagnostics/humanValida
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { INWARD } from "./present-hand/INWARD";
 import { PALM_DOWN } from "./present-hand/PALM_DOWN";
+import type { PresentHandPhase } from "./present-hand/PresentHandPhase";
+import { preparePresentHandReach } from "./present-hand/preparePresentHandReach";
 
 /**
  * The hand's reach to the presented place, its hold and its return.
  */
 export function presentHand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPresentHand>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof preparePresentHandReach> {
   const params: IAutoMovieMotionHumanPresentHand = context.params;
   const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "hold",
@@ -67,8 +68,8 @@ export function presentHand(
     effector: presented.effector,
   })(0);
   if (!reach.success) return reach;
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
-    AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<PresentHandPhase>> =
+    AutoMovieMotionHumanPhases.sequenceResult<PresentHandPhase>(context, {
       phases: [
         {
           name: "approach",
@@ -83,27 +84,23 @@ export function presentHand(
       ],
     });
   if (!timed.success) return withContactWarnings(timed, reach);
-  const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
+  const phases: IAutoMovieMotionHumanPhases<PresentHandPhase | "start" | "end"> = timed.value;
+  const arm: IAutoMovieMotionHumanPartReachArm<PresentHandPhase | "start" | "end"> = {
+    type: "reachArm",
+    get props(): IAutoMovieMotionHumanPartReachArm<PresentHandPhase | "start" | "end">["props"] {
+      return {
+        side,
+        stages: [
+          { type: "goal", goal: presented, start: "ready", end: "relax" },
+        ],
+        back: "end",
+        elbow: { type: "preset", preset: "hang" },
+        recourse: [],
+      };
+    },
+  };
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      family: "presentHand",
-      interrupts: {},
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanReach.arm(context, {
-          phases,
-          side,
-          stages: [
-            { type: "goal", goal: presented, start: "ready", end: "relax" },
-          ],
-          back: "end",
-          elbow: { type: "preset", preset: "hang" },
-          recourse: [],
-        }),
-      ],
-      decisive: "ready",
-    }),
+    preparePresentHandReach(context,{ clocks: [phases], operands: [arm] }),
     reach,
     timed,
   );

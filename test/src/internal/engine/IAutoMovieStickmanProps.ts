@@ -9,13 +9,28 @@ export interface IAutoMovieStickmanProps {
   /** Non-blank model id, also used as the skeleton id that poses and motions cite. */
   id: string;
 
-  /** Standing height in metres, from 0.5 through 3. */
+  /**
+   * Standing height in metres, from 0.5 through 3.
+   *
+   * @minimum 0.5
+   * @maximum 3
+   */
   height: number;
 
-  /** Head sphere radius in metres, from 0.05 through 0.5. */
+  /**
+   * Head sphere radius in metres, from 0.05 through 0.5.
+   *
+   * @minimum 0.05
+   * @maximum 0.5
+   */
   headRadius: number;
 
-  /** Upper-arm and shin capsule radius in metres, from 0.01 through 0.25; other limbs scale from it. */
+  /**
+   * Upper-arm and shin capsule radius in metres, from 0.01 through 0.25; other limbs scale from it.
+   *
+   * @minimum 0.01
+   * @maximum 0.25
+   */
   limbRadius: number;
 
   /** Material every part references; the returned model adopts this record by reference as its only material. */

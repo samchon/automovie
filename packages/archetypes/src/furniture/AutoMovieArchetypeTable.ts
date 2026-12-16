@@ -11,6 +11,7 @@ import { TABLE_PUPIL_TOP } from "../internal/table-geometry/TABLE_PUPIL_TOP";
 import { TABLE_SIZES } from "../internal/table-geometry/TABLE_SIZES";
 import { TABLE_UNITS } from "../internal/table-geometry/TABLE_UNITS";
 import { createTableArchetype } from "../internal/table-geometry/createTableArchetype";
+import { prepareTableArchetype } from "../internal/table-geometry/prepareTableArchetype";
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {
@@ -27,13 +28,12 @@ export namespace AutoMovieArchetypeTable {
    *     kind: "serviceCounter",
    *     size: "length36",
    *   });
-   *   const stack = counter.affordance("stack");
+   *   if (counter.success) counter.value.affordance("stack");
    *
    * @param params The kind, optional catalogue size and fixed band dimensions.
    * @param seed Finite numeric seed for omitted band and catalogue choices.
    *   Omit it for the first applicable record and each band's midpoint.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeTable.IParams,
@@ -44,6 +44,37 @@ export namespace AutoMovieArchetypeTable {
   > {
     return createTableArchetype(params, seed);
   }
+
+  /**
+   * Prepare one table for repeated edits and selected reads. Independent tables
+   * use separate readers. Edits read kind, size, height, length, depth, mass
+   * and ID in that order, including inherited fields. Use `create` for a
+   * complete table in one call. A model request builds a fresh publication.
+   *
+   * @example
+   *   const reader = AutoMovieArchetypeTable.prepare();
+   *   const edit = reader.edit({ kind: "dining", height: 0.74 }, 42);
+   *   const front = edit.read({ type: "site", id: "front", u: 0.25 });
+   *   const mass = edit.read({ type: "totalMass" });
+   *
+   * @returns A reader with no accepted edit yet.
+   */
+  export function prepare(): IReader {
+    return prepareTableArchetype();
+  }
+
+  /** Results available from this producer. */
+  export type IOutputs = AutoMovieArchetype.IOutputs<Affordance, Dimension>;
+
+  /** Select a typed result by its discriminant. */
+  export type IRequest<K extends keyof IOutputs = keyof IOutputs> =
+    AutoMovieArchetype.IRequest<Affordance, K>;
+
+  /** Immutable parameters for subsequent reads. */
+  export type IView = AutoMovieArchetype.IView<Affordance, Dimension>;
+
+  /** One instance's accepted edit. */
+  export type IReader = AutoMovieArchetype.IReader<IParams, Affordance, Dimension>;
 
   /**
    * The kinds of table, each selecting its support geometry and dimension

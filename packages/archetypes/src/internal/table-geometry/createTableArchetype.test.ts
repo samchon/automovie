@@ -2,12 +2,25 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 import { createTableArchetype } from "./createTableArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const INCH: number = 0.0254;
 
 describe("createTableArchetype", (): void => {
+  test("each pose owns its stacking polygon", (): void => {
+    const table: AutoMovieArchetypeTable.IOutputs["model"] =
+      requireArchetypeFixture(createTableArchetype({ kind: "dining" }, 42));
+    const polygon: IAutoMovieVector3[] = table.affordance("stack").extent!;
+    const expected: typeof polygon = structuredClone(polygon);
+    const other: typeof table = table.reposed(table.parts);
+    polygon[0]!.x = 42;
+    polygon.pop();
+    assert.deepEqual(other.affordance("stack").extent, expected);
+    assert.deepEqual(requireArchetypeFixture(table.articulate({})).affordance("stack").extent, expected);
+  });
+
   test("runs a sized service counter's stacking site to the edge of its top", (): void => {
     // The standard counter is 30 in long; the length36 model is 36 in, its stack reaching 18 in each side.
     const standard = requireArchetypeFixture(createTableArchetype({ kind: "serviceCounter" })).affordance("top");

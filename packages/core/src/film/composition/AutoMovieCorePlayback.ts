@@ -16,6 +16,7 @@ import type { ICheckedPlaybackPrefix } from "../../internal/shot-playback/ICheck
 import { prepareCheckedPlaybackTimeline } from "../../internal/shot-playback/prepareCheckedPlaybackTimeline";
 import { refusePlaybackBoundary } from "../../internal/shot-playback/refusePlaybackBoundary";
 import { resumesShot } from "../../internal/shot-playback/resumesShot";
+import { AutoMovieCoreFrameClock } from "./AutoMovieCoreFrameClock";
 import { AutoMovieCoreEditorial } from "../grammar/AutoMovieCoreEditorial";
 
 /** Prepare a playback timeline and read its entries, layers and boundaries. */
@@ -142,7 +143,7 @@ export namespace AutoMovieCorePlayback {
   /**
    * Sample the cut once per output frame.
    *
-   * Frames are `i / fps` for `round(runtime * fps)` indices. A nonpositive fps or invalid timeline throws. Storage is proportional to frame count.
+   * Whole-frame cuts retain their original opening instants. Other frames use `i / fps`. A nonpositive fps or invalid timeline throws. Storage is proportional to frame count.
    *
    * @param sequence The cut to play.
    * @param shots The compiled shots the cut references.
@@ -158,7 +159,9 @@ export namespace AutoMovieCorePlayback {
       sequence,
       shots,
     );
-    const count: number = Math.round(timeline.runtime * sequence.fps);
+    const grid: AutoMovieCoreFrameClock.ISchedule | null =
+      AutoMovieCoreFrameClock.preparePlayback(sequence.fps).schedule(timeline);
+    const count: number = grid?.frames ?? Math.round(timeline.runtime * sequence.fps);
     const cursor: (seconds: number) => IAutoMoviePlaybackSample = playbackCursor(
       sequence,
       timeline,
@@ -166,7 +169,7 @@ export namespace AutoMovieCorePlayback {
     return Array.from(
       { length: count },
       (_: unknown, index: number): IAutoMoviePlaybackSample =>
-        cursor(index / sequence.fps),
+        cursor(grid?.seconds(index) ?? index / sequence.fps),
     );
   }
 

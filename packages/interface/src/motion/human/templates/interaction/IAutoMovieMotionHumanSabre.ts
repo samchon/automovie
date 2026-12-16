@@ -55,6 +55,8 @@ export interface IAutoMovieMotionHumanSabre {
   /**
    * How long the act lasts, seconds; positive. The charge cue must fall inside
    * it.
+   *
+   * @exclusiveMinimum 0
    */
   duration: number;
 }

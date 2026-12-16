@@ -10,20 +10,29 @@ import type { IAutoMovieHumanBodyAnatomy } from "../body/IAutoMovieHumanBodyAnat
  * A measure `IAutoMovieHumanBodyAnatomy` also declares (the right side there)
  * takes its range from that declaration, so no measure has two ranges.
  */
-export interface IAutoMovieHumanLegIdentity {
+export interface IAutoMovieHumanLegIdentity extends Required<
+  Pick<
+    IAutoMovieHumanBodyAnatomy,
+    | "lowerThighCircumference"
+    | "calfCircumference"
+    | "ankleCircumference"
+  >
+> {
   /**
    * Thigh length: trochanterion height minus tibiale height, the top of the
    * greater trochanter to the upper edge of the medial tibial condyle,
    * millimetres.
    *
-   * Accepted range [60, 800].
+   * @minimum 60
+   * @maximum 800
    */
   thighLength: number;
 
   /**
    * Shank length: tibiale height minus lateral malleolus height, millimetres.
    *
-   * Accepted range [60, 700].
+   * @minimum 60
+   * @maximum 700
    */
   shankLength: number;
 
@@ -32,7 +41,8 @@ export interface IAutoMovieHumanLegIdentity {
    * laterally prominent point of the fibula's lower end, above the standing
    * surface, millimetres (ANSUR II; women 62.7, SD 5.1, men 72.9, SD 5.7).
    *
-   * Accepted range [15, 150].
+   * @minimum 15
+   * @maximum 150
    */
   ankleHeight: number;
 
@@ -41,7 +51,8 @@ export interface IAutoMovieHumanLegIdentity {
    * millimetres (ISO 8559-1 5.5.5; ANSUR II women 246.3, SD 12.4, men 271.2, SD
    * 13.1).
    *
-   * Accepted range [50, 400].
+   * @minimum 50
+   * @maximum 400
    */
   footLength: number;
 
@@ -49,7 +60,8 @@ export interface IAutoMovieHumanLegIdentity {
    * Foot breadth: the maximum breadth across the metatarsal heads, millimetres
    * (ISO 8559-1 5.5.6; ANSUR II women 92.7, SD 4.8, men 101.9, SD 5.2).
    *
-   * Accepted range [20, 180].
+   * @minimum 20
+   * @maximum 180
    */
   footBreadth: number;
 
@@ -61,7 +73,8 @@ export interface IAutoMovieHumanLegIdentity {
    * PLoS ONE 8(2):e57209), and lower in young children, 15.8 mm at 2 years and
    * 27.0 mm at 6 (Chang et al. 2012, Biomed Eng Online 11:76).
    *
-   * Accepted range [5, 100].
+   * @minimum 5
+   * @maximum 100
    */
   navicularHeight: number;
 
@@ -69,34 +82,18 @@ export interface IAutoMovieHumanLegIdentity {
    * Thigh circumference at the gluteal furrow, perpendicular to the thigh axis,
    * millimetres.
    *
-   * Accepted range [120, 1300].
+   * @minimum 120
+   * @maximum 1300
    */
   thighCircumference: number;
-
-  /**
-   * Lower thigh circumference at suprapatella, the upper border of the patella,
-   * perpendicular to the thigh axis, millimetres, as ANSUR II measures it.
-   */
-  lowerThighCircumference: NonNullable<
-    IAutoMovieHumanBodyAnatomy["lowerThighCircumference"]
-  >;
-
-  /** Maximum horizontal calf circumference, millimetres. */
-  calfCircumference: NonNullable<
-    IAutoMovieHumanBodyAnatomy["calfCircumference"]
-  >;
-
-  /** Minimum horizontal ankle circumference above the malleoli, millimetres. */
-  ankleCircumference: NonNullable<
-    IAutoMovieHumanBodyAnatomy["ankleCircumference"]
-  >;
 
   /**
    * Hip flexion, the thigh raised forward, degrees. Goniometric, as in the CDC
    * normal joint range of motion study (Soucie et al. 2011, Haemophilia 17(3)):
    * means of 127 to 141 degrees by age and sex.
    *
-   * Accepted range [0, 180].
+   * @minimum 0
+   * @maximum 180
    */
   hipFlexion: number;
 
@@ -104,14 +101,16 @@ export interface IAutoMovieHumanLegIdentity {
    * Hip extension, the thigh carried backward, degrees; 13.5 to 28.3 in the
    * same study.
    *
-   * Accepted range [0, 90].
+   * @minimum 0
+   * @maximum 90
    */
   hipExtension: number;
 
   /**
    * Knee flexion from full extension, degrees, before the thigh and calf meet.
    *
-   * Accepted range [0, 180].
+   * @minimum 0
+   * @maximum 180
    */
   kneeFlexion: number;
 
@@ -119,21 +118,24 @@ export interface IAutoMovieHumanLegIdentity {
    * Knee extension beyond straight, degrees; negative when the knee does not
    * straighten fully.
    *
-   * Accepted range [-30, 30].
+   * @minimum -30
+   * @maximum 30
    */
   kneeHyperextension: number;
 
   /**
    * Ankle dorsiflexion, the foot raised, degrees.
    *
-   * Accepted range [0, 60].
+   * @minimum 0
+   * @maximum 60
    */
   ankleDorsiflexion: number;
 
   /**
    * Ankle plantar flexion, the foot pointed, degrees.
    *
-   * Accepted range [0, 100].
+   * @minimum 0
+   * @maximum 100
    */
   anklePlantarFlexion: number;
 }

@@ -75,7 +75,12 @@ export namespace AutoMovieHostRender {
     /** Even output height in pixels. */
     height: number;
 
-    /** Playback speed above zero and at most one. */
+    /**
+     * Playback speed above zero and at most one.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
     slowMotion: number;
 
     /** Whether to draw diagnostic witness cubes. */

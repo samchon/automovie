@@ -152,11 +152,15 @@ export namespace IAutoMovieTerrainRecipe {
     /**
      * At least two successive distinct local plan points or
      * environment-relative named anchors.
+     *
+     * @minItems 2
      */
     points: readonly IPathPoint[];
     /**
      * Full supported corridor width in metres, strictly positive. A terminal
      * cross-section may meet an adjacent landing.
+     *
+     * @exclusiveMinimum 0
      */
     width: number;
     /** Side grading shoulder in metres, defaulting to half the width. */

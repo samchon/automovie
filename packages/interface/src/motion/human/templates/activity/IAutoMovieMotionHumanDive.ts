@@ -49,7 +49,11 @@ export namespace IAutoMovieMotionHumanDive {
     /** The last supporting foot, or both feet for a standing push. */
     feet: AutoMovieHumanSide | "both";
 
-    /** How long the supported push lasts, positive seconds. */
+    /**
+     * How long the supported push lasts, positive seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     push: number;
 
     /** Centre of mass velocity at release, world metres per second. */

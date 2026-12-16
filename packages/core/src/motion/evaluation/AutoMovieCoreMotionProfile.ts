@@ -116,7 +116,11 @@ export namespace AutoMovieCoreMotionProfile {
 
   /** Joints taken together from one set of states to another. */
   export interface ITransfer {
-    /** The joints, at least one. */
+    /**
+     * The joints, at least one.
+     *
+     * @minItems 1
+     */
     joints: readonly ITransferJoint[];
 
     /** The film second the transfer begins. */

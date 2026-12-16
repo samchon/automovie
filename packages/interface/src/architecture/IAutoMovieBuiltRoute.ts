@@ -95,6 +95,8 @@ export namespace IAutoMovieBuiltRoute {
     /**
      * A simple ring of at least three world points in either winding; only `x`
      * and `z` are read.
+     *
+     * @minItems 3
      */
     footprint: readonly IAutoMovieVector3[];
   }

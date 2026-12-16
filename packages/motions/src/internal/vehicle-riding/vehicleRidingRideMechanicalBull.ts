@@ -3,17 +3,15 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanGrip,
-} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { approachClock } from "./approachClock";
+import { prepareBullGrip } from "./prepareBullGrip";
 
 /**
  * Ride a mechanical bull astride with a single hand on the live handle.
@@ -54,26 +52,11 @@ export function vehicleRidingRideMechanicalBull(
     context,
     phases,
     withContactWarnings(support, clock),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
-      const riding: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
-        context,
-        [base],
-      );
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [
-          AutoMovieMotionHumanGrip.on(riding, {
-            phases,
-            target: handle,
-            side: hand,
-            time: "handleHeld",
-            take: false,
-            beneath: base,
-          }),
-        ],
-        decisive: "handleHeld",
-      });
-    },
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareBullGrip> => prepareBullGrip(context, phases, base, {
+      target: handle,
+      side: hand,
+      time: "handleHeld",
+      take: false,
+    }),
   );
 }

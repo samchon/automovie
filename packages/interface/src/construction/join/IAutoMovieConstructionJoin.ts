@@ -126,6 +126,8 @@ export interface IAutoMovieConstructionJoin {
   /**
    * Largest distance accepted between the two surfaces at a traced point,
    * metres, positive.
+   *
+   * @exclusiveMinimum 0
    */
   tolerance: number;
 
@@ -168,6 +170,8 @@ export interface IAutoMovieConstructionJoin {
    * and Kobbelt 2004). A blend only as wide as the narrow seam it spans leaves
    * a notch wherever the trace turns tightly, as at a thumb's root beside the
    * web. Positive and finite; absent, the blend stays as drawn.
+   *
+   * @exclusiveMinimum 0
    */
   fair?: number;
 }

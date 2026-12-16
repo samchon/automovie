@@ -7,6 +7,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 
 /**
  * Walk chest-up on the hands and feet to a place on the floor.
@@ -47,7 +48,9 @@ export function floorCrabWalk(
     });
   if (!crawl.success) return crawl;
   const { phases, base }: IAutoMovieMotionHumanBase.IPreparedCrabWalk = crawl.value;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  return prepareHumanBaseOnly(context, {
+    clocks: [phases],
+    parts: [{ ...crawl, value: base }],
     interrupts: {
       getUp: [
         {
@@ -58,8 +61,5 @@ export function floorCrabWalk(
         },
       ],
     },
-    phases,
-    base: { ...crawl, value: base },
-    parts: [],
   });
 }

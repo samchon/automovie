@@ -6,21 +6,18 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGymnastics,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { UP } from "../reference-frames/UP";
+import { TUMBLE_SUPPORTED } from "./TUMBLE_SUPPORTED";
 
 /** Lay each tumbling skill's contact order, flights and keyed poses on one clock. */
 export function prepareTumblingCourse(
@@ -130,42 +127,46 @@ export function prepareTumblingCourse(
     ...(vault ? [{ start: "kick", end: "handsDown" }] as const : []),
     ...(p.kind === "cartwheel" ? [] : [{ start: "release", end: "feetDown" }] as const),
   ];
-  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
-    context,
-    phases,
-    AutoMovieMotionHumanBase.support(context, {
-      phases,
-      contacts,
-      flights,
-      keys: beats.map(
-        ([time, { posture }]: typeof beats[number]): IAutoMovieMotionHumanBase.ISupportKey<Cue> => ({
-          time,
-          posture,
-        }),
-      ),
-      balance: "free",
-      ends: "standing",
-    }),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanSupportedAction> => {
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: { ...phases, events: (): never[] => [] },
-        base,
-        parts: [],
-        family: p.kind,
-        decisive: p.kind === "cartwheel" ? "inverted" : "feetDown",
-        interrupts: defineHumanCuts({
-          rows: [
-            { target: "stand", window: "fromRelax", blend: "smooth" },
-            { target: "walk", window: "fromRelax", blend: "smooth" },
-          ],
-        }),
-      });
+  let published: {
+    family: typeof p.kind;
+    decisive: string;
+  } | undefined;
+  const prepared: ReturnType<typeof TUMBLE_SUPPORTED> = TUMBLE_SUPPORTED(context, {
+    clocks: [phases],
+    operands: [{
+      type: "support",
+      props: {
+        contacts,
+        flights,
+        keys: beats.map(
+          ([time, { posture }]: typeof beats[number]): IAutoMovieMotionHumanBase.ISupportKey<Cue> => ({
+            time,
+            posture,
+          }),
+        ),
+        balance: "free",
+        ends: "standing",
+      },
+    }],
+    get family(): typeof p.kind {
+      return publication().family;
     },
-  );
+    get decisive(): string {
+      return publication().decisive;
+    },
+  });
   return clock.warnings === undefined
     ? prepared
     : {
         ...prepared,
         warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
       };
+
+  function publication(): NonNullable<typeof published> {
+    published ??= {
+      family: p.kind,
+      decisive: p.kind === "cartwheel" ? "inverted" : "feetDown",
+    };
+    return published;
+  }
 }

@@ -257,6 +257,69 @@ describe("aquatic crew", () => {
     };
   }
 
+  test("shares a projected stroke without inverting rounded landmarks", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const { hull, crew }: IScullFixture = scull(body);
+    const reads: number[] = [];
+    const placement: string[] = [];
+    const props: IAutoMovieMotionHumanAquaticCrew.IProps = {
+      hull: {
+        ...hull,
+        pose: (second: number): IAutoMovieMotionPose => {
+          reads.push(second);
+          return hull.pose(second);
+        },
+      },
+      crew,
+      stroke: 1,
+      waterline: 0,
+      placement: {
+        get offset(): number {
+          placement.push("offset");
+          return 7;
+        },
+        get scale(): number {
+          placement.push("scale");
+          return 0.1;
+        },
+      },
+    };
+    const result: ReturnType<typeof AutoMovieMotionHumanAquaticCrew.prepareScull> =
+      AutoMovieMotionHumanAquaticCrew.prepareScull(props);
+    assert.ok(result.success);
+    const prepared: IAutoMovieMotionHumanAquaticCrew.IPrepared = result.value;
+    // The drive takes 49% of a two-second stroke. None of the three
+    // rounded film seconds inverts exactly through the tenfold rate.
+    // One ulp changes the selected key, so the tolerance is zero.
+    assert.ok(nclose(prepared.catch, 7.4, 0));
+    assert.ok(nclose(prepared.extraction, 7.498, 0));
+    assert.ok(nclose(prepared.nextCatch, 7.6, 0));
+    assert.equal(reads.length, 2);
+    assert.ok(nclose(reads[0]!, 4, 0));
+    assert.ok(nclose(reads[1]!, 4.98, 0));
+    for (const t of [7.6, 7.498, 7.4, 7.5625, 7.4375, 7.498, 7.6])
+      stations(prepared.at(t));
+    // One source pose serves both stations. The two reach checks also
+    // supply the exact cached keys. A repeated closing pose stays live.
+    assert.equal(reads.length, 6);
+    for (const [i, expected] of [6, 5.625, 4.375, 6].entries())
+      assert.ok(nclose(reads[i + 2]!, expected, 0));
+    assert.deepEqual(placement, ["offset", "scale"]);
+
+    // At 2^53 the grid spacing is two seconds. Extraction lands on
+    // catch but the following catch is still a distinct instant.
+    const collapsed: ReturnType<typeof AutoMovieMotionHumanAquaticCrew.prepareScull> =
+      AutoMovieMotionHumanAquaticCrew.prepareScull({
+        ...props, placement: { offset: 2 ** 53, scale: 1 },
+      });
+    assert.ok(!collapsed.success);
+    assert.equal(collapsed.value, null);
+    assert.equal(collapsed.errors[0]!.domain, "motion");
+    assert.equal(collapsed.errors[0]!.kind, "parameter");
+    assert.equal(collapsed.errors[0]!.axis, "placement");
+    assert.equal(reads.length, 6);
+  });
+
   test("Binds two named stations to the same placed distance-driven scull stroke", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const { hull, crew } = scull(body);

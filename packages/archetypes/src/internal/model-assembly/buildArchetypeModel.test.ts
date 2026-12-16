@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
 import { addArchetypeBuilderPart } from "./addArchetypeBuilderPart";
 import { buildArchetypeModel } from "./buildArchetypeModel";
@@ -19,6 +22,78 @@ function draw(): AutoMovieArchetypeDrawSession<"width"> {
   session.derive("width", 1);
   return session;
 }
+
+const SIZE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const TOP: IAutoMovieAffordance<"top"> = {
+  id: "top",
+  kind: "surface",
+  extent: null,
+  frame: {
+    translation: { x: 0, y: 0.5, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: SIZE,
+  },
+};
+
+function builder(): AutoMovieArchetypeBuilder<"top", "width"> {
+  return new AutoMovieArchetypeBuilder({ name: "crate", material: "wood", draw: draw() });
+}
+
+test("extending a builder leaves the earlier model and its future poses intact", (): void => {
+  const assembly = builder().box("body", SIZE, ORIGIN);
+  const first = assembly.build(4);
+  const second = assembly
+    .box("lid", SIZE, { x: 0, y: 1, z: 0 }, { surface: "rubber" })
+    .affordance(TOP)
+    .build(8);
+  const retry = requireArchetypeFixture(first.articulate({}));
+  assert.deepEqual(retry.parts.map((part) => part.id), ["body"]);
+  assert.equal(retry.affordances.length, 0);
+  assert.equal(first.surface("lid"), null);
+  assert.deepEqual(second.parts.map((part) => part.id), ["body", "lid"]);
+  assert.equal(second.surface("lid"), "rubber");
+  assert.equal(second.affordances.length, 1);
+});
+
+test("a part and its contact can share a name, two contacts cannot", (): void => {
+  const assembly = builder().box("top", SIZE, ORIGIN).affordance(TOP);
+  const first = assembly.build(4);
+  assembly.affordance({ ...TOP });
+  assert.throws(() => assembly.build(4), /affordance.*top/);
+  assert.equal(first.affordances.length, 1);
+  assert.equal(requireArchetypeFixture(first.articulate({})).affordances.length, 1);
+});
+
+test("a published pose owns its placements and flat material colours", (): void => {
+  const base = builder().box("body", SIZE, ORIGIN).build(4);
+  const other = requireArchetypeFixture(base.articulate({}));
+  const initial = { ...other.materials[0]!.baseColor };
+  base.parts[0]!.transform!.translation.x = 2;
+  base.materials[0]!.baseColor.r = 1;
+  for (const pose of [other, requireArchetypeFixture(base.articulate({}))]) {
+    assert.equal(pose.parts[0]!.transform!.translation.x, 0);
+    assert.deepEqual(pose.materials[0]!.baseColor, initial);
+  }
+});
+
+test("absent prototype-named surfaces stay undeclared", (): void => {
+  const model = builder().box("body", SIZE, ORIGIN).build(4);
+  for (const id of ["toString", "constructor", "__proto__"])
+    assert.equal(model.surface(id), null);
+});
+
+test("prototype-named parts use their own shares, densities and surfaces", (): void => {
+  const model = builder()
+    .box("toString", SIZE, ORIGIN)
+    .box("constructor", SIZE, { x: 1, y: 0, z: 0 }, { density: 2 })
+    .box("__proto__", SIZE, { x: 2, y: 0, z: 0 }, { share: 3, surface: "rubber" })
+    .build(6);
+  assert.deepEqual(Object.keys(model.masses), ["toString", "constructor", "__proto__"]);
+  assert.deepEqual(Object.values(model.masses), [1, 2, 3]);
+  assert.equal(model.surface("__proto__"), "rubber");
+  assert.equal(model.surface("constructor"), null);
+});
 
 test("shares the stated mass among the parts by volume and density", (): void => {
   const model = buildArchetypeModel({ name: "crate", material: "wood", draw: draw() }, crate(), [], [], [], undefined, 12);

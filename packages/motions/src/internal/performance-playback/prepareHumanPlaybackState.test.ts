@@ -1,21 +1,29 @@
+import { AutoMovieCoreEntity } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionEntityReader,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanRest,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionPose,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain } from "../../index";
+import { AutoMovieMotionHumanChain, AutoMovieMotionHumanRest } from "../../index";
 
+import type { IMotionTraceEvent } from "../motion-compiler/trace/IMotionTraceEvent";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { preparedCurve } from "../test/motions/preparedCurve";
 import { preparedMotion } from "../test/motions/preparedMotion";
+import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareHumanPlaybackState } from "./prepareHumanPlaybackState";
 
@@ -81,7 +89,7 @@ describe("prepareHumanPlaybackState", () => {
     assert.equal(state.diagnostics?.[0]?.location?.filmTime, 0.25);
   });
 
-  test("reconciles a cued entity and an exerted force in two state builds without replanning uncued entities or unaffected performers", async () => {
+  test.each([false, true])("reconciles a cued entity and an exerted force in two state builds without replanning uncued entities or unaffected performers (trace %s)", async (enabled: boolean) => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const counts = {
       builds: 0,
@@ -188,7 +196,19 @@ describe("prepareHumanPlaybackState", () => {
       ],
     };
 
-    const state = prepareHumanPlaybackState(input);
+    const events: IMotionTraceEvent[] = [];
+    const state = prepareHumanPlaybackState(input, enabled
+      ? { root: 5, generation: 9, trace: (event) => events.push(event) }
+      : undefined);
+    if (enabled) {
+      const placements = events.filter((item) => item.execution?.stage === "placement" && item.type === "retained");
+      assert.deepEqual([...new Set(placements.map((item) => item.execution?.pass))], [0, 1]);
+      assert.ok(events.some((item) => item.execution?.stage === "settlement" && item.execution.pass === 1));
+      const addresses = placements.map((item) => [
+        item.execution?.pass, item.slot, item.execution?.attempt,
+      ].join("/"));
+      assert.equal(new Set(addresses).size, addresses.length);
+    }
     // Nested entity + force passes previously built 4 full states; joint
     // reconciliation converges in 2 builds.
     assert.equal(counts.builds, 2);
@@ -207,6 +227,135 @@ describe("prepareHumanPlaybackState", () => {
     assert.equal(state.entities[1]!.reader!.root(0).position.x, 3);
     assert.equal(state.forces.length, 1);
     assert.equal(state.placement, undefined);
+  });
+
+  test("replans only the moving support, its rider and the inherited exit pose", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const belt: IAutoMovieEntity = oneLinkEntity("belt");
+    const deck: IAutoMovieEntity = oneLinkEntity("deck");
+    const first: number[] = [];
+    const moved: number[] = [];
+    const inherited: number[] = [];
+    const plans: string[] = [];
+    const referencePasses: string[] = [];
+    const support: IAutoMovieMotionHumanPerformance.IEntity = {
+      id: "belt",
+      model: belt,
+      plan({ cues }: IAutoMovieMotionHumanPerformance.IEntityInput): IAutoMovieMotionEntityPlan {
+        plans.push("belt");
+        const speed: number = cues.length === 0 ? 0 : 0.25;
+        return travel(belt, speed);
+      },
+    };
+    const platform: IAutoMovieMotionHumanPerformance.IEntity = {
+      id: "deck",
+      model: deck,
+      reads: ["belt"],
+      plan({ entity }: IAutoMovieMotionHumanPerformance.IEntityInput): IAutoMovieMotionEntityPlan {
+        plans.push("deck");
+        return travel(deck, entity("belt").root(1).position.x);
+      },
+    };
+    function travel(model: IAutoMovieEntity, speed: number): IAutoMovieMotionEntityPlan {
+      return {
+        ...stationaryEntity(model, 0),
+        pose: (t: number): IAutoMovieMotionPose => ({
+          root: {
+            position: { x: speed * t, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+          links: {},
+          travels: {},
+        }),
+      };
+    }
+
+    function place(full: boolean): IHumanPerformanceState {
+      const input: IAutoMovieMotionHumanPerformance.IInput = {
+        seed: "moving-platform",
+        performers: [performer("rider", body, 0)],
+        entities: [platform, support],
+        composition: AutoMovieMotionHumanChain.subject("rider")
+          .play({
+            name: "rest",
+            params: { left: "hip" as const, right: "hip" as const, hold: 1 },
+            template(context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRest.IParams>): ReturnType<typeof AutoMovieMotionHumanRest.rest> {
+              if (full) referencePasses.push(context.settled ? "arm-settle" : "arm");
+              else first.push(context.offset);
+              return AutoMovieMotionHumanRest.rest(context);
+            },
+          })
+          .play({
+            name: "ride",
+            params: {},
+            reads: ["deck"],
+            template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
+              const reader: IAutoMovieMotionEntityReader = context.entity!("deck");
+              const dx: number = reader.root(context.offset + 1).position.x -
+                reader.root(context.offset).position.x;
+              if (full) referencePasses.push(context.settled ? "ride-settle" : "ride");
+              else moved.push(dx);
+              const { translation } = context.entry.pose.root!;
+              return {
+                ...preparedMotion.of([{
+                  type: "root", start: 0, end: 1,
+                  position: preparedCurve.line(1,
+                    [translation.x, translation.y, translation.z],
+                    [translation.x + dx, translation.y, translation.z],
+                  ),
+                  rotation: preparedCurve.yaw(1, 0),
+                }]),
+                cues: [{ entity: "belt", name: "start", time: 0 }],
+              };
+            },
+          })
+          .play({
+            name: "exit",
+            params: {},
+            template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
+              if (full) referencePasses.push(context.settled ? "exit-settle" : "exit");
+              else inherited.push(context.entry.pose.root!.translation.x);
+              return holdRoot(context);
+            },
+          }).node,
+      };
+      return full
+        ? new HumanPerformanceState(input, [platform, support].map(
+            (entity: IAutoMovieMotionHumanPerformance.IEntity): IAutoMovieMotionHumanPerformanceState.IPlannedEntity => ({
+              entity,
+              reader: AutoMovieCoreEntity.prepareReader(travel(entity.model, 0.25)),
+            }),
+          ))
+        : prepareHumanPlaybackState(input);
+    }
+    const selected: IHumanPerformanceState = place(false);
+    const reference: IHumanPerformanceState = place(true);
+    assert.deepEqual(selected.diagnostics, []);
+    assert.deepEqual(reference.diagnostics, []);
+    const actual: readonly IAutoMovieMotionHumanSegment[] = selected.people[0]!.segments;
+    const expected: readonly IAutoMovieMotionHumanSegment[] = reference.people[0]!.segments;
+    assert.deepEqual(referencePasses, [
+      "arm", "ride", "exit", "arm-settle", "ride-settle", "exit-settle",
+    ]);
+    assert.equal(actual.length, 3);
+    for (const [i, segment] of actual.entries()) {
+      const other: IAutoMovieMotionHumanSegment = expected[i]!;
+      assert.equal(segment.entryTime, other.entryTime);
+      assert.equal(segment.end, other.end);
+      assert.deepEqual(segment.motion.events, other.motion.events);
+      for (const part of [0, 1, 0.5, 0.75, 0.5, 0]) {
+        const t: number = segment.entryTime + part * (segment.end - segment.entryTime);
+        assert.deepEqual(segment.composed.read(t).posture, other.composed.read(t).posture);
+      }
+    }
+    const ride: IAutoMovieMotionHumanSegment = actual[1]!;
+    const x: number = ride.context.entry.pose.root!.translation.x;
+    assert.equal(ride.composed.read(ride.entryTime + 0.5).posture.root.x, x + 0.125);
+    assert.equal(ride.composed.read(ride.end).posture.root.x, x + 0.25);
+    assert.deepEqual(plans, ["belt", "deck", "belt", "deck"]);
+    assert.deepEqual({ first, moved, inherited }, {
+      first: [0], moved: [0, 0.25], inherited: [x, x + 0.25],
+    });
   });
 
   test("refuses shifting forces even when a cued entity is present in the same take", async () => {

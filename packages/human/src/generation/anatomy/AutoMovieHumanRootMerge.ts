@@ -146,7 +146,11 @@ export namespace AutoMovieHumanRootMerge {
     /** Whether the child is the reflected one, whose phases run the other way. */
     mirrored: boolean;
 
-    /** Columns round the blend; absent, a digit's 144. A multiple of 4. */
+    /**
+     * Columns round the blend; absent, a digit's 144. A multiple of 4.
+     *
+     * @multipleOf 4
+     */
     columns?: number;
 
     /** Rows of the blend from rail to rail; absent, a digit's 8. */

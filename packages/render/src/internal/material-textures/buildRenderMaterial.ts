@@ -1,3 +1,4 @@
+import { AutoMovieCoreRenderMaterial } from "@automovie/core";
 import {
   IAutoMovieMaterial,
   type IAutoMovieColor,
@@ -30,7 +31,7 @@ export function buildRenderMaterial(
     ): THREE.MeshPhysicalMaterial => {
       const c: IAutoMovieColor = material.baseColor;
       const alphaMode: string =
-        material.alphaMode ?? (material.opacity < 1 ? "blend" : "opaque");
+        AutoMovieCoreRenderMaterial.alphaMode(material);
       const std: THREE.MeshPhysicalMaterial = own(
         new THREE.MeshPhysicalMaterial({
           name: material.name ?? material.id,

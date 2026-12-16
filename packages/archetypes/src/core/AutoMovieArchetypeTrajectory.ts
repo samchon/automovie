@@ -74,7 +74,11 @@ export namespace AutoMovieArchetypeTrajectory {
     IAutoMovieMotionTrajectory.ITrajectory,
     "legs"
   > {
-    /** The legs in order, at least one. */
+    /**
+     * The legs in order, at least one.
+     *
+     * @minItems 1
+     */
     legs: readonly Leg[];
   }
 

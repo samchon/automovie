@@ -27,8 +27,12 @@ export function readCaptureComparison(
   const rows: readonly IAutoMovieCaptureCellRecord[] | null =
     readCaptureValues(record.fields.rows, readComparisonCell);
   if (rows === null) return null;
-  if (record.fields.diagnostics === undefined) return { rows };
+  const revision: unknown = record.fields.revision;
+  if (revision !== undefined && typeof revision !== "string") return null;
+  const source: IAutoMovieCaptureRecord.IComparison =
+    revision === undefined ? { rows } : { rows, revision };
+  if (record.fields.diagnostics === undefined) return source;
   const diagnostics: IAutoMovieInspectionDiagnostics.IAudit | null =
     readAudit(record.fields.diagnostics);
-  return diagnostics === null ? null : { rows, diagnostics };
+  return diagnostics === null ? null : { ...source, diagnostics };
 }

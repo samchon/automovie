@@ -82,6 +82,8 @@ export interface IAutoMovieGaitTable<
   /**
    * The withers height the rows were measured at, metres; positive. An absolute
    * table reads it as the default body height.
+   *
+   * @exclusiveMinimum 0
    */
   reference: number;
 
@@ -95,6 +97,8 @@ export interface IAutoMovieGaitTable<
    * The speed band each side of a change point that a gait holds before it
    * changes, metres per second at the reference height; nonnegative. It keeps a
    * speed hovering at a boundary from changing the gait every stride.
+   *
+   * @minimum 0
    */
   hysteresis: number;
 

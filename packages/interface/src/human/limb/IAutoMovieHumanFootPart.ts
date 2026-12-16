@@ -55,7 +55,11 @@ export namespace IAutoMovieHumanFootPart {
     /** Whether the foot is the left (its lateral edge toward +Z) or the right. */
     side: "left" | "right";
 
-    /** Control points and ring phases of every section, a multiple of 4. */
+    /**
+     * Control points and ring phases of every section, a multiple of 4.
+     *
+     * @multipleOf 4
+     */
     order: number;
 
     /** Widest spacing between layers, mm. */
@@ -108,7 +112,12 @@ export namespace IAutoMovieHumanFootPart {
 
   /** One site's law, calibration mm. */
   export interface ISiteLaw {
-    /** Share of the foot's length from pternion, in `(0, 1)`. */
+    /**
+     * Share of the foot's length from pternion.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
     share: number;
 
     /**

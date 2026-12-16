@@ -27,6 +27,8 @@ export namespace IAutoMovieLocalHermiteStream64 {
     /**
      * At least two finite strictly increasing physical station coordinates in
      * millimetres, one per path; adjacent widths must remain finite.
+     *
+     * @minItems 2
      */
     stations: readonly number[];
     /**

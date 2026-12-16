@@ -32,14 +32,26 @@ export interface IHumanTrunkLengthParams {
   readonly endStationMm: number;
   /** Reference station above the ears where cranial vault height stretch begins, mm. */
   readonly vaultStationMm: number;
-  /** Half-width of C2 corner-rounding transition at each landmark corner, mm (positive). */
+  /**
+   * Half-width of C2 corner-rounding transition at each landmark corner, mm (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly windowMm: number;
   /** Ordered landmark covariation anchors strictly between hip and suprasternale. */
   readonly anchors: readonly IHumanTrunkLengthAnchor[];
   /** Oblique neck-top station profile around the trunk phase. */
   readonly neckTop: IHumanTrunkLengthNeckTop;
-  /** Control-grid station spacing for oblique neck relief nets, mm (positive). */
+  /**
+   * Control-grid station spacing for oblique neck relief nets, mm (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly reliefStationSpacingMm: number;
-  /** Control-grid phase spacing for oblique neck relief nets, radians (positive). */
+  /**
+   * Control-grid phase spacing for oblique neck relief nets, radians (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly reliefPhaseSpacingRad: number;
 }

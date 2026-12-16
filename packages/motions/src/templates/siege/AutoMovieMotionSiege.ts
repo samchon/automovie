@@ -84,7 +84,11 @@ export namespace AutoMovieMotionSiege {
     /** Film second when the pin clears the catch, at or before releaseTime. */
     end: number;
 
-    /** Positive slider travel in metres. */
+    /**
+     * Positive slider travel in metres.
+     *
+     * @exclusiveMinimum 0
+     */
     travel: number;
   }
 

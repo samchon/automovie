@@ -3,7 +3,12 @@ import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
+  IAutoMovieCaptureCell,
+  IAutoMovieCaptureComparison,
+  IAutoMovieCaptureCompleteRecord,
+  IAutoMovieCaptureDrawing,
   IAutoMovieCaptureInstant,
+  IAutoMovieCaptureStorage,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
   IAutoMovieInspectionDiagnostics,
@@ -12,6 +17,8 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
   AutoMovieRenderPreparedModel,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderModelInstance,
@@ -247,6 +254,103 @@ test("the contact survey reaches the cheek and opposite chest", async (): Promis
       assert.equal(Math.max(...depths), reached.witness?.rank);
     }
     assert.deepEqual(missed, []);
+  } finally {
+    matrix.dispose();
+  }
+});
+
+test("reopens a placed contact inspection through Render without certifying unknown topology", async (): Promise<void> => {
+  const { matrix, camera, prepared }: IContactView = createContactView({ readback: false });
+  const files: Map<string, Uint8Array> = new Map();
+  const storage: IAutoMovieCaptureStorage = {
+    mkdir: async (): Promise<void> => {},
+    readdir: async (path: string): Promise<string[]> => [...files.keys()]
+      .filter((key: string): boolean => key.startsWith(path + "/"))
+      .map((key: string): string => key.slice(path.length + 1)),
+    readFile: async (path: string): Promise<Uint8Array> => {
+      const bytes: Uint8Array | undefined = files.get(path);
+      assert.ok(bytes, path);
+      return bytes;
+    },
+    writeFile: async (path: string, data: string | Uint8Array): Promise<void> => {
+      files.set(path, typeof data === "string" ? new TextEncoder().encode(data) : data);
+    },
+    rm: async (path: string): Promise<void> => {
+      files.delete(path);
+    },
+  };
+  try {
+    const frame: number = matrix.instants!.findIndex(
+      (instant: IAutoMovieCaptureInstant): boolean => instant.label === "hand-on-cheek | front",
+    );
+    assert.ok(frame >= 0);
+    await matrix.seek(frame);
+    async function capture(round: string, compare: string | null): Promise<IAutoMovieCaptureCompleteRecord> {
+      const planned: ReturnType<typeof AutoMovieRenderCapture.plan> =
+        AutoMovieRenderCapture.plan({
+          request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams({
+            at: String(frame), round,
+            ...(compare === null ? {} : { compare }),
+          })),
+          subject: {
+            name: "tube", width: matrix.width, height: matrix.height,
+            fps: matrix.fps, durationSeconds: matrix.durationSeconds,
+            marks: [], drawables: [], views: [],
+          },
+          cuts: [],
+        });
+      assert.ok(planned.success);
+      const folder: AutoMovieRenderCaptureFolder = await AutoMovieRenderCaptureFolder.open({
+        storage, root: "contact", round, compare,
+      });
+      const result: Awaited<ReturnType<typeof AutoMovieRenderCapture.run>> =
+        await AutoMovieRenderCapture.run({
+          plan: planned.value, folder, revision: round, match: "cell",
+          draw: async (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> => ({
+            // Only the transport raster is synthetic. Inspect the actual placed tube.
+            picture: {
+              width: matrix.width, height: matrix.height,
+              pixels: new Uint8ClampedArray(matrix.width * matrix.height * 4),
+            },
+            labels: [],
+            diagnostics: matrix.inspectPlaced!({
+              time: { filmTime: cell.time.seconds },
+              scene: matrix.scene, camera, width: matrix.width, height: matrix.height,
+              mode: "capture",
+            }),
+          }),
+        });
+      assert.ok(result.success);
+      return result.value;
+    }
+    const before: IAutoMovieCaptureCompleteRecord = await capture("before", null);
+    const after: IAutoMovieCaptureCompleteRecord = await capture("after", "before");
+    const compared: IAutoMovieCaptureComparison | null = after.comparison;
+    assert.ok(compared);
+    const cell: IAutoMovieCaptureComparison.ICell = compared.inspection.cells[0]!;
+    assert.equal(cell.pixels, "unknown-backend");
+    assert.equal(cell.model, "partial");
+    assert.ok(cell.earlierPose);
+    assert.equal(cell.currentPose, cell.earlierPose);
+    assert.deepEqual(
+      cell.parts.find(({ path }): boolean => path === "body")?.unknown,
+      prepared.revision ? ["producer", "topology"] : ["producer", "revision", "topology"],
+    );
+    for (const record of [before, after]) {
+      const detail: IAutoMovieCaptureComparison.IDetail | null =
+        AutoMovieRenderCapture.inspectPart(record, record.rows[0]!.name, "body");
+      assert.equal(detail?.part?.inputs.revision, prepared.revision || null);
+      const episode: IAutoMovieInspectionDiagnostics.IEpisode | undefined =
+        detail?.episodes?.find(({ first }): boolean =>
+          first.finding.check === "human.self-contact" && first.finding.key.startsWith("hand-on-cheek:"),
+        );
+      assert.ok(episode);
+      assert.equal(episode.first.time.outputFrame, frame);
+      assert.ok(detail?.coverage?.some(({ coverage }): boolean =>
+        coverage.success && coverage.check === episode.first.finding.check &&
+        coverage.key === episode.first.finding.key,
+      ));
+    }
   } finally {
     matrix.dispose();
   }

@@ -200,25 +200,16 @@ export function constructionSplitRealizeFan(
 
     // The seams, innermost first, each built once so both its bands read one curve.
     const seams: IAutoMovieConstructionSplit.ISeam[] = [
-      {
-        seam: node.seam,
-        ...(node.profile === undefined ? {} : { profile: node.profile }),
-      },
-      ...(node.outer ?? []),
+      node, ...(node.outer ?? []),
     ].map(
-      (
-        s: IAutoMovieConstructionSplit.ISeam,
-        j: number,
-      ): IAutoMovieConstructionSplit.ISeam =>
-        derived === undefined
-          ? s
-          : {
-              ...s,
-              seam: {
-                startPhaseRad: derived.seams[j]![0],
-                endPhaseRad: derived.seams[j]![1],
-              },
-            },
+      (s, j): IAutoMovieConstructionSplit.ISeam => {
+        if (derived === undefined) return s;
+        const [startPhaseRad, endPhaseRad] = derived.seams[j]!;
+        return {
+          seam: { startPhaseRad, endPhaseRad },
+          ...(s.profile === undefined ? {} : { profile: s.profile }),
+        };
+      },
     );
     const S: number = seams.length;
     const curves: IAutoMovieConstructionSplitSeam.ISeam[] = [];

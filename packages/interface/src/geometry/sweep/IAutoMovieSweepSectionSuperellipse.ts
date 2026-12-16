@@ -15,24 +15,32 @@ export interface IAutoMovieSweepSectionSuperellipse {
   /**
    * Positive finite distance from the centre to the positive X intercept, in
    * metres.
+   *
+   * @exclusiveMinimum 0
    */
   right: number;
 
   /**
    * Positive finite distance from the centre to the positive Y intercept, in
    * metres.
+   *
+   * @exclusiveMinimum 0
    */
   up: number;
 
   /**
    * Positive finite distance from the centre to the negative X intercept, in
    * metres.
+   *
+   * @exclusiveMinimum 0
    */
   left: number;
 
   /**
    * Positive finite distance from the centre to the negative Y intercept, in
    * metres.
+   *
+   * @exclusiveMinimum 0
    */
   down: number;
 

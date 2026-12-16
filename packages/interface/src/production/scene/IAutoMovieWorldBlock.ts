@@ -74,6 +74,8 @@ export namespace IAutoMovieWorldBlock {
      * Six-digit #RRGGBB sRGB string, case-insensitive. Invalid syntax throws
      * before construction; the shared decoder converts it to linear material
      * color.
+     *
+     * @pattern ^#[0-9A-Fa-f]{6}$
      */
     color: string;
   }

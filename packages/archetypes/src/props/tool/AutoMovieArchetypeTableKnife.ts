@@ -47,7 +47,12 @@ export namespace AutoMovieArchetypeTableKnife {
   export interface IParams {
     /** Scene object ID, defaulting to `tool`. */
     id?: string;
-    /** Finite handle diameter in metres within the 0.006 to 0.013 band. */
+    /**
+     * Finite handle diameter in metres within the 0.006 to 0.013 band.
+     *
+     * @minimum 0.006
+     * @maximum 0.013
+     */
     gripDiameter?: number;
     /**
      * Selects `eichenlaub` or `robertWelch`. Omit it and the seed for

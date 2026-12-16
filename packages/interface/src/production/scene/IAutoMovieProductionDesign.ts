@@ -31,7 +31,11 @@ export namespace IAutoMovieProductionDesign {
      */
     height: number;
 
-    /** Finite frames per second, strictly above zero. */
+    /**
+     * Finite frames per second, strictly above zero.
+     *
+     * @exclusiveMinimum 0
+     */
     fps: number;
 
     /**

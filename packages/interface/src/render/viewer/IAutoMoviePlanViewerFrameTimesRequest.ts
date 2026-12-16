@@ -32,6 +32,7 @@ export interface IAutoMoviePlanViewerFrameTimesRequest {
    * Range interval as a positive whole number of frames.
    *
    * @multipleOf 1
+   * @exclusiveMinimum 0
    */
   every?: number;
 

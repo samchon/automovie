@@ -27,6 +27,8 @@ export interface IHumanTrunkPoseShape {
 
   /**
    * How far the hips sink at the lowest, metres; not negative.
+   *
+   * @minimum 0
    */
   depth: number;
 
@@ -38,6 +40,8 @@ export interface IHumanTrunkPoseShape {
   /**
    * The trunk's forward inclination at the lowest, degrees, shared between
    * the pelvis and the spine by `sunk`; not negative.
+   *
+   * @minimum 0
    */
   pitch: number;
 

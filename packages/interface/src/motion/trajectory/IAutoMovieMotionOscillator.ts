@@ -116,6 +116,8 @@ export namespace IAutoMovieMotionOscillator {
     /**
      * The displacement there per unit of initial rate, seconds (metres per
      * metre per second); positive.
+     *
+     * @exclusiveMinimum 0
      */
     reach: number;
   }

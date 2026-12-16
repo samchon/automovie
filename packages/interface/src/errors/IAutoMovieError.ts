@@ -4,7 +4,9 @@ import type { IAutoMovieAuthoringDiagnostic } from "./IAutoMovieAuthoringDiagnos
 import type { IAutoMovieCameraError } from "./IAutoMovieCameraError";
 import type { IAutoMovieCollisionError } from "./IAutoMovieCollisionError";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
+import type { IAutoMovieExportError } from "./IAutoMovieExportError";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
+import type { IAutoMovieHumanError } from "./IAutoMovieHumanError";
 import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
 import type { IAutoMoviePhysicalCoupledTargetError } from "./IAutoMoviePhysicalCoupledTargetError";
@@ -26,7 +28,9 @@ export type IAutoMovieError =
   | IAutoMovieCameraError
   | IAutoMovieCollisionError
   | IAutoMovieConstraintError
+  | IAutoMovieExportError
   | IAutoMovieGeometryError
+  | IAutoMovieHumanError
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
   | IAutoMoviePhysicalCoupledTargetError

@@ -1,12 +1,19 @@
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
+  IAutoMovieHumanSkinInstanceSnapshot,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieMesh,
   IAutoMovieMeshPhysicalVertices,
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import type { IHumanContactInspection } from "./IHumanContactInspection";
+import type { IHumanContactSource } from "./IHumanContactSource";
+import type { IHumanContactTrace } from "./IHumanContactTrace";
+import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
+import { inspectHumanContactNormals } from "./inspectHumanContactNormals";
 import type { IHumanSelfContact } from "./IHumanSelfContact";
 import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
 import { prepareHumanSelfContactSurface } from "./prepareHumanSelfContactSurface";
@@ -22,6 +29,7 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  */
 export function prepareHumanSelfContact(
   prepared: IAutoMovieHumanPreparedSkin,
+  source?: IHumanContactSource,
 ): IHumanSelfContact {
   const body: IAutoMovieMesh = prepared.bodyMesh;
   if (body.skin === null || body.skin === undefined)
@@ -34,9 +42,14 @@ export function prepareHumanSelfContact(
     (readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions).length;
   const bodyLength: number = meshPositionsLength(body);
   const bodyCount: number = bodyLength / 3;
+  if (prepared.coordinates.length !== bodyLength)
+    throw new Error("Self-contact requires the prepared material coordinates.");
   const partNames: readonly string[] = parts.map(
     (part: { name: string; mesh: IAutoMovieMesh }): string => part.name,
   );
+  const paths: string[] = ["body", ...partNames];
+  if (new Set(paths).size !== paths.length)
+    throw new Error("Ambiguous prepared part name.");
   const partLengths: Int32Array = Int32Array.from(
     parts,
     (part: { name: string; mesh: IAutoMovieMesh }): number =>
@@ -47,6 +60,8 @@ export function prepareHumanSelfContact(
     vertexCount += partLengths[i]! / 3;
 
   const place = (instance: IAutoMovieHumanSkinInstance): Float64Array => {
+    if (instance.prepared !== prepared)
+      throw new Error("A different prepared skin has no bound correspondence.");
     const positions: Float64Array = new Float64Array(3 * vertexCount);
     positions.set(instance.positions(), 0);
     let at: number = bodyLength;
@@ -58,8 +73,12 @@ export function prepareHumanSelfContact(
   };
 
   const rest: IAutoMovieHumanSkinInstance = prepared.instantiate();
-  const positions: Float64Array = place(rest);
-  rest.dispose();
+  let positions: Float64Array;
+  try {
+    positions = place(rest);
+  } finally {
+    rest.dispose();
+  }
   // A mesh without indices lists its triangles as consecutive vertex triples.
   const triangles = (mesh: IAutoMovieMesh): ArrayLike<number> =>
     readPreparedMeshBuffers(mesh)?.indices ??
@@ -81,9 +100,15 @@ export function prepareHumanSelfContact(
   let triangleAt: number = 0;
   let vertexAt: number = 0;
   pieces.forEach((piece: ArrayLike<number>, at: number): void => {
-    for (let k: number = 0; k < piece.length; ++k)
-      indices[triangleAt++] = piece[k]! + vertexAt;
-    vertexAt += meshPositionsLength(at === 0 ? body : parts[at - 1]!.mesh) / 3;
+    const count: number = (at === 0 ? bodyLength : partLengths[at - 1]!) / 3;
+    if (piece.length % 3 !== 0) throw new Error("Incomplete prepared triangle.");
+    for (let k: number = 0; k < piece.length; ++k) {
+      const vertex: number = piece[k]!;
+      if (!Number.isSafeInteger(vertex) || vertex < 0 || vertex >= count)
+        throw new Error("Triangle outside the prepared part.");
+      indices[triangleAt++] = vertex + vertexAt;
+    }
+    vertexAt += count;
   });
   // The parts weld by position alone; a body vertex keeps its seam source.
   const physicalVertices: IAutoMovieMeshPhysicalVertices | undefined =
@@ -118,7 +143,71 @@ export function prepareHumanSelfContact(
   );
   return {
     ...surface,
-    parts: parts.map((part): string => part.name),
+    parts: partNames,
     place,
+    inspect(instance: IAutoMovieHumanSkinInstance): IHumanContactInspection | { readonly kind: "unknown" } {
+      if (instance.prepared !== prepared) return { kind: "unknown" };
+      const start: number = performance.now();
+      const posed: Float64Array = place(instance);
+      const placement: number = performance.now() - start;
+      const snapshot: IAutoMovieHumanSkinInstanceSnapshot = instance.snapshot();
+      const measurement: IHumanSelfContactMeasurement = surface.measure(posed);
+      return {
+        kind: "placed",
+        positions: posed,
+        placement,
+        measurement,
+        model: {
+          pose: JSON.stringify([snapshot.pose, Object.entries(snapshot.expressionWeights)
+            .sort(([a], [b]): number => a < b ? -1 : a > b ? 1 : 0)]),
+          parts: paths.map((path: string): IAutoMovieInspectionDiagnostics.IPart => ({
+            path,
+            inputs: {
+              revision: prepared.revision || null,
+              producer: null,
+              topology: null,
+            },
+          })),
+        },
+        trace(triangle: number, bodyNormals?: ArrayLike<number>): IHumanContactTrace {
+          const topology: IHumanContactTrace["topology"] = measurement.inspect(triangle);
+          let part: number = 0;
+          let local: number = triangle;
+          let first: number = 0;
+          while (local >= pieces[part]!.length / 3) {
+            local -= pieces[part]!.length / 3;
+            first += (part === 0 ? bodyLength : partLengths[part - 1]!) / 3;
+            ++part;
+          }
+          const vertices: number[] = [
+            surface.indices[3 * triangle]!,
+            surface.indices[3 * triangle + 1]!,
+            surface.indices[3 * triangle + 2]!,
+          ];
+          return {
+            part: paths[part]!,
+            triangle: local,
+            region: surface.regions[surface.triangleRegions[triangle]!]!,
+            topology,
+            corners: vertices.map((vertex: number): IHumanContactTrace["corners"][number] => {
+              const i: number = 3 * vertex;
+              return {
+                vertex: vertex - first,
+                rest: [positions[i]!, positions[i + 1]!, positions[i + 2]!],
+                posed: [posed[i]!, posed[i + 1]!, posed[i + 2]!],
+                material: part === 0 ? prepared.coordinate(vertex) : null,
+              };
+            }),
+            normalOnly: part === 0 && bodyNormals !== undefined
+              ? inspectHumanContactNormals(vertices, positions, posed,
+                  readPreparedMeshBuffers(body)?.normals ?? body.normals, bodyNormals)
+              : null,
+            producer: part === 0 && source?.prepared === prepared
+              ? source.body(local)
+              : { kind: "unknown" },
+          };
+        },
+      };
+    },
   };
 }

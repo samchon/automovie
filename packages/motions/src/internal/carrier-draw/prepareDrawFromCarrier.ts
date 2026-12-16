@@ -10,14 +10,14 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareDrawCarry } from "./prepareDrawCarry";
 
 /**
  * Draw a gripped object out of its carrier: the held object carried from the
@@ -66,9 +66,8 @@ export function prepareDrawFromCarrier(
     });
   if (!clock.success) return withContactWarnings(clock, seatedFrame, openingFrame);
   const phases: IAutoMovieMotionHumanPhases<"start" | "draw" | "end" | "drawn"> = clock.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+  return withContactWarnings(prepareDrawCarry(context, {
+    clocks: [phases],
     parts: [
       AutoMovieMotionHumanCustody.move(context, {
         phases,
@@ -80,6 +79,5 @@ export function prepareDrawFromCarrier(
         path: [{ time: "end", pose: drawn }],
       }),
     ],
-    decisive: "drawn",
   }), seatedFrame, openingFrame, clock);
 }

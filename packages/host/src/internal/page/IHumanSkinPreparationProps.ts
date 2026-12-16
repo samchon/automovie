@@ -10,6 +10,9 @@ export interface IHumanSkinPreparationProps {
   /** The preparation input. */
   spec: unknown;
 
+  /** Host shutdown cancels preparation for every coalesced client. */
+  signal?: AbortSignal;
+
   /** The staging file the archive is written to. */
   output: string;
 

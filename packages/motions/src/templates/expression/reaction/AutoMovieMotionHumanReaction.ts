@@ -68,7 +68,11 @@ export namespace AutoMovieMotionHumanReaction {
     slip: number;
     /** Seconds to return upright over the two new plants. */
     recover: number;
-    /** Peak backward lean, in positive degrees. */
+    /**
+     * Peak backward lean, in positive degrees.
+     *
+     * @exclusiveMinimum 0
+     */
     lean: number;
   }
 

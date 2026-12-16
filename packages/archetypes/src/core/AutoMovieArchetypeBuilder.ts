@@ -358,7 +358,7 @@ export class AutoMovieArchetypeBuilder<
    *   sounds as the constructor's declared acoustic class, or as the class its
    *   homogeneous material gives; a composite without one has none.
    * @returns The archetype at rest.
-   * @throws {Error} As `AutoMovieArchetypeMass.of` does when no part has mass.
+   * @throws {Error} When no part has mass or two contacts share an ID.
    * @throws {IAutoMovieArchetypeError} When the physical material is missing
    *   or unknown, an explicit restitution is invalid, or no source measured a
    *   declared resting pair.

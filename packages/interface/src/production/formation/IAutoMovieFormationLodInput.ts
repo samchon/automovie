@@ -14,6 +14,8 @@ export interface IAutoMovieFormationLodInput {
   /**
    * Compiled anonymous representations in strictly ascending `maxDistance`, the
    * unbounded (null) tier last; at least one.
+   *
+   * @minItems 1
    */
   lod: readonly IAutoMovieCompiledFormationLod[];
 

@@ -3,7 +3,12 @@ import { describe, test } from "vitest";
 import type { IAutoMovieConstructionState, IAutoMovieSolidBody, IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
 
 
+import { solidMeshCreate } from "../solid-mesh/solidMeshCreate";
+import { solidMeshIncidence } from "../solid-mesh/solidMeshIncidence";
+import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
+import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
 import { restoreConstructionState } from "./restoreConstructionState";
+import { snapConstructionState } from "./snapConstructionState";
 
 describe("restoreConstructionState", () => {
   const surface = (name: string): IAutoMovieSolidSurface => ({
@@ -92,5 +97,67 @@ describe("restoreConstructionState", () => {
     assert.deepEqual(state.profiles, []);
     assert.equal(state.profileEnds, undefined);
     assert.equal(state.fairs, undefined);
+  });
+
+  test("nested retries reuse rows and owner slots without retaining rejected seams", (): void => {
+    function finish(retry: boolean) {
+      const [body, state] = grown();
+      const mesh = solidMeshCreate();
+      body.mesh = mesh;
+      const host: number = solidMeshWriteOwner(mesh, surface("host"));
+      solidMeshWriteOwner(mesh, surface("empty"));
+      // The clipped row is never indexed. All active host stations coincide.
+      solidMeshWriteVertex(mesh, [0, -20, 0], host, -20, 0);
+      solidMeshWriteVertex(mesh, [0, 0, 0], host, 2, 0);
+      solidMeshWriteVertex(mesh, [1, 0, 0], host, 2, 1);
+      solidMeshWriteVertex(mesh, [0, 1, 0], host, 2, 2);
+      mesh.indices.push(1, 2, 3);
+      if (retry) {
+        const outer = snapConstructionState(body, state);
+        const discarded = solidMeshWriteOwner(mesh, surface("discarded"));
+        solidMeshWriteVertex(mesh, [0, -70, 0], discarded, -70, 0);
+        mesh.indices.push(2, 1, 4);
+        body.faces[0]!.cycles[0]!.chart[0]![0] = -70;
+        const inner = snapConstructionState(body, state);
+        const seam = solidMeshWriteOwner(mesh, surface("seam"));
+        solidMeshWriteVertex(mesh, [0, 0, 0], seam, -80, 1);
+        mesh.indices.push(3, 2, 5);
+        body.faces[0]!.cycles[0]!.chart[0]![0] = -80;
+        assert.equal(solidMeshIncidence(mesh)[1], 5);
+        state.diagnostics.push({ node: "inner", contract: "seam", detail: "duplicate" });
+        restoreConstructionState(body, state, inner);
+        assert.equal(body.faces[0]!.cycles[0]!.chart[0]![0], -70);
+        assert.deepEqual(mesh.indices, [1, 2, 3, 2, 1, 4]);
+        state.diagnostics.push({ node: "outer", contract: "join", detail: "rejected" });
+        restoreConstructionState(body, state, outer);
+      }
+      const kept = solidMeshWriteOwner(mesh, surface("replacement"));
+      const far = solidMeshWriteVertex(mesh, [1, 1, 0], kept, 5, 0);
+      const copy = solidMeshWriteVertex(mesh, [0, 0, 0], kept, 6, 1);
+      // No intermediate read of the ledger after either restore. The final
+      // index count and largest row are the same as the abandoned branch.
+      mesh.indices.push(3, 2, far, copy, 3, far);
+      const active = new Set(mesh.indices);
+      const ranges = mesh.owners.map(({ name }, owner) => {
+        const stations: number[] = [];
+        for (const row of active)
+          if (mesh.coordinates[3 * row] === owner)
+            stations.push(mesh.coordinates[3 * row + 1]!);
+        return [name, stations.length === 0 ? null : [Math.min(...stations), Math.max(...stations)]];
+      });
+      assert.deepEqual(state.diagnostics.map((d) => d.node), retry ? ["inner", "outer"] : []);
+      return {
+        positions: mesh.positions,
+        coordinates: mesh.coordinates,
+        indices: mesh.indices,
+        ranges,
+        cycles: body.faces[0]!.cycles,
+        incidence: solidMeshIncidence(mesh),
+      };
+    }
+    const retried = finish(true);
+    assert.deepEqual(retried, finish(false));
+    assert.deepEqual(retried.ranges, [["host", [2, 2]], ["empty", null], ["replacement", [5, 6]]]);
+    assert.deepEqual(retried.indices, [1, 2, 3, 3, 2, 4, 5, 3, 4]);
   });
 });

@@ -3,21 +3,18 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanTrace,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
+import { prepareHumanEnteredWithTail } from "../part-composition/prepareHumanEnteredWithTail";
+import { PAINT_STROKE } from "./PAINT_STROKE";
+import type { PaintStrokePhase } from "./PaintStrokePhase";
 
 /**
  * Stage a held brush's paced material stroke.
@@ -29,14 +26,14 @@ export function prepareHumanPaintStroke(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { brush, tip, surface, path, seconds }: AutoMovieMotionHumanTasks.IPaintStroke =
     context.params;
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "stroke" | "end">, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | PaintStrokePhase | "end">, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
       phases: [{ name: "stroke", length: seconds, fixed: true }],
     },
   );
   if (!timing.success) return timing;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "stroke" | "end"> = timing.value;
+  const phases: IAutoMovieMotionHumanPhases<"start" | PaintStrokePhase | "end"> = timing.value;
   const effector: IAutoMovieMotionHumanEffectorHeld = {
     type: "held",
     prop: brush,
@@ -46,45 +43,20 @@ export function prepareHumanPaintStroke(
     context,
     effector,
   );
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context,
-    { phases },
-  );
   if (!holder.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [holder] });
-  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
-    context,
-    {
-      phases,
-      prop: brush,
-      sides: [holder.value],
-      start: "start",
-      end: "end",
-    },
-  );
-  if (!held.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [held],
-    });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      // The hand that holds the brush keeps it through the stroke.
-      held,
-      AutoMovieMotionHumanTrace.along(context, {
-        phases,
-        start: "stroke",
-        end: "end",
-        frame: surface,
-        effector,
-        path,
-      }),
+    return prepareHumanEnteredWithTail<PaintStrokePhase>(context, { clocks: [phases], tails: [[holder]] });
+  return PAINT_STROKE(context, {
+    clocks: [phases],
+    assemblyWarnings: timing.warnings,
+    operands: [
+      {
+        type: "custodyCarry",
+        props: { prop: brush, sides: [holder.value], start: "start", end: "end" },
+      },
+      {
+        type: "traceAlong",
+        props: { start: "stroke", end: "end", frame: surface, effector, path },
+      },
     ],
-    decisive: "stroke",
-    family: "paintStroke",
-    interrupts: prepareRepeatGripCut("paintStroke"),
-  }), timing);
+  });
 }

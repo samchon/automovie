@@ -10,8 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
@@ -24,6 +23,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HANDSHAKE_FREQUENCY } from "./HANDSHAKE_FREQUENCY";
 import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
+import { HANDSHAKE_SHAKES } from "./HANDSHAKE_SHAKES";
 
 /**
  * Prepare one partner's shake: the palm reaches the shared clasp, the digits
@@ -173,16 +173,12 @@ export function prepareShakenHandshake(
         },
       },
     });
+  // The shaking arm takes over its entry bearings when it has tracks to play.
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      family: "handshake",
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, {
-        phases,
-        ...(arm.value === null ? {} : { releaseArm: side }),
-      }),
-      parts: [arm],
+    HANDSHAKE_SHAKES[arm.value === null ? "kept" : side](context, {
+      clocks: [phases],
       interrupts: HANDSHAKE_INTERRUPTS,
+      parts: [arm],
     });
   return withContactWarnings(prepared, result, clock);
 }

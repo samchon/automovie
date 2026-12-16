@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanConditioning,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPartGripOn,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
@@ -23,22 +24,20 @@ import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authori
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { SIDES } from "../../reference-frames/SIDES";
 import { UP } from "../../reference-frames/UP";
 import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUpright";
 import { standingExerciseFeet } from "./standingExerciseFeet";
+import { prepareRopeGrips } from "./prepareRopeGrips";
 
 /** Synchronize the cable's measured underpass and the simultaneous-foot ballistic hop. */
 export function prepareRopeTurns(
@@ -232,18 +231,23 @@ export function prepareRopeTurns(
           },
         ]),
       ];
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases, base,
-        parts: [
-          ...SIDES.map((side: AutoMovieHumanSide): ReturnType<typeof AutoMovieMotionHumanGrip.on<string>> => AutoMovieMotionHumanGrip.on(under, {
-            phases, side, time: "turn1", release: "release",
-            target: { type: "site", entity: prop, site: side === "left" ? leftGrip : rightGrip },
+      return prepareRopeGrips(context, {
+        clocks: [phases],
+        contexts: [under],
+        parts: [base],
+        operands: [
+          ...SIDES.map((side: AutoMovieHumanSide): IAutoMovieMotionHumanPartGripOn => ({
+            type: "gripOn",
+            props: {
+              side, time: "turn1", release: "release",
+              target: { type: "site", entity: prop, site: side === "left" ? leftGrip : rightGrip },
+            },
           })),
-          prepareHumanPart({ drives: [{
-            prop, articulation: rotation, travel: prepareHumanCurve({ type: "scalar", keys }),
-          }] }),
+          { type: "drive", props: { prop, articulation: rotation, keys } },
         ],
-        decisive: `ropeUnder${count}`,
+        get decisive(): string {
+          return `ropeUnder${count}`;
+        },
       });
     },
   ), pivot, arc, contact, clock);

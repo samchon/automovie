@@ -94,6 +94,8 @@ export namespace IAutoMovieVehicle {
     /**
      * The front axle's lock, degrees to either side of straight; positive. A
      * leader's path that needs more is refused.
+     *
+     * @exclusiveMinimum 0
      */
     lock: number;
 
@@ -170,6 +172,8 @@ export namespace IAutoMovieVehicle {
     /**
      * The aerodynamic drag per unit mass, `ρ C_d A / (2 m)`, per metre;
      * nonnegative.
+     *
+     * @minimum 0
      */
     drag: number;
   }
@@ -189,6 +193,8 @@ export namespace IAutoMovieVehicle {
     /**
      * The acceleration or braking a full press gives, metres per second
      * squared; positive. A press is held at full beyond it.
+     *
+     * @exclusiveMinimum 0
      */
     acceleration: number;
 
@@ -217,6 +223,8 @@ export namespace IAutoMovieVehicle {
      * The gears the rider may select, at least one: a single-speed bicycle has
      * one. A rider shifts to the gear whose cadence lies nearest the preferred
      * cadence at the driven wheel's speed.
+     *
+     * @minItems 1
      */
     gears: IGear[];
 
@@ -226,6 +234,8 @@ export namespace IAutoMovieVehicle {
      * length and the pedal's reach from the frame's plane; positive. Leaned at
      * or past it the rider stops pedalling with the outside pedal down. A rider
      * pedals at any lean when absent.
+     *
+     * @exclusiveMinimum 0
      */
     strike?: number;
   }

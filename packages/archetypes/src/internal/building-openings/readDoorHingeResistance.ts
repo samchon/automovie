@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /** Read the load of a door's leaf and its carried hardware about the pin. */
 export function readDoorHingeResistance(
@@ -48,10 +49,19 @@ export function readDoorHingeResistance(
     (part: IAutoMovieModelPart): boolean => moving.has(part.id),
   );
   const masses: Readonly<Record<string, number>> = door.masses;
-  const mass: number = parts.reduce(
-    (total: number, part: IAutoMovieModelPart): number => total + masses[part.id]!,
-    0,
-  );
+  let mass: number = 0;
+  for (const part of parts) {
+    if (!Object.hasOwn(masses, part.id))
+      return refuseArchetypeOperation({
+        kind: "parameter",
+        archetype: "door",
+        axis: "mass",
+        value: part.id,
+        reason: `Moving part "${part.id}" has no declared mass.`,
+        fix: "Build the door with a mass for every moving part.",
+      });
+    mass += masses[part.id]!;
+  }
   const point: IAutoMovieVector3 = hinge.frame.translation;
   const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     hinge.frame.rotation,

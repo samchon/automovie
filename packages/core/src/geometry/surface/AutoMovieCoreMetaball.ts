@@ -56,7 +56,11 @@ export namespace AutoMovieCoreMetaball {
 
   /** Extraction limits apply to one call. Counts and bytes are integer ceilings. */
   export interface IOptions {
-    /** Positive lattice step in metres. */
+    /**
+     * Positive lattice step in metres.
+     *
+     * @exclusiveMinimum 0
+     */
     spacing: number;
     /** Maximum candidate lattice cells, default 8 million. */
     maxCells?: number;
