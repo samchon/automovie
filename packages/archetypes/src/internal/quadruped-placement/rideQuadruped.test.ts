@@ -5,6 +5,7 @@ import { AutoMovieCoreFilmTolerance, AutoMovieCorePhysics, AutoMovieCoreVector3 
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypePony } from "../../animals/equine/AutoMovieArchetypePony";
 import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
@@ -42,6 +43,26 @@ describe("rideQuadruped", (): void => {
       assert.equal(placed.archetype, result.value);
       return { placement: placed.placement, rig: readQuadrupedJoints(result.value) };
     }
+    // A turn of pi in one 30 Hz frame is already ambiguous under
+    // shortest-arc interpolation. Check actual bar rotations as well.
+    for (const [from, to] of [
+      [0.01200508140027523, 0.0120058823376894],
+      [0.062447089701890945, 0.062447890639305115],
+      [0.2099902331829071, 0.20999999344348907],
+      [0.22228378057479858, 0.22228392958641052],
+      [0.22999998927116394, 0.23000021278858185],
+      [0.28327053785324097, 0.2832707464694977],
+    ] as const) {
+      const start = read(from).rig.limbs;
+      const end = read(to).rig.limbs;
+      for (const id of ["leftFore", "rightFore", "leftHind", "rightHind"] as const)
+        for (let i: number = 0; i < 4; ++i) {
+          const a = AutoMovieCoreVector3.subtract(start[id][i + 1]!, start[id][i]!);
+          const b = AutoMovieCoreVector3.subtract(end[id][i + 1]!, end[id][i]!);
+          const turn = Math.atan2(a.y * b.z - a.z * b.y, a.y * b.y + a.z * b.z);
+          assert.ok(Math.abs(turn) / (to - from) < 30 * Math.PI, `${id} at ${from} s`);
+        }
+    }
     const first = read(0.4);
     // A straightened two-bar chain has an unbounded inverse derivative.
     // The free diagonal pair has room for its resting bend even between
@@ -60,6 +81,17 @@ describe("rideQuadruped", (): void => {
         const reach: number = AutoMovieCoreVector3.distance(rest[0]!, rest[2]!);
         assert.ok(AutoMovieCoreVector3.distance(limb[0]!, limb[2]!) <= reach + 1e-12, `${id} at ${t} s`);
       }
+    }
+    // The shoulder can also lock *during* stance. These adjacent export
+    // intervals previously measured 1107 and 1653 radians per second.
+    for (const seconds of [
+      0.01200508140027523, 0.0120058823376894,
+      0.062447089701890945, 0.062447890639305115,
+    ]) {
+      const points = read(seconds).rig.limbs.leftFore;
+      const rest = neutral.leftFore;
+      assert.ok(AutoMovieCoreVector3.distance(points[0]!, points[2]!) <=
+        AutoMovieCoreVector3.distance(rest[0]!, rest[2]!) + 1e-12);
     }
     const timed = requireArchetypeFixture(planArchetypeTrajectoryTimed("dog", [
       { time: 0, x: 0, z: 0 },
@@ -122,6 +154,102 @@ describe("rideQuadruped", (): void => {
           for (const [index, point] of before[id].entries())
             assert.ok(vclose(point, after[id][index]!, 0.00025), `${id} at ${t} s`);
       }
+    }
+  });
+
+  test("follows the same carpal branch through overlapping stance and a slide stop", () => {
+    const slide = requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(horse, {
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{
+        kind: "straight", length: 10,
+        equineFootwork: { kind: "slide-stop", duration: 1.5, entry: 0.5, advance: 0.3 },
+      }],
+      cruise: 2, acceleration: 1, deceleration: 1,
+    }, "walk"));
+    assert.ok(slide.instants.some(({ label, time }) => label === "slideStopContact" && time === 6));
+    for (const [gait, times] of [
+      ["walk", [0.56333845, 1.23606547, 1.81835621, 5.5, 6]],
+      ["canter", [0.02058729]],
+      ["gallop", [0.22055087, 0.505367385, 0.9870272, 1.468687]],
+    ] as const) {
+      const ride = gait === "walk" ? slide : requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(horse, {
+        start: { x: 0, z: 0, heading: 0 },
+        legs: [{ kind: "straight", length: 20 }],
+        cruise: 8, startSpeed: 8, endSpeed: 8,
+      }, gait));
+      function read(time: number) {
+        const result = ride.at(time).articulation;
+        assert.ok(result !== undefined);
+        if (!result.success) assert.fail(JSON.stringify(result.errors));
+        return readQuadrupedJoints(result.value).limbs;
+      }
+      for (const t of times) {
+        // Quartering the interval quarters a differentiable displacement.
+        // A finite jump instead stays constant and a reach cusp halves it.
+        function distance(h: number): number {
+          const before = read(t - h);
+          const after = read(t + h);
+          let greatest: number = 0;
+          for (const limb of ["leftFore", "rightFore", "leftHind", "rightHind"] as const)
+            for (const [i, point] of before[limb].entries())
+              greatest = Math.max(greatest, AutoMovieCoreVector3.distance(point, after[limb][i]!));
+          return greatest;
+        }
+        assert.ok(distance(1e-7) < distance(4e-7) / 2, `${gait} at ${t} s`);
+      }
+    }
+  });
+
+  test("bounds the fastest carpal displacement under repeated time subdivision", () => {
+    const pony = requireArchetypeFixture(AutoMovieArchetypePony.create({}, 1));
+    for (const [animal, speed, gait, startFrame] of [
+      [pony, 2, "walk", 20],
+      [horse, 8, "canter", 4],
+      [horse, 8, "gallop", 236],
+    ] as const) {
+      const ride = requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(animal, {
+        start: { x: 0, z: 0, heading: 0 },
+        legs: [{ kind: "straight", length: 20 }],
+        cruise: speed, startSpeed: speed, endSpeed: speed,
+      }, gait));
+      function point(t: number) {
+        const pose = ride.at(t).articulation;
+        assert.ok(pose !== undefined);
+        if (!pose.success) assert.fail(JSON.stringify(pose.errors));
+        return readQuadrupedJoints(pose.value).limbs.rightFore[2]!;
+      }
+      // Find the largest change over a stance transition, then follow
+      // its faster half. A jump survives subdivision at its original size.
+      const distance = AutoMovieCoreVector3.distance;
+      let left = startFrame / 480;
+      let right = left;
+      let maximum: number = 0;
+      let a = point(left);
+      for (let i: number = 1; i <= 12; ++i) {
+        const b = point((startFrame + i) / 480);
+        const d = distance(a, b);
+        if (d > maximum) {
+          maximum = d;
+          left = (startFrame + i - 1) / 480;
+          right = (startFrame + i) / 480;
+        }
+        a = b;
+      }
+      a = point(left);
+      let b = point(right);
+      for (let i: number = 0; i < 16; ++i) {
+        const middle: number = (left + right) / 2;
+        const p = point(middle);
+        if (distance(a, p) > distance(p, b)) {
+          right = middle;
+          b = p;
+        } else {
+          left = middle;
+          a = p;
+        }
+      }
+      // Even a square-root reach cusp retains 1/256 of its displacement.
+      assert.ok(distance(a, b) < maximum / 256, `${gait} at ${left} s`);
     }
   });
 

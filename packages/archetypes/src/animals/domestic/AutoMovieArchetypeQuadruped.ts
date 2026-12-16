@@ -372,7 +372,11 @@ export namespace AutoMovieArchetypeQuadruped {
    * `leftForeOn`, `rightHindOn` and so on, which a rider's rising trot or a
    * walker's step beside the animal locks to. A straight ride with prepared
    * support keys adds `supportKey` instants at the remaining changes of
-   * interval, so curve exporters can retain those times. The tack rides the trunk, so
+   * interval. Supply those times as cuts when sampling animation channels.
+   * An unreachable support key refuses the ride at the key's film time.
+   * Check each sample's articulation for failures between keys.
+   *
+   * The tack rides the trunk, so
    * `frame("seat", seconds)` is the moving support a rider sits on and
    * `frame("hitch", seconds)` the one a cart is drawn from; the species'
    * nodding parts turn with the head.

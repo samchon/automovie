@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedRootCircle } from "../quadruped-anatomy/IQuadrupedRootCircle";
+import { intersectQuadrupedRootCircles } from "../quadruped-anatomy/intersectQuadrupedRootCircles";
 import type { prepareQuadrupedDistalFit } from "../quadruped-anatomy/prepareQuadrupedDistalFit";
 import type { IQuadrupedSupportKey } from "./IQuadrupedSupportKey";
 
@@ -30,18 +31,8 @@ export function fitQuadrupedSupportKey(
         test(floor, z - half, preserve);
         test(floor, z + half, preserve);
       }
-      for (let i: number = 0; i < index; ++i) {
-        const other = circles[i]!;
-        const dy: number = other.y - y;
-        const dz: number = other.z - z;
-        const length: number = Math.hypot(dy, dz);
-        if (length === 0 || length > radius + other.radius || length < Math.abs(radius - other.radius))
-          continue;
-        const along: number = (length * length + (radius - other.radius) * (radius + other.radius)) / (2 * length);
-        const half: number = Math.sqrt(Math.max(0, (radius - along) * (radius + along)));
-        test(y + (along * dy - half * dz) / length, z + (along * dz + half * dy) / length, preserve);
-        test(y + (along * dy + half * dz) / length, z + (along * dz - half * dy) / length, preserve);
-      }
+      for (let i: number = 0; i < index; ++i)
+        intersectQuadrupedRootCircles(first, circles[i]!, (height, shift) => test(height, shift, preserve));
     }
     if (best !== undefined) return best;
   }

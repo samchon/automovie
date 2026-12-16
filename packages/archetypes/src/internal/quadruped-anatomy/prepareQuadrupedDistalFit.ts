@@ -58,6 +58,8 @@ export function prepareQuadrupedDistalFit(
   const canLock: boolean = middle!.low <= 0 && middle!.high >= 0;
   const extension: number = middle!.low > 0 ? radii[2]!
     : middle!.high < 0 ? radii[3]! : radii[0]!;
+  const folded: number = middle!.low > -Math.PI && middle!.high < Math.PI
+    ? Math.min(radii[2]!, radii[3]!) : radii[1]!;
   for (const bend of [lower!.low, lower!.high]) {
     const down: number = c + b * Math.cos(bend);
     const forward: number = -b * Math.sin(bend);
@@ -83,37 +85,54 @@ export function prepareQuadrupedDistalFit(
     const origin = joint === undefined ? target.attachment : glenoidQuadrupedScapula(joint, turn);
     const x: number = target.goal.z + shift - origin.z - c * Math.sin(cannon);
     const y: number = target.goal.y - origin.y + c * Math.cos(cannon);
-    const radius: number = extension;
+    // The inverse derivative also diverges on a loaded leg. Keep the
+    // same bend reserve on both sides of touchdown and release.
+    const radius: number = canLock ? neutralReach : extension;
     let maximum: number = free
-      ? y + radius
+      ? y + radius + (canLock ? 0 : c * (1 - Math.cos(cannon))) - planeRoundoff
       : y + Math.sqrt(Math.max(0, (radius - x) * (radius + x)));
+    let outer: IQuadrupedRootCircle | undefined;
     if (!free) {
+      outer = { y, z: x, radius };
       // On the fore branch A < B, increasing drop decreases B and
       // increases A. On the hind branch these directions reverse.
       // Either limit can stop the rise before full extension.
-      const second: number = cannon - (fore ? lower!.high : lower!.low);
-      const span: number = x - b * Math.sin(second);
-      if (Math.abs(span) < a) {
-        const down: number = Math.sqrt((a - span) * (a + span));
-        const first: number = Math.atan2(span, down);
-        if (branch * (first - second) > 0)
-          maximum = Math.min(maximum, y + b * Math.cos(second) + down);
+      // At a branch change the two bars coincide in direction, so
+      // their outer radius already bounds both sides of the switch.
+      const distal: number = cannon - (fore ? lower!.high : lower!.low);
+      const span: number = x - b * Math.sin(distal);
+      const rise: number = Math.sqrt(Math.max(0, (a - span) * (a + span)));
+      const wrist: number = y + b * Math.cos(distal);
+      if (Math.abs(span) <= a && branch * (Math.atan2(span, rise) - distal) > 0 && wrist + rise < maximum) {
+        maximum = wrist + rise;
+        outer = { y: wrist, z: span, radius: a };
       }
-      const first: number = (fore ? upper!.high : upper!.low) - turn;
-      const reach: number = x - a * Math.sin(first);
-      if (Math.abs(reach) < b) {
-        const down: number = Math.sqrt((b - reach) * (b + reach));
-        const second: number = Math.atan2(reach, down);
-        if (branch * (first - second) > 0)
-          maximum = Math.min(maximum, y + a * Math.cos(first) + down);
+      const proximal: number = (fore ? upper!.high : upper!.low) - turn;
+      const reach: number = x - a * Math.sin(proximal);
+      const down: number = Math.sqrt(Math.max(0, (b - reach) * (b + reach)));
+      const elbow: number = y + a * Math.cos(proximal);
+      if (Math.abs(reach) <= b && branch * (proximal - Math.atan2(reach, down)) > 0 && elbow + down < maximum) {
+        maximum = elbow + down;
+        outer = { y: elbow, z: reach, radius: b };
       }
     }
     const low: number = upper!.low - turn;
     const offset: number = x - a * Math.sin(low);
-    const minimum: number = fore && Math.abs(offset) < b
+    const minimum: number = fore && Math.abs(offset) <= b
       ? y + a * Math.cos(low) + Math.sqrt((b - offset) * (b + offset))
       : -Infinity;
-    return { minimum, maximum };
+    // A planted wrist also has an inner radius. Past it the stifle
+    // would fold beyond its clinical limit even though both bars reach.
+    const inner: number = free || Math.abs(x) > folded ? -Infinity
+      : y + Math.sqrt((folded - x) * (folded + x));
+    return {
+      minimum: Math.max(minimum, inner),
+      maximum,
+      lower: free ? undefined : minimum > inner
+        ? { y: y + a * Math.cos(low), z: offset, radius: b }
+        : { y, z: x, radius: folded },
+      upper: outer,
+    };
   }
 
   /**
@@ -130,6 +149,8 @@ export function prepareQuadrupedDistalFit(
     const { goal, attachment, scapula } = target;
     const delta: number = Math.atan2(goal.z - attachment.z, attachment.y - goal.y) - bearing;
     const bound: number = QUADRUPED_SCAPULA_RANGE * degree / 2;
+    // One unturned pelvis is shared by the two hips. If this support
+    // cannot close at rest, the key's full solve can rotate the pelvis.
     const turn: number = scapula === undefined ? 0 : Math.max(-bound, Math.min(bound, -delta));
     const joint = scapula === undefined ? attachment : glenoidQuadrupedScapula(scapula, turn);
     const sole: number = Math.atan2(tip.z - goal.z, goal.y - tip.y);
@@ -139,7 +160,11 @@ export function prepareQuadrupedDistalFit(
     const y: number = goal.y - joint.y + c * Math.cos(cannon);
     const z: number = goal.z - joint.z - c * Math.sin(cannon);
     const circles: IQuadrupedRootCircle[] = [];
-    if (!free) {
+    // An airborne foot contributes its unshifted reach boundary. Its
+    // circle gives the root a candidate near the next touchdown even
+    // when no loaded limb supplies that boundary.
+    if (free) circles.push({ y, z, radius: extension });
+    else {
       if (canLock) circles.push({ y, z, radius: neutralReach });
       for (const radius of radii) circles.push({ y, z, radius });
       for (const limit of [upper!.low, upper!.high])
@@ -203,7 +228,7 @@ export function prepareQuadrupedDistalFit(
     parent: number,
     preferred: number,
     free: boolean,
-    fixedCannon: boolean = false,
+    fixedCannon: boolean | "guided" = false,
     reserve: boolean = free && canLock,
   ): readonly IAutoMovieVector3[] | undefined {
     const sole: number = Math.atan2(tip.z - ankle.z, ankle.y - tip.y);
@@ -222,9 +247,17 @@ export function prepareQuadrupedDistalFit(
       // are disconnected. Keep wrist Z, place it on the lower arc, and
       // rotate the cannon to recover the requested lift. This joins both
       // ends of the gap without changing the sign of the elbow bend.
+      if (!canLock && fixedCannon === "guided" && drop > extension && down <= extension + c) {
+        // A fixed clinical bend bounds the drop. Rotate the free cannon
+        // toward vertical from its current side, keeping the lift and
+        // placing the wrist directly beneath the attachment.
+        const angle: number = Math.sign(preferred) * Math.acos((down - extension) / c);
+        admit(angle, c * Math.sin(angle) - z);
+        if (best !== undefined) return best;
+      }
       const stop: number = upper!.low - parent;
       const span: number = z - forward - a * Math.sin(stop);
-      if (fore && !fixedCannon && Math.abs(span) < b) {
+      if (fore && fixedCannon !== true && Math.abs(span) < b) {
         const remaining: number = down - a * Math.cos(stop) - Math.sqrt((b - span) * (b + span));
         if (remaining >= -c && remaining <= c * Math.cos(preferred)) {
           const direction: number = Math.sign(preferred || 1) * Math.acos(remaining / c);

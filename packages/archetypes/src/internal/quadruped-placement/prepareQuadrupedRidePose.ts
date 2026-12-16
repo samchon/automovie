@@ -31,6 +31,7 @@ import { boundsQuadrupedRootRange } from "../quadruped-anatomy/boundsQuadrupedRo
 import { cutsQuadrupedForeRoot } from "../quadruped-anatomy/cutsQuadrupedForeRoot";
 import { cutsQuadrupedForeTravel } from "../quadruped-anatomy/cutsQuadrupedForeTravel";
 import { glenoidQuadrupedScapula } from "../quadruped-anatomy/glenoidQuadrupedScapula";
+import { intersectQuadrupedRootCircles } from "../quadruped-anatomy/intersectQuadrupedRootCircles";
 import { leastQuadrupedScapula } from "../quadruped-anatomy/leastQuadrupedScapula";
 import { prepareQuadrupedDistalFit } from "../quadruped-anatomy/prepareQuadrupedDistalFit";
 import { quadrupedPelvisHip } from "../quadruped-anatomy/quadrupedPelvisHip";
@@ -309,7 +310,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         checked = true;
         return;
       }
-      preview = settle(goals, nod, 0, undefined, undefined, 0);
+      preview = settle(goals, nod, 0, undefined, undefined, "preview");
       const { targets, floor } = preview;
       function constraint(limb: AutoMovieArchetypeQuadrupedBody.Limb) {
         const target = targets[limb];
@@ -329,20 +330,57 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       if (selection !== undefined) return selection;
       bindGuide();
       if (guide !== undefined) {
-        const settled = preview !== undefined && guide.shift === 0 ? preview
-          : settle(goals, nod, guide.shift, preview?.preview, preview?.floor, guide.height);
-        let minimum: number = guide.height;
-        let maximum: number = Infinity;
-        for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
+        let settled = preview !== undefined && guide.shift === 0 ? preview
+          : settle(goals, nod, guide.shift, preview?.preview, preview?.floor, "preview");
+        const preferred = guide;
+        type Limb = AutoMovieArchetypeQuadrupedBody.Limb;
+        function vertical(limb: Limb, delta: number) {
           const target = settled.targets[limb];
-          const { turn, cannon, offset } = guide.limbs[limb];
-          const bound = folds[limb].vertical(
-            target.constraint, target.adjustSwing, turn, cannon, target.adjustSwing ? offset : 0,
+          const { turn, cannon, offset } = preferred.limbs[limb];
+          return folds[limb].vertical(
+            target.constraint, target.adjustSwing, turn, cannon, (target.adjustSwing ? offset : 0) - delta,
           );
+        }
+        let minimum: number = settled.floor;
+        let maximum: number = Infinity;
+        let planted: number = settled.floor;
+        const bounds = AutoMovieArchetypeQuadrupedBody.LIMBS.map((limb) => vertical(limb, 0));
+        for (const bound of bounds) {
+          if (bound.lower !== undefined) planted = Math.max(planted, bound.minimum);
           minimum = Math.max(minimum, bound.minimum);
           maximum = Math.min(maximum, bound.maximum);
         }
-        const height: number = Math.max(guide.height, Math.min(maximum, minimum));
+        let height: number = Math.max(settled.floor, Math.min(maximum, Math.max(guide.height, minimum)));
+        if (planted > maximum) {
+          // A vertical slice can miss the common arc even though the next
+          // slice is feasible. Check every pair of planted limits. A change
+          // of the tightest limb cannot select a different pair by itself.
+          let delta: number = Infinity;
+          for (const { upper: hi } of bounds) {
+            if (hi === undefined) continue;
+            for (const { lower: lo, minimum } of bounds)
+              if (lo !== undefined && Number.isFinite(minimum)) consider(hi, lo);
+          }
+          function consider(hi: IQuadrupedRootCircle, lo: IQuadrupedRootCircle): void {
+            intersectQuadrupedRootCircles(hi, lo, (y, z) => {
+              if (y < Math.max(lo.y, hi.y, settled.floor) || Math.abs(z) >= Math.abs(delta)) return;
+              // The intersected pair already meets by construction. Test
+              // every other bound at this shift, including the opposite
+              // end of each participating limb's interval.
+              for (const [index, limb] of AutoMovieArchetypeQuadrupedBody.LIMBS.entries()) {
+                const next = vertical(limb, z);
+                if (bounds[index]!.upper !== hi && next.maximum < y) return;
+                if (bounds[index]!.lower !== lo && next.lower !== undefined && next.minimum > y) return;
+              }
+              delta = z;
+              height = y;
+            });
+          }
+          if (!Number.isFinite(delta))
+            throw new RangeError("The planted limbs have no common guided support");
+          guide = { ...guide, shift: guide.shift + delta };
+          settled = settle(goals, nod, delta, settled.preview, settled.floor, "preview");
+        }
         const pelvis: number = guide.limbs.leftHind.turn;
         const axial: QuadrupedPosePlanMutableGoals = { ...settled.axial };
         if (pelvis !== 0)
@@ -438,7 +476,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     shift: number = 0,
     basePreview?: IQuadrupedPosePlanState,
     knownFloor?: number,
-    fixedHeight?: number,
+    mode?: "preview",
   ): IQuadrupedRidePoseTypesSettled {
     const axial: QuadrupedPosePlanGoals = {
       neck: {
@@ -508,10 +546,8 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       ),
     );
     // A swinging limb unfolds only as far as the common root requires, keeping twice the root chooser's roundoff erosion of reach.
-    if (fixedHeight !== undefined && fixedHeight < floor)
-      throw new RangeError("The guided quadruped trunk crosses its floor");
-    const settled: IQuadrupedRootRangeRelaxed = fixedHeight !== undefined
-      ? { range: { minimum: fixedHeight, maximum: fixedHeight }, constraints }
+    const settled: IQuadrupedRootRangeRelaxed = mode === "preview"
+      ? { range: { minimum: floor, maximum: floor }, constraints }
       : relaxQuadrupedRootRange(
       constraints,
       floor,
@@ -929,7 +965,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           { ...attachment, y: attachment.y + height },
           { ...ankle, z: ankle.z + shift },
           { ...target.endpoint, z: target.endpoint.z + shift },
-          turn, cannon, target.adjustSwing,
+          turn, cannon, target.adjustSwing, "guided",
         );
         if (points !== undefined) return points;
         throw new RangeError(`The ${limb} cannot close its guided stance`);
