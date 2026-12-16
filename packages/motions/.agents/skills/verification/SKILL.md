@@ -21,6 +21,8 @@ Compare an incremental edit with a fresh preparation. Change a live input behind
 
 ## Measure the whole performance
 
+Before choosing a fix, count repeated work at the actual caller and identify what triggered it. Eliminate unnecessary work before tuning arithmetic.
+
 Follow the script through compilation to every requested actor and consumer. Separate startup, single-core preparation and sampling. Compare preparation with the take budget. Aim to sample hundreds of actors within one frame while leaving most of it for rendering.
 
 Repeat under matched inputs, quality and load. Keep tolerances fixed. Report latency, work counts and memory separately for successful and refused runs. A cheaper operation establishes only a local saving. State which scales and outcomes remain unverified.

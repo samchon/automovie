@@ -7,30 +7,28 @@ description: Eliminates unnecessary work in motion preparation and playback.
 
 ## Work backward from the outcome
 
-Film gives us the future. Fix the decisive instant, the required pose and the relative velocity. Solve the approach from those constraints and the actual entry state.
+Use what the screenplay fixes in advance. Set the decisive instant, contact frame and relative velocity. Work back to the actual entry state.
 
-For a shared contact, choose one feasible time and frame. Derive both paths from that meeting. Maintain contact in the moving surface's frame until release.
+Read a known partner trajectory at the event. If both paths are free, solve one meeting for both. Maintain contact in the carrier's frame until release.
 
 ## Prepare by input
 
-Use partial application to separate inputs by lifetime. Each stage captures immutable results and returns a function of the remaining inputs.
+Apply functions in stages. Capture immutable results and return a function of the remaining inputs. Classify each field separately. A moving prop can have fixed dimensions and a fixed local grip.
 
-`compile(template) → bind(rig) → prepare(entry, target, timing) → sample(t)`
-
-Split individual expressions the same way. Bind link lengths once. Prepare a fixed grip in the object's frame. At playback, apply only the changing transform.
-
-Keep live observations explicit so the [compiler](../compiler/SKILL.md) can track them. A sample must give the same pose regardless of the previous seek.
+Let the [compiler](../compiler/SKILL.md) see live dependencies. Share segment lookups only within their validity interval. Any time must be readable first.
 
 ## Solve only what remains
 
-Prefer closed forms. For two links of lengths `a, b`, a target at distance `d` requires `|a − b| ≤ d ≤ a + b`. Where the reach spheres intersect in a circle, search only the arcs allowed by joint limits and clearance.
+Establish supports before reaches. Prefer closed forms, restrict the feasible set and optimize only unresolved freedoms. Enlarge the solve only where constraints couple the parts.
 
-Fit decisive poses before building paths. Choose the curve by its boundary conditions.
+Two links require `|a − b| ≤ d ≤ a + b` for reach distance `d`. Where the reach spheres intersect in a circle, use the projected pole if admissible. Otherwise resolve the bend on feasible arcs.
 
-- Between stops with zero endpoint acceleration, use minimum-jerk progress `10u³ − 15u⁴ + 6u⁵` for normalized time `u`. Its peak speed is `1.875` times the mean.
-- For prescribed velocities, use Hermite tangents. At an impact, distinguish incoming and outgoing rates.
+Fit keys at changes of constraint, independently of frame rate.
+
+- Between stops with zero endpoint acceleration, minimum-jerk progress `10u³ − 15u⁴ + 6u⁵` peaks in speed at 1.875 times the mean.
+- Use Hermite tangents for prescribed velocities. Separate incoming and outgoing rates at impact.
 - For intermediate keys, estimate tangents with modified Akima and limit overshoot.
 
-Bound polynomial positions and rates with Bernstein coefficients. An interval clears if maximum relative travel stays below the available clearance margin. Refine only uncertain intervals.
+Bound polynomial joint coordinates and rates with Bernstein coefficients. Include rotation when bounding relative travel against clearance. Refine uncertain spans. Repair adjacent keys until both joins satisfy continuity and rate limits.
 
-Simulate only an unavoidable stateful response over its active interval. [Verify the whole performance](../verification/SKILL.md) at unchanged quality.
+Simulate only a response that kinematics cannot express, over its active interval.
