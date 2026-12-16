@@ -21,6 +21,7 @@ import { planGltfCuts } from "./planGltfCuts";
 import { readGltfSample } from "./readGltfSample";
 import { recordGltfObservation } from "./recordGltfObservation";
 import { refineGltfTrack } from "./refineGltfTrack";
+import { shareGltfRefinement } from "./shareGltfRefinement";
 import { reportGltfDisplacement } from "./reportGltfDisplacement";
 import { resolveGltfTracks } from "./resolveGltfTracks";
 import { isGltfNodePath } from "./isGltfNodePath";
@@ -110,21 +111,49 @@ export function prepareGltfAnimation(
     if (discontinuity) return discontinuity;
     const verify: (() => IAutoMovieExportError | null)[] = [];
     const rotations: Map<number, number> = new Map();
+    const splits: Map<number, Map<number, number>> = new Map();
+    let extended: boolean = false;
+    function split(left: number, right: number, middle: number): void {
+      let ends: Map<number, number> | undefined = splits.get(left);
+      if (!ends) {
+        ends = new Map();
+        splits.set(left, ends);
+      }
+      if (!ends.has(right)) {
+        ends.set(right, middle);
+        extended = true;
+      }
+    }
+    for (const [index, track] of adaptive.entries()) {
+      const failure: IAutoMovieExportError | null = refineGltfTrack(track, span.start, track.tolerance!,
+        (time: number) => read(track, index, time), animation.name, adaptive.length > 1 ? split : undefined);
+      if (failure) return failure;
+    }
+    // Every borrowed subdivision adds a distinct key. If it exposes a
+    // still finer excursion, only that track needs another pass unless
+    // a new observation or subdivision became available to its peers.
+    let dirty: Set<number> | undefined;
+    while (splits.size) {
+      extended = false;
+      const changed: Set<number> = new Set();
+      const before: number = samples!.size;
+      const failure: IAutoMovieExportError | null = shareGltfRefinement(adaptive, span.start, samples!, splits,
+        (slot: number, interval: readonly [number, number, number]): IAutoMovieExportError | null => {
+          changed.add(slot);
+          const track: IGltfTrack = adaptive[slot]!;
+          return refineGltfTrack(track, span.start, track.tolerance!,
+            (time: number) => read(track, slot, time), animation.name, split, interval);
+        }, dirty);
+      if (failure) return failure;
+      if (!changed.size) break;
+      dirty = !extended && before === samples!.size ? changed : undefined;
+    }
     let nextAdaptive: number = 0;
     for (const track of tracks) {
       const index: number = track.channel.interpolation === "sampled" ? nextAdaptive++ : -1;
-      function read(time: number): number[] | IAutoMovieExportError {
-        const existing: number[] | undefined = samples?.get(time)?.[index];
-        if (existing) return existing;
-        const frame: ReturnType<typeof sample> = sample(time);
-        return Array.isArray(frame) ? frame[track.slot]! : frame;
-      }
-      if (track.channel.interpolation === "sampled") {
-        const failure: IAutoMovieExportError | null = refineGltfTrack(track, span.start, track.tolerance!, read, animation.name);
-        if (failure) return failure;
-      }
       const error: IAutoMovieExportError | null = encodeGltfTrack(asset.buffer, animation, inputs, track, span.start, pointer, file, outcomes,
-        read, (): boolean => ++counter.calls <= request.limits.samples, verify, samples, index, pending.interruption);
+        (time: number) => read(track, index, time), (): boolean => ++counter.calls <= request.limits.samples,
+        verify, samples, index, pending.interruption);
       if (error) return error;
       if (track.channel.path === "rotation") rotations.set(track.node, outcomes.length - 1);
     }
@@ -139,6 +168,13 @@ export function prepareGltfAnimation(
     if (rotations.size) reportGltfDisplacement(asset.nodes, tracks, samples, rotations, outcomes);
     asset.animations.push(animation);
     return null;
+
+    function read(track: IGltfTrack, index: number, time: number): number[] | IAutoMovieExportError {
+      const existing: number[] | undefined = samples?.get(time)?.[index];
+      if (existing) return existing;
+      const frame: ReturnType<typeof sample> = sample(time);
+      return Array.isArray(frame) ? frame[track.slot]! : frame;
+    }
 
     function sample(
       time: number,

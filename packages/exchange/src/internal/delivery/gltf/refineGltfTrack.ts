@@ -17,13 +17,28 @@ export function refineGltfTrack(
   tolerance: number,
   sample: (time: number) => number[] | IAutoMovieExportError,
   clip: string,
+  split?: (left: number, right: number, middle: number) => void,
+  borrowed?: readonly [number, number, number],
 ): IAutoMovieExportError | null {
-  const keys: number[] = Array.from(track.keys.keys());
   // The midpoint of a child is the parent's observed quarter point.
   // Recomputing its seconds via the rounded pivot can differ by an ulp.
   const stack: [number, number, number, number[] | undefined][] = [];
-  for (let i: number = keys.length - 1; i > 0; --i)
-    stack.push([keys[i - 1]!, keys[i]!, 0, undefined]);
+  if (borrowed) {
+    // The parent passed its own probes but failed a sibling's observation.
+    // Reuse its original quarters as the children's exact midpoint clocks.
+    const [left, middle, right] = borrowed;
+    const first: number = left + 0.25 * (right - left);
+    const last: number = left + 0.75 * (right - left);
+    const a: number[] | IAutoMovieExportError = sample(first);
+    if (!Array.isArray(a)) return a;
+    const b: number[] | IAutoMovieExportError = sample(last);
+    if (!Array.isArray(b)) return b;
+    stack.push([middle, right, last, b], [left, middle, first, a]);
+  } else {
+    const keys: number[] = Array.from(track.keys.keys());
+    for (let i: number = keys.length - 1; i > 0; --i)
+      stack.push([keys[i - 1]!, keys[i]!, 0, undefined]);
+  }
   const estimate: number[] = new Array<number>(track.width);
   const points: number[] = [];
   const ratios: number[] = [];
@@ -82,6 +97,7 @@ export function refineGltfTrack(
     if (worst > tolerance) {
       const middle: number = points[1]!;
       track.keys.set(middle, rows[1]!);
+      split?.(left, right, middle);
       stack.push([middle, right, points[2]!, rows[2]!], [left, middle, points[0]!, rows[0]!]);
     } else if (worst > (track.residual ?? 0)) {
       track.residual = worst;

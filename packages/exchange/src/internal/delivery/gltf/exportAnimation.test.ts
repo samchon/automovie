@@ -223,6 +223,51 @@ describe("local glTF animation channels", (): void => {
     assert.deepEqual(observation.witness.slice(0, 4), ["observed-curve", law, "local-second", "0.5"]);
   });
 
+  test.each([
+    [false, 1 / 256, 35], [true, 1 / 256, 35],
+    [false, 1 / 16, 19], [true, 1 / 16, 19],
+  ] as const)("keeps a short excursion, reversed %s, sibling error %s, calls %s", async (
+    reverse: boolean, tolerance: number, samples: number,
+  ): Promise<void> => {
+    // A triangle peaking at 1/8 vanishes at each quarter of the full span.
+    // Scale needs eighths or halves (chord error h²/4). For halves the
+    // left child reveals the peak but needs eight more observations to
+    // verify its three linear pieces. Include both endpoint limits.
+    const channels: IAutoMovieExportSource.IChannel[] = [
+      { ...root, interpolation: "sampled", times: [] },
+      { ...root, path: "scale", interpolation: "sampled", times: [] },
+      { ...root, path: "rotation", interpolation: "sampled", times: [] },
+    ];
+    const calls: Set<string> = new Set();
+    const doc: Document = await read({
+      id: "move", duration: 1, channels: reverse ? channels.reverse() : channels,
+      sample(t: number, side: "before" | "at" | "after"): number[][] {
+        assert.ok(!calls.has(t + side));
+        calls.add(t + side);
+        const pose: number[][] = [[Math.max(0, 1 - Math.abs(8 * t - 1)), 0, 0], [1 + t * t, 1, 1], [0, 0, 0, 1]];
+        return reverse ? pose.reverse() : pose;
+      },
+    }, {
+      ...request, limits: { ...request.limits, samples },
+      allow: [...request.allow, { feature: "animation", loss: "baked", source: null }],
+      budgets: [
+        { feature: "animation", metric: "position-m", maximum: 0, coverage: "sampled" },
+        { feature: "animation", metric: "angle-rad", maximum: 0, coverage: "sampled" },
+        { feature: "animation", metric: "scale", maximum: tolerance, coverage: "sampled" },
+      ],
+    });
+    assert.equal(calls.size, samples);
+    const samplers: AnimationSampler[] = doc.getRoot().listAnimations()[0]!.listSamplers();
+    if (reverse) samplers.reverse();
+    assert.equal(samplers[2]!.getInput()!.getCount(), 2);
+    const keys = samplers[0]!.getInput()!.getArray()!;
+    assert.equal(keys.length, 5);
+    assert.equal(samplers[1]!.getInput()!.getCount(), 1 + 1 / (2 * Math.sqrt(tolerance)));
+    const peak: number = Array.from(keys).indexOf(0.125);
+    assert.ok(peak > 0);
+    assert.equal(samplers[0]!.getOutput()!.getArray()![3 * peak], 1);
+  });
+
   test("charges an additional opaque observation against its own sampled curve", async (): Promise<void> => {
     const calls: Set<string> = new Set();
     const plan: Awaited<ReturnType<typeof prepare>> = await prepare({
