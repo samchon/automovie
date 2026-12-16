@@ -14,6 +14,7 @@ import { trainFaceFit } from "../../photo-training/trainFaceFit";
 import { createPhotoFace } from "../../test/createPhotoFace";
 import { createPhotoHead } from "../../test/createPhotoHead";
 import type { IFaceModel } from "./IFaceModel";
+import { FACE_FIT_FILE } from "./FACE_FIT_FILE";
 import { correctFaceSpans, decodeFaceFit } from "./faceModel";
 import { FACE_AXES, FACE_INPUTS } from "./faceProjection";
 import { loadFaceFit } from "./loadFaceFit";
@@ -123,7 +124,30 @@ test("select only improved axes, replay held-out predictions and reject incompat
   }
 });
 
-test("retry stale face coefficients and predict MediaPipe 17 from the v2 HM08 lip target", async () => {
+test("both storage paths reject a changed gzip header and retry with the installed bytes", async () => {
+  const original = new Uint8Array(await readFile(path.resolve(__dirname, "../../../../build", FACE_FIT_FILE)));
+  const changed = original.slice();
+  changed[5] ^= 1; // The modification timestamp leaves the decoded coefficients unchanged.
+  const expected = await decodeFaceFit(original.buffer, "preview");
+  assert.deepEqual(await decodeFaceFit(changed.buffer, "preview"), expected);
+  let calls: number = 0;
+  async function read(): Promise<ArrayBuffer> {
+    return ++calls === 1 ? changed.buffer : original.buffer;
+  }
+  await assert.rejects(loadFaceFit(read), /do not match/);
+  const model = await loadFaceFit(read);
+  assert.deepEqual(model, expected);
+  assert.equal(await loadFaceFit(read), model);
+  assert.equal(calls, 2);
+  // The URL fragment keeps the appended model key out of the in-memory response body.
+  function address(bytes: Uint8Array): string {
+    return "data:application/gzip;base64," + Buffer.from(bytes).toString("base64") + "#";
+  }
+  await assert.rejects(loadFaceFit(address(changed)), /do not match/);
+  assert.deepEqual(await loadFaceFit(address(original)), expected);
+});
+
+test("reject stale face coefficients and predict MediaPipe 17 from the v2 HM08 lip target", async () => {
   // The only change is vertex 492. Its two chords lose 0 and 2/5 of their
   // spatial lengths in projection (6 mm flat and a 9:12:15 mm triangle).
   const vertices: Float64Array = new Float64Array(3 * 7205);
@@ -140,14 +164,8 @@ test("retry stale face coefficients and predict MediaPipe 17 from the v2 HM08 li
   assert.equal(document.version, 2);
   const stale: ArrayBuffer = gzip({ ...document, version: 1 });
   const current: ArrayBuffer = gzip(document);
-  let reads: number = 0;
-  async function read(): Promise<ArrayBuffer> {
-    return ++reads === 1 ? stale : current;
-  }
-  await assert.rejects(loadFaceFit(read), /incompatible/);
-  const model = await loadFaceFit(read);
-  assert.equal(await loadFaceFit(read), model);
-  assert.equal(reads, 2);
+  await assert.rejects(decodeFaceFit(stale, "preview"), /incompatible/);
+  const model = await decodeFaceFit(current, "preview");
   const face = createPhotoFace({
     pixelsPerCentimetre: 10,
     sites: { 33: [-5, 2, 0], 263: [5, 2, 0], 133: [-2, 2, 0], 362: [2, 2, 0] },

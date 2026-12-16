@@ -22,6 +22,41 @@ async function opened(runtime: IPhotoDetectorSession): Promise<IPhotoDetectorSes
 }
 
 describe("openPhotoDetector", () => {
+  it("allows independent CPU workers to progress while each keeps one active graph", async () => {
+    for (const backend of ["cpu", "webgl"] as const) {
+      const events: number[] = [];
+      let release!: () => void;
+      const active = new Promise<void>((resolve) => { release = resolve; });
+      async function worker(): Promise<IPhotoDetectorSession> {
+        const result = await openPhotoDetector(async () => ({
+          success: true,
+          value: {
+            close(): void {},
+            async detect(file: Blob): Promise<IPhotoDetectorResult<IPhotoDetection>> {
+              events.push(file.size);
+              await active;
+              return { success: true, value: { width: 4, height: 3, backend, person: null, face: null } };
+            },
+          },
+        }), undefined, backend);
+        assert.ok(result.success);
+        return result.value;
+      }
+      const first = await worker();
+      const second = await worker();
+      const reads = [first, first, second].map((session, index) =>
+        session.detect(new Blob(["x".repeat(index + 1)]), BUDGET, null));
+      await new Promise<void>((resolve) => { setImmediate(resolve); });
+      const started = events.slice();
+      release();
+      await Promise.all(reads);
+      first.close();
+      second.close();
+      assert.deepEqual(started, backend === "cpu" ? [1, 3] : [1]);
+      assert.deepEqual(events, backend === "cpu" ? [1, 3, 2] : [1, 2, 3]);
+    }
+  });
+
   it("serializes graph execution across subjects and recovers after a failed read", async () => {
     const events: string[] = [];
     const runtime: IPhotoDetectorSession = {

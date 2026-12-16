@@ -19,7 +19,7 @@ export namespace PhotoDetector {
       return openPhotoWorker(new Worker(url, { type: "module" }), {
         type: "open", models: new URL(".", url).href, backend,
       }, stop);
-    }, signal);
+    }, signal, backend);
   }
 
   /** Segment a 512 by 512 still. A null reading means no opaque hair was found. */

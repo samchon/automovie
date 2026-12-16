@@ -107,7 +107,7 @@ jobs:
           branch: photo-models
           folder: publication
           target-folder: ${{ env.DESTINATION }}
-          # Only the generated files under the selected stage are replaced.
+          # Existing 0.5.x installers still download face-v1 from this directory.
           clean: false
       - name: Verify the published bytes
         run: |

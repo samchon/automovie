@@ -3,12 +3,14 @@ import type { IPhotoDetectorBudget } from "../../../photo/runtime/structures/IPh
 import type { IPhotoDetectorResult } from "../../../photo/runtime/structures/IPhotoDetectorResult";
 import type { IPhotoDetectorSession } from "../../../photo/runtime/structures/IPhotoDetectorSession";
 import type { IPhotoRegion } from "../../../photo/runtime/structures/IPhotoRegion";
+import type { PhotoDetectorBackend } from "../../../photo/runtime/structures/PhotoDetectorBackend";
 
-// One GPU dispatch at a time, including while a previous subject is closing.
-let queue: Promise<void> = Promise.resolve();
+// GPU dispatch and callers sharing a runtime serialize across subjects.
+const shared = { tail: Promise.resolve() };
 
 /**
- * Serialize backend selection and inference.
+ * Serialize backend selection and inference within each CPU worker. A second
+ * CPU worker owns a separate graph, tensor registry and response channel.
  *
  * Cancel pending answers and signal the runtime immediately. Queue disposal
  * after the outstanding call settles. A worker terminates on the signal.
@@ -16,14 +18,16 @@ let queue: Promise<void> = Promise.resolve();
 export function openPhotoDetector(
   load: (signal: AbortSignal) => Promise<IPhotoDetectorResult<IPhotoDetectorSession>>,
   signal?: AbortSignal,
+  workerBackend?: PhotoDetectorBackend,
 ): Promise<IPhotoDetectorResult<IPhotoDetectorSession>> {
+  const queue = workerBackend === "cpu" ? { tail: Promise.resolve() } : shared;
   const lifetime: AbortController = new AbortController();
   let runtime: IPhotoDetectorSession | undefined;
 
   function close(): void {
     if (lifetime.signal.aborted) return;
     lifetime.abort();
-    queue = queue.then((): void => {
+    queue.tail = queue.tail.then((): void => {
       const active: IPhotoDetectorSession | undefined = runtime;
       runtime = undefined;
       active?.close();
@@ -49,7 +53,7 @@ export function openPhotoDetector(
       }
       stop?.addEventListener("abort", close, { once: true });
       lifetime.signal.addEventListener("abort", abort, { once: true });
-      queue = queue.then(async (): Promise<void> => {
+      queue.tail = queue.tail.then(async (): Promise<void> => {
         if (lifetime.signal.aborted) return;
         try {
           resolve(await task());

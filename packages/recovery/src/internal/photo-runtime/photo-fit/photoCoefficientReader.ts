@@ -16,13 +16,16 @@ export function photoCoefficientReader<T>(
   return (models: string | PhotoModelLoader = "/models/photo"): Promise<T> => {
     if (!reader || source !== models) {
       reader = prepare(async (): Promise<ArrayBuffer> => {
-        if (typeof models === "function") return models(name);
-        const key: string = pin ? name + "?sha256=" + pin.sha256 : name;
-        const response: Response = await fetch(models.replace(/\/+$/u, "") + "/" + key, {
-          mode: "same-origin", redirect: "error", cache: "no-cache", signal: AbortSignal.timeout(30_000),
-        });
-        if (!response.ok) throw new Error(`Photo model request failed (${response.status}).`);
-        const bytes: ArrayBuffer = await response.arrayBuffer();
+        let bytes: ArrayBuffer;
+        if (typeof models === "function") bytes = await models(name);
+        else {
+          const key: string = pin ? name + "?sha256=" + pin.sha256 : name;
+          const response: Response = await fetch(models.replace(/\/+$/u, "") + "/" + key, {
+            mode: "same-origin", redirect: "error", cache: "no-cache", signal: AbortSignal.timeout(30_000),
+          });
+          if (!response.ok) throw new Error(`Photo model request failed (${response.status}).`);
+          bytes = await response.arrayBuffer();
+        }
         if (pin && !(await verifyPhotoModelFile(pin, bytes)))
           throw new Error("The photo coefficients do not match the installed model.");
         return bytes;
