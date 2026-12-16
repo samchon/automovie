@@ -50,6 +50,18 @@ export namespace AutoMovieCoreViewHermite {
     return implementation.read(curve, x);
   }
 
+  /**
+   * Value and first three derivatives for a frame driven by the tangent.
+   * At a C2 knot the third derivative uses the right span, except at the
+   * final knot where only the left span exists. Extensions are linear.
+   */
+  export function readThroughThird(
+    curve: IAutoMovieViewHermite.ICurve,
+    x: number,
+  ): [number, number, number, number] {
+    return implementation.read(curve, x, true);
+  }
+
   /** Additional isolated zero-slope parameters strictly inside each source span. */
   export function critical(curve: IAutoMovieViewHermite.ICurve): number[] {
     return implementation.critical(curve);
