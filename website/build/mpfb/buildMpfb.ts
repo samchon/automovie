@@ -9,6 +9,8 @@ export interface IMpfb {
   /** Body quads in source order, indexed from zero. */
   faces: readonly (readonly number[])[];
   vertexCount: number;
+  /** Decode a local sculpt displacement against the same OBJ index domain. */
+  displacement(text: string): IMpfbDelta;
   /**
    * Return fresh XYZ triples in metres with Z up and the lowest point at zero.
    *
@@ -76,6 +78,7 @@ export async function buildMpfb(
   return {
     faces: geometry.faces,
     vertexCount: geometry.base.length / 3,
+    displacement: (text: string): IMpfbDelta => readMpfbDelta(text, geometry),
     mesh(parameters: readonly number[]): Float64Array {
       if (parameters.length !== axes.length)
         throw new Error("Expected six MPFB2 body parameters.");

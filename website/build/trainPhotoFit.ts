@@ -3,6 +3,9 @@ import path from "node:path";
 import { constants, gzipSync } from "node:zlib";
 
 import { PHOTO_FIT_LEVELS } from "../src/recovery/internal/photo-fit/PHOTO_FIT_LEVELS";
+import { decodeFaceFit } from "../src/recovery/internal/face-fit/faceModel";
+import { prepareFaceSampler, type IFaceSample } from "./face-fit/sampleFace";
+import { evaluateFaceFit, trainFaceFit } from "./face-fit/trainFaceFit";
 import { decodePhotoFit } from "../src/recovery/internal/photo-fit/decodePhotoFit";
 import { predictPhotoModel, trainPhotoModel } from "../src/recovery/internal/photo-fit/tensor";
 import { loadMpfb } from "./mpfb/loadMpfb";
@@ -29,11 +32,24 @@ async function main(): Promise<void> {
   // its labels. Keep these camera-independent sections and the held-out split,
   // then version the physical outputs separately from MPFB's unitless sliders.
   const body = await loadMpfb(root);
-  const profile = (controls: number[]): number[] =>
-    measureMpfb(body.mesh(controls), body.faces, PHOTO_FIT_LEVELS);
+  const sampler = await prepareFaceSampler(root, body);
+  function profiles(rows: number[][], partition: "training" | "validation" | "boundary") {
+    const sample = sampler(partition);
+    const faces: IFaceSample[] = [];
+    const widths = rows.map((controls, index) => {
+      const mesh = body.mesh(controls);
+      const profile = measureMpfb(mesh, body.faces, PHOTO_FIT_LEVELS);
+      faces.push(sample(mesh, index));
+      return profile;
+    });
+    return { widths, faces };
+  }
   console.time("Fit synthetic profiles");
-  const model = await trainPhotoModel(training.map(profile), training);
-  const inputs = validation.map(profile);
+  const train = profiles(training, "training");
+  const validate = profiles(validation, "validation");
+  const stress = profiles(boundary, "boundary");
+  const model = await trainPhotoModel(train.widths, training);
+  const inputs = validate.widths;
   const front = inputs.map(row => row.map((x, i) => i < PHOTO_FIT_LEVELS.length ? x : null));
   const result = {
     version: 1, stage, levels: PHOTO_FIT_LEVELS, model,
@@ -43,7 +59,7 @@ async function main(): Promise<void> {
     baseline: mae(validation, validation.map(() => model.intercept)),
     paired: mae(validation, await predictPhotoModel(model, inputs)),
     front: mae(validation, await predictPhotoModel(model, front)),
-    boundary: mae(boundary, await predictPhotoModel(model, boundary.map(profile))),
+    boundary: mae(boundary, await predictPhotoModel(model, stress.widths)),
   };
   console.timeEnd("Fit synthetic profiles");
   const { model: coefficients, ...report } = result;
@@ -61,6 +77,23 @@ async function main(): Promise<void> {
   if (JSON.stringify(restored.model) !== JSON.stringify(coefficients) ||
       JSON.stringify(mae(validation, await predictPhotoModel(restored.model, inputs))) !== JSON.stringify(result.paired))
     throw new Error("Published coefficients changed the held-out predictions.");
+
+  const face = await trainFaceFit(train.faces, validate.faces, stress.faces);
+  const { heldOut, calibration } = face.report;
+  console.log("Face synthetic MAE in mm", JSON.stringify({
+    axes: face.axes, enabled: face.model.enabled, ...face.report,
+  }, null, 2));
+  if (!(heldOut.fitted.reduce(sum) < heldOut.projected.reduce(sum)))
+    throw new Error("Face corrections must improve on projection on the reserved synthetic faces.");
+  const faceJson = JSON.stringify({ version: 1, stage, ...face, source: result.source, assets: result.assets });
+  const faceGzip = gzipSync(faceJson, { level: constants.Z_BEST_COMPRESSION });
+  console.log(`Face coefficient bytes: ${Buffer.byteLength(faceJson)} JSON, ${faceGzip.length} gzip`);
+  const faceFile = path.join(output, "face-v1.json.gz");
+  await writeFile(faceFile, faceGzip);
+  const decoded = await decodeFaceFit(new Uint8Array(await readFile(faceFile)).buffer, stage);
+  if (JSON.stringify(decoded) !== JSON.stringify(face.model) ||
+      JSON.stringify(evaluateFaceFit(decoded, validate.faces.slice(calibration.count))) !== JSON.stringify(heldOut))
+    throw new Error("Published facial coefficients changed the held-out predictions.");
 }
 
 function sum(a: number, b: number): number {

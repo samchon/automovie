@@ -1,10 +1,14 @@
 import type { IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
 import type { IPhotoFace } from "../../recovery/structures/IPhotoFace";
+import type { IFaceModel } from "../../recovery/internal/face-fit/faceModel";
+import { FACE_AXES } from "../../recovery/internal/face-fit/faceProjection";
+import { predictFaceFit } from "../../recovery/internal/face-fit/predictFaceFit";
 
 interface IEstimate {
   field: string;
   value: number;
+  learned?: boolean;
 }
 
 interface IFit {
@@ -24,7 +28,9 @@ interface IFit {
  * https://github.com/google-ai-edge/mediapipe/blob/c2dfc22b/mediapipe/python/solutions/face_mesh_connections.py
  * https://github.com/directed-games/charbaby/blob/047e164/src/charbaby/stages/features.py
  */
-export function fitPhotoFace(head: IAutoMovieHumanHeadIdentity, face: IPhotoFace, mmPerPixel?: number): IFit {
+export function fitPhotoFace(
+  head: IAutoMovieHumanHeadIdentity, face: IPhotoFace, mmPerPixel?: number, model?: IFaceModel,
+): IFit {
   const estimates: IEstimate[] = [];
   function chord(a: number, b: number): number {
     const p = face.points[a];
@@ -35,6 +41,16 @@ export function fitPhotoFace(head: IAutoMovieHumanHeadIdentity, face: IPhotoFace
   const cheeks = chord(234, 454);
   const scale = mmPerPixel ?? head.faceWidth / cheeks;
   if (!(scale > 0 && Number.isFinite(scale))) return { head, estimates };
+  const corrections = model && predictFaceFit(model, face);
+
+  function corrected(index: number, min: number, max: number): number | undefined {
+    const pixels = corrections?.[index];
+    if (pixels == null) return undefined;
+    const value = pixels * scale;
+    if (!(value >= min && value <= max)) return undefined;
+    estimates.push({ field: FACE_AXES[index], value, learned: true });
+    return value;
+  }
 
   // Use the Human field domains. A clipped value would invent a measurement.
   function span(field: string, pixels: number, min: number, max: number, baseline: number): number {
@@ -44,9 +60,13 @@ export function fitPhotoFace(head: IAutoMovieHumanHeadIdentity, face: IPhotoFace
     return value;
   }
   const { eyePair, mouth, nose } = head.face;
+  const upperLipHeight = corrected(4, 8, 40);
+  const upperFacialHeight = corrected(5, 40, 120);
   return {
     head: {
       ...head,
+      ...(upperLipHeight === undefined ? {} : { upperLipHeight }),
+      ...(upperFacialHeight === undefined ? {} : { upperFacialHeight }),
       faceWidth: mmPerPixel === undefined ? head.faceWidth : span("faceWidth", cheeks, 50, 200, head.faceWidth),
       mandibularWidth: span("mandibularWidth", chord(172, 397), 40, 180, head.mandibularWidth),
       face: {
@@ -54,23 +74,28 @@ export function fitPhotoFace(head: IAutoMovieHumanHeadIdentity, face: IPhotoFace
         intercanthalWidth: span("face.intercanthalWidth", chord(133, 362), 10, 60, head.face.intercanthalWidth),
         eyePair: {
           left: {
-            palpebralFissureLength: span("face.eyePair.left.palpebralFissureLength", chord(362, 263), 10, 50,
+            palpebralFissureLength: corrected(0, 10, 50) ?? span("face.eyePair.left.palpebralFissureLength", chord(362, 263), 10, 50,
               eyePair.left.palpebralFissureLength),
             palpebralFissureHeight: span("face.eyePair.left.palpebralFissureHeight", chord(386, 374), 3, 20,
               eyePair.left.palpebralFissureHeight),
           },
           right: {
-            palpebralFissureLength: span("face.eyePair.right.palpebralFissureLength", chord(133, 33), 10, 50,
+            palpebralFissureLength: corrected(1, 10, 50) ?? span("face.eyePair.right.palpebralFissureLength", chord(133, 33), 10, 50,
               eyePair.right.palpebralFissureLength),
             palpebralFissureHeight: span("face.eyePair.right.palpebralFissureHeight", chord(159, 145), 3, 20,
               eyePair.right.palpebralFissureHeight),
           },
         },
-        nose: { ...nose, width: span("face.nose.width", chord(98, 327), 10, 70, nose.width) },
+        nose: {
+          ...nose,
+          width: span("face.nose.width", chord(98, 327), 10, 70, nose.width),
+          height: corrected(3, 15, 90) ?? nose.height,
+        },
         mouth: {
           width: span("face.mouth.width", chord(61, 291), 15, 90, mouth.width),
           upperVermilionHeight: span("face.mouth.upperVermilionHeight", chord(0, 13), 1, 25, mouth.upperVermilionHeight),
-          lowerVermilionHeight: span("face.mouth.lowerVermilionHeight", chord(14, 17), 1, 25, mouth.lowerVermilionHeight),
+          lowerVermilionHeight: corrected(2, 1, 25) ??
+            span("face.mouth.lowerVermilionHeight", chord(14, 17), 1, 25, mouth.lowerVermilionHeight),
         },
       },
     },

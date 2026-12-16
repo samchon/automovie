@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPhotoFace } from "../../recovery/structures/IPhotoFace";
+import { FACE_AXES, FACE_INPUTS } from "../../recovery/internal/face-fit/faceProjection";
 import { fitPhotoFace } from "./fitPhotoFace";
 
 function baseline(): IAutoMovieHumanHeadIdentity {
@@ -65,6 +66,31 @@ test("without a scale, the inner eye span is one fifth of the baseline cheek wid
   near(head.faceWidth, 140);
   near(head.face.intercanthalWidth, 28);
   assert.ok(!estimates.some((entry) => entry.field === "faceWidth"));
+});
+
+test("learned spans replace only supported measurements and require complete front evidence", () => {
+  const face = front();
+  face.points[8] = { x: 250, y: 160 };
+  face.points[2] = { x: 250, y: 256 };
+  face.points[13] = face.points[14] = { x: 250, y: 300 };
+  face.points[17] = { x: 250, y: 316 };
+  const model = {
+    mean: FACE_INPUTS.map(() => 0.5), scale: FACE_INPUTS.map(() => 1),
+    intercept: FACE_AXES.map(() => 0.25), maximum: FACE_AXES.map(() => 0.5),
+    weights: FACE_AXES.map(() => FACE_INPUTS.map(() => 0)),
+    enabled: [true, false, false, true, false, false],
+  };
+  const fit = fitPhotoFace(baseline(), face, 0.5, model);
+  near(fit.head.face.eyePair.left.palpebralFissureLength, 44);
+  near(fit.head.face.eyePair.right.palpebralFissureLength, 30);
+  near(fit.head.face.nose.height, 64);
+  assert.equal(fit.estimates.filter(item => item.learned).length, 2);
+  assert.equal(fit.estimates.filter(item => item.field === "face.eyePair.left.palpebralFissureLength").length, 1);
+  face.points[8] = face.points[2]!;
+  const partial = fitPhotoFace(baseline(), face, 0.5, model);
+  near(partial.head.face.eyePair.left.palpebralFissureLength, 33);
+  near(partial.head.face.nose.height, 50);
+  assert.ok(!partial.estimates.some(item => item.learned));
 });
 
 test("jaw, eyelids and lip bands remain independent even at the accepted height limits", () => {

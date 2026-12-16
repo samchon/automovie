@@ -30,7 +30,7 @@ function indices(length: number): number[] {
   return Array.from({ length }, (_, i) => i);
 }
 
-function solveWeights(model: IPhotoModel, columns: number[]): Weights {
+export function solveWeights(model: Pick<IPhotoModel, "gram" | "cross">, columns: number[]): Weights {
   // Hoerl & Kennard (1970), Ridge Regression. With standardized columns,
   // alpha = 1 keeps duplicate levels solvable. The intercept is unpenalized.
   const solve = AutoMovieCoreMath.prepareLinearSystem(columns.map((i: number): number[] =>
