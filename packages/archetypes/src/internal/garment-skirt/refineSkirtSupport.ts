@@ -4,6 +4,7 @@ import type { IAutoMovieGarmentWearer } from "@automovie/interface";
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import type { ISkirtAttempt } from "./ISkirtAttempt";
 import type { ISkirtEdge } from "./ISkirtEdge";
+import type { ISkirtEnergy } from "./ISkirtEnergy";
 import type { ISkirtPrediction } from "./ISkirtPrediction";
 import { admitSkirtFit } from "./admitSkirtFit";
 import { checkSkirtSupport } from "./checkSkirtSupport";
@@ -22,7 +23,7 @@ export function refineSkirtSupport(
   cut: Skirt.ICut,
   support: Skirt.ISupport,
   wearer: IAutoMovieGarmentWearer,
-  settings: Skirt.ISettings | Skirt.IMaterialSettings,
+  settings: ISkirtEnergy,
   p: Float64Array,
   pins: Float64Array,
   edges: ISkirtEdge[],
@@ -36,7 +37,7 @@ export function refineSkirtSupport(
   const { waist, clearance } = support;
   const threshold: number = reserve + guard;
   const world = { start: wearer.positions, end: wearer.positions, indices: wearer.indices, deviation: 0 };
-  const thickness: number = "fabric" in settings ? settings.fabric.thickness : settings.thickness!;
+  const thickness: number = settings.thickness!;
   let steps: number = 0;
   let accepted: Float64Array = entry;
   let pairs = candidates;

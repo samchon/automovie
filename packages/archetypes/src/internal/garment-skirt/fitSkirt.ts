@@ -13,6 +13,7 @@ import { admitSkirtFit } from "./admitSkirtFit";
 import { arrangeSkirt } from "./arrangeSkirt";
 import { checkSkirtSupport } from "./checkSkirtSupport";
 import { inspectSkirt } from "./inspectSkirt";
+import { prepareSkirtEnergy } from "./prepareSkirtEnergy";
 import { refineSkirtSupport } from "./refineSkirtSupport";
 import { settleSkirt } from "./settleSkirt";
 import { skirtEdges } from "./skirtEdges";
@@ -156,10 +157,7 @@ export function fitSkirt(
   // The retained wedges are lumped along the stitched legs. Check the
   // resulting exterior for self intersections in physical particle order.
   const indices: number[] = topology.indices.map((i: number): number => topology.particles[i]!);
-  const loads: Float64Array | undefined = wearer &&
-    ("fabric" in settings || (settings.compliance > 0 && settings.bendCompliance > 0))
-    ? new Float64Array(p.length) : undefined;
-  function inspect(positions: Float64Array, delivered: boolean): AutoMovieCoreGarmentContact.Result {
+  function inspect(positions: Float64Array, delivered: boolean, collect: boolean = false): AutoMovieCoreGarmentContact.Result {
     return AutoMovieCoreGarmentContact.check({
       cloth: { start: positions, end: positions, indices, deviation: 0 },
       // The support envelope intentionally excludes e.g. the arms. The
@@ -169,32 +167,36 @@ export function fitSkirt(
       } : undefined,
       selfClearance: "fabric" in settings ? settings.fabric.thickness : settings.thickness ?? 0,
       clearance: delivered ? clearance : 0, timeTolerance: 1, budget: 1,
-      collectSupport: delivered && !!loads,
+      collectSupport: collect,
       // Account only for the prescribed outward reserve and the arithmetic
       // guard. A skin patch farther away cannot support the free cloth.
-      activation: delivered && loads ? (skinRequired ? clearance : contactGuard + guard) : 0,
+      activation: collect ? (skinRequired ? clearance : contactGuard + guard) : 0,
     });
   }
   const start: AutoMovieCoreGarmentContact.Result = inspect(p, false);
   if (!start.success) return { success: false, value: null, errors: start.errors };
-  if (skinRequired && wearer && loads) {
+  const prepared = prepareSkirtEnergy(cut, settings, edges);
+  if (!prepared.success) return prepared;
+  const law = prepared.value;
+  const loads: Float64Array | undefined = wearer && "inverse" in law ? new Float64Array(p.length) : undefined;
+  if (skinRequired && wearer && loads && "inverse" in law) {
     const world: Float64Array = p.slice();
     for (let i: number = 0; i < p.length; i += 3) {
       world[i]! += waist.x;
       world[i+1]! += waist.y;
       world[i+2]! += waist.z;
     }
-    const entry = inspect(world, true);
+    const entry = inspect(world, true, true);
     if (!entry.success) return { success: false, value: null, errors: entry.errors };
-    return refineSkirtSupport(cut, support, wearer, settings, p, pins, edges, indices, guard,
+    return refineSkirtSupport(cut, support, wearer, law, p, pins, edges, indices, guard,
       contactGuard, loads, world, entry.value.support!);
   }
-  const result = settleSkirt(cut, support, settings, p, pins, edges, planes, contactGuard, loads);
+  const result = settleSkirt(cut, support, law, p, pins, edges, planes, contactGuard, loads);
   if (!result.success) return result;
   if (result.value.type === "refresh")
     return { success: false, value: null, errors: [skirtError("support", support, "fixed support planes")] };
   const { fit } = result.value;
-  const end: AutoMovieCoreGarmentContact.Result = inspect(fit.positions, true);
+  const end: AutoMovieCoreGarmentContact.Result = inspect(fit.positions, true, !!loads);
   if (!end.success) return { success: false, value: null, errors: end.errors };
   if (!loads) return admitSkirtFit(fit, edges, stretch);
   const pairs = end.value.support!;

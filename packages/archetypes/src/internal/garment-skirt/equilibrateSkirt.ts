@@ -1,7 +1,5 @@
-import { AutoMovieCoreGarmentFabric as Fabric } from "@automovie/core";
-
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
-import type { ISkirtEdge } from "./ISkirtEdge";
+import type { ISkirtEnergy } from "./ISkirtEnergy";
 import type { ISkirtPlane } from "./ISkirtPlane";
 import type { ISkirtPrediction } from "./ISkirtPrediction";
 import type { ISkirtRefresh } from "./ISkirtRefresh";
@@ -24,10 +22,9 @@ import { skirtGap } from "./skirtGap";
 export function equilibrateSkirt(
   cut: Skirt.ICut,
   support: Skirt.ISupport,
-  settings: Skirt.ISettings | Skirt.IMaterialSettings,
+  settings: ISkirtEnergy,
   p: Float64Array,
   columns: number,
-  edges: readonly ISkirtEdge[],
   planes: readonly ISkirtPlane[],
   guard: number,
   loads?: Float64Array,
@@ -38,35 +35,9 @@ export function equilibrateSkirt(
   const gravity: number = 9.80665;
   const period: number = Math.sqrt(cut.drops.at(-1)! / gravity);
   const free: number = columns * 3;
-  const inverse: Float64Array = new Float64Array(masses.length);
-  let potential: Fabric.IPotential | undefined;
-  const springs: { a: number; b: number; rest: number; stiffness: number }[] = [];
-  if ("fabric" in settings) {
-    const prepared = Fabric.prepare(cut.topology, cut.pattern, settings.fabric);
-    if (!prepared.success) return prepared;
-    const { unresolvedFaces, averagedFaces } = prepared.value;
-    if (settings.fabric.bending && (unresolvedFaces.length || averagedFaces.length))
-      return { success: false, value: null, errors: [skirtError("curvature",
-        { unresolvedFaces, averagedFaces }, "a resolved bending stencil on each sewn face")] };
-    potential = prepared.value.potential();
-    inverse.set(potential.diagonal);
-  } else {
-    const { compliance, bendCompliance } = settings;
-    for (const { a, b, rest, bend } of edges) {
-      const stiffness: number = 1 / (bend ? bendCompliance : compliance);
-      inverse[a]! += 2 * stiffness;
-      inverse[b]! += 2 * stiffness;
-      springs.push({ a: 3 * a, b: 3 * b, rest, stiffness });
-    }
-    // Allocate half of every structural spring to each incident face.
-    // On a triangle, sum |u-v|² = 3 sum |u|² - |u+v+w|², saving k/2
-    // per corner over the separate edge bounds. Unpaired boundary halves
-    // and the opposing-vertex springs retain the edge bound.
-    for (const i of cut.topology.indices)
-      inverse[cut.topology.particles[i]!]! -= 0.5 / compliance;
-  }
-  for (let i: number = columns; i < inverse.length; ++i)
-    inverse[i] = 1 / inverse[i]!;
+  const { potential, springs } = settings;
+  // Backtracking changes the metric only for the current contact solve.
+  const inverse: Float64Array = settings.inverse.slice();
   const forces: Float64Array = new Float64Array(p.length);
   const origin: Float64Array | undefined = planes[0]?.weights ? p.slice() : undefined;
   const region: number[] = origin ? [...new Set(planes.flatMap((plane) => plane.corners))] : [];

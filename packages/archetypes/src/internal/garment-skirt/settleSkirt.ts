@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import type { ISkirtEdge } from "./ISkirtEdge";
+import type { ISkirtEnergy } from "./ISkirtEnergy";
 import type { ISkirtPlane } from "./ISkirtPlane";
 import type { ISkirtPrediction } from "./ISkirtPrediction";
 import type { ISkirtRefresh } from "./ISkirtRefresh";
@@ -23,7 +24,7 @@ import { skirtGap } from "./skirtGap";
 export function settleSkirt(
   cut: Skirt.ICut,
   support: Skirt.ISupport,
-  settings: Skirt.ISettings | Skirt.IMaterialSettings,
+  settings: Skirt.ISettings | ISkirtEnergy,
   p: Float64Array,
   pins: Float64Array,
   edges: ISkirtEdge[],
@@ -38,9 +39,8 @@ export function settleSkirt(
   const { waist, clearance } = support;
   const columns: number = pins.length / 3;
   const last: Float64Array = new Float64Array(p.length);
-  const mass: number = masses.reduce((a: number, b: number): number => a + b, 0);
-  if ("fabric" in settings || (settings.compliance > 0 && settings.bendCompliance > 0)) {
-    const rest = equilibrateSkirt(cut, support, settings, p, columns, edges, planes, guard, loads, prediction);
+  if ("inverse" in settings) {
+    const rest = equilibrateSkirt(cut, support, settings, p, columns, planes, guard, loads, prediction);
     if (!rest.success) return rest;
     if (rest.value.type === "refresh") return { success: true, value: rest.value };
     const { steps, speed, reaction, contactReaction, balance } = rest.value;
@@ -172,6 +172,7 @@ export function settleSkirt(
     for (let i: number = 0; i < pins.length; i += 3)
       waistError = Math.max(waistError, Math.hypot(p[i]! - pins[i]!, p[i + 1]! - pins[i + 1]!,
         p[i + 2]! - pins[i + 2]!));
+    const mass: number = masses.reduce((a, b) => a + b, 0);
     let hemHeight: number = Infinity;
     for (const v of rims[1]!.particles) hemHeight = Math.min(hemHeight, last[3 * v + 1]!);
     if (!last.every(Number.isFinite) || !Number.isFinite(reaction) || !Number.isFinite(contactReaction))
