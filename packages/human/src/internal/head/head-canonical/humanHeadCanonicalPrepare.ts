@@ -161,6 +161,8 @@ export function humanHeadCanonicalPrepare(
             };
           },
           attachments,
+          // The mass has paired lateral extents and mirrored quarter departures.
+          "sagittal",
         );
       completed = {
         tape,

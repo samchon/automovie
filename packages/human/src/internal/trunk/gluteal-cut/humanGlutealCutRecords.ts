@@ -8,6 +8,7 @@ import {
   AutoMovieCoreViewOutline,
 } from "@automovie/core";
 import type {
+  AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
   IAutoMovieHumanGlutealCut,
@@ -62,28 +63,36 @@ export function humanGlutealCutRecords(
       source,
     );
     if (!partitionResult.success) return partitionResult;
-    const partitions: number[] = partitionResult.value;
+    let partitions: number[] = partitionResult.value;
     const cache: Map<number, IAutoMovieResult<Station, IAutoMovieGeometryError, null>> = new Map();
-    function at(s: number, phi: number): IAutoMovieResult<Reading, IAutoMovieGeometryError, null> {
+    function at(s: number, phi: number, grid: boolean = false): IAutoMovieResult<Reading, IAutoMovieGeometryError, null> {
       let cached: IAutoMovieResult<Station, IAutoMovieGeometryError, null> | undefined = cache.get(
         s,
       );
       if (cached === undefined) {
         const values: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
           AutoMovieCoreLoftViewRead.values(source, s);
-        cached = !values.success
-          ? values
-          : {
-              success: true,
-              value: {
-                frame: part.axis.at(s),
-                point: values.value.extents.every(
-                  (value: number): boolean => value === 0,
-                )
-                  ? null
-                  : AutoMovieCoreLoftSectionNative.point(values.value),
-              },
-            };
+        if (!values.success) return values;
+        const frame: Station["frame"] = part.axis.at(s);
+        let point: Station["point"] = null;
+        let side: number = 0;
+        if (!values.value.extents.every((value: number): boolean => value === 0)) {
+          if (grid) {
+            const preparedGrid: ReturnType<typeof AutoMovieCoreLoftSectionNative.pointGrid> =
+              AutoMovieCoreLoftSectionNative.pointGrid(values.value, count);
+            if (!preparedGrid.success) return preparedGrid;
+            point = { success: true, value: preparedGrid.value.point };
+            const bounds: AutoMovieVector2Tuple | null = preparedGrid.value.bounds;
+            if (bounds !== null) {
+              const radius: number = Math.abs(frame.u[1]) * bounds[0] + Math.abs(frame.v[1]) * bounds[1];
+              const offset: number = frame.origin[1] - y;
+              const roundoff: number = 16 * Number.EPSILON * (Math.abs(frame.origin[1]) + Math.abs(y) + radius);
+              if (Math.abs(offset) > radius + roundoff + TOLERANCE)
+                side = Math.sign(offset);
+            }
+          } else point = AutoMovieCoreLoftSectionNative.point(values.value);
+        }
+        cached = { success: true, value: { frame, point, side } };
         cache.set(s, cached);
       }
       if (!cached.success) return cached;
@@ -122,6 +131,7 @@ export function humanGlutealCutRecords(
         const reading: IAutoMovieResult<Reading, IAutoMovieGeometryError, null> = at(
           s,
           phi,
+          k === 0,
         );
         if (!reading.success) return humanResultContext(reading, `${part.name}`);
         const value: Reading = reading.value;
@@ -172,6 +182,16 @@ export function humanGlutealCutRecords(
           roots.push(root.value);
         }
         prior = { station: s, residual };
+      }
+      if (k === 0) {
+        // Phase zero prepared every original station. Only omit interior
+        // samples of strictly same-side runs. Their end stations retain the
+        // exact original crossing brackets, including near-tangent cases.
+        const sides: number[] = partitions.map((s: number): number => cache.get(s)?.value?.side ?? 0);
+        partitions = partitions.filter(
+          (_: number, i: number): boolean =>
+            sides[i] === 0 || sides[i] !== sides[i - 1] || sides[i] !== sides[i + 1],
+        );
       }
       if (roots.length !== 1)
         return humanResultFailure(
@@ -321,6 +341,8 @@ function stations(
  * A station's immutable original section and its actual world plane.
  */
 interface Station {
+  /** Strict half-space for every sampled phase, or zero when undecided. */
+  side: number;
   /**
    * Actual axis frame in calibration millimetres.
    */

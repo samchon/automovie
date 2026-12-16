@@ -33,6 +33,7 @@ export function humanHeadTapeBrowMaximum(
   attachments: readonly IAutoMovieHumanHeadTapeBrow.P2[],
   seed?: IAutoMovieHumanHeadTapeBrow.MaximumSeed,
   mode: IAutoMovieHumanHeadTapeBrow.Mode = "complete",
+  symmetry: "none" | "sagittal" = "none",
 ): IAutoMovieHumanHeadTape.IPath {
   if (
     reader.source.domain[0] > first || first >= brow || brow >= reader.source.domain[1]
@@ -73,7 +74,7 @@ export function humanHeadTapeBrowMaximum(
     // is the unchanged rule at the selected plane.
     const path: IAutoMovieHumanHeadTape.IPath = {
       plane,
-      ...humanHeadTapeSourceMeasure(reader, plane, 1),
+      ...humanHeadTapeSourceMeasure(reader, plane, 1, symmetry),
       coordinates: [0, (back - first) / span],
       resolution: 0,
       evaluations,

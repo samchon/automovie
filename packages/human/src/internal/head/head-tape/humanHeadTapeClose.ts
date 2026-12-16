@@ -28,6 +28,7 @@ export function humanHeadTapeClose(
   plan: IAutoMovieHumanHeadLayout,
   factory: IAutoMovieHumanHeadTape.CloseFactory,
   attachments: readonly IAutoMovieHumanHeadTape.P2[],
+  symmetry: "none" | "sagittal" = "none",
 ): IAutoMovieHumanHeadTape.IResult {
   if (
     plan.tape <= 0 ||
@@ -53,6 +54,7 @@ export function humanHeadTapeClose(
     attachments,
     allowance,
     "continued",
+    symmetry,
   );
   if (continued !== null) return continued;
   const complete: IAutoMovieHumanHeadTape.IResult | null = solve(
@@ -91,6 +93,7 @@ function solve(
   attachments: readonly IAutoMovieHumanHeadTape.P2[],
   allowance: number,
   mode: IAutoMovieHumanHeadTapeBrow.Mode,
+  symmetry: "none" | "sagittal" = "none",
 ): IAutoMovieHumanHeadTape.IResult | null {
   const trials: Map<number, Trial> = new Map();
   let best: Trial | null = null;
@@ -109,6 +112,7 @@ function solve(
         attachments,
         (upper ?? best)?.path.coordinates,
         search,
+        symmetry,
       );
     }
     let path: IAutoMovieHumanHeadTape.IPath = maximum(best === null ? "complete" : mode);

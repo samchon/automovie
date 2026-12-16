@@ -29,6 +29,7 @@ import { prepare } from "./prepare";
  */
 export function point(
   inputs: IAutoMovieLoftViewRead.IValues,
+  inspect?: (curve: IAutoMovieViewConic.ICurve) => void,
 ): IAutoMovieResult<
   IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple>,
   IAutoMovieGeometryError,
@@ -85,6 +86,7 @@ export function point(
   > = prepare(inputs);
   if (!prepared.success) return prepared;
   const geometry: IAutoMovieViewConic.ICurve = prepared.value;
+  inspect?.(geometry);
   return {
     ...prepared,
     value(
