@@ -36,6 +36,37 @@ const GAP_ROUNDING_MM: number = 32 * 1000 * Number.EPSILON;
  * unless both have a declared rest, when only their exact corner gaps matter.
  */
 describe("prepareCrossing", () => {
+  test("a translated hand reuses local geometry without shifting an earlier contact", async () => {
+    const body = await humanFixtureBody("m-average");
+    const arm = fixture.setup(body, "right");
+    const frame = fixture.frame(arm, 0, [0], 1 / 32);
+    const r = 1 / 32;
+    frame.colliders[0]!.shapes = [{
+      ...fixture.sphere(r),
+      kind: "hull",
+      points: [fixture.point(-r), fixture.point(r), { x: 0, y: r, z: 0 }, { x: 0, y: 0, z: r }],
+    }];
+    const place = preparePlacedHumanArmColliders(frame);
+    const rest = preparePlaceHumanArm(arm)(frame)(fixture.rest(arm));
+    const start = place(rest);
+    const finish = place({ ...rest, wrist: fixture.point(1 / 4) });
+    const { fixedBounds } = fixture.context([arm], [[frame]], [0], true);
+    for (const [colliders, x] of [[start, 0], [finish, 1 / 4], [start, 0]] as const) {
+      const obstacle = colliders.shapes[0]!;
+      const bounds = colliders.bounds(0);
+      assert.equal(bounds.min.x, x - r);
+      assert.equal(bounds.max.x, x + r);
+      assert.deepEqual(fixedBounds.world(obstacle), bounds);
+      assert.equal(fixedBounds.world(obstacle), fixedBounds.world(obstacle));
+      assert.equal(colliders.bounds(0), bounds);
+      const distance = colliders.boxDistance(0);
+      assert.equal(distance, colliders.boxDistance(0));
+      assert.equal(fixedBounds.distance(obstacle)(fixture.point(x)), distance(fixture.point(x)));
+      assert.ok(distance(fixture.point(x)) <= 0);
+      assert.ok(distance(fixture.point(x + 2 * r)) > 0);
+    }
+  });
+
   test("reverse clusters share one partition of the frame's solids", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "right");

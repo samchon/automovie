@@ -6,12 +6,10 @@ import type {
 import {
   type IPlacedHumanArmColliders,
 } from "../../arm-shape/HumanArmShapes";
-import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryProbeBox } from "../clearance/humanArmTrajectoryProbeBox";
-import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareExact as humanArmTrajectoryOverlapPrepareExact } from "../human-arm-trajectory-overlap/prepareExact";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
@@ -280,7 +278,7 @@ export function prepareDeepest(
             }
             const gap: number = humanArmTrajectoryBoxGap(
               (probeBox ??= humanArmTrajectoryProbeBox(placed, linkProbes)),
-              (item.bounds ??= humanArmTrajectoryShapeBox(s)),
+              (item.bounds ??= c.fixedBounds.world(s)),
             );
             let least: number;
             if (gap > maxZeroFloor) least = gap;
@@ -334,7 +332,7 @@ export function prepareDeepest(
               continue;
             }
             if (box === undefined) {
-              box = prepareHumanArmShapeBoxDistance(s);
+              box = c.fixedBounds.distance(s);
               item.box = box;
             }
             const bound: number =

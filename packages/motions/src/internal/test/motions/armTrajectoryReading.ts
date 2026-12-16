@@ -14,6 +14,7 @@ import type {
 
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 import { prepareFixedArmCollisionSolid, prepareHumanArmShapeGaps } from "../../arm-shape/HumanArmShapes";
+import { prepareFixedHumanArmBounds } from "../../arm-trajectory/clearance/prepareFixedHumanArmBounds";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../arm-trajectory/human-arm-trajectory-model/IContext";
 import { prepareHumanArmSetup } from "../../arm-trajectory/kinematics/prepareHumanArmSetup";
 
@@ -160,6 +161,7 @@ export namespace armTrajectoryReading {
       frames,
       gap: prepareHumanArmShapeGaps(frames, reachable),
       fixedSolid: prepareFixedArmCollisionSolid(),
+      fixedBounds: prepareFixedHumanArmBounds(),
       sites: frames.map((arm) => arm.map(() => undefined)),
       rest: setups.map(rest),
       back: setups.map(rest),

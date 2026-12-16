@@ -123,6 +123,8 @@ test("a missing middle collider cannot certify either adjacent probe chord", ():
       reads.push(at);
       return { points: [placed[at]!.wrist], radius: 1 / 64 };
     },
+    bounds: (): never => { throw new Error("unexpected bounds query"); },
+    boxDistance: (): never => { throw new Error("unexpected box query"); },
     distance: (): never => { throw new Error("unexpected distance query"); },
   }));
   assert.deepEqual(hits, exact);
@@ -200,6 +202,8 @@ test("a clear diagonal skips exact chords until one vertex changes in the same r
     const colliders: (at: number) => IPlacedHumanArmColliders = (at: number): IPlacedHumanArmColliders => ({
       shapes: [],
       solid: (): AutoMovieCorePhysicsGjkTypes.ISolid => ({ points: [placed[at]!.wrist], radius: 1 / 64 }),
+      bounds: (): never => { throw new Error("unexpected bounds query"); },
+      boxDistance: (): never => { throw new Error("unexpected box query"); },
       distance: (): never => { throw new Error("unexpected distance query"); },
     });
     assert.deepEqual(full(placed), []);
@@ -294,6 +298,8 @@ test("shares carried vertices across casts and travel bounds only within the sam
         });
         return { points, radius };
       },
+      bounds: (): never => { throw new Error("unexpected bounds query"); },
+      boxDistance: (): never => { throw new Error("unexpected box query"); },
       distance: (): never => { throw new Error("unexpected distance query"); },
     }));
     assert.equal(hits.length, 1);

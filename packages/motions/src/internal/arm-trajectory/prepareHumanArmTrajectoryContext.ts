@@ -31,6 +31,7 @@ import {
   prepareHumanArmShapeGaps,
   preparePlacedHumanArmColliders,
 } from "../arm-shape/HumanArmShapes";
+import { prepareFixedHumanArmBounds } from "./clearance/prepareFixedHumanArmBounds";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import type { IHumanArmHeld } from "./kinematics/IHumanArmHeld";
@@ -375,6 +376,7 @@ export function prepareHumanArmTrajectoryContext(
       partContacts,
       gap: prepareHumanArmShapeGaps(frames, reachable),
       fixedSolid: prepareFixedArmCollisionSolid(),
+      fixedBounds: prepareFixedHumanArmBounds(),
       placeColliders,
       linksOf,
       frames,

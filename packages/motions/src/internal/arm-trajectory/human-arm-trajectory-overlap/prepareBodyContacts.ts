@@ -8,7 +8,6 @@ import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import type { IHumanArmPartContact } from "../clearance/IHumanArmPartContact";
 import { emptyHumanArmTrajectoryBox } from "../clearance/emptyHumanArmTrajectoryBox";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
-import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
 import { isHumanArmTrajectoryBoxSeparated as separated } from "../clearance/isHumanArmTrajectoryBoxSeparated";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { humanArmContactSkin } from "../solver/humanArmContactSkin";
@@ -66,7 +65,7 @@ export function prepareBodyContacts(
         box: emptyHumanArmTrajectoryBox(),
         shapeBoxes: [],
       });
-      const box: HumanArmTrajectoryBox = humanArmTrajectoryShapeBox(shape);
+      const box: HumanArmTrajectoryBox = context.fixedBounds.world(shape);
       part.shapeBoxes.push(box);
       includeBodyBox(part.box, box);
     });

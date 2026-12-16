@@ -17,7 +17,6 @@ import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/p
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import type { IHumanArmSweepStepTravel } from "../clearance/IHumanArmSweepStepTravel";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
-import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
 import { isHumanArmTrajectoryBoxSeparated } from "../clearance/isHumanArmTrajectoryBoxSeparated";
 import { prepareHumanArmSweepBound } from "../clearance/prepareHumanArmSweepBound";
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
@@ -188,7 +187,7 @@ export function prepareLinks(
       for (let rIdx: number = 0; rIdx < reachableIndices.length; ++rIdx) {
         const shape: number = reachableIndices[rIdx]!;
         const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
-        boxes[rIdx] = humanArmTrajectoryShapeBox(s);
+        boxes[rIdx] = c.fixedBounds.world(s);
         shapes[rIdx] = s;
         fixedSolids[rIdx] = c.fixedSolid(s);
         related[rIdx] = audited.map(
@@ -289,7 +288,7 @@ export function prepareLinks(
       reachable = reachableIndices.map(
         (shape: number, rIdx: number): IReachable => {
           const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
-          const box: HumanArmTrajectoryBox = humanArmTrajectoryShapeBox(s);
+          const box: HumanArmTrajectoryBox = c.fixedBounds.world(s);
           const fixed: boolean = path.every((at: number): boolean => {
             const then: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
               c.frames[a]![at]!.shapes[shape];

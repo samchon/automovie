@@ -7,7 +7,7 @@ import type {
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { placeHumanArmSurfaceProbe } from "../../arm-contact/surface/placeHumanArmSurfaceProbe";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
-import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
+import type { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
@@ -73,7 +73,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
       shape,
       gap: c.gap(shape),
       nearest: AutoMovieCorePhysics.preparePhysicalShapeNearest(shape.shape),
-      box: prepareHumanArmShapeBoxDistance(shape),
+      box: c.fixedBounds.distance(shape),
       carry: prepareHumanArmSweepHalfStepCarry(c, a, k, n, s),
     };
   }

@@ -8,13 +8,11 @@ import {
   readHumanArmShapeSegment,
   type IPlacedHumanArmColliders,
 } from "../../arm-shape/HumanArmShapes";
-import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import { HumanArmTrajectoryShapeOwners } from "../clearance/HumanArmTrajectoryShapeOwners";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryProbeBox } from "../clearance/humanArmTrajectoryProbeBox";
-import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
@@ -194,11 +192,6 @@ export function prepareCrossing(
         // The margin belongs only to segments that have links. With no
         // margin requested a separated arm needs no link placements.
         if (!inReach && excess === undefined) continue;
-        const bounds: (HumanArmTrajectoryBox | undefined)[] = new Array(
-          theirCount,
-        );
-        const boxes: (((point: IAutoMovieVector3) => number) | undefined)[] =
-          new Array(theirCount);
         // Where each segment's pair with each shape lies in `out`, -1 for
         // none yet.
         const places: readonly number[][] = OWNERS.map((): number[] =>
@@ -277,7 +270,7 @@ export function prepareCrossing(
               }
               const gap: number = humanArmTrajectoryBoxGap(
                 (probeBox ??= humanArmTrajectoryProbeBox(own, link.probes)),
-                (bounds[i] ??= humanArmTrajectoryShapeBox(shape)),
+                other.bounds(i),
               );
               let least: number;
               if (gap > maxZeroFloor) least = gap;
@@ -314,8 +307,7 @@ export function prepareCrossing(
             const scy: number = sc.y;
             const scz: number = sc.z;
             const sRad: number = shape.radius;
-            let shapeBox: ((point: IAutoMovieVector3) => number) | undefined =
-              boxes[i];
+            let shapeBox: ((point: IAutoMovieVector3) => number) | undefined;
             const linkProbes: readonly number[] = link.probes;
             for (let pi: number = 0; pi < linkProbes.length; ++pi) {
               const probe: number = linkProbes[pi]!;
@@ -337,7 +329,7 @@ export function prepareCrossing(
               // box bound the distance from below, and a probe they show
               // no deeper than the pair's deepest so far is not read
               // exactly.
-              shapeBox ??= boxes[i] = prepareHumanArmShapeBoxDistance(shape);
+              shapeBox ??= other.boxDistance(i);
               const bound: number =
                 1000 * (allowance - Math.max(apart, shapeBox(p) - r));
               if (known !== undefined && bound <= known.short) continue;

@@ -15,14 +15,12 @@ import {
   preparePlacedHumanArmColliders,
   type IPlacedHumanArmColliders,
 } from "../../arm-shape/HumanArmShapes";
-import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import { HumanArmTrajectoryShapeOwners } from "../clearance/HumanArmTrajectoryShapeOwners";
 import type { HumanArmTrajectoryShapeOwnersOwner } from "../clearance/HumanArmTrajectoryShapeOwnersOwner";
 import { emptyHumanArmTrajectoryBox } from "../clearance/emptyHumanArmTrajectoryBox";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
-import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
 import { includeHumanArmTrajectoryBall } from "../clearance/includeHumanArmTrajectoryBall";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
@@ -174,7 +172,7 @@ export function prepareEmbedded(
       const pressure = shape.pressed;
       external.push({
         index,
-        box: certifies ? humanArmTrajectoryShapeBox(shape) : undefined,
+        box: certifies ? c.fixedBounds.world(shape) : undefined,
         pressed: pressure === undefined ? undefined : colliders.map((collider) =>
           pressure.bones.some((bone) => bone === collider.bone) ? -pressure.depth : 0,
         ),
@@ -261,17 +259,12 @@ export function prepareEmbedded(
       // in `out`, -1 for none yet.
       const width: number = mine.length;
       const places: Int32Array = new Int32Array(rows * width).fill(-1);
-      const boundsAt: (HumanArmTrajectoryBox | undefined)[] = [];
-      function shapeBounds(j: number): HumanArmTrajectoryBox {
-        return (boundsAt[j] ??= humanArmTrajectoryShapeBox(mine[j]!));
-      }
+      const shapeBounds = colliding.bounds;
       bodyContacts(mine, shapeBounds, out, excess);
       if (stop !== undefined) {
         for (let oIdx: number = 0; oIdx < out.length; ++oIdx)
           if (stop(out[oIdx]!.short)) return out;
       }
-      const boxes: (((point: IAutoMovieVector3) => number) | undefined)[] =
-        new Array(width);
       // Each segment's sphere screens the corners before its shapes.
       const centres: readonly IAutoMovieVector3[] = centresAt(placed);
       const c0: IAutoMovieVector3 = centres[0]!;
@@ -382,7 +375,7 @@ export function prepareEmbedded(
           // Bounded as `deepest`: the bounding sphere and the hull's box
           // bound the distance from below, and a corner they show no deeper
           // than the pair's deepest so far is not read exactly.
-          const boxReader = (boxes[j] ??= prepareHumanArmShapeBoxDistance(shape));
+          const boxReader = colliding.boxDistance(j);
           const bound: number =
             1000 * (allowance - Math.max(apart, boxReader(cp)));
           if (known !== undefined && bound <= known.short) continue;
