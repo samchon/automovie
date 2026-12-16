@@ -7,6 +7,7 @@ import type { IndexedClothMoment } from "../soft-body-contact/IndexedClothMoment
 import type { IndexedClothSweptQuery } from "../soft-body-contact/IndexedClothSweptQuery";
 import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
 import { boundGarmentPair } from "./boundGarmentPair";
+import { collectGarmentSupport } from "./collectGarmentSupport";
 
 /** Refit one swept tree for each bank using trial snapshots, never the accepted buffers. */
 export function garmentContact(trial: Contact.ITrial): Contact.Result {
@@ -27,6 +28,16 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
   function faces(motion: Contact.IMotion, path: string, offset: number): number[][] {
     const { start, end, indices, deviation } = motion;
     if (!(deviation >= 0 && Number.isFinite(deviation))) reject(path + ".deviation", "Invalid chord error.");
+    const local = motion.vertexDeviations;
+    if (local !== undefined) {
+      if (local.length !== start.length / 3)
+        reject(path + ".vertexDeviations", "Expected one bound per physical point.");
+      else for (let i = 0; i < local.length; ++i)
+        if (!(local[i]! >= 0 && local[i]! <= deviation)) {
+          reject(path + ".vertexDeviations[" + i + "]", "Bound outside the broad-phase envelope.");
+          break;
+        }
+    }
     if (start.length !== end.length || !start.length || start.length % 3)
       reject(path, "Expected matching nonempty XYZ buffers.");
     for (const key of ["start", "end"] as const)
@@ -69,6 +80,12 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
   // Outward padding for binary64 subtraction, interpolation and distance tests.
   const guard: number = 128 * Number.EPSILON * scale;
   let report: Contact.IReport = { first: null, candidates: 0, intervals: 0, unresolved: 0 };
+  const support: Contact.ISupport[] | undefined = trial.collectSupport ? [] : undefined;
+  function skinPair(a: number[], b: number[], i: number, j: number): void {
+    report = boundGarmentPair(trial, moment, a, b, i, j, false, guard, report);
+    if (support && !report.first)
+      collectGarmentSupport(moment.predicted, a, b, i, j, clearance, activation, guard, support);
+  }
   function inspect(bank: number[][], self: boolean): void {
     const margin: number = (self ? selfClearance : clearance) + activation + guard +
       cloth.deviation + (self ? cloth : wearer!).deviation;
@@ -77,7 +94,8 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
       if (self && i + 1 === bank.length) break;
       query(a, self ? i + 1 : 0, (j: number): void => {
         const b: number[] = bank[j]!;
-        if (self && a.some((v: number): boolean => b.includes(v))) {
+        if (!self) return skinPair(a, b, i, j);
+        if (a.some((v: number): boolean => b.includes(v))) {
           // Exempt the shared feature only. An opposite corner can still
           // hit the neighboring face when a hinge folds back on itself.
           // Repeated indices let the same convex test handle a point or edge.
@@ -104,7 +122,7 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
     const triangle: number[] = [0, 0, 0];
     let other: number = 0;
     function visit(i: number): void {
-      report = boundGarmentPair(trial, moment, clothFaces[i]!, triangle, i, other, false, guard, report);
+      skinPair(clothFaces[i]!, triangle, i, other);
     }
     for (let j: number = 0; j < wearer.indices.length; j += 3) {
       triangle[0] = count + wearer.indices[j]!;
@@ -115,7 +133,7 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
     }
   } else if (wearer) inspect(bodyFaces, false);
   if (clothFaces.length > 1) inspect(clothFaces, true);
-  if (!report.first) return { success: true, value: report };
+  if (!report.first) return { success: true, value: support ? { ...report, support } : report };
   return { ...refuseGeometry("measurement", "The proposed garment interval is unsafe or unresolved.",
     { path: "cloth", value: report.first, fix: "Keep the previous state and refine or correct the trial." }),
     value: report };

@@ -23,6 +23,12 @@ export namespace AutoMovieCoreGarmentContact {
      * @minimum 0
      */
     readonly deviation: number;
+    /**
+     * Optional tighter bounds in physical vertex order, each in [0, deviation].
+     * The broad phase uses deviation. A candidate needs only the largest
+     * displacement bound among the vertices of each participating feature.
+     */
+    readonly vertexDeviations?: ArrayLike<number>;
   }
 
   export interface ITrial {
@@ -38,6 +44,27 @@ export namespace AutoMovieCoreGarmentContact {
     readonly timeTolerance: number;
     /** Maximum number of interval tests per candidate pair. */
     readonly budget: number;
+    /**
+     * Collect near skin features at the final pose within clearance plus
+     * activation. Only an admitted interval supplies contact candidates.
+     */
+    readonly collectSupport?: boolean;
+  }
+
+  /** A material point on a physical triangle, in that face's corner order. */
+  export interface IPoint {
+    readonly face: number;
+    readonly weights: readonly [number, number, number];
+  }
+
+  /** A geometric candidate for frictionless support, without an assigned load. */
+  export interface ISupport {
+    readonly cloth: IPoint;
+    readonly wearer: IPoint;
+    /** Unit vector pointing from the skin point to the cloth point. */
+    readonly normal: IAutoMovieVector3;
+    /** Actual distance minus clearance in metres. */
+    readonly gap: number;
   }
 
   /** Earliest unproved interval, sorted by lower endpoint then face order. */
@@ -65,6 +92,8 @@ export namespace AutoMovieCoreGarmentContact {
     readonly intervals: number;
     readonly first: IWitness | null;
     readonly unresolved: number;
+    /** Nearby feature pairs, possibly shared by several incident faces. */
+    readonly support?: readonly ISupport[];
   }
 
   export type Result = IAutoMovieResult<IReport, IAutoMovieGeometryError, IReport | null>;
