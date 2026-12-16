@@ -10,6 +10,7 @@ import { chromium, type Browser, type Page, type Route } from "playwright";
 import { createExportCard } from "./createExportCard";
 import { createExportCoat } from "./createExportCoat";
 import { createExportTimeline } from "./createExportTimeline";
+import { createExportWalker } from "./createExportWalker";
 import { damageExportFiles } from "./damageExportFiles";
 import { writeExportSubject } from "./writeExportSubject";
 
@@ -37,6 +38,7 @@ export async function test_e2e_export_browser(): Promise<void> {
       platform: "node", format: "esm", bundle: true, write: false,
     })).outputFiles[0]!.contents;
     const coat = createExportCoat();
+    const walker = createExportWalker();
     for (const format of ["glb", "gltf"] as const) {
       const card: readonly IAutoMovieExportFile[] = await createExportCard(format, "Three r187", true);
       let files: readonly IReceived[] = card;
@@ -96,24 +98,40 @@ export async function test_e2e_export_browser(): Promise<void> {
       }
       const bound = await coat.deliver(format, false);
       files = bound;
-      const read: string = `Reader.readExportCoat("moved/scene.${format}")`;
-      const error: number = coatError(coat.vertices, await page.evaluate<number[]>(read));
+      const read: string = `Reader.readExportSkin("moved/scene.${format}")`;
+      const error: number = skinError(coat.vertices, await page.evaluate<number[]>(read));
       // The metre-scale model and inverse bind components both pass through binary32.
       assert.ok(error <= 1e-6, JSON.stringify({ format, error }));
       files = damageExportFiles(bound, "bind");
-      const damaged: number = coatError(coat.vertices, await page.evaluate<number[]>(read));
+      const damaged: number = skinError(coat.vertices, await page.evaluate<number[]>(read));
       assert.ok(damaged > 1e-6, "The receiver ignored the damaged bind.");
       console.log({ format, vertices: coat.vertices.length / 3, error, damaged });
       files = await coat.deliver(format, true);
       const moving = await page.evaluate<number[]>(
-        `Reader.readExportCoat("moved/scene.${format}", ${JSON.stringify(coat.probes)})`,
+        `Reader.readExportSkin("moved/scene.${format}", ${JSON.stringify(coat.probes)})`,
       );
-      const deviation = coatError(coat.moving, moving);
+      const deviation = skinError(coat.moving, moving);
       // Test deformed vertices independently of local channel budgets.
       // Half a millimetre is less than 1/1000 of the dog's body length.
       assert.ok(deviation <= 0.0005, JSON.stringify({ format, deviation }));
       assert.deepEqual(moving.slice(0, coat.vertices.length), moving.slice(-coat.vertices.length));
       console.log({ format, probes: coat.probes, deviation });
+      const walk = await walker.deliver(format);
+      files = walk.files;
+      const received = await page.evaluate<number[]>(
+        `Reader.readExportSkin("moved/scene.${format}", ${JSON.stringify(walker.probes)}, ${JSON.stringify(walker.walk)})`,
+      );
+      const surface = skinError(walker.reference, received);
+      // Retain the same half-millimetre world-space screen through the
+      // long arm and finger chains, including seeks between contact events.
+      assert.ok(surface <= 0.0005, JSON.stringify({ format, surface }));
+      assert.deepEqual(received.slice(0, walker.width), received.slice(-walker.width));
+      const omitted = await page.evaluate<number[]>(
+        `Reader.readExportSkin("moved/scene.${format}", [${walker.probes[0]}], ${JSON.stringify({ ...walker.walk, omit: walk.arm })})`,
+      );
+      const loss = skinError(walker.reference.slice(0, walker.width), omitted);
+      assert.ok(loss > 0.0005, "Omitting the upper arm went undetected.");
+      console.log({ format, walkSeeks: walker.probes.length, surface, loss });
       files = await createExportTimeline(format, "Three r187");
       for (const [shot, x] of [[1, 3], [5, 7]] as const) {
         const samples = await page.evaluate<number[][]>(
@@ -140,7 +158,7 @@ export async function test_e2e_export_browser(): Promise<void> {
   }
 }
 
-function coatError(source: number[], imported: number[]): number {
+function skinError(source: number[], imported: number[]): number {
   assert.equal(imported.length, source.length);
   let maximum: number = 0;
   for (let i: number = 0; i < source.length; i += 3)

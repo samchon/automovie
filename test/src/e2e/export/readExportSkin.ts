@@ -1,31 +1,48 @@
 import * as THREE from "three";
 import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-/** Read every deformed coat vertex from the external player in world space. */
-export async function readExportCoat(uri: string, probes?: number[]): Promise<number[]> {
+/** Read every deformed vertex from the external player in world space. */
+export async function readExportSkin(
+  uri: string, probes?: number[], walk?: { times: number[]; tracks: number; omit?: string },
+): Promise<number[]> {
   const gltf: GLTF = await new GLTFLoader().loadAsync(uri);
-  if (gltf.animations.length !== (probes ? 1 : 0)) throw new Error("Unexpected coat animation count.");
+  if (gltf.animations.length !== (probes ? 1 : 0)) throw new Error("Unexpected skin animation count.");
   const meshes: THREE.Object3D[] = gltf.scene.getObjectsByProperty("isSkinnedMesh", true);
-  const coat: THREE.Object3D | undefined = meshes[0];
-  if (meshes.length !== 1 || !(coat instanceof THREE.SkinnedMesh))
-    throw new Error("Expected one articulated coat.");
+  const skin: THREE.Object3D | undefined = meshes[0];
+  if (meshes.length !== 1 || !(skin instanceof THREE.SkinnedMesh))
+    throw new Error("Expected one articulated skin.");
   const vertices: number[] = [];
   const position: THREE.Vector3 = new THREE.Vector3();
-  const count: number = coat.geometry.getAttribute("position").count;
+  const count: number = skin.geometry.getAttribute("position").count;
   const mixer = new THREE.AnimationMixer(gltf.scene);
-  const action = probes && mixer.clipAction(gltf.animations[0]!);
-  if (action) {
-    action.clampWhenFinished = true;
-    action.setLoop(THREE.LoopOnce, 1);
-  }
   try {
-    if (action) checkAngularRates(action.getClip());
+    if (walk) {
+      const clip = gltf.animations[0]!;
+      if (clip.tracks.length !== walk.tracks) throw new Error("Incomplete walk.");
+      for (const track of clip.tracks)
+        for (const t of walk.times)
+          if (!track.times.includes(Math.fround(t))) throw new Error("Missing walk event at " + t);
+      // Emulate a recipient dropping exactly one channel from a valid file.
+      if (walk.omit) {
+        const bone = skin.skeleton.bones.find((joint) =>
+          "/nodes/" + gltf.parser.associations.get(joint)?.nodes === walk.omit);
+        if (!bone) throw new Error("Cannot locate the omitted joint.");
+        clip.tracks = clip.tracks.filter((track) => track.name !== bone.name + ".quaternion");
+        if (clip.tracks.length !== walk.tracks - 1) throw new Error("Expected one omitted rotation.");
+      }
+    }
+    const action = probes && mixer.clipAction(gltf.animations[0]!);
+    if (action) {
+      checkAngularRates(action.getClip());
+      action.clampWhenFinished = true;
+      action.setLoop(THREE.LoopOnce, 1);
+    }
     for (const t of probes ?? [0]) {
       action?.reset().play();
       mixer.setTime(t);
       gltf.scene.updateMatrixWorld(true);
       for (let i: number = 0; i < count; ++i) {
-        coat.getVertexPosition(i, position).applyMatrix4(coat.matrixWorld);
+        skin.getVertexPosition(i, position).applyMatrix4(skin.matrixWorld);
         vertices.push(position.x, position.y, position.z);
       }
     }
@@ -33,7 +50,7 @@ export async function readExportCoat(uri: string, probes?: number[]): Promise<nu
   } finally {
     mixer.stopAllAction();
     mixer.uncacheRoot(gltf.scene);
-    coat.skeleton.dispose();
+    skin.skeleton.dispose();
     for (const mesh of gltf.scene.getObjectsByProperty("isMesh", true) as THREE.Mesh[]) {
       mesh.geometry.dispose();
       for (const material of [mesh.material].flat()) material.dispose();
@@ -67,5 +84,5 @@ function checkAngularRates(clip: THREE.AnimationClip): void {
         throw new Error(JSON.stringify({ track: track.name, left, right, rate }));
     }
   }
-  if (!rotations) throw new Error("The trot lost its joint rotations.");
+  if (!rotations) throw new Error("The motion lost its joint rotations.");
 }

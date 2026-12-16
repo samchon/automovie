@@ -1,4 +1,4 @@
 export { readExportCard } from "./readExportCard";
-export { readExportCoat } from "./readExportCoat";
+export { readExportSkin } from "./readExportSkin";
 export { readExportExpression } from "./readExportExpression";
 export { readExportLight } from "./readExportLight";
