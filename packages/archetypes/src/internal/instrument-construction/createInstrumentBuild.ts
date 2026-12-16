@@ -1,13 +1,7 @@
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
-import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
+import { drawInstrument } from "./drawInstrument";
 
 /**
  * Build one instrument in the original seed namespace and return its local
@@ -30,21 +24,9 @@ export function createInstrumentBuild<Id extends AutoMovieArchetypeInstrument.Af
     >,
   ) => void,
 ): AutoMovieArchetype.IConstruction<Id, AutoMovieArchetypeInstrument.Dimension> {
-  if (!Object.hasOwn(INSTRUMENT_BANDS, kind))
-    return refuseArchetypeVariant("instrument", "kind", kind, INSTRUMENT_BANDS);
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeInstrument.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "instrument",
-      INSTRUMENT_BUILD_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const dimensions: Partial<
-    Record<AutoMovieArchetypeInstrument.Dimension, number>
-  > = draw.dimensions(INSTRUMENT_BANDS[kind], INSTRUMENT_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
+  const admitted: ReturnType<typeof drawInstrument> = drawInstrument(kind, params, seed);
+  if (!admitted.success) return admitted;
+  const { draw, dimensions } = admitted.value;
   const builder: AutoMovieArchetypeBuilder<
     Id,
     AutoMovieArchetypeInstrument.Dimension

@@ -7,6 +7,7 @@ import { KEYBOARD_CONSTRUCTION_KEYS } from "./KEYBOARD_CONSTRUCTION_KEYS";
 import type { UprightPianoKeyboardBuilder } from "./UprightPianoKeyboardBuilder";
 import type { UprightPianoKeyboardDrawn } from "./UprightPianoKeyboardDrawn";
 import { blackKeyboardConstruction as black } from "./blackKeyboardConstruction";
+import { layoutPianoKeyboard } from "./layoutPianoKeyboard";
 import { pedalPianoConstruction } from "./pedalPianoConstruction";
 
 /**
@@ -26,10 +27,9 @@ import { pedalPianoConstruction } from "./pedalPianoConstruction";
 export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBuilder, d: UprightPianoKeyboardDrawn): void {
   const height: number = d.height!;
   const width: number = d.width!;
-  const depth: number = d.depth!;
-  const top: number = d.keyHeight!;
+  const { back, keybed, dip } = layoutPianoKeyboard(d);
+  const { y: top, z: middle } = keybed.translation;
   const length: number = d.keyLength!;
-  const back: number = depth - length;
   const white: number = d.octave! / 7;
 
   // The 88 keys (`KEYS`) are 52 white and 36 black.
@@ -56,7 +56,7 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
       AutoMovieCoreVector3.create(
         (sign * (width - KEYBOARD_CONSTRUCTION_ESTIMATES.cheek)) / 2,
         (top + rise) / 2,
-        back + length / 2,
+        middle,
       ),
       { color: "#1d1b1a" },
     );
@@ -67,7 +67,7 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
       0.04,
       length,
     ),
-    AutoMovieCoreVector3.create(0, bed - 0.02, back + length / 2),
+    AutoMovieCoreVector3.create(0, bed - 0.02, middle),
     { color: "#1d1b1a" },
   );
 
@@ -99,7 +99,7 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
           AutoMovieCoreVector3.create(x, top + rise, back + run / 2),
         ),
         extent: null,
-        travel: d.dip!,
+        travel: dip,
         parts: [`${id}-part`],
       });
       continue;
@@ -116,7 +116,7 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
       AutoMovieCoreVector3.create(
         x,
         bed + KEYBOARD_CONSTRUCTION_ESTIMATES.white / 2,
-        back + length / 2,
+        middle,
       ),
       { color: "#f3f1ea" },
     );
@@ -124,10 +124,10 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
       id,
       kind: "button",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(x, top, back + length / 2),
+        AutoMovieCoreVector3.create(x, top, middle),
       ),
       extent: null,
-      travel: d.dip!,
+      travel: dip,
       parts: [`${id}-part`],
     });
   }
@@ -166,9 +166,7 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
   builder.affordance({
     id: "keybed",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, top, back + length / 2),
-    ),
+    frame: keybed,
     extent: null,
     width: whites * white,
     depth: length,

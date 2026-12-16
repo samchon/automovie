@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createUprightPianoArchetype } from "../internal/instrument-construction/createUprightPianoArchetype";
+import { readPianoKeyboard } from "../internal/keyboard-mechanisms/readPianoKeyboard";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Upright Piano. */
@@ -16,7 +17,6 @@ export namespace AutoMovieArchetypeUprightPiano {
    * @param seed The seed for free dimensions. The band midpoints apply without
    *   a seed.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeUprightPiano.IParams | undefined = undefined,
@@ -26,6 +26,31 @@ export namespace AutoMovieArchetypeUprightPiano {
     AutoMovieArchetypeUprightPiano.Dimension
   > {
     return createUprightPianoArchetype(params, seed);
+  }
+
+  /**
+   * Locate the playing surface and the key stroke for staging a performance.
+   *
+   * Checks the same dimensions as {@link create} and skips the model identifier,
+   * parts, individual keys and mass reduction. Each call owns its result.
+   *
+   * @param params Dimension overrides within the instrument bands.
+   * @param seed Seed for free dimensions. Omit it for band midpoints.
+   * @returns The keyboard in model space or ordered input findings.
+   */
+  export function keyboard(
+    params?: IParams,
+    seed?: number,
+  ): AutoMovieArchetype.IAdmission<IKeyboard> {
+    return readPianoKeyboard(params, seed);
+  }
+
+  /** Rest position and common travel of the keys. */
+  export interface IKeyboard {
+    /** Centre of the white key tops in model metres, with +Y up and +Z toward the player. */
+    keybed: AutoMovieArchetype.IOutputs<"keybed", Dimension>["site"];
+    /** Downward travel in metres from rest to a fully pressed key. */
+    dip: number;
   }
 
   /**
