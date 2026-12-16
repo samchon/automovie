@@ -459,7 +459,9 @@ async function observeGodot<T>(
     asset: args[0], editor: observation.editor, parsedMeshes: observation.parsedMeshes,
     classes: observation.classes, animations: observation.animations,
   });
-  assert.match(observation.version, /^4\.8(?:\.0)?\.stable\./);
+  // Engine::get_version_info().string omits a zero patch and formats
+  // the build in parentheses. The CLI's dotted --version includes a hash.
+  assert.equal(observation.version, "4.8-stable (official)", details);
   assert.equal(observation.editor, false, details);
   assert.equal(observation.parsedMeshes, 1, details);
   assert.equal(observation.classes.includes("ImporterMeshInstance3D"), false, details);
