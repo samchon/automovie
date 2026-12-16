@@ -4,7 +4,7 @@ import type { IPhotoDetectorResult } from "../../../photo/runtime/structures/IPh
 import type { IPhotoDetectorSession } from "../../../photo/runtime/structures/IPhotoDetectorSession";
 import type { IPhotoRegion } from "../../../photo/runtime/structures/IPhotoRegion";
 
-// TensorFlow.js shares a backend across all subjects on the page.
+// Serialize graph work across subjects to bound simultaneous inference memory.
 let queue: Promise<void> = Promise.resolve();
 
 /**

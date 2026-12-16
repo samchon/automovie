@@ -4,7 +4,7 @@ import { resolvePhotoModelUrl } from "./resolvePhotoModelUrl";
 /** Resolve executable modules only on the page's HTTP(S) origin. */
 export function photoRuntimeUrl(
   models: string,
-  filename: "PhotoModels.js" | "PhotoHair.js",
+  filename: "PhotoWorker.js" | "PhotoHair.js",
   page: string = location.href,
   base: string = globalThis.document?.baseURI ?? page,
 ): URL {

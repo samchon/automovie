@@ -15,8 +15,8 @@ describe("resolvePhotoModelUrl", () => {
   });
 
   it("resolves relative modules and graphs against the same document", () => {
-    const module: URL = photoRuntimeUrl("assets/photo/", "PhotoModels.js", PAGE);
-    assert.equal(module.href, "https://automovie.dev/demo/assets/photo/PhotoModels.js");
+    const module: URL = photoRuntimeUrl("assets/photo/", "PhotoWorker.js", PAGE);
+    assert.equal(module.href, "https://automovie.dev/demo/assets/photo/PhotoWorker.js");
     assert.equal(
       resolvePhotoModelUrl(new URL(".", module).href, "face/model.json", PAGE)?.href,
       "https://automovie.dev/demo/assets/photo/face/model.json",
@@ -30,7 +30,7 @@ describe("resolvePhotoModelUrl", () => {
       "http://automovie.dev/models",
     ]) {
       assert.equal(resolvePhotoModelUrl(models, "model.json", PAGE), null);
-      assert.throws(() => photoRuntimeUrl(models, "PhotoModels.js", PAGE));
+      assert.throws(() => photoRuntimeUrl(models, "PhotoWorker.js", PAGE));
     }
     assert.throws(() => photoRuntimeUrl("assets", "PhotoHair.js", PAGE, "https://example.org/"));
   });

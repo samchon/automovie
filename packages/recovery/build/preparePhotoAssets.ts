@@ -13,7 +13,7 @@ async function main(): Promise<void> {
   const source: string = path.resolve(__dirname, "../src/internal/photo-runtime/package");
   await build({
     entryPoints: {
-      PhotoModels: path.join(source, "loadPhotoModels.ts"),
+      PhotoWorker: path.join(__dirname, "photoWorker.ts"),
       PhotoHair: path.join(source, "detectPhotoHair.ts"),
     },
     bundle: true,

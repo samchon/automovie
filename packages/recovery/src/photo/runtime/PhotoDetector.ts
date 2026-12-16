@@ -1,4 +1,5 @@
 import { openPhotoDetector } from "../../internal/photo-runtime/photo-detector/openPhotoDetector";
+import { openPhotoWorker } from "../../internal/photo-runtime/photo-detector/openPhotoWorker";
 import { photoRuntimeUrl } from "../../internal/photo-runtime/photo-model/photoRuntimeUrl";
 import type { IPhotoDetectorResult } from "./structures/IPhotoDetectorResult";
 import type { IPhotoDetectorSession } from "./structures/IPhotoDetectorSession";
@@ -13,12 +14,11 @@ export namespace PhotoDetector {
     backend: PhotoDetectorBackend = "cpu",
     signal?: AbortSignal,
   ): Promise<IPhotoDetectorResult<IPhotoDetectorSession>> {
-    return openPhotoDetector(async (stop: AbortSignal) => {
-      const url: URL = photoRuntimeUrl(models, "PhotoModels.js");
-      const runtime: typeof import("../../internal/photo-runtime/package/loadPhotoModels") =
-        await import(/* webpackIgnore: true */ /* @vite-ignore */ url.href);
-      stop.throwIfAborted();
-      return runtime.loadPhotoModels(new URL(".", url).href, backend, stop);
+    return openPhotoDetector((stop: AbortSignal) => {
+      const url: URL = photoRuntimeUrl(models, "PhotoWorker.js");
+      return openPhotoWorker(new Worker(url, { type: "module" }), {
+        type: "open", models: new URL(".", url).href, backend,
+      }, stop);
     }, signal);
   }
 

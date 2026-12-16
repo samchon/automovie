@@ -19,7 +19,7 @@ npm install @automovie/recovery
 node node_modules/@automovie/recovery/lib/photo-assets/install.cjs public
 ```
 
-The installer puts model files and browser modules in `public/models/photo/`. Serve that directory intact, including the source and license notices. Set `models` to a same-origin directory such as `"/demo/models/photo"` for a different mount. The browser loads `PhotoModels.js` for body and face detection and `PhotoHair.js` for `PhotoDetector.hair` on demand. Inference runs on the page thread and can delay interaction.
+The installer puts model files and browser modules in `public/models/photo/`. Serve that directory intact, including the source and license notices. Set `models` to a same-origin directory such as `"/demo/models/photo"` for a different mount. Allow same-origin module workers in your content security policy. Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. The separate `PhotoDetector.hair` call loads `PhotoHair.js` on the calling thread.
 
 The installer includes the synthetic face projection model with its decoder. If you supply your own storage, serve the installed `face-v2.json.gz` and `body-v1.json.gz` unchanged. The facial correction estimates projection loss on synthetic meshes. It cannot establish the depth of a feature from a single photograph.
 
