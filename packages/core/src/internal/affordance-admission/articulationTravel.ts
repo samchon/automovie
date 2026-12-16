@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { affordanceFollowedTravel } from "./affordanceFollowedTravel";
+import { affordanceTravelRange } from "./affordanceTravelRange";
 import { articulationChain } from "./articulationChain";
 import { indexAffordances } from "./indexAffordances";
 import { prepareArticulationInputLink } from "./prepareArticulationInputLink";
@@ -43,7 +44,12 @@ export function articulationTravel(
     found = true;
     value = resolved.value.travel;
   }
-  for (let k: number = path.length - 2; k >= 0; k--)
-    value = affordanceFollowedTravel(path[k]!.follows!, value);
+  for (let k: number = path.length - 2; k >= 0; k--) {
+    const joint = path[k]!;
+    value = affordanceFollowedTravel(joint.follows!, value);
+    const { minimum, maximum } = affordanceTravelRange(joint);
+    if (!Number.isFinite(value) || (minimum !== null && value < minimum) ||
+        (maximum !== null && value > maximum)) return null;
+  }
   return value;
 }

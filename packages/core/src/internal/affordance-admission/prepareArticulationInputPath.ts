@@ -17,6 +17,7 @@ export function prepareArticulationInputPath(
     for (const at of path) {
       const { minimum, maximum } = at.range;
       if (
+        !Number.isFinite(travel) ||
         (minimum !== null && travel < minimum) ||
         (maximum !== null && travel > maximum)
       )

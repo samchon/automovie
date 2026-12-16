@@ -138,6 +138,7 @@ export function prepareModelArticulation(
       const followed: number = follows.drive.read(lead);
       const { minimum, maximum } = follows.range;
       if (
+        !Number.isFinite(followed) ||
         (minimum !== null && followed < minimum) ||
         (maximum !== null && followed > maximum)
       ) {
