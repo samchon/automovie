@@ -23,18 +23,19 @@ export function orderDependencySlots(
   const ready: IBinaryMinHeap<number> | number[] = priority === "declaration"
     ? createBinaryMinHeap((a: number, b: number): boolean => a < b)
     : [];
-  const remaining: Uint32Array = new Uint32Array(inputs.length);
+  // Once the last prerequisite has released a slot, no later edge can
+  // decrement its count. Reuse that cell for its final rank on emission.
+  const counts: Uint32Array = new Uint32Array(inputs.length);
   for (let i: number = 0; i < inputs.length; ++i) {
-    remaining[i] = inputs[i]!.length;
-    if (remaining[i] === 0) ready.push(i);
+    counts[i] = inputs[i]!.length;
+    if (counts[i] === 0) ready.push(i);
   }
-  const rank: Uint32Array = new Uint32Array(inputs.length);
   let emitted: number = 0;
   while (Array.isArray(ready) ? emitted < ready.length : ready.size() !== 0) {
     const slot: number = Array.isArray(ready) ? ready[emitted]! : ready.pop();
-    rank[slot] = emitted++;
+    counts[slot] = emitted++;
     for (const consumer of consumers[slot]!)
-      if (--remaining[consumer]! === 0) ready.push(consumer);
+      if (--counts[consumer]! === 0) ready.push(consumer);
   }
   if (emitted !== inputs.length)
     return {
@@ -42,5 +43,5 @@ export function orderDependencySlots(
       value: null,
       errors: dependencyCycleErrors(inputs, consumers),
     };
-  return { success: true, value: rank };
+  return { success: true, value: counts };
 }

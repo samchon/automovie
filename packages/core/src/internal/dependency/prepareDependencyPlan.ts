@@ -54,6 +54,7 @@ export function prepareDependencyPlan(
         last === first ? undefined : `$input.prerequisites[${last}]`,
       ));
     },
+    count,
   );
   if (errors.length !== 0)
     return {

@@ -9,8 +9,8 @@ export function visitDependencyEntries<T>(
   values: readonly T[],
   visit: (value: T, index: number) => void,
   missing: (first: number, last: number) => void,
+  length: number = values.length,
 ): void {
-  const length: number = values.length;
   let index: number = 0;
   while (index < length) {
     const entry: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(values, index);
