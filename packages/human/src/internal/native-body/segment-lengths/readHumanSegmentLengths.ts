@@ -1,8 +1,8 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
-  IAutoMovieHumanF1Placing,
   IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentJoint,
+  IAutoMovieHumanSegmentLengthSpec,
 } from "@automovie/interface";
 
 import type { IHumanExtremityAxes } from "./IHumanExtremityAxes";
@@ -24,8 +24,8 @@ import { readHumanExtremityAxes } from "./readHumanExtremityAxes";
  */
 export function readHumanSegmentLengths(
   chain: readonly IAutoMovieHumanSegmentJoint[],
-  points: Readonly<Record<string, IAutoMovieHumanF1Placing.IPlaced>>,
-  directions: Readonly<Record<string, IAutoMovieHumanF1Placing.IPlaced>>,
+  points: Readonly<Record<string, IAutoMovieHumanSegmentLengthSpec.IPlaced>>,
+  directions: Readonly<Record<string, IAutoMovieHumanSegmentLengthSpec.IPlaced>>,
   fingers: readonly string[],
   axes: IHumanExtremityAxes = readHumanExtremityAxes(chain, points, directions),
 ): IAutoMovieHumanNativeFields.ILengths {
@@ -38,7 +38,7 @@ export function readHumanSegmentLengths(
     return found.offset;
   }
   function pointLocal(name: string): [number, number, number] {
-    const found: IAutoMovieHumanF1Placing.IPlaced | undefined = points[name];
+    const found: IAutoMovieHumanSegmentLengthSpec.IPlaced | undefined = points[name];
     if (found === undefined)
       throw new Error("segment lengths: missing point " + name);
     return found.local;

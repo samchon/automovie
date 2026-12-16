@@ -1,3 +1,5 @@
+import type { IAutoMovieHumanSegmentLengthSpec } from "@automovie/interface";
+
 import { HUMAN_F1_FINGERS } from "../../calibration/f1-segment-lengths-data/HUMAN_F1_FINGERS";
 import { HUMAN_F1_SEGMENT_LENGTHS_TOES } from "../../calibration/f1-segment-lengths/HUMAN_F1_SEGMENT_LENGTHS_TOES";
 import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
@@ -6,14 +8,13 @@ import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
 import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
 import { HUMAN_F1_PLACING_DIRECTIONS } from "../f1-placing/HUMAN_F1_PLACING_DIRECTIONS";
 import { HUMAN_F1_PLACING_POINTS } from "../f1-placing/HUMAN_F1_PLACING_POINTS";
-import type { IHumanSegmentLengthSpec } from "../segment-lengths/IHumanSegmentLengthSpec";
 
 /**
  * Pure F1 specimen segment-length reference specification derived from F1's
  * placing chain, datum table, humerus-local shoulder turn, and reference ankle
  * standing height (`Own` single-specimen preset).
  */
-export const HUMAN_F1_SEGMENT_LENGTH_SPEC: IHumanSegmentLengthSpec = {
+export const HUMAN_F1_SEGMENT_LENGTH_SPEC: IAutoMovieHumanSegmentLengthSpec = {
   chain: HUMAN_F1_PLACING_CHAIN,
   points: HUMAN_F1_PLACING_POINTS,
   directions: HUMAN_F1_PLACING_DIRECTIONS,

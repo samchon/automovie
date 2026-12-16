@@ -5,13 +5,13 @@ import type {
   IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
+  IAutoMovieHumanSegmentLengthSpec,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { HUMAN_SEGMENT_FRAME_IDENTITY } from "../../kinematics/segment-frame/HUMAN_SEGMENT_FRAME_IDENTITY";
 import { humanSegmentFrameWorld } from "../../kinematics/segment-frame/humanSegmentFrameWorld";
-import type { IHumanSegmentLengthSpec } from "./IHumanSegmentLengthSpec";
 import { applyHumanExtremityEdit } from "./applyHumanExtremityEdit";
 import { readHumanExtremityAxes } from "./readHumanExtremityAxes";
 import { readHumanSegmentLengths } from "./readHumanSegmentLengths";
@@ -32,7 +32,7 @@ function vclose(
   );
 }
 
-const SYNTHETIC_SPEC: IHumanSegmentLengthSpec = {
+const SYNTHETIC_SPEC: IAutoMovieHumanSegmentLengthSpec = {
   chain: [
     { name: "pelvis", parent: null, offset: [0, 900, 0], rotation: HUMAN_SEGMENT_FRAME_IDENTITY },
     { name: "thorax", parent: "pelvis", offset: [0, 500, 0], rotation: HUMAN_SEGMENT_FRAME_IDENTITY },

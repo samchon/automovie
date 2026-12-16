@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanNativeFields,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSegmentFrame,
+  IAutoMovieHumanSegmentLengthSpec,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
@@ -24,7 +25,6 @@ import type { IHumanNativeModeAAdaptResult } from "../../internal/parametric-sha
 import type { IHumanNativeEditCoverage } from "../../internal/parametric-shape/IHumanNativeEditCoverage";
 import type { IHumanNativeModeAAdapter } from "../../internal/parametric-shape/IHumanNativeModeAAdapter";
 import type { IHumanNativeModeACalibration } from "../../internal/parametric-shape/IHumanNativeModeACalibration";
-import type { IHumanSegmentLengthSpec } from "../../internal/native-body/segment-lengths/IHumanSegmentLengthSpec";
 import { prepareHumanMeasuredBind } from "../../internal/parametric-shape/prepareHumanMeasuredBind";
 import type { IHumanNativeShapeProvider } from "../../internal/parametric-shape/IHumanNativeShapeProvider";
 import type { IHumanNativeModeAConfig } from "../../internal/parametric-shape/IHumanNativeModeAConfig";
@@ -64,9 +64,9 @@ import type { IHumanJawRig } from "../../internal/skin-rig/IHumanJawRig";
  * synchronization without re-realizing B-rep topology or re-transferring skin
  * weights.
  *
- * Native operations default to the experimental reference body. Supply the
- * same provider for preparation and standalone extraction on another master.
- * Explicit configuration and reference overrides take precedence.
+ * Supply the same shape provider for preparation and standalone extraction
+ * on a native master. The provider binds each edit to the master's measured
+ * chain, caliper stations and local material paths.
  */
 export namespace AutoMovieHumanParametricShape {
   export type IMaster = IHumanModeAMaster;
@@ -105,7 +105,7 @@ export namespace AutoMovieHumanParametricShape {
 
   /** Prepare the bind reader for one measured chain and its local landmarks. */
   export function prepareBind(
-    spec: IHumanSegmentLengthSpec,
+    spec: IAutoMovieHumanSegmentLengthSpec,
   ): INativeShapeProvider["extractSkeleton"] {
     return prepareHumanMeasuredBind(spec);
   }

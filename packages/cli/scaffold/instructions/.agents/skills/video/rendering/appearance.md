@@ -10,9 +10,11 @@ Verify the look in the decisive passage before detailing the rest. Finish [mater
 
 ## Moving parts
 
-<!-- @reference `IAutoMovieModel.imported` in `@automovie/interface` and `AutoMovieRenderImportedModel.create` in `@automovie/render` distinguish imported appearance from proxy controls and native parts. -->
+<!-- @reference `AutoMovieHumanParametricShape` in `@automovie/human` binds edits to a fixed master. `IAutoMovieModel.imported` in `@automovie/interface` and `AutoMovieRenderImportedModel.create` in `@automovie/render` distinguish imported appearance from proxy controls and native parts. -->
 
 Keep the accepted skeleton and proportions. Use Human detail or [bind](../../3d-modeling/rigging.md#binding) the new skin to the commissioned controls. Check fit and deformation at the poses the film uses.
+
+For a fixed Human skin with editable native fields, pass the master's shape provider to `AutoMovieHumanParametricShape.prepare(input, provider)`. Reuse that provider for `extractSkeleton(fields, reference, provider)`. Supply the matching neutral reference for eye and ear placement. After an edit, recheck the grip, gaze and foot contacts on the deformed skin.
 
 Measure imported models and locate affordances on their registered proxy. Imported appearance supplies no native part handles. Use a supported attachment or native part for a moving panel or wheel. Play its drive channel to verify pivot and contact.
 

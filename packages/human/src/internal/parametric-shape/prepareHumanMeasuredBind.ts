@@ -1,12 +1,12 @@
 import type {
   IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentJoint,
+  IAutoMovieHumanSegmentLengthSpec,
 } from "@automovie/interface";
 
 import { AutoMovieHumanHipSupportPlacement } from "../kinematics/hip-support/AutoMovieHumanHipSupportPlacement";
 import { humanSegmentFrameWorld } from "../kinematics/segment-frame/humanSegmentFrameWorld";
 import type { IHumanExtremityAxes } from "../native-body/segment-lengths/IHumanExtremityAxes";
-import type { IHumanSegmentLengthSpec } from "../native-body/segment-lengths/IHumanSegmentLengthSpec";
 import { readHumanExtremityAxes } from "../native-body/segment-lengths/readHumanExtremityAxes";
 import { readHumanSegmentLengths } from "../native-body/segment-lengths/readHumanSegmentLengths";
 import { scaleHumanSegmentLengthChain } from "../native-body/segment-lengths/scaleHumanSegmentLengthChain";
@@ -19,7 +19,7 @@ import type { IHumanNativeShapeProvider } from "./IHumanNativeShapeProvider";
  * floor height, then composes the resulting joint frames.
  */
 export function prepareHumanMeasuredBind(
-  spec: IHumanSegmentLengthSpec,
+  spec: IAutoMovieHumanSegmentLengthSpec,
 ): IHumanNativeShapeProvider["extractSkeleton"] {
   const axes: IHumanExtremityAxes = readHumanExtremityAxes(
     spec.chain, spec.points, spec.directions,

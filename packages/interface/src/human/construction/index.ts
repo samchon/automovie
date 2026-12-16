@@ -48,6 +48,7 @@ export type * from "./IAutoMovieHumanSectionSource";
 export type * from "./IAutoMovieHumanSectionSourceDoublePole";
 export type * from "./IAutoMovieHumanSectionSourceSinglePole";
 export type * from "./IAutoMovieHumanSegmentJoint";
+export type * from "./IAutoMovieHumanSegmentLengthSpec";
 export type * from "./IAutoMovieHumanShoulderJoint";
 export type * from "./IAutoMovieHumanSourceDefinition";
 export type * from "./IAutoMovieHumanSourceRealization";

@@ -2,12 +2,12 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentJoint,
+  IAutoMovieHumanSegmentLengthSpec,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanSegmentScaling } from "../../../generation/anatomy/AutoMovieHumanSegmentScaling";
 import { humanSegmentScalingChain } from "../../kinematics/segment-scaling/humanSegmentScalingChain";
 import type { IHumanExtremityAxes } from "./IHumanExtremityAxes";
-import type { IHumanSegmentLengthSpec } from "./IHumanSegmentLengthSpec";
 import { prepareHumanSegmentScale } from "./prepareHumanSegmentScale";
 import { readHumanExtremityAxes } from "./readHumanExtremityAxes";
 import { solveHumanElbowOffsetOnRun } from "./solveHumanElbowOffsetOnRun";
@@ -32,7 +32,7 @@ import { standHumanSkeletonChain } from "./standHumanSkeletonChain";
 export function scaleHumanSegmentLengthChain(
   fields: IAutoMovieHumanNativeFields.ILengths,
   reference: IAutoMovieHumanNativeFields.ILengths,
-  spec: IHumanSegmentLengthSpec,
+  spec: IAutoMovieHumanSegmentLengthSpec,
   base: readonly IAutoMovieHumanSegmentJoint[] = spec.chain,
   trunkOffset?: (
     segment: "thorax" | "head",

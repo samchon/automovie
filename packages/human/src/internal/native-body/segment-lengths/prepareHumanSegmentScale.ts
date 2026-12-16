@@ -1,13 +1,12 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Placing,
   IAutoMovieHumanNativeFields,
+  IAutoMovieHumanSegmentLengthSpec,
 } from "@automovie/interface";
 
 import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
 import type { IHumanExtremityAxes } from "./IHumanExtremityAxes";
-import type { IHumanSegmentLengthSpec } from "./IHumanSegmentLengthSpec";
 import { computeHumanSegmentLengthRatios } from "./computeHumanSegmentLengthRatios";
 import { readHumanExtremityAxes } from "./readHumanExtremityAxes";
 
@@ -18,7 +17,7 @@ import { readHumanExtremityAxes } from "./readHumanExtremityAxes";
 export function prepareHumanSegmentScale(
   fields: IAutoMovieHumanNativeFields.ILengths,
   reference: IAutoMovieHumanNativeFields.ILengths,
-  spec: IHumanSegmentLengthSpec,
+  spec: IAutoMovieHumanSegmentLengthSpec,
   axes: IHumanExtremityAxes = readHumanExtremityAxes(
     spec.chain,
     spec.points,
@@ -40,7 +39,7 @@ export function prepareHumanSegmentScale(
   );
 
   function local(name: string): AutoMovieVector3Tuple {
-    const placed: IAutoMovieHumanF1Placing.IPlaced | undefined = spec.points[name];
+    const placed: IAutoMovieHumanSegmentLengthSpec.IPlaced | undefined = spec.points[name];
     if (placed === undefined) throw new Error("segment lengths: no datum " + name);
     if (placed.frame === "hand") return hand(placed.local);
     if (placed.frame === "foot") return foot(placed.local);

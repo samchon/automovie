@@ -1,10 +1,10 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanNativeFields,
+  IAutoMovieHumanSegmentLengthSpec,
 } from "@automovie/interface";
 
 import type { IHumanExtremityAxes } from "./IHumanExtremityAxes";
-import type { IHumanSegmentLengthSpec } from "./IHumanSegmentLengthSpec";
 import { prepareHumanSegmentScale } from "./prepareHumanSegmentScale";
 
 /**
@@ -22,7 +22,7 @@ export function scaleHumanSegmentLengthLocal(
   fields: IAutoMovieHumanNativeFields.ILengths,
   reference: IAutoMovieHumanNativeFields.ILengths,
   name: string,
-  spec: IHumanSegmentLengthSpec,
+  spec: IAutoMovieHumanSegmentLengthSpec,
   axes?: IHumanExtremityAxes,
 ): AutoMovieVector3Tuple {
   return prepareHumanSegmentScale(fields, reference, spec, axes).local(name);
