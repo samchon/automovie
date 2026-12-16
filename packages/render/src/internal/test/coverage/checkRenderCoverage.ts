@@ -18,6 +18,7 @@ import { exactPaletteMaterial } from "../../formation-instancing/exactPaletteMat
 import type { PosedSkinnedMesh } from "../../skeletal-pose/PosedSkinnedMesh";
 import { checkFilmRestoration } from "./checkFilmRestoration";
 import { finishRenderCoverage } from "./finishRenderCoverage";
+import { observeFilmQuad } from "./observeFilmQuad";
 
 /** Sample interiors on either side of the UV split, away from filtered edges. */
 export function checkRenderCoverage(report?: (line: string) => void): string[] {
@@ -155,7 +156,11 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     const baseline: number[] = resources("before isolated stage");
     const isolated: IFilmIndirectStage = createFilmIndirectStage();
     const gl: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
+    if (!("isVertexArray" in gl)) throw new Error("The film lifetime check requires WebGL2");
+    const quad = observeFilmQuad(gl, errors, report);
+    isolated.quad.onAfterRender = quad.draw;
     const buffers: Set<WebGLFramebuffer> = new Set();
+    const attachments: Set<WebGLTexture> = new Set();
     const before: THREE.Scene["onBeforeRender"] = scene.onBeforeRender;
     let observed: number = 0;
     let disposedMasks: number = 0;
@@ -164,9 +169,25 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     function recordDestination(): void {
       const buffer: WebGLFramebuffer | null = gl.getParameter(gl.FRAMEBUFFER_BINDING);
       if (buffer === null || !gl.isFramebuffer(buffer) ||
-          gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+          gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
         errors.push("missing or incomplete isolated film framebuffer");
-      else buffers.add(buffer);
+        return;
+      }
+      buffers.add(buffer);
+      // All three passes own a colour texture. Only the normal target owns depth.
+      recordTexture(gl.COLOR_ATTACHMENT0);
+      if (renderer.getRenderTarget() === isolated.targets?.normal) recordTexture(gl.DEPTH_ATTACHMENT);
+    }
+    function recordTexture(attachment: number): void {
+      const kind: number = gl.getFramebufferAttachmentParameter(
+        gl.FRAMEBUFFER, attachment, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE,
+      );
+      const handle: WebGLTexture | null = kind === gl.TEXTURE
+        ? gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER, attachment, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME)
+        : null;
+      if (handle === null || !gl.isTexture(handle))
+        errors.push("missing isolated film texture at attachment " + attachment);
+      else attachments.add(handle);
     }
     scene.onBeforeRender = recordDestination;
     isolated.frame.onBeforeRender = recordDestination;
@@ -183,13 +204,19 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
         }
       disposeFilmIndirectStage(isolated);
     }
+    quad.retired();
     const retained: number = [...buffers].filter((buffer: WebGLFramebuffer): boolean =>
       gl.isFramebuffer(buffer)).length;
-    report?.("isolated lifetime " + JSON.stringify({ observed, disposedMasks, framebuffers: buffers.size, retained }));
+    const liveTextures: number = [...attachments].filter((texture) => gl.isTexture(texture)).length;
+    report?.("isolated lifetime " + JSON.stringify({
+      observed, disposedMasks, framebuffers: buffers.size, retained, textures: attachments.size, liveTextures,
+    }));
     if (observed !== 1 || disposedMasks !== observed)
       errors.push("isolated mask variant allocation or retirement mismatch");
     if (buffers.size !== 3 || retained !== 0 || gl.isContextLost())
       errors.push("isolated film framebuffer allocation or retirement mismatch");
+    if (attachments.size !== 4 || liveTextures !== 0)
+      errors.push("isolated film texture allocation or retirement mismatch");
     const disposed: number[] = resources("isolated stage disposed");
     if (disposed.some((count: number, index: number): boolean => count !== baseline[index]))
       errors.push("film stage retained WebGL resources after disposal");
