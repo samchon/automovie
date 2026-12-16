@@ -33,9 +33,16 @@ for obj in objects:
             positions = [(posed.matrix_world @ vertex.co).x for vertex in posed.data.vertices]
             centers.append((min(positions) + max(positions)) / 2)
             projection = world_to_camera_view(scene, camera, posed.matrix_world.translation)
+            scene.render.resolution_x, scene.render.resolution_y = 512, 1024
+            portrait = world_to_camera_view(scene, camera, posed.matrix_world.translation)
+            scene.render.resolution_x, scene.render.resolution_y = 1024, 512
             optics.append({
                 "screen": [projection.x, projection.y],
+                "portrait": [portrait.x, portrait.y],
                 "light": list(light.matrix_world.translation),
+                "energy": light.data.energy,
+                "color": list(light.data.color),
+                "cutoff": light.data.cutoff_distance if light.data.use_custom_distance else None,
                 "clip": [camera.data.clip_start, camera.data.clip_end],
             })
         readings.append(centers)

@@ -62,10 +62,18 @@ func _observe() -> void:
 						high = maxf(high, x)
 					centers.append((low + high) / 2.0)
 					var point := camera.unproject_position(node.global_position)
+					view.size = Vector2i(512, 1024)
+					var portrait := camera.unproject_position(node.global_position)
+					view.size = Vector2i(1024, 512)
 					var location := light.global_position
+					var color := light.light_color.srgb_to_linear()
 					optics.append({
 						"screen": [point.x, point.y],
+						"portrait": [portrait.x, portrait.y],
 						"light": [location.x, location.y, location.z],
+						"energy": light.light_energy,
+						"color": [color.r, color.g, color.b],
+						"cutoff": light.omni_range,
 						"clip": [camera.near, camera.far],
 					})
 				readings.append(centers)
@@ -91,11 +99,11 @@ func _observe() -> void:
 				var shapes := []
 				for index in range(node.get_blend_shape_count()):
 					node.set_blend_shape_value(index, 0.5)
+					var baked: ArrayMesh = node.bake_mesh_from_current_blend_shape_mix()
 					var positions := []
-					for position in mesh.surface_get_blend_shape_arrays(0)[index][Mesh.ARRAY_VERTEX]:
+					for position in baked.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 						positions.append([position.x, position.y, position.z])
 					shapes.append({
-						"weight": node.get_blend_shape_value(index),
 						"positions": positions,
 						"normalized": (mesh as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED,
 					})

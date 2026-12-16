@@ -1,5 +1,6 @@
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
+  IAutoMovieExportError,
   IAutoMovieExportFile,
   IAutoMovieExportSource,
   IAutoMovieTransform,
@@ -26,7 +27,7 @@ export async function createExportTimeline(format: "glb" | "gltf"): Promise<read
       return [[x, 0, 0], [x === 3 ? 2 : 8, 0.5, 2], [x, 3, 1]];
     },
   }));
-  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+  const subject: AutoMovieExport.IProps = {
     request: {
       type: "production", production: "cut", revision: "cut-v1",
       evaluation: { type: "range", start: 3, end: 7 },
@@ -74,7 +75,18 @@ export async function createExportTimeline(format: "glb" | "gltf"): Promise<read
         };
       },
     },
+  };
+  const strict: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+    ...subject, request: { ...subject.request, allow: [] },
   });
+  assert.ok(strict.success, JSON.stringify(strict));
+  const refused: Awaited<ReturnType<typeof strict.value.prepare>> = await strict.value.prepare();
+  assert.ok(!refused.success);
+  assert.deepEqual(refused.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]), [
+    ["loss", '["shot","1","scene","stage","light","key"]', "light"],
+    ["loss", '["shot","5","scene","stage","light","key"]', "light"],
+  ]);
+  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit(subject);
   assert.ok(admitted.success, JSON.stringify(admitted));
   const plan: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
   assert.ok(plan.success, JSON.stringify(plan));

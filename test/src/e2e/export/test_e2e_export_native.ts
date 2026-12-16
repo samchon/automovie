@@ -56,7 +56,11 @@ interface IBlender {
 
 interface IOptics {
   screen: [number, number];
+  portrait: [number, number];
   light: [number, number, number];
+  energy: number;
+  color: [number, number, number];
+  cutoff: number | null;
   clip: [number, number];
 }
 
@@ -85,7 +89,7 @@ interface IBlenderRig {
 }
 
 interface IGodotRig extends IMesh {
-  shapes: { weight: number; normalized: boolean; positions: number[][] }[];
+  shapes: { normalized: boolean; positions: number[][] }[];
   groups: number;
   palettes: number[][][][];
   packedWeights: number[];
@@ -203,7 +207,14 @@ async function inspectRig(
     await rename(root, root + "-moved");
     directory = root + "-moved";
     const main: string = path.join(directory, files[0]!.name);
-    const validated: IValidation = await validator.validateBytes(await readFile(main), {
+    const bytes: Buffer = await readFile(main);
+    if (kind === "expression") {
+      const json: IExpressionAsset = JSON.parse(main.endsWith(".glb")
+        ? bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)) : bytes.toString("utf8"));
+      const position: number = json.meshes[0]!.primitives[0]!.targets[0]!.POSITION;
+      assert.equal(json.accessors[position]!.sparse?.count, 1);
+    }
+    const validated: IValidation = await validator.validateBytes(bytes, {
       uri: files[0]!.name, maxIssues: 0, writeTimestamp: false,
       async externalResourceFunction(uri: string): Promise<Uint8Array> {
         assert.equal(uri, "scene.bin");
@@ -271,19 +282,14 @@ async function inspectRig(
       if (edit) {
         const shape: IGodotRig["shapes"][number] = data.shapes[0]!;
         assert.ok(shape.normalized);
-        assert.equal(shape.weight, 0.5);
         assert.equal(shape.positions.length, data.vertices.length);
         frames.push(data.palettes[2]!);
       }
       const rig: IRig = {
         groups: data.groups, faces: data.faces,
         poses: frames.map((palette: number[][][], frame: number): number[][] => data.vertices.map((point: number[], vertex: number): number[] => {
-          // Godot imports normalized targets as absolute local positions.
-          if (frame === 3) {
-            const shape: IGodotRig["shapes"][number] = data.shapes[0]!;
-            point = point.map((value: number, axis: number): number =>
-              value + shape.weight * (shape.positions[vertex]![axis]! - value));
-          }
+          // Godot baked the edited surface in bind space before skinning.
+          if (frame === 3) point = data.shapes[0]!.positions[vertex]!;
           const result: number[] = [0, 0, 0];
           const contributing: Set<number> = new Set();
           let sum: number = 0;
@@ -374,6 +380,11 @@ interface IExportTimeline {
   shots: IExportShot[];
 }
 
+interface IExpressionAsset {
+  meshes: { primitives: { targets: { POSITION: number }[] }[] }[];
+  accessors: { sparse?: { count: number } }[];
+}
+
 interface IStepAsset {
   nodes: { camera?: number }[];
   animations: { samplers: { interpolation: string; input: number }[] }[];
@@ -443,19 +454,27 @@ async function inspectTimeline(
       // At two metres the 60-degree frustum is 4/sqrt(3) metres high.
       // The marker is half a metre below the axis and one metre to either side.
       const first: boolean = shot.asset === assets[0];
-      const u: number = 0.5 + (first ? 1 : -1) * Math.sqrt(3) / 8;
       const v: number = 0.5 - Math.sqrt(3) / 8;
       for (const reader of [author, runtime]) {
         assert.equal(reader.optics.length, 2);
         for (const sample of reader.optics) {
-          const [x, y] = sample.screen;
-          // Allow binary32 projection rounding within 1/512 pixel on this viewport.
-          assert.ok(Math.abs((reader === author ? x * 1024 : x) - u * 1024) <= 1 / 512, JSON.stringify(sample));
-          assert.ok(Math.abs((reader === author ? y * 512 : 512 - y) - v * 512) <= 1 / 512, JSON.stringify(sample));
+          for (const [[x, y], width, height] of [[sample.screen, 1024, 512], [sample.portrait, 512, 1024]] as const) {
+            const u: number = 0.5 + (first ? 1 : -1) * Math.sqrt(3) * height / (4 * width);
+            // Allow binary32 projection rounding within 1/512 pixel on either viewport.
+            assert.ok(Math.abs((reader === author ? x * width : x) - u * width) <= 1 / 512, JSON.stringify(sample));
+            assert.ok(Math.abs((reader === author ? y * height : height - y) - v * height) <= 1 / 512, JSON.stringify(sample));
+          }
           assert.equal(Math.fround(sample.clip[0]), Math.fround(0.1));
           assert.equal(sample.clip[1], 100);
           // Blender maps Y-up to Z-up. Godot keeps the source axes.
           assert.deepEqual(sample.light, reader === author ? [first ? 3 : 7, -1, 3] : [first ? 3 : 7, 3, 1]);
+          // Blender 5.2.6 calc_energy_pointlike uses 683 lm/W and the sphere's
+          // solid angle. Godot 4.8 GLTFLight::to_node caps unbounded range.
+          assert.equal(Math.fround(sample.energy), reader === author ? Math.fround(30 * 4 * Math.PI / 683) : 30);
+          assert.equal(sample.cutoff, reader === author ? null : 4096);
+          // Eight binary32 steps at unity cover Godot's linear/sRGB round trip.
+          for (const [channel, expected] of [1, 0.5, 0.25].entries())
+            assert.ok(Math.abs(sample.color[channel]! - expected) <= 8 * 2 ** -23, JSON.stringify(sample));
         }
       }
       samples.set(shot.asset, [author.meshes[0]!, runtime.meshes[0]!]);
