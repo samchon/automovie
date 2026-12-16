@@ -95,8 +95,8 @@ describe("act", async (): Promise<void> => {
     // Keep the original simultaneous starts and check the whole contact.
     ["hold", "shoulderLeft", 0, 0.6, 180, "simultaneous", 6],
     ["hold", "shoulderLeft", 0, 0.6, 180, "simultaneous", 4 * Math.PI],
-    // Start at the partner's stop or at the crest of its lateral motion.
-    ["hold", "shoulderLeft", 0, 0.6, 180, "stopped", 6, 6],
+    // The partner stops during approach. The other approach starts at a crest.
+    ["hold", "shoulderLeft", 0, 0.6, 180, "stopped", 6, 5.5],
     ["hold", "shoulderLeft", 0, 0.6, 180, "moving", 4 * Math.PI, Math.PI / 2],
   ] as const)
     test(`a palm stays on the partner's ${motion === "still" ? "" : motion + " "}${region} through a ${kind}${motion === "simultaneous" ? " until partner time " + partnerEnd : ""}`, (): void => {
@@ -137,7 +137,10 @@ describe("act", async (): Promise<void> => {
         // A single fixed palm cannot satisfy both disjoint site bounds.
         if (kind === "hold" && motion === "moving")
           assert.ok(0.04 * Math.abs(Math.sin(offset + end) - Math.sin(offset + start)) > 2 * AutoMovieCoreFilmTolerance.SITE);
-      } else if (motion === "stopped") assert.ok(offset + start >= partnerEnd, "the partner must have stopped before contact");
+      } else if (motion === "stopped") {
+        assert.ok(offset < partnerEnd, "the partner must still move at the start of the approach");
+        assert.ok(offset + start >= partnerEnd, "the partner must have stopped before contact");
+      }
       const bone: number = AutoMovieCoreBoneIndex[surface.bone];
       // A finished partner holds the last displayed pose.
       const held: IAutoMovieVector3 | undefined = motion === "moving" || motion === "simultaneous"
