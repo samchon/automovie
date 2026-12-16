@@ -59,43 +59,32 @@ export function deriveHumanSkinSkeleton(
   const pelvis: IAutoMovieHumanSegmentFrame = requireFrame(frames, "pelvis");
   const thorax: IAutoMovieHumanSegmentFrame = requireFrame(frames, "thorax");
   const head: IAutoMovieHumanSegmentFrame = requireFrame(frames, "head");
-  const right = prepareSkinSide(frames, 1);
-  const left = leftFrames === undefined ? right : prepareSkinSide(leftFrames, -1);
-  const shoulderX = (right.humerus.origin[0] + left.humerus.origin[0]) / 2;
+  const right = prepareSkinSide(frames, 1, leftFrames !== undefined);
+  const left = leftFrames === undefined ? right : prepareSkinSide(leftFrames, -1, true);
   const eyeX = (right.eye.origin[0] + left.eye.origin[0]) / 2;
   const eyeY = (right.eye.origin[1] + left.eye.origin[1]) / 2;
 
-  // Place vertebral pivots along the internal spinal column (centered between
-  // posterior humeral plane and anterior thorax/head centerline) so trunk
-  // flexion bends around the spine rather than the anterior sternum.
-  const spineBottom: AutoMovieVector3Tuple = [
-    pelvis.origin[0] * 0.55 + shoulderX * 0.45,
-    pelvis.origin[1],
-    0,
+  // The body law supplies its vertebral pivots and neck base. Split its
+  // chest-to-neck span at the relative station of MPFB2's upper chest.
+  // Without those pivots use the original MPFB2 rig.default.json fractions
+  // (spine04, spine03, spine01) along the estimated internal spinal column.
+  const measured = leftFrames !== undefined && frames.has("spine") && frames.has("chest");
+  const shoulderX = measured ? 0 : (right.humerus.origin[0] + left.humerus.origin[0]) / 2;
+  const neckFrame = measured ? thorax : axial([
+    head.origin[0] * 0.5 + shoulderX * 0.5, thorax.origin[1], 0,
+  ]);
+  const base: AutoMovieVector3Tuple = measured ? pelvis.origin : [
+    pelvis.origin[0] * 0.55 + shoulderX * 0.45, pelvis.origin[1], 0,
   ];
-  const spineTop: AutoMovieVector3Tuple = [
-    head.origin[0] * 0.5 + shoulderX * 0.5,
-    thorax.origin[1],
-    0,
-  ];
-
-  // Spine fractions calibrated from MPFB2 rig.default.json (spine04=0.148, spine03=0.409, spine01=0.676).
-  const spineFrame: IAutoMovieHumanSegmentFrame = {
-    origin: lerp3(spineBottom, spineTop, 0.15),
-    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
-  };
-  const chestFrame: IAutoMovieHumanSegmentFrame = {
-    origin: lerp3(spineBottom, spineTop, 0.41),
-    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
-  };
-  const upperChestFrame: IAutoMovieHumanSegmentFrame = {
-    origin: lerp3(spineBottom, spineTop, 0.68),
-    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
-  };
-  const neckFrame: IAutoMovieHumanSegmentFrame = {
-    origin: [...spineTop],
-    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
-  };
+  const spineFrame = measured
+    ? requireFrame(frames, "spine")
+    : axial(lerp3(base, neckFrame.origin, 0.15));
+  const chestFrame = measured
+    ? requireFrame(frames, "chest")
+    : axial(lerp3(base, neckFrame.origin, 0.41));
+  const upperChestFrame = axial(measured
+    ? lerp3(chestFrame.origin, neckFrame.origin, (0.68 - 0.41) / (1 - 0.41))
+    : lerp3(base, neckFrame.origin, 0.68));
   // Place the articulated head pivot at the occipital-condyle / C1-C2 centre
   // of rotation rather than the superficial bitragion midpoint (`head.origin`).
   // Source: Chancey et al. (2007), "A biomechanical model of the cervical
@@ -773,6 +762,13 @@ function requireFrame(
   return mmToMetresFrame(f);
 }
 
+function axial(origin: AutoMovieVector3Tuple): IAutoMovieHumanSegmentFrame {
+  return {
+    origin,
+    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
+  };
+}
+
 function range(min: number, max: number): { min: number; max: number } {
   return { min, max };
 }
@@ -781,6 +777,7 @@ function range(min: number, max: number): { min: number; max: number } {
 function prepareSkinSide(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   lateral: 1 | -1,
+  bilateral: boolean,
 ) {
   const retained = new Map<string, IAutoMovieHumanSegmentFrame>();
   function read(name: string): IAutoMovieHumanSegmentFrame {
@@ -827,14 +824,13 @@ function prepareSkinSide(
   // sagittal midline (Wu et al. 2005 ISB shoulder JCS, J. Biomech. 38(5):981-992).
   // Placing the pivot near the midline preserves the full clavicular lever arm
   // during overhead elevation rather than hinging at mid-clavicle.
-  const clavicle: IAutoMovieHumanSegmentFrame = {
-    origin: [
-      humerus.origin[0],
-      humerus.origin[1] + 0.015,
-      humerus.origin[2] * 0.08,
-    ],
-    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
-  };
+  const clavicle = bilateral && frames.has("clavicle")
+    ? read("clavicle")
+    : axial([
+        humerus.origin[0],
+        humerus.origin[1] + 0.015,
+        humerus.origin[2] * 0.08,
+      ]);
 
   // A reflection preserves local X but reverses the sign of the cross
   // product forming local Z. Compare X to the outward epicondylar axis.

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstructionRealization,
+  IAutoMovieHumanBodyPreparation,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
@@ -15,6 +16,8 @@ import { digestHumanSkin } from "../../internal/skin-rig/archive/digestHumanSkin
 import { digestHumanSkinSpec } from "../../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../../internal/skin-rig/archive/encodeHumanSkin";
 import { prepareHumanSkin } from "../../internal/skin-rig/prepareHumanSkin";
+import { registerHumanBodyFrames } from "../../internal/skin-rig/registerHumanBodyFrames";
+import { registerHumanBodyMesh } from "../../internal/skin-rig/registerHumanBodyMesh";
 
 /**
  * Prepare an immutable skinned realistic Human shape for zero-regeneration
@@ -38,6 +41,33 @@ export namespace AutoMovieHumanPreparedSkin {
 
   /** Partition stored preparations by this version before looking up an identity. */
   export const version: number = PREPARED_SKIN_VERSION;
+
+  /**
+   * Register both sides of a body-law preparation in skin space (+Z right).
+   * Pass `frames` to prepare and `leftFrames` in its options. These maps
+   * describe the 55-bone rig's segment inputs in millimetres. The rig groups
+   * each foot's five metatarsal heads under one toe pivot. Its articulated
+   * head and jaw use the eye span and oral anatomy separately.
+   */
+  export function bodyFrames(
+    body: IAutoMovieHumanBodyPreparation.IOutput,
+  ): {
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+    leftFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+  } {
+    return registerHumanBodyFrames(body);
+  }
+
+  /**
+   * Register a body-law realization in the same +Z right skin space as
+   * bodyFrames. The returned mesh owns its arrays. Supply face and mouth
+   * measurements in this space as well.
+   */
+  export function bodyMesh(
+    mesh: IAutoMovieConstructionRealization.IMesh,
+  ): IAutoMovieConstructionRealization.IMesh {
+    return registerHumanBodyMesh(mesh);
+  }
 
   /**
    * Identify a preparation by the content of its pre-realization spec, before
