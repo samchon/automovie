@@ -115,6 +115,25 @@ test("published landmark seconds pin the inverse without changing its derivative
   assert.throws((): number => clock.value.time(NaN), RangeError);
 });
 
+test("scalar and directional reads share a sweep without sharing a rounded side", (): void => {
+  const result: ReturnType<typeof prepareMotionClock> =
+    prepareMotionClock([0, 1, 4, 4.98, 6, 8], { offset: 0, scale: 0.1 });
+  assert.ok(result.success);
+  const after: (t: number) => IAutoMovieMotionClockSample = result.value.read("after");
+  const before: (t: number) => IAutoMovieMotionClockSample = result.value.read("before");
+  // Both film instants invert to 4.98. Only the latter is the projected cut.
+  const cut: number = 0.49800000000000005;
+  for (const t of [0.125, 0.75, 0.25, 0.125, 0.125]) {
+    assert.ok(nclose(result.value.time(t), t * 10, 0));
+    assert.equal(after(0.498).side, "before");
+    assert.equal(after(cut).side, "after");
+    assert.ok(nclose(before(t).time, t * 10, 0));
+    assert.equal(before(cut).side, "before");
+    assert.ok(nclose(result.value.time(cut), 4.98, 0));
+    assert.equal(after(0.498).side, "before");
+  }
+});
+
 test("a strict predecessor rounding onto extraction stays on its incoming side", (): void => {
   const result: ReturnType<typeof prepareMotionClock> = prepareMotionClock([4, 4.98, 6], { offset: 0, scale: 0.1 });
   assert.ok(result.success);

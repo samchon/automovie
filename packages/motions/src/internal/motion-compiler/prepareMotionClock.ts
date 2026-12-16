@@ -58,7 +58,7 @@ export function prepareMotionClock(
   const source: number = local[1]!;
   const lower: (t: number) => number = last <= 2
     ? (t: number): number => t < pivot ? 0 : 1
-    : AutoMovieCoreKeyframeSearch.prepareSegment(local.length, (i: number): number => projected[i]!, "next");
+    : AutoMovieCoreKeyframeSearch.prepareSegmentSweep(local.length, (i: number): number => projected[i]!, "next");
   let differential: AutoMovieCoreMotionSampling.IBindPlaybackSide | undefined;
   function time(t: number): number {
     if (Number.isNaN(t)) throw new RangeError("A clock requires an ordered film second.");
