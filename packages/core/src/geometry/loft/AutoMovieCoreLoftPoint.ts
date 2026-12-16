@@ -8,7 +8,10 @@ import type {
 
 import * as implementation from "../../internal/loft/engineLoftPoint";
 
-/** Value-only loft station samplers and the lazy single point reader. */
+/**
+ * Read world points and phase tangents at finite loft stations.
+ * Each read owns its vectors. Phases may wrap but must be finite radians.
+ */
 export namespace AutoMovieCoreLoftPoint {
   /**
    * World point of the chain at station s as a function of phase.

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
+import { indexConstructionSurfaces } from "./indexConstructionSurfaces";
 
 /**
  * Resolve every owner once against the committed body. Retain only the raw
@@ -21,9 +22,7 @@ export function prepareConstructionVertexReader(
   const faces: Map<string, number | null> = new Map();
   for (const [ordinal, face] of body.faces.entries())
     faces.set(face.chain, faces.has(face.chain) ? null : ordinal);
-  const authorities: Map<string, IAutoMovieSolidSurface | null> = new Map();
-  for (const surface of surfaces)
-    authorities.set(surface.name, authorities.has(surface.name) ? null : surface);
+  const authorities: ReturnType<typeof indexConstructionSurfaces> = indexConstructionSurfaces(surfaces);
   type Binding = Pick<Realization.IVertex, "owner" | "face" | "declaration" | "orientation">;
   const owners: (Binding | null)[] = mesh.owners.map((name: string, owner: number): Binding | null => {
     const face: number | null | undefined = faces.get(name);

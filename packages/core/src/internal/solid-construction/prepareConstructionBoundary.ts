@@ -11,6 +11,7 @@ import { detachConstructionFinding } from "./detachConstructionFinding";
 import type { IConstructionBoundary } from "./IConstructionBoundary";
 import type { IConstructionBoundaryFact } from "./IConstructionBoundaryFact";
 import type { IConstructionBoundaryReader } from "./IConstructionBoundaryReader";
+import { indexConstructionSurfaces } from "./indexConstructionSurfaces";
 
 /**
  * Rebind every index to the current trim publication before considering
@@ -24,6 +25,8 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
   let accepted: number = 0;
   let revision: number = 0;
   let prior: ReadonlyMap<number, IConstructionBoundaryFact> | undefined;
+  let roster: IConstructionBoundary["surfaces"] | undefined;
+  let authorities: ReturnType<typeof indexConstructionSurfaces> | undefined;
   return (
     publication: IConstructionBoundary,
     indices: readonly number[],
@@ -32,9 +35,9 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
     if (indices.length === 0) return { success: true, value: [] };
     const ordinal: number = ++revision;
     const before: typeof prior = prior;
-    const surfaces: Map<string, IAutoMovieSolidSurface | null> = new Map();
-    for (const surface of publication.surfaces)
-      surfaces.set(surface.name, surfaces.has(surface.name) ? null : surface);
+    const current: IConstructionBoundary["surfaces"] = publication.surfaces;
+    const surfaces: ReturnType<typeof indexConstructionSurfaces> =
+      current === roster && authorities !== undefined ? authorities : indexConstructionSurfaces(current);
     const points: IAutoMovieSolidBody.IPublishedPoint[] = publication.body.points;
     const positions: AutoMovieVector3Tuple[] = [];
     const errors: IAutoMovieGeometryError[] = [];
@@ -94,6 +97,8 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
     if (errors.length !== 0)
       return { success: false, value: null, errors, ...(warnings === undefined ? {} : { warnings }) };
     if (ordinal > accepted) {
+      roster = current;
+      authorities = surfaces;
       prior = next;
       accepted = ordinal;
     }

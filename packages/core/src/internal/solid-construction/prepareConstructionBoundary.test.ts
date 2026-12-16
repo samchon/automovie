@@ -131,6 +131,33 @@ test("a changed cut moves the post rail while a moved frame invalidates even an 
     }
 });
 
+test("a repeated selection indexes an immutable surface list once and rebinds a replacement", (): void => {
+  const source: IAutoMovieConstructionRealization.IWithoutSkin = realizeConstruction({
+    name: "post",
+    root: ConstructionShapes.cylinder("post", ConstructionShapes.DOWN, 0.015, 0.08),
+  }, { chord: 0.001, skin: false });
+  let names: number = 0;
+  const surface: IAutoMovieSolidSurface = {
+    ...source.surfaces[0]!,
+    get name(): string { ++names; return "post"; },
+  };
+  const publication: IConstructionBoundary = {
+    surfaces: [surface],
+    body: { ...source.body, points: [{ chain: "post", chart: [10, 0] }] },
+  };
+  const read: IConstructionBoundaryReader = prepareConstructionBoundary();
+  const reusable: ReadonlySet<IAutoMovieSolidSurface> = new Set([surface]);
+  assert.ok(read(publication, [0], reusable).success);
+  const first: number = names;
+  assert.ok(first > 0);
+  assert.ok(read(publication, [0, 0], reusable).success);
+  assert.equal(names, first);
+  assert.ok(!read({ ...publication, surfaces: [surface, surface] }, [0], reusable).success);
+  const rejected: number = names;
+  assert.ok(read(publication, [0], reusable).success);
+  assert.equal(names, rejected);
+});
+
 test("an interrupted trim cannot replace the last accepted facts or cache unknown callbacks", (): void => {
   const source: IAutoMovieConstructionRealization.IWithoutSkin = realizeConstruction({
     name: "post",

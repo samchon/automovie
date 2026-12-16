@@ -1,4 +1,4 @@
-import type { IAutoMovieConstructionSource, IAutoMovieSolidBody } from "@automovie/interface";
+import type { IAutoMovieConstructionSource } from "@automovie/interface";
 
 import type { IConstructionSourceSlot } from "./IConstructionSourceSlot";
 import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
@@ -9,5 +9,4 @@ export interface IConstructionSelection {
   readonly skin: boolean;
   readonly capture: boolean;
   readonly trace?: IConstructionVertexTrace;
-  boundary: IAutoMovieSolidBody.IPublished | null;
 }

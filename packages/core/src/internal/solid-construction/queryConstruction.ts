@@ -15,6 +15,7 @@ import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
 import type { IRealizeConstructionProps } from "./IRealizeConstructionProps";
 import { admitConstruction } from "./admitConstruction";
 import { createRealizationProfiler } from "./createRealizationProfiler";
+import { detachConstructionBody } from "./detachConstructionBody";
 import { readConstructionSample } from "./readConstructionSample";
 import { readConstructionVertices } from "./readConstructionVertices";
 import { realizeConstruction } from "./realizeConstruction";
@@ -63,7 +64,7 @@ export function queryConstruction(
     ? { authorities: [], sources: new WeakMap(), boundary: new Map() }
     : undefined;
   if (trace !== undefined) skin = true;
-  const selection: IConstructionSelection = { slots, skin, capture, boundary: null, trace };
+  const selection: IConstructionSelection = { slots, skin, capture, trace };
   if (skin || capture)
     realization = realizeConstruction(construction, props, selection);
   else {
@@ -81,7 +82,7 @@ export function queryConstruction(
     }),
     boundary: capture && realization !== null
       ? {
-          body: skin ? selection.boundary! : structuredClone(realization.body),
+          body: detachConstructionBody(realization.body),
           surfaces: realization.surfaces.slice(),
         }
       : null,

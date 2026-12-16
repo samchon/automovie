@@ -995,9 +995,22 @@ export function realizeConstruction(
   }
 
   walk(construction.root);
+  function publish(): IAutoMovieSolidBody.IPublished {
+    return profiler === undefined
+      ? solidBodyPublish(body, trace?.boundary)
+      : profiler.measure(
+          "body.publish",
+          construction.name,
+          "construction",
+          (): IAutoMovieSolidBody.IPublished => solidBodyPublish(body, trace?.boundary),
+        );
+  }
+  // Only faces with meshLoops publish grid bounds, and resampling skips
+  // those faces. Drawing appends rows and fairing changes positions alone.
+  // The pre-draw charts and their row numbers therefore serve both outputs.
+  const captured: IAutoMovieSolidBody.IPublished | undefined =
+    withSkin && selection?.capture === true ? publish() : undefined;
   if (withSkin) {
-    if (selection?.capture === true)
-      selection.boundary = AutoMovieCoreSolidBody.publish(body);
     // Apply optional per-face display-grid tessellation budgets after all
     // analytic joins, ports, splits, continuations and trims have settled,
     // keeping shared boundary cycles intact and exact `[owner, u, v]` charts.
@@ -1226,15 +1239,7 @@ export function realizeConstruction(
       for (const error of faired.errors)
         report(construction.name, "fill", error.reason, [error]);
   }
-  const published: IAutoMovieSolidBody.IPublished =
-    profiler === undefined
-      ? solidBodyPublish(body, trace?.boundary)
-      : profiler.measure(
-          "body.publish",
-          construction.name,
-          "construction",
-          (): IAutoMovieSolidBody.IPublished => solidBodyPublish(body, trace?.boundary),
-        );
+  const published: IAutoMovieSolidBody.IPublished = captured ?? publish();
   if (profiler !== undefined)
     profiler.record.counters.faces = body.faces.length;
 

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftPhaseReading,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 
 import { phaseSampler } from "./phaseSampler";
@@ -24,6 +28,34 @@ const near = (actual: readonly number[], expected: readonly number[]): void =>
   actual.forEach((x, i) => assert.ok(Math.abs(x - expected[i]!) < 1e-12, `${i}: ${x} vs ${expected[i]}`));
 
 describe("phaseSampler", () => {
+  test("a solid section owns its point and tangent when the next phase reuses a jet", (): void => {
+    const jet: IAutoMovieSolidSurface.IJet = {
+      p: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0],
+      uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 2],
+    };
+    const surface: IAutoMovieSolidSurface = {
+      name: "parabola", orientation: 1,
+      jet(s: number, t: number): ReturnType<IAutoMovieSolidSurface["jet"]> {
+        jet.p[0] = s;
+        jet.p[1] = t;
+        jet.p[2] = t * t;
+        jet.v[2] = 2 * t;
+        return { success: true, value: jet };
+      },
+    };
+    const solid: IAutoMovieLoftChain = { ...chain(), solid: { surface, stations: [0, 10] } };
+    const sample: ReturnType<typeof phaseSampler> = phaseSampler(solid, 3.5);
+    const first: IAutoMovieLoftPhaseReading = requireLoftSample(sample, -0);
+    const second: IAutoMovieLoftPhaseReading = requireLoftSample(sample, 2);
+    // Exact binary coordinates. A borrowed derivative must retain signed zero.
+    assert.ok(Object.is(first.p[1], -0) && Object.is(first.p[2], 0));
+    assert.ok(Object.is(first.t[2], -0));
+    first.p[0] = -1;
+    first.t[1] = -1;
+    assert.ok(Object.is(second.p[0], 3.5) && Object.is(second.p[2], 4));
+    assert.ok(Object.is(second.t[1], 1) && Object.is(second.t[2], 4));
+  });
+
   test("places the section point with a vanishing phase tangent", () => {
     const at = requireLoftSample(phaseSampler(chain(), 3.5), 1.2);
     near(at.p, [2, 3.5, -5]);

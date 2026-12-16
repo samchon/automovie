@@ -44,6 +44,7 @@ describe("at", () => {
   });
 
   test("reads no cap past every retained source or on a pole without one", () => {
+    assert.equal(at(chain, NaN), null);
     assert.equal(at(chain, 13), null);
     assert.equal(at(chain, -3), null);
     assert.equal(at({ ...chain, pole: { end: "top", point: [0, 12, 0] } }, 11), null);

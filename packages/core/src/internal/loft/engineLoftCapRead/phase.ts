@@ -15,6 +15,7 @@ import { at as capAt } from "../engineLoftCapSource/at";
 import { prepareReliefPhaseStation } from "../engineLoftReliefCompose/prepareReliefPhaseStation";
 import { phase as nativePhase } from "../engineLoftSectionNative/phase";
 import { values } from "../engineLoftViewRead/values";
+import { refuseLoftPhase } from "../refuseLoftPhase";
 
 /**
  * Prepare the phase reader of a cap section at a station past the layers.
@@ -54,6 +55,7 @@ export function phase(
   const applyRelief: ReturnType<typeof prepareReliefPhaseStation> =
     prepareReliefPhaseStation(chain.reliefs ?? [], station, collapsed);
   return { ...result, value(phi: number): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
+    if (!Number.isFinite(phi)) return refuseLoftPhase(phi);
     let p: [number, number, number];
     let t: [number, number, number];
     if (local === null) {

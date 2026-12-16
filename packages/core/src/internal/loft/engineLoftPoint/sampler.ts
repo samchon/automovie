@@ -10,6 +10,7 @@ import type {
 import { solidSurfacePoint } from "../../solid-trace/solidSurfacePoint";
 import { present } from "../engineLoftSection/present";
 import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
+import { refuseLoftPhase } from "../refuseLoftPhase";
 import { lazy } from "./lazy";
 import { whole } from "./whole";
 
@@ -34,6 +35,7 @@ export function sampler(
     return {
       success: true,
       value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+        if (!Number.isFinite(t)) return refuseLoftPhase(t);
         // A borrowed solid point can be overwritten by the next phase.
         // Keep the same per-sample ownership as native loft readers.
         const sample: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(surface, s, t);

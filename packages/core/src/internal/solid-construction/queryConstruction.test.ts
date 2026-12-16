@@ -195,6 +195,35 @@ test("trim knots retain each cylinder position from a borrowed point buffer", ()
   }
 });
 
+test("requesting both boundary and mesh reads each face name as often as a mesh alone", (): void => {
+  const part: IAutoMovieViewPart = cylinder();
+  const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(part);
+  assert.ok(loft.surface);
+  const name: string = loft.surface.name;
+  let reads: number = 0;
+  const surface: IAutoMovieSolidSurface = {
+    ...loft.surface,
+    get name(): string { ++reads; return name; },
+  };
+  const props: IRealizeConstructionProps = {
+    chord: 0.001, sources: new Map([["chart", part]]),
+    lofts: new Map([[part, { ...loft, surface }]]),
+  };
+  const direct: IConstructionOutput = queryConstruction(construction, props, {
+    samples: [], body: ["mesh"],
+  });
+  const baseline: number = reads;
+  assert.ok(baseline > 0 && direct.realization?.mesh);
+  reads = 0;
+  const combined: IConstructionOutput = queryConstruction(construction, props, {
+    samples: [], body: ["boundary", "mesh", "boundary"],
+  });
+  assert.ok(combined.boundary && combined.realization?.mesh);
+  assert.equal(reads, baseline);
+  exactBoundary(combined.boundary.body, direct.realization.body);
+  exactMesh(combined.realization.mesh, direct.realization.mesh);
+});
+
 test("a supplied cylinder point reader reports every grid probe even at matching ring phases", (): void => {
   const part: IAutoMovieViewPart = cylinder();
   const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(part);
@@ -510,6 +539,39 @@ test("a post trims its host while the requested original chart remains intact", 
   batch.boundary.body.points[0]!.chart[0] += 20;
   batch.boundary.body.faces[2]!.cycles[0]!.points.pop();
   exactBoundary(batch.realization.body, direct.body);
+});
+
+test("a boundary and vertex request keeps shared point numbers through drawing", (): void => {
+  const assembly: IAutoMovieConstructionNode = ConstructionShapes.assembly(1, "left");
+  assert.ok(assembly.type === "join" && assembly.host.type === "join");
+  const tree: IAutoMovieConstruction = { name: "bracket", root: assembly.host.host };
+  const direct: ReturnType<typeof realizeConstruction> = realizeConstruction(tree, { chord: 0.001 });
+  assert.ok(direct.mesh && direct.body.points.length > 0);
+  const batch: IConstructionOutput = queryConstruction(tree, { chord: 0.001 }, {
+    samples: [], body: ["boundary"],
+    vertices: Array.from({ length: direct.mesh.positions.length / 3 }, (_, raw: number): number => raw),
+  });
+  assert.ok(batch.boundary && batch.vertices && batch.realization?.mesh);
+  exactBoundary(batch.boundary.body, direct.body);
+  exactMesh(batch.realization.mesh, direct.mesh);
+  const points: Set<number> = new Set();
+  let interior: number = 0;
+  for (const [raw, row] of batch.vertices.entries()) {
+    assert.ok(row.success);
+    const index: number | null = row.value.boundary;
+    if (index === null) {
+      ++interior;
+      continue;
+    }
+    const point: IAutoMovieSolidBody.IPublishedPoint | undefined = batch.boundary.body.points[index];
+    assert.ok(point);
+    assert.equal(point.chain, direct.mesh.owners[direct.mesh.coordinates[3 * raw]!]);
+    exactRow(point.chart, direct.mesh.coordinates.slice(3 * raw + 1, 3 * raw + 3));
+    assert.ok(!points.has(index));
+    points.add(index);
+  }
+  assert.equal(points.size, direct.body.points.length);
+  assert.ok(interior > 0);
 });
 
 test("final vertices follow the committed chart and incidence across equal-size trims and rollback", (): void => {

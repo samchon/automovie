@@ -18,6 +18,7 @@ import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoe
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
 import { readLoftChainLift } from "../loftChainSampling/readLoftChainLift";
 import { readLoftChainSection } from "../loftChainSampling/readLoftChainSection";
+import { refuseLoftPhase } from "../refuseLoftPhase";
 
 /** Sampler that combines the section and lift rows whole, once. */
 export function whole(
@@ -54,6 +55,7 @@ export function whole(
     prepareReliefPointStation(chain.reliefs ?? [], s, false, phaseWeights);
 
   return { ...source, value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+    if (!Number.isFinite(t)) return refuseLoftPhase(t);
     const at = source.value?.(t);
     if (at?.success === false) return at;
     const p: readonly number[] =
