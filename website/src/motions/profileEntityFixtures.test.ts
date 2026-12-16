@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { type IProfileEntityPlan, profileEntityFixtures } from "../../build/profileEntityFixtures";
 import { profileMotionTracks } from "../../build/profileMotionTracks";
+import { profileCompilerFixtures } from "../../build/profileCompilerFixtures";
 
 /** Snapshot numbers immediately so a mutable result cannot mask a stale read. */
 function channels(value: unknown): number[] {
@@ -14,6 +15,8 @@ function channels(value: unknown): number[] {
 }
 
 const fixtures = profileEntityFixtures();
+const compiler = new Map(profileCompilerFixtures.flatMap(({ motions, prepare }) =>
+  motions.map((name) => [name, prepare] as const)));
 
 // Both archive operations share one baked and hydrated walk, as in the profile.
 const TRACKS: readonly string[] = ["AutoMovieMotionTracks.bake", "AutoMovieMotionTracks.hydrate"];
@@ -21,6 +24,7 @@ const TRACKS: readonly string[] = ["AutoMovieMotionTracks.bake", "AutoMovieMotio
 for (const name of new Set([
   ...Object.keys(UNSTAGED_ENTITY_LAWS),
   ...fixtures.keys(),
+  ...compiler.keys(),
   "AutoMovieMotionMachine.stroke:piston",
   "AutoMovieMotionMachine.stroke:bridge",
   "AutoMovieMotionMachine.stroke:wheel",
@@ -28,7 +32,7 @@ for (const name of new Set([
 ]))
   if (!TRACKS.includes(name))
     test(name + " produces motion and replays after out-of-order seeks", async () => {
-      const prepare = fixtures.get(name);
+      const prepare = fixtures.get(name) ?? compiler.get(name);
       assert.ok(prepare, "Missing native input for " + name);
       await replays(name, prepare);
     });

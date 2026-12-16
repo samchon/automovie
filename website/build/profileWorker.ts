@@ -10,8 +10,7 @@ import { MotionInventory, PlaygroundChain } from "@automovie/gallery/compute";
 
 import { MotionUsage } from "../src/motions/MotionUsage";
 import { digestSceneComposition } from "../src/scenes/internal/scene-take-key/digestSceneComposition";
-import { profileCompiledBall } from "./profileCompiledBall";
-import { profileCompiledPause } from "./profileCompiledPause";
+import { profileCompilerFixtures } from "./profileCompilerFixtures";
 import { profileEntityFixtures } from "./profileEntityFixtures";
 import { profileHumanFixtures, profileHumanPlans } from "./profile-human";
 import { profileActivityFixtures } from "./profileActivityFixtures";
@@ -124,8 +123,8 @@ function inventory(): IProfileJob[] {
     });
   }
   sdk("archive:walk", ["AutoMovieMotionTracks.bake", "AutoMovieMotionTracks.hydrate"], profileMotionTracks);
-  sdk("compiler:bounce", ["AutoMovieMotionFactory.scope", "AutoMovieMotionCompiler.compile"], profileCompiledBall);
-  sdk("compiler:pause", ["AutoMovieMotionCompiler.human"], profileCompiledPause, 3);
+  for (const { id, motions, prepare, actionCount } of profileCompilerFixtures)
+    sdk(id, motions, prepare, actionCount);
   for (const name of [
     ...MotionInventory.templates.keys(),
     ...Object.keys(MotionInventory.mutuals).map((key: string): string => "mutual:" + key),
