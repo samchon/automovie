@@ -2,6 +2,9 @@ import type { IGltfTrack } from "./IGltfTrack";
 
 /**
  * Euclidean translation distance, shortest quaternion arc or component maximum.
+ *
+ * Rotation budgets use local radians. reportGltfDisplacement converts the
+ * verified maximum to a separate diagnostic in metres after all tracks finish.
  * For unit quaternions the shorter chord is 2 sin(theta / 4). The chord avoids
  * subtracting almost equal numbers from one in the inverse cosine formula.
  */

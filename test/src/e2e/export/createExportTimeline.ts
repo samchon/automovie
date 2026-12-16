@@ -7,7 +7,7 @@ import type {
 import assert from "node:assert/strict";
 
 /** Two NTSC holds on one stage, trimmed two frames into its first occurrence. */
-export async function createExportTimeline(): Promise<readonly IAutoMovieExportFile[]> {
+export async function createExportTimeline(format: "glb" | "gltf"): Promise<readonly IAutoMovieExportFile[]> {
   const transform: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 2 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -27,7 +27,7 @@ export async function createExportTimeline(): Promise<readonly IAutoMovieExportF
     request: {
       type: "production", production: "cut", revision: "cut-v1",
       evaluation: { type: "range", start: 3, end: 7 },
-      target: { format: "glb", recipient: "Blender 5.2.6 and Godot 4.8", extensions: [], influences: 4 },
+      target: { format, recipient: "Blender 5.2.6 and Godot 4.8", extensions: [], influences: 4 },
       required: ["timing", "geometry", "camera", "animation"], budgets: [], allow: [],
       limits: { outputBytes: 65536, captureBytes: 4096, samples: 8 },
     },

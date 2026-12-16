@@ -11,7 +11,7 @@ import { promisify } from "node:util";
 import { createExportCard } from "./createExportCard";
 import { createExportRig } from "./createExportRig";
 import { createExportTimeline } from "./createExportTimeline";
-import { damageExportAccessor } from "./damageExportAccessor";
+import { damageExportFiles } from "./damageExportFiles";
 
 interface IValidator {
   validateBytes(bytes: Uint8Array, options: IValidationOptions): Promise<IValidation>;
@@ -90,8 +90,8 @@ export async function test_e2e_export_native(): Promise<void> {
   const godot: string | undefined = process.env.AUTOMOVIE_GODOT;
   assert.ok(blender && godot, "Both pinned importers are required.");
   const validator: IValidator = createRequire(__filename)("gltf-validator");
-  await inspectTimeline(blender, godot, validator);
   for (const format of ["gltf", "glb"] as const) {
+    await inspectTimeline(format, blender, godot, validator);
     for (const kind of ["part", "skeleton", "eight", "turn"] as const)
       await inspectRig(await createExportRig(format, kind), kind, blender, godot, validator);
     const start: number = performance.now();
@@ -159,20 +159,14 @@ export async function test_e2e_export_native(): Promise<void> {
         }
         assert.deepEqual(corners, new Set(["-1,-1", "-1,1", "1,-1", "1,1"]));
       }
-      if (format === "gltf") {
-        const json: { materials: { pbrMetallicRoughness: Record<string, unknown> }[] } =
-          JSON.parse(await readFile(main, "utf8"));
-        const material: Record<string, unknown> = json.materials[0]!.pbrMetallicRoughness;
-        delete material.baseColorTexture;
-        delete material.metallicRoughnessTexture;
-        await writeFile(main, JSON.stringify(json));
-        const damaged: IBlender = JSON.parse(await observe(blender, [
-          "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
-          "--python", path.join(__dirname, "inspect_blender.py"), "--", main,
-        ], moved));
-        assert.equal(damaged.meshes.length, 1);
-        assert.throws((): void => verifyImages(damaged.meshes[0]!), /missing image bindings/u);
-      }
+      for (const file of damageExportFiles(files, "images"))
+        await writeFile(path.join(moved, file.name), file.bytes);
+      const damaged: IBlender = JSON.parse(await observe(blender, [
+        "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+        "--python", path.join(__dirname, "inspect_blender.py"), "--", main,
+      ], moved));
+      assert.equal(damaged.meshes.length, 1);
+      assert.throws((): void => verifyImages(damaged.meshes[0]!), /missing image bindings/u);
       console.log({ format, elapsed, bytes, processPeakKiB: process.resourceUsage().maxRSS,
         blender: author.version, godot: runtime.version });
     } finally {
@@ -242,20 +236,11 @@ async function inspectRig(
       console.log({ importedEnd, playbackEnd, driftFrames: importedEnd - playbackEnd });
     }
     verifyRig(data);
-    if (main.endsWith(".gltf") && (kind === "skeleton" || eight)) {
-      if (eight) {
-        const json: { meshes: { primitives: { attributes: Record<string, number> }[] }[] } =
-          JSON.parse(await readFile(main, "utf8"));
-        const attributes: Record<string, number> = json.meshes[0]!.primitives[0]!.attributes;
-        delete attributes.JOINTS_1;
-        delete attributes.WEIGHTS_1;
-        await writeFile(path.join(directory, "scene.bin"), damageExportAccessor(files, "weights"));
-        await writeFile(main, JSON.stringify(json));
-      } else {
-        await writeFile(path.join(directory, "scene.bin"), damageExportAccessor(files, "bind"));
-      }
+    if (kind === "skeleton" || eight) {
+      for (const file of damageExportFiles(files, eight ? "weights" : "bind"))
+        await writeFile(path.join(directory, file.name), file.bytes);
       const negative: IValidation = await validator.validateBytes(await readFile(main), {
-        uri: "scene.gltf", maxIssues: 0, writeTimestamp: false,
+        uri: files[0]!.name, maxIssues: 0, writeTimestamp: false,
         async externalResourceFunction(uri: string): Promise<Uint8Array> {
           assert.equal(uri, "scene.bin");
           return readFile(path.join(directory, uri));
@@ -367,13 +352,20 @@ interface IStepAsset {
 }
 
 /** Seek both native importers using only the relocated manifest's cut and clock. */
-async function inspectTimeline(blender: string, godot: string, validator: IValidator): Promise<void> {
-  const files: readonly IAutoMovieExportFile[] = await createExportTimeline();
+async function inspectTimeline(
+  format: "gltf" | "glb",
+  blender: string,
+  godot: string,
+  validator: IValidator,
+): Promise<void> {
+  const files: readonly IAutoMovieExportFile[] = await createExportTimeline(format);
+  const assets: string[] = ["shot-1/scene." + format, "shot-5/scene." + format];
   const root: string = await mkdtemp(path.join(tmpdir(), "automovie-ntsc-"));
   let directory: string = root;
   try {
-    assert.deepEqual(new Set(files.map((entry: IAutoMovieExportFile): string => entry.name)),
-      new Set(["shot-1/scene.glb", "shot-5/scene.glb", "timeline.json"]));
+    assert.deepEqual(new Set(files.map((entry: IAutoMovieExportFile): string => entry.name)), new Set([
+      ...assets, ...(format === "gltf" ? ["shot-1/scene.bin", "shot-5/scene.bin"] : []), "timeline.json",
+    ]));
     for (const file of files) {
       const target: string = path.join(root, file.name);
       await mkdir(path.dirname(target), { recursive: true });
@@ -389,18 +381,22 @@ async function inspectTimeline(blender: string, godot: string, validator: IValid
     const fps: number = timeline.frameRate.numerator / timeline.frameRate.denominator;
     const samples: Map<string, [number[], number[]]> = new Map();
     for (const shot of timeline.shots) {
-      assert.ok(shot.asset === "shot-1/scene.glb" || shot.asset === "shot-5/scene.glb");
+      assert.ok(assets.includes(shot.asset));
       assert.equal(shot.begin, (shot.start - shot.origin) / fps);
       assert.equal(shot.last, (shot.end - 1 - shot.origin) / fps);
       const main: string = path.join(directory, shot.asset);
       const bytes: Buffer = await readFile(main);
       const validation: IValidation = await validator.validateBytes(bytes, {
-        uri: "scene.glb", maxIssues: 0, writeTimestamp: false,
-        async externalResourceFunction(): Promise<Uint8Array> { throw new Error("Unexpected URI in GLB."); },
+        uri: path.basename(shot.asset), maxIssues: 0, writeTimestamp: false,
+        async externalResourceFunction(uri: string): Promise<Uint8Array> {
+          assert.ok(format === "gltf" && uri === "scene.bin", uri);
+          return readFile(path.join(path.dirname(main), uri));
+        },
       });
       assert.equal(validation.issues.truncated, false);
       assert.equal(validation.issues.numErrors + validation.issues.numWarnings, 0, JSON.stringify(validation));
-      const json: IStepAsset = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+      const json: IStepAsset = JSON.parse(format === "glb"
+        ? bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)) : bytes.toString("utf8"));
       const sampler: IStepAsset["animations"][number]["samplers"][number] = json.animations[0]!.samplers[0]!;
       assert.equal(sampler.interpolation, "STEP");
       assert.equal(json.accessors[sampler.input]!.count, 1);

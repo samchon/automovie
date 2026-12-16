@@ -18,6 +18,7 @@ import { describe, test } from "vitest";
 import { AutoMovieExport } from "../../../index";
 import { checkGltfFiles } from "../../test/export/checkGltfFiles";
 import { createExportModel } from "../../test/export/createExportModel";
+import { evaluateGltfSkin } from "../../test/export/evaluateGltfSkin";
 
 function rest(x: number): IAutoMovieTransform {
   return {
@@ -79,13 +80,14 @@ function prepare(
   shape: AutoMovieExport.ICapturedShape,
   format: "glb" | "gltf",
   allow: readonly IAutoMovieExportOptions.IGrant[] = [],
+  driver: boolean = true,
 ): ReturnType<IAutoMovieExportAdmission["prepare"]> {
   const result: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
     request: {
       type: "model", model: shape.model.id, revision: shape.revision, evaluation: { type: "rest" },
       target: { format, extensions: [], influences: 4, recipient: "glTF Transform 4.5" },
       required: ["skin", "morph"], budgets: [],
-      allow: [{ feature: "driver", loss: "unsupported", source: null }, ...allow],
+      allow: [...(driver ? [{ feature: "driver", loss: "unsupported", source: null } as const] : []), ...allow],
       limits: { outputBytes: 100000, captureBytes: shape.captureBytes, samples: 10 },
     },
     source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
@@ -98,6 +100,203 @@ function prepare(
   assert.ok(result.success, JSON.stringify(result));
   return result.value.prepare();
 }
+
+/** Declared reimport bound in metres: float32 storage of coordinates near 2 m. */
+const BOUND: number = 1e-6;
+
+function lift(y: number): IAutoMovieTransform {
+  return {
+    translation: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+  };
+}
+
+/**
+ * A synthetic five-joint humanoid column with two skinned parts sharing a
+ * neck seam. The edit lengthens the neck by 0.125 m, moves the four upper
+ * master vertices with it and opens the jaw halfway through sparse speech.
+ * A sparse normal-only neck corrective stays driven by neck flexion.
+ */
+function humanoid(): AutoMovieExport.IShape {
+  const model: IAutoMovieModel = createExportModel();
+  const driver: IAutoMovieMeshMorphTarget["driver"] = {
+    bone: "neck", axis: "flexion", curve: { points: [{ source: 0, output: 0 }] },
+  };
+  model.skeleton = { id: "body", bones: [
+    { bone: "hips", parent: null, rest: lift(1), constraint: null },
+    { bone: "spine", parent: "hips", rest: lift(0.25), constraint: null },
+    { bone: "chest", parent: "spine", rest: lift(0.25), constraint: null },
+    { bone: "neck", parent: "chest", rest: lift(0.25), constraint: null },
+    { bone: "head", parent: "neck", rest: lift(0.125), constraint: null },
+  ] };
+  const part: IAutoMovieModel["parts"][number] = model.parts[0]!;
+  model.parts = [
+    { ...part, id: "torso", geometry: { type: "mesh", mesh: {
+      positions: [-0.25, 1, 0, 0.25, 1, 0, 0.25, 1.625, 0, -0.25, 1.625, 0],
+      normals: null, uvs: null, indices: [0, 1, 2, 0, 2, 3],
+      skin: {
+        joints: ["hips", "neck"],
+        boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+        weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      },
+      targets: [
+        { name: "speech", positions: [], normals: null, indices: [] },
+        { name: "neckBend", positions: [0, 0, 0, 0, 0, 0], normals: [0.125, 0, 0, 0.125, 0, 0], indices: [2, 3], driver },
+      ],
+    } } },
+    { ...part, id: "head", geometry: { type: "mesh", mesh: {
+      positions: [0.25, 1.625, 0, -0.25, 1.625, 0, 0.25, 2.125, 0, -0.25, 2.125, 0],
+      normals: null, uvs: null, indices: [0, 2, 1, 1, 2, 3],
+      skin: {
+        joints: ["neck", "head"],
+        boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+        weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      },
+      targets: [
+        { name: "speech", positions: [0, -0.125, 0, 0, -0.125, 0], normals: null, indices: [2, 3] },
+        { name: "neckBend", positions: [0, 0, 0, 0, 0, 0], normals: [0.125, 0, 0, 0.125, 0, 0], indices: [0, 1], driver },
+      ],
+    } } },
+  ];
+  return {
+    revision: "humanoid-1", model, captureBytes: 1 << 16, weights: Float64Array.of(0.5, 0),
+    parts: [{ id: "torso", vertices: Uint32Array.of(0, 1, 2, 3) }, { id: "head", vertices: Uint32Array.of(2, 3, 4, 5) }],
+    frame: {
+      positions: Float64Array.of(-0.25, 1, 0, 0.25, 1, 0, 0.25, 1.75, 0, -0.25, 1.75, 0, 0.25, 2.25, 0, -0.25, 2.25, 0),
+      normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1),
+      restTransforms: { neck: lift(0.375) },
+      morphDeltas: [
+        { name: "speech", positions: Float32Array.of(0, -0.125, 0, 0, -0.125, 0), normals: null, indices: Uint32Array.of(4, 5) },
+        { name: "neckBend", positions: new Float32Array(6), normals: Float32Array.of(0.125, 0, 0, 0.125, 0, 0), indices: Uint32Array.of(2, 3) },
+      ],
+    },
+  };
+}
+
+async function reopen(files: readonly IAutoMovieExportFile[], format: "glb" | "gltf"): Promise<Document> {
+  const io: WebIO = new WebIO();
+  if (format === "glb") return io.readBinary(files[0]!.bytes);
+  return io.readJSON({
+    json: JSON.parse(new TextDecoder().decode(files[0]!.bytes)),
+    resources: Object.fromEntries(files.slice(1).map((file: IAutoMovieExportFile): [string, Uint8Array<ArrayBuffer>] =>
+      [file.name, new Uint8Array(file.bytes)])),
+  });
+}
+
+/** Largest absolute deviation, asserted against the declared bound. */
+function near(actual: Float64Array, expected: readonly number[], label: string): void {
+  assert.equal(actual.length, expected.length, label);
+  const error: number = Math.max(...expected.map((value: number, index: number): number =>
+    Math.abs(actual[index]! - value)));
+  assert.ok(error <= BOUND, `${label}: ${error} m exceeds ${BOUND} m`);
+}
+
+describe("edited humanoid reimport", (): void => {
+  for (const format of ["glb", "gltf"] as const)
+    test(`drives a joint and an expression independently in ${format}`, async (): Promise<void> => {
+      const props: AutoMovieExport.IShape = humanoid();
+      const shape: AutoMovieExport.ICapturedShape = capture(props);
+      // The producer reuses its frame for the next edit before delivery reads anything.
+      props.frame.positions.fill(9);
+      props.frame.morphDeltas![0]!.positions.fill(9);
+      props.frame.morphDeltas![1]!.normals!.fill(9);
+      props.frame.restTransforms!.neck!.translation.y = 9;
+      (props.weights as Float64Array).fill(1);
+      const refused: Awaited<ReturnType<typeof prepare>> = await prepare(shape, format, [], false);
+      assert.ok(!refused.success);
+      // Each part's driven corrective is refused at its own location, in path order.
+      assert.deepEqual(refused.errors.map((error: IAutoMovieExportError): unknown[] =>
+        [error.value, ["torso", "head"].filter((part: string): boolean => error.path.includes(part))]),
+      [["driver", ["head"]], ["driver", ["torso"]]]);
+      const prepared: Awaited<ReturnType<typeof prepare>> = await prepare(shape, format);
+      assert.ok(prepared.success, JSON.stringify(prepared));
+      const { outcomes } = prepared.value.report;
+      const delivery: ReturnType<typeof prepared.value.write> = prepared.value.write();
+      assert.ok(delivery.success);
+      await checkGltfFiles(delivery.value.files);
+      const document: Document = await reopen(delivery.value.files, format);
+      prepared.value.dispose();
+
+      // Resolve joints and targets only through the report, never through names or extras.
+      const nodes: Node[] = document.getRoot().listNodes();
+      const meshes: ReturnType<ReturnType<Document["getRoot"]>["listMeshes"]> = document.getRoot().listMeshes();
+      for (const item of meshes) item.setExtras({});
+      for (const item of nodes) item.setName("");
+      const joint: (bone: string) => Node = (bone: string): Node => {
+        const pointer: string = outcomes.find((outcome: IAutoMovieExportOutcome): boolean =>
+          outcome.feature === "hierarchy" && outcome.source.at(-2) === "joint" && outcome.source.at(-1) === bone,
+        )!.destination!.pointer;
+        return nodes[Number(/^\/nodes\/(\d+)$/.exec(pointer)![1])]!;
+      };
+      const slot: (part: string, target: string) => [Node, number] = (part: string, target: string): [Node, number] => {
+        const pointer: string = outcomes.find((outcome: IAutoMovieExportOutcome): boolean =>
+          outcome.feature === "morph" && outcome.source.includes(part) && outcome.source.at(-1) === target,
+        )!.destination!.pointer;
+        const [, mesh, index] = /^\/meshes\/(\d+)\/primitives\/0\/targets\/(\d+)$/.exec(pointer)!;
+        const node: Node = nodes.find((item: Node): boolean => item.getMesh() === meshes[Number(mesh)])!;
+        return [node, Number(index)];
+      };
+      const [torso, torsoSpeech] = slot("torso", "speech");
+      const [head, headSpeech] = slot("head", "speech");
+      const [, bend] = slot("torso", "neckBend");
+      assert.deepEqual([torsoSpeech, headSpeech, bend, slot("head", "neckBend")[1]], [0, 0, 1, 1]);
+      assert.deepEqual(torso.getWeights(), [0.5, 0]);
+      assert.deepEqual(head.getWeights(), [0.5, 0]);
+
+      // The normal-only corrective keeps its sparse support and no position delta.
+      const corrective: Primitive = torso.getMesh()!.listPrimitives()[0]!;
+      assert.deepEqual(Array.from(corrective.listTargets()[bend]!.getAttribute("NORMAL")!.getArray()!),
+        [0, 0, 0, 0, 0, 0, 0.125, 0, 0, 0.125, 0, 0]);
+      const offsets: ArrayLike<number> = corrective.listTargets()[bend]!.getAttribute("POSITION")?.getArray() ?? [];
+      assert.ok(Array.from(offsets).every((value: number): boolean => value === 0));
+
+      // Edited rest with the captured half-open jaw; the seam closes exactly.
+      const torsoRest: number[] = [-0.25, 1, 0, 0.25, 1, 0, 0.25, 1.75, 0, -0.25, 1.75, 0];
+      const headRest: number[] = [0.25, 1.75, 0, -0.25, 1.75, 0, 0.25, 2.1875, 0, -0.25, 2.1875, 0];
+      near(evaluateGltfSkin(torso), torsoRest, "torso rest");
+      near(evaluateGltfSkin(head), headRest, "head rest");
+      assert.deepEqual(Array.from(joint("head").getWorldTranslation()), [0, 2, 0]);
+
+      // Turn the edited neck a quarter about +Z around its pivot at y = 1.875.
+      const neck: Node = joint("neck");
+      neck.setRotation([0, 0, Math.SQRT1_2, Math.SQRT1_2]);
+      const turn: (points: readonly number[]) => number[] = (points: readonly number[]): number[] =>
+        points.flatMap((value: number, index: number): number[] => index % 3 ? [] :
+          [1.875 - points[index + 1]!, 1.875 + value, points[index + 2]!]);
+      near(evaluateGltfSkin(torso), [...torsoRest.slice(0, 6), ...turn(torsoRest.slice(6))], "torso turned");
+      near(evaluateGltfSkin(head), turn(headRest), "head turned");
+      assert.deepEqual(head.getWeights(), [0.5, 0]);
+
+      // Restore the joint, then close the jaw fully and fire the corrective alone.
+      neck.setRotation([0, 0, 0, 1]);
+      head.setWeights([1, 0]);
+      torso.setWeights([1, 1]);
+      near(evaluateGltfSkin(torso), torsoRest, "torso expression");
+      near(evaluateGltfSkin(head), [...headRest.slice(0, 6), 0.25, 2.125, 0, -0.25, 2.125, 0], "head expression");
+      assert.deepEqual(Array.from(neck.getWorldTranslation()), [0, 1.875, 0]);
+    });
+
+  for (const format of ["glb", "gltf"] as const)
+    test(`reproduces the unedited template as neutral identity in ${format}`, async (): Promise<void> => {
+      const props: AutoMovieExport.IShape = humanoid();
+      const master: Float64Array = Float64Array.of(
+        -0.25, 1, 0, 0.25, 1, 0, 0.25, 1.625, 0, -0.25, 1.625, 0, 0.25, 2.125, 0, -0.25, 2.125, 0);
+      const shape: AutoMovieExport.ICapturedShape = capture({
+        ...props, weights: [0, 0], frame: { positions: master, normals: props.frame.normals,
+          morphDeltas: props.frame.morphDeltas },
+      });
+      assert.equal(shape.model.skeleton, props.model.skeleton);
+      const prepared: Awaited<ReturnType<typeof prepare>> = await prepare(shape, format);
+      assert.ok(prepared.success, JSON.stringify(prepared));
+      const delivery: ReturnType<typeof prepared.value.write> = prepared.value.write();
+      assert.ok(delivery.success);
+      const document: Document = await reopen(delivery.value.files, format);
+      prepared.value.dispose();
+      const skinned: Node[] = document.getRoot().listNodes().filter((item: Node): boolean => !!item.getSkin());
+      assert.equal(skinned.length, 2);
+      for (const [index, node] of skinned.entries())
+        near(evaluateGltfSkin(node), mesh(props.model, index).positions, `neutral ${index}`);
+    });
+});
 
 describe("committed rest shape", (): void => {
   for (const format of ["glb", "gltf"] as const)

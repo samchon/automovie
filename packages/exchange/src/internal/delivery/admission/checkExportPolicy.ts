@@ -3,6 +3,7 @@ import type {
   IAutoMovieExportOutcome,
 } from "@automovie/interface";
 
+import { checkExportGrant } from "./checkExportGrant";
 import { exportError } from "./exportError";
 import type { IExportPolicy } from "./IExportPolicy";
 
@@ -13,7 +14,7 @@ export function checkExportPolicy(
   errors: IAutoMovieExportError[],
   localTracks: boolean = false,
 ): void {
-  const { budgets, grants } = policy;
+  const { budgets } = policy;
   for (const outcome of outcomes) {
     const { feature, status, source, evidence, destination } = outcome;
     const path: string = JSON.stringify(source);
@@ -21,12 +22,7 @@ export function checkExportPolicy(
       errors.push(exportError("policy", path, feature,
         "A destination for every represented feature and explicit evidence for all outcomes",
         "The conversion decision is incomplete.", "Supply the planned address and evidence."));
-    if (status !== "preserved"
-      && !grants.has(JSON.stringify([feature, status, source]))
-      && !grants.has(JSON.stringify([feature, status, null])))
-      errors.push(exportError("loss", path, feature, "An explicit " + status + " grant",
-        "This delivery would change a feature without permission.",
-        "Preserve the feature or authorize this loss for this source."));
+    checkExportGrant(policy, source, feature, status, errors);
     const seen: Map<string | null, (typeof evidence)[number] | null> = new Map();
     for (const entry of evidence) {
       if (seen.has(entry.metric) || (entry.type === "measured" && (

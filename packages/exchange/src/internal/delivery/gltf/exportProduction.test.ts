@@ -5,18 +5,30 @@ import type {
   IAutoMovieExportFile,
   IAutoMovieExportProduction,
   IAutoMovieExportOptions,
+  IAutoMovieExportOutcome,
   IAutoMovieExportSource,
   IAutoMovieModel,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { type AnimationSampler, type Document, type TypedArray, WebIO } from "@gltf-transform/core";
+import {
+  type Animation,
+  type AnimationChannel,
+  type AnimationSampler,
+  type Document,
+  type Mesh,
+  type Node,
+  type TypedArray,
+  WebIO,
+} from "@gltf-transform/core";
 import { describe, test } from "vitest";
 
 import { AutoMovieExport } from "../../../index";
 import { checkGltfFiles } from "../../test/export/checkGltfFiles";
 import { createExportModel } from "../../test/export/createExportModel";
+import { createShotGeneration } from "../../test/export/createShotGeneration";
 import type { IPlaybackShot } from "../../test/export/IPlaybackShot";
 import type { IPlaybackTimeline } from "../../test/export/IPlaybackTimeline";
+import { readProductionShots } from "../../test/export/readProductionShots";
 
 const request: IAutoMovieExportProduction = {
   type: "production", production: "film", revision: "rev",
@@ -276,5 +288,292 @@ describe("production frame coverage", (): void => {
     const topology: readonly IAutoMovieExportError[] = result.errors.filter(
       (error: IAutoMovieExportError): boolean => error.path === "topology");
     assert.deepEqual(topology.map((error: IAutoMovieExportError): string | number | null => error.value), [0, 1]);
+  });
+});
+
+describe("production prop handoff and sampled deformation", (): void => {
+  const placement: string[] = ["scene", "stage", "placement", "prop"];
+  const surface: string[] = [...placement, "part", "skin"];
+  // The release shot opens at output frame 1. Its local clock reaches the
+  // handoff at frame 3 and its last displayed pose at frame 4.
+  const release: number = 2002 / 24000;
+  const last: number = 3003 / 24000;
+  const grip: number[] = [0.25, 1, 0];
+
+  /** Held in the hand until the release, then slid along +X at 1.5 m/s. */
+  function slide(t: number): number[] {
+    return [t <= release ? 0.25 : 0.25 + 1.5 * (t - release), 1, 0];
+  }
+
+  /** Normalized swelling that reaches its full target at the last pose. */
+  function swell(t: number): number {
+    return (t / last) ** 2;
+  }
+
+  function handoff(seen: [number, string][], jump: number = 0): IAutoMovieExportSource.IClip[] {
+    return [{
+      id: "grip", duration: 0,
+      channels: [{ source: placement, path: "translation", interpolation: "STEP", times: [0] }],
+      sample(): number[][] { return [grip]; },
+    }, {
+      id: "slide", duration: 1,
+      channels: [{ source: placement, path: "translation", interpolation: "LINEAR", times: [0, release, 1] }],
+      sample(t: number, side: "before" | "at" | "after"): number[][] {
+        seen.push([t, side]);
+        const value: number[] = slide(t);
+        if (t > release || (t === release && side !== "before")) value[0]! += jump;
+        return [value];
+      },
+    }];
+  }
+
+  function deformation(calls: number[]): IAutoMovieExportSource.IClip[] {
+    return [{
+      id: "swell", duration: 1,
+      channels: [{ source: surface, path: "weights", interpolation: "sampled", times: [] }],
+      sample(t: number): number[][] {
+        calls.push(t);
+        return [[swell(t)]];
+      },
+    }];
+  }
+
+  function skin(): IAutoMovieModel {
+    const model: IAutoMovieModel = createExportModel();
+    model.parts.push({
+      id: "skin", name: null, attachedBone: null, material: "mat-1", transform: null,
+      geometry: { type: "mesh", mesh: {
+        indices: [0, 1, 2], positions: [0, 0, 0, 0.5, 0, 0, 0, 0.5, 0], normals: null, skin: null, uvs: null,
+        targets: [{ name: "swell", positions: [0, 0, 0.25], indices: [2], normals: null }],
+      } },
+    });
+    return model;
+  }
+
+  async function stage(
+    options: IAutoMovieExportProduction,
+    clips: readonly IAutoMovieExportSource.IClip[],
+    bindings: readonly [Partial<IAutoMovieExportSource.IShot>, Partial<IAutoMovieExportSource.IShot>],
+    model: IAutoMovieModel = createExportModel(),
+  ): ReturnType<IAutoMovieExportAdmission["prepare"]> {
+    const start: number = options.evaluation.type === "frame" ? options.evaluation.frame : options.evaluation.start;
+    const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+      request: options,
+      source: { acquire: (): IAutoMovieExportSource.IGeneration => createShotGeneration(model, clips, start, bindings) },
+    });
+    assert.ok(admitted.success, JSON.stringify(admitted));
+    return admitted.value.prepare();
+  }
+
+  function carry(format: "gltf" | "glb", start: number, samples: number): IAutoMovieExportProduction {
+    return {
+      ...request, target: { ...request.target, format },
+      evaluation: { type: "range", start, end: 5 }, limits: { ...request.limits, samples },
+    };
+  }
+
+  function written(plan: Awaited<ReturnType<typeof stage>>): readonly IAutoMovieExportFile[] {
+    assert.ok(plan.success, JSON.stringify(plan));
+    const output: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(output.success);
+    return output.value.files;
+  }
+
+  function track(document: Document): AnimationChannel {
+    const animations: Animation[] = document.getRoot().listAnimations();
+    assert.equal(animations.length, 1);
+    const channels: AnimationChannel[] = animations[0]!.listChannels();
+    assert.equal(channels.length, 1);
+    assert.equal(channels[0]!.getSampler()!.getInterpolation(), "LINEAR");
+    return channels[0]!;
+  }
+
+  function names(document: Document): (string | null)[] {
+    return document.getRoot().listNodes().map((node: Node): string | null => node.getName());
+  }
+
+  test.each(["gltf", "glb"] as const)("hands a gripped prop across a one-frame cut into an independent %s shot", async (format: "gltf" | "glb"): Promise<void> => {
+    const seen: [number, string][] = [];
+    // One snapshot of the grip plus 3n - 2 reads for the three boundaries.
+    const files: readonly IAutoMovieExportFile[] = written(
+      await stage(carry(format, 0, 8), handoff(seen), [{ clip: "grip" }, { clip: "slide" }]));
+    assert.deepEqual(seen, [[0, "at"], [0, "after"], [release, "at"], [release, "before"], [release, "after"],
+      [last, "at"], [last, "before"]]);
+    const [timeline, [held, slid]] = await readProductionShots(files);
+    assert.deepEqual(timeline.shots.map((shot: IPlaybackShot): unknown[] =>
+      [shot.asset, shot.camera, shot.start, shot.end, shot.offset, shot.begin, shot.last]), [
+      [`shot-0/scene.${format}`, "/nodes/0", 0, 1, 0, 0, 0],
+      [`shot-1/scene.${format}`, "/nodes/0", 1, 5, 1, 0, last],
+    ]);
+    assert.deepEqual(names(held!), names(slid!));
+    // The grip shot holds one evaluated pose with nothing to interpolate.
+    assert.equal(held!.getRoot().listAnimations().length, 0);
+    assert.deepEqual(held!.getRoot().listNodes()[1]!.getTranslation(), grip);
+    // The release shot restarts from the same grip and keeps the handoff key.
+    const channel: AnimationChannel = track(slid!);
+    assert.equal(channel.getTargetNode(), slid!.getRoot().listNodes()[1]);
+    assert.equal(channel.getTargetPath(), "translation");
+    assert.deepEqual(channel.getSampler()!.getInput()!.getArray(), Float32Array.of(0, release, last));
+    assert.deepEqual(channel.getSampler()!.getOutput()!.getArray(), Float32Array.of(...grip, ...slide(release), ...slide(last)));
+  });
+
+  test.each([2, 3])("trims a released prop from output frame %i without moving the handoff", async (start: number): Promise<void> => {
+    const seen: [number, string][] = [];
+    const files: readonly IAutoMovieExportFile[] = written(
+      await stage(carry("glb", start, 7), handoff(seen), [{ clip: "grip" }, { clip: "slide" }]));
+    const begin: number = (start - 1) * 1001 / 24000;
+    const [timeline, [slid]] = await readProductionShots(files);
+    assert.equal(timeline.shots.length, 1);
+    assert.deepEqual(timeline.shots[0], {
+      asset: "shot-1/scene.glb", camera: "/nodes/0", origin: 1, start, end: 5, offset: 0,
+      sourceStartSeconds: 0, rate: 1, begin, last,
+    });
+    // A cut on the handoff itself owns its right side, so no left limit is read.
+    const keys: number[] = begin < release ? [begin, release, last] : [begin, last];
+    assert.deepEqual(seen, begin < release
+      ? [[begin, "at"], [begin, "after"], [release, "at"], [release, "before"], [release, "after"], [last, "at"], [last, "before"]]
+      : [[begin, "at"], [begin, "after"], [last, "at"], [last, "before"]]);
+    const channel: AnimationChannel = track(slid!);
+    assert.deepEqual(channel.getSampler()!.getInput()!.getArray(),
+      Float32Array.from(keys, (time: number): number => time - begin));
+    assert.deepEqual(channel.getSampler()!.getOutput()!.getArray(), Float32Array.from(keys.flatMap(slide)));
+  });
+
+  test("refuses a teleporting handoff inside a shot but accepts it on the opening cut", async (): Promise<void> => {
+    const inside: Awaited<ReturnType<typeof stage>> = await stage(carry("glb", 0, 8), handoff([], 0.5),
+      [{ clip: "grip" }, { clip: "slide" }]);
+    assert.ok(!inside.success);
+    assert.deepEqual(inside.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]),
+      [["interval", "clips", release]]);
+    const files: readonly IAutoMovieExportFile[] = written(await stage(carry("glb", 3, 4), handoff([], 0.5),
+      [{ clip: "grip" }, { clip: "slide" }]));
+    const [, [slid]] = await readProductionShots(files);
+    assert.deepEqual(track(slid!).getSampler()!.getOutput()!.getArray(),
+      Float32Array.of(0.75, 1, 0, slide(last)[0]! + 0.5, 1, 0));
+  });
+
+  test("charges every occurrence against one sample limit", async (): Promise<void> => {
+    const seen: [number, string][] = [];
+    const plan: Awaited<ReturnType<typeof stage>> = await stage(carry("glb", 0, 7), handoff(seen),
+      [{ clip: "grip" }, { clip: "slide" }]);
+    assert.ok(!plan.success);
+    assert.deepEqual(plan.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]),
+      [["capacity", "limits.samples", 8]]);
+    assert.equal(seen.length, 6);
+  });
+
+  function sculpt(format: "gltf" | "glb"): IAutoMovieExportProduction {
+    return {
+      ...carry(format, 0, 64),
+      // Chord error of (t/L)² over a quarter of the shot is 1/64.
+      budgets: [{ feature: "animation", metric: "weight", maximum: 1 / 64, coverage: "sampled" }],
+    };
+  }
+
+  test.each(["gltf", "glb"] as const)("bakes constant-topology swelling within its sampled weight budget in %s", async (format: "gltf" | "glb"): Promise<void> => {
+    const calls: number[] = [];
+    const plan: Awaited<ReturnType<typeof stage>> = await stage(sculpt(format), deformation(calls),
+      [{}, { clip: "swell" }], skin());
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.ok(calls.every((t: number): boolean => t >= 0 && t <= last));
+    const outcome: IAutoMovieExportOutcome = plan.value.report.outcomes.find((item: IAutoMovieExportOutcome): boolean =>
+      item.feature === "animation" && item.source.at(-1) === "weights")!;
+    assert.equal(outcome.status, "baked");
+    assert.equal(outcome.destination!.file, `shot-1/scene.${format}`);
+    const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
+    assert.ok(evidence.type === "measured" && evidence.metric === "weight" && evidence.bound === null);
+    assert.ok(evidence.maximum <= 1 / 64);
+    const output: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(output.success);
+    const [, [rest, swollen]] = await readProductionShots(output.value.files);
+    assert.equal(rest!.getRoot().listAnimations().length, 0);
+    for (const document of [rest!, swollen!])
+      assert.deepEqual(document.getRoot().listMeshes().map((mesh: Mesh): number =>
+        mesh.listPrimitives()[0]!.listTargets().length).sort((a: number, b: number): number => a - b), [0, 1]);
+    const channel: AnimationChannel = track(swollen!);
+    assert.equal(channel.getTargetPath(), "weights");
+    const times: TypedArray = channel.getSampler()!.getInput()!.getArray()!;
+    const weights: TypedArray = channel.getSampler()!.getOutput()!.getArray()!;
+    assert.equal(times[0], 0);
+    assert.equal(times.at(-1), Math.fround(last));
+    for (let i: number = 0; i < times.length; ++i) {
+      // Float32 rounding of a key time near L shifts (t/L)² by at most 2^-22.
+      assert.ok(Math.abs(weights[i]! - swell(times[i]!)) <= 2 ** -22, `key@${times[i]}`);
+      if (i === 0) continue;
+      // The chord error of a parabola peaks at the midpoint at h²/(4L²).
+      const middle: number = (times[i - 1]! + times[i]!) / 2;
+      const chord: number = (weights[i - 1]! + weights[i]!) / 2;
+      assert.ok(Math.abs(chord - swell(middle)) <= 1 / 64 + 2 ** -22, `chord@${middle}`);
+    }
+  });
+
+  test("refuses sampled deformation missing a budget, bake permission, topology, samples or bytes", async (): Promise<void> => {
+    const accepted: Awaited<ReturnType<typeof stage>> = await stage(sculpt("glb"), deformation([]), [{}, { clip: "swell" }], skin());
+    const total: number = written(accepted).reduce((sum: number, file: IAutoMovieExportFile): number => sum + file.bytes.length, 0);
+    const base: IAutoMovieExportProduction = sculpt("glb");
+    const cases: [IAutoMovieExportProduction, Partial<IAutoMovieExportSource.IShot>, string, string, boolean][] = [
+      [{ ...base, budgets: [] }, {}, "loss", "animation", false],
+      [{ ...base, allow: base.allow.filter((item: IAutoMovieExportOptions.IGrant): boolean => item.loss !== "baked") }, {},
+        "loss", JSON.stringify(["shot", "1", "clip", "take", ...surface, "weights"]), false],
+      [base, { topology: "changing" }, "binding", "topology", false],
+      [{ ...base, limits: { ...base.limits, samples: 4 } }, {}, "capacity", "limits.samples", true],
+      [{ ...base, limits: { ...base.limits, outputBytes: total - 1 } }, {}, "capacity", "limits.outputBytes", true],
+    ];
+    const findings: unknown[][] = [];
+    for (const [options, change] of cases) {
+      const calls: number[] = [];
+      const plan: Awaited<ReturnType<typeof stage>> = await stage(options, deformation(calls), [{}, { clip: "swell", ...change }], skin());
+      assert.ok(!plan.success);
+      findings.push([plan.errors[0]!.kind, plan.errors[0]!.path, plan.errors.length, calls.length > 0]);
+    }
+    assert.deepEqual(findings, cases.map((item: (typeof cases)[number]): unknown[] => [item[2], item[3], 1, item[4]]));
+  });
+
+  function counted(clips: readonly IAutoMovieExportSource.IClip[], calls: string[]): IAutoMovieExportSource.IClip[] {
+    return clips.map((clip: IAutoMovieExportSource.IClip): IAutoMovieExportSource.IClip => ({
+      ...clip,
+      sample(t: number, side: "before" | "at" | "after"): ReturnType<NonNullable<IAutoMovieExportSource.IClip["sample"]>> {
+        calls.push(clip.id);
+        return clip.sample!(t, side);
+      },
+    }));
+  }
+
+  const unbaked: IAutoMovieExportOptions.IGrant[] = request.allow.filter(
+    (item: IAutoMovieExportOptions.IGrant): boolean => item.loss !== "baked");
+
+  test("refuses every unpermitted snapshot and sampled bake in source order before any read", async (): Promise<void> => {
+    const calls: string[] = [];
+    const held: Awaited<ReturnType<typeof stage>> = await stage({ ...carry("glb", 0, 8), allow: unbaked },
+      counted(handoff([]), calls), [{ clip: "grip" }, { clip: "slide" }]);
+    const swollen: Awaited<ReturnType<typeof stage>> = await stage({ ...sculpt("glb"), allow: unbaked },
+      counted(deformation([]), calls), [{ clip: "swell" }, { clip: "swell" }], skin());
+    assert.deepEqual(calls, []);
+    assert.deepEqual([held, swollen].map((plan: Awaited<ReturnType<typeof stage>>): unknown[][] => {
+      assert.ok(!plan.success);
+      assert.equal(plan.value.outcomes.some((item: IAutoMovieExportOutcome): boolean => item.feature === "animation"), false);
+      return plan.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]);
+    }), [
+      [["loss", JSON.stringify(["shot", "0", "clip", "grip", ...placement, "translation"]), "animation"]],
+      [["loss", JSON.stringify(["shot", "0", "clip", "swell", ...surface, "weights"]), "animation"],
+        ["loss", JSON.stringify(["shot", "1", "clip", "take", ...surface, "weights"]), "animation"]],
+    ]);
+  });
+
+  test.each(["1", "0"])("matches a bake grant scoped to shot %s against the delivered source", async (shot: string): Promise<void> => {
+    const calls: string[] = [];
+    const source: string[] = ["shot", shot, "clip", "take", ...surface, "weights"];
+    const plan: Awaited<ReturnType<typeof stage>> = await stage({
+      ...sculpt("glb"), allow: [...unbaked, { feature: "animation", loss: "baked", source }],
+    }, counted(deformation([]), calls), [{}, { clip: "swell" }], skin());
+    if (shot === "1") {
+      written(plan);
+      assert.ok(calls.length > 0);
+      return;
+    }
+    assert.ok(!plan.success);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(plan.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path]),
+      [["loss", JSON.stringify(["shot", "1", "clip", "take", ...surface, "weights"])]]);
   });
 });

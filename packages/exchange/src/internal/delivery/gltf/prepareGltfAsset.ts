@@ -10,13 +10,15 @@ import type {
   IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
   IAutoMovieModel,
+  IAutoMovieModelPart,
   IAutoMovieScene,
   IAutoMovieSceneNode,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMatrix4, AutoMovieCoreModel } from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCoreMatrix4, AutoMovieCoreModel } from "@automovie/core";
 import { exportError } from "../admission/exportError";
+import type { IExportAppearance } from "../admission/IExportAppearance";
 import type { IExportCatalog } from "../admission/IExportCatalog";
 import { bindGltfSkin } from "./bindGltfSkin";
 import type { IGltfAsset } from "./IGltfAsset";
@@ -65,6 +67,7 @@ export function prepareGltfAsset(
     asset, pending, catalog.resources, errors, request.target.extensions, catalog.appearances, evaluation.images,
   );
   const matrices: Map<IAutoMovieModel, ReturnType<typeof modelPartMatrices>> = new Map();
+  const linear: number[] = new Array<number>(9);
   const models: Map<string, IAutoMovieModel> = catalog.models;
   if (request.type === "model") place(models.get(request.model)!, null, null, ["model", request.model]);
   else {
@@ -99,8 +102,13 @@ export function prepareGltfAsset(
     parts: readonly string[] | null,
     path: string[],
   ): void {
-    if (model.origin === "imported")
-      return refuse(JSON.stringify(path), "This model requires an imported appearance adapter.");
+    const appearance: IExportAppearance = catalog.appearances.get(model)!;
+    if (appearance.externalAsset !== undefined) {
+      errors.push(exportError("binding", JSON.stringify(path), appearance.externalAsset,
+        "A resolved visible surface", "An imported appearance cannot be replaced by its proxy.",
+        "Supply the authorized visible geometry at the selected detail level or omit this placement."));
+      return;
+    }
     if ((!model.skeleton && model.parts.length === 0) || parts?.length === 0)
       return refuse(JSON.stringify(path), "The selection contains no geometry.");
     const placement: number[] | undefined = transform === null
@@ -119,13 +127,15 @@ export function prepareGltfAsset(
     const rig: IGltfRig = prepareGltfRig(asset, model, root, path, file, outcomes, errors);
     if (errors.length !== before) return;
     const selected: Set<string> | null = parts && new Set(parts);
+    const visible: IAutoMovieModelPart[] = appearance.selectedParts ?? model.parts;
     const partJoints: Set<string> = new Set();
-    for (const part of model.parts) {
+    for (const part of visible) {
       if (selected && !selected.has(part.id)) continue;
       if (part.geometry.type === "mesh" && part.geometry.mesh.partSkin)
         for (const joint of part.geometry.mesh.partSkin.joints) partJoints.add(joint);
     }
-    for (const part of model.parts) {
+    // A hidden joint still contributes its transform, never its material or mesh.
+    for (const part of partJoints.size ? model.parts : []) {
       if (!partJoints.has(part.id)) continue;
       const parent: number | undefined = part.attachedBone === null ? root : rig.bones.get(part.attachedBone)?.index;
       if (parent === undefined) return refuse(JSON.stringify(path), "Missing rigid joint parent.");
@@ -138,13 +148,17 @@ export function prepareGltfAsset(
       rig.parts.set(part.id, index);
       preserve([...path, "part", part.id], "hierarchy", `/nodes/${index}`);
     }
-    if (!matrices.has(model)) matrices.set(model, modelPartMatrices(model));
-    for (const part of model.parts) {
+    if (!matrices.has(model))
+      matrices.set(model, modelPartMatrices(appearance.selectedParts ? { ...model, parts: visible } : model));
+    for (const part of visible) {
       if (selected && !selected.has(part.id)) continue;
       const location: string[] = [...path, "part", part.id];
       const address: string = JSON.stringify(location);
       const matrix: number[] | undefined = matrices.get(model)!.get(part) ?? undefined;
       if (!valid(part.transform, matrix)) return refuse(address, "Invalid part transform.");
+      const world: number[] | undefined = placement && matrix ? multiply(placement, matrix) : placement ?? matrix;
+      if (placement && matrix && !valid(null, world))
+        return refuse(address, "The world transform overflows, collapses or reverses orientation at recipient precision.");
       let streams: IGltfGeometry | undefined = geometry.get(part.geometry);
       if (streams === undefined) {
         const prepared: IGltfGeometry | IAutoMovieExportError =
@@ -271,8 +285,6 @@ export function prepareGltfAsset(
         (asset.nodes[parent]!.children ??= []).push(index);
         asset.nodes.push({ name: `p${index}`, mesh, matrix: local });
       }
-      const world: number[] | undefined = placement && matrix ? multiply(placement, matrix) : placement ?? matrix;
-      if (!valid(null, world)) return refuse(address, "The world transform overflows.");
       const points: ArrayLike<number> = streams.source.positions;
       let maximum: number = 0;
       let witness: number = 0;
@@ -325,9 +337,20 @@ export function prepareGltfAsset(
     if (transform !== null) {
       const { x, y, z } = transform.scale;
       if (!(Math.fround(x) > 0 && Math.fround(y) > 0 && Math.fround(z) > 0)) return false;
+      const q: IAutoMovieTransform["rotation"] = transform.rotation;
+      if (!(Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) <= 1e-6)) return false;
     }
-    return matrix === undefined || matrix.every(
-      (component: number): boolean => Number.isFinite(Math.fround(component)),
-    );
+    if (!matrix) return true;
+    // Positive source scales preserve orientation. A narrowed basis must
+    // retain that sign for winding and have an inverse for shading normals.
+    for (let row: number = 0; row < 3; ++row) {
+      if (!Number.isFinite(Math.fround(matrix[12 + row]!))) return false;
+      for (let column: number = 0; column < 3; ++column) {
+        const value: number = Math.fround(matrix[4 * column + row]!);
+        if (!Number.isFinite(value)) return false;
+        linear[3 * row + column] = value;
+      }
+    }
+    return AutoMovieCoreMath.determinantMatrix3(linear) > 0;
   }
 }

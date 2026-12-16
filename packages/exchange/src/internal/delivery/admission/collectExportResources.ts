@@ -2,8 +2,11 @@ import type {
   IAutoMovieExportError,
   IAutoMovieExportResource,
   IAutoMovieImage,
+  IAutoMovieImportedModelLod,
   IAutoMovieMaterial,
   IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMoviePropSpec,
 } from "@automovie/interface";
 
 import { AutoMovieCoreModelValidation, AutoMovieCoreSha256DigestPattern, AutoMovieCoreText } from "@automovie/core";
@@ -15,6 +18,7 @@ import { indexExportRecords } from "./indexExportRecords";
 /** Visit geometry and material bindings once per selected model and part. */
 export function collectExportResources(
   models: ReadonlyMap<IAutoMovieModel, IExportSelection>,
+  props: ReadonlyMap<string, IAutoMoviePropSpec>,
   external: Set<string>,
   resources: readonly IAutoMovieExportResource[],
   errors: IAutoMovieExportError[],
@@ -32,7 +36,12 @@ export function collectExportResources(
     const images: Map<string, IAutoMovieImage> = indexExportRecords(
       model.images ?? [], (image: IAutoMovieImage): string => image.id, path + ".images", errors,
     );
-    catalog.appearances.set(model, { materials, images });
+    const selectedParts: IAutoMovieModelPart[] | undefined =
+      selection && selection.size < parts.size ? [] : undefined;
+    const externalAsset: string | undefined = model.asset ?? props.get(model.id)?.modelRef
+      ?? model.imported?.lod.find((entry: IAutoMovieImportedModelLod): boolean => entry.level === "hero")?.asset
+      ?? (model.origin === "imported" || model.imported ? model.id : undefined);
+    catalog.appearances.set(model, { materials, images, selectedParts, externalAsset });
     if (model.origin === "imported") {
       // A collision proxy cannot stand in for the sealed appearance. Until
       // decoding, the ledger is the only complete source of sidecar identities.
@@ -54,6 +63,7 @@ export function collectExportResources(
     const used: Set<string> = new Set();
     for (const [partId, part] of parts) {
       if (selection !== null && !selection.has(partId)) continue;
+      selectedParts?.push(part);
       if (part.geometry.type === "mesh") {
         const { skin, partSkin } = part.geometry.mesh;
         if (Number(skin !== null) + Number(partSkin !== undefined) + Number(part.attachedBone !== null) > 1)

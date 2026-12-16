@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieExportAdmission,
   IAutoMovieExportDelivery,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieScene,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   type Accessor,
@@ -23,11 +25,13 @@ import {
   type Primitive,
   type PrimitiveTarget,
   type TypedArray,
+  type vec3,
+  getBounds,
   WebIO,
 } from "@gltf-transform/core";
 import { describe, test } from "vitest";
 
-import { AutoMovieCorePicture } from "@automovie/core";
+import { AutoMovieCorePicture, AutoMovieCoreVector3 } from "@automovie/core";
 import { AutoMovieExport, AutoMovieIngestExternalModel } from "../../../index";
 import { createExportModel } from "../../../internal/test/export/createExportModel";
 import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
@@ -79,17 +83,109 @@ function admit(
   return result.value;
 }
 
-async function deliver(input: IAutoMovieExportSource.IGeneration): Promise<IAutoMovieExportDelivery> {
-  const prepared: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input).prepare();
-  assert.ok(prepared.success);
+async function deliver(
+  input: IAutoMovieExportSource.IGeneration,
+  selection: IAutoMovieExportRequest = request,
+): Promise<IAutoMovieExportDelivery> {
+  const prepared: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input, selection).prepare();
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   const result: ReturnType<typeof prepared.value.write> = prepared.value.write();
   assert.ok(result.success);
-  assert.equal(result.value.files[0]!.bytes.length, prepared.value.bytes);
+  assert.equal(result.value.files.reduce((sum: number, file: IAutoMovieExportFile): number =>
+    sum + file.bytes.length, 0), prepared.value.bytes);
   await checkGltfFiles(result.value.files);
   return result.value;
 }
 
 describe("rest geometry delivery", (): void => {
+  test.each(["glb", "gltf"] as const)("keeps the same curved wheel in the stage and a part selection in %s", async (format: "glb" | "gltf"): Promise<void> => {
+    const input: IAutoMovieExportSource.IGeneration = generation();
+    const model: IAutoMovieModel = input.models[0]!;
+    const body: IAutoMovieModelPart = model.parts[0]!;
+    model.parts.push({
+      ...body, id: "wheel", material: model.materials[0]!.id,
+      geometry: { type: "primitive", shape: { type: "cylinder", radius: 1, height: 0.5 } },
+    });
+    const target: IAutoMovieExportRequest["target"] = { ...request.target, format };
+    const stage: Node[] = await read({ ...request, target, type: "scene" });
+    const selected: Node[] = await read({
+      ...request, target, type: "selection", placements: [{ id: "right", parts: ["wheel"] }],
+    });
+    assert.equal(stage.length, 4);
+    assert.equal(selected.length, 1);
+    assert.equal(stage[1]!.getMesh(), stage[3]!.getMesh());
+    for (const wheel of [stage[3]!, selected[0]!]) {
+      // The right placement doubles X before translating by two metres.
+      const bounds: ReturnType<typeof getBounds> = getBounds(wheel);
+      for (const [i, value] of [...bounds.min, ...bounds.max].entries())
+        assert.ok(nclose(value, [2, -0.25, -1, 6, 0.25, 1][i]!, 0));
+      const surface: Primitive = wheel.getMesh()!.listPrimitives()[0]!;
+      assert.ok(nclose(surface.getMaterial()!.getRoughnessFactor(), 0.6, 0));
+      const positions: Accessor = surface.getAttribute("POSITION")!;
+      const normals: Accessor = surface.getAttribute("NORMAL")!;
+      const indices: Accessor = surface.getIndices()!;
+      function vertex(stream: Accessor, offset: number): IAutoMovieVector3 {
+        const [x, y, z]: vec3 = stream.getElement(indices.getScalar(offset), [0, 0, 0]);
+        return { x, y, z };
+      }
+      let caps: number = 0;
+      let sides: number = 0;
+      for (let i: number = 0; i < indices.getCount(); i += 3) {
+        const a: IAutoMovieVector3 = vertex(positions, i);
+        const b: IAutoMovieVector3 = vertex(positions, i + 1);
+        const c: IAutoMovieVector3 = vertex(positions, i + 2);
+        const normal: IAutoMovieVector3 = vertex(normals, i);
+        const face: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+        AutoMovieCoreVector3.crossDifferenceInto(face, a, b, c);
+        assert.ok(AutoMovieCoreVector3.dot(face, normal) > 0);
+        if (b.y === a.y && c.y === a.y) {
+          ++caps;
+          assert.ok(nclose(normal.y * a.y, 0.25, 0));
+        } else {
+          ++sides;
+          // A unit radial normal and position each round once to FLOAT.
+          assert.ok(nclose(Math.hypot(a.x, a.z), 1, 2 ** -23));
+          assert.ok(nclose(Math.hypot(normal.x - a.x, normal.y, normal.z - a.z), 0, 2 ** -23));
+        }
+      }
+      assert.ok(caps > 0 && sides > 0);
+    }
+    stage[1]!.setTranslation([0, 0, 0]);
+    assert.ok(nclose(stage[3]!.getWorldTranslation()[0], 4, 0));
+
+    async function read(options: IAutoMovieExportRequest): Promise<Node[]> {
+      const { files }: IAutoMovieExportDelivery = await deliver(input, options);
+      const io: WebIO = new WebIO();
+      const doc: Document = format === "glb" ? await io.readBinary(files[0]!.bytes)
+        : await io.readJSON({
+            json: JSON.parse(new TextDecoder().decode(files[0]!.bytes)),
+            resources: { [files[1]!.name]: files[1]!.bytes },
+          });
+      return doc.getRoot().listNodes().filter((node: Node): boolean => node.getMesh() !== null);
+    }
+  });
+
+  test.each(["placement", "part", "world"] as const)("refuses a collapsed %s frame before delivery", async (scope: "placement" | "part" | "world"): Promise<void> => {
+    const input: IAutoMovieExportSource.IGeneration = generation();
+    const placement: IAutoMovieTransform = input.scenes[0]!.nodes[0]!.transform;
+    const part: IAutoMovieTransform = input.models[0]!.parts[0]!.transform!;
+    if (scope === "world") {
+      // Both factors survive independently. Their product rounds to zero.
+      placement.scale.x = 2 ** -80;
+      part.scale.x = 2 ** -80;
+    } else {
+      // A non-unit quaternion that maps both X and Y onto the same line.
+      (scope === "placement" ? placement : part).rotation = { x: 0.5, y: 0.5, z: 0, w: 0 };
+    }
+    const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input).prepare();
+    assert.ok(!result.success);
+    const paths: string[] = result.errors.filter((error: IAutoMovieExportError): boolean => error.kind === "binding")
+      .map((error: IAutoMovieExportError): string => error.path);
+    assert.deepEqual(paths, scope === "placement" ? ['["scene","street","placement","left"]']
+      : (scope === "world" ? ["left"] : ["left", "right"]).map((id: string): string =>
+          JSON.stringify(["scene", "street", "placement", id, "part", "part-1"])));
+  });
+
   test("keeps sparse, normal-only and empty channels editable across two placements", async (): Promise<void> => {
     const input: IAutoMovieExportSource.IGeneration = generation();
     const part: IAutoMovieModelPart = input.models[0]!.parts[0]!;

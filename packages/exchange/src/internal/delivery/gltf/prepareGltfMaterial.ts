@@ -24,7 +24,17 @@ import type { IGltfMaterialExtensions } from "./IGltfMaterialExtensions";
 import type { IGltfSampler } from "./IGltfSampler";
 import type { IGltfTextureInfo } from "./IGltfTextureInfo";
 
-/** Bind each material once, keeping encoding and source texture orientation explicit. */
+/**
+ * Bind each material once, keeping encoding and source texture orientation explicit.
+ *
+ * A lobe whose source has no visible effect is omitted rather than required of
+ * the recipient: anisotropy at zero strength, sheen with a black tint, and a
+ * volume without both positive transmission and thickness. With zero thickness
+ * the source and glTF are both thin-walled, so the thickness map and
+ * attenuation multiply a zero path. An omitted lobe's texture needs no UVs and
+ * loads no image. A refused material is reported once and stays refused for
+ * every later part that cites it.
+ */
 export function prepareGltfMaterial(
   asset: IGltfAsset,
   pending: Map<string, (bytes: Uint8Array<ArrayBuffer>) => void>,
@@ -44,12 +54,26 @@ export function prepareGltfMaterial(
     const material: IAutoMovieMaterial | null = id === null
       ? null
       : table.get(model)!.materials.get(id)!;
+    const volume: boolean = (material?.transmission ?? 0) > 0 && (material?.thickness ?? 0) > 0;
+    const directed: boolean = (material?.anisotropy?.strength ?? 0) > 0;
     if (!hasUvs && (material?.baseColorTexture || material?.metallicRoughnessTexture
       || material?.emissiveTexture || material?.occlusionTexture || material?.normalTexture
-      || material?.thicknessTexture || material?.anisotropy?.strength || material?.anisotropy?.texture))
+      || (volume && material?.thicknessTexture) || directed))
       return refuse(id, "The selected geometry has no UV coordinates.");
     const cached: number | undefined = materials.get(material);
     if (cached !== undefined) return cached;
+    const index: number = convert(model, id, material, volume, directed);
+    materials.set(material, index);
+    return index;
+  };
+
+  function convert(
+    model: IAutoMovieModel,
+    id: string | null,
+    material: IAutoMovieMaterial | null,
+    volume: boolean,
+    directed: boolean,
+  ): number {
     if (material && (material.detailNormalTexture
       || material.subsurfaceRadius || material.procedural || material.wear
       || material.overlays?.length))
@@ -64,29 +88,26 @@ export function prepareGltfMaterial(
       lobes.KHR_materials_clearcoat = { clearcoatFactor: material.clearcoat };
     if (material?.specularIntensity !== undefined && material.specularIntensity !== 1)
       lobes.KHR_materials_specular = { specularFactor: material.specularIntensity };
-    if (material?.sheen) {
-      const { color, roughness } = material.sheen;
+    const sheen: IAutoMovieMaterial.ISheen | undefined = material?.sheen;
+    if (sheen && Math.max(sheen.color.r, sheen.color.g, sheen.color.b) > 0)
       lobes.KHR_materials_sheen = {
-        sheenColorFactor: [color.r, color.g, color.b], sheenRoughnessFactor: roughness,
+        sheenColorFactor: [sheen.color.r, sheen.color.g, sheen.color.b], sheenRoughnessFactor: sheen.roughness,
       };
-    }
-    if (material?.anisotropy) {
-      const { strength, rotationDeg, texture } = material.anisotropy;
+    if (directed) {
+      const { strength, rotationDeg, texture } = material!.anisotropy!;
       lobes.KHR_materials_anisotropy = {
         anisotropyStrength: strength, anisotropyRotation: rotationDeg * Math.PI / 180,
         anisotropyTexture: bindTexture(model, texture, "linear"),
       };
     }
-    if (material?.thickness || material?.thicknessTexture || material?.volumeAttenuation) {
-      if (!material.transmission || !material.thickness)
-        return refuse(id, "A volume requires positive transmission and thickness.");
-      const color: IAutoMovieMaterial.IVolumeAttenuation["color"] | undefined = material.volumeAttenuation?.color;
+    if (volume) {
+      const color: IAutoMovieMaterial.IVolumeAttenuation["color"] | undefined = material!.volumeAttenuation?.color;
       if (color && Math.min(color.r, color.g, color.b) === 0)
         return refuse(id, "A fully absorbing channel requires a recipient with the source's zero-path rule.");
       lobes.KHR_materials_volume = {
-        thicknessFactor: material.thickness,
-        thicknessTexture: bindTexture(model, material.thicknessTexture, "linear"),
-        attenuationDistance: material.volumeAttenuation?.distance,
+        thicknessFactor: material!.thickness!,
+        thicknessTexture: bindTexture(model, material!.thicknessTexture, "linear"),
+        attenuationDistance: material!.volumeAttenuation?.distance,
         attenuationColor: color ? [color.r, color.g, color.b] : undefined,
       };
     }
@@ -107,7 +128,6 @@ export function prepareGltfMaterial(
     const metallicRoughnessTexture: IGltfTextureInfo | undefined = bindTexture(model, material?.metallicRoughnessTexture, "linear");
     if (errors.length !== before) return -1;
     const index: number = asset.materials.length;
-    materials.set(material, index);
     asset.materials.push({
       extensions: required.length > 0 ? lobes : undefined,
       pbrMetallicRoughness: {
@@ -124,7 +144,7 @@ export function prepareGltfMaterial(
       occlusionTexture: occlusion ? { ...occlusion, strength: material?.occlusionStrength } : undefined,
     });
     return index;
-  };
+  }
 
   function bindTexture(
     model: IAutoMovieModel,

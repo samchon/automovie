@@ -106,7 +106,7 @@ export function inspectExportSubjects(
       }
     }
   }
-  return collectExportResources(selected, external, generation.resources, errors, catalog);
+  return collectExportResources(selected, props, external, generation.resources, errors, catalog);
 
   function missing(path: string, id: string): void {
     errors.push(exportError("binding", path, id, "An existing nonempty selection",

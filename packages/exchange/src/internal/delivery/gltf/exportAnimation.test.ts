@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieClip,
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
@@ -7,16 +9,31 @@ import type {
   IAutoMovieExportModel,
   IAutoMovieExportOptions,
   IAutoMovieExportOutcome,
+  IAutoMovieExportReport,
+  IAutoMovieExportRequest,
   IAutoMovieExportSource,
   IAutoMovieExternalModelInspection,
   IAutoMovieModel,
+  IAutoMovieTransform,
 } from "@automovie/interface";
-import { type Animation, type AnimationSampler, type Document, type TypedArray, WebIO } from "@gltf-transform/core";
+import {
+  type Animation,
+  type AnimationChannel,
+  type AnimationSampler,
+  type Document,
+  type Node,
+  type TypedArray,
+  type mat4,
+  type vec3,
+  type vec4,
+  WebIO,
+} from "@gltf-transform/core";
 import { describe, test } from "vitest";
 
 import { AutoMovieExport, AutoMovieIngestExternalModel } from "../../../index";
 import { checkGltfFiles } from "../../test/export/checkGltfFiles";
 import { createExportModel } from "../../test/export/createExportModel";
+import { sampleGltfChannel } from "../../test/export/sampleGltfChannel";
 
 const request: IAutoMovieExportModel = {
   type: "model", model: "model-1", revision: "revision",
@@ -610,5 +627,536 @@ describe("local glTF animation channels", (): void => {
       assert.ok(!failure.success && failure.errors[0]!.kind === "capacity");
       assert.equal(calls.size, samples);
     }
+  });
+});
+
+type Triple = [number, number, number];
+
+function place(x: number, y: number, z: number, rotation: IAutoMovieTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 }): IAutoMovieTransform {
+  return { translation: { x, y, z }, rotation, scale: { x: 1, y: 1, z: 1 } };
+}
+
+function pitch(angle: number): number[] {
+  return [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
+}
+
+/** Rotate by a unit quaternion as v + 2w(q × v) + 2q × (q × v). */
+function rotate(q: ArrayLike<number>, v: Triple): Triple {
+  const [x, y, z, w] = [q[0]!, q[1]!, q[2]!, q[3]!];
+  const a: Triple = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])];
+  return [
+    v[0] + w * a[0] + y * a[2] - z * a[1],
+    v[1] + w * a[1] + z * a[0] - x * a[2],
+    v[2] + w * a[2] + x * a[1] - y * a[0],
+  ];
+}
+
+function add(a: Triple, b: Triple): Triple {
+  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+}
+
+function transformPoint(m: mat4, p: Triple): Triple {
+  return [0, 1, 2].map((i: number): number => m[i]! * p[0] + m[4 + i]! * p[1] + m[8 + i]! * p[2] + m[12 + i]!) as Triple;
+}
+
+function near(actual: ArrayLike<number>, expected: ArrayLike<number>, tolerance: number, label: string): void {
+  for (let i: number = 0; i < expected.length; ++i)
+    assert.ok(Math.abs(actual[i]! - expected[i]!) <= tolerance, `${label}[${i}]: ${actual[i]} vs ${expected[i]}`);
+}
+
+/**
+ * Rotation angle between two orientations from the nearer quaternion chord,
+ * 4 asin(|a ∓ b| / 2). Unlike acos of the dot product, it stays accurate for
+ * small angles and nearly unit slerp results.
+ */
+function between(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  let minus: number = 0;
+  let plus: number = 0;
+  for (let i: number = 0; i < 4; ++i) {
+    minus += (a[i]! - b[i]!) ** 2;
+    plus += (a[i]! + b[i]!) ** 2;
+  }
+  return 4 * Math.asin(Math.min(1, Math.sqrt(Math.min(minus, plus)) / 2));
+}
+
+/** Linear chord error at t inside its key interval for curvature bound M: M(t-a)(b-t)/2. */
+function chord(keys: ArrayLike<number>, t: number, curvature: number): number {
+  let i: number = 1;
+  while (i + 1 < keys.length && keys[i]! < t) ++i;
+  const a: number = keys[i - 1]!;
+  const b: number = keys[i]!;
+  return t <= a || t >= b ? 0 : curvature * (t - a) * (b - t) / 2;
+}
+
+function piecewise(times: readonly number[], values: readonly number[]): (t: number) => number {
+  return (t: number): number => {
+    let i: number = 0;
+    while (i + 2 < times.length && times[i + 1]! <= t) ++i;
+    return values[i]! + (t - times[i]!) / (times[i + 1]! - times[i]!) * (values[i + 1]! - values[i]!);
+  };
+}
+
+function lease(
+  model: IAutoMovieModel,
+  clip: IAutoMovieExportSource.IClip,
+  scenes: IAutoMovieExportSource.IGeneration["scenes"] = [],
+): IAutoMovieExportSource {
+  return { acquire: (request: IAutoMovieExportRequest): IAutoMovieExportSource.IGeneration => ({
+    revision: request.revision, basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+    models: [model], clips: [clip], scenes, production: null, resources: [], outcomes: [],
+    release(): void {},
+  }) };
+}
+
+async function plan(request: IAutoMovieExportRequest, source: IAutoMovieExportSource): ReturnType<IAutoMovieExportAdmission["prepare"]> {
+  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({ request, source });
+  assert.ok(admitted.success, JSON.stringify(admitted));
+  return admitted.value.prepare();
+}
+
+/** Write, validate and reopen the delivery with glTF Transform from its own file set. */
+async function reimport(
+  request: IAutoMovieExportRequest,
+  source: IAutoMovieExportSource,
+): Promise<{ doc: Document; report: IAutoMovieExportReport }> {
+  const prepared: Awaited<ReturnType<typeof plan>> = await plan(request, source);
+  assert.ok(prepared.success, JSON.stringify(prepared.success ? null : prepared.errors));
+  const report: IAutoMovieExportReport = prepared.value.report;
+  const delivery: ReturnType<typeof prepared.value.write> = prepared.value.write();
+  assert.ok(delivery.success);
+  const files: readonly IAutoMovieExportFile[] = delivery.value.files;
+  await checkGltfFiles(files);
+  const io: WebIO = new WebIO();
+  const doc: Document = request.target.format === "glb" ? await io.readBinary(files[0]!.bytes) : await io.readJSON({
+    json: JSON.parse(new TextDecoder().decode(files[0]!.bytes)),
+    resources: Object.fromEntries(files.slice(1).map((file: IAutoMovieExportFile): [string, Uint8Array<ArrayBuffer>] =>
+      [file.name, new Uint8Array(file.bytes)])),
+  });
+  return { doc, report };
+}
+
+/** Pose every animated node from its reimported channel at one local second. */
+function pose(animation: Animation, seconds: number): void {
+  for (const channel of animation.listChannels()) {
+    const value: number[] = sampleGltfChannel(channel, seconds);
+    const node: Node = channel.getTargetNode()!;
+    const path: string | null = channel.getTargetPath();
+    if (path === "translation") node.setTranslation(value as vec3);
+    else if (path === "rotation") node.setRotation(value as vec4);
+    else if (path === "scale") node.setScale(value as vec3);
+    else node.setWeights(value);
+  }
+}
+
+function track(animation: Animation, node: Node, path: string): AnimationChannel {
+  const found: AnimationChannel | undefined = animation.listChannels().find((channel: AnimationChannel): boolean =>
+    channel.getTargetNode() === node && channel.getTargetPath() === path);
+  assert.ok(found, `missing ${path} channel`);
+  return found;
+}
+
+function destination(doc: Document, report: IAutoMovieExportReport, source: readonly string[]): Node {
+  const outcome: IAutoMovieExportOutcome | undefined = report.outcomes.find((item: IAutoMovieExportOutcome): boolean =>
+    item.feature === "hierarchy" && JSON.stringify(item.source) === JSON.stringify(source));
+  const pointer: string | undefined = outcome?.destination?.pointer;
+  assert.ok(pointer !== undefined && pointer.startsWith("/nodes/"), JSON.stringify(source));
+  return doc.getRoot().listNodes()[Number(pointer.slice("/nodes/".length))]!;
+}
+
+/** Every animation outcome is a sampled measurement inside its budget, never a proven bound. */
+function checkMeasured(report: IAutoMovieExportReport, budgets: readonly IAutoMovieExportOptions.IBudget[], count: number): void {
+  const animated: IAutoMovieExportOutcome[] = report.outcomes.filter((item: IAutoMovieExportOutcome): boolean => item.feature === "animation");
+  assert.equal(animated.length, count);
+  for (const outcome of animated) {
+    const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
+    assert.ok(evidence.type === "measured" && evidence.bound === null, JSON.stringify(outcome));
+    const budget: IAutoMovieExportOptions.IBudget | undefined = budgets.find(
+      (item: IAutoMovieExportOptions.IBudget): boolean => item.metric === evidence.metric);
+    assert.ok(budget && Number.isFinite(evidence.maximum) && evidence.maximum >= 0 && evidence.maximum <= budget.maximum,
+      JSON.stringify(outcome));
+  }
+}
+
+describe("reimported performance tracks", (): void => {
+  const bones: [AutoMovieHumanoidBone, AutoMovieHumanoidBone | null, Triple][] = [
+    ["hips", null, [0, 1, 0]],
+    ["leftUpperLeg", "hips", [0.125, -0.0625, 0]],
+    ["leftLowerLeg", "leftUpperLeg", [0, -0.4375, 0]],
+    ["rightUpperLeg", "hips", [-0.125, -0.0625, 0]],
+    ["rightLowerLeg", "rightUpperLeg", [0, -0.4375, 0]],
+  ];
+  // The root follows one cubic, so its Hermite keys are exact anywhere.
+  // Dyadic keys keep its times, values and rates exact in float32.
+  const hips: (t: number) => Triple = (t: number): Triple => [1.5 * t, 1 + (t * t * t - 3 * t * t + 2 * t) / 64, 0];
+  const thigh: (t: number) => number = piecewise([0, 0.5, 0.875, 2], [-0.4, 0.3, 0.35, -0.2]);
+  const knee: (t: number) => number = piecewise([0, 0.75, 1.25, 2], [0.1, 0.6, 0.05, 0.3]);
+  const swing: (t: number) => number = (t: number): number => 0.4 * Math.sin(Math.PI * t);
+  const shoe: Triple = [0, -0.4375, 0.0625];
+
+  function walker(reads: string[]): { model: IAutoMovieModel; clip: IAutoMovieExportSource.IClip } {
+    const model: IAutoMovieModel = createExportModel();
+    model.skeleton = { id: "rig", bones: bones.map(([bone, parent, [x, y, z]]: [AutoMovieHumanoidBone, AutoMovieHumanoidBone | null, Triple]): IAutoMovieBone =>
+      ({ bone, parent, rest: place(x, y, z), constraint: null })) };
+    model.parts.push({
+      id: "shoe", name: null, attachedBone: "leftLowerLeg", material: "mat-1", transform: place(...shoe),
+      geometry: { type: "primitive", shape: { type: "box", width: 0.125, height: 0.0625, depth: 0.25 } },
+    });
+    const joint: (bone: string) => string[] = (bone: string): string[] => ["model", model.id, "joint", bone];
+    return { model, clip: {
+      id: "walk", duration: 2,
+      channels: [
+        {
+          source: joint("hips"), path: "translation", interpolation: "CUBICSPLINE", times: [0, 0.25, 1.125, 2],
+          derivative(t: number, side: "before" | "after"): number[] {
+            reads.push(`d${t}${side}`);
+            return [1.5, (3 * t * t - 6 * t + 2) / 64, 0];
+          },
+        },
+        { source: joint("leftUpperLeg"), path: "rotation", interpolation: "LINEAR", times: [0, 0.5, 0.875, 2] },
+        { source: joint("leftLowerLeg"), path: "rotation", interpolation: "LINEAR", times: [0, 0.75, 1.25, 2] },
+        { source: joint("rightUpperLeg"), path: "rotation", interpolation: "sampled", times: [] },
+      ],
+      sample(t: number, side: "before" | "at" | "after"): number[][] {
+        reads.push(`${t}${side}`);
+        return [hips(t), pitch(thigh(t)), pitch(knee(t)), pitch(swing(t))];
+      },
+    } };
+  }
+
+  function walk(format: "glb" | "gltf", samples: number): IAutoMovieExportModel {
+    return {
+      type: "model", model: "model-1", revision: "walk",
+      evaluation: { type: "clips", clips: [{ id: "walk", name: "stride", start: 0, end: 2 }] },
+      target: { format, recipient: "glTF Transform 4.5", extensions: [], influences: 4 },
+      required: ["animation"],
+      allow: [{ feature: "geometry", loss: "approximated", source: null },
+        { feature: "animation", loss: "approximated", source: null },
+        { feature: "animation", loss: "baked", source: null }],
+      budgets: [{ feature: "animation", metric: "position-m", maximum: 1e-6, coverage: "sampled" },
+        { feature: "animation", metric: "angle-rad", maximum: 1 / 256, coverage: "sampled" }],
+      limits: { outputBytes: 200000, captureBytes: 1024, samples },
+    };
+  }
+
+  test.each(["glb", "gltf"] as const)("plays a walking root, limbs and attached shoe in parent frames between keys from %s", async (format: "glb" | "gltf"): Promise<void> => {
+    const reads: string[] = [];
+    const { model, clip } = walker(reads);
+    const request: IAutoMovieExportModel = walk(format, 512);
+    const { doc, report } = await reimport(request, lease(model, clip));
+    const used: number = reads.length;
+    assert.equal(new Set(reads).size, used);
+    const animation: Animation = doc.getRoot().listAnimations()[0]!;
+    assert.equal(animation.getName(), "stride");
+    assert.equal(animation.listChannels().length, 4);
+    const [root, leftThigh, leftShin, rightThigh]: Node[] = bones.map(([bone]: [AutoMovieHumanoidBone, unknown, unknown]): Node =>
+      destination(doc, report, ["model", model.id, "joint", bone]));
+    const [foot]: Node[] = leftShin!.listChildren();
+    assert.ok(foot && foot.getMesh());
+
+    // Clock: authored nonuniform keys stay exact, and the bake spans the clip.
+    const cubic: AnimationChannel = track(animation, root!, "translation");
+    assert.equal(cubic.getSampler()!.getInterpolation(), "CUBICSPLINE");
+    assert.deepEqual(cubic.getSampler()!.getInput()!.getArray(), Float32Array.of(0, 0.25, 1.125, 2));
+    assert.deepEqual(track(animation, leftThigh!, "rotation").getSampler()!.getInput()!.getArray(), Float32Array.of(0, 0.5, 0.875, 2));
+    assert.deepEqual(track(animation, leftShin!, "rotation").getSampler()!.getInput()!.getArray(), Float32Array.of(0, 0.75, 1.25, 2));
+    const baked: AnimationChannel = track(animation, rightThigh!, "rotation");
+    const keys: TypedArray = baked.getSampler()!.getInput()!.getArray()!;
+    assert.equal(baked.getSampler()!.getInterpolation(), "LINEAR");
+    assert.ok(keys[0] === 0 && keys.at(-1) === 2 && keys.length > 4);
+    for (let i: number = 1; i < keys.length; ++i) assert.ok(keys[i]! > keys[i - 1]!);
+
+    // Seek backwards through key times, step sides and independent interior
+    // instants. Each joint rotates about X, so the shoe composes
+    // hips + upper rest + R(thigh)(lower rest + R(knee) shoe offset).
+    const instants: number[] = [2, 1.875, 1.7, 1.25, 1.125, 1, 0.8, 0.6, 0.3, 0.1, 0];
+    const forward: number[][] = [];
+    for (const t of [...instants].reverse()) {
+      pose(animation, t);
+      forward.push([...foot!.getWorldTranslation()]);
+    }
+    for (const [index, t] of instants.entries()) {
+      pose(animation, t);
+      const center: Triple = hips(t);
+      near(root!.getWorldTranslation(), center, 1e-6, `hips@${t}`);
+      const expected: Triple = add(add(center, bones[1]![2]), rotate(pitch(thigh(t)), add(bones[2]![2], rotate(pitch(knee(t)), shoe))));
+      const world: vec3 = foot!.getWorldTranslation();
+      near(world, expected, 4e-6, `shoe@${t}`);
+      // Root displacement reaches the attached shoe exactly once.
+      assert.ok(Math.abs(world[0] - (1.5 * t + 0.125)) <= 1e-6);
+      assert.deepEqual([...world], forward[instants.length - 1 - index]);
+    }
+
+    // Between baked keys the chord error of an X-axis slerp is the angle's
+    // linear interpolation error, |θ''| s(1-s)h²/2 with |θ''| <= 0.4π².
+    for (let i: number = 1; i < keys.length; ++i) {
+      const h: number = keys[i]! - keys[i - 1]!;
+      for (const s of [0.25, 0.5, 0.75]) {
+        const t: number = keys[i - 1]! + s * h;
+        const q: number[] = sampleGltfChannel(baked, t);
+        const angle: number = 2 * Math.atan2(q[0]!, q[3]!);
+        assert.ok(Math.abs(angle - swing(t)) <= 0.4 * Math.PI ** 2 * s * (1 - s) * h * h / 2 + 1e-6, `swing@${t}`);
+      }
+    }
+    checkMeasured(report, request.budgets, 4);
+
+    // The same bake one sample short of the evaluations it needed is refused.
+    reads.length = 0;
+    const short: Awaited<ReturnType<typeof plan>> = await plan(walk(format, used - 1), lease(model, clip));
+    if (short.success) short.value.dispose();
+    assert.ok(!short.success);
+    assert.equal(short.errors[0]!.kind, "capacity");
+    assert.ok(reads.length <= used - 1);
+  });
+
+  const lid: (t: number) => number = piecewise([0, 0.5, 1.5], [0, 0, -1.75]);
+  const bulge: (t: number) => number = piecewise([0, 0.5, 1.5], [0, 0.5, 1]);
+  const latch: (t: number, side: "before" | "at" | "after") => number = (t: number, side: "before" | "at" | "after"): number =>
+    t < 0.25 || (t === 0.25 && side === "before") ? 0.1875 : 0.25;
+  const hinge: Triple = [0, 0.3125, -0.125];
+  const tip: Triple = [0, 0, 0.375];
+  const yaw: IAutoMovieTransform["rotation"] = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+  const lidPath: string[] = ["scene", "room", "placement", "chest", "part", "lid"];
+  const latchPath: string[] = ["scene", "room", "placement", "chest", "part", "latch"];
+
+  function chest(): IAutoMovieModel {
+    const model: IAutoMovieModel = createExportModel();
+    model.parts.push({
+      id: "lid", name: null, attachedBone: null, material: "mat-1", transform: place(...hinge),
+      geometry: { type: "mesh", mesh: {
+        indices: [0, 1, 2], positions: [-0.25, 0, 0, 0.25, 0, 0, ...tip], normals: null, skin: null, uvs: null,
+        targets: [{ name: "bulge", positions: [0, 0.0625, 0], indices: [2], normals: null }],
+      } },
+    }, {
+      id: "latch", name: null, attachedBone: null, material: "mat-1", transform: place(0, 0.1875, 0.125),
+      geometry: { type: "primitive", shape: { type: "box", width: 0.0625, height: 0.0625, depth: 0.0625 } },
+    });
+    return model;
+  }
+
+  function opening(calls: number[], weights: readonly string[] = lidPath): IAutoMovieExportSource.IClip {
+    return {
+      id: "open", duration: 1.5,
+      channels: [
+        { source: lidPath, path: "rotation", interpolation: "LINEAR", times: [0, 0.5, 1.5] },
+        { source: weights, path: "weights", interpolation: "LINEAR", times: [0, 0.5, 1.5] },
+        { source: latchPath, path: "translation", interpolation: "STEP", times: [0, 0.25, 1.5] },
+      ],
+      sample(t: number, side: "before" | "at" | "after"): number[][] {
+        calls.push(t);
+        return [pitch(lid(t)), [bulge(t)], [0, latch(t, side), 0.125]];
+      },
+    };
+  }
+
+  function open(format: "glb" | "gltf"): IAutoMovieExportRequest {
+    return {
+      type: "selection", scene: "room", placements: [{ id: "chest", parts: null }], revision: "open",
+      evaluation: { type: "clips", clips: [{ id: "open", name: "open", start: 0.125, end: 1.5 }] },
+      target: { format, recipient: "glTF Transform 4.5", extensions: [], influences: 4 },
+      required: ["animation"],
+      allow: [{ feature: "geometry", loss: "approximated", source: null },
+        { feature: "animation", loss: "approximated", source: null }],
+      budgets: [{ feature: "animation", metric: "position-m", maximum: 1e-6, coverage: "sampled" },
+        { feature: "animation", metric: "angle-rad", maximum: 1e-6, coverage: "sampled" },
+        { feature: "animation", metric: "weight", maximum: 1e-6, coverage: "sampled" }],
+      limits: { outputBytes: 100000, captureBytes: 1024, samples: 64 },
+    };
+  }
+
+  const room: IAutoMovieExportSource.IGeneration["scenes"] = [{ id: "room", name: null, cameras: [], lights: [], nodes: [
+    { id: "chest", model: "model-1", pose: null, motion: null, transform: place(10, 0, 0, yaw) },
+  ] }];
+
+  test.each(["glb", "gltf"] as const)("plays an offset opening prop's hinge, morph and latch step inside its placement from %s", async (format: "glb" | "gltf"): Promise<void> => {
+    const calls: number[] = [];
+    const request: IAutoMovieExportRequest = open(format);
+    const { doc, report } = await reimport(request, lease(chest(), opening(calls), room));
+    assert.ok(calls.every((t: number): boolean => t >= 0.125 && t <= 1.5));
+    const animation: Animation = doc.getRoot().listAnimations()[0]!;
+    assert.equal(animation.getName(), "open");
+    const channels: AnimationChannel[] = animation.listChannels();
+    assert.deepEqual(channels.map((channel: AnimationChannel): string | null => channel.getTargetPath()), ["rotation", "weights", "translation"]);
+    const [hingeTrack, morphTrack, latchTrack] = channels as [AnimationChannel, AnimationChannel, AnimationChannel];
+    const lidNode: Node = hingeTrack.getTargetNode()!;
+    const latchNode: Node = latchTrack.getTargetNode()!;
+    assert.equal(morphTrack.getTargetNode(), lidNode);
+    assert.notEqual(lidNode.getParentNode(), null);
+    assert.equal(lidNode.getParentNode(), latchNode.getParentNode());
+
+    // Clock: source seconds lose the 0.125 s span start exactly once.
+    assert.deepEqual(hingeTrack.getSampler()!.getInput()!.getArray(), Float32Array.of(0, 0.375, 1.375));
+    assert.deepEqual(morphTrack.getSampler()!.getInput()!.getArray(), Float32Array.of(0, 0.375, 1.375));
+    assert.deepEqual(morphTrack.getSampler()!.getOutput()!.getArray(), Float32Array.of(0.125, 0.5, 1));
+    assert.equal(latchTrack.getSampler()!.getInterpolation(), "STEP");
+    assert.deepEqual([...latchTrack.getSampler()!.getInput()!.getArray()!.slice(0, 2)], [0, 0.125]);
+
+    // The placement yaws +X onto -Z: world = (10,0,0) + R(yaw) local.
+    const world: (local: Triple) => Triple = (local: Triple): Triple => add([10, 0, 0], rotate([yaw.x, yaw.y, yaw.z, yaw.w], local));
+    const step: number = 0.125 - 2 ** -20;
+    for (const [local, side] of [[1.375, "at"], [1, "at"], [0.6, "at"], [0.375, "at"], [0.2, "at"], [0.125, "at"],
+      [step, "before"], [0.05, "at"], [0, "at"]] as const) {
+      pose(animation, local);
+      const t: number = local + 0.125;
+      const weight: number = lidNode.getWeights()[0]!;
+      assert.ok(Math.abs(weight - bulge(t)) <= 1e-6, `bulge@${t}`);
+      // A glTF morph adds the weighted delta in the mesh's local frame.
+      const deformed: Triple = [tip[0], tip[1] + weight * 0.0625, tip[2]];
+      const expected: Triple = world(add(hinge, rotate(pitch(lid(t)), [tip[0], tip[1] + bulge(t) * 0.0625, tip[2]])));
+      near(transformPoint(lidNode.getWorldMatrix(), deformed), expected, 2e-6, `lid tip@${t}`);
+      near(latchNode.getWorldTranslation(), world([0, latch(t, side), 0.125]), 1e-6, `latch@${t}`);
+    }
+    checkMeasured(report, request.budgets, 3);
+  });
+
+  // A car turns at a constant rate through 179.1 degrees in one LINEAR
+  // interval while its front wheel rolls in the body frame. Heading θ = ωt
+  // and forward speed v = Rω give the course R(1 - cos θ, 0, sin θ).
+  const omega: number = 0.995 * Math.PI / 2;
+  const speed: number = 4 * omega;
+  const tire: number = 0.3125;
+  const hub: Triple = [0.75, tire, 1.25];
+  const course: (t: number) => Triple = (t: number): Triple => [4 * (1 - Math.cos(omega * t)), 0, 4 * Math.sin(omega * t)];
+  const heading: (angle: number) => number[] = (angle: number): number[] => [0, Math.sin(angle / 2), 0, Math.cos(angle / 2)];
+  const spin: (t: number) => number = (t: number): number => speed * t / tire;
+  // Keys every 1/16 s keep each wheel interval at 1.25 rad, below a half-turn.
+  const rolls: number[] = Array.from({ length: 33 }, (_: unknown, i: number): number => i / 16);
+
+  test.each(["glb", "gltf"] as const)("plays a vehicle's near half-turn and rolling wheel in its body frame from %s", async (format: "glb" | "gltf"): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    model.parts.push({
+      id: "wheel", name: null, attachedBone: null, material: "mat-1", transform: place(...hub),
+      geometry: { type: "primitive", shape: { type: "box", width: 0.125, height: 2 * tire, depth: 2 * tire } },
+    });
+    const car: string[] = ["scene", "lot", "placement", "car"];
+    const clip: IAutoMovieExportSource.IClip = {
+      id: "uturn", duration: 2,
+      channels: [
+        { source: car, path: "translation", interpolation: "sampled", times: [] },
+        { source: car, path: "rotation", interpolation: "LINEAR", times: [0, 2] },
+        { source: [...car, "part", "wheel"], path: "rotation", interpolation: "LINEAR", times: rolls },
+      ],
+      sample: (t: number): number[][] => [course(t), heading(omega * t), pitch(spin(t))],
+    };
+    const request: IAutoMovieExportRequest = {
+      type: "selection", scene: "lot", placements: [{ id: "car", parts: null }], revision: "uturn",
+      evaluation: { type: "clips", clips: [{ id: "uturn", name: "uturn", start: 0, end: 2 }] },
+      target: { format, recipient: "glTF Transform 4.5", extensions: [], influences: 4 },
+      required: ["animation"],
+      allow: [{ feature: "geometry", loss: "approximated", source: null },
+        { feature: "animation", loss: "approximated", source: null },
+        { feature: "animation", loss: "baked", source: null }],
+      budgets: [{ feature: "animation", metric: "position-m", maximum: 1 / 256, coverage: "sampled" },
+        { feature: "animation", metric: "angle-rad", maximum: 1e-6, coverage: "sampled" }],
+      limits: { outputBytes: 200000, captureBytes: 1024, samples: 2048 },
+    };
+    const { doc, report } = await reimport(request, lease(model, clip, [{ id: "lot", name: null, cameras: [], lights: [], nodes: [
+      { id: "car", model: model.id, pose: null, motion: null, transform: place(0, 0, 0) },
+    ] }]));
+    const animation: Animation = doc.getRoot().listAnimations()[0]!;
+    assert.equal(animation.listChannels().length, 3);
+    const body: Node = destination(doc, report, car);
+    const drive: AnimationChannel = track(animation, body, "translation");
+    const turn: AnimationChannel = track(animation, body, "rotation");
+    const roll: AnimationChannel = animation.listChannels().find((channel: AnimationChannel): boolean =>
+      channel.getTargetNode() !== body)!;
+    const wheel: Node = roll.getTargetNode()!;
+    assert.equal(wheel.getParentNode(), body);
+    assert.deepEqual(turn.getSampler()!.getInput()!.getArray(), Float32Array.of(0, 2));
+    assert.deepEqual(roll.getSampler()!.getInput()!.getArray(), Float32Array.from(rolls));
+    const keys: TypedArray = drive.getSampler()!.getInput()!.getArray()!;
+    assert.ok(keys[0] === 0 && keys.at(-1) === 2);
+
+    for (const t of [2, 1.9, 1.5, 1.03, 1, 0.77, 0.5, 0.2, 0.01, 0]) {
+      pose(animation, t);
+      // One slerp across 179.1 degrees must follow the constant-rate heading.
+      const q: vec4 = body.getRotation();
+      assert.ok(Math.abs(2 * Math.atan2(q[1], q[3]) - omega * t) <= 2e-6, `heading@${t}`);
+      assert.ok(between(wheel.getRotation(), pitch(spin(t))) <= 1e-6, `wheel@${t}`);
+      // The baked course is a chord of a circle with curvature v·ω.
+      near(wheel.getWorldTranslation(), add(course(t), rotate(heading(omega * t), hub)),
+        chord(keys, t, speed * omega) + 1e-5, `hub@${t}`);
+    }
+    checkMeasured(report, request.budgets, 3);
+  });
+
+  // A ball held at the arm's grip is released at 0.5 s and falls freely.
+  // While released, its arm-local channel must cancel the arm's own swing.
+  const shoulder: Triple = [-0.25, 1.375, 0];
+  const grip: Triple = [0, -0.5, 0];
+  const raise: (t: number) => number = (t: number): number => -0.6 + 1.2 * t;
+  const yawless: (angle: number) => number[] = (angle: number): number[] => [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)];
+  // At release the grip moves at 1.2 ẑ × (0, -0.5, 0) = (0.6, 0, 0) m/s.
+  const ball: (t: number) => Triple = (t: number): Triple => t < 0.5
+    ? add(shoulder, rotate(yawless(raise(t)), grip))
+    : add(add(shoulder, grip), [0.6 * (t - 0.5), -4.905 * (t - 0.5) ** 2, 0]);
+  const carried: (t: number) => Triple = (t: number): Triple => {
+    const world: Triple = ball(t);
+    return rotate(yawless(-raise(t)), [world[0] - shoulder[0], world[1] - shoulder[1], world[2] - shoulder[2]]);
+  };
+
+  test.each(["glb", "gltf"] as const)("keeps a released object on its world path through the swinging parent from %s", async (format: "glb" | "gltf"): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    model.skeleton = { id: "rig", bones: [
+      { bone: "hips", parent: null, rest: place(0, 1, 0), constraint: null },
+      { bone: "rightUpperArm", parent: "hips", rest: place(-0.25, 0.375, 0), constraint: null },
+    ] };
+    model.parts.push({
+      id: "ball", name: null, attachedBone: "rightUpperArm", material: "mat-1", transform: place(...grip),
+      geometry: { type: "primitive", shape: { type: "box", width: 0.125, height: 0.125, depth: 0.125 } },
+    });
+    const clip: IAutoMovieExportSource.IClip = {
+      id: "toss", duration: 1,
+      channels: [
+        { source: ["model", model.id, "joint", "rightUpperArm"], path: "rotation", interpolation: "LINEAR", times: [0, 1] },
+        { source: ["model", model.id, "part", "ball"], path: "translation", interpolation: "sampled", times: [0.5] },
+        // After release the frozen world orientation is the inverse swing.
+        { source: ["model", model.id, "part", "ball"], path: "rotation", interpolation: "LINEAR", times: [0, 0.5, 1] },
+      ],
+      sample: (t: number): number[][] => [yawless(raise(t)), carried(t), yawless(t < 0.5 ? 0 : -raise(t))],
+    };
+    const request: IAutoMovieExportModel = {
+      type: "model", model: model.id, revision: "toss",
+      evaluation: { type: "clips", clips: [{ id: "toss", name: "toss", start: 0, end: 1 }] },
+      target: { format, recipient: "glTF Transform 4.5", extensions: [], influences: 4 },
+      required: ["animation"],
+      allow: [{ feature: "geometry", loss: "approximated", source: null },
+        { feature: "animation", loss: "approximated", source: null },
+        { feature: "animation", loss: "baked", source: null }],
+      budgets: [{ feature: "animation", metric: "position-m", maximum: 1 / 1024, coverage: "sampled" },
+        { feature: "animation", metric: "angle-rad", maximum: 1e-6, coverage: "sampled" }],
+      limits: { outputBytes: 200000, captureBytes: 1024, samples: 1024 },
+    };
+    const { doc, report } = await reimport(request, lease(model, clip));
+    const animation: Animation = doc.getRoot().listAnimations()[0]!;
+    const arm: Node = destination(doc, report, ["model", model.id, "joint", "rightUpperArm"]);
+    const [held]: Node[] = arm.listChildren();
+    const path: AnimationChannel = track(animation, held!, "translation");
+    assert.deepEqual(track(animation, held!, "rotation").getSampler()!.getInput()!.getArray(), Float32Array.of(0, 0.5, 1));
+    const keys: TypedArray = path.getSampler()!.getInput()!.getArray()!;
+    assert.ok(Array.from(keys).includes(0.5));
+
+    const before: number = 0.5 - 2 ** -20;
+    const seen: Map<number, vec3> = new Map();
+    for (const t of [1, 0.9, 0.75, 0.6, 0.5, before, 0.4, 0.25, 0.1, 0]) {
+      pose(animation, t);
+      const world: vec3 = held!.getWorldTranslation();
+      seen.set(t, world);
+      // While held the arm-local grip is constant. After release the local
+      // path has |q''| <= g + 2ω|d'| + ω²|d| < 25 m/s² for drop d.
+      near(world, ball(t), chord(keys, t, t < 0.5 ? 0 : 25) + 1e-6, `ball@${t}`);
+      assert.ok(between(held!.getWorldRotation(), yawless(t < 0.5 ? raise(t) : 0)) <= 1e-6, `ball turn@${t}`);
+    }
+    // Release neither jumps nor moves the ball a second time with the arm.
+    near(seen.get(before)!, seen.get(0.5)!, 2e-6, "release");
+    checkMeasured(report, request.budgets, 3);
+  });
+
+  test("refuses morph weights addressed to a part without targets before sampling", async (): Promise<void> => {
+    const calls: number[] = [];
+    const result: Awaited<ReturnType<typeof plan>> = await plan(open("glb"), lease(chest(), opening(calls, latchPath), room));
+    if (result.success) result.value.dispose();
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.kind, "binding");
+    assert.deepEqual(calls, []);
   });
 });

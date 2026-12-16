@@ -14,9 +14,12 @@ import type {
   IAutoMovieExportSource,
   IAutoMovieLight,
   IAutoMovieModel,
+  IAutoMovieModelPart,
   IAutoMovieScene,
   IAutoMovieTransform,
 } from "@automovie/interface";
+import { type Document, type Node, WebIO } from "@gltf-transform/core";
+import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
 
 import { AutoMovieCorePicture } from "@automovie/core";
@@ -117,6 +120,118 @@ function checker(): Buffer {
 }
 
 describe("staged file set", (): void => {
+  test.each(["glb", "gltf"] as const)("resolves only selected surfaces while retaining a hidden joint in %s", async (format: "glb" | "gltf"): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    const first: IAutoMovieModelPart = model.parts[0]!;
+    const bytes: Buffer = checker();
+    const texture: IAutoMovieExportResource = {
+      id: "paint.png", bytes: bytes.length, mimeType: "image/png", distributable: true,
+      digest: AutoMovieCorePicture.digestAutoMovieBytes(bytes), texture: { row: "first", premultiplied: false },
+    };
+    const restricted: IAutoMovieExportResource = { ...texture, id: "hidden.png", distributable: false };
+    model.materials[0]!.baseColorTexture = texture.id;
+    model.materials.push({ ...model.materials[0]!, id: "hidden", baseColorTexture: restricted.id });
+    first.geometry = { type: "mesh", mesh: {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: [0, 0, 1, 0, 0, 1],
+      indices: [0, 1, 2], skin: null,
+    } };
+    first.transform = at(1);
+    const second: IAutoMovieModelPart = {
+      ...first, id: "second", transform: at(2),
+      geometry: { type: "mesh", mesh: { ...first.geometry.mesh, partSkin: {
+        joints: ["hinge"], binds: [at(3)], boneIndices: new Uint16Array(12),
+        weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      } } },
+    };
+    let reads: number = 0;
+    model.parts.push(second, { ...first, id: "hinge", transform: at(4), material: "hidden" }, {
+      ...first, id: "omitted", material: "hidden",
+      get transform(): IAutoMovieTransform { ++reads; return at(5); },
+    });
+    const calls: string[] = [];
+    const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+      request: {
+        ...request, type: "selection", target: { ...request.target, format }, required: ["texture", "skin"],
+        placements: [{ id: "a", parts: [first.id] }, { id: "b", parts: [second.id] }],
+      },
+      source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
+        revision: "r1", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+        models: [model], clips: [], production: null, resources: [restricted, texture], outcomes: [],
+        scenes: [{ id: "stage", name: null, cameras: [], lights: [], nodes: [
+          { id: "b", model: model.id, transform: at(20), pose: null, motion: null },
+          { id: "a", model: model.id, transform: at(10), pose: null, motion: null },
+        ] }],
+        release(): void { calls.push("release"); },
+      }) },
+    });
+    if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
+    const prepared: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admitted.value.prepare(
+      async (resource: IAutoMovieExportResource): Promise<Uint8Array> => { calls.push(resource.id); return bytes; },
+    );
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    const output: ReturnType<typeof prepared.value.write> = prepared.value.write();
+    assert.ok(output.success);
+    assert.deepEqual(calls, ["paint.png", "release"]);
+    const files: readonly IAutoMovieExportFile[] = output.value.files;
+    await checkGltfFiles(files);
+    const io: WebIO = new WebIO();
+    const doc: Document = format === "glb" ? await io.readBinary(files[0]!.bytes) : await io.readJSON({
+      json: JSON.parse(new TextDecoder().decode(files[0]!.bytes)),
+      resources: Object.fromEntries(files.slice(1).map((file: IAutoMovieExportFile): [string, Uint8Array<ArrayBuffer>] =>
+        [file.name, file.bytes])),
+    });
+    const nodes: Node[] = doc.getRoot().listNodes().filter((node: Node): boolean => node.getMesh() !== null);
+    assert.equal(nodes.length, 2);
+    assert.ok(nclose(nodes[0]!.getWorldTranslation()[0], 11, 0));
+    const hinge: Node = nodes[1]!.getSkin()!.listJoints()[0]!;
+    assert.equal(hinge.getMesh(), null);
+    assert.ok(nclose(hinge.getWorldTranslation()[0], 24, 0));
+    // The second surface starts at 2 in model space. The joint bound at 3.
+    assert.ok(nclose(nodes[1]!.getSkin()!.getInverseBindMatrices()!.getElement(0, [])[12]!, -1, 0));
+    assert.equal(reads, 0);
+
+    function at(x: number): IAutoMovieTransform {
+      return {
+        translation: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      };
+    }
+  });
+
+  test.each(["asset", "lod", "prop", "imported"] as const)("refuses proxy substitution for a selected %s binding", async (kind: "asset" | "lod" | "prop" | "imported"): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    const id: string = "registered.glb";
+    const digest: string = "sha256:" + "1".repeat(64);
+    if (kind === "asset" || kind === "imported") model.asset = id;
+    if (kind === "imported") model.origin = "imported";
+    if (kind === "lod" || kind === "imported") model.imported = {
+      profile: "gltf-static-v1", assets: [{ path: id, digest }], humanoidBones: [],
+      lod: [{ level: "hero", asset: id, digest, profile: "gltf-static-v1", humanoidBones: [] }],
+    };
+    const calls: string[] = [];
+    const admission: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+      request: {
+        ...request, type: "model", model: model.id, required: [],
+        allow: [{ feature: "geometry", loss: "approximated", source: null }],
+      },
+      source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
+        revision: "r1", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+        models: kind === "prop" ? [] : [model], clips: [], production: null, outcomes: [], scenes: [],
+        props: kind === "prop" ? [{ node: model.id, model, articulation: null, modelRef: id }] : [],
+        resources: [{ id, digest, mimeType: "model/gltf-binary", bytes: 1024, distributable: true }],
+        release(): void { calls.push("release"); },
+      }) },
+    });
+    if (!admission.success) assert.fail(JSON.stringify(admission.errors));
+    const plan: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admission.value.prepare(
+      async (): Promise<null> => { calls.push("resolve"); return null; },
+    );
+    assert.ok(!plan.success);
+    assert.deepEqual(plan.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]),
+      [["binding", JSON.stringify(["model", model.id]), id]]);
+    assert.deepEqual(calls, ["release"]);
+  });
+
   test("resolves one external PNG for two independently writable shot directories", async (): Promise<void> => {
     const calls: string[] = [];
     const input: IAutoMovieExportAdmission = capture("gltf", (): void => { calls.push("release"); },

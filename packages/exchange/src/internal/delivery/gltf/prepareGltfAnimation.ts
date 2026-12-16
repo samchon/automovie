@@ -21,6 +21,7 @@ import { planGltfCuts } from "./planGltfCuts";
 import { readGltfSample } from "./readGltfSample";
 import { recordGltfObservation } from "./recordGltfObservation";
 import { refineGltfTrack } from "./refineGltfTrack";
+import { reportGltfDisplacement } from "./reportGltfDisplacement";
 import { resolveGltfTracks } from "./resolveGltfTracks";
 import { isGltfNodePath } from "./isGltfNodePath";
 
@@ -54,6 +55,8 @@ export function prepareGltfAnimation(
     const grid: Set<number> | null = evaluation.type === "snapshot" ? null : new Set([span.start, span.end]);
     const tracks: IGltfTrack[] = resolveGltfTracks(asset, binding, frames, surfaces, request.target, !grid, errors,
       (track: IGltfTrack): void => {
+        if (!grid || track.channel.interpolation === "sampled")
+          pending.bakes.push(["clip", span.name ?? span.id, ...track.channel.source, track.channel.path]);
         if (!grid) return;
         planGltfCuts(track, span, pending.editorial, grid, errors);
         if (track.channel.interpolation !== "sampled") return;
@@ -106,6 +109,7 @@ export function prepareGltfAnimation(
     const discontinuity: IAutoMovieExportError | null = checkGltfContinuity(tracks, span, cuts, !!probe, sample);
     if (discontinuity) return discontinuity;
     const verify: (() => IAutoMovieExportError | null)[] = [];
+    const rotations: Map<number, number> = new Map();
     let nextAdaptive: number = 0;
     for (const track of tracks) {
       const index: number = track.channel.interpolation === "sampled" ? nextAdaptive++ : -1;
@@ -122,6 +126,7 @@ export function prepareGltfAnimation(
       const error: IAutoMovieExportError | null = encodeGltfTrack(asset.buffer, animation, inputs, track, span.start, pointer, file, outcomes,
         read, (): boolean => ++counter.calls <= request.limits.samples, verify, samples, index, pending.interruption);
       if (error) return error;
+      if (track.channel.path === "rotation") rotations.set(track.node, outcomes.length - 1);
     }
     // A later channel can add a previously unseen probe for an earlier one.
     // Finish all encoding before finalizing any observed maxima.
@@ -131,6 +136,7 @@ export function prepareGltfAnimation(
       if (error && !first) first = error;
     }
     if (first) return first;
+    if (rotations.size) reportGltfDisplacement(asset.nodes, tracks, samples, rotations, outcomes);
     asset.animations.push(animation);
     return null;
 

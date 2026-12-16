@@ -73,7 +73,7 @@ export function createExportAdmission(
       if (interrupted()) return failure(errors);
       const outcomes: IAutoMovieExportOutcome[] = [];
       const batch: ReturnType<typeof prepareGltfBatch> = prepareGltfBatch(
-        report, generation, pending, outcomes, errors, catalog, interruption,
+        report, generation, pending, outcomes, errors, catalog, policy, interruption,
       );
       clearCatalog();
       if (interrupted()) return failure(errors);

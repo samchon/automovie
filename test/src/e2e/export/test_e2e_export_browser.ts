@@ -8,7 +8,7 @@ import path from "node:path";
 import { chromium, type Browser, type Page, type Route } from "playwright";
 
 import { createExportCard } from "./createExportCard";
-import { damageExportAccessor } from "./damageExportAccessor";
+import { damageExportFiles } from "./damageExportFiles";
 import { writeExportSubject } from "./writeExportSubject";
 
 interface IExecutable {
@@ -28,8 +28,7 @@ export async function test_e2e_export_browser(): Promise<void> {
       platform: "browser", format: "iife", globalName: "Writer", bundle: true, write: false,
     })).outputFiles[0]!.text;
     for (const format of ["glb", "gltf"] as const) {
-      const files: readonly IAutoMovieExportFile[] = await createExportCard(format, "Three r187", true);
-      let damaged: Uint8Array | undefined;
+      let files: readonly IAutoMovieExportFile[] = await createExportCard(format, "Three r187", true);
       const page: Page = await browser.newPage();
       const origin: string = "https://recipient.invalid/";
       await page.route("**/*", async (route: Route): Promise<void> => {
@@ -40,7 +39,7 @@ export async function test_e2e_export_browser(): Promise<void> {
         if (!file) return route.abort();
         return route.fulfill({
           contentType: file.name.endsWith(".png") ? "image/png" : "application/octet-stream",
-          body: Buffer.from(damaged && file.name === "scene.bin" ? damaged : file.bytes),
+          body: Buffer.from(file.bytes),
         });
       });
       await page.goto(origin);
@@ -62,10 +61,8 @@ export async function test_e2e_export_browser(): Promise<void> {
       assert.equal(pixels.length, 4);
       assert.ok(pixels[2]![1]! < 127);
       assert.deepEqual(pixels[2], pixels[3]);
-      if (format === "gltf") {
-        damaged = damageExportAccessor(files, "tangent");
-        await assert.rejects(page.evaluate('Reader.readExportCard("moved/scene.gltf")'), /lost its signed V axis/u);
-      }
+      files = damageExportFiles(files, "tangent");
+      await assert.rejects(page.evaluate(`Reader.readExportCard("moved/scene.${format}")`), /lost its signed V axis/u);
       await page.close();
     }
   } finally {

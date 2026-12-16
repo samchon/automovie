@@ -10,6 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IExportCatalog } from "../admission/IExportCatalog";
+import type { IExportPolicy } from "../admission/IExportPolicy";
+import { checkExportGrant } from "../admission/checkExportGrant";
+import { compareExportOutcomes } from "../admission/compareExportOutcomes";
 import { exportError } from "../admission/exportError";
 import { indexExportRecords } from "../admission/indexExportRecords";
 import type { IGltfAsset } from "./IGltfAsset";
@@ -31,6 +34,7 @@ export function prepareGltfBatch(
   outcomes: IAutoMovieExportOutcome[],
   errors: IAutoMovieExportError[],
   catalog: IExportCatalog,
+  policy: IExportPolicy,
   interruption: () => IAutoMovieExportError | null,
 ): IGltfBatch<IGltfAsset> {
   const request: IAutoMovieExportRequest = report.request;
@@ -39,7 +43,7 @@ export function prepareGltfBatch(
   const resources: Map<string, (bytes: Uint8Array<ArrayBuffer>) => void> = new Map();
   const shared: boolean = request.type === "production" && report.capture!.production!.segments.length > 1;
   const evaluation: IGltfEvaluation = {
-    editorial: request.type === "production", interruption, defaults: [], clips: [],
+    editorial: request.type === "production", interruption, bakes: [], defaults: [], clips: [],
     geometry: shared ? new Map() : undefined,
     images: shared ? new Map() : undefined,
   };
@@ -108,7 +112,10 @@ export function prepareGltfBatch(
     const findings: IAutoMovieExportOutcome[] = [];
     resources.clear();
     const firstClip: number = evaluation.clips.length;
+    const firstBake: number = evaluation.bakes.length;
     const value: IGltfAsset = prepareGltfAsset(local, generation, resources, findings, errors, catalog, samples, evaluation);
+    for (let i: number = firstBake; i < evaluation.bakes.length; ++i)
+      evaluation.bakes[i]!.unshift("shot", String(binding.origin));
     remaining -= value.buffer.length;
     if (firstClip < evaluation.clips.length) {
       const run: () => IAutoMovieExportError | null = evaluation.clips[firstClip]!;
@@ -160,6 +167,12 @@ export function prepareGltfBatch(
   return { documents, manifest: { name: "timeline.json", mimeType: "application/json", bytes } };
 
   function evaluate(): void {
+    // Report unpermitted bakes with the other static findings, in the
+    // order the delivered outcomes would have had, before any provider read.
+    const bakes: IAutoMovieExportOutcome[] = evaluation.bakes.map((source: string[]): IAutoMovieExportOutcome => ({
+      source, feature: "animation", status: "baked", destination: null, evidence: [],
+    })).sort(compareExportOutcomes);
+    for (const { source, feature, status } of bakes) checkExportGrant(policy, source, feature, status, errors);
     if (errors.length) return;
     for (const read of evaluation.defaults) {
       const error: IAutoMovieExportError | null = interruption();
