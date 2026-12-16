@@ -19,6 +19,7 @@ import type { IMotionScope } from "../IMotionScope";
 import { motionInputPath } from "../motionInputPath";
 import { motionProgramError } from "../motionProgramError";
 import type { IMotionObservations } from "../resources/IMotionObservations";
+import { countMotionWork } from "../trace/countMotionWork";
 import type { IFlightGeneration } from "./IFlightGeneration";
 import type { IFlightHistory } from "./IFlightHistory";
 import type { IFlightImpact } from "./IFlightImpact";
@@ -78,6 +79,7 @@ export function executeFlightLaw(
         execution: { ...detach(occurrence), attempt: 0, consumer: slot, stage: "binding" },
       });
     } else {
+      if (run.trace !== undefined) countMotionWork(run.trace, run.generation, occurrence, "prepare");
       const result: ReturnType<typeof compute> = compute(dependency, input);
       if (!result.success) return refused(result.errors);
       record = {

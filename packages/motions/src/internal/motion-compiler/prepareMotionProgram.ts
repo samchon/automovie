@@ -16,6 +16,7 @@ import { motionProgramError } from "./motionProgramError";
 import type { MotionTrace } from "./trace/MotionTrace";
 import type { IMotionTraceEvent } from "./trace/IMotionTraceEvent";
 import { observeMotionTrace } from "./trace/observeMotionTrace";
+import { traceMotionOutput } from "./trace/traceMotionOutput";
 
 /** Commit only fully accepted generations. A nested bind cannot overwrite a newer commit. */
 export function prepareMotionProgram(
@@ -75,6 +76,9 @@ export function prepareMotionProgram(
           run.entities.clear();
         }
       }
+      if (observer !== undefined)
+        value = value.map((output: IAutoMovieMotionOutput): IAutoMovieMotionOutput =>
+          traceMotionOutput(observer, run.generation, output));
       if (errors.length !== 0)
         return { success: false, value: value.length === 0 ? null : value, errors };
       if (run.accepted && run.generation > committed) {

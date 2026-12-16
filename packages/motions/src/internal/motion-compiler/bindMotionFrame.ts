@@ -17,6 +17,8 @@ import { captureMotionRoot } from "./captureMotionRoot";
 import { composeMotionFrame } from "./composeMotionFrame";
 import { motionOccurrence } from "./motionOccurrence";
 import { prepareMotionTrack } from "./prepareMotionTrack";
+import { countMotionWork } from "./trace/countMotionWork";
+import { traceMotionFrame } from "./trace/traceMotionFrame";
 
 /**
  * Remember up to two reached projections per declaration. The input plans come only from
@@ -58,6 +60,8 @@ export function bindMotionFrame(
   const origin: IAutoMovieMotionOccurrence | undefined = run.trace && motionOccurrence(scope, slot);
   const generation: number = run.generation;
   let entry: IMotionFrameProjection;
+  if (known === undefined && run.trace !== undefined)
+    countMotionWork(run.trace, generation, origin!, "prepare");
   if (known !== undefined) entry = known;
   else switch (request.type) {
     case "capture": {
@@ -83,6 +87,8 @@ export function bindMotionFrame(
       break;
     }
   }
+  if (known === undefined && run.trace !== undefined)
+    entry = { ...entry, frame: traceMotionFrame(run.trace, generation, origin!, entry.frame) };
   if (head !== entry) {
     if (head !== undefined) (run.next.alternateFrames ??= new Map()).set(command, head);
     (run.next.frames ??= new Map()).set(command, entry);

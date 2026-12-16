@@ -41,6 +41,7 @@ import { motionProgramError } from "./motionProgramError";
 import { prepareMotionClock } from "./prepareMotionClock";
 import type { IMotionObservation } from "./resources/IMotionObservation";
 import { prepareMotionTrack } from "./prepareMotionTrack";
+import { countMotionWork } from "./trace/countMotionWork";
 import { prepareMotionObservations } from "./resources/prepareMotionObservations";
 import { motionResources } from "./resources/motionResources";
 import type { IMotionObservations } from "./resources/IMotionObservations";
@@ -297,6 +298,7 @@ export function executeMotionBlock(
             const placement: IAutoMovieMotionBinding = env.get(command.placement)!;
             if (placement.type !== "placement") throw new Error("An admitted clock lost its placement.");
             observations?.input(command.placement, placement);
+            if (run.trace !== undefined) countMotionWork(run.trace, run.generation, motionOccurrence(scope, slot), "prepare");
             const clock: ReturnType<typeof prepareMotionClock> = prepareMotionClock(cuts, placement.value);
             if (!clock.success) {
               for (const error of clock.errors)
@@ -402,6 +404,8 @@ export function executeMotionBlock(
                 Number.isFinite(start) ? ".end" : ".start");
             else if (publish || block.frameInputs?.has(slot)) {
               const transform: boolean = (command.type === "curve" ? command.keys : command.constant).type === "transform";
+              if (!transform && run.trace !== undefined)
+                countMotionWork(run.trace, run.generation, motionOccurrence(scope, slot), "prepare");
               const value: ReturnType<typeof prepareMotionTrack> = transform
                 ? bindMotionFrame(run, scope, slot, { type: "track", command, start, end })!
                 : prepareMotionTrack(command, start, end);
@@ -596,6 +600,7 @@ export function executeMotionBlock(
             const input: IAutoMovieMotionBinding = env.get(command.input)!;
             if (input.type !== "human") break;
             observations?.input(command.input, input);
+            if (run.trace !== undefined) countMotionWork(run.trace, run.generation, motionOccurrence(scope, slot), "prepare");
             const result: ReturnType<IHumanCompositionPlan<string, string>["prepare"]> =
               block.humans.get(slot)!.prepare(input.context, input.binding);
             if (!result.success) recordRefusal(slot);
@@ -630,6 +635,7 @@ export function executeMotionBlock(
                   type: "shared", slot, canonical: slot, versions: [rig, road],
                   generation: run.generation, execution: execution(slot),
                 });
+              else if (run.trace !== undefined) countMotionWork(run.trace, run.generation, address, "prepare");
               if (ride.result.success) (run.next.vehicles ??= new Map()).set(key, ride);
               else recordRefusal(slot);
               if (publish || block.frameInputs?.has(slot))
@@ -652,6 +658,7 @@ export function executeMotionBlock(
                   type: "shared", slot, canonical: slot, versions: [generation],
                   generation: run.generation, execution: execution(slot),
                 });
+              else if (run.trace !== undefined) countMotionWork(run.trace, run.generation, address, "prepare");
               (run.next.timing ??= new Map()).set(key, timing);
               (timings ??= new Map()).set(slot, timing);
             } else if (law.type === "animalDraft") {
@@ -664,6 +671,7 @@ export function executeMotionBlock(
                 break;
               }
               observations?.input(law.cart, cart, generation);
+              if (run.trace !== undefined) countMotionWork(run.trace, run.generation, address, "prepare");
               const value: ReturnType<typeof finishAnimalDraft<string, string, string, string>> =
                 finishAnimalDraft(
                   movement.binding.value, movement.result, { cart: cart.value },
@@ -696,6 +704,7 @@ export function executeMotionBlock(
                     type: "shared", slot, canonical: slot, versions: [timing.binding.generation, generation],
                     generation: run.generation, execution: execution(slot),
                   });
+                else if (run.trace !== undefined) countMotionWork(run.trace, run.generation, address, "prepare");
                 if (!movement.result.success) recordRefusal(slot);
                 (run.next.support ??= new Map()).set(key, movement);
                 (movements ??= new Map()).set(slot, movement);

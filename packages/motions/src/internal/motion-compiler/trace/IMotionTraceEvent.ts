@@ -1,4 +1,5 @@
 import type { IMotionConservative } from "./IMotionConservative";
+import type { IMotionCounter } from "./IMotionCounter";
 import type { IMotionEliminated } from "./IMotionEliminated";
 import type { IMotionFiltered } from "./IMotionFiltered";
 import type { IMotionPublished } from "./IMotionPublished";
@@ -11,6 +12,7 @@ import type { IMotionShared } from "./IMotionShared";
  * still publish separate findings. Schedule and settlement times are film seconds.
  */
 export type IMotionTraceEvent =
+  | IMotionCounter
   | IMotionRetained
   | IMotionEliminated
   | IMotionShared

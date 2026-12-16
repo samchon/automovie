@@ -4,6 +4,7 @@ import type { IMotionAddress } from "../IMotionAddress";
 import type { IMotionExecution } from "./IMotionExecution";
 import type { IMotionSettlementBinding } from "./IMotionSettlementBinding";
 import type { IMotionSettlementReport } from "./IMotionSettlementReport";
+import type { MotionSettlementCause } from "./MotionSettlementCause";
 import { observeMotionTrace } from "./observeMotionTrace";
 
 /**
@@ -15,10 +16,10 @@ export function prepareSettlementTrace(
   { trace, address, slot, generation, nextSettlement, causes }: IMotionSettlementBinding,
   start: number,
   end: number,
-): (skipped: boolean) => IMotionSettlementReport {
+): (skipped: boolean, settlementCause?: MotionSettlementCause) => IMotionSettlementReport {
   const interval: readonly [number, number] = [start, end];
   let attempt: number = 0;
-  return (skipped: boolean): IMotionSettlementReport => {
+  return (skipped: boolean, settlementCause?: MotionSettlementCause): IMotionSettlementReport => {
     const execution: IMotionAddress = {
       ...address, stage: "settlement", placementAttempt: address.attempt,
       attempt: nextSettlement?.() ?? attempt++,
@@ -29,7 +30,10 @@ export function prepareSettlementTrace(
         type: "eliminated", source: { root: address.root, path: address.path },
         stage: "settlement", slot, execution, reason: "guard", interval, generation,
       });
-    else observeMotionTrace(trace, { ...result, type: "retained", reason: "demand" });
+    else observeMotionTrace(trace, {
+      ...result, type: "retained", reason: "demand",
+      ...(settlementCause === undefined ? {} : { settlementCause }),
+    });
     let ordinal: number = 0;
     let sourceOrdinal: number = 0;
     return {
