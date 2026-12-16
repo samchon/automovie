@@ -70,6 +70,7 @@ export async function test_sdk_export_vehicle(): Promise<void> {
       // The authored origin bisects both the track and the wheelbase. The
       // recipient may round each translation to binary32 before drawing.
       assert.equal(Math.fround(node.matrix[12]!), Math.fround(chassis.track * (side === "left" ? 0.5 : -0.5)), id);
+      assert.equal(Math.fround(node.matrix[13]!), Math.fround(chassis.wheels[0]!.radius), id);
       assert.equal(Math.fround(node.matrix[14]!), Math.fround(chassis.wheelbase * (axle === "front" ? 0.5 : -0.5)), id);
     }
   }

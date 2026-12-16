@@ -86,7 +86,22 @@ interface IBlenderRig {
   fps: number;
   base: number;
   actionRanges: number[][];
+  slots: string[];
   meshes: (IRig & { weights: number[][] })[];
+}
+
+interface IDefaultShape {
+  weight: number;
+  vertices: number[][];
+}
+
+interface IBlenderRest {
+  meshes: IDefaultShape[];
+  actionRanges: number[][];
+}
+
+interface IGodotRest extends IDefaultShape {
+  restored: number[][];
 }
 
 interface IBlenderVehicle {
@@ -109,7 +124,7 @@ export async function test_e2e_export_native(): Promise<void> {
   const validator: IValidator = createRequire(__filename)("gltf-validator");
   for (const format of ["gltf", "glb"] as const) {
     await inspectTimeline(format, blender, godot, validator);
-    for (const kind of ["part", "skeleton", "eight", "turn", "expression", "vehicle"] as const)
+    for (const kind of ["part", "skeleton", "eight", "turn", "rest", "expression", "vehicle"] as const)
       await inspectRig(format, kind, blender, godot, validator);
     const start: number = performance.now();
     const files: readonly IAutoMovieExportFile[] = await createExportCard(format, "Blender 5.2.6 and Godot 4.8");
@@ -195,7 +210,7 @@ export async function test_e2e_export_native(): Promise<void> {
 /** Inspect relocated skeletal, part-skinned and articulated deliveries. */
 async function inspectRig(
   format: "glb" | "gltf",
-  kind: "part" | "skeleton" | "eight" | "turn" | "expression" | "vehicle",
+  kind: "part" | "skeleton" | "eight" | "turn" | "rest" | "expression" | "vehicle",
   blender: string,
   godot: string,
   validator: IValidator,
@@ -219,13 +234,6 @@ async function inspectRig(
     directory = root + "-moved";
     const main: string = path.join(directory, files[0]!.name);
     const bytes: Buffer = await readFile(main);
-    if (kind === "expression") {
-      const json: IExpressionAsset = JSON.parse(main.endsWith(".glb")
-        ? bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)) : bytes.toString("utf8"));
-      const position: number = json.meshes[0]!.primitives[0]!.targets[0]!.POSITION;
-      assert.equal(json.accessors[position]!.sparse?.count, 1);
-      assert.deepEqual(json.nodes.find((node: IExpressionAsset["nodes"][number]): boolean => node.mesh === 0)?.weights, [0.25]);
-    }
     const validated: IValidation = await validator.validateBytes(bytes, {
       uri: files[0]!.name, maxIssues: 0, writeTimestamp: false,
       async externalResourceFunction(uri: string): Promise<Uint8Array> {
@@ -235,6 +243,20 @@ async function inspectRig(
     });
     assert.equal(validated.issues.truncated, false);
     assert.equal(validated.issues.numErrors + validated.issues.numWarnings, 0, JSON.stringify(validated));
+    if (kind === "expression" || kind === "rest") {
+      const json: IExpressionAsset = JSON.parse(main.endsWith(".glb")
+        ? bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)) : bytes.toString("utf8"));
+      const position: number = json.meshes[0]!.primitives[0]!.targets[0]!.POSITION;
+      assert.equal(json.accessors[position]!.sparse?.count, 1);
+      const defaults: number[] | undefined =
+        json.nodes.find((node: IExpressionAsset["nodes"][number]): boolean => node.mesh === 0)?.weights;
+      assert.ok(defaults);
+      assert.deepEqual(defaults, [0.75]);
+      if (kind === "rest") {
+        await inspectDefaults(defaults[0]!);
+        return;
+      }
+    }
     if (delivery) {
       const args: string[] = [main, "vehicle"];
       const author: IBlenderVehicle = JSON.parse(await observe(blender, [
@@ -246,6 +268,25 @@ async function inspectRig(
       verifyRoll(runtime.meshes, delivery, false);
       return;
     }
+    async function inspectDefaults(weight: number): Promise<void> {
+      const author: IBlenderRest = JSON.parse(await observe(blender, [
+        "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+        "--python", path.join(__dirname, "inspect_blender.py"), "--", main, "rest",
+      ], directory));
+      assert.deepEqual(author.actionRanges, []);
+      assert.equal(author.meshes.length, 1);
+      assert.equal(author.meshes[0]!.weight, 0.75);
+      // A 0.5 m delta at 3/4 weight moves only the outermost vertex by 3/8 m.
+      assert.equal(Math.max(...author.meshes[0]!.vertices.map(([x]: number[]): number => x!)), 1.375);
+      // Stock Godot 4.8 leaves node defaults unapplied. Measure the loss before
+      // restoring the serialized value on the same native instance.
+      const runtime: IGodot<IGodotRest> = await observeGodot(godot, directory, [main, "rest", String(weight)], []);
+      const shape: IGodotRest = runtime.meshes[0]!;
+      assert.equal(shape.weight, 0);
+      assert.equal(Math.max(...shape.vertices.map(([x]: number[]): number => x!)), 1);
+      assert.equal(Math.max(...shape.restored.map(([x]: number[]): number => x!)), 1.375);
+      console.log({ format, importedWeight: shape.weight, restoredWeight: weight });
+    }
     const author: IBlenderRig = JSON.parse(await observe(blender, [
       "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
       "--python", path.join(__dirname, "inspect_blender.py"), "--", main,
@@ -256,6 +297,7 @@ async function inspectRig(
     assert.equal(author.fps, 24);
     assert.equal(author.base, 1);
     verifyPlaybackRate(author);
+    if (kind === "expression") assert.deepEqual(author.slots.sort(), ["KEY", "OBJECT"]);
     const slots: number = eight ? 8 : 4;
     if (eight) {
       assert.equal(author.meshes[0]!.weights.length, 3);

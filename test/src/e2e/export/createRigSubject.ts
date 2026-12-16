@@ -117,7 +117,7 @@ export function createRigSubject(
       if (kind !== "expression") return generation;
       const edit: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape({
         revision: generation.revision, model, parts: [{ id: "surface", vertices: null }],
-        weights: Float64Array.of(0.25), captureBytes: 4096,
+        weights: Float64Array.of(0.75), captureBytes: 4096,
         frame: {
           positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0),
           normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),

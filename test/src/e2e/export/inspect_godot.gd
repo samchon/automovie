@@ -16,6 +16,7 @@ func _observe() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var timeline := arguments.size() > 1 and arguments[1] == "timeline"
 	var vehicle := arguments.size() > 1 and arguments[1] == "vehicle"
+	var rest := arguments.size() > 1 and arguments[1] == "rest"
 	var scene := document.generate_scene(state, 30.0, false, false) if timeline else document.generate_scene(state)
 	var optics := []
 	var view: SubViewport
@@ -39,6 +40,12 @@ func _observe() -> void:
 		classes.append(node.get_class())
 		pending.append_array(node.get_children())
 		if node is MeshInstance3D:
+			if rest:
+				var imported := _bake_positions(node)
+				var initial: float = node.get_blend_shape_value(0)
+				node.set_blend_shape_value(0, arguments[2].to_float())
+				readings.append({"weight": initial, "vertices": imported, "restored": _bake_positions(node)})
+				continue
 			if vehicle:
 				parts.append(node)
 				readings.append([])

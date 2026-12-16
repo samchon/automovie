@@ -13,7 +13,8 @@ scene.render.fps = 24
 args = sys.argv[sys.argv.index("--") + 1:]
 timeline = len(args) > 1 and args[1] == "timeline"
 vehicle = len(args) > 1 and args[1] == "vehicle"
-scene.render.fps_base = float(args[1]) if len(args) == 2 and not (timeline or vehicle) else 1.0
+rest = len(args) > 1 and args[1] == "rest"
+scene.render.fps_base = float(args[1]) if len(args) == 2 and not (timeline or vehicle or rest) else 1.0
 actions = set(bpy.data.actions)
 # Blender otherwise adds a hidden display icosphere for bones. Keep every file mesh in the probe.
 bpy.ops.import_scene.gltf(filepath=args[0], disable_bone_shape=True)
@@ -31,6 +32,13 @@ if vehicle:
             samples.append(list(world.translation) + list(basis.col[0]) + list(basis.col[2]))
 for obj in objects:
     if vehicle:
+        continue
+    if rest:
+        posed = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        readings.append({
+            "weight": obj.data.shape_keys.key_blocks[1].value,
+            "vertices": [list(posed.matrix_world @ vertex.co) for vertex in posed.data.vertices],
+        })
         continue
     if timeline:
         camera, = [item for item in bpy.data.objects if item not in before and item.type == "CAMERA"]
@@ -101,6 +109,7 @@ print("AUTOMOVIE_OBSERVATION " + json.dumps({
     "fps": scene.render.fps,
     "base": scene.render.fps_base,
     "actionRanges": [list(action.frame_range) for action in bpy.data.actions if action not in actions],
+    "slots": [slot.target_id_type for action in bpy.data.actions if action not in actions for slot in action.slots],
     "meshes": readings,
     "optics": optics,
 }))
