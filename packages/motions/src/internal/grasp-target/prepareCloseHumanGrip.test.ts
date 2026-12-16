@@ -251,9 +251,9 @@ function uncarry(
   );
 }
 
-/** One digit's measured place against a ball. */
+/** One digit's measured place against a ball or a bar. */
 interface IMeasured {
-  /** The signed gap to the ball, metres. */
+  /** The signed gap to the solid, metres. */
   gap: number;
 
   /** The least height of the digit's skin above the world's floor, metres. */
@@ -261,9 +261,9 @@ interface IMeasured {
 }
 
 /**
- * Each power digit's gap to a ball, read on the body profile's own phalanx
- * capsules (each core's nearest point to the centre, less both radii) at
- * the closed angles, the ball carried into the rest hand's frame, and its
+ * Each power digit's gap to a ball or bar, read on the body profile's own
+ * phalanx capsules (the distance between cores, less both radii) at
+ * the closed angles, the solid carried into the rest hand's frame, and its
  * least height above the floor (`y = 0`), each capsule's lower end carried
  * back into the world, less its radius.
  */
@@ -274,9 +274,11 @@ function measured(
   centre: IAutoMovieVector3,
   radius: number,
   joints: IAutoMovieMotionHumanPosture["joints"],
+  end: IAutoMovieVector3 = centre,
 ): Record<IAutoMovieMotionHumanGrip.Digit, IMeasured> {
   const bonesOf = prepareHumanGripBones(side);
   const at: IAutoMovieVector3 = carry(body, side, wrist, centre);
+  const to = end === centre ? at : carry(body, side, wrist, end);
   const posed = preparePoseBones(
     body,
     POWER.flatMap((digit) => bonesOf(digit)),
@@ -305,7 +307,7 @@ function measured(
     const b: IAutoMovieVector3 = AutoMovieCoreVector3.add(middle, half);
     return {
       gap:
-        AutoMovieCoreMath.closestPointsBetweenSegments(a, b, at, at).distance -
+        AutoMovieCoreMath.closestPointsBetweenSegments(a, b, at, to).distance -
         radius -
         shape.radius,
       height:
@@ -390,6 +392,30 @@ describe("prepareCloseHumanGrip", () => {
   const radii: readonly number[] = [0.012, 0.016, 0.02];
 
   for (const side of ["left", "right"] as const) {
+    test(`opposes the ${side} thumb to a thin handle unless its start is prescribed`, () => {
+      const stock = AutoMovieHumanCanonicalBody.prepare(m2, { id: "thin-grip", mass: 75 });
+      const hand = AutoMovieMotionHumanBody.create(stock.skeleton, stock.profile);
+      const close = prepareCloseHumanGrip(hand, side, "power");
+      const { wrist, colliders } = bar(hand, side, 0.006);
+      const { shape, frame } = colliders[0]!;
+      assert.ok(shape.kind === "capsule");
+      const half = AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
+        x: 0, y: shape.halfLength, z: 0,
+      });
+      const gap = (joints: IAutoMovieMotionHumanPosture["joints"]) =>
+        measured(hand, side, wrist, AutoMovieCoreVector3.subtract(frame.position, half),
+          shape.radius, joints, AutoMovieCoreVector3.add(frame.position, half));
+      const base = `${side}ThumbMetacarpal` as const;
+      const prescribed = close(wrist, colliders, { [base]: [0, 0, 0] });
+      assert.ok(gap(prescribed.joints).Thumb.gap > CONTACT);
+      const opposed = close(wrist, colliders);
+      const placed = gap(opposed.joints);
+      assert.ok(Math.abs(placed.Thumb.gap) <= CONTACT, mm(placed.Thumb.gap));
+      assert.ok(POWER.every((digit) => placed[digit].gap >= -CONTACT));
+      assert.ok(POWER.some((digit) => digit !== "Thumb" && placed[digit].gap <= CONTACT));
+      assert.deepEqual(close(wrist, colliders, { [base]: [0, 0, 0] }), prescribed);
+    });
+
     test(`binds each ${side} knuckle once and wraps every bar and ball without pose reads`, () => {
       const counted = countedReads(body);
       const close = prepareCloseHumanGrip(counted.body, side, "power");

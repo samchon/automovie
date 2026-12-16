@@ -33,11 +33,13 @@ import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseB
 import { prepareHumanGripFrames } from "../../internal/body-kinematics/prepareHumanGripFrames";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { HUMAN_GRIP_CLOSING } from "../../internal/grasp/HUMAN_GRIP_CLOSING";
+import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import { prepareHumanGripChain } from "../../internal/grasp/prepareHumanGripChain";
 import { prepareHumanGripRestOverlap } from "../../internal/grasp/prepareHumanGripRestOverlap";
 import { prepareHumanGripBones } from "../../internal/pickup/prepareHumanGripBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareCuppedFinger } from "./prepareCuppedFinger";
+import { prepareThumbOpposition } from "./prepareThumbOpposition";
 
 /**
  * Close a hand's digits on an object. On a box thinner than the digits'
@@ -134,6 +136,7 @@ export function prepareCloseHumanGrip(
           from: IAutoMovieMotionHumanPosture["joints"],
         ): IAutoMovieMotionHumanPosture["joints"] => from;
   const barWrap: boolean = kind === "power" || kind === "two-hand";
+  let oppose: ReturnType<typeof prepareThumbOpposition> | undefined;
   return (
     hand: IAutoMovieMotionHumanHand.IWrist,
     colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
@@ -228,10 +231,42 @@ export function prepareCloseHumanGrip(
       );
       if (row.overlap !== undefined && neighbour !== undefined)
         prior[proximal] = neighbour;
+      const before = joints;
       joints = written(joints, result.pose);
       if (row.placement === undefined) return;
       const frames: IAutoMovieResolvedBones = row.placement.frames(joints);
-      if (row.gap !== undefined) gaps.push([row.digit, row.gap(frames, solids)]);
+      if (row.gap !== undefined) {
+        let gap = row.gap(frames, solids);
+        // Only a failed closure with opposing fingers already in place
+        // needs another thumb start. A side wall is an obstacle, never
+        // evidence that the thumb reached the bar across the palm.
+        if (hasBar && row.digit === "Thumb" &&
+            (gap < -HUMAN_GRIP_CANDIDATES_CONTACT || gap > AutoMovieCoreFilmTolerance.SITE) &&
+            gaps.every(([, distance]) => distance >= 0) &&
+            gaps.some(([, distance]) => distance <= AutoMovieCoreFilmTolerance.SITE) &&
+            row.chain.bones.every((bone) => from[bone] === undefined)) {
+          const bars = solids.filter((_, i) => barColliders.includes(moved[i]!));
+          const contact = (oppose ??= prepareThumbOpposition(body, row.chain))((start, arc) => {
+            const initial: IAutoMovieMotionHumanPosture["joints"] = {
+              ...before,
+              [start.bone]: [start.flexion ?? 0, start.abduction ?? 0, start.twist ?? 0],
+            };
+            const closed = row.close(initial, fixed, prior);
+            if (closed.chains[0]!.gap < 0) return undefined;
+            const posed = written(initial, closed.pose);
+            const resolved = row.placement!.frames(posed);
+            const distance = row.gap!(resolved, bars);
+            if (distance > arc) return undefined;
+            const actual = bars.length === solids.length ? distance : row.gap!(resolved, solids);
+            return actual >= 0 ? { joints: posed, gap: actual } : undefined;
+          });
+          if (contact) {
+            joints = contact.joints;
+            gap = contact.gap;
+          }
+        }
+        gaps.push([row.digit, gap]);
+      }
       if (place + 1 < rows.length) {
         proximal = prior.length;
         prior.push(...row.placement.capsules(frames));
