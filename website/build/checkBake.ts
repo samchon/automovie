@@ -6,6 +6,7 @@
 // crashed or idle-dead process is exercised as the bake meets it.
 import { strict as assert } from "node:assert";
 import fs from "node:fs";
+import type { Profiler } from "node:inspector/promises";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -24,7 +25,7 @@ import {
   writeBakeResult,
 } from "./bakeResults";
 import { type IBakeRun, runBake } from "./bakeSerial";
-import { profileBakeTake } from "./bakeTakeProfile";
+import { formatBakeProfile, profileBakeTake } from "./bakeTakeProfile";
 import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 
 const FIXTURE: string = `
@@ -346,10 +347,51 @@ function checkBakeTrials(jobs: readonly IBakeJob[]): void {
   );
 }
 
+/** Both callers reach the same leaf, recursively under the first caller. */
+function checkBakeProfile(): void {
+  function node(id: number, functionName: string, ...children: number[]): Profiler.ProfileNode {
+    return {
+      id,
+      children,
+      callFrame: {
+        functionName,
+        url: "/repo/gallery/scene.ts",
+        scriptId: "1",
+        lineNumber: 0,
+        columnNumber: 0,
+      },
+    };
+  }
+  const profile: Profiler.Profile = {
+    startTime: 0,
+    endTime: 5000,
+    nodes: [
+      node(1, "(root)", 2, 3),
+      node(2, "first", 4),
+      node(3, "second", 6),
+      node(4, "solve", 5),
+      node(5, "solve"),
+      node(6, "solve"),
+    ],
+    samples: [2, 5, 6, 5, 6],
+    timeDeltas: [1000, 1000, 1000, 1000, 1000],
+  };
+  // The oldest sample lies outside the window. The last caller wins the tie.
+  assert.equal(
+    formatBakeProfile("scene", 4, profile),
+    "  profile of scene, last 0.0 s, 4 samples\n" +
+      "  self:\n    100.0% solve gallery/scene.ts:1\n" +
+      "  inclusive:\n    100.0% solve gallery/scene.ts:1\n" +
+      "     50.0% second gallery/scene.ts:1\n" +
+      "     50.0% first gallery/scene.ts:1\n",
+  );
+}
+
 async function main(): Promise<void> {
   if (process.argv[2] === "--check-modules")
     throw new Error("Process reloaded the entry instead of the supplied program");
   await checkModules();
+  checkBakeProfile();
   // A busy loop blocks JS timers. V8 must interrupt it and release the
   // sampling session before the next take starts.
   await assert.rejects(

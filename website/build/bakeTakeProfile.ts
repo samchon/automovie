@@ -29,7 +29,7 @@ export async function profileBakeTake<T>(
       const elapsed: number = performance.now() - start;
       const { profile } = await session.post("Profiler.stop");
       if (elapsed >= budget - Math.min(5000, budget / 4))
-        report(id, Math.min(20000, budget / 4), profile);
+        writeSync(2, formatBakeProfile(id, Math.min(20000, budget / 4), profile));
     }
   } finally {
     session.disconnect();
@@ -37,7 +37,11 @@ export async function profileBakeTake<T>(
 }
 
 /** Count each function at most once per sample, including recursive calls. */
-function report(id: string, windowMs: number, profile: Profiler.Profile): void {
+export function formatBakeProfile(
+  id: string,
+  windowMs: number,
+  profile: Profiler.Profile,
+): string {
   const samples: number[] = profile.samples ?? [];
   const deltas: number[] = profile.timeDeltas ?? [];
   const byId = new Map(profile.nodes.map((node) => [node.id, node]));
@@ -46,11 +50,19 @@ function report(id: string, windowMs: number, profile: Profiler.Profile): void {
     for (const child of node.children ?? []) parent.set(child, node);
   const self = new Map<string, number>();
   const inclusive = new Map<string, number>();
+  const names = new Map<number, string>();
   function frame(node: Profiler.ProfileNode): string {
+    const known = names.get(node.id);
+    if (known !== undefined) return known;
     const f = node.callFrame;
     const file = f.url.replace(/^.*?[\\/](packages|gallery|website)[\\/]/, "$1/");
-    return `${f.functionName || "(anonymous)"} ${file}:${f.lineNumber + 1}`;
+    const name = `${f.functionName || "(anonymous)"} ${file}:${f.lineNumber + 1}`;
+    names.set(node.id, name);
+    return name;
   }
+  // A V8 node identifies one call path, even when several paths end in
+  // the same function. Preserve newest-first insertion order for tied counts.
+  const hits = new Map<Profiler.ProfileNode, number>();
   let total: number = 0;
   let micros: number = 0;
   for (let i = samples.length - 1; i >= 0 && micros < windowMs * 1000; --i) {
@@ -58,12 +70,15 @@ function report(id: string, windowMs: number, profile: Profiler.Profile): void {
     const leaf = byId.get(samples[i]!);
     if (!leaf) continue;
     ++total;
+    hits.set(leaf, (hits.get(leaf) ?? 0) + 1);
+  }
+  for (const [leaf, count] of hits) {
     const key = frame(leaf);
-    self.set(key, (self.get(key) ?? 0) + 1);
+    self.set(key, (self.get(key) ?? 0) + count);
     const seen = new Set<string>();
     for (let node: Profiler.ProfileNode | undefined = leaf; node; node = parent.get(node.id))
       seen.add(frame(node));
-    for (const name of seen) inclusive.set(name, (inclusive.get(name) ?? 0) + 1);
+    for (const name of seen) inclusive.set(name, (inclusive.get(name) ?? 0) + count);
   }
   function top(counts: Map<string, number>): string {
     return [...counts]
@@ -73,9 +88,9 @@ function report(id: string, windowMs: number, profile: Profiler.Profile): void {
       .map(([key, n]) => "    " + ((100 * n) / total).toFixed(1).padStart(5) + "% " + key)
       .join("\n");
   }
-  writeSync(2,
+  return (
     `  profile of ${id}, last ${(micros / 1e6).toFixed(1)} s, ${total} samples\n` +
-      `  self:\n${top(self)}\n  inclusive:\n${top(inclusive)}\n`,
+      `  self:\n${top(self)}\n  inclusive:\n${top(inclusive)}\n`
   );
 }
 
