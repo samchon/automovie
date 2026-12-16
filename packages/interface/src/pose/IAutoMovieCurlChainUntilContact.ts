@@ -84,6 +84,14 @@ export namespace IAutoMovieCurlChainUntilContact {
     frame: IColliderFrame;
 
     /**
+     * Additional separation in metres from this obstacle during closure.
+     * Omit for a surface that the chain must touch.
+     *
+     * @minimum 0
+     */
+    clearance?: number;
+
+    /**
      * The measured neutral overlap of two adjacent proximal capsules, when
      * present.
      */
@@ -141,7 +149,8 @@ export namespace IAutoMovieCurlChainUntilContact {
     flexion: number[];
 
     /**
-     * Least capsule-to-collider gap in metres: near zero at first touch,
+     * Least capsule-to-collider gap less its requested clearance, in metres.
+     * Near zero at the first permitted stop,
      * positive at a ROM stop, Infinity without colliders. Existing penetration
      * can remain negative because the solver only closes, never opens.
      */

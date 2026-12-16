@@ -78,7 +78,16 @@ export function prepareCurlChainUntilContact(
     posed: IAutoMoviePose,
     colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
   ): IAutoMovieCurlChainUntilContact.IResult => {
-    for (const collider of colliders) validateCurlChain(collider.shape);
+    const count: number = colliders.length;
+    let margins: Float64Array | undefined;
+    for (let c: number = 0; c < count; ++c) {
+      const collider: IAutoMovieCurlChainUntilContact.ICollider = colliders[c]!;
+      validateCurlChain(collider.shape);
+      const margin: number = collider.clearance ?? 0;
+      if (!Number.isFinite(margin) || margin < 0)
+        throw new RangeError("A curl obstacle needs a finite nonnegative clearance");
+      if (margin > 0) (margins ??= new Float64Array(count))[c] = margin;
+    }
   // Each collider's gap to a phalanx of a given bone and radius, prepared on
   // its shape, rest overlap and frame.
     const distances: ((
@@ -100,7 +109,6 @@ export function prepareCurlChainUntilContact(
   // read first. The gap read is the least of those read, the same value to
   // the bit. A collider with a rest overlap reads a composite of several
   // distances (`curlColliderGap`) and is always read.
-    const count: number = colliders.length;
     const boxes: (IAutoMoviePhysicalShapeBounds.IResult | null)[] =
     colliders.map(
       (
@@ -161,14 +169,16 @@ export function prepareCurlChainUntilContact(
       const flexion: number[] = [];
 
     // Each collider's gap to each phalanx of the chain, by the phalanx's
-    // bone and radius.
+    // bone and radius. A separation is the Minkowski sum with a ball:
+    // use the enlarged phalanx radius in both broad and narrow phases.
       const gaps: readonly (readonly DigitColliderGap[])[] = distances.map(
       (
         prepared: (bone: AutoMovieHumanoidBone, radius: number) => DigitColliderGap,
+        c: number,
       ): readonly DigitColliderGap[] =>
         chain.bones.map(
           (bone: AutoMovieHumanoidBone, i: number): DigitColliderGap =>
-            prepared(bone, chain.radii[i]!),
+            prepared(bone, chain.radii[i]! + (margins?.[c] ?? 0)),
         ),
     );
 
@@ -223,7 +233,7 @@ export function prepareCurlChainUntilContact(
           for (let c: number = 0; c < count; c++) {
             const box: IAutoMoviePhysicalShapeBounds.IResult | null = boxes[c]!;
             const bound: number =
-            box === null ? -Infinity : segmentBoxBound(box, a, to) - radius;
+            box === null ? -Infinity : segmentBoxBound(box, a, to) - (radius + (margins?.[c] ?? 0));
             bounds[c] = bound;
             if (bound < nearest) {
               nearest = bound;
