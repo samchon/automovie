@@ -11,8 +11,8 @@ import type { IGarmentCoverageSpecification } from "./IGarmentCoverageSpecificat
  * Specify the chest and pelvis that simple opaque adult sports underwear
  * must cover before a wearer is shown, from the wearer's rest joints.
  *
- * Heights run along +Y from the midpoint of the hip joints. The lateral axis
- * runs horizontally from the left to the right hip joint. The chest midline
+ * Heights run along +Y from the midpoint of the hip joints. The pelvis and
+ * chest use their own horizontal hip and shoulder spans. The chest midline
  * rises from the hip midpoint to the shoulder joint midpoint. All bounds are
  * conventions, independent of any pattern's design lines and not anatomical
  * estimates; certification holds only for these regions:
@@ -62,6 +62,8 @@ export function prepareUnderwearCoverage(
   const mz: number = (shoulderLeft.z + shoulderRight.z) / 2 - hz;
   const shoulders: number =
     Math.hypot(shoulderRight.x - shoulderLeft.x, shoulderRight.z - shoulderLeft.z) / 2;
+  const tx: number = (shoulderRight.x - shoulderLeft.x) / (2 * shoulders);
+  const tz: number = (shoulderRight.z - shoulderLeft.z) / (2 * shoulders);
   const leg: number = hy - (kneeLeft.y + kneeRight.y) / 2;
   if (![span, torso, shoulders, leg].every((x: number): boolean => Number.isFinite(x) && x > 0))
     throw new Error("Invalid coverage proportions.");
@@ -91,7 +93,7 @@ export function prepareUnderwearCoverage(
       Math.min(strip - across, height + crotch, waist - height),
     );
     const rise: number = height / torso;
-    const side: number = Math.abs((x - hx - rise * mx) * sx + (z - hz - rise * mz) * sz);
+    const side: number = Math.abs((x - hx - rise * mx) * tx + (z - hz - rise * mz) * tz);
     chest[v] = Math.min(height - 0.62 * torso, 0.8 * torso - height, 0.75 * shoulders - side);
   }
   return {

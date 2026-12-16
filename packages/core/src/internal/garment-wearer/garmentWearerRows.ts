@@ -1,18 +1,19 @@
-import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieResolvedPhysicalVertices,
 } from "@automovie/interface";
+
+import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
 
 /**
  * Share a cut and its normal across explicit skin seams. Only submit the
  * declared rows to Core. The other rows have no evidence of a shared bind
  * and may touch briefly even when the two surfaces move independently.
  */
-export function resolveUnderwearSeams(
-  wearer: IAutoMovieGarmentWearer,
-  accepted: Uint8Array | undefined,
-): [rows: Uint32Array, split: Uint8Array] | undefined {
+export function garmentWearerRows(
+  wearer: Pick<IAutoMovieGarmentWearer, "positions" | "physicalVertices">,
+  accepted: ((row: number) => boolean) | undefined,
+): Uint32Array | undefined {
   const { physicalVertices, positions } = wearer;
   if (physicalVertices === undefined) return undefined;
   const { vertices, sources } = physicalVertices;
@@ -37,7 +38,7 @@ export function resolveUnderwearSeams(
   }
   if (rows.length === 0) return undefined;
   const physical: IAutoMovieResolvedPhysicalVertices =
-    AutoMovieCoreMath.resolveMeshPhysicalVertices({
+    resolveMeshPhysicalVertices({
       positions: points,
       physicalVertices: { sources, vertices: references },
     });
@@ -49,16 +50,14 @@ export function resolveUnderwearSeams(
     const id: number = physical.vertices[i]!;
     const prior: number | undefined = representative[id];
     const row: number = rows[i]!;
-    if (prior === undefined || (accepted && !accepted[prior] && accepted[row]))
+    if (prior === undefined || (accepted && !accepted(prior) && accepted(row)))
       representative[id] = row;
   }
   const mapped: Uint32Array = new Uint32Array(vertices.length);
-  const split: Uint8Array = new Uint8Array(vertices.length);
   for (let i: number = 0; i < vertices.length; ++i) mapped[i] = i;
   for (let i: number = 0; i < rows.length; ++i) {
     const root: number = representative[physical.vertices[i]!]!;
     mapped[rows[i]!] = root;
-    if (rows[i] !== root) split[root] = 1;
   }
-  return [mapped, split];
+  return mapped;
 }

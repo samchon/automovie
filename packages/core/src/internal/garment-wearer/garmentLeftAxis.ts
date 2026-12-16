@@ -7,7 +7,7 @@ import type {
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 
-/** Project the directed hip span onto the horizontal measurement plane. */
+/** Project the directed hip span onto the level measurement plane. */
 export function garmentLeftAxis(
   joints: IAutoMovieGarmentWearer["joints"],
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {

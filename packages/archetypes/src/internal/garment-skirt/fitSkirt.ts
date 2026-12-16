@@ -1,6 +1,6 @@
 import {
   AutoMovieCoreGarmentContact,
-  AutoMovieCoreGarmentSurface,
+  AutoMovieCoreGarmentWearer,
   AutoMovieCoreSoftMaxIterations,
   AutoMovieCoreSoftMaxSteps,
 } from "@automovie/core";
@@ -55,7 +55,7 @@ export function fitSkirt(
     errors.push(skirtError("initial", initial.length, "one XYZ triple per particle"));
   if (errors.length) return { success: false, value: null, errors };
 
-  const axis: Skirt.Result<IAutoMovieVector3> = AutoMovieCoreGarmentSurface.leftAxis(wearer?.joints ?? {});
+  const axis: Skirt.Result<IAutoMovieVector3> = AutoMovieCoreGarmentWearer.leftAxis(wearer?.joints ?? {});
   if (!axis.success) return axis;
   const left: IAutoMovieVector3 = axis.value;
   const columns: number = topology.rims[0]!.particles.length;
@@ -67,10 +67,11 @@ export function fitSkirt(
     const radius: number = arc / (2 * Math.PI);
     for (let j: number = 0; j < columns; ++j) {
       const i: number = row * columns + j;
+      p[3 * i + 1] = -drops[row]!;
+      if (wearer) continue;
       const lateral: number = radius * Math.sin(angles[i]!);
       const forward: number = radius * Math.cos(angles[i]!);
       p[3 * i] = left.x * lateral - left.z * forward;
-      p[3 * i + 1] = -drops[row]!;
       p[3 * i + 2] = left.z * lateral + left.x * forward;
     }
   }

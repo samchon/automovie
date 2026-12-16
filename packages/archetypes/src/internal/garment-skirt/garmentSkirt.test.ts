@@ -188,6 +188,33 @@ test("the front seam and both side darts rotate with the wearer", () => {
   }
 });
 
+test("a shifted hip carries the entire settled skirt through a rigid placement", () => {
+  const cut: Skirt.ICut = admitted(Skirt.draft(input));
+  const body: IAutoMovieGarmentWearer = wearer(0.014);
+  const original: Skirt.IFit = admitted(Skirt.fit(cut, { ...hanger, wearer: body }, settings));
+  // A 3-4-5 rotation and a translation exercise both horizontal components.
+  function place(x: number, y: number, z: number) {
+    return { x: 2 + 0.8 * x + 0.6 * z, y, z: -3 - 0.6 * x + 0.8 * z };
+  }
+  const positions: number[] = [];
+  for (let i: number = 0; i < body.positions.length; i += 3) {
+    const p = place(body.positions[i]!, body.positions[i + 1]!, body.positions[i + 2]!);
+    positions.push(p.x, p.y, p.z);
+  }
+  const joints = { leftUpperLeg: place(0.08, 0.8, 0), rightUpperLeg: place(-0.08, 0.8, 0) };
+  const turned: Skirt.IFit = admitted(Skirt.fit(cut, {
+    ...hanger, waist: place(0, 1, 0), wearer: { ...body, positions, joints },
+  }, settings));
+  assert.ok(turned.clearance !== null && turned.clearance >= hanger.clearance);
+  for (let i: number = 0; i < original.positions.length; i += 3) {
+    const p = place(original.positions[i]!, original.positions[i + 1]!, original.positions[i + 2]!);
+    // Compare the accumulated solver roundoff below a nanometre.
+    assert.ok(nclose(turned.positions[i]!, p.x, 1e-9));
+    assert.ok(nclose(turned.positions[i + 1]!, p.y, 1e-9));
+    assert.ok(nclose(turned.positions[i + 2]!, p.z, 1e-9));
+  }
+});
+
 test("refuse impossible support, inverted start, exhausted steps and invalid draft", () => {
   const cut: Skirt.ICut = admitted(Skirt.draft(input));
   const wide: Skirt.Result<Skirt.IFit> = Skirt.fit(cut, { ...hanger, wearer: wearer(0, 0.18) }, settings);

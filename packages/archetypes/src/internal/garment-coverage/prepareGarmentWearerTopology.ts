@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieCoreGarmentWearer } from "@automovie/core";
 import type { IAutoMovieMeshPhysicalVertices } from "@automovie/interface";
 
 import type { IGarmentWearerTopology } from "./IGarmentWearerTopology";
@@ -28,57 +28,16 @@ export function prepareGarmentWearerTopology(
   const vertices: number = positions.length / 3;
   const physical: Int32Array = new Int32Array(vertices);
   const rows: number[] = [];
-  if (physicalVertices === undefined)
-    for (let vertex: number = 0; vertex < vertices; ++vertex) {
-      physical[vertex] = vertex;
+  const aliases: Uint32Array | undefined = physicalVertices && AutoMovieCoreGarmentWearer.rows({
+    positions, physicalVertices,
+  });
+  for (let vertex: number = 0; vertex < vertices; ++vertex) {
+    const root: number = aliases?.[vertex] ?? vertex;
+    if (root === vertex) {
+      physical[vertex] = rows.length;
       rows.push(vertex);
-    }
-  else {
-    const { sources, vertices: references }: IAutoMovieMeshPhysicalVertices = physicalVertices;
-    if (references.length !== vertices)
-      throw new Error("Wearer seams need one reference per vertex.");
-    // Core interns sources by serialized key, where every nonfinite ID reads
-    // as null and would join unrelated points.
-    for (const { domain, id } of sources)
-      if (domain.trim().length === 0 || !Number.isSafeInteger(id) || id < 0)
-        throw new Error("Invalid wearer seam source.");
-    const declared: number[] = [];
-    const points: number[] = [];
-    const declarations: number[] = [];
-    for (let vertex: number = 0; vertex < vertices; ++vertex) {
-      const reference: number | null = references[vertex]!;
-      if (reference === null) continue;
-      if (!Number.isSafeInteger(reference) || reference < 0 || reference >= sources.length)
-        throw new Error("Invalid wearer seam reference.");
-      declared.push(vertex);
-      declarations.push(reference);
-      points.push(positions[3 * vertex]!, positions[3 * vertex + 1]!, positions[3 * vertex + 2]!);
-    }
-    const resolved: number[] = declared.length === 0
-      ? []
-      : AutoMovieCoreMath.resolveMeshPhysicalVertices({
-        positions: points,
-        physicalVertices: { sources, vertices: declarations },
-      }).vertices;
-    const identities: Map<number, number> = new Map();
-    let next: number = 0;
-    for (let vertex: number = 0; vertex < vertices; ++vertex) {
-      if (declared[next] !== vertex) {
-        physical[vertex] = rows.length;
-        rows.push(vertex);
-        continue;
-      }
-      const identity: number = resolved[next++]!;
-      const point: number | undefined = identities.get(identity);
-      if (point !== undefined) physical[vertex] = point;
-      else {
-        identities.set(identity, rows.length);
-        physical[vertex] = rows.length;
-        rows.push(vertex);
-      }
-    }
+    } else physical[vertex] = physical[root]!;
   }
-
   const points: number = rows.length;
   const corners: Int32Array = new Int32Array(indices.length);
   const faces: Int32Array = new Int32Array(indices.length);

@@ -48,6 +48,29 @@ it("keeps anatomical arcs on a translated torso facing along +X", () => {
     assert.ok(!Wearer.section({ positions, indices, joints }, center).success);
 });
 
+it("closes a split waist only over a declared seam on both sides of the cut", () => {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const y of [0, 1])
+    positions.push(-1,y,-1, 1,y,-1, 1,y,1, -1,y,1, -1,y,-1);
+  for (let i: number = 0; i < 4; ++i)
+    indices.push(i, i + 5, i + 1, i + 1, i + 5, i + 6);
+  const split: IAutoMovieGarmentWearer = { positions, indices, joints: {} };
+  const center = { x: 0, y: 0.5, z: 0 };
+  assert.ok(!Wearer.section(split, center).success);
+  const sources = [0, 1].map((id: number) => ({ domain: "torso", id }));
+  const vertices: (number | null)[] = [0, null, null, null, 0, 1, null, null, null, 1];
+  const sewn: IAutoMovieGarmentWearer = { ...split, physicalVertices: { sources, vertices } };
+  const measured = Wearer.section(sewn, center);
+  assert.ok(measured.success);
+  assert.ok(nclose(measured.value.frontLeft, 2, 1e-12));
+  vertices[9] = null;
+  assert.ok(!Wearer.section(sewn, center).success);
+  vertices[9] = 1;
+  positions[27] = -2;
+  assert.ok(!Wearer.section(sewn, center).success);
+});
+
 it("keeps a prior posed snapshot and rejects stale pose and skin generations", () => {
   const skin = prepareHumanGarmentTube();
   const bound = Wearer.prepare(skin);

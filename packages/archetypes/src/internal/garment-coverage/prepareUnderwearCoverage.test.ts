@@ -20,6 +20,30 @@ import { prepareUnderwearCoverage } from "./prepareUnderwearCoverage";
 
 const both: IAutoMovieHumanUnderwear = { top: "bra", bottom: "boxerBriefs", color: "#336699" };
 
+test("a twisted chest turns the coverage strip and straps independently of the hips", () => {
+  const straight: IAutoMovieGarmentWearer = tube();
+  const turned: IAutoMovieGarmentWearer = tube(true);
+  const twisted: IAutoMovieGarmentWearer = {
+    ...straight,
+    joints: {
+      ...straight.joints,
+      leftUpperArm: turned.joints.leftUpperArm!,
+      rightUpperArm: turned.joints.rightUpperArm!,
+    },
+  };
+  const a = prepareUnderwearCoverage(straight, both).requirements;
+  const b = prepareUnderwearCoverage(twisted, both).requirements;
+  assert.deepEqual(b[1]!.inside, a[1]!.inside);
+  // A quarter turn moves the point at column 8 to column 0 on the same tube.
+  for (let column: number = 0; column < 32; ++column)
+    assert.ok(nclose(b[0]!.inside[at(88, column)]!, a[0]!.inside[at(88, column + 8)]!, 1e-12));
+  const bra = AutoMovieArchetypeUnderwear.prepare(twisted, both).find((shell) => shell.name === "bra")!;
+  // At shoulder height a strap crosses the side of the tube, leaving
+  // the midline inside the neckline. Here the side lies on the Z axis.
+  assert.ok(bra.sources.includes(at(105, 8)));
+  assert.ok(!bra.sources.includes(at(105, 0)));
+});
+
 function at(row: number, column: number): number {
   return row * 32 + column % 32;
 }

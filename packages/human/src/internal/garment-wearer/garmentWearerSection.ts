@@ -1,4 +1,4 @@
-import { AutoMovieCoreGarmentSurface, AutoMovieCorePlanarGeometry as Planar } from "@automovie/core";
+import { AutoMovieCoreGarmentWearer, AutoMovieCorePlanarGeometry as Planar } from "@automovie/core";
 import type { IAutoMovieGarmentSection, IAutoMovieGarmentWearer, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
@@ -14,19 +14,27 @@ export function garmentWearerSection(wearer: IAutoMovieGarmentWearer, center: IA
   const {positions,indices,accepts} = wearer;
   if (![center.x,center.y,center.z].every(Number.isFinite) || indices.length % 3 || positions.length % 3)
     return refuseGarmentWearer("center",center,"Invalid measurement frame or triangle layout.");
-  const axis: Wearer.Result<IAutoMovieVector3> = AutoMovieCoreGarmentSurface.leftAxis(wearer.joints);
+  const axis: Wearer.Result<IAutoMovieVector3> = AutoMovieCoreGarmentWearer.leftAxis(wearer.joints);
   if (!axis.success) return axis;
   const left: IAutoMovieVector3 = axis.value;
+  let rows: Uint32Array | undefined;
+  try {
+    rows = AutoMovieCoreGarmentWearer.rows(wearer, accepts);
+  } catch (error) {
+    return refuseGarmentWearer("physicalVertices", center, String(error));
+  }
   const points: IAutoMovieVector2[] = [];
   const neighbors: number[][] = [];
   const lookup: Map<string,number> = new Map();
   function hit(a: number,b: number): number {
+    // At the lower endpoint every incident edge hits the same physical
+    // vertex. Inside an edge, both endpoints must agree across the seam.
+    const key: string = center.y === positions[a+1] ? String(a) : a + ":" + b;
+    const prior: number | undefined = lookup.get(key);
+    if (prior !== undefined) return prior;
     const u: number = (center.y-positions[a+1]!)/(positions[b+1]!-positions[a+1]!);
     const x: number = positions[a]! + u*(positions[b]!-positions[a]!) - center.x;
     const y: number = positions[a+2]! + u*(positions[b+2]!-positions[a+2]!) - center.z;
-    const key: string = x + "," + y;
-    const prior: number | undefined = lookup.get(key);
-    if (prior !== undefined) return prior;
     const id: number = points.length;
     lookup.set(key,id);
     // Forward is left cross up in the right-handed wearer frame.
@@ -38,6 +46,8 @@ export function garmentWearerSection(wearer: IAutoMovieGarmentWearer, center: IA
     const triangle: number[] = [indices[i]!,indices[i+1]!,indices[i+2]!];
     if (triangle.some((v: number): boolean => !Number.isInteger(v) || v<0 || 3*v>=positions.length))
       return refuseGarmentWearer("indices",i,"Invalid triangle vertex.");
+    if (rows)
+      for (let j: number = 0; j < 3; ++j) triangle[j] = rows[triangle[j]!]!;
     if (accepts && !triangle.every(accepts)) continue;
     const cuts: number[] = [];
     for (let j: number = 0; j < 3; ++j) {

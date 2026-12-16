@@ -6,7 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import type { ISkirtPlane } from "./ISkirtPlane";
-import { placeSkirtRing } from "./placeSkirtRing";
+import { placeSkirtRings } from "./placeSkirtRings";
 import { skirtSections } from "./skirtSections";
 
 /**
@@ -31,8 +31,7 @@ export function skirtPlanes(
     skirtSections(wearer, waist, [...drops, -clearance], points);
   if (!sections) return null;
   const top: IAutoMovieVector2[] = sections.pop()!;
-  for (const [row, section] of sections.entries())
-    if (!placeSkirtRing(cut, row, section, left, p) && row === 0) return null;
+  if (!placeSkirtRings(cut, sections[0]!, left, p)) return null;
   for (const point of top) points.push(point.x, clearance, point.y);
   const planes: ISkirtPlane[] = [];
   for (let row: number = 1; row < drops.length; ++row)

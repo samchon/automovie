@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieCoreGarmentWearer, AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieGarmentWearer,
@@ -10,7 +10,6 @@ import type { IUnderwearCorrespondence } from "./IUnderwearCorrespondence";
 import type { IUnderwearFit } from "./IUnderwearFit";
 import type { IUnderwearShell } from "./IUnderwearShell";
 import { prepareUnderwearOffset } from "./prepareUnderwearOffset";
-import { resolveUnderwearSeams } from "./resolveUnderwearSeams";
 
 /**
  * Cut a stretch layer on the wearer's neutral surface. The design lines use
@@ -41,8 +40,6 @@ export function prepareUnderwear(
   const right: IAutoMovieVector3 = joint("rightUpperLeg");
   const hip: number = (left.y + right.y) / 2;
   const span: number = Math.hypot(right.x - left.x, right.z - left.z);
-  const sx: number = (right.x - left.x) / span;
-  const sz: number = (right.z - left.z) / span;
   const a: IAutoMovieVector3 = joint("leftUpperArm");
   const b: IAutoMovieVector3 = joint("rightUpperArm");
   const height: number = (a.y + b.y) / 2 - hip;
@@ -65,7 +62,13 @@ export function prepareUnderwear(
       throw new Error("Nonfinite wearer position.");
     if (accepted && y >= min && y <= max && wearer.accepts!(i)) accepted[i] = 1;
   }
-  const [rows, split] = resolveUnderwearSeams(wearer, accepted) ?? [];
+  const rows: Uint32Array | undefined = AutoMovieCoreGarmentWearer.rows(
+    wearer, accepted && ((row: number): boolean => accepted[row] === 1),
+  );
+  const split: Uint8Array | undefined = rows && new Uint8Array(count);
+  if (rows && split)
+    for (let i: number = 0; i < count; ++i)
+      if (rows[i] !== i) split[rows[i]!] = 1;
   const shells: IUnderwearShell[] = [];
   const field: Float64Array = new Float64Array(count);
   if (choices.bottom !== "none") cut(choices.bottom);
@@ -78,6 +81,8 @@ export function prepareUnderwear(
 
   function cut(name: "bra" | "briefs" | "boxerBriefs"): void {
     const top: boolean = name === "bra";
+    const sx: number = top ? (b.x - a.x) / (2 * radius) : (right.x - left.x) / span;
+    const sz: number = top ? (b.z - a.z) / (2 * radius) : (right.z - left.z) / span;
     const shell: IUnderwearShell = {
       name, positions: [], indices: [], colors: [], sources: [], partners: [], blends: [],
     };

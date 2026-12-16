@@ -1,4 +1,4 @@
-import { AutoMovieCorePlanarHull } from "@automovie/core";
+import { AutoMovieCoreGarmentWearer, AutoMovieCorePlanarHull } from "@automovie/core";
 import type { IAutoMovieGarmentWearer, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -22,7 +22,19 @@ export function skirtSections(
         !Number.isFinite(positions[3 * i + 2])) return null;
     active[i] = !accepts || accepts(i) ? 1 : 0;
   }
+  let rows: Uint32Array | undefined;
+  try {
+    rows = AutoMovieCoreGarmentWearer.rows(wearer, (i: number): boolean => active[i] === 1);
+  } catch {
+    return null;
+  }
+  if (rows)
+    for (let i: number = 0; i < count; ++i) active[i] = active[rows[i]!]!;
   const cuts: IAutoMovieVector2[][] = levels.map((): IAutoMovieVector2[] => []);
+  // Compute a single plane in the skin frame. Subtracting the waist
+  // from each vertex instead can miss a station coincident with a ring,
+  // leaving nearly duplicate crossings on the incident diagonals.
+  const heights: number[] = levels.map((drop: number): number => waist.y - drop);
   const ceiling: number = -levels.at(-1)!;
   const edges: Set<number> = new Set();
   for (let i: number = 0; i < indices.length; i += 3) {
@@ -50,11 +62,11 @@ export function skirtSections(
     const key: number = Math.min(a, b) * count + Math.max(a, b);
     if (edges.has(key)) return;
     edges.add(key);
-    const h: number = waist.y - positions[3 * a + 1]!;
-    const k: number = waist.y - positions[3 * b + 1]!;
+    const h: number = positions[3 * a + 1]!;
+    const k: number = positions[3 * b + 1]!;
     if (h === k) return;
     for (let i: number = 0; i < levels.length; ++i) {
-      const t: number = (levels[i]! - h) / (k - h);
+      const t: number = (heights[i]! - h) / (k - h);
       if (t >= 0 && t <= 1) cuts[i]!.push({
         x: (1 - t) * positions[3 * a]! + t * positions[3 * b]! - waist.x,
         y: (1 - t) * positions[3 * a + 2]! + t * positions[3 * b + 2]! - waist.z,

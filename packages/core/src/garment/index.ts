@@ -5,3 +5,4 @@ export * from "./AutoMovieCoreGarmentLayers";
 export * from "./AutoMovieCoreGarmentRetention";
 export * from "./AutoMovieCoreGarmentSeams";
 export * from "./AutoMovieCoreGarmentSurface";
+export * from "./AutoMovieCoreGarmentWearer";
