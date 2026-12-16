@@ -6,7 +6,11 @@ import type {
 import type { AutoMovieMotionGarmentPose as Pose } from "../../garment/AutoMovieMotionGarmentPose";
 
 export function garmentPose(track: Pose.ITrack): Pose.Result {
-  const {subject,item,cut,material,topology,boundaries,limit} = track;
+  const {subject,item,cut,material,topology,limit} = track;
+  // A live fitter may advance the authoring clock while preparing a key.
+  const boundaries: Pose.IBoundary[] = track.boundaries.map(
+    ({ time, support }: Pose.IBoundary): Pose.IBoundary => ({ time, support }),
+  );
   const count: number = topology.masses.length;
   const errors: IAutoMovieError[] = [];
   function fail(path: string, value: unknown, expected: string): void {
@@ -29,9 +33,8 @@ export function garmentPose(track: Pose.ITrack): Pose.Result {
     AutoMovieCoreGarmentSurface.prepare(subject,topology);
   if (!surface.success) return surface;
   const frames: Float64Array[] = [];
-  const keys: Pose.IBoundary[] = [];
   for (const [i,key] of boundaries.entries()) {
-    const result: IAutoMovieResult<Pose.IFit,IAutoMovieError,null> = track.fit(key);
+    const result: IAutoMovieResult<Pose.IFit,IAutoMovieError,null> = track.fit({ ...key });
     if (!result.success) {
       errors.push(...result.errors);
       break;
@@ -48,15 +51,15 @@ export function garmentPose(track: Pose.ITrack): Pose.Result {
     }
     if (i > 0) {
       const interval: IAutoMovieResult<unknown,IAutoMovieError,unknown> =
-        track.check(keys[i-1]!, key, frames[i-1]!, frame);
+        track.check({ ...boundaries[i-1]! }, { ...key }, frames[i-1]!, frame);
       if (!interval.success) {
         errors.push(...interval.errors);
         break;
       }
     }
     frames.push(frame);
-    keys.push({time:key.time,support:key.support});
   }
+  const keys: Pose.IBoundary[] = boundaries.slice(0, frames.length);
   if (!keys.length) return {success:false,value:null,errors};
   const after: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(keys.length,(i:number):number=>keys[i]!.time);
   const start: number = keys[0]!.time;

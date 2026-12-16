@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieGarmentTopology, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieGarmentHistory, IAutoMovieGarmentTopology, IAutoMovieGeometryError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { it } from "vitest";
 
@@ -22,6 +22,38 @@ function track(visit: () => void): Pose.ITrack {
     check() {return {success:true,value:null};},
   };
 }
+
+it("preserves the admitted clock when a live fit edits the source", () => {
+  const boundaries = [{ time: 0, support: "hanger" }, { time: 2, support: "hand" }];
+  const result = Pose.prepare({
+    ...track(() => { boundaries[1]!.time = 0; }),
+    boundaries,
+  });
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.end, 2, 1e-12));
+  assert.ok(nclose(result.value.sample(1)!.surface.mesh.positions[2]!, 1, 1e-12));
+});
+
+it("stops and restarts on the exact transfer key without replaying a fit", () => {
+  let visits: number = 0;
+  const input: Pose.ITrack = track(() => { ++visits; });
+  const result = Pose.carry({
+    ...input, shape: "minimumJerk",
+    boundaries: input.boundaries.map((key) => ({
+      ...key, offset: { x: 0, y: 0, z: key.time === 1 ? 1 : 0 },
+    })),
+  });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  for (const t of [2, 1.5, 0.5, 1, 0, 0.5]) {
+    const displayed: IAutoMovieGarmentHistory.IFrame = result.value.sample(t)!;
+    const material = result.value.read(t)!;
+    assert.equal(displayed.support, t === 2 ? "wearer" : t >= 1 ? "hand" : "hanger");
+    assert.ok(nclose(displayed.surface.mesh.positions[2]!, t <= 1 ? t : 2 - t, 1e-12));
+    assert.ok(nclose(material.positions[2]!, displayed.surface.mesh.positions[2]!, 1e-12));
+    assert.ok(nclose(material.velocities[2]!, Number.isInteger(t) ? 0 : t < 1 ? 1.875 : -1.875, 1e-12));
+  }
+  assert.equal(visits, 1);
+});
 
 it("shares physical normals across UV charts and never fits on seek", () => {
   let visits: number = 0;

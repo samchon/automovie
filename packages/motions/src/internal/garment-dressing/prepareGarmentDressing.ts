@@ -10,9 +10,15 @@ import { dressingFailure } from "./dressingFailure";
 export function prepareGarmentDressing(
   params: Dressing.IParams,
 ): IAutoMovieResult<Dressing.IPrepared, IAutoMovieMotionError, null> {
-  const { item, times, supports, passages, topology, read } = params;
+  const { item, material: materialId, times, passages, topology, read } = params;
+  const supports: Dressing.ISupport[] = params.supports.map(
+    (source: Dressing.ISupport): Dressing.ISupport => ({
+      owner: source.owner, start: source.start, end: source.end,
+      particle: source.particle, read: source.read.bind(source),
+    }),
+  );
   const count: number = topology.masses.length;
-  if (!item.trim() || !params.material.trim() || !count || times.length < 2 || times[0] !== 0 ||
+  if (!item.trim() || !materialId.trim() || !count || times.length < 2 || times[0] !== 0 ||
       times.some((t: number, i: number): boolean => !Number.isFinite(t) || (i > 0 && t <= times[i - 1]!)))
     return dressingFailure("history", times, "Supply one item and an increasing material clock from zero.");
   const end: number = times.at(-1)!;
@@ -58,7 +64,7 @@ export function prepareGarmentDressing(
   if (seen.size !== 4) return dressingFailure("passages", passages, "Pass both cuffs during dressing and removal.");
   for (const time of [...keys].sort((a: number, b: number): number => a - b)) {
     const material: Dressing.IMaterial | undefined = read(time);
-    if (!material || material.item !== item || material.material !== params.material || material.positions.length !== 3 * count ||
+    if (!material || material.item !== item || material.material !== materialId || material.positions.length !== 3 * count ||
         material.velocities.length !== 3 * count)
       return dressingFailure("history", item, "The same material history must cover every required key.", time);
     for (let i: number = 0; i < 3 * count; ++i)
@@ -89,7 +95,7 @@ export function prepareGarmentDressing(
   function sample(t: number): Dressing.IFrame | undefined {
     if (!(t >= 0 && t <= end)) return undefined;
     const material: Dressing.IMaterial | undefined = read(t);
-    if (!material || material.item !== item || material.material !== params.material ||
+    if (!material || material.item !== item || material.material !== materialId ||
         material.positions.length !== 3 * count || material.velocities.length !== 3 * count) return undefined;
     const owners: Dressing.Owner[] = [];
     for (const support of supports)

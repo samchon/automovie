@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { AutoMovieMotionGarmentDressing as Dressing } from "../../garment/AutoMovieMotionGarmentDressing";
+import { AutoMovieMotionGarmentPose as Pose } from "../../garment/AutoMovieMotionGarmentPose";
 
 interface IItem {
   readonly topology: IAutoMovieGarmentTopology;
@@ -78,6 +79,58 @@ function fixture(kind: Dressing.IParams["garment"]): Dressing.IParams {
 }
 
 describe("garmentDressing", () => {
+  it("keeps accepted transfers independent of subsequent wardrobe edits", () => {
+    const source: Dressing.IParams = fixture("shirt");
+    const supports = source.supports.map((support: Dressing.ISupport) => ({ ...support }));
+    const input = { ...source, supports };
+    const prepared: ReturnType<typeof Dressing.prepare> = Dressing.prepare(input);
+    assert.ok(prepared.success);
+    supports[2]!.start = 5.25;
+    assert.deepEqual(prepared.value.read(5)!.owners, ["grip", "wearer"]);
+    input.material = "silk";
+    assert.deepEqual(prepared.value.read(5.5)!.owners, ["wearer"]);
+  });
+
+  for (const kind of ["shirt", "trousers"] as const)
+    it(`preserves the compiled ${kind} support through dressing and removal`, () => {
+      const input: Dressing.IParams = fixture(kind);
+      const entry: Dressing.IMaterial = input.read(0)!;
+      let fits: number = 0;
+      let checks: number = 0;
+      const carried: ReturnType<typeof Pose.carry> = Pose.carry({
+        subject: "wardrobe", item: input.item, material: input.material, cut: kind,
+        topology: input.topology, shape: "linear",
+        limit: { observations: input.topology.masses.length, bytes: (entry.positions.length + 1) * 8 },
+        boundaries: input.supports.map(({ owner, start }) => ({
+          time: start, support: owner, offset: { x: 0, y: 0, z: 0.05 * start },
+        })).concat([{ time: 12, support: "hanger", offset: { x: 0, y: 0, z: 0.6 } }]),
+        fit() {
+          ++fits;
+          return { success: true, value: entry };
+        },
+        check(start, end, a, b) {
+          ++checks;
+          assert.ok(nclose(b[2]! - a[2]!, (end.time - start.time) * 0.05, 1e-12));
+          return { success: true, value: null };
+        },
+      });
+      if (!carried.success) assert.fail(JSON.stringify(carried.errors));
+      const dressed: ReturnType<typeof Dressing.prepare> = Dressing.prepare({ ...input, read: carried.value.read });
+      if (!dressed.success) assert.fail(JSON.stringify(dressed.errors));
+      for (const t of [12, 5, 4.999, 7.5, 0, 10, 1, 5]) {
+        const frame: Dressing.IFrame = dressed.value.read(t)!;
+        const expected: Dressing.IMaterial = input.read(t)!;
+        const mesh = carried.value.sample(t)!.surface.mesh;
+        for (const [i, particle] of input.topology.particles.entries()) {
+          assert.ok(nclose(mesh.positions[3 * i + 2]!, expected.positions[3 * particle + 2]!, 1e-12));
+          assert.ok(nclose(frame.positions[3 * particle + 2]!, mesh.positions[3 * i + 2]!, 1e-12));
+          assert.ok(nclose(frame.velocities[3 * particle + 2]!, 0.05, 1e-12));
+        }
+      }
+      assert.equal(fits, 1);
+      assert.equal(checks, input.supports.length);
+    });
+
   it("refuses a mismatched contact velocity at take-up and never queries a later support", () => {
     const params: Dressing.IParams = fixture("trousers");
     let latest: number = 0;
