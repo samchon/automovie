@@ -70,12 +70,14 @@ export interface IAutoMoviePhysicalPlayback {
   ): IAutoMoviePhysicalOwnershipEvent["kind"];
 
   /**
-   * Sample local seconds in [0,duration] in any order, as
-   * `IAutoMoviePhysicsCache.at` reads the producer's cache, bit for bit: a
-   * stored instant or a held run reads its record exactly, and between records
-   * a segment follows the cubic its stored velocities give, or its chord over a
-   * contact episode or after an impulse. Returns a detached mutable frame;
-   * out-of-domain time throws.
+   * Sample local seconds in [0,duration] in any order.
+   *
+   * Matches `IAutoMoviePhysicsCache.at` bit for bit, including exact stored
+   * instants and held runs. Between records, cubic Hermite position and
+   * cumulative cubic quaternion rotation use the stored velocities. Contact
+   * and impulse intervals use linear position and velocity interpolation and
+   * shortest-arc quaternion SLERP. Returns a detached mutable frame and throws
+   * for out-of-domain time.
    */
   at(t: number): IAutoMoviePhysicalFrame;
 }
