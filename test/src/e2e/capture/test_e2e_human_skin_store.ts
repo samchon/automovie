@@ -15,8 +15,8 @@ import {
   type Route,
 } from "playwright";
 
-import { createSkinArchiveFixture } from "../../../../packages/host/src/internal/test/skin/createSkinArchiveFixture";
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
+import { createSkinArchiveFixture } from "./createSkinArchiveFixture";
 
 /**
  * Verify archive integrity and atomic replacement through the Human Vite server.
