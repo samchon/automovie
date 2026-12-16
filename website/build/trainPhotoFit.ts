@@ -14,10 +14,12 @@ async function main(): Promise<void> {
   if (!root || !output || (stage !== "preview" && stage !== "release"))
     throw new Error("Supply the MPFB2 checkout, output directory and preview or release.");
   const samples = samplePhotoControls();
-  const preview = stage === "preview";
-  const training = preview ? samples.training.slice(0, 128) : samples.training;
-  const validation = preview ? samples.validation.slice(0, 32) : samples.validation;
-  const boundary = preview
+  // Publication channel and sample count are independent. Only the smoke
+  // branch uses a subset. Release always uses the entire design.
+  const smoke = stage === "preview" && process.env.SAMPLE_SET === "smoke";
+  const training = smoke ? samples.training.slice(0, 128) : samples.training;
+  const validation = smoke ? samples.validation.slice(0, 32) : samples.validation;
+  const boundary = smoke
     ? samples.boundary.filter((_, i) => i < 64 && (i % 8 === 0 || i % 8 === 7))
     : samples.boundary;
 

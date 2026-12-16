@@ -2,7 +2,7 @@ name: photo-fit
 
 on:
   push:
-    branches: [ci/photo-fit-smoke, ci/photo-fit-check]
+    branches: [ci/photo-fit-smoke, ci/photo-fit-full, ci/photo-fit-check]
   workflow_dispatch:
     inputs:
       stage:
@@ -53,6 +53,8 @@ jobs:
         shell: pwsh
     env:
       STAGE: ${{ inputs.stage || 'preview' }}
+      SAMPLE_SET: ${{ github.ref == 'refs/heads/ci/photo-fit-smoke' && 'smoke' || 'full' }}
+      DESTINATION: ${{ github.ref == 'refs/heads/ci/photo-fit-smoke' && 'smoke' || inputs.stage || 'preview' }}
       MPFB_REVISION: d9648f3257a0b9712281d466245f30d656250154
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,13 +89,13 @@ jobs:
         with:
           branch: photo-models
           folder: coefficients
-          target-folder: ${{ env.STAGE }}
+          target-folder: ${{ env.DESTINATION }}
           # Only the generated files under the selected stage are replaced.
           clean: true
       - name: Verify the published bytes
         run: |
           git fetch --depth=1 origin refs/heads/photo-models
-          $published = git rev-parse "FETCH_HEAD:$env:STAGE/body-v1.json.gz"
+          $published = git rev-parse "FETCH_HEAD:$env:DESTINATION/body-v1.json.gz"
           $expected = git hash-object coefficients/body-v1.json.gz
           if (!$published -or $published -ne $expected) { throw "Published blob mismatch" }
-          "Verified $published on photo-models ($env:STAGE)" >> $env:GITHUB_STEP_SUMMARY
+          "Verified $published on photo-models ($env:DESTINATION)" >> $env:GITHUB_STEP_SUMMARY
