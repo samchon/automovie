@@ -1,7 +1,9 @@
+import { AutoMovieArchetypeLaceUpShoe } from "@automovie/archetypes";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionFrameTargetWorld, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { AutoMovieMotionHumanObject, AutoMovieMotionHumanTextile } from "@automovie/motions";
 
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
@@ -94,9 +96,9 @@ const ROPE = textile("rope", "createCord", "rope", ROPE_X + 1.1, BAR, ROPE_DEPTH
 const ROPE_GRIPS = spread(ROPE_X, 0.4, BAR, ROPE_DEPTH);
 
 const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.49, 0, BAR);
-const SHOE_MODEL = SceneArchetype.model(SHOE);
-const LEFT_EYE = SHOE_MODEL.affordance("laceLeft").frame.translation;
-const RIGHT_EYE = SHOE_MODEL.affordance("laceRight").frame.translation;
+const { laceLeft: LEFT_EYE, laceRight: RIGHT_EYE } = ArchetypeRegistry.requireValue(
+  AutoMovieArchetypeLaceUpShoe.eyelets(undefined, SHOE.seed),
+);
 const LACE_Z = SHOE.z + (LEFT_EYE.z + RIGHT_EYE.z) / 2;
 const LACE_HEIGHT = BAR + (LEFT_EYE.y + RIGHT_EYE.y) / 2;
 const LACE_DIAMETER = 0.0048;

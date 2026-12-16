@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieBody, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import { createTransitBusArchetype } from "./createTransitBusArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeTransitBus } from "../../vehicles/land/AutoMovieArchetypeTransitBus";
 import { AutoMovieCoreModelValidation } from "@automovie/core";
 import { vclose } from "@automovie/config";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -74,6 +75,8 @@ describe("createTransitBusArchetype", (): void => {
       assert.ok(width !== undefined, `seed ${seed} aisle width`);
       assert.ok(width >= 0.559 && width <= 0.61, `seed ${seed}: ${width}`);
       assert.equal(bus.dimensions.aisleWidth, width, `seed ${seed}`);
+      for (const id of ["aisle", "frontThreshold", "rearThreshold"] as const)
+        assert.equal(bus.affordance(id).frame.translation.y, AutoMovieArchetypeTransitBus.FLOOR);
     }
   });
 
