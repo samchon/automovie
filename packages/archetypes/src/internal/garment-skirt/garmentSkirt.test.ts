@@ -358,6 +358,31 @@ test("the skin and prescribed band share the weight of an orthotropic skirt", ()
   assert.ok(!refused.success && refused.errors.some((error) => error.path === "stretch"));
 });
 
+test("an exhausted skin correction distinguishes the last local fit from the global budget", () => {
+  const cut = admitted(Skirt.draft(input));
+  const { iterations, speed, stretch } = settings;
+  // The tapered control reaches local equilibrium with a remaining gap
+  // deficit before it has time to settle against the updated witnesses.
+  const result = Skirt.wear(cut, { ...hanger, wearer: wearer(0.014) }, {
+    iterations, speed, stretch, steps: 235,
+    fabric: { id: "control", density: input.density, thickness: 0.001,
+      warp: 800, weft: 400, shear: 50, bending: 0.00001, damping: 0 },
+  });
+  assert.ok(!result.success && result.value === null);
+  const evidence = result.errors.find((error) => error.path === "steps")?.value;
+  assert.ok(evidence && typeof evidence === "object" && "last" in evidence && "local" in evidence);
+  assert.partialDeepStrictEqual(evidence, { budget: 235, spent: 235 });
+  const { last, local } = evidence;
+  assert.ok(last && typeof last === "object" && local && typeof local === "object");
+  assert.ok("iteration" in last && typeof last.iteration === "number" &&
+    "steps" in local && typeof local.steps === "number" && last.iteration + local.steps === 235);
+  assert.ok("speed" in last && typeof last.speed === "number" && last.speed <= speed);
+  assert.ok("gap" in last && typeof last.gap === "number" && last.gap < 0);
+  assert.ok("active" in last && typeof last.active === "number" && last.active > 0);
+  assert.ok("stretch" in last && typeof last.stretch === "number" && last.stretch <= stretch);
+  assert.ok("drift" in local && typeof local.drift === "number" && local.drift > speed);
+});
+
 test("the waistband follows the skin contour of an oval wearer", () => {
   const cut: Skirt.ICut = admitted(Skirt.draft(input));
   const skin: IAutoMovieGarmentWearer = wearer(0, 0.103, 1.2);

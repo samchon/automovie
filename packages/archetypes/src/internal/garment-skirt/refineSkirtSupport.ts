@@ -2,10 +2,12 @@ import { AutoMovieCoreGarmentContact as Contact } from "@automovie/core";
 import type { IAutoMovieGarmentWearer } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
+import type { ISkirtAttempt } from "./ISkirtAttempt";
 import type { ISkirtEdge } from "./ISkirtEdge";
 import type { ISkirtPrediction } from "./ISkirtPrediction";
 import { admitSkirtFit } from "./admitSkirtFit";
 import { checkSkirtSupport } from "./checkSkirtSupport";
+import { measureSkirtExtension } from "./measureSkirtExtension";
 import { settleSkirt } from "./settleSkirt";
 import { skirtError } from "./skirtError";
 import { skirtSkinPlanes } from "./skirtSkinPlanes";
@@ -38,13 +40,37 @@ export function refineSkirtSupport(
   let steps: number = 0;
   let accepted: Float64Array = entry;
   let pairs = candidates;
+  let last: ISkirtAttempt | undefined;
   let skin: Skirt.ISkinBalance | undefined;
   let prediction: ISkirtPrediction | undefined;
+  // Measure only the last rejected equilibrium, and only on failure.
+  function diagnose() {
+    if (!last) return undefined;
+    let closest: Contact.ISupport | undefined;
+    let active: number = 0;
+    for (const pair of last.pairs) {
+      if (!closest || pair.gap < closest.gap) closest = pair;
+      if (pair.gap <= clearance + threshold) ++active;
+    }
+    return {
+      iteration: last.iteration, speed: last.fit.speed, acceleration: last.fit.balance?.acceleration,
+      candidates: last.pairs.length, active, gap: closest ? closest.gap - clearance : null,
+      clothFace: closest?.cloth.face, skinFace: closest?.wearer.face,
+      ...measureSkirtExtension(last.fit.positions, edges), skin: last.skin,
+    };
+  }
   while (steps < settings.steps) {
     const planes = skirtSkinPlanes(pairs, indices, waist, wearer);
     const result = settleSkirt(cut, support, { ...settings, steps: settings.steps - steps },
       p, pins, edges, planes, reserve, loads, prediction);
-    if (!result.success) return result;
+    if (!result.success) return { ...result, errors: result.errors.map((error) => {
+      const local = error.value;
+      if (error.path !== "steps" || !local || typeof local !== "object" ||
+          !("steps" in local) || typeof local.steps !== "number") return error;
+      return { ...error, value: {
+        budget: settings.steps, spent: steps + local.steps, local, last: diagnose(),
+      } };
+    }) };
     const { positions: trial, steps: consumed } = result.value.type === "refresh" ? result.value : result.value.fit;
     steps += consumed;
     // A static Newton step is not a playback interval. Preserve the side
@@ -61,7 +87,10 @@ export function refineSkirtSupport(
         pairs = path.value.support!;
         break;
       }
-      if (++steps >= settings.steps) return { success: false, value: null, errors: path.errors };
+      if (++steps >= settings.steps) return { success: false, value: null, errors: [
+        ...path.errors, skirtError("steps", { budget: settings.steps, spent: steps, last: diagnose() },
+          "a clear trial within the step budget"),
+      ] };
       full = false;
       let changed: boolean = false;
       for (let i: number = pins.length; i < p.length; i += 3) {
@@ -80,9 +109,17 @@ export function refineSkirtSupport(
     // predicted iterate through a fully accepted move. Rebuild the metric
     // and project it onto the new constraints before it can be accepted.
     prediction = full && result.value.type === "refresh" ? result.value.prediction : undefined;
-    if (!full || result.value.type === "refresh" || pairs.some((pair) => pair.gap < clearance)) continue;
+    if (!full || result.value.type === "refresh") continue;
+    // A frozen-plane equilibrium is not a wearable pose. Retain its evidence
+    // for the next failed solve, without measuring rejected edges on success.
+    const { fit } = result.value;
+    if (pairs.some((pair) => pair.gap < clearance)) {
+      last = { iteration: steps, fit, pairs };
+      continue;
+    }
     const active = pairs.filter(({ gap }) => gap <= clearance + threshold);
     skin = checkSkirtSupport(cut, settings, indices, loads, active, 0);
+    last = { iteration: steps, fit, pairs, skin };
     if (skin.status !== "balanced") continue;
     const final = Contact.check({
       cloth: { start: trial, end: trial, indices, deviation: 0 }, wearer: world,
@@ -91,6 +128,7 @@ export function refineSkirtSupport(
     if (!final.success) continue;
     return admitSkirtFit({ ...result.value.fit, clearance, steps, skin }, edges, settings.stretch);
   }
-  return { success: false, value: null, errors: [skirtError("skin", skin,
+  return { success: false, value: null, errors: [skirtError("skin",
+    { budget: settings.steps, spent: steps, last: diagnose() },
     "normal support from the actual skin within the step budget")] };
 }

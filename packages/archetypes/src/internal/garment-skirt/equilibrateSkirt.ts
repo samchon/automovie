@@ -173,7 +173,7 @@ export function equilibrateSkirt(
     // requested rest speed over the gravitational time of the garment.
     drift = Math.sqrt(peak) * period;
     if (verify && drift > speed && next.every((value, i) => value === p[i]))
-      return { success: false, value: null, errors: [skirtError("steps", [n, drift],
+      return { success: false, value: null, errors: [skirtError("steps", { steps: Math.ceil(n / iterations), drift },
         "a representable descent step under the residual load")] };
     if (!Number.isFinite(drift))
       return { success: false, value: null, errors: [skirtError("edge", n, "a resolved elastic response")] };
@@ -263,6 +263,6 @@ export function equilibrateSkirt(
     p.set(next);
     t = nextT;
   }
-  return { success: false, value: null, errors: [skirtError("steps", [steps, drift],
+  return { success: false, value: null, errors: [skirtError("steps", { steps, drift },
     "force balance within the requested step budget")] };
 }
