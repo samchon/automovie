@@ -19,5 +19,5 @@ export interface IMotionObservations {
   readonly miss: (slot: number) => void;
   /** A refused outcome suppresses every guarded consumer of this slot. */
   readonly refuse: (slot: number) => void;
-  readonly bind: (resources: IMotionResources, slot: number) => IMotionBoundResources;
+  readonly bind: (resources: IMotionResources, slot: number, fields?: ReadonlySet<string>) => IMotionBoundResources;
 }

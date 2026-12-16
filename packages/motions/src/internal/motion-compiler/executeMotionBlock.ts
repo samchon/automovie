@@ -25,6 +25,7 @@ import { admitPickUpLift } from "../pickup/admitPickUpLift";
 import { bindMotionEntity } from "./bindMotionEntity";
 import { bindMotionFrame } from "./bindMotionFrame";
 import { bindPickUp } from "./composition/bindPickUp";
+import { preparePickUpRequest } from "./composition/preparePickUpRequest";
 import type { IHumanCompositionPlan } from "./composition/IHumanCompositionPlan";
 import { executeFlightLaw } from "./flight/executeFlightLaw";
 import type { IFlightImpact } from "./flight/IFlightImpact";
@@ -102,6 +103,8 @@ export function executeMotionBlock(
     let timings: Map<number, ILeggedTimingGeneration> | undefined;
     let lifts: Map<number, {
       readonly input: IAutoMovieMotionPickUpBinding;
+      readonly params: ReturnType<typeof preparePickUpRequest>;
+      readonly fields: Set<string> | undefined;
       readonly context: IAutoMovieMotionPickUpBinding["context"];
       readonly result: IAutoMovieMotionPickUpLiftOutput["value"];
     }> | undefined;
@@ -280,6 +283,7 @@ export function executeMotionBlock(
         visited?.add(slot);
         const command: (typeof definition.commands)[number] = definition.commands[slot]!;
         const signature: IMotionSignature = block.signatures[slot]!;
+        let fields: Set<string> | undefined;
         const publish: boolean = requested && selected === undefined && block.requested.has(slot);
         if (command.type === "emit" && !publish && run.onEvent === undefined) {
           run.trace?.({
@@ -629,18 +633,25 @@ export function executeMotionBlock(
               if (input.type !== "pickUp") break;
               observations?.input(law.action, input);
               if (run.trace !== undefined) countMotionWork(run.trace, run.generation, address, "prepare");
+              if (observations !== undefined) fields = new Set(["holds"]);
               const context: IAutoMovieMotionPickUpBinding["context"] = input.context;
-              const result: ReturnType<typeof admitPickUpLift> = admitPickUpLift(context);
-              (lifts ??= new Map()).set(slot, { input, context, result });
+              const params = preparePickUpRequest(context, fields);
+              const result: ReturnType<typeof admitPickUpLift> = admitPickUpLift(
+                context, params, fields === undefined ? undefined : () => fields!.add("offset"),
+              );
+              if (result.success && result.value.defaults.length > 0) fields?.add("defaults");
+              (lifts ??= new Map()).set(slot, { input, params, context, result, fields });
               if (!result.success) recordRefusal(slot);
               if (publish) outputs.set(slot, [{ type: "pickUpLift", occurrence: address, value: result }]);
               break;
             }
             if (law.type === "pickUp") {
               const lift = lifts!.get(law.lift)!;
+              fields = lift.fields;
+              fields?.clear();
               if (run.trace !== undefined && lift.result.success)
                 countMotionWork(run.trace, run.generation, address, "prepare");
-              const result: ReturnType<typeof bindPickUp> = bindPickUp(lift.context, lift.input, lift.result);
+              const result: ReturnType<typeof bindPickUp> = bindPickUp(lift.context, lift.params, lift.input, lift.result, fields);
               if (!result.success) recordRefusal(slot);
               if (publish) outputs.set(slot, [{ type: "human", occurrence: address, value: result }]);
               break;
@@ -770,7 +781,7 @@ export function executeMotionBlock(
           run.trace?.({
             type: "retained", reason: signature.effect ? "effect" : "demand",
             execution: execution(slot), slot, generation: run.generation,
-            resources: observations.bind(signature.resources, slot),
+            resources: observations.bind(signature.resources, slot, fields),
           });
         }
         if (publish && signature.result === "scalar" && run.errors.length === 0)

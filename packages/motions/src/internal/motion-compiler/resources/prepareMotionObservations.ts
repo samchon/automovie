@@ -66,13 +66,15 @@ export function prepareMotionObservations(
     (inactive ??= new Map()).set(slot, "refused");
   }
 
-  function bind(resources: IMotionResources, slot: number): IMotionBoundResources {
+  function bind(resources: IMotionResources, slot: number, fields?: ReadonlySet<string>): IMotionBoundResources {
     return bindMotionResources(resources, (access: IMotionAccess): IMotionObservation | null | undefined => {
       if ((access.type === "input" || access.type === "slot") && access.guard) {
         const state: "miss" | "refused" | undefined = inactive?.get(access.guard.slot);
         if (state === "refused" || (state === "miss" && access.guard.type === "impact")) return null;
         if (!slots.has(access.guard.slot)) return undefined;
       }
+      if (fields !== undefined && "field" in access && access.field !== undefined &&
+          !fields.has(access.field)) return null;
       switch (access.type) {
         case "slot":
           return slots.get(access.slot);

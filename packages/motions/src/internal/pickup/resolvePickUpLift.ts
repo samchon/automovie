@@ -17,20 +17,27 @@ import type { IPickUpLift } from "./IPickUpLift";
 export function resolvePickUpLift(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   side: AutoMovieHumanSide,
+  params: IAutoMovieMotionHumanPickUp.IParams = context.params,
+  onOffset?: () => void,
 ): IAutoMovieResult<IPickUpLift, IAutoMovieMotionError, null> {
-  const { lift, prop }: IAutoMovieMotionHumanPickUp.IParams = context.params;
+  const { lift, prop }: IAutoMovieMotionHumanPickUp.IParams = params;
+  function offset(): number {
+    onOffset?.();
+    return context.offset;
+  }
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const held = context.entry.holds[side];
+  const { holds } = context.entry;
+  const held = holds[side];
   if (held !== undefined && held !== prop)
     return readHumanOccupiedHand(
       "pickUp",
       side,
       held,
-      context.entry.holds[other] !== undefined,
+      holds[other] !== undefined,
       undefined,
-      context.offset,
+      offset(),
     );
-  if (context.entry.holds[other] === prop) {
+  if (holds[other] === prop) {
     if (lift !== undefined && lift !== 0)
       return refuseHumanMotion({
         kind: "parameter",
@@ -39,7 +46,7 @@ export function resolvePickUpLift(
         feasible: { kind: "range", minimum: 0, maximum: 0, unit: "m" },
         reason: `the ${other} hand already carries ${prop}, so the ${side} hand only steadies it`,
         fix: "leave the lift out, or let the carrying hand lift it",
-      }, context.offset);
+      }, offset());
     return { success: true, value: { height: 0, defaults: [] } };
   }
   const height: IAutoMovieMotionHumanDefault.INumbered | undefined = lift === undefined

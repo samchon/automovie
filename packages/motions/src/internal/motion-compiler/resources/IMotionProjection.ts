@@ -1,5 +1,7 @@
 /** Physical interpretation of a whole resource or one named projection. */
 export interface IMotionProjection {
+  /** First stage with this field, independent of later projections of the same input. */
+  readonly stage?: "prepare" | "segment" | "live";
   /** Whole records retain their domain-specific units and validation rules. */
   readonly unit:
     | "scalar" | "seconds" | "label" | "metres" | "metres-per-second"
