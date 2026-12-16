@@ -61,7 +61,8 @@
     "nextra-theme-docs": "^4.6.0",
     "react": "catalog:react",
     "react-dom": "catalog:react",
-    "three": "catalog:three"
+    "three": "catalog:three",
+    "tstl": "catalog:samchon"
   },
   "devDependencies": {
     "@types/gh-pages": "^6.1.0",

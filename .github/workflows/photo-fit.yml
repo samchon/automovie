@@ -88,11 +88,12 @@ jobs:
           branch: photo-models
           folder: coefficients
           target-folder: ${{ env.STAGE }}
-          clean: false
+          # Only the generated files under the selected stage are replaced.
+          clean: true
       - name: Verify the published bytes
         run: |
           git fetch --depth=1 origin refs/heads/photo-models
-          $published = git rev-parse "FETCH_HEAD:$env:STAGE/body-v1.json"
-          $expected = git hash-object coefficients/body-v1.json
+          $published = git rev-parse "FETCH_HEAD:$env:STAGE/body-v1.json.gz"
+          $expected = git hash-object coefficients/body-v1.json.gz
           if (!$published -or $published -ne $expected) { throw "Published blob mismatch" }
           "Verified $published on photo-models ($env:STAGE)" >> $env:GITHUB_STEP_SUMMARY

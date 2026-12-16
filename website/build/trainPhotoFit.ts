@@ -1,8 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { constants, gzipSync } from "node:zlib";
 
 import { PHOTO_FIT_LEVELS } from "../src/recovery/internal/photo-fit/PHOTO_FIT_LEVELS";
-import { readPhotoFit } from "../src/recovery/internal/photo-fit/readPhotoFit";
+import { decodePhotoFit } from "../src/recovery/internal/photo-fit/decodePhotoFit";
 import { predictPhotoModel, trainPhotoModel } from "../src/recovery/internal/photo-fit/tensor";
 import { loadMpfb } from "./mpfb/loadMpfb";
 import { measureMpfb } from "./mpfb-features/measureMpfb";
@@ -49,9 +50,12 @@ async function main(): Promise<void> {
       result.front.reduce(sum) >= result.baseline.reduce(sum))
     throw new Error("The fit must improve on the training mean for both view sets.");
   await mkdir(output, { recursive: true });
-  const file = path.join(output, "body-v1.json");
-  await writeFile(file, JSON.stringify(result));
-  const restored = readPhotoFit(JSON.parse(await readFile(file, "utf8")), stage);
+  const file = path.join(output, "body-v1.json.gz");
+  const json = JSON.stringify(result);
+  const compressed = gzipSync(json, { level: constants.Z_BEST_COMPRESSION });
+  console.log(`Coefficient bytes: ${Buffer.byteLength(json)} JSON, ${compressed.length} gzip`);
+  await writeFile(file, compressed);
+  const restored = await decodePhotoFit(new Uint8Array(await readFile(file)).buffer, stage);
   if (JSON.stringify(restored.model) !== JSON.stringify(coefficients) ||
       JSON.stringify(mae(validation, await predictPhotoModel(restored.model, inputs))) !== JSON.stringify(result.paired))
     throw new Error("Published coefficients changed the held-out predictions.");

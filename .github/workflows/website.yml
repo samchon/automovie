@@ -108,8 +108,8 @@ jobs:
           path: website/.bake-cache/results
           key: ${{ steps.gallery-cache.outputs.cache-primary-key }}
 
-      # Copy the detector graphs and separately trained body coefficients
-      # into the same origin after checking their pinned sizes and hashes.
+      # Verify pinned detector graphs and decode the latest body coefficients
+      # from photo-models before serving both from the site's own origin.
       - name: Provision photo models
         timeout-minutes: 5
         run: pnpm --filter @automovie/website models

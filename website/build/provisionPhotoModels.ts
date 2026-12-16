@@ -4,13 +4,13 @@ import path from "node:path";
 import type { IPhotoModelFile } from "../src/recovery/internal/photo-model/IPhotoModelFile";
 import { verifyPhotoModelFile } from "../src/recovery/internal/photo-model/verifyPhotoModelFile";
 
-/** One pinned file of the photo models folder and the address it comes from. */
+/** One detector file or a rolling model validated against its reader. */
 export interface IPhotoModelSource {
   /** Folder under the models root, with `/` separators; empty for the root. */
   folder: string;
 
-  /** The file's name, length and SHA-256. */
-  file: IPhotoModelFile;
+  /** Only immutable files can reuse a local copy. */
+  file: IPhotoModelFile | { name: string; validate(bytes: ArrayBuffer): Promise<void> };
 
   /** The address the file is downloaded from. */
   url: string;
@@ -35,7 +35,7 @@ export interface IPhotoModelProvision {
 }
 
 /**
- * Make a folder hold exactly the pinned files and one notice.
+ * Make a folder hold the current model, pinned files and one notice.
  *
  * Files and folders that no source or the notice names are removed first. A
  * file already holding its pinned bytes is kept without a download. Any other
@@ -45,7 +45,7 @@ export interface IPhotoModelProvision {
  * run.
  *
  * @param root The models folder; it is created when missing.
- * @param sources The pinned files.
+ * @param sources Model files and their validation policies.
  * @param notice The text file written beside them.
  * @param download Fetch the bytes at an address.
  * @returns The paths downloaded and removed.
@@ -68,13 +68,14 @@ export async function provisionPhotoModels(
   for (const source of sources) {
     const relative: string = pathOf(source);
     const target: string = path.join(root, ...relative.split("/"));
-    if (fs.existsSync(target)) {
+    if ("sha256" in source.file && fs.existsSync(target)) {
       const present: ArrayBuffer = new Uint8Array(fs.readFileSync(target)).buffer;
       if (await verifyPhotoModelFile(source.file, present)) continue;
       fs.rmSync(target);
     }
     const bytes: ArrayBuffer = await download(source.url);
-    if (!(await verifyPhotoModelFile(source.file, bytes)))
+    if ("validate" in source.file) await source.file.validate(bytes);
+    else if (!(await verifyPhotoModelFile(source.file, bytes)))
       throw new Error(
         `${relative} from ${source.url} differs from its pin of ${source.file.bytes} bytes and SHA-256 ${source.file.sha256}`,
       );

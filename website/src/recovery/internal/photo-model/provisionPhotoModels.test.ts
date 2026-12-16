@@ -85,6 +85,32 @@ const SERVED: Record<string, string> = {
 };
 
 describe("provisionPhotoModels", () => {
+  it("refreshes the rolling file every time and rejects an invalid replacement", async () => {
+    await inFolder(async root => {
+      const url = "https://models.test/current";
+      const source: IPhotoModelSource = {
+        folder: "", url,
+        file: {
+          name: "current",
+          async validate(bytes) {
+            if (!bytes.byteLength) throw new Error("Empty model");
+          },
+        },
+      };
+      const contents = { [url]: ABC };
+      const server = host(contents);
+      for (const text of [ABC, LONG]) {
+        contents[url] = text;
+        await provisionPhotoModels(root, [source], NOTICE, server.download);
+        assert.equal(read(root, "current"), text);
+      }
+      contents[url] = "";
+      await assert.rejects(provisionPhotoModels(root, [source], NOTICE, server.download), /Empty model/);
+      assert.equal(read(root, "current"), LONG);
+      assert.deepEqual(server.calls, [url, url, url]);
+    });
+  });
+
   it("downloads each missing file once and keeps verified files on later runs", async () => {
     await inFolder(async (root: string): Promise<void> => {
       const server: IHost = host(SERVED);

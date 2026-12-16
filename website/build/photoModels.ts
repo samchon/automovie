@@ -9,10 +9,11 @@
 // model on Kaggle, at the same path after `mediapipe/`. Kaggle's record of
 // each model instance names the Apache License 2.0, so its text goes beside
 // the graphs, pinned the same way, with a list of every file's source, length
-// and SHA-256. A run downloads only a missing or changed file, removes files
-// no pin names, and exits 1 when a download fails or differs from its pin.
+// and SHA-256. Each run fetches fresh body coefficients and validates them
+// with the browser decoder before copying the original gzip file.
 import path from "node:path";
 
+import { decodePhotoFit } from "../src/recovery/internal/photo-fit/decodePhotoFit";
 import type { IPhotoModelFile } from "../src/recovery/internal/photo-model/IPhotoModelFile";
 import type { IPhotoModelGraph } from "../src/recovery/internal/photo-model/IPhotoModelGraph";
 import { PHOTO_MODEL_GRAPHS } from "../src/recovery/internal/photo-model/PHOTO_MODEL_GRAPHS";
@@ -40,16 +41,15 @@ const LICENSE: IPhotoModelSource = {
 const TIMEOUT: number = 120_000;
 
 const sources: IPhotoModelSource[] = [
-  // photo-models/preview, run 49711485266. Pin the commit as well as the
-  // digest so a new training run cannot change an existing site build.
   {
     folder: "",
     file: {
-      name: "body-v1.json",
-      bytes: 18978,
-      sha256: "462005b42ae1204c95ff1f72677058d342e91e5e8d336182a26c7a4e7a6d335e",
+      name: "body-v1.json.gz",
+      async validate(bytes: ArrayBuffer): Promise<void> {
+        await decodePhotoFit(bytes, "preview");
+      },
     },
-    url: "https://raw.githubusercontent.com/samchon/automovie/5f56473fbf6d7e11367a099f892c96023f9c2622/preview/body-v1.json",
+    url: "https://raw.githubusercontent.com/samchon/automovie/photo-models/preview/body-v1.json.gz",
   },
   ...Object.values(PHOTO_MODEL_GRAPHS).flatMap(
     (graph: IPhotoModelGraph): IPhotoModelSource[] =>
@@ -65,8 +65,7 @@ const sources: IPhotoModelSource[] = [
 ];
 
 const notice: string = [
-  "body-v1.json is AutoMovie's synthetic MPFB2 slider regression.",
-  "Training run https://github.com/samchon/automovie/actions/runs/49711485266",
+  "body-v1.json.gz is AutoMovie's synthetic MPFB2 slider regression.",
   "CC0 body and targets https://github.com/makehumancommunity/mpfb2/blob/d9648f3257a0b9712281d466245f30d656250154/LICENSE.md",
   "",
   "These TensorFlow.js graphs are MediaPipe's models as published on Kaggle,",
@@ -76,13 +75,16 @@ const notice: string = [
   ...sources.flatMap((source: IPhotoModelSource): string[] => [
     path.posix.join(source.folder, source.file.name),
     `  ${source.url}`,
-    `  ${source.file.bytes} bytes, SHA-256 ${source.file.sha256}`,
+    "sha256" in source.file
+      ? `  ${source.file.bytes} bytes, SHA-256 ${source.file.sha256}`
+      : "  Latest photo-models preview, validated with the inference decoder.",
   ]),
   "",
 ].join("\n");
 
 async function download(url: string): Promise<ArrayBuffer> {
   const response: Response = await fetch(url, {
+    cache: "no-store",
     signal: AbortSignal.timeout(TIMEOUT),
   });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
@@ -97,7 +99,7 @@ provisionPhotoModels(
 ).then(
   (result: IPhotoModelProvision): void =>
     console.log(
-      `models: ${sources.length} pinned files, ${result.fetched.length} downloaded, ${result.removed.length} removed`,
+      `models: ${sources.length} verified files, ${result.fetched.length} downloaded, ${result.removed.length} removed`,
     ),
   (error: unknown): never => {
     console.error(error instanceof Error ? error.message : error);

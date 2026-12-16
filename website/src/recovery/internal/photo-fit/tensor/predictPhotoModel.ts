@@ -1,6 +1,7 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 import "@tensorflow/tfjs-backend-cpu";
 import { add, matMul, ready, tidy, type Tensor2D } from "@tensorflow/tfjs-core";
+import { Singleton } from "tstl";
 
 import type { IPhotoModel } from "./IPhotoModel";
 import { CONTROLS, FEATURES, LEVELS } from "./dimensions";
@@ -11,6 +12,32 @@ interface IBatch {
   indices: number[];
 }
 
+type Weights = number[][] | null;
+
+/** Retain only the two complete view projections, never a photo or its partial mask. */
+export function preparePhotoPredictor(model: IPhotoModel) {
+  const front = new Singleton(() => solveWeights(model, indices(LEVELS)));
+  const paired = new Singleton(() => solveWeights(model, indices(FEATURES)));
+  return (inputs: (number | null)[][]): Promise<(number[] | null)[]> =>
+    project(model, inputs, columns => {
+      if (columns.length === FEATURES) return paired.get();
+      if (columns.length === LEVELS && columns[LEVELS - 1] === LEVELS - 1) return front.get();
+      return solveWeights(model, columns);
+    });
+}
+
+function indices(length: number): number[] {
+  return Array.from({ length }, (_, i) => i);
+}
+
+function solveWeights(model: IPhotoModel, columns: number[]): Weights {
+  // Hoerl & Kennard (1970), Ridge Regression. With standardized columns,
+  // alpha = 1 keeps duplicate levels solvable. The intercept is unpenalized.
+  const solve = AutoMovieCoreMath.prepareLinearSystem(columns.map((i: number): number[] =>
+    columns.map((j: number): number => model.gram[i][j] + (i === j ? 1 : 0))));
+  return solve ? model.cross.map(axis => solve(columns.map(j => axis[j]))) : null;
+}
+
 /**
  * Estimate synthetic sliders from the available silhouette widths.
  *
@@ -19,9 +46,17 @@ interface IBatch {
  * A side view adds evidence but cannot replace the front. Invalid rows or
  * unrepresentable fits return null in their original positions.
  */
-export async function predictPhotoModel(
+export function predictPhotoModel(
   model: IPhotoModel,
   inputs: (number | null)[][],
+): Promise<(number[] | null)[]> {
+  return preparePhotoPredictor(model)(inputs);
+}
+
+async function project(
+  model: IPhotoModel,
+  inputs: (number | null)[][],
+  select: (columns: number[]) => Weights,
 ): Promise<(number[] | null)[]> {
   const result: (number[] | null)[] = Array(inputs.length).fill(null);
   const batches: Map<number, IBatch> = new Map();
@@ -58,14 +93,8 @@ export async function predictPhotoModel(
   if (batches.size === 0) return result;
   await ready();
   for (const { columns, rows, indices } of batches.values()) {
-    // Hoerl & Kennard (1970), Ridge Regression. With standardized columns,
-    // alpha = 1 adds one unit of information along each axis, keeping even
-    // duplicate levels solvable. The intercept remains unpenalized.
-    const solve = AutoMovieCoreMath.prepareLinearSystem(columns.map((i: number): number[] =>
-      columns.map((j: number): number => model.gram[i][j] + (i === j ? 1 : 0))));
-    if (!solve) continue;
-    const weights: number[][] = model.cross.map((axis: number[]): number[] =>
-      solve(columns.map((j: number): number => axis[j])));
+    const weights = select(columns);
+    if (!weights) continue;
     const fitted: number[][] = tidy((): number[][] =>
       add<Tensor2D>(matMul(rows, weights, false, true), model.intercept).arraySync());
     for (let i = 0; i < fitted.length; ++i)
