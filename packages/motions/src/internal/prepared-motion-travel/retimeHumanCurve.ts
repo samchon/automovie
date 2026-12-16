@@ -7,6 +7,11 @@ import { retainsHumanPolynomial } from "../prepared-tracks/retainsHumanPolynomia
  * mapped, and each power p of a segment's own seconds divided by scale^p, so
  * the curve reads at t' what it read at t. Its values and origins are kept.
  * A fallible part collects range loss while preserving the owner's read order.
+ *
+ * Only internal playback places prepared tracks by translation without a
+ * loss handler. After the opening span, distinct action cuts can round to
+ * one film second. Keep their rows in order: the segment lookup skips empty
+ * interior spans and the last row owns the exact terminal value and hold.
  */
 export function retimeHumanCurve(
   curve: IAutoMovieMotionHumanPreparedCurve,
@@ -16,13 +21,22 @@ export function retimeHumanCurve(
 ): IAutoMovieMotionHumanPreparedCurve {
   let valid: boolean = true;
   let previous: number = -Infinity;
+  let previousLocal: number = -Infinity;
   const powers: number[] | undefined = scale === 1 ? undefined : [1, scale];
   const moved: IAutoMovieMotionHumanPreparedCurve = {
     ...curve,
     times: curve.times.map((t: number, index: number): number => {
       const time: number = offset + scale * t;
-      if (!Number.isFinite(time) || time <= previous ||
-          (index !== 0 && !Number.isFinite(time - previous))) valid = false;
+      if (
+        !Number.isFinite(time) ||
+        time < previous ||
+        (index !== 0 && !Number.isFinite(time - previous))
+      )
+        valid = false;
+      else if (time === previous)
+        if (index === 1 || scale !== 1 || onLoss !== undefined || t <= previousLocal)
+          valid = false;
+      previousLocal = t;
       previous = time;
       return time;
     }),

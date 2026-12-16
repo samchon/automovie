@@ -7,7 +7,9 @@ export function prepareStopSpan(
   to: number,
   share: (u: number) => number,
 ): (t: number) => number {
-  if (Object.is(from, to)) return (): number => from;
+  // A terminal span translated onto a single film second owns its last
+  // stop there and throughout the hold. Empty interior spans are skipped.
+  if (start === end || Object.is(from, to)) return (): number => to;
   const duration: number = end - start;
   const middle: number = prepareBoundedLerp(from, to)(0.5);
   const opening: (u: number) => number = prepareBoundedLerp(from, middle);
