@@ -1,3 +1,5 @@
+import type * as THREE from "three";
+
 /**
  * Three r187 binds one vertex array per geometry and program before drawing.
  * This quad owns its geometry. Both fragment programs use the same position,
@@ -5,6 +7,7 @@
  */
 export function observeFilmQuad(
   gl: WebGL2RenderingContext,
+  geometry: THREE.BufferGeometry,
   errors: string[],
   report?: (line: string) => void,
 ): { draw(): void; retired(): void } {
@@ -12,6 +15,24 @@ export function observeFilmQuad(
   // Count active storage once across the two passes. Inactive attributes,
   // driver bookkeeping and textures are outside this measurement.
   const buffers: Map<WebGLBuffer, number> = new Map();
+  // WebGLAttributes.createBuffer calls onUpload after bufferData, while
+  // the buffer is still bound. Observe every upload on this fresh geometry,
+  // including unused attributes that never appear in an active VAO.
+  const uploads: WebGLBuffer[] = [];
+  let uploadBytes = 0;
+  function observe(attribute: THREE.BufferAttribute | THREE.InterleavedBuffer, binding: number): void {
+    const previous = attribute.onUploadCallback;
+    attribute.onUpload(() => {
+      const buffer: WebGLBuffer | null = gl.getParameter(binding);
+      if (buffer === null) errors.push("unbound isolated film quad upload");
+      else uploads.push(buffer);
+      uploadBytes += attribute.array.byteLength;
+      previous.call(attribute);
+    });
+  }
+  if (geometry.index !== null) observe(geometry.index, gl.ELEMENT_ARRAY_BUFFER_BINDING);
+  for (const attribute of Object.values(geometry.attributes))
+    observe("data" in attribute ? attribute.data : attribute, gl.ARRAY_BUFFER_BINDING);
   const expected = {
     index: 6 * Uint16Array.BYTES_PER_ELEMENT,
     position: 4 * 3 * Float32Array.BYTES_PER_ELEMENT,
@@ -66,7 +87,11 @@ export function observeFilmQuad(
       const activeBufferBytes: number = [...buffers.values()].reduce((sum, n) => sum + n, 0);
       report?.("isolated quad " + JSON.stringify({
         arrays: arrays.size, buffers: buffers.size, activeBufferBytes, liveArrays, liveBuffers,
+        uploads: uploads.length, uploadBytes,
       }));
+      if (uploads.length !== buffers.size || new Set(uploads).size !== buffers.size ||
+          uploads.some((buffer) => !buffers.has(buffer)) || uploadBytes !== activeBufferBytes)
+        errors.push("isolated film quad uploaded redundant or inactive storage");
       if (arrays.size !== 2 || liveArrays !== 0)
         errors.push("isolated film quad vertex array allocation or retirement mismatch");
       if (buffers.size !== 3 || liveBuffers !== 0)

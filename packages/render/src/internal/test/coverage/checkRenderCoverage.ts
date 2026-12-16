@@ -157,7 +157,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     const isolated: IFilmIndirectStage = createFilmIndirectStage();
     const gl: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
     if (!("isVertexArray" in gl)) throw new Error("The film lifetime check requires WebGL2");
-    const quad = observeFilmQuad(gl, errors, report);
+    const quad = observeFilmQuad(gl, isolated.quad.geometry, errors, report);
     isolated.quad.onAfterRender = quad.draw;
     const buffers: Set<WebGLFramebuffer> = new Set();
     const attachments: Set<WebGLTexture> = new Set();
