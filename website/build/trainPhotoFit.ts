@@ -1,0 +1,76 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+import { PHOTO_FIT_LEVELS } from "../src/recovery/internal/photo-fit/PHOTO_FIT_LEVELS";
+import { readPhotoFit } from "../src/recovery/internal/photo-fit/readPhotoFit";
+import { predictPhotoModel, trainPhotoModel } from "../src/recovery/internal/photo-fit/tensor";
+import { loadMpfb } from "./mpfb/loadMpfb";
+import { measureMpfb } from "./mpfb-features/measureMpfb";
+import { samplePhotoControls } from "./samplePhotoControls";
+
+async function main(): Promise<void> {
+  const [root, output, stage] = process.argv.slice(2);
+  if (!root || !output || (stage !== "preview" && stage !== "release"))
+    throw new Error("Supply the MPFB2 checkout, output directory and preview or release.");
+  const samples = samplePhotoControls();
+  const preview = stage === "preview";
+  const training = preview ? samples.training.slice(0, 128) : samples.training;
+  const validation = preview ? samples.validation.slice(0, 32) : samples.validation;
+  const boundary = preview
+    ? samples.boundary.filter((_, i) => i < 64 && (i % 8 === 0 || i % 8 === 7))
+    : samples.boundary;
+
+  // Future Human calibration: generate meshes from AutoMovie Human's editable
+  // physical measurements once its detailed skin supports multiple bodies.
+  // Remeasure each realized mesh against the requested landmarks before using
+  // its labels. Keep these camera-independent sections and the held-out split,
+  // then version the physical outputs separately from MPFB's unitless sliders.
+  const body = await loadMpfb(root);
+  const profile = (controls: number[]): number[] =>
+    measureMpfb(body.mesh(controls), body.faces, PHOTO_FIT_LEVELS);
+  console.time("Fit synthetic profiles");
+  const model = await trainPhotoModel(training.map(profile), training);
+  const inputs = validation.map(profile);
+  const front = inputs.map(row => row.map((x, i) => i < PHOTO_FIT_LEVELS.length ? x : null));
+  const result = {
+    version: 1, stage, levels: PHOTO_FIT_LEVELS, model,
+    source: process.env.GITHUB_SHA,
+    assets: process.env.MPFB_REVISION,
+    counts: [training.length, validation.length, boundary.length],
+    baseline: mae(validation, validation.map(() => model.intercept)),
+    paired: mae(validation, await predictPhotoModel(model, inputs)),
+    front: mae(validation, await predictPhotoModel(model, front)),
+    boundary: mae(boundary, await predictPhotoModel(model, boundary.map(profile))),
+  };
+  console.timeEnd("Fit synthetic profiles");
+  const { model: coefficients, ...report } = result;
+  console.log(JSON.stringify(report, null, 2));
+  if (result.paired.reduce(sum) >= result.baseline.reduce(sum) ||
+      result.front.reduce(sum) >= result.baseline.reduce(sum))
+    throw new Error("The fit must improve on the training mean for both view sets.");
+  await mkdir(output, { recursive: true });
+  const file = path.join(output, "body-v1.json");
+  await writeFile(file, JSON.stringify(result));
+  const restored = readPhotoFit(JSON.parse(await readFile(file, "utf8")), stage);
+  if (JSON.stringify(restored.model) !== JSON.stringify(coefficients) ||
+      JSON.stringify(mae(validation, await predictPhotoModel(restored.model, inputs))) !== JSON.stringify(result.paired))
+    throw new Error("Published coefficients changed the held-out predictions.");
+}
+
+function sum(a: number, b: number): number {
+  return a + b;
+}
+
+function mae(targets: number[][], predicted: (number[] | null)[]): number[] {
+  return targets[0].map((_, axis) => targets.reduce((total, row, i) => {
+    const value = predicted[i]?.[axis];
+    if (value === undefined || !(value >= 0 && value <= 1))
+      throw new Error(`Invalid synthetic prediction at row ${i}, axis ${axis}.`);
+    return total + Math.abs(value - row[axis]);
+  }, 0) / targets.length);
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});
