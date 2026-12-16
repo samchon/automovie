@@ -1,1 +1,12 @@
 export { AutoMovieRecoveryHumanPhoto } from "./AutoMovieRecoveryHumanPhoto";
+export * from "./recover";
+export { AutoMovieRecoveryPhotoSession } from "./AutoMovieRecoveryPhotoSession";
+export * from "./photoMarks";
+export * from "./fit";
+export * from "./runtime";
+export type { IPhotoImage } from "./IPhotoImage";
+export type { IPhotoReader } from "./IPhotoReader";
+export type { IPhotoPortrait } from "./IPhotoPortrait";
+export type { IPhotoRequest } from "./IPhotoRequest";
+export type { IPhotoRecovery } from "./IPhotoRecovery";
+export { measureMarks } from "./measureMarks";

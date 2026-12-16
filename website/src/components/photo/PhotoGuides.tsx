@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { ReactElement } from "react";
 
-import type { IPhotoDetection } from "../../recovery/structures/IPhotoDetection";
-import type { IPhotoSilhouette } from "../../recovery/structures/IPhotoSilhouette";
+import type { IPhotoDetection } from "@automovie/recovery/photo";
+import type { IPhotoSilhouette } from "@automovie/recovery/photo";
 import { FRONT, LEVELS, SIDE } from "./photoMarks";
 import type { IEdges, IMarks, Site } from "./photoMarks";
 

@@ -1,10 +1,11 @@
+import { SITE_BASE } from "../../SITE_BASE";
 import type { ReactElement } from "react";
 import { useState } from "react";
 
-import { PHOTO_FIT_LEVELS } from "../../recovery/internal/photo-fit/PHOTO_FIT_LEVELS";
-import { fitPhotoProfile } from "./fitPhotoProfile";
-import type { IControl } from "./mpfbControls";
-import { mpfbControls, mpfbDocument } from "./mpfbControls";
+import { PHOTO_FIT_LEVELS } from "@automovie/recovery/photo";
+import { fitPhotoProfile } from "@automovie/recovery/photo";
+import type { IControl } from "@automovie/recovery/photo";
+import { mpfbControls, mpfbDocument } from "@automovie/recovery/photo";
 import type { IPhotoSheet } from "./photoMarks";
 import { savePhotoFile } from "./savePhotoFile";
 
@@ -24,8 +25,8 @@ export function PhotoControls({ photos }: { photos: readonly IPhotoSheet[] }): R
     }
     setPending(true);
     try {
-      const { estimatePhotoControls } = await import("../../recovery/PhotoFit");
-      const fit = await estimatePhotoControls(profile);
+      const { estimatePhotoControls } = await import("@automovie/recovery/photo");
+      const fit = await estimatePhotoControls(profile, SITE_BASE + "/models/photo");
       if (!fit) {
         setProblem("No fit was available. Check the outline and marks, or try adding a side photo.");
         return;

@@ -28,7 +28,8 @@ export {
   AutoMovieRecoveryOrderedLineage,
   AutoMovieRecoveryTrackLineage,
 } from "./observation";
-export { AutoMovieRecoveryHumanPhoto } from "./photo";
+export * as AutoMovieRecoveryPhoto from "./photo";
+export { AutoMovieRecoveryHumanPhoto } from "./photo/AutoMovieRecoveryHumanPhoto";
 export {
   AutoMovieRecoveryOpenContinuation,
   AutoMovieRecoveryOpenRun,

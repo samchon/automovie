@@ -58,6 +58,11 @@ const ENTRIES: readonly {
     entry: "packages/recovery/src/index.ts",
   },
   {
+    specifier: "@automovie/recovery/photo",
+    file: "recovery-photo.mjs",
+    entry: "packages/recovery/src/photo/index.ts",
+  },
+  {
     specifier: "@automovie/render",
     file: "render.mjs",
     entry: "packages/render/src/index.ts",

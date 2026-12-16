@@ -1,10 +1,20 @@
 import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanAppearance,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanError,
+  IAutoMovieHumanHeadIdentity,
+  IAutoMovieHumanMeasurements,
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanSurveyPrior,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryHumanPhotoInput,
   IAutoMovieRecoveryHumanPhotoMeasurement,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
+import { resolvePhotoParameters } from "../internal/human-photo/resolvePhotoParameters";
 import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
 
 /** Editable human body measures read from front and side photos. */
@@ -43,5 +53,72 @@ export namespace AutoMovieRecoveryHumanPhoto {
     null
   > {
     return measureRecoveryHumanPhoto(input);
+  }
+
+  /** A neutral head supplies dimensions a photo cannot determine. */
+  export interface IBaseline {
+    head: IAutoMovieHumanHeadIdentity;
+    /** Optional author choice of the body survey group. */
+    sex?: AutoMovieHumanSex;
+  }
+
+  /** Only confirmed appearance settings enter the author record. */
+  export interface IProposal {
+    baseline: IBaseline;
+    measurement?: IAutoMovieRecoveryHumanPhotoMeasurement;
+    appearance?: IAutoMovieHumanAppearance;
+  }
+
+  /** An optional survey prior applies only when resolving through Human. */
+  export interface IResolution extends IProposal {
+    prior?: IAutoMovieHumanSurveyPrior;
+  }
+
+  /** Human admission keeps missing values absent in the editable record. */
+  export interface IAdmission {
+    parameters: Readonly<IAutoMovieHumanParameters>;
+  }
+
+  /** Resolved defaults stay separate from the editable parameters. */
+  export interface IPreview<Estimate> extends IAdmission {
+    measures: IAutoMovieHumanBodyMeasures;
+    estimate?: Estimate;
+  }
+
+  /** Supply the exports of @automovie/human to admit, decode or estimate. */
+  export interface IHuman<Estimate> {
+    AutoMovieHumanParameters: {
+      admit(input: IAutoMovieHumanParameters): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
+      decode(text: string): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
+    };
+    AutoMovieHumanBodyAnatomy: {
+      resolve(input: IAutoMovieHumanParameters): IAutoMovieHumanBodyMeasures;
+    };
+    AutoMovieHumanMeasurements: {
+      convert(
+        input: IAutoMovieHumanMeasurements,
+        prior: IAutoMovieHumanSurveyPrior,
+        head: IAutoMovieHumanHeadIdentity,
+      ): IAutoMovieResult<IPreview<Estimate>, IAutoMovieHumanError, null>;
+    };
+  }
+
+  /**
+   * Assemble editable parameters without loading Human. Relative readings and
+   * unobserved fields stay absent. Use resolve for Human domain checks.
+   */
+  export function parameters(input: IProposal): IAutoMovieHumanParameters {
+    return assemblePhotoParameters(input);
+  }
+
+  /**
+   * Admit a proposal or decode an edited JSON document. Survey estimation
+   * precedes appearance checks. Human reports findings in admission order.
+   */
+  export function resolve<Estimate>(
+    input: IResolution | string,
+    human: IHuman<Estimate>,
+  ): IAutoMovieResult<IPreview<Estimate>, IAutoMovieHumanError, null> {
+    return resolvePhotoParameters(input, human);
   }
 }

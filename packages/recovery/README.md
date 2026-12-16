@@ -6,6 +6,55 @@ Recover editable section curves or rounded volumes from a registered triangle me
 
 A production made by `npx automovie create` already depends on this package. Install it yourself to recover curves from meshes in your own program.
 
+## Recover Human parameters from photos
+
+Use `AutoMovieRecoveryPhoto.recover` from `@automovie/recovery`, or import `recover` directly from `@automovie/recovery/photo`. Both accept image blobs and return editable Human parameters, measured fields, per-view readings and the facial estimates used. Supply a neutral head for dimensions the photos cannot establish.
+
+### Set up browser detection
+
+Install the package and run its asset installer once in the consuming project. Replace `public` with the directory served at the origin root.
+
+```powershell
+npm install @automovie/recovery
+node node_modules/@automovie/recovery/lib/photo-assets/install.cjs public
+```
+
+The installer downloads model files and copies the bundled workers to `public/models/photo/`. Serve that directory intact, including the source and license notices. The default reader loads `/models/photo/PhotoDetectorWorker.js` and runs detection in the browser. Set `models` to a same-origin directory such as `"/demo/models/photo"` for a different mount. The optional hair worker uses the same directory.
+
+### Confirm the observations
+
+Photograph the same upright subject from the front and side with a level camera. Return the marks you confirm on each view. Coordinates are pixel centres after image orientation, with the origin at the top left. The callback can open an editor or use previously reviewed marks.
+
+```ts
+import { recover, type IPhotoRequest } from "@automovie/recovery/photo";
+
+async function measurePerson(
+  front: Blob,
+  side: Blob,
+  baseline: IPhotoRequest["baseline"],
+  confirm: IPhotoRequest["confirm"],
+  stature?: number,
+) {
+  const result = await recover({
+    images: [{ type: "front", image: front }, { type: "side", image: side }],
+    baseline,
+    confirm,
+    stature,
+  });
+  if (!result.success) throw new Error(JSON.stringify(result.errors));
+  const { parameters, measurement, face } = result.value;
+  return { json: JSON.stringify(parameters), measurement, face };
+}
+```
+
+Pass `{ head: existingHuman.head }` as the baseline. For each view, return `{ levels: { stature: crownY, floor: floorY }, spans: {} }` and add visible spans such as `chestBreadth: { y, left, right }` on the front or `chestDepth: { y, left, right }` on the side. Omit occluded sites. Supply stature in millimetres or give a view a known reference using `length` in millimetres and `pixels`. Without scale, the report keeps ratios to height and the corresponding metric fields stay absent.
+
+Set `portrait: { index: 0, region: { left, top, width, height } }` to fit the neutral front face. The crop uses whole pixels of the oriented image. Without scale, the fit preserves baseline face width. Perspective, expression and clothing can distort the apparent dimensions. Inspect `face` and `measurement.fields` before saving. Keep the report alongside the parameter JSON to preserve provenance.
+
+For an existing detector or a non-browser host, pass an `IPhotoReader` in `reader`. Its `read` method receives the blob, optional face crop and abort signal. The caller owns that reader and its resources. With confirmed marks alone, call `measureMarks(views, stature)` to skip detection and asset installation.
+
+To validate saved JSON and inspect resolved defaults, install `@automovie/human` and call `AutoMovieRecoveryHumanPhoto.resolve(json, await import("@automovie/human"))` from the photo entry. Pass a proposal with `baseline`, `measurement` and `prior` instead of JSON to estimate missing fields from survey data. Save the returned estimate separately from the measurements.
+
 ## Example
 
 Recover curves from a mesh and rebuild the model.

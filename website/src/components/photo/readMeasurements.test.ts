@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { column, place } from "./photoMarks";
-import { photoFaceScale } from "./photoFaceScale";
 import type { IMarks, IPhotoSheet, Orientation } from "./photoMarks";
 import { readMeasurements } from "./readMeasurements";
 import { resolvePhotoParameters } from "./resolvePhotoParameters";
@@ -14,12 +13,14 @@ function sheet(type: Orientation, marks: IMarks): IPhotoSheet {
   return { id: type === "front" ? 1 : 2, file: new File([], "local.jpg"), type, marks };
 }
 
-test("a portrait uses its own scale and never treats an incomplete reference as a relative fit", () => {
-  const portrait: IMarks = { levels: {}, spans: {} };
-  assert.equal(photoFaceScale(portrait, 1600), undefined);
-  assert.ok(Number.isNaN(photoFaceScale({ ...front, length: 30 }, 1600)));
-  assert.equal(photoFaceScale(front, 1600), 1);
-  assert.equal(photoFaceScale({ ...front, length: 30, pixels: 120 }, 1600), 0.25);
+test("every Human hair swatch maps back to the same author color", async () => {
+  const { HUMAN_HAIR_SWATCHES } = await import("@automovie/human");
+  const { matchPhotoHair } = await import("./photoHairPalette");
+  for (const [color, hex] of Object.entries(HUMAN_HAIR_SWATCHES)) {
+    const rgb = Number.parseInt(hex.slice(1), 16);
+    const sample = new Uint8ClampedArray([rgb >>> 16, (rgb >>> 8) & 255, rgb & 255, 255]);
+    assert.equal(matchPhotoHair(sample)?.color, color);
+  }
 });
 
 test("face and hair edits survive Human admission and JSON reload with and without survey predictions", async () => {

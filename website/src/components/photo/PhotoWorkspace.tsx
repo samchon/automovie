@@ -1,12 +1,13 @@
 "use client";
 
+import { SITE_BASE } from "../../SITE_BASE";
 import type { ChangeEvent, ReactElement } from "react";
 import { useEffect, useReducer, useRef, useState } from "react";
 
-import type { IPhotoSilhouette } from "../../recovery/structures/IPhotoSilhouette";
+import type { IPhotoSilhouette } from "@automovie/recovery/photo";
 import { PhotoControls } from "./PhotoControls";
 import { PhotoInput } from "./PhotoInput";
-import { PhotoSession } from "./PhotoSession";
+import { AutoMovieRecoveryPhotoSession } from "@automovie/recovery/photo";
 import { NumberField } from "./PhotoEditor";
 import { PhotoResult } from "./PhotoResult";
 import type { IHead } from "./resolvePhotoParameters";
@@ -24,7 +25,7 @@ export function PhotoWorkspace({ heads }: { heads: IHead[] }): ReactElement {
   const [outcome, setOutcome] = useState<Outcome>();
   const [pending, setPending] = useState(false);
   const revision = useRef(0);
-  const [session] = useState(() => new PhotoSession());
+  const [session] = useState(() => new AutoMovieRecoveryPhotoSession(SITE_BASE + "/models/photo"));
   useEffect(() => (): void => session.close(), [session]);
 
   function invalidate(): void {

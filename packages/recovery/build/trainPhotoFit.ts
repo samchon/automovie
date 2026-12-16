@@ -1,0 +1,119 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { constants, gzipSync } from "node:zlib";
+
+import { PHOTO_FIT_LEVELS } from "../src/internal/photo-runtime/photo-fit/PHOTO_FIT_LEVELS";
+import { decodeFaceFit } from "../src/internal/photo-runtime/face-fit/faceModel";
+import type { IFaceSample } from "../src/internal/photo-training/IFaceSample";
+import { prepareFaceSampler } from "./prepareFaceSampler";
+import { evaluateFaceFit } from "../src/internal/photo-training/evaluateFaceFit";
+import { trainFaceFit } from "../src/internal/photo-training/trainFaceFit";
+import { decodePhotoFit } from "../src/internal/photo-runtime/photo-fit/decodePhotoFit";
+import { predictPhotoModel, trainPhotoModel } from "../src/internal/photo-runtime/photo-fit/tensor";
+import { preparePhotoPredictor } from "../src/internal/photo-runtime/photo-fit/tensor/preparePhotoPredictor";
+import { loadMpfb } from "./mpfb/loadMpfb";
+import { measureMpfb } from "../src/internal/photo-training/measureMpfb";
+import { samplePhotoControls } from "./samplePhotoControls";
+
+async function main(): Promise<void> {
+  const [root, output, stage] = process.argv.slice(2);
+  if (!root || !output || (stage !== "preview" && stage !== "release"))
+    throw new Error("Supply the MPFB2 checkout, output directory and preview or release.");
+  const samples = samplePhotoControls();
+  // Publication channel and sample count are independent. Only the smoke
+  // branch uses a subset. Release always uses the entire design.
+  const smoke = stage === "preview" && process.env.SAMPLE_SET === "smoke";
+  const training = smoke ? samples.training.slice(0, 128) : samples.training;
+  const validation = smoke ? samples.validation.slice(0, 32) : samples.validation;
+  const boundary = smoke
+    ? samples.boundary.filter((_, i) => i < 64 && (i % 8 === 0 || i % 8 === 7))
+    : samples.boundary;
+
+  // Future Human calibration: generate meshes from AutoMovie Human's editable
+  // physical measurements once its detailed skin supports multiple bodies.
+  // Remeasure each realized mesh against the requested landmarks before using
+  // its labels. Keep these camera-independent sections and the held-out split,
+  // then version the physical outputs separately from MPFB's unitless sliders.
+  const body = await loadMpfb(root);
+  const sampler = await prepareFaceSampler(root, body);
+  function profiles(rows: number[][], partition: "training" | "validation" | "boundary") {
+    const sample = sampler(partition);
+    const faces: IFaceSample[] = [];
+    const widths = rows.map((controls, index) => {
+      const mesh = body.mesh(controls);
+      const profile = measureMpfb(mesh, body.faces, PHOTO_FIT_LEVELS);
+      faces.push(sample(mesh, index));
+      return profile;
+    });
+    return { widths, faces };
+  }
+  console.time("Fit synthetic profiles");
+  const train = profiles(training, "training");
+  const validate = profiles(validation, "validation");
+  const stress = profiles(boundary, "boundary");
+  const model = await trainPhotoModel(train.widths, training);
+  const predict = preparePhotoPredictor(model);
+  const inputs = validate.widths;
+  const front = inputs.map(row => row.map((x, i) => i < PHOTO_FIT_LEVELS.length ? x : null));
+  const result = {
+    version: 1, stage, levels: PHOTO_FIT_LEVELS, model,
+    source: process.env.GITHUB_SHA,
+    assets: process.env.MPFB_REVISION,
+    counts: [training.length, validation.length, boundary.length],
+    baseline: mae(validation, validation.map(() => model.intercept)),
+    paired: mae(validation, await predict(inputs)),
+    front: mae(validation, await predict(front)),
+    boundary: mae(boundary, await predict(stress.widths)),
+  };
+  console.timeEnd("Fit synthetic profiles");
+  const { model: coefficients, ...report } = result;
+  console.log(JSON.stringify(report, null, 2));
+  if (result.paired.reduce(sum) >= result.baseline.reduce(sum) ||
+      result.front.reduce(sum) >= result.baseline.reduce(sum))
+    throw new Error("The fit must improve on the training mean for both view sets.");
+  await mkdir(output, { recursive: true });
+  const file = path.join(output, "body-v1.json.gz");
+  const json = JSON.stringify(result);
+  const compressed = gzipSync(json, { level: constants.Z_BEST_COMPRESSION });
+  console.log(`Coefficient bytes: ${Buffer.byteLength(json)} JSON, ${compressed.length} gzip`);
+  await writeFile(file, compressed);
+  const restored = await decodePhotoFit(new Uint8Array(await readFile(file)).buffer, stage);
+  if (JSON.stringify(restored.model) !== JSON.stringify(coefficients) ||
+      JSON.stringify(mae(validation, await predictPhotoModel(restored.model, inputs))) !== JSON.stringify(result.paired))
+    throw new Error("Published coefficients changed the held-out predictions.");
+
+  const face = await trainFaceFit(train.faces, validate.faces, stress.faces);
+  const { heldOut, calibration } = face.report;
+  console.log("Face synthetic MAE in mm", JSON.stringify({
+    axes: face.axes, enabled: face.model.enabled, ...face.report,
+  }, null, 2));
+  if (!(heldOut.fitted.reduce(sum) < heldOut.projected.reduce(sum)))
+    throw new Error("Face corrections must improve on projection on the reserved synthetic faces.");
+  const faceJson = JSON.stringify({ version: 1, stage, ...face, source: result.source, assets: result.assets });
+  const faceGzip = gzipSync(faceJson, { level: constants.Z_BEST_COMPRESSION });
+  console.log(`Face coefficient bytes: ${Buffer.byteLength(faceJson)} JSON, ${faceGzip.length} gzip`);
+  const faceFile = path.join(output, "face-v1.json.gz");
+  await writeFile(faceFile, faceGzip);
+  const decoded = await decodeFaceFit(new Uint8Array(await readFile(faceFile)).buffer, stage);
+  if (JSON.stringify(decoded) !== JSON.stringify(face.model) ||
+      JSON.stringify(evaluateFaceFit(decoded, validate.faces.slice(calibration.count))) !== JSON.stringify(heldOut))
+    throw new Error("Published facial coefficients changed the held-out predictions.");
+}
+
+function sum(a: number, b: number): number {
+  return a + b;
+}
+
+function mae(targets: number[][], predicted: (number[] | null)[]): number[] {
+  return targets[0].map((_, axis) => targets.reduce((total, row, i) => {
+    const value = predicted[i]?.[axis];
+    if (value === undefined || !(value >= 0 && value <= 1))
+      throw new Error(`Invalid synthetic prediction at row ${i}, axis ${axis}.`);
+    return total + Math.abs(value - row[axis]);
+  }, 0) / targets.length);
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -1,3 +1,4 @@
+import { SITE_BASE } from "../../SITE_BASE";
 import type {
   IAutoMovieHumanScalpHair,
   IAutoMovieRecoveryHumanPhotoFieldEstimate,
@@ -8,10 +9,10 @@ import type { ChangeEvent, ReactElement } from "react";
 
 import { LABELS } from "./photoMarks";
 import type { IPhotoSheet } from "./photoMarks";
-import { fitPhotoFace } from "./fitPhotoFace";
-import type { IFaceModel } from "../../recovery/internal/face-fit/faceModel";
-import { loadFaceFit } from "../../recovery/internal/face-fit/loadFaceFit";
-import { photoFaceScale } from "./photoFaceScale";
+import { fitPhotoFace } from "@automovie/recovery/photo";
+import type { IFaceModel } from "@automovie/recovery/photo";
+import { loadFaceFit } from "@automovie/recovery/photo";
+import { photoFaceScale } from "@automovie/recovery/photo";
 import { PhotoHair } from "./PhotoHair";
 import { NumberField } from "./PhotoEditor";
 import { savePhotoFile } from "./savePhotoFile";
@@ -87,7 +88,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     }
     setWorking(true);
     try {
-      setModel(await loadFaceFit());
+      setModel(await loadFaceFit(SITE_BASE + "/models/photo"));
     } catch {
       setModelError(true);
     } finally {

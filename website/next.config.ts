@@ -33,6 +33,7 @@ const PREBUNDLE_ALIASES: readonly [string, string][] = [
   ["@automovie/archetypes", "archetypes.mjs"],
   ["@automovie/motions", "motions.mjs"],
   ["@automovie/recovery", "recovery.mjs"],
+  ["@automovie/recovery/photo", "recovery-photo.mjs"],
   ["@automovie/render", "render.mjs"],
   ["@automovie/viewer", "viewer.mjs"],
   ["@automovie/gallery", "gallery.mjs"],

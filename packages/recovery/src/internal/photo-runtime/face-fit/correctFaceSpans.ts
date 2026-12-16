@@ -1,0 +1,16 @@
+import type { IProjection } from "./IProjection";
+import type { IFaceModel } from "./IFaceModel";
+
+/** Estimate a length in the same units as its projected chord. */
+export function correctFaceSpans(model: IFaceModel, projection: IProjection): (number | null)[] {
+  const row = projection.inputs.map((value, j) => (value - model.mean[j]) / model.scale[j]);
+  return model.weights.map((weights, i) => {
+    if (!model.enabled[i]) return null;
+    const missing = weights.reduce((sum, w, j) => sum + w * row[j], model.intercept[i]);
+    // The lost fraction 1 - projected/spatial is in [0,1). Do not
+    // extrapolate beyond the largest loss seen on the training meshes.
+    if (!(missing >= 0 && missing <= model.maximum[i])) return null;
+    const value = projection.spans[i] / (1 - missing);
+    return Number.isFinite(value) ? value : null;
+  });
+}

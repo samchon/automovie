@@ -36,11 +36,15 @@ jobs:
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install --frozen-lockfile
         id: install
-      - run: pnpm --filter @automovie/website typecheck
+      - run: pnpm --filter @automovie/recovery exec ttsc --noEmit -p build/tsconfig.json
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm --filter @automovie/website exec vitest run --maxWorkers=1 src/components/photo src/recovery
+        run: pnpm --filter @automovie/website typecheck
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm --filter @automovie/website models
+        run: pnpm --filter @automovie/recovery exec vitest run --maxWorkers=1 src/photo src/internal/photo-runtime src/internal/photo-training src/internal/human-photo
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm --filter @automovie/website exec vitest run --maxWorkers=1 src/components/photo
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm --filter @automovie/recovery models "$env:RUNNER_TEMP/photo-preview"
 
   coefficients:
     if: github.ref != 'refs/heads/ci/photo-fit-check'
@@ -67,7 +71,7 @@ jobs:
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install --frozen-lockfile
       - name: Check the sampler, geometry and TensorFlow regression
-        run: pnpm --filter @automovie/website exec vitest run --maxWorkers=1 src/recovery/internal/photo-fit src/recovery/internal/face-fit src/components/photo/fitPhotoFace.test.ts
+        run: pnpm --filter @automovie/recovery exec vitest run --maxWorkers=1 src/internal/photo-runtime/photo-fit src/internal/photo-runtime/face-fit src/internal/photo-training src/photo/fit
       - name: Read the pinned CC0 body and macro displacements
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,7 +90,7 @@ jobs:
             /src/mpfb/data/targets/nose/
       - name: Fit and replay the serialized model
         run: |
-          pnpm --filter @automovie/website exec ttsx --no-plugins -P build/tsconfig.json build/trainPhotoFit.ts "$env:GITHUB_WORKSPACE/mpfb-assets" "$env:GITHUB_WORKSPACE/coefficients" $env:STAGE
+          pnpm --filter @automovie/recovery exec ttsx --no-plugins -P build/tsconfig.json build/trainPhotoFit.ts "$env:GITHUB_WORKSPACE/mpfb-assets" "$env:GITHUB_WORKSPACE/coefficients" $env:STAGE
       - name: Store only the fitted coefficients and evaluation metadata
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:

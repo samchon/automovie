@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
-import type { IPhotoDetection } from "../../recovery/structures/IPhotoDetection";
-import type { IPhotoDetectorResult } from "../../recovery/structures/IPhotoDetectorResult";
-import type { IPhotoRegion } from "../../recovery/structures/IPhotoRegion";
-import type { IPhotoSilhouette } from "../../recovery/structures/IPhotoSilhouette";
+import type { IPhotoDetection } from "@automovie/recovery/photo";
+import type { IPhotoDetectorResult } from "@automovie/recovery/photo";
+import type { IPhotoRegion } from "@automovie/recovery/photo";
+import type { IPhotoSilhouette } from "@automovie/recovery/photo";
 import { PhotoEditor } from "./PhotoEditor";
 import type { IMarks, IPhotoSheet } from "./photoMarks";
-import type { PhotoSession } from "./PhotoSession";
+import type { AutoMovieRecoveryPhotoSession } from "@automovie/recovery/photo";
 
 interface IProps {
   active: boolean;
   sheet: IPhotoSheet;
-  session: PhotoSession;
+  session: AutoMovieRecoveryPhotoSession;
   update: (marks: IMarks) => void;
   guide: (mask: IPhotoSilhouette | null, face: IPhotoDetection["face"]) => void;
   remove: () => void;

@@ -1,0 +1,11 @@
+/** One detector file or a rolling model validated against its reader. */
+export interface IPhotoModelSource {
+  /** Folder under the models root, with `/` separators; empty for the root. */
+  folder: string;
+
+  /** Only immutable files can reuse a local copy. */
+  file: { name: string; bytes: number; sha256: string } | { name: string; validate(bytes: ArrayBuffer): Promise<void> };
+
+  /** The address the file is downloaded from. */
+  url: string;
+}

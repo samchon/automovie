@@ -1,32 +1,8 @@
-import type {
-  AutoMovieRecoveryHumanPhotoBreadthField,
-  AutoMovieRecoveryHumanPhotoDepthField,
-  AutoMovieRecoveryHumanPhotoHeightField,
-  IAutoMovieRecoveryHumanPhotoHeight,
-  IAutoMovieRecoveryHumanPhotoLevel,
-  IAutoMovieRecoveryHumanPhotoView,
-  IAutoMovieRecoveryHumanPhotoWidth,
-} from "@automovie/interface";
+import { FRONT, LEVELS, SIDE } from "@automovie/recovery/photo";
+import type { IEdges, IMarks, IPhotoFace, IPhotoSilhouette, Orientation, Site, Span } from "@automovie/recovery/photo";
 
-import type { IPhotoSilhouette } from "../../recovery/structures/IPhotoSilhouette";
-import type { IPhotoFace } from "../../recovery/structures/IPhotoFace";
-
-export type Orientation = IAutoMovieRecoveryHumanPhotoView["type"];
-export type Level = "floor" | "crotch" | "malleolus" | AutoMovieRecoveryHumanPhotoHeightField;
-export type Span = AutoMovieRecoveryHumanPhotoBreadthField | AutoMovieRecoveryHumanPhotoDepthField;
-export type Site = Level | Span;
-
-export const LEVELS: readonly Level[] = [
-  "stature", "floor", "waistHeight", "acromialHeight", "cervicaleHeight",
-  "sideNeckPointHeight", "suprasternaleHeight", "axillaHeight", "glutealFurrowHeight",
-  "midpatellaHeight", "calfHeight", "crotch", "malleolus",
-];
-export const FRONT: readonly AutoMovieRecoveryHumanPhotoBreadthField[] = [
-  "bideltoidBreadth", "chestBreadth", "waistBreadth", "hipBreadth",
-];
-export const SIDE: readonly AutoMovieRecoveryHumanPhotoDepthField[] = [
-  "chestDepth", "waistDepth", "buttockDepth",
-];
+export { FRONT, LEVELS, SIDE };
+export type { IEdges, IMarks, Orientation, Site };
 
 export const LABELS: Record<Site | "inseam", string> = {
   stature: "Top of head",
@@ -51,19 +27,6 @@ export const LABELS: Record<Site | "inseam", string> = {
   waistDepth: "Natural waist depth",
   buttockDepth: "Buttock depth",
 };
-
-export interface IEdges {
-  y?: number;
-  left?: number;
-  right?: number;
-}
-
-export interface IMarks {
-  levels: Partial<Record<Level, number>>;
-  spans: Partial<Record<Span, IEdges>>;
-  length?: number;
-  pixels?: number;
-}
 
 export interface IPhotoSheet {
   id: number;
@@ -96,41 +59,4 @@ export function place(marks: IMarks, site: Site, x: number, y: number): IMarks {
     ? { ...edges, right: x }
     : { left: x, y };
   return { ...marks, spans: { ...marks.spans, [site]: next } };
-}
-
-/** Never carry a partial or occluded span to the measurement API. */
-function widths<T extends Span>(marks: IMarks, fields: readonly T[]): IAutoMovieRecoveryHumanPhotoWidth<T>[] {
-  const result: IAutoMovieRecoveryHumanPhotoWidth<T>[] = [];
-  for (const field of fields) {
-    const edges: IEdges | undefined = marks.spans[field];
-    if (edges?.left !== undefined && edges.right !== undefined && edges.y !== undefined)
-      result.push({ field, left: edges.left, right: edges.right, source: "corrected" });
-  }
-  return result;
-}
-
-function level(y: number): IAutoMovieRecoveryHumanPhotoLevel {
-  return { y, source: "corrected" };
-}
-
-/** Only confirmed points are observations. Detector guides never enter the fit on their own. */
-export function photoView({ type, marks }: Pick<IPhotoSheet, "type" | "marks">): IAutoMovieRecoveryHumanPhotoView {
-  const { levels, length, pixels } = marks;
-  const heights: IAutoMovieRecoveryHumanPhotoHeight[] = [];
-  for (const field of LEVELS) {
-    if (field === "floor" || field === "crotch" || field === "malleolus") continue;
-    const y: number | undefined = levels[field];
-    if (y !== undefined) heights.push({ field, ...level(y) });
-  }
-  const common = {
-    heights,
-    ...(levels.floor === undefined ? {} : { floor: level(levels.floor) }),
-    ...(levels.crotch === undefined || levels.malleolus === undefined ? {} : {
-      inseam: { crotch: level(levels.crotch), malleolus: level(levels.malleolus) },
-    }),
-    ...(length === undefined || pixels === undefined ? {} : { reference: { length, pixels } }),
-  };
-  return type === "front"
-    ? { ...common, type, widths: widths(marks, FRONT) }
-    : { ...common, type, widths: widths(marks, SIDE) };
 }

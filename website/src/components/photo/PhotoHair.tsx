@@ -1,9 +1,10 @@
+import { SITE_BASE } from "../../SITE_BASE";
 import type { IAutoMovieHumanScalpHair } from "@automovie/interface";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent, ReactElement } from "react";
 
-import { projectedHairSpan, type IPhotoHairReading } from "../../recovery/internal/photo-hair/readPhotoHair";
-import type { IHairMatch } from "./matchPhotoHair";
+import { createPhotoHairWorker, projectedHairSpan, type IPhotoHairReading } from "@automovie/recovery/photo";
+import type { IHairMatch } from "@automovie/recovery/photo";
 import { column } from "./photoMarks";
 import { NumberField } from "./PhotoEditor";
 
@@ -88,7 +89,7 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
       context.imageSmoothingQuality = "high";
       context.drawImage(image, 0, 0, 512, 512);
       const frame = context.getImageData(0, 0, 512, 512);
-      const task = new Worker(new URL("../../recovery/package/PhotoHairWorker.ts", import.meta.url));
+      const task = createPhotoHairWorker(SITE_BASE + "/models/photo");
       worker.current = task;
       setPending(true);
       task.onerror = failure;
@@ -104,7 +105,7 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
           return;
         }
         try {
-          const { matchPhotoHair } = await import("./matchPhotoHair");
+          const { matchPhotoHair } = await import("./photoHairPalette");
           if (request !== revision.current) return;
           const result = matchPhotoHair(data.reading.pixel);
           const paint = overlay.current?.getContext("2d");
@@ -143,7 +144,7 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
       if (!context) throw new Error("Missing canvas context");
       context.drawImage(image, left, top, 1, 1, 0, 0, 1, 1);
       const pixel = context.getImageData(0, 0, 1, 1).data;
-      const { matchPhotoHair } = await import("./matchPhotoHair");
+      const { matchPhotoHair } = await import("./photoHairPalette");
       if (request !== revision.current) return;
       const result = matchPhotoHair(pixel);
       if (result) setMatch(result);
