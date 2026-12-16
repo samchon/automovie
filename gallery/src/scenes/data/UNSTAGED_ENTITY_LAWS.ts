@@ -37,6 +37,8 @@ export const UNSTAGED_ENTITY_LAWS: Readonly<Record<string, string>> = {
   "AutoMovieMotionCrab.alternatingTetrapod": "There is no stock crab with leg bindings.",
   "AutoMovieMotionCrab.metachronal": "There is no stock crab with leg bindings.",
   "AutoMovieMotionFrog.hop": "There is no stock frog with jump and landing effectors.",
+  "AutoMovieMotionGarmentClosures.prepare": "Binding the fasteners produces no motion. Operating them needs hand and brace contacts on paired panel vertices, which the rigid stage jacket lacks.",
+  "AutoMovieMotionGarmentDressing.prepare": "Checks custody and cuff passage on an existing material trajectory. The rigid jacket study has no sewn cuff particles or material velocities.",
   "AutoMovieMotionInvertebrate.insectTripod": "The stock bee has wing hinges but has no leg effectors for the stride clock.",
   "AutoMovieMotionInvertebrate.myriapodTravel": "There is no stock myriapod with a segmented body and leg bindings.",
   "AutoMovieMotionInvertebrate.spiderTetrapod": "There is no stock spider with leg bindings.",

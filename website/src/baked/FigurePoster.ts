@@ -144,7 +144,7 @@ export namespace FigurePoster {
     for (const index of new Set([...chosen, key])) {
       for (const figure of frames[index]!.figures)
         for (const point of Object.values(figure)) grow(box, point);
-      const geometry: IOutline[] = outlines(frames[index]!, shapes, camera);
+      const geometry: IOutline[] = outlines(frames[index]!, shapes, camera, take.cloth);
       drawn.set(index, geometry);
       for (const polygon of geometry)
         for (const point of polygon.points) grow(box, point);
@@ -242,8 +242,11 @@ export namespace FigurePoster {
     /** Its opacity. */
     opacity: number;
 
-    /** Its hull, in order around it. */
+    /** The hull of a prop or the projected vertices of a sewn surface. */
     points: FigureProjection.IPoint[];
+
+    /** Projected triangles preserve openings between the legs. */
+    triangles?: readonly number[];
 
     /** Its mean depth toward the viewer. */
     depth: number;
@@ -254,6 +257,7 @@ export namespace FigurePoster {
     frame: FigureProjection.IFrame,
     shapes: readonly PropShapes.IShape[],
     camera: FigureProjection.ICamera,
+    cloth: ITake.ICloth | undefined,
   ): IOutline[] {
     const out: IOutline[] = [];
     shapes.forEach((shape: PropShapes.IShape, i: number): void => {
@@ -292,14 +296,18 @@ export namespace FigurePoster {
         });
       }
     });
-    const surfaces: { positions: readonly number[]; colour: string; opacity: number }[] =
+    const surfaces: { positions: readonly number[]; colour: string; opacity: number; triangles?: readonly number[] }[] =
       frame.water.map((positions) => ({ positions, colour: "#439dc6", opacity: 0.42 }));
-    if (frame.cloth !== undefined) surfaces.push({
-      positions: frame.cloth, colour: "#855b3e", opacity: 1,
-    });
+    if (frame.cloth !== undefined) {
+      const triangles = cloth?.topology.physicalVertices && cloth.topology.indices;
+      surfaces.push({
+        positions: frame.cloth, colour: cloth?.finish ? COLOUR.figures[1]! : "#855b3e", opacity: 1,
+        ...(triangles ? { triangles } : {}),
+      });
+    }
     for (const positions of frame.textiles)
       surfaces.push({ positions, colour: "#855b3e", opacity: 1 });
-    for (const { positions, colour, opacity } of surfaces) {
+    for (const { positions, colour, opacity, triangles } of surfaces) {
       const projected: FigureProjection.IPoint[] = [];
       for (let i: number = 0; i < positions.length; i += 3)
         projected.push(FigureProjection.project(
@@ -309,7 +317,7 @@ export namespace FigurePoster {
         out.push({
           colour,
           opacity,
-          points: hull(projected),
+          ...(triangles ? { points: projected, triangles } : { points: hull(projected) }),
           depth: projected.reduce((sum, point) => sum + point.depth, 0) / projected.length,
         });
     }
@@ -361,6 +369,23 @@ export namespace FigurePoster {
     return [...lower.slice(0, -1), ...upper.slice(0, -1)];
   }
 
+  /** Wind all triangles alike so overlapping panels add under SVG's nonzero fill rule. */
+  function path(
+    { points, triangles }: IOutline,
+    px: (p: FigureProjection.IPoint) => [string, string],
+  ): string {
+    const screen = points.map((point) => px(point).join(" "));
+    if (!triangles) return `M${screen.join("L")}Z`;
+    const faces: string[] = [];
+    for (let i: number = 0; i < triangles.length; i += 3) {
+      const a = triangles[i]!, b = triangles[i + 1]!, c = triangles[i + 2]!;
+      const p = points[a]!, q = points[b]!, r = points[c]!;
+      const positive = (q.x - p.x) * (r.y - p.y) >= (q.y - p.y) * (r.x - p.x);
+      faces.push(`M${screen[a]}L${screen[positive ? b : c]}L${screen[positive ? c : b]}Z`);
+    }
+    return faces.join("");
+  }
+
   /** A frame's props and figures in painter's order: whatever is farther first. */
   function scene(
     frame: FigureProjection.IFrame,
@@ -372,7 +397,7 @@ export namespace FigurePoster {
       ...outlines.map(
         (outline: IOutline): IDrawn => ({
           depth: outline.depth,
-          text: `<path d="M${outline.points.map((p: FigureProjection.IPoint): string => px(p).join(" ")).join("L")}Z" fill="${outline.colour}" stroke="${outline.colour}" stroke-width="1.5" stroke-linejoin="round"${outline.opacity < 1 ? ` opacity="${round(outline.opacity, 2)}"` : ""}/>`,
+          text: `<path d="${path(outline, px)}" fill="${outline.colour}" stroke="${outline.colour}" stroke-width="1.5" stroke-linejoin="round"${outline.opacity < 1 ? ` opacity="${round(outline.opacity, 2)}"` : ""}/>`,
         }),
       ),
       ...figures(frame, px, scale).map(

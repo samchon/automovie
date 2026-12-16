@@ -46,6 +46,33 @@ export function checkEntityTakeSurfaces(
     !isDeepStrictEqual(initial, frames.at(-1)!.mesh.positions),
     "the cloth holds its rest mesh throughout the exchange",
   );
+  if (motion.cloth.name === "AutoMovieMotionCloth.capsuleExchange") return;
+  const map = baked.cloth.topology.physicalVertices;
+  assert.ok(map && baked.cloth.finish, "the garment lost its sewn topology or finish");
+  assert.equal(map.vertices.length * 3, initial.length);
+  assert.ok(map.sources.length < map.vertices.length, "the side seams need separate panel vertices");
+  const aliases: Map<number, number> = new Map();
+  for (const [draw, source] of map.vertices.entries()) {
+    assert.ok(source !== null && map.sources[source]?.domain === motion.cloth.subject);
+    const first = aliases.get(source);
+    if (first === undefined) aliases.set(source, draw);
+    else for (const { mesh } of frames)
+      for (let axis = 0; axis < 3; axis++)
+        assert.equal(mesh.positions[3 * draw + axis], mesh.positions[3 * first + axis], "a seam opened");
+  }
+  const final = frames.at(-1)!.mesh.positions;
+  if (motion.cloth.name === "AutoMovieMotionGarmentPose.carry") {
+    const lift = motion.cloth.lift;
+    // Roundoff in the world-metre translation of this metre-scale cut.
+    assert.ok(initial.every((value, i) =>
+      Math.abs(final[i]! - value - (i % 3 === 1 ? lift : 0)) < 1e-12,
+    ), "the lift must carry the whole cut without stretching it");
+  } else {
+    assert.ok(initial.some((value, i) => i % 3 === 2 && final[i]! < value),
+      "the bending cuff must move backward");
+    assert.ok(initial.every((value, i) => initial[i - i % 3]! >= 0 || final[i] === value),
+      "the opposite leg must stay in place");
+  }
 }
 
 /** A wave or wake changes the surface. A fountain changes the spray. */

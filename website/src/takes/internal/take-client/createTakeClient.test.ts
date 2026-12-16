@@ -118,6 +118,32 @@ describe("createTakeClient", () => {
     assert.equal(recent.cost, 0);
   });
 
+  test("counts sewn vertices even when there is no rigid track", async () => {
+    const recent: ICostCache<ITakeResult> = createCostCache(256, 1);
+    const take: ITake = made(0);
+    take.track.orders = [];
+    take.cloth = {
+      subject: "cut", status: "solved",
+      topology: {
+        indices: [0, 1, 2], uvs: null,
+        physicalVertices: {
+          vertices: [0, 1, 2],
+          sources: [0, 1, 2].map((id) => ({ id, domain: "cut" })),
+        },
+      },
+      frames: [{
+        domain: "cut", step: 0, bounds: null,
+        mesh: { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null },
+      }],
+    };
+    const client = createTakeClient(async () => () => ({ kind: "take", take }), recent);
+    assert.equal((await client.take("sewn", composition("a"), 24)).kind, "take");
+    assert.equal(recent.entries.size, 0, "the seam map puts the cut over budget");
+    delete take.cloth.topology.physicalVertices;
+    await client.take("plain", composition("b"), 24);
+    assert.equal(recent.entries.size, 1, "the same unsewn triangle fits");
+  });
+
   test("keeps a held take whole after the cache evicts it", async () => {
     const recent: ICostCache<ITakeResult> = createCostCache(1000, 1);
     const { client } = clientFor(8, recent);

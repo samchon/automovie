@@ -189,12 +189,12 @@ function takeKey(identity: string, preview: boolean): string {
 /** Count the data retained by one cached take, including shared mesh topology once. */
 function takeCost(take: ITake): number {
   let bytes: number = take.track.values.buffer.byteLength;
-  const arrays: Set<readonly number[]> = new Set();
-  function add(data: readonly number[] | null): void {
+  const arrays: Set<readonly unknown[]> = new Set();
+  function add(data: readonly unknown[] | null, recordBytes: number = 0): void {
     if (data === null || arrays.has(data)) return;
     arrays.add(data);
-    // Numeric fields occupy up to eight bytes each in the stored arrays.
-    bytes += 32 + 8 * data.length;
+    // Each slot stores a number or reference. Include any records the array owns.
+    bytes += 32 + (8 + recordBytes) * data.length;
   }
   for (const track of take.water ?? []) {
     add(track.topology.uvs);
@@ -213,6 +213,11 @@ function takeCost(take: ITake): number {
   for (const { topology, frames } of softTracks) {
     add(topology.uvs);
     add(topology.indices);
+    if (topology.physicalVertices) {
+      add(topology.physicalVertices.vertices);
+      // Each physical point owns an id and a reference to the shared domain.
+      add(topology.physicalVertices.sources, 32 + 2 * 8);
+    }
     for (const { mesh } of frames) {
       add(mesh.positions);
       add(mesh.normals);

@@ -78,7 +78,8 @@ export namespace ITake {
   /** One cloth panel and its deformations in film order. */
   export interface ICloth {
     subject: string;
-    topology: IMeshTopology;
+    topology: IMeshTopology & Pick<IAutoMovieMesh, "physicalVertices">;
+    finish?: IAutoMovieRenderSoftPropFrame["finish"];
     status: IAutoMovieRenderSoftPropFrame["status"];
     frames: (Omit<IAutoMovieSoftBodySurface, "mesh"> & IFramedMesh)[];
   }

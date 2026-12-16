@@ -89,4 +89,15 @@ async function replays(
     assert.ok(start && typeof start === "object" && "scored" in start && start.scored === false);
     assert.ok(late && typeof late === "object" && "scored" in late && late.scored === true);
   }
+  if (name === "AutoMovieMotionGarmentClosures.prepare") {
+    assert.ok(start && typeof start === "object" && "contacts" in start && start.contacts === 0);
+    assert.ok(late && typeof late === "object" && "contacts" in late && late.contacts === 3);
+  }
+  if (name === "AutoMovieMotionGarmentDressing.prepare") {
+    for (const [time, owners] of [[5, ["grip", "wearer"]], [6, ["wearer"]], [12, ["hanger"]]] as const) {
+      const sample = plan.read(time);
+      assert.ok(sample && typeof sample === "object" && "owners" in sample);
+      assert.deepEqual(sample.owners, owners);
+    }
+  }
 }

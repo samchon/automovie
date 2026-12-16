@@ -101,8 +101,8 @@ export namespace ScenePlayer {
       : { success: false, value: null, refusal: result.refusal };
   }
 
-  /** Build the scene of a computed take. */
-  function build(record: IScene, take: ITake, prior?: IPlaygroundRefusal): IScenePlayer.IResult {
+  /** Build an already decoded take. Outside a page use the default viewport palette. */
+  export function build(record: IScene, take: ITake, prior?: IPlaygroundRefusal): IScenePlayer.IResult {
     const track: SceneTrack.ITrack = take.track;
     const reader: SceneTrack.IPrepared = SceneTrack.prepare(track);
     const { width, offsets }: SceneTrack.IReader = reader;
@@ -114,18 +114,21 @@ export namespace ScenePlayer {
         (track.duration !== take.duration ||
           track.frames !==
             AutoMovieRenderFrameGrid.last(take.duration, track.fps) + 1)) ||
-      width === 0 ||
+      // A sewn surface can animate without a rigid group. Its own track must be complete.
+      (width === 0 && (
+        take.cloth?.frames.length !== track.frames ||
+        !take.cloth.topology.indices?.length ||
+        take.cloth.frames.some(({ mesh }) => mesh.positions.length < 9)
+      )) ||
       track.orders.length !== take.figures.length + take.props.length ||
       track.orders.some((order: string[]): boolean => order.length === 0) ||
       track.values.length !== track.frames * width
     )
       throw new Error(`The scene ${record.id} has no trackable take.`);
     const scene: THREE.Scene = new THREE.Scene();
-    const style: CSSStyleDeclaration = getComputedStyle(
-      document.documentElement,
-    );
+    const style = typeof document === "undefined" ? undefined : getComputedStyle(document.documentElement);
     scene.background = new THREE.Color(
-      style.getPropertyValue("--am-viewport").trim() || "#e9e6df",
+      style?.getPropertyValue("--am-viewport").trim() || "#e9e6df",
     );
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8a83, 1.2));
     const sun: THREE.DirectionalLight = new THREE.DirectionalLight(
@@ -185,12 +188,13 @@ export namespace ScenePlayer {
       : AutoMovieRenderSceneLayout.buildSoftProps(scene);
     let drawnCloth: number = 0;
     function softFrame(index: number): IAutoMovieRenderSoftPropFrame[] {
-      return softTracks.flatMap(({ subject, status, topology, frames, cordRadius }) => {
+      return softTracks.flatMap(({ subject, status, topology, frames, cordRadius, finish }) => {
         const frame = frames[index];
         return frame === undefined ? [] : [{
           subject,
           status,
           surface: { ...frame, mesh: { ...topology, ...frame.mesh, skin: null } },
+          ...(finish === undefined ? {} : { finish }),
           ...(cordRadius === undefined ? {} : { cordRadius }),
         }];
       });
@@ -344,7 +348,7 @@ export namespace ScenePlayer {
       ),
       new THREE.LineBasicMaterial({
         color: new THREE.Color(
-          style.getPropertyValue("--am-viewport-grid").trim() || "#c9c4ba",
+          style?.getPropertyValue("--am-viewport-grid").trim() || "#c9c4ba",
         ),
       }),
     );

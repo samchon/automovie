@@ -45,7 +45,8 @@ export function checkEntityTake(
     ...motion.laws.map(({ subject }) => subject),
     ...(motion.groups ?? []).flatMap(({ subjects }) => subjects),
   ];
-  if (motion.cloth !== undefined) subjects.push(motion.cloth.capsule);
+  if (motion.cloth?.name === "AutoMovieMotionCloth.capsuleExchange")
+    subjects.push(motion.cloth.capsule);
   const { offsets, width } = SceneTrack.prepare(baked.track);
   const { values, frames } = baked.track;
   assert.equal(

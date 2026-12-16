@@ -121,10 +121,14 @@ export namespace PlaygroundAddress {
         value.water.every((law: unknown): boolean =>
           record(law) && token(law.name) && token(law.subject) && record(law.params),
         ))) && (value.cloth === undefined || (record(value.cloth) &&
-          value.cloth.name === "AutoMovieMotionCloth.capsuleExchange" &&
-          token(value.cloth.subject) && token(value.cloth.capsule) &&
-          record(value.cloth.velocity) && numeric(value.cloth.velocity.x) &&
-          numeric(value.cloth.velocity.y) && numeric(value.cloth.velocity.z)));
+          token(value.cloth.subject) && (
+            (value.cloth.name === "AutoMovieMotionGarmentPose.prepare" && numeric(value.cloth.bend)) ||
+            (value.cloth.name === "AutoMovieMotionGarmentPose.carry" && numeric(value.cloth.lift)) ||
+            (value.cloth.name === "AutoMovieMotionCloth.capsuleExchange" &&
+              token(value.cloth.capsule) && record(value.cloth.velocity) &&
+              numeric(value.cloth.velocity.x) && numeric(value.cloth.velocity.y) &&
+              numeric(value.cloth.velocity.z))
+          )));
   }
 
   /** Canonicalize cuts without changing a saved composition's other data. */

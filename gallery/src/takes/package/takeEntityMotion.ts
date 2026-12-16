@@ -6,6 +6,7 @@ import { PlaygroundConstraintRefusal } from "../../playground/package/Playground
 import { playgroundEntityGroupLaw } from "../../playground/package/playgroundEntityGroupLaw";
 import { playgroundEntityLaw } from "../../playground/package/playgroundEntityLaw";
 import { playgroundFracture } from "../../playground/package/playgroundFracture";
+import { playgroundTrousers } from "../../playground/package/playgroundTrousers";
 import { playgroundWaterLaw } from "../../playground/package/playgroundWaterLaw";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
@@ -177,8 +178,8 @@ export function takeEntityMotion(
         if (plan !== null) register(law.name, law.subjects[member]!, plan);
       });
   }
-  let cloth: NonNullable<ReturnType<typeof playgroundClothExchange>["value"]> | undefined;
-  if (motion.cloth !== undefined) {
+  let cloth: ((seconds: number) => IAutoMovieRenderSoftPropFrame) | undefined;
+  if (motion.cloth?.name === "AutoMovieMotionCloth.capsuleExchange") {
     const { subject, capsule, name, velocity } = motion.cloth;
     const textile = entityFor(subject, "entityMotion.cloth.subject");
     const tip = entityFor(capsule, "entityMotion.cloth.capsule");
@@ -189,10 +190,27 @@ export function takeEntityMotion(
       warnings.push(...(setup.warnings ?? []));
       if (!setup.success) errors.push(...setup.errors);
       if (setup.value !== null && withinStudy(name, capsule, setup.value.prop)) {
-        cloth = setup.value;
+        cloth = setup.value.at;
         displayed.add(subject);
-        register(name, capsule, cloth.prop);
-        addTrack(name, subject, cloth.prop.start, cloth.prop.end);
+        register(name, capsule, setup.value.prop);
+        addTrack(name, subject, setup.value.prop.start, setup.value.prop.end);
+      }
+    }
+  } else if (motion.cloth !== undefined) {
+    const { subject, name } = motion.cloth;
+    if (placed.has(subject))
+      errors.push(PlaygroundConstraintRefusal.finding(
+        subject, "entityMotion.cloth.subject", subject,
+        "The sewn cut and a rigid prop share an identity.",
+        "Give the cut its own subject.",
+      ));
+    else {
+      const setup = PlaygroundConstraintRefusal.located(playgroundTrousers(motion.cloth, motion.end), subject);
+      warnings.push(...(setup.warnings ?? []));
+      if (!setup.success) errors.push(...setup.errors);
+      else {
+        cloth = setup.value;
+        addTrack(name, subject, 0, motion.end);
       }
     }
   }
@@ -300,14 +318,20 @@ export function takeEntityMotion(
     return { success: false, value: null, errors, warnings };
   let fabric: ITake.ICloth | undefined;
   if (cloth !== undefined) {
-    const first: IAutoMovieRenderSoftPropFrame = cloth.at(times[0]!);
-    const { indices, uvs } = first.surface.mesh;
+    const first: IAutoMovieRenderSoftPropFrame = cloth(times[0]!);
+    const { indices, uvs, physicalVertices } = first.surface.mesh;
     fabric = {
       subject: first.subject,
       status: first.status,
-      topology: { indices, uvs },
+      topology: {
+        indices,
+        // Mirroring a panel can put -0 on its edge. The take header uses JSON's single zero.
+        uvs: uvs === null ? null : uvs.map((coordinate) => coordinate === 0 ? 0 : coordinate),
+        ...(physicalVertices === undefined ? {} : { physicalVertices }),
+      },
+      ...(first.finish === undefined ? {} : { finish: first.finish }),
       frames: times.map((time, frame) => {
-        const { mesh, ...surface } = frame === 0 ? first.surface : cloth.at(time).surface;
+        const { mesh, ...surface } = frame === 0 ? first.surface : cloth(time).surface;
         return { ...surface, mesh: { positions: mesh.positions, normals: mesh.normals } };
       }),
     };
