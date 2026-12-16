@@ -18,6 +18,7 @@ import type { IFabricSide } from "./IFabricSide";
 import { fabricCantilever } from "./fabricCantilever";
 import { measureFabric } from "./measureFabric";
 import { prepareFabricCurvature } from "./prepareFabricCurvature";
+import { prepareFabricPotential } from "./prepareFabricPotential";
 import { stepFabricCoupon } from "./stepFabricCoupon";
 import { validateGarmentFabric } from "./validateGarmentFabric";
 
@@ -124,6 +125,7 @@ export function prepareGarmentFabric(
   if (errors.length) return { success: false, errors, value: null };
   if (!(mass > 0 && Number.isFinite(mass))) return refuseGeometry("measurement", "Invalid fabric mass");
   const averagedFaces: number[] = [];
+  const unresolvedFaces: number[] = [];
   const boundary: boolean[] = stencils.map((stencil) => stencil.some((s) => !s.neighbor));
   const curvature: IFabricCurvature[][] = stencils.map((stencil, i) =>
     boundary[i] ? [] : prepareFabricCurvature(stencil, i, averagedFaces));
@@ -144,6 +146,7 @@ export function prepareGarmentFabric(
     const neighbors: Set<number> = new Set();
     for (let j: number = 0; j < 3; ++j)
       for (const face of inside.get(indices[3*i+j]!) ?? []) neighbors.add(face);
+    if (!neighbors.size) unresolvedFaces.push(i);
     curvature[i] = prepareFabricCurvature(stencil, i, averagedFaces,
       Array.from(neighbors, (face) => curvature[face]!));
   }
@@ -154,7 +157,8 @@ export function prepareGarmentFabric(
   if (errors.length) return { success: false, errors, value: null };
   const material: IAutoMovieGarmentFabric = { ...fabric };
   return { success: true, value: {
-    fabric: material, mass, averagedFaces,
+    fabric: material, mass, averagedFaces, unresolvedFaces,
+    potential: (): Fabric.IPotential => prepareFabricPotential(material, count, elements, bends, curvature, boundary),
     measure: (positions: readonly IAutoMovieVector3[], normals: readonly IAutoMovieVector3[]): Fabric.Result<Fabric.IMeasurement> =>
       measureFabric(material, count, elements, bends, curvature, boundary, positions, normals),
     step: (step: Fabric.IStep): Fabric.Result<Fabric.IResponse> => stepFabricCoupon(material, step),

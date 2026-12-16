@@ -69,6 +69,34 @@ describe("garmentFabric", () => {
     assert.ok(nclose(held.bending, 0, tolerance));
   });
 
+  it("uses independent packed workspaces and transmits no net force or torque", () => {
+    const mesh = strip(4, false);
+    const reader = admit(Fabric.prepare(mesh, patch(warp), woven));
+    const solver = reader.potential();
+    const p = Float64Array.from(mesh.flat.flatMap(({ x, y }) => [1.1*x, y + 0.03*x, 0.04*x*x]));
+    const forces = new Float64Array(p.length);
+    const first = admit(solver.evaluate(p, forces));
+    assert.deepEqual(admit(solver.energy(p)), first);
+    const held = forces.slice();
+    const rest = Float64Array.from(mesh.flat.flatMap(({ x, y }) => [x, y, 0]));
+    const second = admit(solver.evaluate(rest, forces));
+    assert.ok(second.bending === 0 && second.membrane === 0 && forces.every((x) => x === 0));
+    assert.ok(!solver.evaluate(p, p).success);
+    assert.deepEqual(admit(reader.potential().evaluate(p, forces)), first);
+    assert.deepEqual(forces, held);
+    let fx: number = 0;
+    let fy: number = 0;
+    let fz: number = 0;
+    let moment: number = 0;
+    for (let i: number = 0; i < forces.length; i += 3) {
+      fx += forces[i]!;
+      fy += forces[i+1]!;
+      fz += forces[i+2]!;
+      moment += p[i]! * forces[i+1]! - p[i+1]! * forces[i]!;
+    }
+    assert.ok(Math.hypot(fx, fy, fz) < tolerance && Math.abs(moment) < tolerance);
+  });
+
   it("resolves warp, weft and bias reactions after rotation, diagonal flips and spatial refinement", () => {
     // 10% extension gives Green strain 0.105. At 45 degrees each yarn
     // receives half that strain and the engineering shear has magnitude 0.105.
@@ -107,6 +135,19 @@ describe("garmentFabric", () => {
       assert.ok(nclose(response.strain, material === woven ? 0.01 : 0.1, tolerance));
       // A 10 cm horizontal cantilever, 0.2 kg/m² under 1 m/s².
       assert.ok(nclose(admit(reader.cantilever(0.1, 1)), material === woven ? 0.000125 : 0.00125, tolerance));
+    }
+  });
+
+  it("flags transverse curvature that no number of longitudinal subdivisions can observe", () => {
+    for (const n of [16, 64]) {
+      const mesh = strip(n, false);
+      const reader = admit(Fabric.prepare(mesh, patch(warp), woven));
+      // With samples only at y=0 and y=1/4, the bowed section y(1/4-y)
+      // and the flat section agree at every vertex.
+      const held = admit(reader.measure(mesh.flat.map(({ x, y }) =>
+        ({ x, y, z: y * (0.25 - y) })), new Array<IAutoMovieVector3>(2 * n).fill(normal)));
+      assert.equal(held.bending, 0);
+      assert.deepEqual(reader.unresolvedFaces, Array.from({ length: 2 * n }, (_, i) => i));
     }
   });
 
@@ -182,7 +223,8 @@ describe("garmentFabric", () => {
         const inside: number = held.bending - held.boundaryBending;
         assert.ok(Math.abs(inside / (exact * (1 - boundary)) - 1) < diameter2);
         assert.ok(error < diameter2, JSON.stringify({ n, flip, error }));
-        for (const angle of [0, Math.PI / 8, Math.PI / 2]) {
+        assert.deepEqual(reader.unresolvedFaces, []);
+        for (const angle of [0, Math.PI / 8, 3 * Math.PI / 8, Math.PI / 2, 3 * Math.PI / 4]) {
           const u: number = Math.cos(angle);
           const v: number = Math.sin(angle);
           const cylinder = flat.map(({ x, y }) => {

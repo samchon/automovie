@@ -22,15 +22,32 @@ export namespace AutoMovieCoreGarmentFabric {
     readonly areaRatio: number;
   }
 
-  export interface IMeasurement {
-    readonly metrics: readonly IMetric[];
+  export interface IEnergy {
     /** Stored energies in joules. */
     readonly membrane: number;
     readonly bending: number;
     /** Part of the bending energy on faces incident on a free edge, joules. */
     readonly boundaryBending: number;
+  }
+
+  export interface IMeasurement extends IEnergy {
+    readonly metrics: readonly IMetric[];
     /** External holding forces in newtons per particle, excluding gravity. */
     readonly reactions: readonly IAutoMovieVector3[];
+  }
+
+  /** Independent working storage for one equilibrium or response solve. */
+  export interface IPotential {
+    /** Per-particle diagonal majorant of the flat membrane tangent in N/m. */
+    readonly diagonal: Float64Array;
+    /** Evaluate a line search candidate without differentiating the shell. */
+    readonly energy: (xyz: Float64Array) => Result<IEnergy>;
+    /**
+     * Write the elastic energy gradient in newtons for packed XYZ metres.
+     * Use disjoint arrays. The caller owns orientation and contact tests.
+     * Discard the gradient on refusal.
+     */
+    readonly evaluate: (xyz: Float64Array, gradient: Float64Array) => Result<IEnergy>;
   }
 
   export interface IStep {
@@ -62,8 +79,16 @@ export namespace AutoMovieCoreGarmentFabric {
     readonly fabric: IAutoMovieGarmentFabric;
     /** Faces where the six-point fit is singular or amplifies angular errors excessively. */
     readonly averagedFaces: readonly number[];
+    /**
+     * Free edges lacking an interior stencil in their chart, by incident face.
+     * The observable hinge loads still apply. A one-cell strip cannot resolve
+     * curvature across its width. Subdivide before solving for a drape.
+     */
+    readonly unresolvedFaces: readonly number[];
     /** Represented surface mass in kg, excluding separately lumped trim. */
     readonly mass: number;
+    /** Bind solver storage only when the material drives a deformation. */
+    readonly potential: () => IPotential;
     /**
      * Evaluate the elastic response with zero preferred curvature.
      * Supply positions in metres per particle and transported outward
