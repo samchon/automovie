@@ -41,6 +41,7 @@ import type { IHumanAidWalkStepsSteps } from "./IHumanAidWalkStepsSteps";
 import { humanAidWalkGripFit } from "./humanAidWalkGripFit";
 import { prepareHumanAidWalkGripContacts } from "./prepareHumanAidWalkGripContacts";
 import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
+import { prepareHumanAidWalkLean } from "./prepareHumanAidWalkLean";
 import { prepareHumanAidWalkSteps } from "./prepareHumanAidWalkSteps";
 import { prepareHumanAidWalkStepsLand } from "./prepareHumanAidWalkStepsLand";
 
@@ -331,7 +332,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         });
     }
 
-    const fit: ReturnType<typeof humanAidWalkGripFit> = humanAidWalkGripFit(
+    const fitAt = (observations: readonly IHumanAidWalkGripStation[]): ReturnType<typeof humanAidWalkGripFit> => humanAidWalkGripFit(
       body,
       entry,
       params.prop,
@@ -340,8 +341,25 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       start,
       params.kind,
       sides,
-      stations,
+      observations,
     );
+    let fit: ReturnType<typeof humanAidWalkGripFit> = fitAt(stations);
+    let lean: ReturnType<typeof prepareHumanAidWalkLean>;
+    if (!fit.success && params.kind === "cane") {
+      const handle = affordances.find((a) => a.kind === "handle" && a.id === "grip");
+      if (handle !== undefined) {
+        const candidate = prepareHumanAidWalkLean(body, side, params.prop, handle, stations);
+        if (candidate !== undefined) {
+          const retry = fitAt(stations.map(({ frame, body: base }) => ({
+            frame, body: candidate(base, 1),
+          })));
+          if (retry.success) {
+            fit = retry;
+            lean = candidate;
+          }
+        }
+      }
+    }
     warnings.push(...(fit.warnings ?? []));
     if (!fit.success) return failed(fit.errors);
     const hands: readonly IHumanAidWalkGripHand[] = fit.value;
@@ -359,6 +377,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         hand.offset,
         hand.angle,
         hand.palm,
+        hand.side,
       ),
     }));
     const stage = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read => (
@@ -366,15 +385,16 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       projection,
       evaluation,
     ): IAutoMovieMotionHumanPosture => {
-      const base: IAutoMovieMotionHumanPosture = read(
+      const beneath: IAutoMovieMotionHumanPosture = read(
         t,
         projection,
         evaluation,
       );
+      const weight: number = share(Math.min(1, Math.max(0, t / ready)));
+      const base = lean === undefined ? beneath : lean(beneath, weight);
       const frame: IAutoMovieRigidTransform = placed(t);
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...base.limbs };
       const joints: IAutoMovieMotionHumanPosture["joints"] = { ...base.joints };
-      const weight: number = share(Math.min(1, Math.max(0, t / ready)));
       for (const { hand, hold, target } of grips) {
         const held: IAutoMovieMotionHumanMountRider.IHoldResult = hold(
           base,

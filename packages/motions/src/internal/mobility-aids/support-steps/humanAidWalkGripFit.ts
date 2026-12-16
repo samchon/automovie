@@ -55,16 +55,13 @@ export function humanAidWalkGripFit(
     if (affordance === undefined)
       return withContactWarnings(refuse("prop", subject, `the placed aid does not declare ${id}`), { warnings });
     const length: number = affordance.length ?? 0;
-    // A walker rail and a cane handle are rods the hand can take anywhere
-    // along and at any roll about, so both search stations and approaches.
-    // A cane that turns with its walker's stations needs that roll: its
-    // straight-on approach leaves one turned station 13 mm off the rod.
-    // A forearm crutch's grip is seated by the measured palm frame alone.
-    const searched: boolean = kind !== "crutch";
-    const offsets: readonly number[] = searched
-      ? [0, -1, 1, -2, 2, -3, 3].map((step): number => (step * length) / 8)
+    // Keep half a hand on each side of the centre. A short or unmeasured
+    // handle has no sliding freedom. The forearm cuff limits crutch roll.
+    const travel: number = (length - body.measure.handBreadth) / 2;
+    const offsets: readonly number[] = travel > 0
+      ? [0, -1, 1, -2, 2, -3, 3].map((step): number => (step * travel) / 3)
       : [0];
-    const angles: readonly number[] = searched
+    const angles: readonly number[] = kind !== "crutch"
       ? [0, -15, 15, -30, 30, -45, 45, -60, 60, -75, 75, -90, 90]
       : [0];
     const palm: IAutoMovieHumanoidSurfaces.IFrame =
@@ -124,6 +121,7 @@ export function humanAidWalkGripFit(
           offset,
           angle,
           measured,
+          side,
         );
         for (const { station, distance } of walk) {
           const selected: IAutoMovieMotionHumanMountRider.IHoldGrip = grip(
@@ -186,7 +184,7 @@ export function humanAidWalkGripFit(
         shapes,
       )(
         entry,
-        prepareHumanAidWalkGripTarget(affordance, best.offset, best.angle, measured)(start),
+        prepareHumanAidWalkGripTarget(affordance, best.offset, best.angle, measured, side)(start),
         start,
       ),
     });

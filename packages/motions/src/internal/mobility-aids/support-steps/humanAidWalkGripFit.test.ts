@@ -62,7 +62,7 @@ describe("humanAidWalkGripFit", () => {
     ));
     assert.equal(fitted.length, 1);
     assert.equal(fitted[0]!.side, "right");
-    assert.ok(Math.abs(fitted[0]!.offset) <= 0.07);
+    assert.ok(Math.abs(fitted[0]!.offset) + body.measure.handBreadth / 2 <= 0.07);
     assert.ok(Object.keys(fitted[0]!.digits).length > 0);
 
     const missing = humanAidWalkGripFit(

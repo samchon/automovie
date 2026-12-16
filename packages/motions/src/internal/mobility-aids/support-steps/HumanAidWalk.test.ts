@@ -13,12 +13,45 @@ import { motionActionContext } from "../../test/motions/motionActionContext";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanLocomotion } from "../../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { HumanAidWalk } from "./HumanAidWalk";
+import { prepareHumanAidWalkLean } from "./prepareHumanAidWalkLean";
 
 describe("HumanAidWalk", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
   const rodAlongZ = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+
+  test("keeps the later reach arc when the cane moves forward", async () => {
+    const body = await humanFixtureBody("m-average");
+    const base = prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
+    // The nearer wrist admits 0–4.32 and 25.07–107.38 degrees. The
+    // farther wrist requires at least 28.74 degrees on that second arc.
+    const stations = [0.116, 0.6].map((z) => ({
+      body: base,
+      frame: { position: { x: -0.175, y: 0, z }, rotation: identity },
+    }));
+    const proposal = (path: typeof stations) => prepareHumanAidWalkLean(
+      body, "right", "cane", {
+        id: "grip",
+        kind: "handle",
+        aperture: 0.03,
+        frame: {
+          translation: { x: 0, y: 0.794, z: 0 },
+          rotation: identity,
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        extent: null,
+      }, path,
+    );
+    const far = proposal(stations.slice(1));
+    assert.ok(far);
+    for (const order of [stations, stations.slice().reverse()]) {
+      const both = proposal(order);
+      assert.ok(both);
+      assert.deepEqual(both(base, 1), far(base, 1));
+    }
+  });
 
   /**
    * Stage the ordinary and braced cane with the same physical grip.
