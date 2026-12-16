@@ -1,6 +1,6 @@
 import {
-  AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
   AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
   AutoMovieCoreVector3,
@@ -23,10 +23,9 @@ import { halfBreadth } from "../hand-placement/human-hand/halfBreadth";
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HUMAN_ARM_CLEARANCE_DIGITS";
 
 /**
- * The giving hand is fixed by the offer. Project its thumb onto the handle
- * and take the far end of the legal slide, reserving the receiver's half
- * breadth at both ends. The interval is only a candidate. Closure still
- * has to reach the solid while clearing the other palm, digits and forearm.
+ * Project the whole giving hand onto the handle. Rank both ends of the
+ * receiver's legal slide by the space outside that interval. Overlapping
+ * projections can still clear in 3D, so only material tests reject a grip.
  */
 export function prepareReceivingStation(
   context: IAutoMovieMotionHumanActionContext,
@@ -51,10 +50,9 @@ export function prepareReceivingStation(
     bone === `${owner.side}LowerArm` || bone === `${owner.side}Hand` ||
     (bone.startsWith(owner.side) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone)),
   );
-  const thumb: AutoMovieHumanoidBone = `${owner.side}ThumbDistal`;
-  const bones: IAutoMovieResolvedBones = other.prepareBones([
-    thumb, ...segments.map(({ bone }) => bone as AutoMovieHumanoidBone),
-  ])(at);
+  const bones: IAutoMovieResolvedBones = other.prepareBones(
+    segments.map(({ bone }) => bone as AutoMovieHumanoidBone),
+  )(at);
   const frame: IAutoMovieRigidTransform = reader.frame(at);
   const point: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(frame)(
     handle.frame.translation,
@@ -63,22 +61,31 @@ export function prepareReceivingStation(
     AutoMovieCoreQuaternion.multiply(frame.rotation, handle.frame.rotation),
     { x: 1, y: 0, z: 0 },
   );
-  const projection: number = AutoMovieCoreVector3.dot(
-    AutoMovieCoreVector3.subtract(bones[AutoMovieCoreBoneIndex[thumb]]!.worldPosition, point),
-    axis,
-  );
+  const back: IAutoMovieVector3 = AutoMovieCoreVector3.scale(axis, -1);
+  const others: IAutoMovieCurlChainUntilContact.ICollider[] = [];
+  let low: number = Infinity;
+  let high: number = -Infinity;
+  const placed = prepareHumanColliderPlacementPlace(segments)(bones);
+  for (const { bone, shapes, pose } of placed)
+    for (const shape of shapes) {
+      others.push({ shape, frame: pose, clearance: AutoMovieCoreFilmTolerance.RIGID });
+      // The forearm obstructs the approach but does not wrap the handle.
+      if (bone === `${owner.side}LowerArm`) continue;
+      const support = AutoMovieCorePhysics.preparePhysicalShapeSupport(shape);
+      const along = (direction: IAutoMovieVector3): number => AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(support(pose, direction), point), axis,
+      );
+      low = Math.min(low, along(back));
+      high = Math.max(high, along(axis));
+    }
   const inset: number = Math.min(0.5, breadth / handle.length);
   return {
-    along: projection <= 0 ? 1 - inset : inset,
-    others: prepareHumanColliderPlacementPlace(segments)(bones).flatMap(
-      ({ shapes, pose }) => shapes.map((shape) => ({
-        shape, frame: pose, clearance: AutoMovieCoreFilmTolerance.RIGID,
-      })),
-    ),
+    along: inset === 0.5 ? [inset] : high <= -low ? [1 - inset, inset] : [inset, 1 - inset],
+    others,
   };
 }
 
 interface IStation {
-  along: number;
+  along: readonly [number, number?];
   others: readonly IAutoMovieCurlChainUntilContact.ICollider[];
 }

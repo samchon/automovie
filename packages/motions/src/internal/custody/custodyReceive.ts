@@ -133,21 +133,28 @@ export function custodyReceive<Instant extends string>(
     prepareReceivingStation(context, binding.value, props.site!, props.side, at), at,
   );
   if (!station.success) return station;
-  const grip: ReturnType<typeof planGrip> = planGrip(
+  const site: string = props.site;
+  const prop: string = props.prop;
+  const receive = (along?: number): ReturnType<typeof planGrip> => planGrip(
     context,
     {
       phases: props.phases,
-      target: { type: "site", entity: props.prop, site: props.site },
+      target: { type: "site", entity: prop, site },
       side: props.side,
       time: contact,
       take: true,
-      ...(station.value === undefined ? {} : { along: station.value.along }),
+      ...(along === undefined ? {} : { along }),
       ...(props.stages === undefined ? {} : { stages: props.stages }),
     },
     false,
     false,
     station.value?.others,
   );
+  let grip: ReturnType<typeof planGrip> = receive(station.value?.along[0]);
+  const opposite: number | undefined = station.value?.along[1];
+  if (!grip.success && opposite !== undefined &&
+      grip.errors.every((error) => error.kind === "reach" && error.axis === "affordance"))
+    grip = receive(opposite);
   if (!grip.success) return grip;
   return {
     ...grip,

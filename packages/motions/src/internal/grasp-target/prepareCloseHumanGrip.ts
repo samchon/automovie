@@ -7,6 +7,7 @@ import {
   AutoMovieCoreKinematicsChains,
   AutoMovieCorePhysics,
   AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
   AutoMovieCoreSkeletonPose,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -165,8 +166,17 @@ export function prepareCloseHumanGrip(
     });
     const moved: IAutoMovieCurlChainUntilContact.ICollider[] =
       colliders.map(carried);
+    // Curl stops in wrist space. Leave one joint-resolution arc at the
+    // hand's extent so roundoff on the way back to world space cannot
+    // decide which side of a partner's clearance boundary a pad lies on.
+    // The world-space check keeps the full requested clearance.
     const othersCarried: IAutoMovieCurlChainUntilContact.ICollider[] =
-      others.map(carried);
+      others.map((item) => carried(item.clearance === undefined || item.clearance <= 0
+        ? item
+        : {
+            ...item,
+            clearance: item.clearance + body.measure.hand * AutoMovieCoreRomTolerance * Math.PI / 180,
+          }));
     // Another hand's phalanges are carried into this rest hand's frame as the
     // object is, so no digit closes into them.
     const fixed: IAutoMovieCurlChainUntilContact.ICollider[] = [

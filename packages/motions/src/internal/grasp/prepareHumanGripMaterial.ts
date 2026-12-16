@@ -65,9 +65,10 @@ export function prepareHumanGripMaterial(
         index,
         guard: thumb || index ? HUMAN_GRIP_PAD : -rigid,
         obstacles: shapes.flatMap((shape) =>
-          others.map(({ shape: solid, frame }) => ({
+          others.map(({ shape: solid, frame, clearance = 0 }) => ({
             distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, solid),
             frame,
+            clearance,
           })),
         ),
         pairs: shapes.flatMap((shape) =>
@@ -104,8 +105,8 @@ export function prepareHumanGripMaterial(
     let thumb: boolean = false;
     let index: boolean = false;
     for (const { pose, prepared } of placed) {
-      for (const { distance, frame } of prepared.obstacles)
-        if (!(distance(pose, frame, 0) >= 0)) return false;
+      for (const { distance, frame, clearance } of prepared.obstacles)
+        if (!(distance(pose, frame, clearance) >= clearance)) return false;
       for (const { distance, frame } of prepared.pairs) {
         const gap: number = distance(pose, frame, prepared.guard);
         if (gap < -rigid) return false;
