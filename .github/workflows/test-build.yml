@@ -11,6 +11,7 @@ on:
       - "packages/*/lint.config.ts"
       - "packages/*/package.json"
       - "packages/cli/build/**"
+      - "packages/recovery/build/**"
       - "gallery/src/**/*.ts"
       - "gallery/src/**/*.tsx"
       - "gallery/tsconfig.json"
