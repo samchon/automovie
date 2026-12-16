@@ -8,7 +8,7 @@ import { humanParameterError } from "./humanParameterError";
 /** Decode external JSON without attaching the source document to failures. */
 export function decodeHumanParameters(
   text: string,
-  saved: boolean = false,
+  format: "raw" | "auto" | "saved" = "raw",
 ): IAutoMovieResult<AutoMovieHumanParameters.IAdmission, IAutoMovieHumanError, null> {
   let input: unknown;
   try {
@@ -22,7 +22,10 @@ export function decodeHumanParameters(
       ],
     };
   }
-  if (!saved) return admitHumanParameters(input, true);
+  if (format === "raw" || (format === "auto" && (
+    typeof input !== "object" || input === null ||
+    (!Object.hasOwn(input, "schema") && !Object.hasOwn(input, "parameters"))
+  ))) return admitHumanParameters(input, true);
   if (typeof input !== "object" || input === null || Array.isArray(input))
     return {
       success: false,

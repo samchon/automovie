@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanError,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
@@ -7,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
-import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { applyHumanEstimate } from "./applyHumanEstimate";
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import { HUMAN_PARAMETER_POSE } from "./HUMAN_PARAMETER_POSE";
 import { describeHumanAuthor } from "./describeHumanAuthor";
@@ -39,21 +38,8 @@ export function resolveHumanParameters(
   const estimated: ReturnType<typeof inferHumanBody> =
     inferHumanBody(neutral.body.anatomy, covariates, "$.body.anatomy");
   if (!estimated.success) return estimated;
-  const estimate: AutoMovieHumanParameters.IBodyEstimate = estimated.value;
-  const anatomy: IAutoMovieHumanBodyAnatomy = { ...estimate.observed };
-  for (const item of estimate.inferred) anatomy[item.key] = item.value;
-  const parameters: Omit<IAutoMovieHumanParameters, "pose"> = Object.freeze({
-    ...neutral,
-    body: Object.freeze({ anatomy: Object.freeze(anatomy) }),
-  });
   return {
     success: true,
-    value: Object.freeze({
-      author: describeHumanAuthor(Object.freeze(neutral)),
-      parameters,
-      estimate,
-      measures: Object.freeze(humanBodyAnatomyResolve(parameters)),
-      ...(pose === undefined ? {} : { pose }),
-    }),
+    value: applyHumanEstimate(describeHumanAuthor(Object.freeze(neutral)), estimated.value, pose),
   };
 }

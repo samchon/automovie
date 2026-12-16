@@ -31,9 +31,5 @@ export function convertHumanMeasurements(
   for (const key of Object.keys(HUMAN_MEASUREMENT_FIELDS) as (keyof IAutoMovieHumanMeasurements)[])
     copy(key);
 
-  const result: ReturnType<typeof resolveHumanParameters> =
-    resolveHumanParameters({ body: { anatomy: observed }, head }, prior);
-  if (!result.success) return result;
-  const { parameters, estimate, measures } = result.value;
-  return { success: true, value: Object.freeze({ parameters, estimate, measures }) };
+  return resolveHumanParameters({ body: { anatomy: observed }, head }, prior);
 }

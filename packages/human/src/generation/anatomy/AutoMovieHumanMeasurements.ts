@@ -15,6 +15,8 @@ import type { AutoMovieHumanParameters } from "./AutoMovieHumanParameters";
 export namespace AutoMovieHumanMeasurements {
   /** Human parameters, their provenance and their resolved body measures. */
   export interface IConversion {
+    /** Original compact observations and head, before any survey inference. */
+    readonly author: AutoMovieHumanParameters.IAdmission;
     /**
      * Construction input: the supplied measurements and survey estimates in
      * `body.anatomy`, and the baseline head's supplied fields.

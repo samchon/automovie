@@ -11,6 +11,7 @@ import type {
 import { admitHumanParameters } from "../../internal/parameter-resolution/admitHumanParameters";
 import { decodeHumanParameters } from "../../internal/parameter-resolution/decodeHumanParameters";
 import { estimateHumanBody } from "../../internal/parameter-resolution/estimateHumanBody";
+import { replayHumanParameters } from "../../internal/parameter-resolution/replayHumanParameters";
 import { resolveHumanParameters } from "../../internal/parameter-resolution/resolveHumanParameters";
 import { restoreHumanBodyEstimate } from "../../internal/parameter-resolution/restoreHumanBodyEstimate";
 
@@ -168,8 +169,7 @@ export namespace AutoMovieHumanParameters {
    *
    * Findings follow body, prior, remaining neutral groups and pose, then
    * undeclared top-level fields. Invalid inputs yield a null value.
-   * To repeat resolution, restore both identities with {@link restore} and
-   * {@link restoreBodyEstimate} and pass the restored parameters and prior.
+   * To repeat neutral resolution, pass both identities to {@link replay}.
    */
   export function resolve(
     parameters: IAutoMovieHumanParameters,
@@ -198,15 +198,26 @@ export namespace AutoMovieHumanParameters {
   }
 
   /**
-   * Read a neutral JSON document under the same measurement rules as admit.
+   * Read a raw neutral JSON document under the same rules as admit. Choose
+   * `auto` to also accept a saved identity. A schema or parameters key
+   * requires the complete versioned envelope.
    *
    * Rejects invalid JSON, missing required fields, undeclared keys and values
    * outside the field grammar. Returns a null value on failure.
    */
   export function decode(
     text: string,
+    format: "raw" | "auto" = "raw",
   ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null> {
-    return decodeHumanParameters(text);
+    return decodeHumanParameters(text, format);
+  }
+
+  /** Restore matching neutral observations and survey estimates, applying the survey once. */
+  export function replay(
+    authorIdentity: string,
+    estimateIdentity: string,
+  ): IAutoMovieResult<IResolution, IAutoMovieHumanError, null> {
+    return replayHumanParameters(authorIdentity, estimateIdentity);
   }
 
   /**
@@ -218,6 +229,6 @@ export namespace AutoMovieHumanParameters {
   export function restore(
     identity: string,
   ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null> {
-    return decodeHumanParameters(identity, true);
+    return decodeHumanParameters(identity, "saved");
   }
 }

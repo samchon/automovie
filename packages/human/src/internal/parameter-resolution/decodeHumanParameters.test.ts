@@ -71,6 +71,14 @@ test("isolates a generation and preserves omission through a JSON reload", (): v
   assert.equal(incompatible.errors[0]!.path, "$.schema");
   assert.equal(AutoMovieHumanParameters.restore(JSON.stringify(stored)).success, false);
   assert.equal(AutoMovieHumanParameters.decode(first.value.identity).success, false);
+  for (const json of [JSON.stringify(stored), first.value.identity]) {
+    const opened: ReturnType<typeof AutoMovieHumanParameters.decode> =
+      AutoMovieHumanParameters.decode(json, "auto");
+    assert.ok(opened.success);
+    assert.equal(opened.value.identity, first.value.identity);
+  }
+  for (const json of [{ parameters: stored }, { ...saved, schema: -1 }, { ...saved, extra: 1 }])
+    assert.equal(AutoMovieHumanParameters.decode(JSON.stringify(json), "auto").success, false);
 });
 
 test("rejects undeclared fields, unpaired sites and invalid JSON", (): void => {

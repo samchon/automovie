@@ -45,6 +45,15 @@ test("compact and full observations reach the public head and limb inputs in mil
     },
   };
   const full: AutoMovieHumanParameters.IResolution = resolve(input);
+  const restored: ReturnType<typeof AutoMovieHumanParameters.replay> =
+    AutoMovieHumanParameters.replay(compact.value.author.identity, compact.value.estimate.identity);
+  assert.ok(restored.success);
+  assert.deepEqual(restored.value.parameters, compact.value.parameters);
+  assert.equal(restored.value.author.parameters.body.anatomy.neckBaseCircumference, undefined);
+  const mismatch: ReturnType<typeof AutoMovieHumanParameters.replay> =
+    AutoMovieHumanParameters.replay(full.author.identity, compact.value.estimate.identity);
+  assert.equal(mismatch.success, false);
+  assert.equal(mismatch.errors[0]!.path, "$.observed");
   for (const { parameters } of [compact.value, full]) {
     const head: ReturnType<typeof AutoMovieHumanBodyLaw.headInputs> =
       AutoMovieHumanBodyLaw.headInputs(parameters);
@@ -172,6 +181,12 @@ test("a neutral record and survey replay independently of bilateral pose", (): v
   assert.equal(replay.value.author.identity, posed.author.identity);
   assert.equal(replay.value.estimate.identity, posed.estimate.identity);
   assert.equal(replay.value.pose, undefined);
+  const pair: ReturnType<typeof AutoMovieHumanParameters.replay> =
+    AutoMovieHumanParameters.replay(posed.author.identity, posed.estimate.identity);
+  assert.ok(pair.success);
+  assert.deepEqual(pair.value, neutral);
+  const tampered: string = JSON.stringify({ ...JSON.parse(posed.estimate.identity), policy: -1 });
+  assert.equal(AutoMovieHumanParameters.replay(posed.author.identity, tampered).success, false);
 });
 
 test("independent invalid sites and pose controls fail together in order", (): void => {
