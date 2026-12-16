@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import type { ISkirtEdge } from "./ISkirtEdge";
 import type { ISkirtPlane } from "./ISkirtPlane";
+import type { ISkirtPrediction } from "./ISkirtPrediction";
+import type { ISkirtRefresh } from "./ISkirtRefresh";
+import type { ISkirtSettled } from "./ISkirtSettled";
 import { equilibrateSkirt } from "./equilibrateSkirt";
 import { inspectSkirt } from "./inspectSkirt";
 import { skirtError } from "./skirtError";
@@ -27,17 +30,19 @@ export function settleSkirt(
   planes: readonly ISkirtPlane[],
   guard: number,
   loads?: Float64Array,
-): Skirt.Result<Skirt.IFit> {
+  prediction?: ISkirtPrediction,
+): Skirt.Result<ISkirtSettled | ISkirtRefresh> {
   const { topology } = cut;
   const { masses, seams, particles, rims } = topology;
-  const { iterations, steps, speed, stretch } = settings;
+  const { iterations, steps, speed } = settings;
   const { waist, clearance } = support;
   const columns: number = pins.length / 3;
   const last: Float64Array = new Float64Array(p.length);
   const mass: number = masses.reduce((a: number, b: number): number => a + b, 0);
   if ("fabric" in settings || (settings.compliance > 0 && settings.bendCompliance > 0)) {
-    const rest = equilibrateSkirt(cut, support, settings, p, columns, edges, planes, guard, loads);
+    const rest = equilibrateSkirt(cut, support, settings, p, columns, edges, planes, guard, loads, prediction);
     if (!rest.success) return rest;
+    if (rest.value.type === "refresh") return { success: true, value: rest.value };
     const { steps, speed, reaction, contactReaction, balance } = rest.value;
     return observe(steps, speed, reaction, contactReaction, balance);
   }
@@ -138,7 +143,7 @@ export function settleSkirt(
     reaction: number,
     contactReaction: number,
     balance?: Skirt.IBalance,
-  ): Skirt.Result<Skirt.IFit> {
+  ): Skirt.Result<ISkirtSettled> {
     for (let i: number = pins.length + 1; i < p.length; i += 3)
       if (!(p[i]! < 0))
         return { success: false, value: null, errors: [skirtError("height", i, "cloth below the band")] };
@@ -155,16 +160,6 @@ export function settleSkirt(
     const gap: number | null = skirtGap(planes, p);
     if (inspectSkirt(topology, p) !== null || (gap !== null && !(gap >= clearance)))
       return { success: false, value: null, errors: [skirtError("waist", waist, "a resolved world placement")] };
-    let extension: number = 0;
-    for (const { a, b, rest, bend } of edges) {
-      if (bend) continue;
-      const i: number = 3 * a;
-      const k: number = 3 * b;
-      extension = Math.max(extension, Math.hypot(p[i]! - p[k]!, p[i + 1]! - p[k + 1]!,
-        p[i + 2]! - p[k + 2]!) / rest - 1);
-    }
-    if (!(extension <= stretch))
-      return { success: false, value: null, errors: [skirtError("stretch", extension, "admitted edge extension")] };
     let seamResidual: number = 0;
     for (const seam of seams)
       for (let j: number = 0; j < seam.a.length; ++j) {
@@ -181,8 +176,8 @@ export function settleSkirt(
     for (const v of rims[1]!.particles) hemHeight = Math.min(hemHeight, last[3 * v + 1]!);
     if (!last.every(Number.isFinite) || !Number.isFinite(reaction) || !Number.isFinite(contactReaction))
       return { success: false, value: null, errors: [skirtError("support", waist, "finite world coordinates and reaction")] };
-    return { success: true, value: { positions: last, topology, support: "prescribed",
-      mass, hemHeight, reaction, clearance: gap, waistError, seamResidual, stretch: extension,
-      contactReaction, balance, speed: drift, steps: completed } };
+    return { success: true, value: { type: "settled", fit: { positions: last, topology, support: "prescribed",
+      mass, hemHeight, reaction, clearance: gap, waistError, seamResidual,
+      contactReaction, balance, speed: drift, steps: completed } } };
   }
 }

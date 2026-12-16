@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreGarmentSurface } from "@automovie/core";
+import { AutoMovieCoreGarmentFabric, AutoMovieCoreGarmentSurface } from "@automovie/core";
 import type {
   IAutoMovieGarmentSection, IAutoMovieGarmentWearer, IAutoMovieSoftBodySurface,
 } from "@automovie/interface";
@@ -8,6 +8,7 @@ import { test } from "vitest";
 
 import { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import { checkSkirtSupport } from "./checkSkirtSupport";
+import { prepareSkirtProjection } from "./prepareSkirtProjection";
 import { skirtEdges } from "./skirtEdges";
 
 /** Synthetic four-arc control from the garment-patterns drafting study, in metres. */
@@ -184,6 +185,34 @@ test("one fabric law drives the sewn cut and its held load", () => {
   assert.ok(!Skirt.fit(cut, hanger, { ...settings, fabric }).success);
 });
 
+test("a fixed waist contact neither suppresses a free reaction nor moves a prescribed pin", () => {
+  const plane = { x: 0, y: 1, z: 0, offset: 0, corners: [0, 1, 2] };
+  const solve = prepareSkirtProjection(3, 1, [
+    { ...plane, weights: [1, 0, 0] }, { ...plane, weights: [0, 0.5, 0.5] },
+  ], 0, 0, Float64Array.of(0, 1, 1));
+  const sample = Float64Array.of(0, 0, 0, 1, -1, 0, 0, -1, 1);
+  assert.ok(solve(sample));
+  assert.equal(sample[1], 0);
+  assert.ok(nclose(sample[4]!, 0, 1e-14) && nclose(sample[7]!, 0, 1e-14));
+  sample[1] = -0.001;
+  assert.equal(solve(sample), null);
+  assert.equal(sample[1], -0.001);
+});
+
+test("a correction can activate a distant plane within the same projection", () => {
+  const point = { corners: [0], weights: [1] as const, z: 0 };
+  const d: number = Math.SQRT1_2;
+  const project = prepareSkirtProjection(1, 0, [
+    { ...point, x: 1, y: 0, offset: 1 },
+    { ...point, x: -d, y: d, offset: -d / 2 },
+  ], 0, 1e-14, Float64Array.of(1), 0.1);
+  for (const p of [Float64Array.of(0, 0, 0), Float64Array.of(1, 2, 0), Float64Array.of(0, 0, 0)]) {
+    const expected: number = Math.max(0.5, p[1]!);
+    assert.ok(project(p));
+    assert.ok(nclose(p[0]!, 1, 1e-14) && nclose(p[1]!, expected, 1e-14));
+  }
+});
+
 test("only compressive normal loads at skin points can support a free triangle", () => {
   const cut = admitted(Skirt.draft(input));
   const ids: number[] = cut.topology.rims[1]!.particles.slice(0, 3);
@@ -196,7 +225,7 @@ test("only compressive normal loads at skin points can support a free triangle",
       residual[3 * id] = lateral * weights[k]!;
       residual[3 * id + 1] = force * weights[k]!;
     }
-    return checkSkirtSupport(cut, settings, ids, residual, contacts);
+    return checkSkirtSupport(cut, settings, ids, residual, contacts, 0);
   }
   const loaded = recover(2, 0);
   assert.equal(loaded.status, "balanced");
@@ -270,6 +299,63 @@ test("a foot below the longest stretched meridian cannot prop up the hem", () =>
   assert.deepEqual(extended.positions, standing.positions);
   assert.equal(extended.contactReaction, standing.contactReaction);
   assert.equal(extended.reaction, standing.reaction);
+});
+
+for (const vertical of [false, true])
+  test("resolve actual frictionless support on " + (vertical ? "a vertical waist" : "a tapered waist"), () => {
+    const cut = admitted(Skirt.draft(input));
+    const body = wearer(0.014, 0.103, 1, vertical);
+    const cloth: Skirt.ISpringCloth = { ...settings, thickness: 0.001 };
+    const worn = admitted(Skirt.wear(cut, { ...hanger, wearer: body }, cloth));
+    assert.ok(worn.skin && worn.skin.status === "balanced" && worn.skin.contacts > 0);
+    const acceleration: number = settings.speed / Math.sqrt(input.length / 9.80665);
+    assert.ok(worn.skin.acceleration <= acceleration);
+    assert.ok(worn.skin.vertical > 0 && worn.steps <= settings.steps);
+    assert.ok(worn.skin.nearest !== null && worn.skin.nearest > hanger.clearance);
+    assert.ok(worn.clearance !== null && worn.clearance >= hanger.clearance);
+    assert.ok(worn.stretch <= settings.stretch && worn.seamResidual === 0);
+    assert.ok(nclose(worn.skin.vertical + worn.reaction, worn.mass * 9.80665, worn.mass * acceleration));
+    // A budget sufficient only for the envelope cannot publish it as skin contact.
+    const initial = admitted(Skirt.fit(cut, { ...hanger, wearer: body }, settings));
+    assert.ok(!Skirt.wear(cut, { ...hanger, wearer: body }, { ...cloth, steps: initial.steps }).success);
+    assert.ok(!Skirt.wear(cut, { ...hanger, wearer: body }, { ...cloth, thickness: 0 }).success);
+  });
+
+test("the skin and prescribed band share the weight of an orthotropic skirt", () => {
+  const cut = admitted(Skirt.draft(input));
+  const { steps, iterations, speed, stretch } = settings;
+  const fabric = { id: "control", density: input.density, thickness: 0.001,
+    warp: 800, weft: 400, shear: 50, bending: 0.00001, damping: 0 };
+  const worn = admitted(Skirt.wear(cut, { ...hanger, wearer: wearer(0.014) },
+    { steps, iterations, speed, stretch, fabric }));
+  const { masses, rims } = cut.topology;
+  const material = AutoMovieCoreGarmentFabric.prepare(cut.topology, cut.pattern, fabric);
+  assert.ok(material.success);
+  const sheet = material.value.potential();
+  // Virtual work at the pins, independently of the constraint multipliers.
+  function energy(lift: number): number {
+    const p: Float64Array = worn.positions.slice();
+    let work: number = 0;
+    for (const i of rims[0]!.particles) {
+      p[3*i+1]! += lift;
+      work += lift * masses[i]! * 9.80665;
+    }
+    const value = sheet.energy(p);
+    assert.ok(value.success);
+    return value.value.membrane + value.value.bending + work;
+  }
+  const h: number = 1e-7;
+  const upward: number = (energy(h) - energy(-h)) / (2*h);
+  assert.ok(nclose(upward, worn.reaction, 1e-7));
+  assert.ok(worn.skin.vertical > 0 && worn.skin.contacts > 0);
+  assert.ok(nclose(upward + worn.skin.vertical, worn.mass * 9.80665,
+    worn.mass * speed / Math.sqrt(input.length / 9.80665)));
+  // The measured fit is balanced, but its edge extension exceeds 7%.
+  // A more restrictive acceptance limit cannot change the material law.
+  assert.ok(worn.stretch > 0.07 && worn.stretch <= stretch);
+  const refused = Skirt.wear(cut, { ...hanger, wearer: wearer(0.014) },
+    { steps, iterations, speed, stretch: 0.07, fabric });
+  assert.ok(!refused.success && refused.errors.some((error) => error.path === "stretch"));
 });
 
 test("the waistband follows the skin contour of an oval wearer", () => {

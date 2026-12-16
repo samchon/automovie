@@ -14,6 +14,7 @@ import type {
 import { draftSkirt } from "../internal/garment-skirt/draftSkirt";
 import { fitSkirt } from "../internal/garment-skirt/fitSkirt";
 import { sizeSkirt } from "../internal/garment-skirt/sizeSkirt";
+import { wearSkirt } from "../internal/garment-skirt/wearSkirt";
 
 /** Unlined flared panels on a prescribed level waistband, in metres, +Y up. */
 export namespace AutoMovieArchetypeSkirt {
@@ -88,7 +89,7 @@ export namespace AutoMovieArchetypeSkirt {
   export interface ISupport {
     /** Centre of the waist opening, inside the wearer's waist section. */
     readonly waist: IAutoMovieVector3;
-    /** Omit for a hanger. Supply the encircled skin, excluding e.g. arms. */
+    /** Omit for a hanger. Use accepts to select the opening. The final collision check includes every face. */
     readonly wearer?: IAutoMovieGarmentWearer;
     /** Required separation in metres from the encircled triangles. */
     readonly clearance: number;
@@ -96,12 +97,19 @@ export namespace AutoMovieArchetypeSkirt {
 
   /** Static relaxation settings. The supported band never relies on friction. */
   export interface ISettings extends IEquilibrium {
+    /** Full material thickness in metres. Omit only for an ideal sheet on a prescribed support. */
+    readonly thickness?: number;
     /** Distance compliance in metres per newton. */
     readonly compliance: number;
     /** Distance compliance across a two-triangle bend in metres per newton. */
     readonly bendCompliance: number;
     /** Time step in seconds for relaxation with a rigid distance constraint. */
     readonly step: number;
+  }
+
+  /** Distance springs and a positive physical thickness for self-contact. */
+  export interface ISpringCloth extends ISettings {
+    readonly thickness: number;
   }
 
   /** Resolve the cut's orthotropic fabric instead of prescribing edge springs. */
@@ -132,12 +140,13 @@ export namespace AutoMovieArchetypeSkirt {
     readonly topology: IAutoMovieGarmentTopology;
     /** World XYZ triples in physical particle order. */
     readonly positions: Float64Array;
+    /** The level waistband remains prescribed even on a worn skirt. */
     readonly support: "prescribed";
     /** Kilograms including the retained folds. */
     readonly mass: number;
     /** Upward force at the band in newtons, including its own weight. */
     readonly reaction: number;
-    /** Upward force on the prescribed support envelope, not a skin pressure measurement. */
+    /** Vertical load from the solve's constraints. Use skin.vertical for loads recovered at skin points. */
     readonly contactReaction: number;
     /** Force and moment audit for a compliant static solve. */
     readonly balance?: IBalance;
@@ -167,6 +176,8 @@ export namespace AutoMovieArchetypeSkirt {
 
   /** Frictionless load recovery at the observed cloth and skin contacts. */
   export interface ISkinBalance {
+    /** Closest measured candidate distance in metres. Null when none lies in the contact window. */
+    readonly nearest: number | null;
     /** Whether nonnegative normal loads balance every free particle at the requested speed. */
     readonly status: "balanced" | "unresolved";
     /** Number of candidate contact stencils, including shared features. */
@@ -175,6 +186,11 @@ export namespace AutoMovieArchetypeSkirt {
     readonly acceleration: number;
     /** Vertical component of the recovered loads on free particles, in newtons. */
     readonly vertical: number;
+  }
+
+  /** Certified against the actual skin, including the free particle loads. */
+  export interface IWorn extends IFit {
+    readonly skin: ISkinBalance & { readonly status: "balanced" };
   }
 
   export type Result<T> = IAutoMovieResult<T, IAutoMovieArchetypeError | IAutoMovieGeometryError, null>;
@@ -193,8 +209,21 @@ export namespace AutoMovieArchetypeSkirt {
     return sizeSkirt(waist, hip, style);
   }
 
-  /** Settle a fresh copy, refusing incompatible bands and unresolved starts or motion. */
+  /** Settle on a prescribed envelope. The skin can remain unloaded or unresolved. */
   export function fit(cut: ICut, support: ISupport, settings: ISettings | IMaterialSettings): Result<IFit> {
     return fitSkirt(cut, support, settings);
+  }
+
+  /**
+   * Admit only a hanging fit supported by its prescribed band and actual skin
+   * triangles. A conservative envelope supplies the initial arrangement.
+   * Require frictionless force balance on every free particle.
+   */
+  export function wear(
+    cut: ICut,
+    support: ISupport & { wearer: IAutoMovieGarmentWearer },
+    settings: ISpringCloth | IMaterialSettings,
+  ): Result<IWorn> {
+    return wearSkirt(cut, support, settings);
   }
 }

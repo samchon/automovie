@@ -5,4 +5,6 @@ export interface ISkirtPlane {
   readonly z: number;
   readonly offset: number;
   readonly corners: readonly number[];
+  /** If present, test the weighted material point instead of every corner. */
+  readonly weights?: readonly number[];
 }

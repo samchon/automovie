@@ -1,69 +1,48 @@
 import type { AutoMovieCoreGarmentContact as Contact } from "@automovie/core";
 
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
+import type { ISkirtPlane } from "./ISkirtPlane";
+import { prepareSkirtProjection } from "./prepareSkirtProjection";
 
 /**
- * Project the required force onto the cone of actual contact normals.
- * A pressure at barycentric weights w contributes w_i n to each free
- * corner. Projected Gauss-Seidel minimizes the mass-weighted residual
- * one nonnegative load at a time, as in MuJoCo's mj_solPGS. A stalled
- * projection cannot certify support. No envelope multipliers enter it.
+ * Test support independently of the positioning constraints. Let A
+ * collect the actual skin normals distributed to free cloth corners.
+ * Project the required acceleration M^-1 f onto the polar cone A v <= 0
+ * in the mass metric. Stationarity gives M v = f - A^T lambda, with
+ * nonnegative lambda. Thus v is the remaining acceleration after the
+ * best frictionless contact forces (Moreau's cone decomposition).
  */
 export function checkSkirtSupport(
   cut: Skirt.ICut,
   settings: Skirt.IEquilibrium,
   indices: readonly number[],
-  residual: Float64Array,
+  loads: Float64Array,
   contacts: readonly Contact.ISupport[],
+  offset: number,
 ): Skirt.ISkinBalance {
   const { masses, rims } = cut.topology;
   const columns: number = rims[0]!.particles.length;
-  const scale: number = Math.sqrt(cut.drops.at(-1)! / 9.80665);
-  const rows = contacts.map(({ cloth, normal }) => {
-    const terms: { i: number; weight: number; inverse: number }[] = [];
-    let diagonal: number = 0;
-    for (let k: number = 0; k < 3; ++k) {
-      const v: number = indices[3 * cloth.face + k]!;
-      const weight: number = cloth.weights[k]!;
-      if (v < columns || weight === 0) continue;
-      const inverse: number = weight / masses[v]!;
-      diagonal += weight * inverse;
-      terms.push({ i: 3 * v, weight, inverse });
-    }
-    return { normal, terms, diagonal, force: 0 };
-  });
-  function acceleration(): number {
-    let peak: number = 0;
-    for (let v: number = columns; v < masses.length; ++v)
-      peak = Math.max(peak, Math.hypot(residual[3*v]!, residual[3*v+1]!, residual[3*v+2]!) / masses[v]!);
-    return peak;
-  }
-  let peak: number = acceleration();
-  for (let sweep: number = 0; sweep < settings.iterations && peak * scale > settings.speed; ++sweep) {
-    let changed: boolean = false;
-    for (const row of rows) {
-      if (!row.diagonal) continue;
-      const { x, y, z } = row.normal;
-      let deficit: number = 0;
-      for (const { i, inverse } of row.terms)
-        deficit += inverse * (x * residual[i]! + y * residual[i+1]! + z * residual[i+2]!);
-      const next: number = Math.max(0, row.force + deficit / row.diagonal);
-      const delta: number = next - row.force;
-      if (!delta) continue;
-      changed = true;
-      row.force = next;
-      for (const { i, weight } of row.terms) {
-        residual[i]! -= delta * weight * x;
-        residual[i+1]! -= delta * weight * y;
-        residual[i+2]! -= delta * weight * z;
-      }
-    }
-    if (!changed) break;
-    peak = acceleration();
-  }
+  const inverse: Float64Array = Float64Array.from(masses, (m) => 1 / m);
+  const residual: Float64Array = new Float64Array(loads.length);
+  for (let i: number = 3 * columns; i < loads.length; ++i)
+    residual[i] = loads[i]! / masses[Math.floor(i / 3)]!;
+  const polar: ISkirtPlane[] = contacts.map(({ cloth, normal }) => ({
+    x: -normal.x, y: -normal.y, z: -normal.z, offset: 0, weights: cloth.weights,
+    corners: indices.slice(3 * cloth.face, 3 * cloth.face + 3),
+  }));
+  const project = prepareSkirtProjection(masses.length, columns, polar, 0, 0, inverse);
+  const resolved = project(residual);
+  let peak: number = 0;
   let vertical: number = 0;
-  for (const { terms, force, normal } of rows)
-    for (const { weight } of terms) vertical += force * normal.y * weight;
-  return { status: peak * scale <= settings.speed ? "balanced" : "unresolved",
-    contacts: contacts.length, acceleration: peak, vertical };
+  for (let i: number = 3 * columns; i < residual.length; i += 3) {
+    peak = Math.max(peak, Math.hypot(residual[i]!, residual[i+1]!, residual[i+2]!));
+    const mass: number = masses[i/3]!;
+    vertical += mass * (loads[i+1]! / mass - residual[i+1]!);
+  }
+  const drift: number = peak * Math.sqrt(cut.drops.at(-1)! / 9.80665);
+  let nearest: number | null = null;
+  for (const { gap } of contacts)
+    if (nearest === null || gap + offset < nearest) nearest = gap + offset;
+  return { status: resolved && drift <= settings.speed ? "balanced" : "unresolved",
+    contacts: contacts.length, acceleration: peak, vertical, nearest };
 }

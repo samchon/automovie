@@ -3,8 +3,12 @@ import { AutoMovieCoreGarmentFabric as Fabric } from "@automovie/core";
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import type { ISkirtEdge } from "./ISkirtEdge";
 import type { ISkirtPlane } from "./ISkirtPlane";
+import type { ISkirtPrediction } from "./ISkirtPrediction";
+import type { ISkirtRefresh } from "./ISkirtRefresh";
+import type { ISkirtRest } from "./ISkirtRest";
 import { inspectSkirt } from "./inspectSkirt";
 import { prepareSkirtContact } from "./prepareSkirtContact";
+import { prepareSkirtProjection } from "./prepareSkirtProjection";
 import { skirtError } from "./skirtError";
 import { skirtGap } from "./skirtGap";
 
@@ -27,7 +31,8 @@ export function equilibrateSkirt(
   planes: readonly ISkirtPlane[],
   guard: number,
   loads?: Float64Array,
-): Skirt.Result<{ reaction: number; contactReaction: number; speed: number; steps: number; balance: Skirt.IBalance }> {
+  prediction?: ISkirtPrediction,
+): Skirt.Result<ISkirtRefresh | ISkirtRest> {
   const { masses } = cut.topology;
   const { steps, iterations, speed } = settings;
   const gravity: number = 9.80665;
@@ -63,14 +68,19 @@ export function equilibrateSkirt(
   for (let i: number = columns; i < inverse.length; ++i)
     inverse[i] = 1 / inverse[i]!;
   const forces: Float64Array = new Float64Array(p.length);
-  const trial: Float64Array = p.slice();
+  const origin: Float64Array | undefined = planes[0]?.weights ? p.slice() : undefined;
+  const region: number[] = origin ? [...new Set(planes.flatMap((plane) => plane.corners))] : [];
+  const trial: Float64Array = prediction?.trial ?? p.slice();
   const next: Float64Array = p.slice();
-  const project = prepareSkirtContact(masses.length, columns, planes, support.clearance, guard);
+  const project = planes[0]?.weights
+    ? prepareSkirtProjection(masses.length, columns, planes, support.clearance + guard,
+      guard, inverse, support.clearance / iterations)
+    : prepareSkirtContact(masses.length, columns, planes, support.clearance, guard);
   const before: Float64Array | undefined = project && new Float64Array(p.length);
-  let t: number = 1;
+  let t: number = prediction?.order ?? 1;
   let drift: number = Infinity;
   let verify: boolean = false;
-  let accelerated: boolean = false;
+  let accelerated: boolean = t > 1;
   // Restart at the last feasible pose before shortening the step. Each
   // attempt consumes one iteration of the caller's existing solve budget.
   function backtrack(): void {
@@ -202,7 +212,7 @@ export function equilibrateSkirt(
         };
         if (!(balance.force <= allowed && balance.moment <= momentBound))
           return { success: false, value: null, errors: [skirtError("support", balance, "balanced force and moment")] };
-        return { success: true, value: { reaction, contactReaction, speed: drift,
+        return { success: true, value: { type: "rest", reaction, contactReaction, speed: drift,
           balance, steps: Math.ceil(n / iterations) } };
       }
       // Re-evaluate the actual delivered positions after world translation,
@@ -218,17 +228,39 @@ export function equilibrateSkirt(
       accelerated = false;
       continue;
     }
-    verify = false;
-    const gap: number | null = skirtGap(planes, next);
-    if (gap !== null && !(gap >= support.clearance))
-      return { success: false, value: null, errors: [skirtError("clearance", [n, gap], "skin separation")] };
     const nextT: number = restart > 0 ? 1 : (1 + Math.sqrt(1 + 4*t*t)) / 2;
     const momentum: number = restart > 0 ? 0 : (t - 1) / nextT;
-    accelerated = momentum !== 0;
-    for (let j: number = free; j < p.length; ++j) {
+    for (let j: number = free; j < p.length; ++j)
       trial[j] = next[j]! + momentum * (next[j]! - p[j]!);
-      p[j] = next[j]!;
-    }
+    // A candidate identified within clearance plus one activation width
+    // can change features after that much travel. Rebuild those constraints
+    // before spending more iterations on a stale linearization. Every
+    // proposed update still goes through continuous full-surface checks.
+    if (origin && !verify)
+      for (const vertex of region) {
+        const i: number = vertex * 3;
+        const x: number = next[i]! - origin[i]!;
+        const y: number = next[i+1]! - origin[i+1]!;
+        const z: number = next[i+2]! - origin[i+2]!;
+        if (x*x + y*y + z*z < support.clearance ** 2) continue;
+        p.set(next);
+        const positions: Float64Array = next;
+        for (let j: number = 0; j < p.length; j += 3) {
+          positions[j]! += support.waist.x;
+          positions[j+1]! += support.waist.y;
+          positions[j+2]! += support.waist.z;
+        }
+        return { success: true, value: { type: "refresh", positions,
+          prediction: { order: nextT, trial }, steps: Math.ceil(n / iterations) } };
+      }
+    verify = false;
+    // The barycentric projector already certifies every row, including
+    // the inactive ones. The delivered pose is measured independently.
+    const gap: number | null = origin ? null : skirtGap(planes, next);
+    if (gap !== null && !(gap >= support.clearance))
+      return { success: false, value: null, errors: [skirtError("clearance", [n, gap], "skin separation")] };
+    accelerated = momentum !== 0;
+    p.set(next);
     t = nextT;
   }
   return { success: false, value: null, errors: [skirtError("steps", [steps, drift],
