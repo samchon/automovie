@@ -1,12 +1,30 @@
 import assert from "node:assert/strict";
+import { nclose } from "@automovie/config";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanKiss,
+  IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionMeeting,
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanHandFrame } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { prepareMotionMeeting } from "../meeting-timing/prepareMotionMeeting";
+import { HUMAN_KISS_HOLD } from "./HUMAN_KISS_HOLD";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -144,6 +162,92 @@ test("rises on the heels to a forehead above what the lean, spine and neck reach
   // The heels rise; the knees keep their entry bend.
   const { knee, ankle } = legs(context, act);
   assert.ok(Math.abs(knee) < 0.1 && ankle < -10, `knee ${knee}, ankle ${ankle}`);
+});
+
+test("meets the presented back of the hand on the shared frame at the shared second in either role", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const stand: ReturnType<typeof prepareStandPosture> = prepareStandPosture(body);
+  const display: ReturnType<typeof motionActionContext.prepareDisplay> = motionActionContext.prepareDisplay(body);
+  // The kisser bows from the hips onto the presenter's chest band, so the hips
+  // stand farther from the presenter's shoulder than that bow's floor radius,
+  // and the presented arm spans the rest: at 1 m apart both hold.
+  const postures: Readonly<Record<IAutoMovieMotionHumanKiss.HandRole, IAutoMovieMotionHumanPosture>> = {
+    kisser: stand({ x: 0, y: 0, z: 0 }, 0),
+    presenter: stand({ x: 0, y: 0, z: 1 }, 180),
+  };
+  function role(name: IAutoMovieMotionHumanKiss.HandRole, subject: string): IAutoMovieMotionMeetingRole {
+    const posture: IAutoMovieMotionHumanPosture = postures[name];
+    const { pose, bones }: motionActionContext.IDisplay = display(posture);
+    return { name, subject, body, posture, bones, entry: { posture, pose } };
+  }
+  const roles: IAutoMovieMotionMeetingRole[] = [role("kisser", "a"), role("presenter", "b")];
+  function context(
+    subject: string,
+    handRole: IAutoMovieMotionHumanKiss.HandRole,
+  ): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams> {
+    return motionActionContext<IAutoMovieMotionHumanKiss.IParams>(
+      body,
+      { partner: handRole === "kisser" ? "b" : "a", region: "handBackRight", handRole },
+      {
+        subject,
+        posture: postures[handRole],
+        meeting: (
+          kind: IAutoMovieMotionMeetingKind,
+          _role: string,
+          _partner?: unknown,
+          window?: IAutoMovieMotionMeeting.IWindow,
+        ): IAutoMovieMotionMeeting.IResult => prepareMotionMeeting(kind)(roles, { start: 0 }, window),
+      },
+    );
+  }
+  const kisser = context("a", "kisser");
+  const presenter = context("b", "presenter");
+  const shared: IAutoMovieMotionHumanMeeting.IShared = requireMotionValue(AutoMovieMotionHumanMeeting.share(presenter, {
+    kind: "kissHand",
+    roles: [{ name: "kisser", subject: "a", side: "right" }, { name: "presenter", subject: "b", side: "right" }],
+    hold: HUMAN_KISS_HOLD,
+  }));
+  const kiss = requireMotionValue(prepareHumanKissAction(kisser));
+  const presented = requireMotionValue(prepareHumanKissAction(presenter));
+  for (const act of [kiss, presented]) {
+    assert.equal(act.decisive, "contact");
+    assert.ok(nclose(act.phases.time("contact"), shared.time, 1e-9), `contact ${act.phases.time("contact")} s`);
+  }
+  // The presenter's back of the hand and the kisser's mouth each lie on their
+  // role's frame through the dwell.
+  const back = AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "handBack", "flat");
+  const mouth: IAutoMovieMotionHumanBody["surfaces"]["regions"]["mouth"] = body.surfaces.regions.mouth;
+  const lips = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(mouth);
+  for (const [name, own, act, effector] of [
+    ["presenter", presenter, presented, (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => back(bones).point],
+    ["kisser", kisser, kiss, (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => lips(bones[AutoMovieCoreBoneIndex[mouth.bone]]!)],
+  ] as const) {
+    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> = AutoMovieMotionHumanEvaluator.prepareRead(
+      body,
+      requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(own, act)),
+    );
+    for (const t of [act.phases.time("contact"), act.phases.time("part")]) {
+      const point: IAutoMovieVector3 = effector(display(read(t, [], undefined, own.entry.posture)).bones);
+      const gap: number = AutoMovieCoreVector3.distance(point, shared.frames[name]!.position);
+      assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `${gap} m off the ${name}'s frame at ${t} s`);
+    }
+  }
+});
+
+test("refuses either hand kiss role on a region other than the back of a hand", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  for (const handRole of ["kisser", "presenter"] as const) {
+    const act: ReturnType<typeof prepareHumanKissAction> = prepareHumanKissAction(
+      motionActionContext<IAutoMovieMotionHumanKiss.IParams>(body, { partner: "b", region: "cheekLeft", handRole }, { offset: 2 }),
+    );
+    assert.equal(act.value, null, handRole);
+    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(act);
+    assert.deepEqual(
+      [error.kind, error.axis, error.value, error.location?.filmTime, error.feasible],
+      ["parameter", "region", "cheekLeft", 2, { kind: "alternatives", values: ["handBackLeft", "handBackRight"] }],
+      handRole,
+    );
+  }
 });
 
 test("refuses a forehead no lean, sink or rise brings the lips to on the kiss's region", async () => {

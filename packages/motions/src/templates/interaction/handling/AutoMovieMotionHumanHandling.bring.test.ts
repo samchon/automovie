@@ -9,6 +9,7 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
   IAutoMovieResolvedBone,
   IAutoMovieMotionHumanActionContext,
@@ -335,5 +336,100 @@ describe("AutoMovieMotionHumanHandling.bring", () => {
       7,
       "the hand is looked up to name it, to measure its site and target, and once for its reach and carry",
     );
+  });
+
+  /**
+   * Time a two-handed bring by the farther hand's measured travel.
+   *
+   * Scenarios:
+   *
+   * 1. The left nib rises 2 cm and the right 8 cm. Alone, the right hand
+   *    arrives later than the left.
+   * 2. Brought together, both arrive at the one `brought` the right hand
+   *    alone reaches: the aimed movement covers the longer measured travel.
+   */
+  test("times a two-handed bring by the farther hand's travel", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const { posture, wrist }: ReturnType<typeof heldEntry> = heldEntry(body);
+    const left: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
+      AutoMovieMotionHumanPosture.prepareDisplay(body)(posture),
+    )[AutoMovieCoreBoneIndex.leftHand]!;
+    const tip: IAutoMovieVector3 = { x: 0.025, y: -0.01, z: 0.01 };
+    const pens: Record<AutoMovieHumanSide, IAutoMovieMotionHumanProp> = {
+      left: { subject: "leftPen", frame: { position: left.worldPosition, rotation: IDENTITY }, points: { nib: { point: tip, normal: { x: 0, y: 1, z: 0 } } } },
+      right: { subject: "rightPen", frame: { position: wrist.position, rotation: IDENTITY }, points: { nib: { point: tip, normal: { x: 0, y: 1, z: 0 } } } },
+    };
+    const rise: Record<AutoMovieHumanSide, number> = { left: 0.02, right: 0.08 };
+    const hand = (side: AutoMovieHumanSide): AutoMovieMotionHumanHandling.IBringHand => ({
+      prop: pens[side].subject,
+      site: "nib",
+      target: {
+        type: "world",
+        transform: {
+          position: AutoMovieCoreRigidTransform.preparePoint(pens[side].frame)({ ...tip, y: tip.y + rise[side] }),
+          rotation: IDENTITY,
+        },
+      },
+    });
+    const brought = (hands: AutoMovieMotionHumanHandling.IBring["hands"]): number =>
+      requireMotionValue(AutoMovieMotionHumanHandling.bring(motionActionContext(body, { hands, hold: 0.2 }, {
+        posture,
+        props: [pens.left, pens.right],
+        holds: { left: pens.left.subject, right: pens.right.subject },
+      }))).events.find(
+        (event: IAutoMovieMotionHumanPrepared["events"][number]): boolean => event.name === "brought",
+      )!.time;
+    const near: number = brought({ left: hand("left") });
+    const far: number = brought({ right: hand("right") });
+    assert.ok(far > near, `the longer travel arrives later: ${far} s against ${near} s`);
+    const both: number = brought({ left: hand("left"), right: hand("right") });
+    assert.ok(nclose(both, far, 1e-9), `both arrive with the farther hand: ${both} s against ${far} s`);
+  });
+
+  /**
+   * Measure every hand before timing the bring.
+   *
+   * Scenarios:
+   *
+   * 1. Each pen names a site it lacks. Both hands' findings return, the left
+   *    hand's before the right's, with no motion, and neither reach reads
+   *    its alignment.
+   */
+  test("reports each hand's missing site in side order before timing the bring", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const { posture, wrist }: ReturnType<typeof heldEntry> = heldEntry(body);
+    const left: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
+      AutoMovieMotionHumanPosture.prepareDisplay(body)(posture),
+    )[AutoMovieCoreBoneIndex.leftHand]!;
+    const tip: IAutoMovieVector3 = { x: 0.025, y: -0.01, z: 0.01 };
+    const pens: Record<AutoMovieHumanSide, IAutoMovieMotionHumanProp> = {
+      left: { subject: "leftPen", frame: { position: left.worldPosition, rotation: IDENTITY }, points: { nib: { point: tip, normal: { x: 0, y: 1, z: 0 } } } },
+      right: { subject: "rightPen", frame: { position: wrist.position, rotation: IDENTITY }, points: { nib: { point: tip, normal: { x: 0, y: 1, z: 0 } } } },
+    };
+    let aligned: number = 0;
+    const hand = (side: AutoMovieHumanSide): AutoMovieMotionHumanHandling.IBringHand => ({
+      prop: pens[side].subject,
+      site: `${side}Missing`,
+      target: { type: "world", transform: { position: pens[side].frame.position, rotation: IDENTITY } },
+      get align(): AutoMovieMotionHumanHandling.IBringHand["align"] {
+        ++aligned;
+        return "frame";
+      },
+    });
+    const refused: ReturnType<typeof AutoMovieMotionHumanHandling.bring> = AutoMovieMotionHumanHandling.bring(
+      motionActionContext(body, { hands: { left: hand("left"), right: hand("right") }, hold: 0.2 }, {
+        posture,
+        props: [pens.left, pens.right],
+        holds: { left: pens.left.subject, right: pens.right.subject },
+      }),
+    );
+    assert.ok(!refused.success);
+    assert.equal(refused.value, null, "an unmeasured bring leaves no motion");
+    assert.deepEqual(
+      refused.errors.map(({ value }: IAutoMovieMotionError): unknown => value),
+      ["leftMissing", "rightMissing"],
+      JSON.stringify(refused.errors.map(({ kind, axis, value }: IAutoMovieMotionError): unknown[] => [kind, axis, value])),
+    );
+    assert.equal(aligned, 0, "no reach is prepared");
   });
 });

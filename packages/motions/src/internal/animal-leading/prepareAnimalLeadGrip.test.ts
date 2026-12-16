@@ -29,6 +29,8 @@ import { prepareAnimalLeadGrip } from "./prepareAnimalLeadGrip";
  *
  * 1. The grip reaches from the entered stance layered beneath it and judges
  *    its lean against that stance, as the direct authoring call does.
+ * 2. A lead site the animal does not offer refuses the grip, and the refusal
+ *    publishes the same findings and playable prefix either way.
  */
 describe("prepareAnimalLeadGrip", (): void => {
   const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -45,6 +47,17 @@ describe("prepareAnimalLeadGrip", (): void => {
   type Instant = "approach" | "hold" | "letGo" | "start" | "end";
 
   test("grips from the layered entered stance as the direct authoring call", async (): Promise<void> => {
+    await compare("lead");
+  });
+
+  test("refuses a lead the animal does not offer as the direct authoring call", async (): Promise<void> => {
+    const result: Awaited<ReturnType<typeof compare>> = await compare("halter");
+    assert.ok(!result.success);
+  });
+
+  async function compare(
+    site: string,
+  ): Promise<IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
       props: [{
@@ -67,7 +80,7 @@ describe("prepareAnimalLeadGrip", (): void => {
     assert.ok(timed.success);
     const phases: IAutoMovieMotionHumanPhases<Instant> = timed.value;
     const grip: IAutoMovieMotionHumanPartGripOn<Instant>["props"] = {
-      target: { type: "site", entity: "horse", site: "lead" },
+      target: { type: "site", entity: "horse", site },
       side: "right",
       time: "hold",
       release: "letGo",
@@ -98,7 +111,7 @@ describe("prepareAnimalLeadGrip", (): void => {
     assert.deepEqual(compiled.warnings ?? [], direct.warnings ?? []);
     if (compiled.value === null || direct.value === null) {
       assert.equal(compiled.value, direct.value);
-      return;
+      return compiled;
     }
     assert.equal(compiled.value.decisive, direct.value.decisive);
     assert.equal(compiled.value.end, direct.value.end);
@@ -107,5 +120,6 @@ describe("prepareAnimalLeadGrip", (): void => {
       compiled.value.contacts.map(({ kind, part, region, start, end }: IAutoMovieMotionHumanPrepared["contacts"][number]): unknown[] => [kind, part, region, start, end]),
       direct.value.contacts.map(({ kind, part, region, start, end }: IAutoMovieMotionHumanPrepared["contacts"][number]): unknown[] => [kind, part, region, start, end]),
     );
-  });
+    return compiled;
+  }
 });

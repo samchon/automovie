@@ -4,6 +4,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPartCustodyPlace,
   IAutoMovieMotionHumanPartGripOn,
   IAutoMovieMotionHumanPhases,
@@ -33,7 +34,11 @@ import { prepareDressGrip } from "./prepareDressGrip";
  *
  * 1. A held prop gripped at its opposite wall yields the same outcome, events,
  *    contacts and findings either way.
- * 2. Each occurrence reads its own operand, prepared parts and interrupts.
+ * 2. A hand that does not hold the helmet refuses the placement, and the
+ *    refusal publishes the same findings and playable prefix either way.
+ * 3. When the grip refuses too, the placement's refusal precedes the grip's,
+ *    as the direct call orders them.
+ * 4. Each occurrence reads its own operand, prepared parts and interrupts.
  */
 describe("prepareDressGrip", (): void => {
   const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -63,10 +68,13 @@ describe("prepareDressGrip", (): void => {
     };
   }
 
-  function occurrence(body: IAutoMovieMotionHumanBody): IOccurrence {
+  function occurrence(
+    body: IAutoMovieMotionHumanBody,
+    holds: IAutoMovieMotionHumanEntryState["holds"] = { right: "helmet" },
+  ): IOccurrence {
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
       props: [helmet()],
-      holds: { right: "helmet" },
+      holds,
       seed: "dress-grip",
     });
     const timed: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =
@@ -105,12 +113,39 @@ describe("prepareDressGrip", (): void => {
 
   test("composes the entered base, placement and gripped wall as the direct authoring call", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const {
-      context,
-      phases,
-      place,
-      grip,
-    }: IOccurrence = occurrence(body);
+    compare(occurrence(body));
+  });
+
+  test("refuses a placement from a hand without the helmet as the direct authoring call", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const result: ReturnType<typeof compare> = compare(occurrence(body, {}));
+    assert.ok(!result.success);
+  });
+
+  test("keeps the placement's refusal ahead of the grip's as the direct authoring call", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const refused: IOccurrence = occurrence(body, {});
+    const both: IOccurrence = {
+      ...refused,
+      grip: { ...refused.grip, target: { type: "site", entity: "helmet", site: "visor" } },
+    };
+    const result: ReturnType<typeof compare> = compare(both);
+    // Each part's own refusal, in the declared order: the placement, then the grip.
+    const placed: ReturnType<typeof AutoMovieMotionHumanCustody.place> =
+      AutoMovieMotionHumanCustody.place(both.context, { phases: both.phases, ...both.place });
+    const gripped: ReturnType<typeof AutoMovieMotionHumanGrip.on> =
+      AutoMovieMotionHumanGrip.on(both.context, { phases: both.phases, ...both.grip });
+    assert.ok(!placed.success && !gripped.success);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors, [...placed.errors, ...gripped.errors]);
+  });
+
+  function compare({
+    context,
+    phases,
+    place,
+    grip,
+  }: IOccurrence): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     const compiled: IAutoMovieResult<
       IAutoMovieMotionHumanPrepared,
       IAutoMovieMotionError,
@@ -144,7 +179,7 @@ describe("prepareDressGrip", (): void => {
     assert.deepEqual(compiled.warnings ?? [], direct.warnings ?? []);
     if (compiled.value === null || direct.value === null) {
       assert.equal(compiled.value, direct.value);
-      return;
+      return compiled;
     }
     assert.equal(compiled.value.family, "dress");
     assert.equal(compiled.value.decisive, direct.value.decisive);
@@ -155,7 +190,8 @@ describe("prepareDressGrip", (): void => {
       compiled.value.contacts.map(({ kind, part, region, start, end }: IAutoMovieMotionHumanPrepared["contacts"][number]): unknown[] => [kind, part, region, start, end]),
       direct.value.contacts.map(({ kind, part, region, start, end }: IAutoMovieMotionHumanPrepared["contacts"][number]): unknown[] => [kind, part, region, start, end]),
     );
-  });
+    return compiled;
+  }
 
   test("reads each occurrence's own operand", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

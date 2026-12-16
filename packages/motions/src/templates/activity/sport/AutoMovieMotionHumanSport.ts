@@ -61,9 +61,12 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The turning foot, bearing targets and timed poses.
    * @returns The prepared turns and the final turn or release cue.
-   *   The result reports a missing plant, nonpositive
-   *   timing, incomplete turn, or pivot outside the available supports.
-   * @mechanics delegated
+   *   The result reports a missing plant, nonpositive timing, incomplete
+   *   turn, pivot outside the available supports, implement absent from the
+   *   named hand, handle the other hand cannot grip, or release without
+   *   speed. A refusal after the admitted turns keeps them.
+   * @mechanics local the heel, ball and plant targets refitted to the rigid
+   *   foot from the entered heel (`planHammerTurn`)
    */
   export function hammerTurn(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHammerTurn>,

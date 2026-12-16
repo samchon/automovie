@@ -61,4 +61,28 @@ describe("carry", () => {
       assert.deepEqual([refusal.kind, refusal.axis], ["parameter", "load"]);
     }
   });
+
+  test("withholds the holds when the walk refuses a seated entry", async () => {
+    const body = await humanFixtureBody("m-average");
+    const result: ReturnType<typeof carry> = carry(
+      motionActionContext<IAutoMovieMotionHumanCarry.IParams>(
+        body,
+        { kind: "oneHand", to: { x: 0, y: 0, z: 1.5 } },
+        { base: { kind: "seated" } },
+      ),
+    );
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+    assert.equal(result.value, null);
+    assert.deepEqual(
+      [refusal.kind, refusal.axis, refusal.value, refusal.feasible],
+      ["base", "base", "seated", { kind: "alternatives", values: ["standing"] }],
+    );
+    // The route's measure refuses alone: the travel, which would refuse the
+    // same base again, and the holds are never prepared.
+    assert.ok(!result.success);
+    assert.deepEqual(
+      result.errors.map((error) => [error.kind, error.axis]),
+      [["base", "base"]],
+    );
+  });
 });

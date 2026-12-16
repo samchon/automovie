@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -11,6 +12,7 @@ import { test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { HUMAN_KISS_HOLD } from "./HUMAN_KISS_HOLD";
 import { HUMAN_KISS_INTERRUPTS } from "./HUMAN_KISS_INTERRUPTS";
@@ -45,6 +47,26 @@ test("publishes the kiss's approach, held contact and parting, keeping the share
   assert.equal(kiss.decisive, "contact");
   assert.equal(kiss.interrupts, HUMAN_KISS_INTERRUPTS);
   assert.notEqual(kiss.overlay, true);
+});
+
+test("publishes no motion for a forehead out of reach, only the region's refusal", async (): Promise<void> => {
+  // A partner 1.3 m ahead: no lean, sink or rise brings the lips there, so the
+  // kiss refuses before any part is played and nothing is retained.
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const partner: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
+    at: { x: 0, y: 0, z: 1.3 },
+    yaw: 180,
+  }).entry.posture;
+  const result: ReturnType<typeof prepareHumanKiss> = prepareHumanKiss(
+    motionActionContext<IAutoMovieMotionHumanKiss.IParams>(
+      body,
+      { partner: "b", region: "forehead" },
+      { partners: [{ subject: "b", body, plan: { end: 4, events: [], contacts: [], posture: () => partner } }] },
+    ),
+  );
+  assert.equal(result.value, null);
+  const finding: IAutoMovieMotionError = readMotionFinding(result);
+  assert.deepEqual([finding.kind, finding.axis, finding.value], ["reach", "region", "forehead"]);
 });
 
 /** The time of the named event, which must be published once. */

@@ -34,11 +34,14 @@ import { vehicleCabinPilot as humanVehicleCabinPilot } from "./vehicleCabinPilot
  *    the operating hand's contact window and claim. The seated root and primary wrist
  *    advance with the carrier after the controls are taken.
  * 3. A lever command 1 degree beyond the hinge stop and a standing entry refuse.
+ *    A missing wheel grip reports before that overdriven selector and keeps
+ *    only the seat and both pedals.
  */
-describe("carrier vehicle cabin plan", () => {
-  test("a pedal reads the cabin before the next pedal and a throwing target leaves the lever untouched", async (): Promise<void> => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const fixture: vehicleRiderFixture.IFixture = vehicleRiderFixture.create(body, true);
+describe("carrier vehicle cabin plan", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const fixture: vehicleRiderFixture.IFixture = vehicleRiderFixture.create(body, true);
+
+  test("a pedal reads the cabin before the next pedal and a throwing target leaves the lever untouched", (): void => {
     const reads: string[] = [];
     const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanVehicleCabin.IDrive> = motionActionContext<AutoMovieMotionHumanVehicleCabin.IDrive>(body, {
       primaryHand: "right",
@@ -80,9 +83,49 @@ describe("carrier vehicle cabin plan", () => {
     assert.deepEqual(reads, ["left", fixture.feet.left.entity, "right"]);
   });
 
-  test("verify a driver or pilot keeps one control while working a separate lever", async () => {
-    const body = await humanFixtureBody("m-average");
-    const fixture = vehicleRiderFixture.create(body, true);
+  test("a seat on an absent carrier refuses before any pedal or lever is read", (): void => {
+    const reads: string[] = [];
+    const refused: ReturnType<typeof humanVehicleCabinDrive> = humanVehicleCabinDrive(
+      motionActionContext<AutoMovieMotionHumanVehicleCabin.IDrive>(body, {
+        primaryHand: "right",
+        seat: { site: { ...fixture.seat, entity: "absent" }, share: 0 },
+        feet: {
+          get left(): IAutoMovieMotionFrameTargetSite {
+            reads.push("left");
+            return fixture.feet.left;
+          },
+          get right(): IAutoMovieMotionFrameTargetSite {
+            reads.push("right");
+            return fixture.feet.right;
+          },
+        },
+        wheel: fixture.grips.right,
+        mirror: fixture.seat,
+        selector: {
+          get target(): IAutoMovieMotionFrameTargetSite {
+            reads.push("lever");
+            return fixture.grips.left;
+          },
+          angle: 4,
+        },
+        approach: 0.75, scan: 0.75, stroke: 0.5, recover: 0.75,
+      }, {
+        posture: fixture.posture,
+        base: { kind: "seated" },
+        supports: [],
+        props: fixture.props,
+        offset: vehicleRiderFixture.OFFSET,
+      }),
+    );
+    assert.equal(refused.value, null);
+    assert.deepEqual(
+      refused.success ? [] : refused.errors.map(({ kind, axis, value }) => [kind, axis, value]),
+      [["affordance", "prop", "absent"]],
+    );
+    assert.deepEqual(reads, []);
+  });
+
+  test("verify a driver or pilot keeps one control while working a separate lever", (): void => {
     const [seat, left, right] = fixture.props;
     assert.ok(seat && left && right);
     const hinge = hinged(left);
@@ -242,6 +285,18 @@ describe("carrier vehicle cabin plan", () => {
         ...options, base: { kind: "standing" },
       })),
     )?.axis, "base");
+    const loose: ReturnType<typeof humanVehicleCabinDrive> = humanVehicleCabinDrive(motionActionContext(body, {
+      ...driving,
+      wheel: { ...fixture.grips.right, site: "wheelMissing" },
+      selector: { ...lever, angle: 21 },
+    }, options));
+    assert.deepEqual(
+      loose.success ? [] : loose.errors.map(({ kind, axis, value }) => [kind, axis, value]),
+      [["reach", "affordance", "wheelMissing"], ["parameter", "mechanism", 21]],
+    );
+    assert.ok(loose.value !== null, "a refused wheel keeps the seated prefix");
+    assert.deepEqual(loose.value.contacts.map(({ part }) => part), ["seat", "leftFoot", "rightFoot"]);
+    assert.deepEqual(loose.value.drives, []);
   });
 
 

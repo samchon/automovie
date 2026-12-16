@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -26,6 +27,8 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import { AutoMovieMotionHumanObject } from "../../index";
+import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -41,9 +44,15 @@ import { prepareDoorGrip } from "./prepareDoorGrip";
  *
  * 1. From the entered stance, the grip judges its lean against that stance
  *    in the receiver's own context, as the direct authoring call does.
- * 2. A walk refused with a playable prefix publishes that prefix alone on its
+ * 2. An admitted walk becomes the base the grip judges its lean against, with
+ *    the declared cuts and yields, as the direct authoring call over the same
+ *    placed plan does; the walk's warnings stay ahead of the grip's.
+ * 3. A handle beyond reach from an admitted walk refuses the grip as the
+ *    direct call does, retaining the walk with its yields and no cut, its
+ *    warnings ahead of the grip's.
+ * 4. A walk refused with a playable prefix publishes that prefix alone on its
  *    realized span, without planned events, cuts or yields, and never reads
- *    the grip.
+ *    the grip; its refusals keep their order and its warnings survive.
  */
 describe("prepareDoorGrip", (): void => {
   const DOOR = requireArchetypeFixture(AutoMovieArchetypeDoor.create(
@@ -76,10 +85,12 @@ describe("prepareDoorGrip", (): void => {
     digits: { open: "closure" },
   };
 
-  async function occurrence(): Promise<IOccurrence> {
+  async function occurrence(
+    at: IAutoMovieVector3 = { x: PULL.x + 0.31, y: 0, z: -0.38 },
+  ): Promise<IOccurrence> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-      at: { x: PULL.x + 0.31, y: 0, z: -0.38 },
+      at,
       props: [AutoMovieMotionHumanObject.prop(
         "door",
         { affordances: [HANDLE], shapes: () => DOOR.shapes() },
@@ -117,6 +128,88 @@ describe("prepareDoorGrip", (): void => {
         base: entered,
         parts: [AutoMovieMotionHumanGrip.on(context, { phases, ...GRIP, beneath: entered })],
       });
+    same(compiled, direct);
+  });
+
+  test("grips over an admitted walk's placed plan as the direct authoring call", async (): Promise<void> => {
+    const compiled: ReturnType<typeof overWalk> = overWalk(await occurrence());
+    assert.ok(compiled.success);
+    // The walk's findings stay ahead of the grip's, in their own order.
+    assert.deepEqual(
+      (compiled.warnings ?? []).slice(0, 2).map(({ axis }: IAutoMovieMotionError): string => axis),
+      ["walkPace", "walkTurn"],
+    );
+  });
+
+  test("refuses a handle beyond reach from an admitted walk as the direct authoring call", async (): Promise<void> => {
+    // Four metres past the handle, beyond the arm and its lean.
+    const compiled: ReturnType<typeof overWalk> = overWalk(await occurrence({ x: PULL.x + 4, y: 0, z: -0.38 }));
+    assert.ok(!compiled.success && compiled.value !== null);
+    assert.equal(readMotionFinding(compiled).kind, "reach");
+    // The walk's findings lead the warnings, ahead of the grip's. The retained
+    // walk keeps the declared yields but opens no cut.
+    assert.deepEqual(
+      (compiled.warnings ?? []).slice(0, 2).map(({ axis }: IAutoMovieMotionError): string => axis),
+      ["walkPace", "walkTurn"],
+    );
+    assert.deepEqual(compiled.value.yields, ["head"]);
+    assert.deepEqual(compiled.value.interrupts, {});
+  });
+
+  /**
+   * Grip over an admitted two-second walk that keeps the entered posture and
+   * carries two findings, compiled and through the direct authoring call over
+   * the same placed plan, and require the same outcome.
+   */
+  function overWalk(
+    { context, phases }: IOccurrence,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+    const walk: IAutoMovieMotionHumanActionPlan = {
+      end: 2,
+      events: [],
+      contacts: context.entry.supports.map(
+        (support: IAutoMovieMotionHumanEntryState.ISupport): IAutoMovieMotionHumanContactWindow =>
+          ({ ...support, start: 0, end: 1 }),
+      ),
+      posture: () => context.entry.posture,
+    };
+    const source: IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> =
+      { success: true, value: walk, warnings: [finding("walkPace"), finding("walkTurn")] };
+    const compiled: IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> =
+      prepareDoorGrip.plan(context, {
+        clocks: [phases],
+        interrupts: INTERRUPTS,
+        yields: ["head"],
+        operands: [
+          { type: "gripOn", beneath: "only", props: GRIP },
+          { type: "actionPlan", props: { source } },
+        ],
+      });
+    const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(source, context);
+    assert.ok(placed.success);
+    const walked: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(placed.value);
+    const direct: IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> =
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        interrupts: INTERRUPTS,
+        yields: ["head"],
+        phases,
+        base: { ...placed, value: walked },
+        parts: [AutoMovieMotionHumanGrip.on(context, { phases, ...GRIP, beneath: walked })],
+      });
+    same(compiled, direct);
+    return compiled;
+  }
+
+  function finding(axis: string): IAutoMovieMotionError {
+    return refuseHumanMotion({
+      kind: "reach", axis, value: 1, reason: `the ${axis} is marginal`, fix: `review the ${axis}`,
+    }).errors[0]!;
+  }
+
+  function same(
+    compiled: IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>,
+    direct: IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>,
+  ): void {
     assert.equal(compiled.success, direct.success);
     assert.deepEqual(compiled.success ? [] : compiled.errors, direct.success ? [] : direct.errors);
     assert.deepEqual(compiled.warnings ?? [], direct.warnings ?? []);
@@ -132,7 +225,7 @@ describe("prepareDoorGrip", (): void => {
       compiled.value.contacts.map(({ kind, part, region, start, end }: IAutoMovieMotionHumanPrepared["contacts"][number]): unknown[] => [kind, part, region, start, end]),
       direct.value.contacts.map(({ kind, part, region, start, end }: IAutoMovieMotionHumanPrepared["contacts"][number]): unknown[] => [kind, part, region, start, end]),
     );
-  });
+  }
 
   test("publishes a refused walk's playable prefix alone on its realized span", async (): Promise<void> => {
     const { context, phases }: IOccurrence = await occurrence();
@@ -150,6 +243,8 @@ describe("prepareDoorGrip", (): void => {
       kind: "reach", axis: "handle", value: 90,
       reason: "the leaf swings faster than the walk follows", fix: "slow the leaf",
     }).errors[0]!;
+    const sweep: IAutoMovieMotionError = finding("leafSweep");
+    const pace: IAutoMovieMotionError = finding("walkPace");
     const result: IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> =
       prepareDoorGrip.plan(context, {
         clocks: [phases],
@@ -163,11 +258,24 @@ describe("prepareDoorGrip", (): void => {
               throw new Error("gripped after a refused walk");
             },
           },
-          { type: "actionPlan", props: { source: { success: false, value: prefix, errors: [refusal] } } },
+          {
+            type: "actionPlan",
+            props: {
+              source: {
+                success: false,
+                value: prefix,
+                errors: [refusal, sweep],
+                warnings: [pace],
+              },
+            },
+          },
         ],
       });
     assert.ok(!result.success && result.value !== null);
     assert.equal(readMotionFinding(result).axis, "handle");
+    // The walk's refusals keep their order, and its earlier finding survives.
+    assert.deepEqual(result.errors.slice(0, 2), [refusal, sweep]);
+    assert.deepEqual((result.warnings ?? []).slice(0, 1), [pace]);
     assert.ok(nclose(result.value.end, 0.8), `${result.value.end}`);
     assert.equal(result.value.events.length, 0);
     assert.deepEqual(result.value.interrupts, {});

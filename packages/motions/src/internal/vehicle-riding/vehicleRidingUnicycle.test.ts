@@ -225,6 +225,54 @@ describe("vehicleRidingUnicycle", async (): Promise<void> => {
     }
   });
 
+  test("reads the pedals only over an admitted saddle and reports them in side order", (): void => {
+    const reads: string[] = [];
+    const absent: ReturnType<typeof vehicleRidingUnicycle> = vehicleRidingUnicycle(motionActionContext(body, {
+      ...unicycle,
+      site: { ...fixture.seat, entity: "absent" },
+      pedals: {
+        get left(): IAutoMovieMotionFrameTargetSite {
+          reads.push("left");
+          return unicycle.pedals.left;
+        },
+        get right(): IAutoMovieMotionFrameTargetSite {
+          reads.push("right");
+          return unicycle.pedals.right;
+        },
+      },
+    }, seated));
+    assert.equal(absent.value, null);
+    assert.deepEqual(
+      absent.success ? [] : absent.errors.map(({ kind, axis, value }: IAutoMovieMotionError): unknown[] => [kind, axis, value]),
+      [["affordance", "prop", "absent"]],
+    );
+    assert.deepEqual(reads, []);
+
+    const findings: (readonly IAutoMovieMotionError[])[] = [];
+    function missing(side: AutoMovieHumanSide): IAutoMovieMotionFrameTargetSite {
+      return vehicleRiderFixture.site("carrier", `${side}Missing`);
+    }
+    function refuse(pedals: AutoMovieMotionHumanVehicleRiding.IUnicycle["pedals"]): IAutoMovieMotionHumanPrepared | null {
+      const refused: ReturnType<typeof vehicleRidingUnicycle> = vehicleRidingUnicycle(
+        motionActionContext(body, { ...unicycle, pedals }, seated),
+      );
+      assert.ok(!refused.success);
+      findings.push(refused.errors);
+      return refused.value;
+    }
+    const left: IAutoMovieMotionHumanPrepared | null = refuse({ left: missing("left"), right: unicycle.pedals.right });
+    const right: IAutoMovieMotionHumanPrepared | null = refuse({ left: unicycle.pedals.left, right: missing("right") });
+    const both: IAutoMovieMotionHumanPrepared | null = refuse({ left: missing("left"), right: missing("right") });
+    const [lone, other, paired] = findings;
+    assert.equal(lone?.length, 1);
+    assert.match(JSON.stringify(lone), /leftMissing/);
+    assert.equal(other?.length, 1);
+    assert.match(JSON.stringify(other), /rightMissing/);
+    assert.deepEqual(paired, [...lone!, ...other!]);
+    for (const [kept, parts] of [[left, ["seat"]], [right, ["seat", "leftFoot"]], [both, ["seat"]]] as const)
+      assert.deepEqual(kept?.contacts.map(({ part }: IAutoMovieMotionHumanPreparedContact): string => part), parts);
+  });
+
   test("refuses a standing entry and a non-positive duration before the saddle is prepared", (): void => {
     const standing: IAutoMovieMotionError = readMotionFinding(
       vehicleRidingUnicycle(motionActionContext(body, unicycle, { ...seated, base: { kind: "standing" } })),

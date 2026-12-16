@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
@@ -99,14 +100,23 @@ test("admits the free hand on a one-handed ride even while the other holds a pro
  *    seat follows the carrier. A standing entry refuses the seated rider.
  * 5. The carrier rows replay in the same pose at out-of-order and repeated seconds.
  */
-describe("riding rows", () => {
+describe("riding rows", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const seat: vehicleRiderFixture.IFixture = vehicleRiderFixture.create(body, true);
+  const seated: motionActionContext.IOptions = {
+    posture: seat.posture,
+    props: seat.props,
+    base: { kind: "seated" },
+    supports: [],
+    offset: vehicleRiderFixture.OFFSET,
+    seed: "vehicle-riding",
+  };
+
   /** Read the same closed sole and thigh placement through a turning carrier. */
   function checkAstrideRide(
-    seat: vehicleRiderFixture.IFixture,
     rider: IAutoMovieMotionHumanActionContext<Riding.IHandlebarRide>,
-    seated: motionActionContext.IOptions,
   ): void {
-    const { body, params } = rider;
+    const { params } = rider;
     const carrier: IAutoMovieMotionHumanProp = rider.prop(
       params.site.entity!,
     ).prop;
@@ -354,8 +364,7 @@ describe("riding rows", () => {
     assert.ok(vclose(late.root, replay(1.5).root, 1e-10));
   }
 
-  test("Verify the carrier, contact choices and cue times of each riding row", async () => {
-    const body = await humanFixtureBody("m-average");
+  test("Verify the carrier, contact choices and cue times of each riding row", (): void => {
     const stood = motionActionContext(body, {});
     const feet = stood.entry.feet;
     const rotation = AutoMovieCoreQuaternion.identity();
@@ -503,15 +512,6 @@ describe("riding rows", () => {
       "on.pull.newtons",
     );
 
-    const seat = vehicleRiderFixture.create(body, true);
-    const seated: motionActionContext.IOptions = {
-      posture: seat.posture,
-      props: seat.props,
-      base: { kind: "seated" },
-      supports: [],
-      offset: vehicleRiderFixture.OFFSET,
-      seed: "vehicle-riding",
-    };
     const carrier: Riding.ISeatRide = { site: seat.seat, duration: 2, share: 0 };
     const astride = ["seat", "leftUpperLeg", "rightUpperLeg"];
     const elephant = motionActionContext(body, carrier, seated);
@@ -565,7 +565,7 @@ describe("riding rows", () => {
       );
       checkContacts(plan, supports, ["leftHand", "rightHand"]);
     }
-    checkAstrideRide(seat, rider, seated);
+    checkAstrideRide(rider);
 
     const pedalling: Riding.IUnicycle = {
       ...carrier,
@@ -642,6 +642,123 @@ describe("riding rows", () => {
         ),
       ).axis,
       "base",
+    );
+  });
+
+  /**
+   * Verify that a handlebar ride admits its support before either bar.
+   *
+   * Scenarios:
+   * 1. Two undeclared bars report the left bar before the right one.
+   * 2. A refused left bar keeps the support and both rests and no hand.
+   *    A refused right bar also keeps the left hand.
+   * 3. A raised motorcycle peg refuses the support alone, without reading
+   *    the undeclared bars, and leaves no motion.
+   */
+  test("Verify that a handlebar ride admits its support before either bar", (): void => {
+    const bars: Riding.IHandlebarRide = {
+      site: seat.seat,
+      feet: seat.feet,
+      grips: seat.grips,
+      approach: 0.75,
+      duration: 1.25,
+    };
+    const missing = (side: "left" | "right"): IAutoMovieMotionFrameTargetSite =>
+      ({ ...seat.grips[side], site: `${side}Missing` });
+    const findings = (
+      result: ReturnType<typeof Riding.rideMotorcycle>,
+    ): readonly (readonly unknown[])[] =>
+      result.success ? [] : result.errors.map(({ kind, axis, value }) => [kind, axis, value]);
+    const parts = (
+      plan: IAutoMovieMotionHumanPrepared,
+      grip: boolean,
+    ): readonly string[] =>
+      plan.contacts
+        .filter((contact) => (contact.kind === "grip") === grip)
+        .map((contact) => contact.part);
+    for (const [prepare, supports] of [
+      [Riding.rideMotorcycle, ["seat", "leftUpperLeg", "rightUpperLeg", "leftFoot", "rightFoot"]],
+      [Riding.rideScooter, ["seat", "leftFoot", "rightFoot"]],
+    ] as const) {
+      const ride = (grips: Riding.IHandlebarRide["grips"]): ReturnType<typeof prepare> =>
+        prepare(motionActionContext(body, { ...bars, grips }, seated));
+      assert.deepEqual(
+        findings(ride({ left: missing("left"), right: missing("right") })),
+        [["reach", "affordance", "leftMissing"], ["reach", "affordance", "rightMissing"]],
+      );
+      for (const [side, held] of [["left", []], ["right", ["leftHand"]]] as const) {
+        const refused = ride(
+          side === "left"
+            ? { ...bars.grips, left: missing("left") }
+            : { ...bars.grips, right: missing("right") },
+        );
+        assert.deepEqual(findings(refused), [["reach", "affordance", `${side}Missing`]]);
+        assert.ok(refused.value !== null, `a refused ${side} bar keeps the playable prefix`);
+        assert.deepEqual(parts(refused.value, false), supports);
+        assert.deepEqual(parts(refused.value, true), held);
+      }
+    }
+
+    const carrier: IAutoMovieMotionHumanProp = motionActionContext(body, bars, seated).prop(
+      bars.site.entity!,
+    ).prop;
+    const left: string = bars.feet.left.site;
+    const peg = carrier.points[left]!;
+    const raised: IAutoMovieMotionHumanProp = {
+      ...carrier,
+      points: { ...carrier.points, [left]: { ...peg, point: { ...peg.point, y: peg.point.y + 0.03 } } },
+    };
+    const unsupported = Riding.rideMotorcycle(
+      motionActionContext(
+        body,
+        { ...bars, grips: { left: missing("left"), right: missing("right") } },
+        { ...seated, props: seat.props.map((prop) => (prop === carrier ? raised : prop)) },
+      ),
+    );
+    assert.equal(unsupported.value, null);
+    assert.deepEqual(
+      findings(unsupported).map(([kind, axis]) => [kind, axis]),
+      [["reach", "feet.left"]],
+    );
+  });
+
+  /**
+   * Verify that a carried saddle admits before the bull's handle.
+   *
+   * Scenarios:
+   * 1. An absent carrier refuses the bull, without reading its undeclared
+   *    handle, and the elephant with the carrier finding alone and no motion.
+   * 2. An undeclared bull handle keeps the astride seat and both thighs
+   *    without a hand.
+   */
+  test("Verify that a carried saddle admits before the bull's handle", (): void => {
+    const bull: Riding.IMechanicalBull = {
+      site: seat.seat,
+      share: 0,
+      approach: 0.75,
+      duration: 1.25,
+      handle: seat.grips.right,
+      hand: "right",
+    };
+    const absent: IAutoMovieMotionFrameTargetSite = { ...seat.seat, entity: "absent" };
+    const loose: IAutoMovieMotionFrameTargetSite = { ...seat.grips.right, site: "handleMissing" };
+    const findings = (
+      result: ReturnType<typeof Riding.rideMechanicalBull>,
+    ): readonly (readonly unknown[])[] =>
+      result.success ? [] : result.errors.map(({ kind, axis, value }) => [kind, axis, value]);
+    for (const refused of [
+      Riding.rideMechanicalBull(motionActionContext(body, { ...bull, site: absent, handle: loose }, seated)),
+      Riding.rideElephant(motionActionContext(body, { site: absent, duration: 2, share: 0 }, seated)),
+    ]) {
+      assert.equal(refused.value, null);
+      assert.deepEqual(findings(refused), [["affordance", "prop", "absent"]]);
+    }
+    const unheld = Riding.rideMechanicalBull(motionActionContext(body, { ...bull, handle: loose }, seated));
+    assert.deepEqual(findings(unheld), [["reach", "affordance", "handleMissing"]]);
+    assert.ok(unheld.value !== null, "a refused handle keeps the playable prefix");
+    assert.deepEqual(
+      unheld.value.contacts.map((contact) => contact.part),
+      ["seat", "leftUpperLeg", "rightUpperLeg"],
     );
   });
 });

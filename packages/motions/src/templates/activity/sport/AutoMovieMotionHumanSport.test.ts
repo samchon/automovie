@@ -126,6 +126,8 @@ describe("AutoMovieMotionHumanSport", () => {
       cues,
     );
     assert.equal(vault.decisive, "vaultStood");
+    // Unlike a stroke's relax cuts, the crossing declares no exit cut.
+    assert.deepEqual(vault.interrupts, {});
     assert.ok(
       vault.contacts.some(({ part, support }) =>
         part === "rightHand" && support.kind === "prop" && support.subject === "vault",

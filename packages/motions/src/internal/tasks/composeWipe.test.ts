@@ -131,7 +131,7 @@ describe("composeWipe", (): void => {
     assert.ok(plan.events.some((event: IAutoMovieMotionEvent): boolean => event.name === "approached"));
   });
 
-  test("Stroke, approach and withdrawal warnings keep their stage order, and a blocked approach drops no earlier warning", async (): Promise<void> => {
+  test("Stroke, approach and withdrawal warnings keep their stage order, and a blocked approach or withdrawal drops no earlier warning", async (): Promise<void> => {
     const { context, stroke }: IFixture = await fixture();
     function warning(axis: string): IAutoMovieMotionError {
       return refuseHumanMotion({
@@ -162,6 +162,38 @@ describe("composeWipe", (): void => {
     });
     assert.equal(readMotionFinding(blocked).axis, "approach");
     assert.deepEqual(axes(blocked), ["stroke", "approachClearance"]);
+    const withdrawn: ReturnType<typeof composeWipe> = composeWipe(context, {
+      ...warned,
+      transport: ({ part, span }: IAutoMovieMotionHumanReach.ITracedGoal): ReturnType<IWipeStroke["transport"]> =>
+        span.start === 0
+          ? { success: true, value: part, warnings: [warning("approach")] }
+          : {
+              ...refuseHumanMotion({
+                kind: "reach", axis: "withdrawal", value: "rightArm",
+                reason: "the return from the surface is obstructed", fix: "clear the return path",
+              }),
+              value: part,
+              warnings: [warning("withdrawalClearance")],
+            },
+    });
+    assert.equal(readMotionFinding(withdrawn).axis, "withdrawal");
+    assert.deepEqual(axes(withdrawn), ["stroke", "approach", "withdrawalClearance"]);
+  });
+
+  test("A completed wipe plays its stroke over the entered stance", async (): Promise<void> => {
+    const { context, stroke }: IFixture = await fixture();
+    const result: ReturnType<typeof composeWipe> = composeWipe(context, {
+      ...stroke,
+      transport: ({ part }: IAutoMovieMotionHumanReach.ITracedGoal): ReturnType<IWipeStroke["transport"]> =>
+        ({ success: true, value: part }),
+    });
+    assert.ok(result.success);
+    const entered: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases: stroke.phases });
+    assert.ok(entered.contacts.length > 0);
+    for (const support of entered.contacts)
+      assert.ok(result.value.contacts.some(({ kind, part, start, end }: IAutoMovieMotionHumanPreparedPart["contacts"][number]): boolean =>
+        kind === support.kind && part === support.part && start === support.start && end === support.end,
+      ), `${support.kind} ${support.part}`);
   });
 
   test("Each completed wipe publishes its own lift-off cuts", async (): Promise<void> => {
