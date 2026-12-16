@@ -1,5 +1,7 @@
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieMotionCall,
+  IAutoMovieMotionClockSample,
   IAutoMovieMotionClockCommand,
   IAutoMovieMotionDefinition,
   IAutoMovieMotionEmitOutput,
@@ -35,6 +37,39 @@ function root(outputs: readonly number[], index: number): IAutoMovieMotionDefini
     commands: [stroke, cue(index), cue(index)], outputs,
   };
 }
+
+test("bound clocks preserve signed anchors and both limits in any seek order", (): void => {
+  for (const cuts of [[-0, 2], [-0, 1, 2], [-0, 0.25, 0.5, 1, 1.5, 2]]) {
+    let reads: number = 0;
+    let offset: number = 4;
+    const placement: IAutoMovieMotionTimePlacement = {
+      get offset(): number { ++reads; return offset; },
+      scale: 0.5,
+    };
+    const bound: ReturnType<typeof prepareMotionClock> = prepareMotionClock(cuts, placement);
+    assert.ok(bound.success);
+    offset = 8;
+    const rebound: ReturnType<typeof prepareMotionClock> = prepareMotionClock(cuts, placement);
+    assert.ok(rebound.success);
+    cuts.fill(9);
+    const inward: (t: number) => IAutoMovieMotionClockSample = bound.value.read("after");
+    const closing: (t: number) => IAutoMovieMotionClockSample = bound.value.read("before");
+    // With a half-speed film clock these dyadic times and rates are exact.
+    for (const [t, expected] of [
+      [5, 2], [4.5, 1], [4.125, 0.25], [4.75, 1.5], [4, -0],
+      [Infinity, 2], [4.5, 1], [-Infinity, -0], [4.25, 0.5],
+    ] as const) {
+      assert.ok(Object.is(bound.value.time(t), expected));
+      assert.ok(Object.is(rebound.value.time(t + 4), expected));
+      assert.ok(Object.is(inward(t).time, expected));
+      assert.ok(Object.is(closing(t).time, expected));
+      assert.ok(nclose(inward(t).rate!, t >= 4 && t < 5 ? 2 : 0, 0));
+      assert.ok(nclose(closing(t).rate!, t > 4 && t <= 5 ? 2 : 0, 0));
+    }
+    assert.equal(reads, 2);
+    assert.throws((): number => bound.value.time(NaN), RangeError);
+  }
+});
 
 test("two crew callbacks demand one hull clock only when an observer is present", (): void => {
   const result: ReturnType<typeof AutoMovieMotionCompiler.compile> =

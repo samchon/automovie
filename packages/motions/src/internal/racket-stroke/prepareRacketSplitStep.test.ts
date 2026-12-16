@@ -1,7 +1,9 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -115,7 +117,24 @@ test("a missing racket refuses after an admitted support and keeps it", async ()
   // The admitted support plays under the split step's family. Its own flight
   // events stay once each inside the prefix; no planned phase event is added.
   assert.equal(result.value!.family, "racket");
-  const flight = result.value!.events.filter(({ name }): boolean => name === "takeoff" || name === "touchdown");
-  assert.deepEqual(flight.map(({ name }): string => name), ["takeoff", "touchdown"]);
-  assert.ok(flight.every(({ time }): boolean => time <= result.value!.end));
+  assertFlight(result.value!.events);
+  assert.ok(result.value!.end >= 0.55);
 });
+
+test("an admitted split step publishes its takeoff and touchdown once each", async (): Promise<void> => {
+  const { result }: Awaited<ReturnType<typeof split>> = await split(entry, "racket");
+  assert.ok(result.success);
+  assertFlight(result.value.events);
+});
+
+/**
+ * The 0.2 s gather and 0.15 s dip put the takeoff at 0.35 s, and the 0.2 s
+ * flight puts the touchdown at 0.55 s, each exactly once.
+ */
+function assertFlight(events: readonly IAutoMovieMotionEvent[]): void {
+  const flight: IAutoMovieMotionEvent[] = events.filter(({ name }: IAutoMovieMotionEvent): boolean =>
+    name === "takeoff" || name === "touchdown");
+  assert.deepEqual(flight.map(({ name }: IAutoMovieMotionEvent): string => name), ["takeoff", "touchdown"]);
+  assert.ok(nclose(flight[0]!.time, 0.35, 1e-9), `takeoff at ${flight[0]!.time} s`);
+  assert.ok(nclose(flight[1]!.time, 0.55, 1e-9), `touchdown at ${flight[1]!.time} s`);
+}

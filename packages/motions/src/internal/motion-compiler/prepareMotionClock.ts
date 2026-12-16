@@ -1,4 +1,4 @@
-import { AutoMovieCoreMotionSampling } from "@automovie/core";
+import { AutoMovieCoreKeyframeSearch, AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieMotionSampleSide,
   IAutoMovieConstraintError,
@@ -25,42 +25,52 @@ export function prepareMotionClock(
     });
   }
   if (last < 1) issue("cuts", local.length, "invalid-cut", "at least two clock instants");
-  for (const [i, cut] of local.entries())
+  for (let i: number = 0; i <= last; ++i) {
+    const cut: number = local[i]!;
     if (!Number.isFinite(cut) || (i > 0 && cut <= local[i - 1]!))
       issue(`cuts[${i}]`, cut, "invalid-cut", "strictly increasing finite local seconds");
+  }
   if (!Number.isFinite(offset)) issue("placement.offset", offset, "scale", "a finite offset");
-  if (!(scale > 0) || !Number.isFinite(scale) || !Number.isFinite(1 / scale))
+  const rate: number = 1 / scale;
+  if (!(scale > 0) || !Number.isFinite(scale) || !Number.isFinite(rate))
     issue("placement.scale", scale, "scale", "a positive finite scale with a finite inverse");
   if (errors.length !== 0) return { success: false, value: null, errors };
-  const projected: readonly number[] = Object.freeze(local.map((t: number): number => offset + scale * t));
+  const start: number = offset + scale * local[0]!;
+  const end: number = offset + scale * local[last]!;
   const props: AutoMovieCoreMotionSampling.IPlaybackTime = {
     source: { start: local[0]!, end: local[last]! }, placement: { offset, scale },
-    parent: { start: projected[0]!, end: projected[last]! }, loop: "none",
+    parent: { start, end }, loop: "none",
   };
   const prepared: ReturnType<typeof AutoMovieCoreMotionSampling.preparePlaybackSeconds> =
     AutoMovieCoreMotionSampling.preparePlaybackSeconds(props);
   if (!prepared.success) return prepared;
-  for (const [i, instant] of projected.entries())
+  const projected: number[] = new Array<number>(local.length);
+  for (let i: number = 0; i <= last; ++i) {
+    const instant: number = i === 0 ? start : i === last ? end : offset + scale * local[i]!;
+    projected[i] = instant;
     if (!Number.isFinite(instant) || (i > 0 && instant <= projected[i - 1]!))
       issue(`cuts[${i}]`, instant, "collapsed-cut", "distinct finite film seconds");
-  if (errors.length !== 0) return { success: false, value: null, errors };
-  const second: (t: number) => number = prepared.value;
-  let differential: AutoMovieCoreMotionSampling.IBindPlaybackSide | undefined;
-  function lower(t: number): number {
-    if (last === 2) return t < projected[1]! ? 0 : 1;
-    let lo: number = 0;
-    let hi: number = last;
-    while (hi - lo > 1) {
-      const mid: number = Math.floor((hi + lo) / 2);
-      if (t < projected[mid]!) hi = mid;
-      else lo = mid;
-    }
-    return lo;
   }
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  Object.freeze(projected);
+  const second: (t: number) => number = prepared.value;
+  const pivot: number = projected[1]!;
+  const source: number = local[1]!;
+  const lower: (t: number) => number = last <= 2
+    ? (t: number): number => t < pivot ? 0 : 1
+    : AutoMovieCoreKeyframeSearch.prepareSegment(local.length, (i: number): number => projected[i]!, "next");
+  let differential: AutoMovieCoreMotionSampling.IBindPlaybackSide | undefined;
   function time(t: number): number {
     if (Number.isNaN(t)) throw new RangeError("A clock requires an ordered film second.");
-    if (t <= projected[0]!) return local[0]!;
-    if (t >= projected[last]!) return local[last]!;
+    // Core already pins both outer limits. With one interior cut only
+    // that cut can bound the inverse more tightly, on its incoming or outgoing side.
+    if (last === 1) return second(t);
+    if (last === 2) {
+      if (t === pivot) return source;
+      return t < pivot ? Math.min(source, second(t)) : Math.max(source, second(t));
+    }
+    if (t <= start) return local[0]!;
+    if (t >= end) return local[last]!;
     const i: number = lower(t);
     if (t === projected[i]) return local[i]!;
     return Math.max(local[i]!, Math.min(local[i + 1]!, second(t)));
@@ -75,9 +85,9 @@ export function prepareMotionClock(
     const query: ReturnType<typeof differential> = differential(side);
     return (t: number): IAutoMovieMotionClockSample => {
       if (Number.isNaN(t)) throw new RangeError("A clock requires an ordered film second.");
-      if (t <= projected[0]! || t >= projected[last]!) return { ...query(t) };
+      if (t <= start || t >= end) return { ...query(t) };
       const i: number = lower(t);
-      if (t === projected[i]) return { time: local[i]!, side, rate: 1 / scale };
+      if (t === projected[i]) return { time: local[i]!, side, rate };
       const sample: IAutoMovieMotionClockSample = query(t);
       if (sample.time <= local[i]!) return { time: local[i]!, side: "after", rate: sample.rate };
       if (sample.time >= local[i + 1]!) return { time: local[i + 1]!, side: "before", rate: sample.rate };
