@@ -1,31 +1,34 @@
 ---
 name: compiler
-description: Turns nested motion commands into a reusable plan while preserving observable behavior.
+description: Splits a motion law into commands and verifies what each binding executes.
 ---
 
 # Motion compiler
 
-## Expose the decision
+## Choose command boundaries
 
-Start at the caller. If it fits two paths before selecting one, move the choice and both path declarations into the plan. Otherwise even a perfect optimizer pays for both fits.
+Split where a caller can stop, a branch can skip work or an edit can preserve an earlier result. Keep mutually dependent constraints in one solve.
 
-Use one discriminated command tree across entities. Keep domain equations in the operation. Declare its inputs, outputs, frame, clock, active interval and effects so the compiler can reason about it without executing it.
+Consider a ball in flight. A camera can follow the launch without predicting contact. A sound cue needs the impact time. A rebound also needs the material.
 
-Compile the shared definition once with `AutoMovieMotionCompiler.compile`. Select the output each call needs, then bind the plan per scene. For a human composition, reuse the function from `AutoMovieMotionCompiler.human` and supply the actual entry on each occurrence.
+In an `AutoMovieMotionFactory` scope, pass each `solve` result directly to the next law. Use `define(impact)` for the cue or `define(impact, rebound)` for both. Keeping impact internal to a single bounce calculation would force the cue to read the material.
 
-## Derive the execution order
+## Add a law
 
-1. Validate references and cycles across the declaration before reading live inputs. Report independent errors in source order.
-2. Follow each requested output through nested calls to the writes it observes. Include required checks and events. A low-weight layer can still own a release.
-3. Delay branch-specific arguments until selection. Share a pure result only across equivalent inputs in the same frame, time and scope. Each call retains its own clock and events.
-4. Bind fixed inputs once. Share segment lookups only while their boundaries agree. Preserve the order and number of live observations.
+1. Describe the operation in `IAutoMovieMotionLaw`. In the factory, distinguish a named input supplied at binding from a slot produced by an earlier command. Reject a slot from another scope.
+2. In `motionSignature`, classify each input by when it can change. Mark an observable effect separately from a result that can refuse. An unused fallible calculation need not run.
+3. Check `lowerMotionBlock` with a nested call requesting one output. Its port indexes the callee's output list. Follow that entry to the command slot. Retain mandatory effects and add subscribed events only for an observer.
+4. In `executeMotionBlock`, dispatch to the domain solver. Inspect upstream results before reading conditional inputs. A miss skips the bounce. A refusal preserves the original cause.
 
-For a repeated curve, prepare coefficients once per distinct shape and duration. Map each occurrence to local time. Keep displacement and event identity specific to that occurrence.
+## Prove the dependency boundary
 
-## Reuse a plan after an edit
+Compile the definition once with `AutoMovieMotionCompiler.compile`. Call `plan.bind` for each edit and count reads at the inputs. Inspect both the binding and each requested outcome. A valid impact can coexist with a refused rebound.
 
-Record what the selected path actually read. During final placement, recheck those dependencies in order. A stable reader can return a moved target.
+| Change | Expected work |
+| --- | --- |
+| Request launch alone | Validate all declarations. Read neither plane nor material. |
+| Change restitution after a hit | Recompute the rebound only. |
+| Move the plane | Retain launch. Recompute impact and any resulting rebound. |
+| Repeat a call | Share equivalent pure work. Keep each occurrence's events. |
 
-Invalidate changed results and their dependents. Publish only a successful revision. A refusal or an older call returning late must leave the latest accepted plan intact.
-
-Compare with fresh preparation. Count fits through the original caller. An unused path should cost zero fits, and selecting it must restore the work. [Check playback and cost](../verification/SKILL.md).
+Compare each edit with a fresh bind. Change the input revision behind the same reader. Reject an edit, then revisit the last accepted inputs to detect stale or partially published results.
