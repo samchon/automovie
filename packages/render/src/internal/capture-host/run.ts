@@ -19,6 +19,7 @@ import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { DRAWN_AHEAD } from "../draw-session/DRAWN_AHEAD";
+import type { IInstanceInspection } from "../draw-session/IInstanceInspection";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import type { IRasterSheet } from "../raster-processing/IRasterSheet";
 import { addRasterSheetFrame } from "../raster-processing/addRasterSheetFrame";
@@ -223,7 +224,7 @@ export async function run(
         continue;
       }
 
-      let drawing: IAutoMovieCaptureDrawing;
+      let drawing: IAutoMovieCaptureDrawing & IInstanceInspection;
       let packet: IAutoMovieInspectionDiagnostics | undefined;
       let model: IAutoMovieInspectionDiagnostics.IModel | undefined;
       try {
@@ -242,7 +243,9 @@ export async function run(
           const { model: observed, ...sample } = diagnostics;
           model = structuredClone(observed);
           diagnostics = sample;
-        }
+        } else if (drawing.instanceInspection !== undefined && (
+          diagnostics === undefined || diagnostics.scope === drawing.instanceInspection.scope
+        )) model = structuredClone(drawing.instanceInspection.model);
         if (diagnostics !== undefined) {
           const outputFrame: number | undefined =
             cell.time.frame ?? undefined;
@@ -303,6 +306,7 @@ export async function run(
                   matchInspectionPath(trail.path, pattern),
                 ),
             );
+      const scope: string | undefined = packet?.scope ?? drawing.instanceInspection?.scope;
       const row: CaptureJournalDrawnRow = {
         ...fixed,
         ...place,
@@ -314,14 +318,9 @@ export async function run(
         camera: drawing.camera ?? null,
         repeat: drawing.repeat ?? null,
         resolved: drawing.resolved ?? null,
-        ...(packet === undefined
+        ...(scope === undefined
           ? {}
-          : {
-              inspection: {
-                scope: packet.scope,
-                ...(model === undefined ? {} : { model }),
-              },
-            }),
+          : { inspection: { scope, ...(model === undefined ? {} : { model }) } }),
         ...(motionTrails !== undefined && motionTrails.length !== 0
           ? { motionTrails }
           : {}),

@@ -12,6 +12,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/formation/IAutoMovieRenderInstanceSetViewerObject";
 import { AutoMovieRenderInstanceSet } from "../../index";
+import type { IFramePicks } from "../draw-session/IFramePicks";
+import { readFramePicks } from "../draw-session/readFramePicks";
 import { createModel } from "../test/engine/createModel";
 import { buildInstancedInstanceSet } from "./buildInstancedInstanceSet";
 import { flattenInstancedModel } from "./flattenInstancedModel";
@@ -47,6 +49,75 @@ describe("buildInstancedInstanceSet", (): void => {
     result.rotation.y = yaw;
     return result;
   }
+
+  test("follows an explicit member across slot permutation and refuses ambiguous paths", (): void => {
+    const transforms: IAutoMovieExplicitInstanceTransform[] = ["door/front", "elsewhere"].map(
+      (id: string, index: number): IAutoMovieExplicitInstanceTransform => ({
+        id,
+        translation: { x: 2 * index, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      }),
+    );
+    const path: string = "instance-set:crates/member/door/front/part/part-1";
+    const scene: THREE.Scene = new THREE.Scene();
+    const view: THREE.PerspectiveCamera = camera(0);
+    const sets: IAutoMovieRenderInstanceSetViewerObject[] = [];
+    function add(order: IAutoMovieExplicitInstanceTransform[]): void {
+      const instanceSet: IAutoMovieCompiledInstanceSet =
+        AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+          instanceSet: {
+            id: "crates", model: "box", count: 2,
+            anchor: { x: 0, y: 0, z: -10 }, facingDeg: 0, seed: 7,
+            variation: compiled.variation,
+            layout: { kind: "explicit", transforms: order },
+          },
+          world: { routes: [] },
+        });
+      const set: IAutoMovieRenderInstanceSetViewerObject =
+        AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet, models });
+      sets.push(set);
+      scene.add(set.object);
+      set.update(view, 720);
+    }
+    function pick(scope?: string): IFramePicks {
+      return readFramePicks(scene, view, [{ u: 0.5, v: 0.5 }, { u: 0.5, v: 0.5 }], scope);
+    }
+    try {
+      add(transforms);
+      assert.equal(pick().instanceInspection, undefined);
+      const initial: IFramePicks = pick("crates");
+      assert.deepEqual(initial.picks.map(({ hits }) => hits.map((hit) => hit.path)), [[path], [path]]);
+      assert.deepEqual(initial.instanceInspection?.model?.parts.map((part) => part.path), [path]);
+      assert.equal(initial.instanceInspection?.model?.parts[0]?.inputs.instanceColor, "[1,0,0]");
+      // An ordinary path can spell the same address. Neither traversal order
+      // can assign the observed input to a unique source.
+      const ordinary: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial> =
+        new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+      ordinary.name = path;
+      ordinary.position.z = -5;
+      scene.add(ordinary);
+      try {
+        assert.equal(pick("crates").instanceInspection, undefined);
+        scene.remove(sets[0]!.object);
+        scene.add(sets[0]!.object);
+        assert.equal(pick("crates").instanceInspection, undefined);
+      } finally {
+        scene.remove(ordinary);
+        ordinary.geometry.dispose();
+        ordinary.material.dispose();
+      }
+      scene.remove(sets[0]!.object);
+      add([...transforms].reverse());
+      assert.deepEqual(pick("crates"), initial);
+      scene.add(sets[0]!.object);
+      const ambiguous: IFramePicks = pick("crates");
+      assert.equal(ambiguous.picks[0]!.hits.length, 2);
+      assert.equal(ambiguous.instanceInspection, undefined);
+    } finally {
+      for (const set of sets) set.dispose();
+    }
+  });
 
   test("draws every slot as one batch per chunk, prototype and tier at the slot's own placement, colour and traits", (): void => {
     const built: ReturnType<typeof buildInstancedInstanceSet> = buildInstancedInstanceSet({ instanceSet: compiled, models });

@@ -36,6 +36,7 @@ import type { IFormationChunkSlot } from "./IFormationChunkSlot";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import type { ISlotException } from "./ISlotException";
 import { bindFormationTierCycle } from "./bindFormationTierCycle";
+import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { boundsRadius } from "./boundsRadius";
 import { createFormationRepresentations } from "./createFormationRepresentations";
 import { describeFormationTextureSources } from "./describeFormationTextureSources";
@@ -200,6 +201,14 @@ export function buildInstancedFormation(
                 region: String(chunk.index),
                 slots: li === 0 ? slotIndices : slotIndices.slice(),
               });
+              if (representation.cycle === null && representation.parts !== undefined)
+                INSTANCE_PICK_SOURCES.set(mesh, {
+                  root,
+                  geometry,
+                  parts: representation.parts,
+                  tier: lod.tier,
+                  runtimeModel: lod.runtimeModel,
+                });
               bindFormationTierCycle(mesh, representation);
               if (firstMesh === undefined) {
                 for (let index: number = 0; index < slotCount; ++index) {

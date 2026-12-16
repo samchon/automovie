@@ -1,5 +1,7 @@
 import type * as THREE from "three";
 
+import type { IRigidPartRanges } from "./IRigidPartRanges";
+
 /**
  * A merged rigid prototype in world-rest metres. Geometry consists of owned
  * source clones. Lower-level flattening retains the supplied material objects:
@@ -8,6 +10,9 @@ import type * as THREE from "three";
  * whose lifetime remains with that host.
  */
 export interface IInstancedGeometry {
+  /** Proven source IDs in the merged draw's corner intervals, when unambiguous. */
+  readonly parts?: IRigidPartRanges;
+
   /**
    * Owned merged buffer with part-index and normalized colour/relief
    * attributes.

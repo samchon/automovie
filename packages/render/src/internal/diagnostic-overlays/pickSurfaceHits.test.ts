@@ -56,7 +56,7 @@ test("enumerates each admitted mesh once and agrees with the exclusion picker", 
     new THREE.PerspectiveCamera(60, 1, 0.1, 10),
   ]) {
     const snapshot = snapshotInspectionSurfaces({
-      scene, camera, triangleBudget: 10, opaqueOnly: false,
+      scene, camera, query: { type: "budget", triangleBudget: 10 }, opaqueOnly: false,
     });
     assert.ok(snapshot.success);
     assert.equal(snapshot.value.surfaces.length, 2);

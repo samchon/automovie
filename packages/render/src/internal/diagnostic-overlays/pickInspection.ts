@@ -5,15 +5,20 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
+import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import type { InspectionSurfacesResult } from "../collision-inspection/InspectionSurfacesResult";
 import { drawsOpaque } from "../collision-inspection/drawsOpaque";
 import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
+import type { IRigidPartRanges } from "../formation-instancing/IRigidPartRanges";
 import type { IInspectionFrameRay } from "./IInspectionFrameRay";
+import type { IInstancePickObservation } from "./IInstancePickObservation";
 import type { IPickInspectionOrdered } from "./IPickInspectionOrdered";
 import type { IPickInspectionProps } from "./IPickInspectionProps";
 import { boneAt } from "./boneAt";
 import { frameInspectionRay } from "./frameInspectionRay";
 import { pickSurfaceHits } from "./pickSurfaceHits";
+import { visitInstancePickSurfaces } from "./visitInstancePickSurfaces";
 
 /**
  * Report every drawn surface under one point of a camera's frame, nearest
@@ -33,6 +38,7 @@ import { pickSurfaceHits } from "./pickSurfaceHits";
  */
 export function pickInspection(
   props: IPickInspectionProps,
+  observe?: (surface: IInspectionSurface, instance?: IInstancePickObservation) => void,
 ): IAutoMovieInspectionPick {
   const { scene, camera, point }: IPickInspectionProps = props;
   const ray: IInspectionFrameRay | null = frameInspectionRay(
@@ -50,21 +56,15 @@ export function pickInspection(
     AutoMovieCoreGeometry.prepareRayBoxQuery(ray.origin, ray.direction, ray.travel);
   const low: number[] = [];
   const high: number[] = [];
-  const snapshot: InspectionSurfacesResult =
-    snapshotInspectionSurfaces({
-      scene,
-      camera,
-      admit: (box: THREE.Box3): boolean => entry(box.min.toArray(low), box.max.toArray(high)) !== null,
-      singleRay: true,
-      opaqueOnly: false,
-      triangleBudget: Number.MAX_SAFE_INTEGER,
-    });
-  // An unbounded budget never refuses.
-  if (!snapshot.success) return { point: { ...point }, hits: [], skipped: [] };
-
+  const admit: (box: THREE.Box3) => boolean = (box: THREE.Box3): boolean =>
+    entry(box.min.toArray(low), box.max.toArray(high)) !== null;
   const hits: IPickInspectionOrdered[] = [];
   const at: THREE.Vector3 = new THREE.Vector3();
-  for (const surface of snapshot.value.surfaces) {
+  const collect: (surface: IInspectionSurface, instance?: IInstancePickObservation) => void = (
+    surface: IInspectionSurface,
+    instance?: IInstancePickObservation,
+  ): void => {
+    const before: number = hits.length;
     for (const hit of pickSurfaceHits(surface, ray)) {
       line.at(hit.distance, at);
       const material: THREE.Material = surface.materials[hit.triangle]!;
@@ -82,7 +82,23 @@ export function pickInspection(
         },
       });
     }
-  }
+    if (hits.length !== before) observe?.(surface, instance);
+  };
+  const bounds: Map<IRigidPartRanges, THREE.Box3 | null> = new Map();
+  const snapshot: InspectionSurfacesResult = snapshotInspectionSurfaces({
+    scene,
+    camera,
+    admit,
+    opaqueOnly: false,
+    query: {
+      type: "pick",
+      consume: (mesh: THREE.InstancedMesh, ranges: readonly IDrawnMaterialRange[]): ReturnType<typeof visitInstancePickSurfaces> =>
+        visitInstancePickSurfaces(scene, mesh, ranges, admit, collect, bounds),
+    },
+  });
+  // An unbounded budget never refuses.
+  if (!snapshot.success) return { point: { ...point }, hits: [], skipped: [] };
+  for (const surface of snapshot.value.surfaces) collect(surface);
   hits.sort(
     (a: IPickInspectionOrdered, b: IPickInspectionOrdered): number =>
       a.hit.depth - b.hit.depth ||

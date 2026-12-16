@@ -67,6 +67,7 @@ export function prepareInstanceSetPrototypeRepresentation(
           for (const material of representation.materials) own(material);
         const tier: IInstanceRepresentation = {
           geometry: representation.geometry,
+          ...(representation.parts === undefined ? {} : { parts: representation.parts }),
           materials: representation.materials.map(
             (material: THREE.Material): THREE.Material => own(exactPaletteMaterial(material, loaded !== undefined)),
           ),

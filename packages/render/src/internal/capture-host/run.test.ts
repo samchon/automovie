@@ -11,9 +11,16 @@ import type {
   IAutoMovieCaptureStorage,
   IAutoMovieCaptureSubject,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieModel,
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
 
+import * as THREE from "three";
+
+import { AutoMovieRenderFormation } from "../../scene/formation/AutoMovieRenderFormation";
+import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
+import { readFramePicks } from "../draw-session/readFramePicks";
+import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
 import { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
 import { createCaptureMemory } from "../test/render/capture/createCaptureMemory";
 import { createCaptureFolderPort } from "../capture-evidence/createCaptureFolderPort";
@@ -255,6 +262,63 @@ async function reference(): Promise<[string, string][]> {
 }
 
 describe("run", (): void => {
+  test("retains picked part inputs through merge reorder and equal-pixel geometry changes", async (): Promise<void> => {
+    const memory: createCaptureMemory.IMemory = createCaptureMemory();
+    const path: string = "formation:shadow-unit/slot/0/part/part-1";
+    async function sample(round: string, reorder: boolean, width: number): Promise<IAutoMovieCaptureCompleteRecord> {
+      const input: ReturnType<typeof createFormationShadowInputs> = createFormationShadowInputs(1, false);
+      const model: IAutoMovieModel = input.models.get(input.formation.lod[0]!.runtimeModel)!;
+      model.parts[0]!.geometry = {
+        type: "primitive", shape: { type: "box", width, height: 0.6, depth: 0.2 },
+      };
+      for (const part of model.parts) part.name = "same display name";
+      if (reorder) model.parts.reverse();
+      const runtime: IAutoMovieRenderFormationViewerObject =
+        AutoMovieRenderFormation.buildInstancedFormation(input);
+      const scene: THREE.Scene = new THREE.Scene();
+      const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+      camera.position.z = 10;
+      scene.add(runtime.object);
+      try {
+        runtime.update(camera, 720, 0);
+        return await capture({
+          subject: DUEL,
+          request: "at=0&subject=duel&round=" + round,
+          draw: async (): Promise<IAutoMovieCaptureDrawing> => ({
+            picture: { width: 64, height: 36, pixels: new Uint8ClampedArray(64 * 36 * 4) },
+            labels: [],
+            backend: "memory",
+            camera: "0,0,10:0,0,0",
+            ...readFramePicks(scene, camera, [{ u: 0.5, v: 0.5 }], "formation"),
+          }),
+        }, memory.storage);
+      } finally {
+        runtime.dispose();
+      }
+    }
+    const before: IAutoMovieCaptureCompleteRecord = await sample("before", false, 0.4);
+    const reordered: IAutoMovieCaptureCompleteRecord = await sample("reordered&compare=before", true, 0.4);
+    const changed: IAutoMovieCaptureCompleteRecord = await sample("changed&compare=reordered", true, 0.8);
+    const detail: IAutoMovieCaptureComparison.IDetail | null =
+      AutoMovieRenderCapture.inspectPart(before, PAIR[0], path);
+    assert.match(detail?.part?.inputs.restSurface ?? "", /^sha256:[0-9a-f]{64}$/);
+    assert.equal(detail?.part?.inputs.material, null);
+    assert.equal(detail?.coverage, null);
+    assert.equal(detail?.episodes, null);
+    const same: IAutoMovieCaptureComparison.ICell = reordered.comparison!.inspection.cells[0]!;
+    assert.equal(same.earlierPose, same.currentPose);
+    assert.equal(same.model, "partial");
+    assert.deepEqual(same.parts.map(({ changed, unknown }) => [changed, unknown]), [
+      [[], ["material"]], [[], ["material"]], [[], ["material"]],
+    ]);
+    const delta: IAutoMovieCaptureComparison.ICell = changed.comparison!.inspection.cells[0]!;
+    assert.equal(delta.pixels, "unchanged");
+    assert.equal(delta.model, "partial");
+    assert.deepEqual(delta.parts.filter((part) => part.changed.length !== 0), [
+      { path, missing: null, changed: ["restSurface"], unknown: ["material"] },
+    ]);
+  });
+
   test("joins retained evidence by scoped path, preserving pose and audit clocks through a reopen", async (): Promise<void> => {
     const memory: createCaptureMemory.IMemory = createCaptureMemory();
     function scene(round: string, transform: string): IScene {

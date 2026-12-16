@@ -69,6 +69,7 @@ export function flattenInstancedModel(
       parts,
       owner,
       path,
+      built.parts,
     );
     if (flattened.success) representation = flattened.value;
     else refusal = flattened;

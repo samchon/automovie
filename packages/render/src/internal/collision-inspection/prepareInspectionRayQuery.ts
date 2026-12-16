@@ -18,7 +18,9 @@ export function prepareInspectionRayQuery(
   const { triangleBudget, scene, camera, opaqueOnly } = props;
   const snapshot: InspectionSurfacesResult | null =
     Number.isSafeInteger(triangleBudget) && triangleBudget >= 0
-      ? snapshotInspectionSurfaces({ scene, camera, triangleBudget, opaqueOnly })
+      ? snapshotInspectionSurfaces({
+          scene, camera, opaqueOnly, query: { type: "budget", triangleBudget },
+        })
       : null;
   if (snapshot === null || !snapshot.success)
     return {

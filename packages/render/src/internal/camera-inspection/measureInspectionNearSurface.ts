@@ -60,7 +60,7 @@ export function measureInspectionNearSurface(
         return nearest < distance && farthest > 0;
       },
       opaqueOnly: true,
-      triangleBudget,
+      query: { type: "budget", triangleBudget },
     });
   if (!snapshot.success)
     return refuseCameraMeasurement(

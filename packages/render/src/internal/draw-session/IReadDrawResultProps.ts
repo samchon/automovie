@@ -11,9 +11,10 @@ import type * as THREE from "three";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
 import type { IDrawDownsampler } from "./IDrawDownsampler";
+import type { IInstanceInspection } from "./IInstanceInspection";
 
 /** What reading a drawn picture needs. */
-export interface IReadDrawResultProps {
+export interface IReadDrawResultProps extends IInstanceInspection {
   /**
    * The page's renderer, whose canvas holds the picture.
    */

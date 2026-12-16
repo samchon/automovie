@@ -11,6 +11,7 @@ export function prepareAppendVertex(
   count: number,
   corners: number,
   positions: number[],
+  world: THREE.Matrix4 = object.matrixWorld,
 ): (vertex: number) => void {
   function prepareDense(
     previous?: ReadonlyMap<number, number>,
@@ -26,9 +27,7 @@ export function prepareAppendVertex(
       }
     return (vertex: number): void => {
       if (read[vertex] === 0) {
-        object.getVertexPosition(vertex, point).applyMatrix4(
-          object.matrixWorld,
-        );
+        object.getVertexPosition(vertex, point).applyMatrix4(world);
         posed[vertex * 3] = point.x;
         posed[vertex * 3 + 1] = point.y;
         posed[vertex * 3 + 2] = point.z;
@@ -69,7 +68,7 @@ export function prepareAppendVertex(
       );
       return;
     }
-    object.getVertexPosition(vertex, point).applyMatrix4(object.matrixWorld);
+    object.getVertexPosition(vertex, point).applyMatrix4(world);
     offsets.set(vertex, positions.length);
     positions.push(+point.x, +point.y, +point.z);
   };

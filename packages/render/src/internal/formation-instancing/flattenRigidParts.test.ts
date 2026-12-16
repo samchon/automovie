@@ -4,6 +4,71 @@ import * as THREE from "three";
 
 import { flattenRigidParts } from "./flattenRigidParts";
 
+test("refuses nested instance draws instead of dropping the source placements", (): void => {
+  const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  const batch: THREE.InstancedMesh = new THREE.InstancedMesh(geometry, material, 2);
+  batch.setMatrixAt(1, new THREE.Matrix4().makeTranslation(4, 0, 0));
+  const result: ReturnType<typeof flattenRigidParts> =
+    flattenRigidParts([batch], "nested");
+  try {
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.parts[0].geometry"]);
+  } finally {
+    result.value?.geometry.dispose();
+    geometry.dispose();
+    material.dispose();
+    batch.dispose();
+  }
+});
+
+test("refuses a nested multi-draw batch even when it has one material", (): void => {
+  const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  const batch: THREE.BatchedMesh = new THREE.BatchedMesh(2, 24, 36, material);
+  try {
+    const id: number = batch.addGeometry(geometry);
+    batch.addInstance(id);
+    batch.setMatrixAt(batch.addInstance(id), new THREE.Matrix4().makeTranslation(4, 0, 0));
+    const result: ReturnType<typeof flattenRigidParts> =
+      flattenRigidParts([batch], "nested");
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.parts[0].geometry"]);
+  } finally {
+    batch.dispose();
+    geometry.dispose();
+    material.dispose();
+  }
+});
+
+test("unbound and aliased part tables never gain identity from mesh names", (): void => {
+  const mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial> =
+    new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+  mesh.name = "claimed";
+  try {
+    for (const names of [[], ["claimed", "alias"], ["source"]]) {
+      const bindings: Map<string, THREE.Object3D> = new Map(
+        names.map((name: string): [string, THREE.Object3D] => [name, mesh]),
+      );
+      const result: ReturnType<typeof flattenRigidParts> =
+        flattenRigidParts([mesh], "borrowed", "$input.parts", bindings);
+      assert.ok(result.success);
+      try {
+        assert.deepEqual(result.value.parts?.ranges, names.length === 1
+          ? [{ id: "source", start: 0, end: 36 }]
+          : undefined);
+      } finally {
+        result.value.geometry.dispose();
+      }
+    }
+  } finally {
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
+});
+
 test("merges world-rest clones with part indices, filled colour and relief, and retires them", () => {
   const retired: THREE.BufferGeometry[] = [];
   class ObservedGeometry extends THREE.BufferGeometry {

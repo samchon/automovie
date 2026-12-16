@@ -27,6 +27,7 @@ import { toThreeVector } from "../scene-assembly/toThreeVector";
 import type { IInstanceChunkObject } from "./IInstanceChunkObject";
 import type { IInstancePrototypeChunkObject } from "./IInstancePrototypeChunkObject";
 import type { IInstanceRepresentation } from "./IInstanceRepresentation";
+import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
 import { boundsRadius } from "./boundsRadius";
 import { instanceMatrix } from "./instanceMatrix";
@@ -155,6 +156,10 @@ export function buildInstancedInstanceSet(
                       slot.prototype === prototype.id,
                   );
                 if (selectedSlots.length === 0) return [];
+                const { layout } = input.instanceSet;
+                const explicit: readonly string[] | undefined = layout.kind === "explicit"
+                  ? selectedSlots.map((slot: IAutoMovieInstanceSlot): string => layout.transforms[slot.slot]!.id)
+                  : undefined;
                 const tiers: Map<
                   "hero" | "near" | "far",
                   THREE.InstancedMesh<
@@ -211,6 +216,16 @@ export function buildInstancedInstanceSet(
                     ),
                   );
                   mesh.name = `${input.instanceSet.id}:${chunk.index}:${prototype.id}:${lod.tier}`;
+                  if (representation.parts !== undefined)
+                    INSTANCE_PICK_SOURCES.set(mesh, {
+                      root,
+                      geometry,
+                      parts: representation.parts,
+                      ...(explicit === undefined ? {} : { explicit }),
+                      tier: lod.tier,
+                      runtimeModel: lod.runtimeModel,
+                      prototype: prototype.id,
+                    });
                   mesh.userData.automovieTraitNames = [...traitNames];
                   mesh.userData.automoviePrototype = prototype.id;
                   mesh.userData.automovieSlots = selectedSlots.map(

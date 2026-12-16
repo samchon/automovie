@@ -570,7 +570,8 @@ export namespace AutoMovieRenderInspection {
    *
    * Use the settled scene before inspection changes its layers or materials.
    * Report transparent hits and the dominant bone where available. Report
-   * instanced, batched and CPU-unreadable vertex paths as skipped.
+   * each managed static instance by its original member or slot and part
+   * ID. Report unbound batches and CPU-unreadable vertex paths as skipped.
    *
    * @param props The scene, the camera and the point.
    * @returns The point, its ordered hits and the meshes it could not read.

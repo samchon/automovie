@@ -3,8 +3,6 @@ import type {
   IAutoMovieDrawCall,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
-  IAutoMovieInspectionPick,
-  IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionTrail,
   IAutoMovieInspectionView,
 } from "@automovie/interface";
@@ -20,7 +18,8 @@ import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspe
 import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWithInspectionDiagnostics";
 import { drawBeautyOverlay } from "../film-compositing/drawBeautyOverlay";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
-import { pickRenderInspection } from "../inspection-identity/pickRenderInspection";
+import type { IFramePicks } from "./IFramePicks";
+import { readFramePicks } from "./readFramePicks";
 import type { IDrawFilm } from "./IDrawFilm";
 import type { ILoaded } from "./ILoaded";
 import type { IReadDrawResultParts } from "./IReadDrawResultParts";
@@ -132,7 +131,7 @@ export async function submitDrawCall(
 
   // 4. Place and inspect the drawn second.
   let diagnostics: IAutoMovieInspectionDiagnostics | undefined;
-  let picks: IAutoMovieInspectionPick[] | undefined;
+  let frame: IFramePicks | undefined;
   let motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
   let markFindings: readonly IAutoMovieConstraintError[] = [];
   const handle: IAutoMovieRenderInspectionHandle = await inspectDrawPlacement(
@@ -156,13 +155,13 @@ export async function submitDrawCall(
       scene.beforeDraw?.(renderer, call.seconds);
       if (call.request.pick.length !== 0) {
         const camera: THREE.Camera = resolveAt(call.seconds).camera;
-        picks = call.request.pick.map(
-          (point: IAutoMovieInspectionPickPoint): IAutoMovieInspectionPick =>
-            pickRenderInspection({
-              scene: scene.scene,
-              camera,
-              point,
-            }),
+        frame = readFramePicks(
+          scene.scene,
+          camera,
+          call.request.pick,
+          delivery || call.omitInspectionDiagnostics === true || diagnostics?.model !== undefined
+            ? undefined
+            : diagnostics?.scope ?? placement.name,
         );
       }
     },
@@ -222,7 +221,8 @@ export async function submitDrawCall(
     resolved,
     shade,
     diagnostics,
-    picks,
+    picks: frame?.picks,
+    ...(frame?.instanceInspection === undefined ? {} : { instanceInspection: frame.instanceInspection }),
     motionTrails,
     mouths: readDrawPlacementMouths(placement),
     ...(loaded.readBuffer === undefined

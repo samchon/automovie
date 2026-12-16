@@ -7,19 +7,23 @@ import * as THREE from "three";
 
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
+import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
 import { floatTransformedAttributes } from "./floatTransformedAttributes";
+import type { IRigidPartRanges } from "./IRigidPartRanges";
+import { readRigidPartRanges } from "./readRigidPartRanges";
 import { reverseWinding } from "./reverseWinding";
 import { trimDrawRange } from "./trimDrawRange";
 
 /**
  * Clone rigid parts into world-rest geometry in their shared traversal order.
  *
- * Skin, morph and multi-material sources are refused before merging. Mixed
- * colour and relief presence is normalized on the owned clones, which keep the
- * original material objects; no source buffer or material changes.
+ * Refuse nested batches, skin, morph and multi-material sources before
+ * merging. Normalize mixed colour and relief presence on owned clones.
+ * Keep the original materials and leave all borrowed resources unchanged.
  * Intermediate clones retire after the merge or any refusal, and a cleanup
  * refusal also retires the untransferred merged geometry and keeps every
  * cause. Each array made here goes to a `BufferAttribute`, which owns it
@@ -28,12 +32,15 @@ import { trimDrawRange } from "./trimDrawRange";
  *
  * @param parts The rigid meshes, in traversal order.
  * @param owner The owner named in refusals.
+ * @param path The source collection path for diagnostics.
+ * @param bindings The built model's original part identities, if available.
  * @returns The merged geometry and the part materials.
  */
 export function flattenRigidParts(
   parts: readonly THREE.Mesh[],
   owner: string,
   path: string = "$input.parts",
+  bindings?: ReadonlyMap<string, THREE.Object3D>,
 ): IAutoMovieResult<IInstancedGeometry, IAutoMovieConstraintError, null> {
   const errors: IAutoMovieConstraintError[] = [];
   function refusal(path: string, value: unknown, reason: string, fix: string): void {
@@ -50,6 +57,9 @@ export function flattenRigidParts(
   }
   for (const [index, mesh] of parts.entries()) {
     const part: string = `${path}[${index}]`;
+    if (isInstancedMesh(mesh) || isBatchedMesh(mesh))
+      refusal(`${part}.geometry`, mesh.name, `${owner} contains a nested batch whose placements cannot be flattened as one mesh.`,
+        "Supply ordinary rigid parts or keep each placement in the outer batch.");
     if (isSkinnedMesh(mesh))
       refusal(`${part}.skin`, mesh.name, `${owner} has a skinned source mesh.`,
         "Choose a fixed-pose rigid model for this instanced tier.");
@@ -224,7 +234,16 @@ export function flattenRigidParts(
     );
     throw error;
   }
-  return merged === undefined
-    ? { success: false, value: null, errors }
-    : { success: true, value: { geometry: merged, materials } };
+  if (merged === undefined) return { success: false, value: null, errors };
+  const ranges: IRigidPartRanges | undefined = bindings === undefined
+    ? undefined
+    : readRigidPartRanges(parts, merged, bindings);
+  return {
+    success: true,
+    value: {
+      geometry: merged,
+      materials,
+      ...(ranges === undefined ? {} : { parts: ranges }),
+    },
+  };
 }

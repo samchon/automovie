@@ -10,6 +10,7 @@ import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAuto
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
 import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
 import { readDisplayedBox } from "../displayed-geometry/readDisplayedBox";
+import { instanceSlotPath } from "../inspection-identity/instanceSlotPath";
 import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 import type { AddCollisionPart } from "./AddCollisionPart";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
@@ -65,7 +66,7 @@ export function readCollisionInstances(
     const id: string =
       source === undefined
         ? `${identity}/instance/${index}`
-        : `${source.id}/slot/${slot}`;
+        : instanceSlotPath(source.id, slot);
     const owner: Omit<IAutoMovieSceneCollision.IPart, "geometry"> = {
       id,
       ...(source?.group === undefined ? {} : { group: source.group }),
