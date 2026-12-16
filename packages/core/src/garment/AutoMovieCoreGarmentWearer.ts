@@ -10,11 +10,12 @@ import { garmentWearerRows } from "../internal/garment-wearer/garmentWearerRows"
 
 /** Anatomical landmarks and physical skin points shared by garment consumers. */
 export namespace AutoMovieCoreGarmentWearer {
-  /** Horizontal unit left axis. With neither hip supplied, use +X left and +Z front. */
+  /** Project the selected span horizontally. A jointless support uses +X left and +Z front. */
   export function leftAxis(
     joints: IAutoMovieGarmentWearer["joints"],
+    segment: "pelvis" | "thorax" = "pelvis",
   ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
-    return garmentLeftAxis(joints);
+    return garmentLeftAxis(joints, segment);
   }
 
   /**

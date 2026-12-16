@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
-/** Horizontal skin arc lengths in metres, split at the wearer's sagittal and coronal planes. */
+/** Transverse skin arc lengths in metres, split at the wearer's sagittal and coronal planes. */
 export interface IAutoMovieGarmentSection {
   /** Anatomical centre defining the sagittal and coronal cuts. */
   readonly center: IAutoMovieVector3;

@@ -1,3 +1,4 @@
+import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMeshPhysicalVertices } from "../../model/IAutoMovieMeshPhysicalVertices";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
@@ -21,9 +22,17 @@ export interface IAutoMovieGarmentWearer {
    * Joint centres in the surface frame. Underwear uses both upper legs,
    * lower legs and upper arms to locate the hips, knees and shoulders.
    * Level sections and skirts use the horizontal direction from the
-   * right hip to the left. Omitting both hips declares +X left and +Z front.
+   * right hip to the left. A jointless support declares +X left and +Z front.
    */
   readonly joints: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieVector3>>>;
+
+  /**
+   * Proper rotations from the native neutral skin (+X front, +Y up,
+   * +Z right) to each current segment. When supplied, transverse sizing
+   * follows the segment even in a seated, tilted or recumbent pose.
+   * Without a segment frame, sizing uses the horizontal landmark span.
+   */
+  readonly orientation?: Readonly<Record<"pelvis" | "thorax", IAutoMovieQuaternion>>;
 
   /**
    * Restrict the pattern to a subset of the skin. A physical seam point

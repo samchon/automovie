@@ -1,3 +1,4 @@
+import { AutoMovieCoreQuaternion as Q } from "@automovie/core";
 import type {
   IAutoMovieGarmentSection, IAutoMovieGarmentWearer, IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance, IAutoMovieResolvedBone, IAutoMovieVector3,
@@ -22,8 +23,18 @@ export function garmentWearer(skin: IAutoMovieHumanPreparedSkin): Wearer.Result<
       [bone.bone,{...bone.worldPosition}]));
   }
   const {physicalVertices} = skin.bodyMesh;
+  const landmarks: IAutoMovieGarmentWearer["joints"] = joints(skin.restBones);
+  const { leftUpperLeg: left, rightUpperLeg: right } = landmarks;
+  const hips = skin.restBones.find(({ bone }) => bone === "hips");
+  const chest = skin.restBones.find(({ bone }) => bone === "upperChest");
+  // Native prepared skin is +X anterior and +Z anatomical right. An
+  // imported reflection cannot be repaired by rotating a lateral line.
+  if (!hips || !chest || !left || !right || !(left.z < right.z) ||
+      ![left.x, left.y, left.z, right.x, right.y, right.z].every(Number.isFinite))
+    return refuseGarmentWearer("restBones", { left, right }, "Missing or reflected native skin landmarks.");
   const neutral: IAutoMovieGarmentWearer = {
-    positions,indices,joints:joints(skin.restBones),
+    positions,indices,joints:landmarks,
+    orientation: { pelvis: Q.identity(), thorax: Q.identity() },
     ...(physicalVertices === undefined ? {} : {physicalVertices}),
     accepts:(i: number): boolean => allowed[skin.coordinates[i*3]!] === true,
   };
@@ -36,7 +47,15 @@ export function garmentWearer(skin: IAutoMovieHumanPreparedSkin): Wearer.Result<
       const posed: Float64Array = instance.positions().slice();
       if (posed.length !== positions.length || !posed.every(Number.isFinite))
         return refuseGarmentWearer("positions",posed.length,"Invalid posed vertex field.");
-      return {success:true,value:{...neutral,positions:posed,joints:joints(instance.resolvedBones())}};
+      const bones: readonly IAutoMovieResolvedBone[] = instance.resolvedBones();
+      const pelvis = bones.find(({ bone }) => bone === "hips");
+      const thorax = bones.find(({ bone }) => bone === "upperChest");
+      if (!pelvis || !thorax)
+        return refuseGarmentWearer("poseRevision", revision, "Missing posed segment frames.");
+      return {success:true,value:{...neutral,positions:posed,joints:joints(bones),orientation:{
+        pelvis: Q.normalize(Q.multiply(pelvis.worldRotation, Q.inverse(hips.worldRotation))),
+        thorax: Q.normalize(Q.multiply(thorax.worldRotation, Q.inverse(chest.worldRotation))),
+      }}};
     },
   }};
 }

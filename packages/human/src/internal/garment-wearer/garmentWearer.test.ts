@@ -93,3 +93,38 @@ it("keeps a prior posed snapshot and rejects stale pose and skin generations", (
   instance.dispose();
   assert.ok(!bound.value.pose(instance,instance.poseRevision).success);
 });
+
+it("requires the native skin hip landmarks and their anatomical handedness", () => {
+  const skin = prepareHumanGarmentTube();
+  const restBones = skin.restBones.filter(({ bone }) => bone !== "leftUpperLeg" && bone !== "rightUpperLeg");
+  assert.ok(!Wearer.prepare({ ...skin, restBones }).success);
+  const reflected = skin.restBones.map((bone) => ({
+    ...bone, worldPosition: { ...bone.worldPosition, z: -bone.worldPosition.z },
+  }));
+  assert.ok(!Wearer.prepare({ ...skin, restBones: reflected }).success);
+});
+
+it("carries the transverse cut with the prepared skin even when the hips stack vertically", () => {
+  const skin = prepareHumanGarmentTube();
+  const bound = Wearer.prepare(skin);
+  assert.ok(bound.success);
+  const instance = skin.instantiate();
+  try {
+    // A centre shifted forward gives the short arc on the +X (front) side.
+    const level = bound.value.section({ x: 0.02, y: 1.05, z: 0 });
+    assert.ok(level.success);
+    assert.ok(level.value.frontLeft < level.value.backLeft);
+    instance.patch({ root: {
+      translation: { x: 0, y: 0, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+      scale: { x: 1, y: 1, z: 1 },
+    } });
+    const pose = bound.value.pose(instance, instance.poseRevision);
+    assert.ok(pose.success);
+    const tilted = Wearer.section(pose.value, { x: 0.02, y: 0, z: 1.05 });
+    if (!tilted.success) assert.fail(JSON.stringify(tilted.errors));
+    for (const side of ["frontLeft", "frontRight", "backLeft", "backRight"] as const)
+      assert.ok(nclose(tilted.value[side], level.value[side], 1e-9));
+  } finally {
+    instance.dispose();
+  }
+});

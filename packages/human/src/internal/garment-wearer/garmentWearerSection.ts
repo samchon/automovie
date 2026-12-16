@@ -1,25 +1,55 @@
-import { AutoMovieCoreGarmentWearer, AutoMovieCorePlanarGeometry as Planar } from "@automovie/core";
+import {
+  AutoMovieCoreGarmentWearer,
+  AutoMovieCorePlanarGeometry as Planar,
+  AutoMovieCoreQuaternion as Q,
+} from "@automovie/core";
 import type { IAutoMovieGarmentSection, IAutoMovieGarmentWearer, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { refuseGarmentWearer } from "./refuseGarmentWearer";
 
 /**
- * Intersect triangles with the horizontal plane. Use the lower endpoint
+ * Intersect triangles with the transverse plane. Use the lower endpoint
  * first and a half-open height interval so adjacent faces share one hit
  * even at a vertex. Split each chord at both anatomical planes before
  * summing its Euclidean lengths, preserving the actual concave section.
  */
-export function garmentWearerSection(wearer: IAutoMovieGarmentWearer, center: IAutoMovieVector3): Wearer.Result<IAutoMovieGarmentSection> {
+export function garmentWearerSection(
+  wearer: IAutoMovieGarmentWearer,
+  center: IAutoMovieVector3,
+  segment: "pelvis" | "thorax" = "pelvis",
+): Wearer.Result<IAutoMovieGarmentSection> {
   const {positions,indices,accepts} = wearer;
   if (![center.x,center.y,center.z].every(Number.isFinite) || indices.length % 3 || positions.length % 3)
     return refuseGarmentWearer("center",center,"Invalid measurement frame or triangle layout.");
-  const axis: Wearer.Result<IAutoMovieVector3> = AutoMovieCoreGarmentWearer.leftAxis(wearer.joints);
-  if (!axis.success) return axis;
-  const left: IAutoMovieVector3 = axis.value;
+  const orientation = wearer.orientation?.[segment];
+  let left: IAutoMovieVector3;
+  let up: IAutoMovieVector3;
+  let front: IAutoMovieVector3;
+  if (orientation) {
+    if (!(Math.abs(Q.dot(orientation, orientation) - 1) <= 16 * Number.EPSILON))
+      return refuseGarmentWearer("orientation", orientation, "Expected a unit segment rotation.");
+    left = Q.rotateVector(orientation, { x: 0, y: 0, z: -1 });
+    up = Q.rotateVector(orientation, { x: 0, y: 1, z: 0 });
+    front = Q.rotateVector(orientation, { x: 1, y: 0, z: 0 });
+  } else {
+    const axis = AutoMovieCoreGarmentWearer.leftAxis(wearer.joints, segment);
+    if (!axis.success) return axis;
+    left = axis.value;
+    up = { x: 0, y: 1, z: 0 };
+    front = { x: -left.z, y: 0, z: left.x };
+  }
+  const count: number = positions.length / 3;
+  const active: Uint8Array | undefined = accepts && new Uint8Array(count);
+  const heights: Float64Array = new Float64Array(count);
+  for (let i: number = 0; i < count; ++i) {
+    if (active && accepts!(i)) active[i] = 1;
+    heights[i] = up.x * (positions[3*i]! - center.x) + up.y * (positions[3*i+1]! - center.y) +
+      up.z * (positions[3*i+2]! - center.z);
+  }
   let rows: Uint32Array | undefined;
   try {
-    rows = AutoMovieCoreGarmentWearer.rows(wearer, accepts);
+    rows = AutoMovieCoreGarmentWearer.rows(wearer, active && ((i: number): boolean => active[i] === 1));
   } catch (error) {
     return refuseGarmentWearer("physicalVertices", center, String(error));
   }
@@ -29,34 +59,41 @@ export function garmentWearerSection(wearer: IAutoMovieGarmentWearer, center: IA
   function hit(a: number,b: number): number {
     // At the lower endpoint every incident edge hits the same physical
     // vertex. Inside an edge, both endpoints must agree across the seam.
-    const key: string = center.y === positions[a+1] ? String(a) : a + ":" + b;
+    const low: number = heights[a]!;
+    const key: string = low === 0 ? String(a) : a + ":" + b;
     const prior: number | undefined = lookup.get(key);
     if (prior !== undefined) return prior;
-    const u: number = (center.y-positions[a+1]!)/(positions[b+1]!-positions[a+1]!);
-    const x: number = positions[a]! + u*(positions[b]!-positions[a]!) - center.x;
-    const y: number = positions[a+2]! + u*(positions[b+2]!-positions[a+2]!) - center.z;
+    const u: number = -low / (heights[b]! - low);
+    const x: number = positions[a*3]! + u*(positions[b*3]!-positions[a*3]!) - center.x;
+    const y: number = positions[a*3+1]! + u*(positions[b*3+1]!-positions[a*3+1]!) - center.y;
+    const z: number = positions[a*3+2]! + u*(positions[b*3+2]!-positions[a*3+2]!) - center.z;
     const id: number = points.length;
     lookup.set(key,id);
-    // Forward is left cross up in the right-handed wearer frame.
-    points.push({ x: left.x * x + left.z * y, y: left.x * y - left.z * x });
+    points.push({ x: left.x*x + left.y*y + left.z*z, y: front.x*x + front.y*y + front.z*z });
     neighbors.push([]);
     return id;
   }
+  const triangle: number[] = [];
+  const cuts: number[] = [];
   for (let i: number = 0; i < indices.length; i+=3) {
-    const triangle: number[] = [indices[i]!,indices[i+1]!,indices[i+2]!];
-    if (triangle.some((v: number): boolean => !Number.isInteger(v) || v<0 || 3*v>=positions.length))
-      return refuseGarmentWearer("indices",i,"Invalid triangle vertex.");
-    if (rows)
-      for (let j: number = 0; j < 3; ++j) triangle[j] = rows[triangle[j]!]!;
-    if (accepts && !triangle.every(accepts)) continue;
-    const cuts: number[] = [];
+    let selected: boolean = true;
     for (let j: number = 0; j < 3; ++j) {
-      const a: number = 3*triangle[j]!;
-      const b: number = 3*triangle[(j+1)%3]!;
-      if (!Number.isFinite(positions[a]) || !Number.isFinite(positions[a+1]) || !Number.isFinite(positions[a+2]))
+      const vertex: number = indices[i+j]!;
+      if (!Number.isInteger(vertex) || vertex < 0 || vertex >= count)
+        return refuseGarmentWearer("indices",i+j,"Invalid triangle vertex.");
+      const row: number = rows?.[vertex] ?? vertex;
+      triangle[j] = row;
+      if (active && !active[row]) selected = false;
+    }
+    if (!selected) continue;
+    cuts.length = 0;
+    for (let j: number = 0; j < 3; ++j) {
+      const a: number = triangle[j]!;
+      const b: number = triangle[(j+1)%3]!;
+      if (!Number.isFinite(heights[a]))
         return refuseGarmentWearer("positions",a,"Nonfinite skin coordinate.");
-      const low: boolean = positions[a+1]! <= center.y;
-      if (low !== (positions[b+1]! <= center.y)) cuts.push(low ? hit(a,b) : hit(b,a));
+      const low: boolean = heights[a]! <= 0;
+      if (low !== (heights[b]! <= 0)) cuts.push(low ? hit(a,b) : hit(b,a));
     }
     if (cuts.length === 2 && cuts[0] !== cuts[1]) {
       neighbors[cuts[0]!]!.push(cuts[1]!);

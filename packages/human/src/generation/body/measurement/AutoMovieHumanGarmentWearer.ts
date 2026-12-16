@@ -23,8 +23,12 @@ export namespace AutoMovieHumanGarmentWearer {
     return garmentWearer(skin);
   }
 
-  /** Cut one selected, closed torso loop in the wearer's local frame. */
-  export function section(wearer: IAutoMovieGarmentWearer, center: IAutoMovieVector3): Result<IAutoMovieGarmentSection> {
-    return garmentWearerSection(wearer, center);
+  /** Cut one selected, closed torso loop transverse to the given segment. */
+  export function section(
+    wearer: IAutoMovieGarmentWearer,
+    center: IAutoMovieVector3,
+    segment: "pelvis" | "thorax" = "pelvis",
+  ): Result<IAutoMovieGarmentSection> {
+    return garmentWearerSection(wearer, center, segment);
   }
 }
