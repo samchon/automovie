@@ -2,6 +2,8 @@ import { AutoMovieCoreConstruction, AutoMovieCoreMeshExtract } from "@automovie/
 import type { IAutoMovieConstructionRealization, IAutoMovieHumanBodyLane } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { checkRecoverySkin } from "./checkRecoverySkin";
+
 /** Cut the assembled surface at the original front mark, with no gap bridging. */
 export function checkAssembledWaist(lane: IAutoMovieHumanBodyLane.IDefinition, scale: number): void {
   if (!lane.root) assert.fail(JSON.stringify(lane.diagnostics));
@@ -39,4 +41,5 @@ export function checkAssembledWaist(lane: IAutoMovieHumanBodyLane.IDefinition, s
   assert.equal(Math.round(sidePx), 50);
   assert.deepEqual(assembly.diagnostics, []);
   assert.deepEqual(lane.diagnostics, []);
+  checkRecoverySkin(assembly.mesh);
 }
