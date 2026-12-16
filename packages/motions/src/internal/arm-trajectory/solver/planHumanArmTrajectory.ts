@@ -334,10 +334,11 @@ export function planHumanArmTrajectory(
       state: { times: [...fine.times], x: trajectory.read.x, penalty: 0 },
     });
 
-  // A repaired endpoint can clear an embedded part but change the elbow
-  // branch inside a stationary hold. Try one branch before a warm retry
-  // can snap the previous solution back onto those same endpoints.
-  if (initialEvaluation.placement.term === "embedded") {
+  // A failed placement can leave incompatible elbow branches even when
+  // its largest excess is a site error. Only a supplied layout makes this
+  // choice independent of the prior solution used to seed an unlaid path.
+  const evaluation: IHumanArmTrajectoryModelEvaluation = trajectory.read.evaluation!;
+  if (hasLayout && evaluation.placement.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
     const steady = solveStationaryHumanArmHold(trajectory.read, bounded, solvedAt);
     if (steady !== undefined) return solved(steady);
   }
@@ -378,7 +379,6 @@ export function planHumanArmTrajectory(
   // the optimiser keeps a transport only where a key's admissible swivels are
   // empty (moveit2 `moveit_core/robot_state/src/cartesian_interpolator.cpp`,
   // `validateAndImproveInterval`: an IK state where an interval fails).
-  const evaluation: IHumanArmTrajectoryModelEvaluation = trajectory.read.evaluation!;
   const keyed: IHumanArmTrajectoryReading | undefined =
     evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
       ? { x: trajectory.read.x, evaluation }

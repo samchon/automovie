@@ -9,6 +9,7 @@ import type { ISite } from "../human-arm-trajectory-model/ISite";
 import type { IProblem } from "../human-arm-trajectory/IProblem";
 import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
 import { prepareHumanArmContinuousDuration } from "../timing/prepareHumanArmContinuousDuration";
+import { planHumanArmTrajectory } from "./planHumanArmTrajectory";
 import { prepareAdmittedHumanArmTrajectory } from "./prepareAdmittedHumanArmTrajectory";
 import { solveStationaryHumanArmHold } from "./solveStationaryHumanArmHold";
 
@@ -23,15 +24,15 @@ test("joins one wrist pose at rest and preserves moving targets and pace limits"
   const raised: IAutoMovieMotionHumanArmClearance.IArm = { ...rest, lower: [96, 0, -20] };
   const site: ISite = armPlannerAuthored.wristSite(arm, base, raised);
   const times = Array.from({ length: 25 }, (_, k) => k / 8);
-  function fixture(middle: ISite, pace: number) {
+  function fixture(middle: ISite, pace: number, fixed: ISite = site, middleBase = base) {
     const problem: IProblem = {
       body,
       times,
-      bases: times.map(() => base),
+      bases: times.map((t) => t === 1.5 ? middleBase : base),
       arms: [{
         side: "right",
         rest,
-        sites: times.map((t) => t < 1 || t > 2 ? undefined : t === 1.5 ? middle : { ...site }),
+        sites: times.map((t) => t < 1 || t > 2 ? undefined : t === 1.5 ? middle : { ...fixed }),
       }],
       ratio: (t) => Math.min(t, 1, 3 - t),
     };
@@ -40,10 +41,16 @@ test("joins one wrist pose at rest and preserves moving targets and pace limits"
       [times.map((t) => t < 1 || t > 2 ? undefined : t === 1 || t === 2 ? rest : raised)],
       1,
       () => pace,
-    ).read;
+    );
   }
-  const source = fixture(site, 1);
-  assert.ok(source.evaluate(source.x).placement.value > 0);
+  const laid = fixture(site, 1);
+  const source = laid.read;
+  assert.equal(source.evaluation?.placement.term, "site");
+  const cold = planHumanArmTrajectory(() => source.problem, times, laid, undefined, true, { flip: false });
+  assert.ok(cold.success);
+  const warm = planHumanArmTrajectory(() => source.problem, times, laid, () => cold.value.state, true, { flip: false });
+  assert.ok(warm.success);
+  assert.deepEqual(warm.value.state, cold.value.state);
   const result = solveStationaryHumanArmHold(source);
   assert.ok(result);
   const place = arm.place(base);
@@ -60,6 +67,16 @@ test("joins one wrist pose at rest and preserves moving targets and pace limits"
   assert.ok(prepareHumanArmContinuousDuration(source.context)(result.state.x) <= 3);
   // Even a sub-disc excursion is an authored move, not a stationary target.
   const moved = { ...site, point: { ...site.point, x: site.point.x + site.disc / 2 } };
-  assert.equal(solveStationaryHumanArmHold(fixture(moved, 1)), undefined);
-  assert.equal(solveStationaryHumanArmHold(fixture(site, 0.01)), undefined);
+  assert.equal(solveStationaryHumanArmHold(fixture(moved, 1).read), undefined);
+  const moving = arm.base({ x: 0.001, y: 0, z: 0 });
+  assert.equal(solveStationaryHumanArmHold(fixture(site, 1, site, moving).read), undefined);
+  const turned = { ...site, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  assert.equal(solveStationaryHumanArmHold(fixture(turned, 1).read), undefined);
+  for (const property of [{ transportContact: true }, { touch: true }, { skinDistance: 0 }] as const) {
+    const material = { ...site, ...property };
+    assert.equal(solveStationaryHumanArmHold(fixture(material, 1, material).read), undefined);
+  }
+  const slow = fixture(site, 0.01).read;
+  assert.equal(slow.evaluate(result.state.x.map((rows) => [...rows])).worst.term, "speed");
+  assert.equal(solveStationaryHumanArmHold(slow), undefined);
 });

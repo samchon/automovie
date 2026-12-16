@@ -1,3 +1,4 @@
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -13,9 +14,9 @@ import { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolv
  *
  * An independently repaired arrival and departure can reach the same site
  * on opposite sides of the swivel circle. The interpolated hand then leaves
- * the site between accepted knots. Try the tracked pose furthest from both
- * joins throughout the hold. Equal rows give zero rates at both joins and
- * a constant quintic, so the whole hold has the same clearance.
+ * the site between accepted knots. Use the interior pose of the current
+ * layout. Equal rows force the rate projection to zero both derivatives
+ * at the joins. Evaluate the full path on the original obstacle frames.
  *
  * @returns A fully checked transport, or no proposal for the regular solver.
  */
@@ -33,6 +34,10 @@ export function solveStationaryHumanArmHold(
   while (last >= 0 && sites[last] === undefined) --last;
   if (first <= 0 || last <= first || last >= c.n - 1) return undefined;
   const fixed = sites[first]!;
+  // Keep the material path of prepareHumanArmTrajectoryLay, including
+  // a zero requested skin distance. A joint-space ramp cannot replace it.
+  if (fixed.transportContact || fixed.touch || fixed.skinDistance !== undefined)
+    return undefined;
   const frames = c.frames[0]!;
   for (let k = first; k <= last; ++k) {
     const site = sites[k];
@@ -45,18 +50,27 @@ export function solveStationaryHumanArmHold(
   const end = c.times.at(-1)!;
   const reach = c.times[first]! - start;
   const back = end - c.times[last]!;
-  const x = [c.times.map((time, k) => {
-    if (k >= first && k <= last) return [...held];
-    const entering = k < first;
-    const rest = entering ? arm[0]! : arm.at(-1)!;
-    const ratio = entering ? (time - start) / reach : (end - time) / back;
-    const w = share(ratio, entering ? first : c.n - 1 - last);
-    return rest.map((q, j) => q + (held[j]! - q) * w);
-  })];
+  function lay(weight: (ratio: number, steps: number) => number): number[][][] {
+    return [c.times.map((time, k) => {
+      if (k >= first && k <= last) return [...held];
+      const entering = k < first;
+      const rest = entering ? arm[0]! : arm.at(-1)!;
+      const ratio = entering ? (time - start) / reach : (end - time) / back;
+      const w = weight(ratio, entering ? first : c.n - 1 - last);
+      return rest.map((q, j) => q + (held[j]! - q) * w);
+    })];
+  }
+  let x = lay(AutoMovieCoreMotionSampling.prepareMinimumJerk().share);
+  let rates = bounded(x);
+  const duration = prepareHumanArmContinuousDuration(c, () => rates);
+  // The minimum-jerk quintic need not fit the joint acceleration limits.
+  // Only then try a longer acceleration plateau on the same joint arc.
+  if (duration(x) > end - start) {
+    x = lay(share);
+    rates = bounded(x);
+    if (duration(x) > end - start) return undefined;
+  }
   if (read.evaluate(x).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
-    return undefined;
-  const rates = bounded(x);
-  if (prepareHumanArmContinuousDuration(c, () => rates)(x) > end - start)
     return undefined;
   return solved(x, rates);
 }
