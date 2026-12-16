@@ -1,20 +1,15 @@
-import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieLoftRelief,
   IAutoMovieViewAxis,
-  IAutoMovieViewOutline,
   IAutoMovieViewPart,
   IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
-import { humanResultReason } from "../../result/humanResultReason";
 import { humanNativeScaleProfileConstant } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
 import { humanNativeSourceLawVarying } from "./humanNativeSourceLawVarying";
+import { transformHumanNativeSourceAngle } from "./transformHumanNativeSourceAngle";
 
 /** Build an actual native source under the requested directional scale. */
 export function humanNativeSourceLawCreate(
@@ -29,6 +24,8 @@ export function humanNativeSourceLawCreate(
   const [a, b]: AutoMovieVector2Tuple = Array.isArray(scale)
     ? scale
     : scale.constant!;
+  if (!(a > 0 && b > 0 && Number.isFinite(a) && Number.isFinite(b)))
+    throw new Error("Native section scales must be positive and finite");
 
   // A constant ratio about a centre line is still a station function, e(s)·(1 - c) + c·f(s), unless the ratio is exactly 1.
   if (centre !== undefined && !(a === 1 && b === 1))
@@ -39,12 +36,16 @@ export function humanNativeSourceLawCreate(
       features,
       centre,
     );
-  if (a <= 0 || b <= 0)
-    throw new Error("native root calipers require positive factors");
   function coordinate(
     source: IAutoMovieViewPart.IOutline,
     factor: number,
   ): IAutoMovieViewPart.IOutline {
+    function scaled(x: number): number {
+      const product: number = x * factor;
+      if (!Number.isFinite(product))
+        throw new Error("Native scaled coordinate is not representable");
+      return product;
+    }
     return factor === 1
       ? source
       : {
@@ -52,15 +53,15 @@ export function humanNativeSourceLawCreate(
           knots: source.knots.map(
             (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => ({
               ...k,
-              value: k.value * factor,
+              value: scaled(k.value),
               ...(k.jet === undefined
                 ? {}
                 : {
                     jet: {
                       first:
-                        k.jet.first === null ? null : k.jet.first * factor,
+                        k.jet.first === null ? null : scaled(k.jet.first),
                       second:
-                        k.jet.second === null ? null : k.jet.second * factor,
+                        k.jet.second === null ? null : scaled(k.jet.second),
                     },
                   }),
             }),
@@ -72,69 +73,14 @@ export function humanNativeSourceLawCreate(
                   minimum:
                     source.range.minimum === null
                       ? null
-                      : source.range.minimum * factor,
+                      : scaled(source.range.minimum),
                   maximum:
                     source.range.maximum === null
                       ? null
-                      : source.range.maximum * factor,
+                      : scaled(source.range.maximum),
                 },
               }),
         };
-  }
-  function angle(
-    source: IAutoMovieViewPart.IOutline,
-  ): IAutoMovieViewPart.IOutline {
-    if (a === b) return source;
-    const preparedResult: IAutoMovieViewOutline.IResult =
-      AutoMovieCoreViewOutline.create(source);
-    if (!preparedResult.success) throw new Error(humanResultReason(preparedResult));
-    const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
-    const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
-    function transform(theta: number): number {
-      const raw: number = Math.atan2(b * Math.sin(theta), a * Math.cos(theta));
-      return raw + 2 * Math.PI * Math.round((theta - raw) / (2 * Math.PI));
-    }
-    return {
-      ...source,
-      knots: source.knots.map(
-        (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-          const readResult = AutoMovieCoreViewOutlineRead.at(prepared, k.station);
-          if (!readResult.success) throw new Error(humanResultReason(readResult));
-          const read = readResult.value;
-          const theta: number = read.value;
-          const [c, s] = [Math.cos(theta), Math.sin(theta)];
-          const denominator: number = a * a * c * c + b * b * s * s;
-          const first: number = (a * b) / denominator;
-          const second: number =
-            (2 * a * b * (a * a - b * b) * s * c) /
-            (denominator * denominator);
-          const value: number = transform(theta);
-          const d1: number = first * read.parameterJet[0] * span;
-          const d2: number =
-            (second * read.parameterJet[0] ** 2 +
-              first * read.parameterJet[1]) *
-            span *
-            span;
-          if ([value, d1, d2].some((x: number): boolean => Math.abs(x) === Infinity))
-            throw new Error("native transformed angle2 is not representable");
-          return { ...k, value, jet: { first: d1, second: d2 } };
-        },
-      ),
-      ...(source.range === undefined
-        ? {}
-        : {
-            range: {
-              minimum:
-                source.range.minimum === null
-                  ? null
-                  : transform(source.range.minimum),
-              maximum:
-                source.range.maximum === null
-                  ? null
-                  : transform(source.range.maximum),
-            },
-          }),
-    };
   }
   function quarters<T>(
     items: IAutoMovieViewPart.IQuarters<T>,
@@ -144,7 +90,7 @@ export function humanNativeSourceLawCreate(
   }
   if (original.fullness.kind !== "top")
     throw new Error(
-      "native F1 root controls require the actual complete top source",
+      "Native section controls require a complete top source",
     );
   const top: IAutoMovieViewPartTop = original.fullness;
   function split(
@@ -153,7 +99,7 @@ export function humanNativeSourceLawCreate(
     return ({
       u: coordinate(part.u, a),
       v: coordinate(part.v, b),
-      angle: angle(part.angle),
+      angle: transformHumanNativeSourceAngle(part.angle, a, b),
       shoulder: part.shoulder,
     });
   }

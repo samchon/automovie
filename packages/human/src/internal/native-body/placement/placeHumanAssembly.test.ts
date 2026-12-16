@@ -13,9 +13,14 @@ import { test } from "vitest";
 import { humanConicSectionBilateral } from "../../conic/conic-section/humanConicSectionBilateral";
 import { HUMAN_SEGMENT_FRAME_IDENTITY } from "../../kinematics/segment-frame/HUMAN_SEGMENT_FRAME_IDENTITY";
 import { humanSegmentFrameWorld } from "../../kinematics/segment-frame/humanSegmentFrameWorld";
+import { createSyntheticHumanConstructionParams } from "../../test/skin-rig/createSyntheticHumanConstructionParams";
+import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
+import type { IHumanAssemblySource } from "./IHumanAssemblySource";
+import type { IHumanBodyAssembly } from "./IHumanBodyAssembly";
 import type { IHumanNeutralAssembly } from "./IHumanNeutralAssembly";
 import type { IHumanPlacingTable } from "./IHumanPlacingTable";
 import { placeHumanAssembly } from "./placeHumanAssembly";
+import { prepareHumanAssembly } from "./prepareHumanAssembly";
 
 function vector([x, y, z]: AutoMovieVector3Tuple): IAutoMovieVector3 {
   return { x, y, z };
@@ -105,6 +110,133 @@ function source(): IHumanNeutralAssembly {
 function turn(name: string): AutoMovieMatrix3Tuple | undefined {
   return name === "mobile" ? [[0, -1, 0], [1, 0, 0], [0, 0, 1]] : undefined;
 }
+
+/** A vertical trunk with a 1 mm lateral offset from the horizontal shafts. */
+function assemblySource(): IHumanAssemblySource {
+  const input: IHumanNeutralAssembly = source();
+  const w: number = Math.SQRT2 - 1;
+  const chain: IAutoMovieHumanSegmentJoint[] = [
+    ...input.table.chain,
+    ...["pelvis", "thorax"].map(
+      (name: string): IAutoMovieHumanSegmentJoint => ({
+        name,
+        parent: "base",
+        rotation: HUMAN_SEGMENT_FRAME_IDENTITY,
+        offset: [0, 0, 0],
+      }),
+    ),
+  ];
+  return {
+    reference: {
+      ...input,
+      table: {
+        chain,
+        paths: { ...input.table.paths, column: ["bottom", "top"] },
+        directions: {
+          ...input.table.directions,
+          "column.up": { frame: "base", local: [1, 0, 0] },
+        },
+        points: {
+          ...input.table.points,
+          bottom: { frame: "base", local: [0, -10, -1] },
+          top: { frame: "base", local: [0, 10, -1] },
+          armpit: { frame: "base", local: [0, 10, 19] },
+        },
+      },
+      reference: humanSegmentFrameWorld(chain, (): undefined => undefined),
+      body: {
+        ...input.body,
+        trunk: {
+          ...input.body.trunk,
+          centres: [[0, -10, -1], [0, 10, -1]],
+          up: [1, 0, 0],
+        },
+        // A limb has a full ring. Its twin reverses the phase order.
+        arm: {
+          ...input.body.arm,
+          knots: [2, 10, 20],
+          layout: {
+            mirror: false,
+            anchors: [
+              { kind: "u", mid: false, guide: true },
+              { kind: "v", mid: false, guide: true },
+              { kind: "u", mid: false, guide: true },
+              { kind: "v", mid: false, guide: true },
+            ],
+          },
+          values: [4, 0, 0, 3, -4, 0, 0, -3, w, w, w, w].map(
+            (value: number): number[] => [value, value, value],
+          ),
+        },
+      },
+    },
+    armRoot: { station: 1, bury: 1, reach: [1, 1, 1, 1] },
+    armRailsMm: [[1, 4, 4, 2], [1, 2, 4, 4]],
+    noseRailsMm: [2, 2, 2, 2],
+  };
+}
+
+test("share the buried arm while keeping exposed stations and per-call seam profiles", (): void => {
+  const input: IHumanAssemblySource = assemblySource();
+  const assembly: IHumanBodyAssembly = prepareHumanAssembly(input);
+  const params: IHumanBodyConstructionParams = createSyntheticHumanConstructionParams();
+  const rest: ReturnType<typeof placeHumanAssembly> = assembly.assemble(params);
+  const moved: ReturnType<typeof placeHumanAssembly> = assembly.assemble(
+    { ...params, crotch: { ...params.crotch, profile: input.reference.crotchProfile } },
+    turn,
+  );
+  assert.equal(rest.reference("lever"), moved.reference("lever"));
+  assert.ok(nclose(rest.reference("lever").knots[0]!, 1, 0));
+  assert.ok(nclose(rest.reference("lever").knots[1]!, 2, 0));
+  assert.ok(nclose(input.reference.body.arm.knots[0]!, 2, 0));
+  assert.equal(rest.roots, input.reference.roots);
+  assert.equal(rest.crotchProfile, params.crotch.profile);
+  assert.equal(moved.crotchProfile, input.reference.crotchProfile);
+  assert.ok(vclose(vector(moved.point("tip")), { x: 10, y: 50, z: -2 }, 8 * 50 * Number.EPSILON));
+});
+
+test("project a circular chest outline onto the supplied trunk and reflect its phase", (): void => {
+  const input: IHumanAssemblySource = assemblySource();
+  const params: IHumanBodyConstructionParams = createSyntheticHumanConstructionParams();
+  const placed: ReturnType<typeof placeHumanAssembly> = prepareHumanAssembly(input).assemble(
+    {
+      ...params,
+      bands: { ...params.bands, railMm: { arm: 4, breast: 3, leg: 4 } },
+      legacyPorts: { ...params.legacyPorts, breastChestMm: [3, 3, 3, 3] },
+    },
+    (): undefined => undefined,
+  );
+  const roots: IHumanNeutralAssembly["roots"] = placed.roots;
+  assert.equal(placed.roots, roots);
+  assert.notEqual(roots, input.reference.roots);
+  // At x = 3 mm, z relative to the axis spans [-2, 4] mm. The top
+  // and bottom of the circle are at stations 13 and 7 mm respectively.
+  const phase: number = (Math.atan2(4, 3) + Math.atan2(-2, 3)) / 2;
+  const eps: number = 128 * Number.EPSILON;
+  for (const [index, loop] of roots.breast.entries()) {
+    const sense: number = index === 0 ? 1 : -1;
+    assert.equal(loop.sense, sense);
+    assert.ok(nclose(loop.centre.phase, sense * phase, eps));
+    assert.ok(nclose(loop.centre.station, 0.01, eps));
+    assert.ok(nclose(loop.semi.stationMetres, 0.003, eps));
+  }
+  assert.ok(nclose(roots.ear[0].centre.station, 0.01, eps));
+  assert.equal(roots.nose.shape?.length, params.bands.noseColumns);
+});
+
+test("refuse a rail with zero reach behind the landing only when fitting ports", (): void => {
+  const input: IHumanAssemblySource = assemblySource();
+  const params: IHumanBodyConstructionParams = createSyntheticHumanConstructionParams();
+  const landing: number = params.bands.railMm.arm;
+  const placed: ReturnType<typeof placeHumanAssembly> = prepareHumanAssembly({
+    ...input,
+    armRailsMm: [[landing, landing, landing, landing], input.armRailsMm[1]],
+  }).assemble(params, turn);
+  assert.ok(throwsError(
+    () => placed.roots,
+    "The arm rail must start between the exposed root and its landing",
+  ));
+});
 
 test("rotate shafts and digit about their shared pivot, refitting ports only once on demand", (): void => {
   const input: IHumanNeutralAssembly = source();

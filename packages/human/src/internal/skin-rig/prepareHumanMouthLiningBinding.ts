@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
-import { HUMAN_MOUTH_SAMPLES } from "../head/mouth/HUMAN_MOUTH_SAMPLES";
+import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
 
 /**
  * Prepare where a point of the mouth's lining is bound (generalization.md,
@@ -47,14 +47,11 @@ export function prepareHumanMouthLiningBinding(
   const upper: Float64Array = lingualLine(teethInput, "upper");
   const lower: Float64Array = lingualLine(teethInput, "lower");
   const contact: Float64Array = Float64Array.from(mouth.contact);
-  const width: number = mouth.width;
-  const cant: number = mouth.cant;
-  const vestibuleX: number = mouth.vestibule.x;
+  const height: ReturnType<typeof prepareHumanOcclusalHeight> =
+    prepareHumanOcclusalHeight(mouth, contact);
   const vestibuleY: number = mouth.vestibule.y;
   const vestibuleUp: number = mouth.vestibule.up;
   const vestibuleDown: number = mouth.vestibule.down;
-  const vestibuleSweep: number = mouth.vestibule.sweep;
-  const vestibuleWidth: number = mouth.vestibule.width;
   const fornixUp: number = vestibuleY + vestibuleUp - contact[0]!;
   const fornixDown: number = contact[0]! - (vestibuleY - vestibuleDown);
   // The gum spans each neck along the dental arch. The global fornix
@@ -75,14 +72,7 @@ export function prepareHumanMouthLiningBinding(
     const px: number = point[0];
     const py: number = point[1];
     const z: number = Math.abs(point[2]);
-    const u: number = Math.min(1, z / width) * HUMAN_MOUTH_SAMPLES;
-    const ci: number = Math.min(HUMAN_MOUTH_SAMPLES - 1, Math.floor(u));
-    const cf: number = u - ci;
-    const contactY: number = contact[ci]! * (1 - cf) + contact[ci + 1]! * cf;
-    const q: number = Math.min(1, z / vestibuleWidth);
-    const wallX: number = vestibuleX - vestibuleSweep * q * q;
-    const plane: number = contactY + cant * Math.max(0, wallX - px);
-    const rise: number = py - plane;
+    const rise: number = py - height(px, z);
     return rise >= 0
       ? {
           share: 0,

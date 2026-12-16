@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanNativeGirthClosureSolve } from "../../calibration/native-girth-closure/humanNativeGirthClosureSolve";
+import { humanCurvatureMatchSpec } from "../../limbs/curvature-match/humanCurvatureMatchSpec";
 import { humanConicSectionBilateral } from "../conic-section/humanConicSectionBilateral";
 import { humanConicSectionBoundedShoulder } from "../conic-section/humanConicSectionBoundedShoulder";
 import { humanConicSectionClamp } from "../conic-section/humanConicSectionClamp";
@@ -26,8 +27,8 @@ import type { IHumanMeasuredWall } from "./IHumanMeasuredWall";
  */
 export function buildHumanMeasuredWall(
   input: IHumanMeasuredWall,
-): Pick<IAutoMovieHumanConicLoft.IFamily, "layout" | "knots" | "values"> {
-  const { stations, front, back, positive, negative, offsets, girths } = input;
+): Pick<IAutoMovieHumanConicLoft.IFamily, "layout" | "knots" | "values" | "curvatureMatch"> {
+  const { stations, front, back, positive, negative, offsets, girths, match } = input;
   const count: number = stations.length;
   if (
     count < 2 ||
@@ -104,6 +105,21 @@ export function buildHumanMeasuredWall(
   validate(positive);
   const layout: IAutoMovieHumanConicSection.ILayout =
     negative === "mirror" ? humanConicSectionBilateral(1) : humanConicSectionLimb(1);
+  let curvatureMatch: IAutoMovieHumanConicLoft.ICurvatureMatch | undefined;
+  if (match !== undefined) {
+    if (negative === "mirror")
+      throw new RangeError("A unilateral match needs independently measured flanks.");
+    // Each positive-side median stands one anchor away from its axial
+    // contact. Negative-side medians follow the reversed cyclic order.
+    const anchors: number = layout.anchors.length;
+    const index: number = match.contact === "front" ? 1 : anchors / 2 - 1;
+    curvatureMatch = humanCurvatureMatchSpec({
+      ...match,
+      anchor: match.side === "positive" ? index : anchors - index,
+    });
+    if (!Number.isFinite(match.endStationMm - match.startStationMm))
+      throw new RangeError("A curvature match needs finite stations and span.");
+  }
   const [pf, pfU, pfV] = pair(positive.front);
   const [pb, pbU, pbV] = pair(positive.back);
   const values: number[][] = [[...front]];
@@ -162,6 +178,12 @@ export function buildHumanMeasuredWall(
       if (girth === null) continue;
       if (girth === undefined || !(girth > 0 && Number.isFinite(girth)))
         throw new RangeError("Invalid wall girth at station " + stations[i]);
+      if (
+        match !== undefined &&
+        stations[i]! > match.startStationMm &&
+        stations[i]! < match.endStationMm
+      )
+        throw new RangeError("A curvature match would change the measured girth.");
       const closed: readonly number[] = humanNativeGirthClosureSolve(
         fields,
         layout,
@@ -171,5 +193,10 @@ export function buildHumanMeasuredWall(
         values[k]![i] = closed[k]!;
     }
   }
-  return { layout, knots: [...stations], values };
+  return {
+    layout,
+    ...(curvatureMatch === undefined ? {} : { curvatureMatch }),
+    knots: [...stations],
+    values,
+  };
 }

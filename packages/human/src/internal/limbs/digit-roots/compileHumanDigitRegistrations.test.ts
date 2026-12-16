@@ -75,3 +75,24 @@ test("each measured ray requires exactly one legal attachment to its own carrier
     [source, source], { arm: [entry], leg: [] },
   ), "duplicate digit ray"));
 });
+
+test("a hand fan uses only its own registrations while full admission checks both carriers", (): void => {
+  const rays: Omit<IHumanDigitRay, "dome">[] = [
+    ray("outer", 14, true), ray("branch", 3, false),
+    ray("inner", 1, true), ray("remote", 1, true, "leg"),
+  ];
+  const registration: IHumanDigitRegistrations = {
+    arm: [
+      { digit: "inner", chords: [1, 2] },
+      { digit: "outer", chords: [3] },
+      { digit: "branch", chords: [1] },
+    ],
+    leg: [],
+  };
+  const fan: IAutoMovieHumanConicLoft.IFamily[] =
+    orderHumanDigitFan(rays, "arm", registration);
+  // The 13 mm separation of these two outer knuckles acts at an 8 mm arm.
+  assert.equal(humanPalmFanNormal(fan, [4, 3, 5])[2], 104);
+  assert.ok(throwsError(() => compileHumanDigitRegistrations(rays, registration), "missing"));
+  assert.ok(throwsError(() => orderHumanDigitFan(rays, "leg", registration), "missing"));
+});

@@ -63,13 +63,13 @@ export function attachHumanEyelidPort(
   hostSurface?: IAutoMovieSolidSurface,
   lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
 ): IAutoMovieConstructionNode {
-  if (!(params.referenceCanthalSpanMm > 0))
+  if (!(params.referenceCanthalSpanMm > 0 && Number.isFinite(params.referenceCanthalSpanMm)))
     throw new Error("eyelid port requires positive referenceCanthalSpanMm");
   if (!Number.isInteger(params.columns) || params.columns < 3)
     throw new Error("eyelid port requires an integer columns count of at least 3");
   if (!Number.isInteger(params.rows) || params.rows < 1)
     throw new Error("eyelid port requires a positive integer rows count");
-  if (!(params.railScanMm > 0))
+  if (!(params.railScanMm > 0 && Number.isFinite(params.railScanMm)))
     throw new Error("eyelid port requires positive railScanMm");
   if (trunk.stations.length < 2)
     throw new Error("eyelid port requires a lofted trunk with at least two stations");
@@ -109,9 +109,11 @@ export function attachHumanEyelidPort(
     AutoMovieCoreSolidVector.sub(outer, inner),
     head.axes[2],
   );
-  if (!(span > 0))
+  if (!(span > 0 && Number.isFinite(span)))
     throw new Error("eyelid port requires positive medial-to-lateral canthal span");
   const scale: number = span / params.referenceCanthalSpanMm;
+  if (!(scale > 0 && Number.isFinite(scale)))
+    throw new Error("eyelid canthal scale must be finite and positive");
   const seed: AutoMovieVector2Tuple = deriveProjectionSeed(trunk, eye.origin);
 
   const samplesPerArch: number = 128;
@@ -119,6 +121,12 @@ export function attachHumanEyelidPort(
     params.hostArches,
     samplesPerArch,
   );
+  // Scale the private samples into this face's millimetres before applying
+  // the measured shelf thickness and posterior recess. Both are lengths.
+  for (const point of hostPoly) {
+    point[0] *= scale;
+    point[1] *= scale;
+  }
   const tarsal: ((z: number) => number) | undefined =
     params.marginShelf === undefined
       ? undefined
@@ -136,9 +144,7 @@ export function attachHumanEyelidPort(
   let maxPhase: number = -Infinity;
   let previousAnchor: IProjectedHostAnchor | null = null;
   for (let i: number = 0; i < hostPoly.length; ++i) {
-    const [dZ, dY]: AutoMovieVector2Tuple = hostPoly[i]!;
-    const targetY: number = dY * scale;
-    const targetZ: number = dZ * scale;
+    const [targetZ, targetY]: AutoMovieVector2Tuple = hostPoly[i]!;
     let projected: IProjectedHostAnchor | null = null;
     if (previousAnchor !== null) {
       const predicted: AutoMovieVector2Tuple = predictContinuationSeed(
@@ -210,16 +216,18 @@ export function attachHumanEyelidPort(
           params.marginShelf,
           lateralClockRad,
           medialClockRad,
-          scale,
           shelf,
         );
   const middleY: number = params.rimCentreMm[0] * scale;
   const middleZ: number = params.rimCentreMm[1] * scale;
   const pocketCentred: AutoMovieVector2Tuple[] = pocketPoly.map(
-    ([dZ, dY]: AutoMovieVector2Tuple): AutoMovieVector2Tuple => [
-      (dY - params.rimCentreMm[0]) * scale,
-      (dZ - params.rimCentreMm[1]) * scale,
-    ],
+    ([dZ, dY]: AutoMovieVector2Tuple): AutoMovieVector2Tuple =>
+      params.pocketArches === undefined
+        ? [dY - middleY, dZ - middleZ]
+        : [
+            (dY - params.rimCentreMm[0]) * scale,
+            (dZ - params.rimCentreMm[1]) * scale,
+          ],
   );
   const preparedPocket: IPreparedRadialLoop = prepareRadialLoop(pocketCentred);
   const headAxisY: AutoMovieVector3Tuple = head.axes[1];
@@ -275,6 +283,8 @@ export function attachHumanEyelidPort(
     const startStation: number = end - params.railScanMm / 10;
     if (!(startStation > first))
       throw new Error("orbital pocket does not reach its rim outline");
+    if (startStation - params.railScanMm === startStation)
+      throw new Error("eyelid railScanMm must advance the pocket station");
     // Scan station-major across all active columns so `solidChainSurface`'s
     // single-station point sampler cache is built once per scan station rather
     // than once per (column, station) pair, while computing every column

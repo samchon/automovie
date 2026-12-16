@@ -2,6 +2,7 @@ import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieBone,
+  IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinWeightBinding,
   IAutoMovieSkinRollHelper,
@@ -21,6 +22,88 @@ import { prepareHumanSkinSlotTables } from "./prepareHumanSkinSlotTables";
 import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
 import { prepareHumanSkinWeightKernel } from "./prepareHumanSkinWeightKernel";
 import { swapSkinJointSide } from "./swapSkinJointSide";
+
+test("joint transitions follow independently resized arms and legs between interleaved reads", (): void => {
+  const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
+  const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+    frames, deriveHumanJawRig(frames.get("eye")!.origin, mouth),
+  );
+  // Each elbow lies at the end of its own arm segment and the beginning
+  // of its forearm. Each ankle is the corresponding lower-leg endpoint.
+  // Reflection, changes in reach and alternating readers must preserve
+  // the half-weight transition at those joints.
+  for (const [elbowY, ankleY] of [[1.17, 0.06], [1.02, 0.105]] as const) {
+    const positions: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> =
+      new Map(rig.jointPositions);
+    positions.set("rightLowerArm", [0.03, elbowY, 0.3]);
+    positions.set("rightFoot", [0, ankleY, 0.125]);
+    const evaluate: ReturnType<typeof prepareHumanSkinWeightEvaluator> =
+      prepareHumanSkinWeightEvaluator({ ...rig, jointPositions: positions }, mouth);
+    for (const sign of [1, -1, 1]) {
+      const side: "left" | "right" = sign < 0 ? "left" : "right";
+      const arm: IAutoMovieHumanSkinWeightBinding =
+        evaluate("arm", [0.03, elbowY, sign * 0.3]);
+      const foot: IAutoMovieHumanSkinWeightBinding =
+        evaluate("leg", [0, ankleY, sign * 0.125]);
+      assert.deepEqual(new Set(arm.joints.slice(0, 2)),
+        new Set([`${side}UpperArm`, `${side}LowerArmTwist`]));
+      assert.deepEqual(new Set(foot.joints.slice(0, 2)),
+        new Set([`${side}LowerLeg`, `${side}Foot`]));
+      // Endpoint projection uses identical numerator and denominator.
+      // Allow roundoff in the bounded quintic and normalization at unity.
+      for (const row of [arm, foot])
+        for (const weight of row.weights.slice(0, 2))
+          assert.ok(Math.abs(weight - 0.5) <= 16 * Number.EPSILON);
+    }
+  }
+});
+
+test("a collapsed distal segment retains the proximal transition without reading teeth or resampling joints", (): void => {
+  const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
+  const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+    frames, deriveHumanJawRig(frames.get("eye")!.origin, mouth),
+  );
+  const positions: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> =
+    new Map(rig.jointPositions);
+  const pip: AutoMovieVector3Tuple = positions.get("rightIndexIntermediate")!;
+  let jointReads: number = 0;
+  let teethReads: number = 0;
+  positions.set("rightIndexDistal", new Proxy(pip, {
+    get(target: AutoMovieVector3Tuple, property: string | symbol): unknown {
+      ++jointReads;
+      return Reflect.get(target, property);
+    },
+  }));
+  const tracked: IAutoMovieHumanOralAnatomy = {
+    ...mouth,
+    get teeth(): IAutoMovieHumanOralAnatomy["teeth"] {
+      ++teethReads;
+      return mouth.teeth;
+    },
+  };
+  const evaluate: ReturnType<typeof prepareHumanSkinWeightEvaluator> =
+    prepareHumanSkinWeightEvaluator({ ...rig, jointPositions: positions }, tracked);
+  const preparedReads: number = jointReads;
+  assert.ok(preparedReads > 0);
+  for (const offset of [1, -1, 1]) {
+    const finger: IAutoMovieHumanSkinWeightBinding = evaluate("finger.index", pip);
+    assert.deepEqual(new Set(finger.joints.slice(0, 2)),
+      new Set(["rightIndexProximal", "rightIndexIntermediate"]));
+    // With no distal length, its endpoint cannot take a third share.
+    // The PIP is at the centre of its transition. Bound rounding from
+    // the quintic and the final normalization in units of weight.
+    for (const weight of finger.weights.slice(0, 2))
+      assert.ok(Math.abs(weight - 0.5) <= 16 * Number.EPSILON);
+    const lining: IAutoMovieHumanSkinWeightBinding = evaluate("mouth.sac", [
+      mouth.front / 1000, (mouth.contact[0]! + offset) / 1000, 0,
+    ]);
+    assert.equal(lining.joints[0], offset > 0 ? "head" : "jaw");
+  }
+  assert.equal(jointReads, preparedReads);
+  assert.equal(teethReads, 0);
+});
 
 test("menton-inion skull-base ramp keeps medial trapezius free of head weight and anterior chin fully on head", (): void => {
   const frames: Map<string, IAutoMovieHumanSegmentFrame> =

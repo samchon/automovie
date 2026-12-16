@@ -23,10 +23,12 @@ export function humanFootToeCapOf(
     breadth.length - s;
   }
 
-  return humanFootGeometryRoot(
-    closes,
-    0.3 * breadth.length,
-    breadth.length - 1,
-    breadth.length - 1,
+  // The apex itself bounds the search. For a positive section the radius
+  // exceeds the remaining length there even on a very short digit.
+  const cap: number = humanFootGeometryRoot(
+    closes, 0.3 * breadth.length, breadth.length, breadth.length,
   );
+  if (!(cap > 0 && cap < breadth.length))
+    throw new Error("Toe cap needs a positive shaft and a distal closure");
+  return cap;
 }

@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { HUMAN_MOUTH_PRIOR_CROWN } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
+import { HUMAN_MOUTH_PRIOR_SAC } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
 import type { IHumanBodyConstructionParams } from "../../native-body/construction-params/IHumanBodyConstructionParams";
 import { createSyntheticHumanConstructionParams } from "../../test/skin-rig/createSyntheticHumanConstructionParams";
 import type { IHumanSkinPreparationSpec } from "./IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "./digestHumanSkinSpec";
+import { digestHumanSkinTables } from "./digestHumanSkinTables";
+import { digestSkinArgument } from "./digestSkinArgument";
 
 const PARAMS: IHumanBodyConstructionParams =
   createSyntheticHumanConstructionParams();
@@ -32,6 +36,23 @@ const SPEC: IHumanSkinPreparationSpec = {
 };
 
 describe("digestHumanSkinSpec", (): void => {
+  test("keeps the lining and detached crown sources in the construction key only", (): void => {
+    const realized: readonly string[] = digestHumanSkinTables({
+      tongueContact: true,
+      contact: true,
+      eyes: true,
+      bodyRig: true,
+    });
+    const construction: readonly string[] = digestHumanSkinTables("construction");
+    // An already-warm all-features rig must not hide construction inputs.
+    for (const digest of realized) assert.ok(construction.includes(digest));
+    for (const source of [HUMAN_MOUTH_PRIOR_SAC, HUMAN_MOUTH_PRIOR_CROWN]) {
+      const digest: string = digestSkinArgument(source);
+      assert.ok(construction.includes(digest));
+      assert.ok(!realized.includes(digest));
+    }
+  });
+
   test("keys one spec deterministically and independent of key order", (): void => {
     const identity: string = digestHumanSkinSpec(SPEC);
     assert.match(identity, /^sha256:[0-9a-f]{64}$/u);
@@ -81,8 +102,42 @@ describe("digestHumanSkinSpec", (): void => {
 
   test("invalidates on any parameter, chord, grid, flag, specimen or revision change", (): void => {
     const identity: string = digestHumanSkinSpec(SPEC);
+    function withMouth(
+      fields: Partial<IHumanBodyConstructionParams["head"]["mouth"]>,
+    ): IHumanSkinPreparationSpec {
+      return {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          head: {
+            ...PARAMS.head,
+            mouth: { ...PARAMS.head.mouth, ...fields },
+          },
+        },
+      };
+    }
     const variants: IHumanSkinPreparationSpec[] = [
       { ...SPEC, revision: "specimen.mirror" },
+      withMouth({ partStepMm: PARAMS.head.mouth.partStepMm / 2 }),
+      withMouth({ jawOffsetMm: [-70, 20] }),
+      withMouth({ gonionOffsetMm: -55 }),
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          head: {
+            ...PARAMS.head,
+            eye: {
+              ...PARAMS.head.eye,
+              eyelidPort: {
+                ...PARAMS.head.eye.eyelidPort,
+                referenceCanthalSpanMm:
+                  PARAMS.head.eye.eyelidPort.referenceCanthalSpanMm + 1,
+              },
+            },
+          },
+        },
+      },
       {
         ...SPEC,
         construction: {

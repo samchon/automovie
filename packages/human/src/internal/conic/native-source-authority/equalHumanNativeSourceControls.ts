@@ -7,8 +7,12 @@ import type {
  * Numeric family controls form a binding, independently of display density/features.
  */
 export function equalHumanNativeSourceControls(a: IAutoMovieHumanConicLoft.IFamily, b: IAutoMovieHumanConicLoft.IFamily): boolean {
-  return a.values.length === b.values.length &&
-    a.values.every((row: number[], f: number): boolean => sameNumbers(row, b.values[f]!)) &&
+  const left: IAutoMovieHumanConicLoft.ICurvatureMatch | undefined = a.curvatureMatch;
+  const right: IAutoMovieHumanConicLoft.ICurvatureMatch | undefined = b.curvatureMatch;
+  return (left === right || (left !== undefined && right !== undefined &&
+    left.anchor === right.anchor && sameNumbers(left.stations, right.stations))) &&
+    (a.values === b.values || (a.values.length === b.values.length &&
+      a.values.every((row: number[], f: number): boolean => sameNumbers(row, b.values[f]!)))) &&
     sameNumbers(a.knots, b.knots) &&
     sameLayout(a.layout, b.layout);
 }
@@ -46,5 +50,5 @@ function sameLeast(a: Least | undefined, b: Least | undefined): boolean {
 
 /** Equal numeric rows entry by entry. */
 function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
-  return a.length === b.length && a.every((v: number, k: number): boolean => v === b[k]);
+  return a === b || (a.length === b.length && a.every((v: number, k: number): boolean => v === b[k]));
 }

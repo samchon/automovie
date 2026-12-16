@@ -18,15 +18,14 @@ export function scaleHumanDigitRootChords(
 ): number[] {
   if (chordsMm.length === 0)
     throw new Error("digit root chord scaling requires non-empty chords");
-  if (scale <= 0)
+  if (!Number.isFinite(scale) || scale <= 0)
     throw new Error("digit root chord scaling requires positive scale");
   const n: number = chordsMm.length;
-  for (const chord of chordsMm) {
-    if (chord <= 0)
-      throw new Error("digit root chord scaling requires positive chord values");
-  }
   return Array.from({ length: n }, (_: unknown, k: number): number => {
     const sourceIndex: number = mirrored ? (n - k) % n : k;
-    return scale * chordsMm[sourceIndex]!;
+    const chord: number = scale * chordsMm[sourceIndex]!;
+    if (!Number.isFinite(chord) || chord <= 0)
+      throw new Error("digit root chord scaling requires positive finite chord values");
+    return chord;
   });
 }

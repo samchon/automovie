@@ -32,7 +32,9 @@ export function humanFootToeTaperPrepareTaper(
   if (knots !== HUMAN_DIGIT_SPAN_KNOTS) validateHumanDigitSpanKnots(knots);
   const joints: readonly number[] = HUMAN_FOOT_PRIOR_PRIOR.toes[index]!.joints;
   const first: IAutoMovieHumanDigitSpan.IKnot = knots[0];
-  const cap: number = Math.max(0, length - shaft);
+  // No exposed shaft remains if a terminal radius consumes the whole ray.
+  if (shaft >= length) return (): IAutoMovieHumanFootToeTaper.AtResult => [1, 1, 1];
+  const cap: number = length - shaft;
 
   // Stations along the line with their knots: the web halfway along the
   // proximal phalanx, then the joints, then the cap.
@@ -54,13 +56,8 @@ export function humanFootToeTaperPrepareTaper(
   // adds nothing.
   const kept: [number, IAutoMovieHumanDigitSpan.IKnot][] = stations.filter(
     (q: [number, IAutoMovieHumanDigitSpan.IKnot], i: number): boolean =>
-      i === 0 || q[0] > stations[i - 1]![0] + MIN_GAP,
+      i === 0 || q[0] > stations[i - 1]![0],
   );
   if (kept.length < 2) return (): IAutoMovieHumanFootToeTaper.AtResult => [1, 1, 1];
   return prepareHumanMeasuredSpan(kept, [1, 1, 1]);
 }
-
-/**
- * Least spacing of two taper stations along the line, mm.
- */
-const MIN_GAP: number = 0.5;

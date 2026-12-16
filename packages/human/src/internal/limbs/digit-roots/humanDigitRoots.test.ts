@@ -115,5 +115,12 @@ describe("digit root parameterization", () => {
     assert.ok(
       throwsError(() => scaleHumanDigitRootChords([1, 2], 0, false), "scale"),
     );
+    for (const scale of [Infinity, NaN])
+      assert.ok(throwsError(() => scaleHumanDigitRootChords([1], scale, false), "scale"));
+    for (const chord of [Infinity, NaN, Number.MAX_VALUE])
+      assert.ok(throwsError(() => scaleHumanDigitRootChords([1, chord], 2, true), "chord"));
+    assert.ok(throwsError(
+      () => scaleHumanDigitRootChords([Number.MIN_VALUE], 0.25, false), "chord",
+    ));
   });
 });

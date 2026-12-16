@@ -26,14 +26,10 @@ export function humanFootToeRootOf(
       AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(c, breadth.head), breadth.tangent),
     ),
   );
-  const first: number =
-    parting +
-    humanSeamUnionWidth(depth(parting), breadth.half(parting));
-
-  return Math.min(first, cap - OWN);
+  // Reserve a blend on each side of the first section. If the web reaches
+  // the cap, bound its run by the local fillet, never a fixed length in mm.
+  const blend: number = humanSeamUnionWidth(depth(parting), breadth.half(parting));
+  if (!Number.isFinite(cap) || cap <= 0 || !Number.isFinite(parting + blend))
+    throw new Error("Toe root requires a finite cleft and positive cap");
+  return Math.min(parting + blend, cap - Math.min(blend, cap / 2));
 }
-
-/**
- * Least length of a toe's own sections before its cap, mm: the tip's three rings and one shaft step.
- */
-const OWN: number = 3;

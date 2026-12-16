@@ -41,7 +41,11 @@ export interface IHumanEyeConstructionParams {
    * @exclusiveMinimum 0
    */
   readonly capBlendMm: number;
-  /** Radial tear-film / conjunctival-sac clearance between the globe and the orbital pocket wall, mm. */
+  /**
+   * Equatorial clearance between globe and orbital pocket wall, mm.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly conjunctivalGapMm: number;
   /** Bilateral palpebral-fissure port parameters joining the host head wall to each orbital pocket. */
   readonly eyelidPort: IHumanEyelidPortParams;

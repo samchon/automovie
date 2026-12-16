@@ -16,6 +16,20 @@ export interface IHumanMouthConstructionParams {
   readonly mentonStationMm: number;
 
   /**
+   * Neutral mandibular rotation centre relative to the measured stomion,
+   * [forward, up] in sagittal millimetres. This is a projected centre for
+   * oral construction. The paired condyles and measured motion limits belong
+   * to the separate jaw rig. Omission retains the orbital estimate.
+   */
+  readonly jawOffsetMm?: readonly [number, number];
+
+  /**
+   * Signed forward distance from stomion to the midpoint of the two gonia,
+   * mm. Omission estimates the posterior tongue boundary from the globe.
+   */
+  readonly gonionOffsetMm?: number;
+
+  /**
    * Equal lateral intervals from the midline to one corner of the mouth.
    *
    * @type uint32

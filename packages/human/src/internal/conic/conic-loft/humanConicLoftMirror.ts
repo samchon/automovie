@@ -234,6 +234,7 @@ export function humanConicLoftMirror(
           ],
         }),
     ...(family.pitch === undefined ? {} : { pitch: family.pitch }),
+    ...(family.phase === undefined ? {} : { phase: family.phase }),
     ...(family.turn === undefined ? {} : { turn: family.turn }),
     ...(family.reliefs === undefined
       ? {}

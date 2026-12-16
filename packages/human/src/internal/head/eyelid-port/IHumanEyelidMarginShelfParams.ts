@@ -18,15 +18,35 @@
  *   retaining exact G2 seam continuity and positive globe clearance (`ESTIMATE`).
  */
 export interface IHumanEyelidMarginShelfParams {
-  /** Target upper eyelid free-margin anterior-posterior thickness, mm (`Source` default: 1.95 mm). */
+  /**
+   * Target upper eyelid free-margin anterior-posterior thickness, mm (`Source` default: 1.95 mm).
+   *
+   * @minimum 0
+   */
   readonly upperMarginThicknessMm: number;
-  /** Target lower eyelid free-margin anterior-posterior thickness, mm (`Source` default: 1.87 mm). */
+  /**
+   * Target lower eyelid free-margin anterior-posterior thickness, mm (`Source` default: 1.87 mm).
+   *
+   * @minimum 0
+   */
   readonly lowerMarginThicknessMm: number;
-  /** Mid-lid frontal outward recess of upper posterior conjunctival rail relative to ciliary line, mm (`ESTIMATE`). */
+  /**
+   * Mid-lid frontal outward recess of upper posterior conjunctival rail relative to ciliary line, mm (`ESTIMATE`).
+   *
+   * @minimum 0
+   */
   readonly upperRecessMm: number;
-  /** Mid-lid frontal outward recess of lower posterior conjunctival rail relative to ciliary line, mm (`ESTIMATE`). */
+  /**
+   * Mid-lid frontal outward recess of lower posterior conjunctival rail relative to ciliary line, mm (`ESTIMATE`).
+   *
+   * @minimum 0
+   */
   readonly lowerRecessMm: number;
-  /** Medial and lateral commissural frontal outward recess at the canthi, mm (`ESTIMATE`). */
+  /**
+   * Medial and lateral commissural frontal outward recess at the canthi, mm (`ESTIMATE`).
+   *
+   * @minimum 0
+   */
   readonly canthalRecessMm: number;
   /**
    * Outward ciliary-edge bevel squareness as a dimensionless fraction of margin thickness (`ESTIMATE`).
@@ -35,6 +55,10 @@ export interface IHumanEyelidMarginShelfParams {
    * @maximum 0.25
    */
   readonly shelfSquareness: number;
-  /** Angular taper span (radians) from each canthus over which the shelf profile fades C2 to zero (`ESTIMATE`). */
+  /**
+   * Angular taper span (radians) from each canthus over which the shelf profile fades C2 to zero (`ESTIMATE`).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly canthalFadeRad: number;
 }

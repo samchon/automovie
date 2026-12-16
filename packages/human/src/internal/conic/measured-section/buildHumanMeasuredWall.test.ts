@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieCoreLoftChain, AutoMovieCoreViewChain } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanConicSection,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieViewChain,
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -14,8 +15,10 @@ import { test } from "vitest";
 
 import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
 import { humanConicLoftReader } from "../conic-loft/humanConicLoftReader";
+import { humanConicLoftResolver } from "../conic-loft/humanConicLoftResolver";
 import { humanConicSectionPrepare } from "../conic-section/humanConicSectionPrepare";
 import type { IHumanMeasuredArcPair } from "./IHumanMeasuredArcPair";
+import type { IHumanMeasuredMatch } from "./IHumanMeasuredMatch";
 import type { IHumanMeasuredSide } from "./IHumanMeasuredSide";
 import type { IHumanMeasuredWall } from "./IHumanMeasuredWall";
 import { buildHumanMeasuredWall } from "./buildHumanMeasuredWall";
@@ -158,6 +161,57 @@ test("the axis must lie inside the curved section even when every contact is adm
   assert.ok(ring.success);
   const [x, , z]: AutoMovieVector3Tuple = ring.value[0]!;
   assert.ok(nclose(Math.hypot(x, z), 130 - 90 * Math.SQRT2, 1e-10));
+});
+
+test("matching the named return equalizes curvature only on the requested side and interval", (): void => {
+  const pair: IHumanMeasuredArcPair = {
+    median: [0.4, 0.4, 0.4, 0.4],
+    axial: [0.4, 0.4, 0.4, 0.4],
+    lateral: [0.6, 0.6, 0.6, 0.6],
+  };
+  const flank: IHumanMeasuredSide = { ...side(20), front: pair, back: pair };
+  const shape: IHumanMeasuredWall = { ...wall, positive: flank, negative: flank };
+  for (const side of ["positive", "negative"] as const)
+    for (const contact of ["front", "back"] as const) {
+      const match: IHumanMeasuredMatch = {
+        side, contact,
+        startStationMm: 10,
+        enterStationMm: 20,
+        leaveStationMm: 40,
+        endStationMm: 50,
+      };
+      const read: ReturnType<typeof humanConicLoftResolver> =
+        humanConicLoftResolver(buildHumanMeasuredWall({ ...shape, match }));
+      for (const s of [0, 20, 30, 40, 60]) {
+        const { input } = read.resolve(s);
+        const section: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(input);
+        assert.equal(section.fault, null);
+        let medians: number = 0;
+        for (const [i, [x, y]] of input.points.entries()) {
+          if (x === 0 || y === 0) continue;
+          ++medians;
+          // Midpoint (10,10) advances 40% towards (20,20).
+          assert.ok(nclose(Math.abs(x), 14, 1e-12));
+          assert.ok(nclose(Math.abs(y), 14, 1e-12));
+          const active: boolean = s >= 20 && s <= 40 &&
+            (x > 0) === (contact === "front") && (y > 0) === (side === "positive");
+          const { before, after } = section.joins[i]!;
+          assert.equal(nclose(before, after, 1e-12), active);
+        }
+        assert.equal(medians, 4);
+      }
+      assert.throws(() => buildHumanMeasuredWall({ ...wall, match }), /unilateral/);
+      assert.throws(() => buildHumanMeasuredWall({
+        ...shape, match, girths: [null, 120, null, null],
+      }), /measured girth/);
+      for (const [startStationMm, endStationMm] of [
+        [0, Infinity],
+        [-Number.MAX_VALUE, Number.MAX_VALUE],
+      ] as const)
+        assert.throws(() => buildHumanMeasuredWall({
+          ...shape, match: { ...match, startStationMm, endStationMm },
+        }), /finite stations/);
+    }
 });
 
 test("only the designated tape reopens a fitted pair of quarters", (): void => {

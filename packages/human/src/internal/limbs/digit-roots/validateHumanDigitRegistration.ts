@@ -18,6 +18,8 @@ export function validateHumanDigitRegistration(
       );
   if (spec.places === undefined) return;
   for (const place of spec.places) {
+    if (!Number.isInteger(place.side) || place.side < 0 || place.side > 3)
+      throw new Error("digit root requires a cardinal wall side");
     if (!Number.isFinite(place.proud))
       throw new Error("digit root requires finite wall registration");
     if (!Number.isSafeInteger(place.knot) || place.knot < 0)

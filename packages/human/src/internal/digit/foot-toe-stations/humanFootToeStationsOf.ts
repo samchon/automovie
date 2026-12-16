@@ -7,38 +7,31 @@ import type { IAutoMovieHumanFootToeSpan } from "@automovie/interface";
  * @param sections The toe's section count, at least 5.
  */
 export function humanFootToeStationsOf(
-  toe: IAutoMovieHumanFootToeSpan.IToe,
+  toe: Pick<IAutoMovieHumanFootToeSpan.IToe, "first" | "cap">,
   sections: number,
 ): number[] {
-  const shaft: number = Math.max(1, sections - TIP_SECTIONS.length - 1);
-  const shaftEnd: number = Math.max(toe.first + 0.5, toe.cap - TIP);
-  const stations: number[] = [
-    ...Array.from(
-      { length: shaft + 1 },
-      (_: unknown, i: number): number =>
-        toe.first + ((shaftEnd - toe.first) * i) / shaft,
-    ),
-    ...TIP_SECTIONS.map((d: number): number => toe.cap - d),
-  ];
+  const { first, cap }: Pick<IAutoMovieHumanFootToeSpan.IToe, "first" | "cap"> = toe;
+  const length: number = cap - first;
+  if (!Number.isSafeInteger(sections) || sections < 5)
+    throw new Error("Toe sampling requires an integer count of at least five");
+  if (!Number.isFinite(length) || length <= 0)
+    throw new Error("Toe sampling requires a positive finite interval");
 
-  // A section closer than 0.1 mm to the one before adds nothing.
-  return stations.filter(
-    (s: number, i: number): boolean =>
-      i === 0 || s > stations[i - 1]! + MIN_GAP,
-  );
+  // Preserve the three terminal intervals. Let the axial pitch decrease
+  // linearly from the shaft pitch to zero over those intervals. Integrating
+  // it gives a quadratic, whose full extent is 3/2 shaft pitches. Equal
+  // increments of sqrt(distance to cap) resolve a rounded pole.
+  const shaft: number = sections - 4;
+  const pitch: number = length / (shaft + 1.5);
+  const stations: number[] = [first];
+  for (let i: number = 1; i < sections; ++i) {
+    const left: number = sections - 1 - i;
+    const s: number = i <= shaft
+      ? first + pitch * i
+      : cap - pitch * ((left * left) / 6);
+    if (!(s > stations[i - 1]! && s <= cap))
+      throw new Error("Toe stations cannot be distinguished at this precision");
+    stations.push(s);
+  }
+  return stations;
 }
-
-/**
- * Length short of the cap where the shaft's sections end, mm.
- */
-const TIP: number = 2.5;
-
-/**
- * The tip's sections, mm short of the cap where it closes.
- */
-const TIP_SECTIONS: readonly number[] = [1.2, 0.3, 0];
-
-/**
- * Least spacing between kept sections, mm.
- */
-const MIN_GAP: number = 0.1;

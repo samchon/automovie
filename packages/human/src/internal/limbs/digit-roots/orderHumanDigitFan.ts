@@ -14,14 +14,13 @@ export function orderHumanDigitFan(
   registrations: IHumanDigitRegistrations,
 ): IAutoMovieHumanConicLoft.IFamily[] {
   const rays: ReadonlyMap<string, IAutoMovieHumanConicLoft.IFamily> =
-    compileHumanDigitRegistrations(digits, registrations);
+    compileHumanDigitRegistrations(digits, registrations, limb);
   const knuckles: Set<string> = new Set();
   for (const ray of digits)
     if (ray.limb === limb && ray.knuckle) knuckles.add(ray.family.name);
   const fan: IAutoMovieHumanConicLoft.IFamily[] = [];
-  for (const { digit } of registrations[limb]) {
+  for (const [digit, family] of rays) {
     if (!knuckles.has(digit)) continue;
-    const family: IAutoMovieHumanConicLoft.IFamily = rays.get(digit)!;
     if (family.centres.length < 2)
       throw new Error("missing proximal digit direction " + digit);
     fan.push(family);

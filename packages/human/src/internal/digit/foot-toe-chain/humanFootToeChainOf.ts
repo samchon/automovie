@@ -94,22 +94,25 @@ export function humanFootToeChainOf(
   // Layers from the tip up; each one's slopes by a central difference of
   // the section's own construction over a short step along the line.
   const kept: number[] = humanFootToeStationsOf(t, t.sections);
-  const layers: IAutoMovieLoftChain.ILayer[] = [...kept]
-    .reverse()
-    .map((s: number): IAutoMovieLoftChain.ILayer => {
-      const station: number = t.cap - s;
-      const here: IAutoMovieHumanLimbFrame.ISample = sample(s, station);
+  // The truncation error of a centred difference is quadratic in its
+  // step and its roundoff grows inversely. Balance them in local length
+  // units and stay within the sampled domain even on compact shafts.
+  // The closest binary power to the cube root of double epsilon is 2^-17.
+  const step: number = (t.cap - t.first) / 131072;
+  const layers: IAutoMovieLoftChain.ILayer[] = kept.reverse().map(
+    (s: number): IAutoMovieLoftChain.ILayer => {
+      const hi: number = Math.min(t.cap, s + step);
+      const lo: number = Math.max(t.first, s - step);
+      if (!(hi > lo))
+        throw new Error("Toe differential step is not representable");
+      const here: IAutoMovieHumanLimbFrame.ISample = sample(s, t.cap - s);
       const before: IAutoMovieHumanLimbFrame.ISample =
-        s + SLOPE_STEP <= t.cap
-          ? sample(s + SLOPE_STEP, station - SLOPE_STEP)
-          : here;
-      const after: IAutoMovieHumanLimbFrame.ISample = sample(
-        s - SLOPE_STEP,
-        station + SLOPE_STEP,
-      );
-
+        hi === s ? here : sample(hi, t.cap - hi);
+      const after: IAutoMovieHumanLimbFrame.ISample =
+        lo === s ? here : sample(lo, t.cap - lo);
       return humanLimbFrameLayer(here, before, after, t.order);
-    });
+    },
+  );
 
   return AutoMovieCoreSeamStation.continuous({
     name,
@@ -120,8 +123,3 @@ export function humanFootToeChainOf(
     layers,
   });
 }
-
-/**
- * Length step of a toe's layers' slopes, mm.
- */
-const SLOPE_STEP: number = 0.05;

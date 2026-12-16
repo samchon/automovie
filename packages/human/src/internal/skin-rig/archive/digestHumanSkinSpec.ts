@@ -4,18 +4,11 @@ import { digestHumanSkinTables } from "./digestHumanSkinTables";
 import { digestSkinArgument } from "./digestSkinArgument";
 
 /**
- * Identify a preparation by the content of its pre-realization spec, before
- * construction runs. The realized mesh, frames, mouth anatomy, landmarks and
- * pieces all derive deterministically from the spec, so hashing the spec —
- * its parameter preset content, chords and static flags, the preparation
- * version, and every source data table preparation may read — invalidates
- * the published archive on any parameter, level-of-detail, chord, body-rig,
- * version or data-table change.
+ * Identify a prepared skin before constructing the figure.
  *
- * Unlike the realized-input digest, the spec digest cannot know which tables
- * a derived mesh will make preparation read, so it covers every table
- * unconditionally: a table edit always invalidates, and no edit can ever
- * leave a stale archive validating.
+ * The spec cannot predict which features the mesh will activate. Include
+ * all rig tables and the oral anatomy and sampling data that determine
+ * the lining, crowns and other detached pieces.
  */
 export function digestHumanSkinSpec(spec: IHumanSkinPreparationSpec): string {
   return digestSkinArgument({
@@ -42,11 +35,6 @@ export function digestHumanSkinSpec(spec: IHumanSkinPreparationSpec): string {
       includeCoordinates: spec.includeCoordinates === false ? false : undefined,
     },
     construction: spec.construction,
-    data: digestHumanSkinTables({
-      tongueContact: true,
-      contact: true,
-      eyes: true,
-      bodyRig: true,
-    }),
+    data: digestHumanSkinTables("construction"),
   });
 }

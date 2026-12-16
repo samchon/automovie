@@ -15,7 +15,12 @@ import type { IHumanEyelidMarginShelfParams } from "./IHumanEyelidMarginShelfPar
  * outward offsets rather than a second empirical control table.
  */
 export interface IHumanEyelidPortParams {
-  /** Reference medial-to-lateral canthal span used to scale frontal outlines isotropically, mm. */
+  /**
+   * Reference canthal span for the frontal outlines and rim centre, mm.
+   * The shelf and recess measurements are already in the target face's mm.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly referenceCanthalSpanMm: number;
   /** Star-shaped radial guide centre `[verticalMm, lateralMm]` in the frontal eye plane, mm. */
   readonly rimCentreMm: AutoMovieVector2Tuple;
@@ -25,10 +30,22 @@ export interface IHumanEyelidPortParams {
   readonly pocketArches?: IHumanEyelidArches;
   /** Optional anatomical tarsal margin shelf law controlling posterior rail recess, AP shelf depth, and cross-band bevel squareness. */
   readonly marginShelf?: IHumanEyelidMarginShelfParams;
-  /** Columns sampled around the eyelid port band. */
+  /**
+   * Columns sampled around the eyelid port band.
+   *
+   * @minimum 3
+   */
   readonly columns: number;
-  /** Rows across the eyelid port band from host rim to pocket rail. */
+  /**
+   * Rows across the eyelid port band from host rim to pocket rail.
+   *
+   * @minimum 1
+   */
   readonly rows: number;
-  /** Depth step along the pocket axis when bracketing each column's rail, mm. */
+  /**
+   * Depth step along the pocket axis when bracketing each column's rail, mm.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly railScanMm: number;
 }

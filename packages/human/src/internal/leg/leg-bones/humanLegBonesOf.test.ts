@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieHumanLegBones } from "@automovie/interface";
@@ -15,6 +16,23 @@ const INPUT: IAutoMovieHumanLegBones.IInput = {
 };
 
 describe("humanLegBonesOf", () => {
+  test("two limb proportions at one stature recover their measured long-bone ratios", (): void => {
+    const cases: readonly IAutoMovieHumanLegBones.IInput[] = [
+      { ...INPUT, hipHeight: 825, kneeHeight: 430, stanceBreadth: 170 },
+      { ...INPUT, hipHeight: 944, kneeHeight: 539, stanceBreadth: 116 },
+    ];
+    for (const input of cases) {
+      const bones: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(input);
+      assert.equal(bones.hip[1], input.hipHeight);
+      assert.equal(bones.knee[1], input.kneeHeight);
+      assert.equal(2 * bones.ankle[2], input.stanceBreadth);
+      // Projecting two collinear segments onto the vertical preserves their ratio.
+      const ratio: number = (input.hipHeight! - input.kneeHeight!) /
+        (input.kneeHeight! - input.ankleHeight);
+      assert.ok(nclose(bones.femur / bones.tibia, ratio, 16 * Number.EPSILON));
+    }
+  });
+
   test("observations change the split without changing the neutral hip-to-ankle length", (): void => {
     const observed: IAutoMovieHumanLegBones.IInput = {
       ...INPUT, hipHeight: 910, kneeHeight: 490, stanceBreadth: 200,
