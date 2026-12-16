@@ -42,7 +42,8 @@ export function lowerMotionProgram(
     const known: IMotionSignature | undefined = declarations.get(command);
     if (known !== undefined) return known;
     const signature: IMotionSignature = motionSignature(command);
-    if (command.type === "opaque") observations = true;
+    if (!observations)
+      observations = signature.inputs.some((input: IMotionSignature["inputs"][number]): boolean => input[3] === "live");
     declarations.set(command, signature);
     return signature;
   }
@@ -118,8 +119,8 @@ export function lowerMotionProgram(
   const order: ReturnType<typeof graph.value.select> = graph.value.select([...index.values()]);
   if (!order.success) throw new Error("The admitted definition graph lost a declared root.");
   if (observations) {
-    // Follow data edges only. An unrelated mandatory observation in a
-    // callee does not make every return port depend on that observation.
+    // A live verdict controls which port is returned. Follow its data edge,
+    // but keep unrelated mandatory observations out of other return ports.
     const live: Map<IAutoMovieMotionDefinition, Set<number>> = new Map();
     for (const index of order.value) {
       const definition: IAutoMovieMotionDefinition = definitions[index]!;
@@ -131,11 +132,19 @@ export function lowerMotionProgram(
         for (const [operand] of signature.operands)
           if (slots?.has(operand)) observed = true;
         for (const [i, call] of (signature.children ?? []).entries()) {
-          if (call.port !== undefined && live.get(call.definition)?.has(call.definition.outputs[call.port]!))
+          if (call.port !== undefined && live.get(call.definition)?.has(call.definition.outputs[call.port]!)) {
             observed = true;
+            if (command.type === "repeat" && command.carry !== undefined &&
+                (command.count.type === "slot" || command.count.value > 1))
+              errors.push(motionProgramError(
+                `${paths[index]}.commands[${slot}].carry`, command.source, command.carry,
+                "A live return cannot supply the next iteration's fixed scalar argument.",
+                "Carry a fixed scalar port or read the observation inside each iteration.",
+              ));
+          }
           if (slots === undefined) continue;
           for (const [j, pair] of call.bindings.entries()) {
-            if (pair.type !== "slot" || !slots.has(pair.slot))
+            if (pair.type !== "slot" || !slots.has(pair.slot) || signatures[index]![pair.slot]!.result !== "scalar")
               continue;
             const stem: string = command.type === "choice" ? `.cases[${i}].call`
               : command.type === "repeat" ? ".body" : "";
@@ -146,7 +155,7 @@ export function lowerMotionProgram(
             ));
           }
         }
-        if (observed && signature.result === "scalar") (slots ??= new Set()).add(slot);
+        if (observed) (slots ??= new Set()).add(slot);
       }
       if (slots !== undefined) live.set(definition, slots);
     }
