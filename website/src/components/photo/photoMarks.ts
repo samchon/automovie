@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhotoSilhouette } from "../../recovery/structures/IPhotoSilhouette";
+import type { IPhotoFace } from "../../recovery/structures/IPhotoFace";
 
 export type Orientation = IAutoMovieRecoveryHumanPhotoView["type"];
 export type Level = "floor" | "crotch" | "malleolus" | AutoMovieRecoveryHumanPhotoHeightField;
@@ -71,6 +72,7 @@ export interface IPhotoSheet {
   marks: IMarks;
   /** A guide aligned to the displayed photo, independent of confirmed marks. */
   silhouette?: IPhotoSilhouette | null;
+  face?: IPhotoFace | null;
 }
 
 export function isSpan(site: Site): site is Span {

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieHumanScalpHair,
   IAutoMovieRecoveryHumanPhotoFieldEstimate,
   IAutoMovieRecoveryHumanPhotoMeasurement,
 } from "@automovie/interface";
@@ -6,6 +7,10 @@ import { useState } from "react";
 import type { ChangeEvent, ReactElement } from "react";
 
 import { LABELS } from "./photoMarks";
+import type { IPhotoSheet } from "./photoMarks";
+import { fitPhotoFace } from "./fitPhotoFace";
+import { photoFaceScale } from "./photoFaceScale";
+import { PhotoHair } from "./PhotoHair";
 import { NumberField } from "./PhotoEditor";
 import { savePhotoFile } from "./savePhotoFile";
 import { resolvePhotoParameters } from "./resolvePhotoParameters";
@@ -13,6 +18,7 @@ import type { IHead, IPreview, IProposal } from "./resolvePhotoParameters";
 
 interface IProps {
   heads: IHead[];
+  photos: IPhotoSheet[];
   measurement?: IAutoMovieRecoveryHumanPhotoMeasurement;
 }
 
@@ -52,7 +58,7 @@ function Report({ measurement }: { measurement: IAutoMovieRecoveryHumanPhotoMeas
   </section>;
 }
 
-function Parameters({ heads, measurement }: IProps): ReactElement {
+function Parameters({ heads, measurement, photos }: IProps): ReactElement {
   const [head, setHead] = useState<IHead>(heads[0]!);
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<IPreview>();
@@ -60,6 +66,13 @@ function Parameters({ heads, measurement }: IProps): ReactElement {
   const [working, setWorking] = useState(false);
   const [ageYears, setAge] = useState<number>();
   const [massKg, setMass] = useState<number>();
+  const fronts = photos.filter((p) => p.type === "front");
+  const [photoId, setPhotoId] = useState((fronts.find((p) => p.face) ?? fronts[0])?.id);
+  const photo = fronts.find((p) => p.id === photoId);
+  const [useFace, setUseFace] = useState(true);
+  const [hair, setHair] = useState<IAutoMovieHumanScalpHair>();
+  const scale = photo && photoFaceScale(photo.marks, measurement?.anatomy.stature);
+  const fit = photo?.face && useFace ? fitPhotoFace(head.head, photo.face, scale) : undefined;
 
   function edit(next: string): void {
     setText(next);
@@ -91,12 +104,44 @@ function Parameters({ heads, measurement }: IProps): ReactElement {
   const hasScale: boolean = measurement?.fields.some((f) => f.type === "measured") ?? false;
   return <section className="am-panel">
     <h2>Editable Human parameters</h2>
-    {measurement && (hasScale ? <>
-      <p>The face comes from the selected gallery head. Supply age and mass together to estimate missing measurements from US Army surveys. Leave both blank to use Human defaults.</p>
+    {(hasScale || photo) && <>
+      <p>The gallery head supplies unmeasured features. Supply age and mass together to estimate missing measurements from US Army surveys.</p>
+      {!hasScale && <p>Body measurements use defaults until you measure a scaled view.</p>}
+      {photo && <fieldset disabled={working}>
+        <legend>Face and hair</legend>
+        <label>Front view
+          <select value={photo.id} onChange={(event): void => {
+            setPhotoId(Number(event.currentTarget.value));
+            setHair(undefined);
+            edit("");
+          }}>
+            {fronts.map((p) => <option key={p.id} value={p.id}>{p.file.name}</option>)}
+          </select>
+        </label>
+        {photo.face ? <label><input type="checkbox" checked={useFace} onChange={(event): void => {
+          setUseFace(event.currentTarget.checked);
+          edit("");
+        }} />Estimate facial dimensions from this view</label> :
+          <p>Use Find guides on a front photo with open eyes, closed lips and a neutral expression.</p>}
+        {fit && (fit.estimates.length ? <>
+          <p>Projected estimates in mm using {scale === undefined ? "the gallery face width" : "this photo’s scale"}.
+            Check the values before saving. Perspective and expression can change them.</p>
+          <ul>{fit.estimates.map((item) => <li key={item.field}>{item.field} · {item.value.toFixed(1)} mm</li>)}</ul>
+        </> : <p role="status">No usable face measurements. Check the scale and landmarks or keep the gallery head.</p>)}
+        {head.appearance && <>
+          <label><input type="checkbox" checked={!!hair} onChange={(event): void => {
+            setHair(event.currentTarget.checked ? head.appearance?.hair : undefined);
+            edit("");
+          }} />Edit hair and include the gallery’s other appearance settings</label>
+          {hair && <PhotoHair key={photo.id + head.id} file={photo.file} value={hair}
+            onChange={(next): void => { setHair(next); edit(""); }} />}
+        </>}
+      </fieldset>}
       <div className="am-photo-actions">
         <label>Head and survey group
           <select disabled={working} value={head.id} onChange={(event): void => {
             setHead(heads.find((h) => h.id === event.currentTarget.value)!);
+            setHair(undefined);
             edit("");
           }}>
             {heads.map((h) => <option key={h.id} value={h.id}>{h.id} · {h.sex}</option>)}
@@ -108,11 +153,13 @@ function Parameters({ heads, measurement }: IProps): ReactElement {
         </fieldset>
         <button disabled={working || (ageYears === undefined) !== (massKg === undefined)} type="button"
           onClick={() => resolve({
-            measurement, baseline: head,
+            measurement, baseline: { ...head, head: fit?.head ?? head.head },
+            appearance: head.appearance && hair ? { ...head.appearance, hair } : undefined,
             prior: ageYears === undefined || massKg === undefined ? undefined : { type: "mass", ageYears, massKg },
           })}>Generate parameters</button>
       </div>
-    </> : <p>Measure at least one site in millimetres to generate parameters. Add a reference or enter the height and mark the head and floor.</p>)}
+    </>}
+    {measurement && !hasScale && !photo && <p>Add a scale reference or a front photo to generate parameters.</p>}
     <label>Open a saved Human JSON file
       <input type="file" disabled={working} accept=".json,application/json" onChange={(event: ChangeEvent<HTMLInputElement>): void => {
         const file: File | undefined = event.currentTarget.files?.[0];

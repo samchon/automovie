@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { column, place } from "./photoMarks";
+import { photoFaceScale } from "./photoFaceScale";
 import type { IMarks, IPhotoSheet, Orientation } from "./photoMarks";
 import { readMeasurements } from "./readMeasurements";
 import { resolvePhotoParameters } from "./resolvePhotoParameters";
@@ -12,6 +13,38 @@ import type { IHead } from "./resolvePhotoParameters";
 function sheet(type: Orientation, marks: IMarks): IPhotoSheet {
   return { id: type === "front" ? 1 : 2, file: new File([], "local.jpg"), type, marks };
 }
+
+test("a portrait uses its own scale and never treats an incomplete reference as a relative fit", () => {
+  const portrait: IMarks = { levels: {}, spans: {} };
+  assert.equal(photoFaceScale(portrait, 1600), undefined);
+  assert.ok(Number.isNaN(photoFaceScale({ ...front, length: 30 }, 1600)));
+  assert.equal(photoFaceScale(front, 1600), 1);
+  assert.equal(photoFaceScale({ ...front, length: 30, pixels: 120 }, 1600), 0.25);
+});
+
+test("face and hair edits survive Human admission and JSON reload with and without survey predictions", async () => {
+  const source = PLAYGROUND_BODIES.f1!.parameters;
+  const head = { ...source.head, face: { ...source.head.face, intercanthalWidth: 32 } };
+  const baseline = { id: "portrait", head, sex: source.body.anatomy.sex };
+  const appearance = source.appearance!;
+  const edited = { ...appearance, hair: { ...appearance.hair, color: "auburn" as const } };
+  const result = await readMeasurements([sheet("front", front)], 1600);
+  assert.ok("measurement" in result);
+  for (const input of [
+    { baseline, appearance: edited },
+    { baseline, appearance: edited, measurement: result.measurement,
+      prior: { type: "mass" as const, ageYears: 30, massKg: 64 } },
+  ]) {
+    const resolved = await resolvePhotoParameters(input);
+    if (typeof resolved === "string") assert.fail(resolved);
+    assert.equal(!!resolved.estimate, !!input.prior);
+    const saved = await resolvePhotoParameters(JSON.stringify(resolved.parameters));
+    if (typeof saved === "string") assert.fail(saved);
+    assert.equal(saved.parameters.appearance?.hair.color, "auburn");
+    assert.equal(saved.parameters.head.face.intercanthalWidth, 32);
+    assert.deepEqual(saved.parameters.appearance?.browPair, appearance.browPair);
+  }
+});
 
 // A 1.60 m standing subject photographed at 1 and 2 mm per pixel.
 const front: IMarks = {

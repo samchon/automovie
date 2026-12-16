@@ -63,9 +63,9 @@ export function PhotoWorkspace({ heads }: { heads: IHead[] }): ReactElement {
     setPhotos((all) => all.map((sheet) => sheet.id === id ? { ...sheet, marks } : sheet));
   }
 
-  function guide(id: number, silhouette: IPhotoSilhouette | null): void {
+  function guide(id: number, silhouette: IPhotoSilhouette | null, face: IPhotoSheet["face"]): void {
     resetControls();
-    setPhotos((all) => all.map((sheet) => sheet.id === id ? { ...sheet, silhouette } : sheet));
+    setPhotos((all) => all.map((sheet) => sheet.id === id ? { ...sheet, silhouette, face } : sheet));
   }
 
   async function measure(): Promise<void> {
@@ -105,7 +105,7 @@ export function PhotoWorkspace({ heads }: { heads: IHead[] }): ReactElement {
         </button>
       </div>
       {photos.map((sheet: IPhotoSheet) => <PhotoInput key={sheet.id} active={sheet.id === active} sheet={sheet} session={session}
-        guide={(mask): void => guide(sheet.id, mask)}
+        guide={(mask, face): void => guide(sheet.id, mask, face)}
         remove={(): void => remove(sheet.id)} update={(marks): void => edit(sheet.id, marks)} />)}
       <button className="am-button am-button-primary" type="button" disabled={pending} onClick={measure}>
         Measure all views
@@ -114,6 +114,6 @@ export function PhotoWorkspace({ heads }: { heads: IHead[] }): ReactElement {
     {pending && <p role="status">Reading marks…</p>}
     {outcome && "problem" in outcome && <p role="alert">{outcome.problem}</p>}
     {photos.length > 0 && <PhotoControls key={generation} photos={photos} />}
-    <PhotoResult heads={heads} measurement={outcome && "measurement" in outcome ? outcome.measurement : undefined} />
+    <PhotoResult key={generation} heads={heads} photos={photos} measurement={outcome && "measurement" in outcome ? outcome.measurement : undefined} />
   </>;
 }

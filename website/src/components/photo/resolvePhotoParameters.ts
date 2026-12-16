@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSex,
+  IAutoMovieHumanAppearance,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanMassPrior,
@@ -12,10 +13,12 @@ export interface IHead {
   id: string;
   head: IAutoMovieHumanHeadIdentity;
   sex?: AutoMovieHumanSex;
+  appearance?: IAutoMovieHumanAppearance;
 }
 
 export interface IProposal {
-  measurement: IAutoMovieRecoveryHumanPhotoMeasurement;
+  measurement?: IAutoMovieRecoveryHumanPhotoMeasurement;
+  appearance?: IAutoMovieHumanAppearance;
   baseline: IHead;
   prior?: IAutoMovieHumanMassPrior;
 }
@@ -37,14 +40,19 @@ export async function resolvePhotoParameters(data: IProposal | string): Promise<
     return { parameters, measures: AutoMovieHumanBodyAnatomy.resolve(parameters) };
   }
   const { baseline, measurement, prior } = data;
-  const anatomy = { ...measurement.anatomy, sex: baseline.sex };
+  const anatomy = { ...measurement?.anatomy, sex: baseline.sex };
+  const appearance = data.appearance ? { appearance: data.appearance } : {};
+  let estimate: IPreview["estimate"];
+  let input: IAutoMovieHumanParameters = { body: { anatomy }, head: baseline.head };
   if (prior) {
     const converted = AutoMovieHumanMeasurements.convert(anatomy, prior, baseline.head);
     if (!converted.success) return converted.errors.map((e) => e.path + " · " + e.fix).join(" ");
-    return converted.value;
+    if (!data.appearance) return converted.value;
+    estimate = converted.value.estimate;
+    input = converted.value.parameters;
   }
-  const result = AutoMovieHumanParameters.admit({ body: { anatomy }, head: baseline.head });
+  const result = AutoMovieHumanParameters.admit({ ...input, ...appearance });
   if (!result.success) return result.errors.map((e) => e.path + " · " + e.fix).join(" ");
   const { parameters } = result.value;
-  return { parameters, measures: AutoMovieHumanBodyAnatomy.resolve(parameters) };
+  return { parameters, measures: AutoMovieHumanBodyAnatomy.resolve(parameters), estimate };
 }

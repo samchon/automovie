@@ -14,7 +14,7 @@ interface IProps {
   sheet: IPhotoSheet;
   session: PhotoSession;
   update: (marks: IMarks) => void;
-  guide: (mask: IPhotoSilhouette | null) => void;
+  guide: (mask: IPhotoSilhouette | null, face: IPhotoDetection["face"]) => void;
   remove: () => void;
 }
 
@@ -40,15 +40,15 @@ export function PhotoInput({ active, sheet, session, update, guide, remove }: IP
     const current: AbortController = new AbortController();
     request.current = current;
     setResult(undefined);
-    if (sheet.silhouette) guide(null);
+    if (sheet.silhouette || sheet.face) guide(null, null);
     setPending(true);
     try {
       const found = await session.read(sheet.file, face, current.signal);
       if (current.signal.aborted) return;
       setResult(found);
-      if (found.success && found.value.person &&
+      if (found.success &&
           found.value.width === face.width && found.value.height === face.height)
-        guide(found.value.person.silhouette);
+        guide(found.value.person?.silhouette ?? null, found.value.face);
     } catch {
       if (!current.signal.aborted)
         setResult({ success: false, reason: "worker", message: "Unable to load the detector. You can still mark the photo manually." });
