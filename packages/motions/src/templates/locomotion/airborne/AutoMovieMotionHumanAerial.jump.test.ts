@@ -10,6 +10,7 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
@@ -236,6 +237,51 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
       AutoMovieMotionHumanAerial.jump(motionActionContext(body, { apex, push: -1 })),
     );
     assert.deepEqual([timing.kind, timing.path], ["parameter", "phases[0].length"]);
+  });
+
+  /**
+   * Admit the flight and its clock before the push reads the entry.
+   *
+   * Scenarios:
+   *
+   * 1. A still entry takes off, decisive at its `takeoff` event.
+   * 2. An entry moving 1 m/s refuses the two-foot push on its linear
+   *    velocity and leaves no motion.
+   * 3. The same moving entry with a negative push refuses only on the push's
+   *    length, and with no apex as well only on the apex: the flight is
+   *    solved, then the clock laid out, before the push is prepared.
+   */
+  test("a jump entered on the move refuses its take-off after admitting the flight and its clock", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const params: AutoMovieMotionHumanAerial.IJump = { apex: 0.4, push: 0.5 };
+    const still: ReturnType<typeof AutoMovieMotionHumanAerial.jump> =
+      AutoMovieMotionHumanAerial.jump(motionActionContext(body, params));
+    assert.ok(still.success, "a still entry takes off");
+    assert.equal(still.value.decisive, "takeoff", "the jump is decisive as the feet leave");
+    assert.ok(
+      still.value.events.some(({ name }: IAutoMovieMotionHumanPrepared["events"][number]): boolean => name === "takeoff"),
+      "the decisive takeoff is one of the jump's events",
+    );
+    const entry: motionActionContext.IOptions = { velocity: { x: 0, y: 0, z: 1 } };
+    const moving: ReturnType<typeof AutoMovieMotionHumanAerial.jump> =
+      AutoMovieMotionHumanAerial.jump(motionActionContext(body, params, entry));
+    assert.ok(!moving.success);
+    assert.equal(moving.value, null, "a refused push leaves no motion to play");
+    const finding: IAutoMovieMotionError = readMotionFinding(moving);
+    assert.deepEqual([finding.kind, finding.path], ["base", "entry.velocity.linear"]);
+    for (const [faults, path] of [
+      [{ apex: 0.4, push: -1 }, "phases[0].length"],
+      [{ apex: 0, push: -1 }, "apex"],
+    ] as const) {
+      const refused: ReturnType<typeof AutoMovieMotionHumanAerial.jump> =
+        AutoMovieMotionHumanAerial.jump(motionActionContext<AutoMovieMotionHumanAerial.IJump>(body, faults, entry));
+      assert.deepEqual(
+        refused.success ? [] : refused.errors.map(({ path }: IAutoMovieMotionError): string => path),
+        [path],
+        `the moving entry refuses only on ${path}`,
+      );
+      assert.equal(refused.value, null);
+    }
   });
 
   test("a tucked back salto with deep push-off lands on its authored backward target", async (): Promise<void> => {

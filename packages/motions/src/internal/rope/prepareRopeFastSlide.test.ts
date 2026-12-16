@@ -115,6 +115,8 @@ describe("prepareRopeFastSlide", () => {
     assert.equal(course.base.ends?.kind, "hanging");
     // A stated speed reads no default.
     assert.deepEqual(course.base.defaults, []);
+    // The slide stops at the end of its own clock.
+    assert.deepEqual(course.base.events.at(-1), { name: "stopped", time: course.phases.end });
     const slide: IAutoMovieMotionHumanPrepared = compose(slideCtx, course);
     assert.equal(slide.end, course.phases.end);
     assert.ok(nclose(slide.end, (0.06 / 0.4) * (15 / 8), 1e-12));
@@ -156,10 +158,10 @@ describe("prepareRopeFastSlide", () => {
       },
       { props: [rope] },
     );
-    assert.equal(
-      readMotionFinding(prepareRopeFastSlide(standingCtx, standingCtx.params)).axis,
-      "base",
-    );
+    const standing = prepareRopeFastSlide(standingCtx, standingCtx.params);
+    assert.equal(readMotionFinding(standing).axis, "base");
+    // A refused approach leaves no course for the composer to publish.
+    assert.equal(standing.value, null);
 
     const climbCtx = motionActionContext(
       body,

@@ -30,17 +30,23 @@ export function projectFaceTask(
   motion: IHumanPlan,
 ): IMotionPlacementProjection {
   const written: IAutoMovieMotionHumanActionPlan["channels"] = action.channels;
-  const channels: readonly AutoMovieMotionHumanChannel[] = written === undefined
-    ? HUMAN_CHANNEL_ORDER
-    : HUMAN_CHANNEL_ORDER.filter((channel: AutoMovieMotionHumanChannel): boolean => written.includes(channel));
-  const hands: AutoMovieHumanSide[] = [...new Set<AutoMovieHumanSide>([
-    ...(motion.hands ?? []),
-    ...SIDES.filter((side: AutoMovieHumanSide): boolean => written?.includes(`${side}Arm`) === true),
-  ])];
+  const hands: AutoMovieHumanSide[] = SIDES.filter(
+    (side: AutoMovieHumanSide): boolean =>
+      motion.hands?.includes(side) === true || written?.includes(`${side}Arm`) === true,
+  );
   return {
     ...(context.carrier === undefined
       ? {}
-      : { over: { name: "faceTask", channels, start: 0, end: motion.end } }),
+      : {
+          over: {
+            name: "faceTask",
+            channels: written === undefined
+              ? HUMAN_CHANNEL_ORDER
+              : HUMAN_CHANNEL_ORDER.filter((channel: AutoMovieMotionHumanChannel): boolean => written.includes(channel)),
+            start: 0,
+            end: motion.end,
+          },
+        }),
     ...(hands.length === 0 ? {} : { hands }),
     ...(motion.decisive === undefined ? {} : { decisive: motion.decisive }),
   };

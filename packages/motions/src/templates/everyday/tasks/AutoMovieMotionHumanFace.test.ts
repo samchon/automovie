@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanLexiconHabitParams,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
@@ -473,6 +474,49 @@ describe("everyday hand to face", () => {
     assert.deepEqual(posture.channels, ["leftHand", "leftArm"]);
     assert.deepEqual(posture.driven, ["leftHand", "leftArm"]);
     assert.ok(!phone.contacts.some(({ part }) => part === "leftHand"));
+  });
+
+  /**
+   * A paired row over a carrier claims both hands and arms in channel order,
+   * and refuses when its second hand is occupied.
+   */
+  test("A paired row over a carrier drives both arms and refuses a busy second hand", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const carrier: IAutoMovieMotionHumanActionContext.ICarrier = {
+      name: "walk",
+      posture: (t: number) => ({
+        ...context.entry.posture,
+        root: { ...context.entry.posture.root, x: t },
+      }),
+      frame: (t: number) => ({
+        transform: { position: { x: t, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        velocity: { x: 1, y: 0, z: 0 },
+        angularVelocity: still,
+        acceleration: still,
+      }),
+    };
+    const cream: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.applyCream({
+      ...context,
+      carrier,
+      params: { hand: "left" },
+    }));
+    assert.equal(cream.decisive, "atFace");
+    assert.equal(cream.overlay, true);
+    const posture = cream.tracks.find((track) => track.type === "posture");
+    assert.ok(posture?.type === "posture" && posture.over);
+    assert.deepEqual(posture.channels, ["leftHand", "rightHand", "leftArm", "rightArm"]);
+    assert.deepEqual(posture.driven, ["leftHand", "rightHand", "leftArm", "rightArm"]);
+
+    const busy: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanFace.applyCream(
+      motionActionContext<IAutoMovieMotionHumanLexiconHabitParams["applyCream"]>(
+        body,
+        { hand: "left" },
+        { holds: { right: "bag" } },
+      ),
+    ));
+    assert.deepStrictEqual([busy.kind, busy.axis, busy.value], ["affordance", "hand", "bag"]);
   });
 
   /**

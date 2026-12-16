@@ -286,6 +286,7 @@ describe("climbing supported course plan", () => {
    * Scenarios:
    * 1. The floor approach takes the rungs, then both rails before either foot
    *    arrives on the landing. Both feet remain on the landing at the end.
+   *    The course names no action family and selects no decisive cue.
    * 2. Removing one of the material rails refuses the same transfer.
    */
   test("Pin the support order and authored clock of a two-rung ladder access", async () => {
@@ -335,6 +336,11 @@ describe("climbing supported course plan", () => {
     assert.ok(nclose(cue("rightLanding"), rightArrival * plan.end, epsilon));
     assert.ok(nclose(cue("landing"), plan.end, epsilon));
     assert.equal(plan.ends?.kind, "standing");
+    // The public course composes Base's climb alone: unlike the
+    // `climbLadder` action's placed landing, it names no action family and
+    // selects no decisive cue.
+    assert.equal(plan.family, undefined);
+    assert.equal(plan.decisive, undefined);
 
     const grips: IAutoMovieMotionHumanPrepared["contacts"] = plan.contacts.filter(
       ({ kind }) => kind === "grip",

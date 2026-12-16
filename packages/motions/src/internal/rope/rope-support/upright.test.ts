@@ -53,7 +53,7 @@ describe("upright", () => {
     };
   }
 
-  test("plans an upright rope climb ending hanging with 6 rope defaults and refuses an insufficient rope height", async () => {
+  test("plans an upright rope climb ending hanging with the 4 rope defaults it uses and refuses an insufficient rope height", async () => {
     const body = await humanFixtureBody("m-average");
     const tallRope = verticalRope(5);
     const climbCtx = motionActionContext(
@@ -64,16 +64,17 @@ describe("upright", () => {
 
     const course = requireMotionValue(upright(climbCtx, climbCtx.params));
     assert.equal(course.base.ends?.kind, "hanging");
-    // The base reports every default the plan read, in read order.
+    // A climb reports the defaults it uses, in read order; only a descent's
+    // landing reads the stand-off and stance.
     assert.deepEqual(
       course.base.defaults.map(({ key }) => key),
-      ["rope.beat", "rope.lock", "rope.split", "rope.standOff", "rope.stance", "rope.step"],
+      ["rope.beat", "rope.lock", "rope.split", "rope.step"],
     );
     const climbed = compose(climbCtx, course);
     assert.ok(climbed.end > 0);
     assert.equal(climbed.end, course.phases.end);
     assert.equal(climbed.ends?.kind, "hanging");
-    assert.equal(climbed.defaults.length, 6);
+    assert.equal(climbed.defaults.length, 4);
 
     const shortRope = verticalRope(1.8);
     const shortCtx = motionActionContext(
@@ -81,7 +82,24 @@ describe("upright", () => {
       { kind: "climb" as const, rope: "rope", line: "line", rise: 0.8 },
       { at: { x: 0, y: 0, z: -0.35 }, yaw: 0, props: [shortRope] },
     );
-    assert.equal(readMotionFinding(upright(shortCtx, shortCtx.params)).axis, "rise");
+    const short = upright(shortCtx, shortCtx.params);
+    assert.equal(readMotionFinding(short).axis, "rise");
+    // A refused approach leaves no course for the composer to publish.
+    assert.equal(short.value, null);
+
+    // A rope out of arm's reach refuses the grip stance after the floor
+    // stance fits: the course keeps that playable prefix on the full clock
+    // and claims no terminal state.
+    const farCtx = motionActionContext(
+      body,
+      { kind: "climb" as const, rope: "rope", line: "line", rise: 0.8 },
+      { at: { x: 0, y: 0, z: -1.5 }, yaw: 0, props: [tallRope] },
+    );
+    const far = upright(farCtx, farCtx.params);
+    assert.equal(far.success, false);
+    assert.ok(far.value !== null);
+    assert.equal(far.value.base.ends, undefined);
+    assert.equal(far.value.phases.end, course.phases.end);
   });
 
   test("plans an upright hand-over-hand descent ending standing and refuses non-positive speed", async () => {
@@ -119,6 +137,28 @@ describe("upright", () => {
     assert.equal(lowered.base.ends?.kind, "standing");
     // A descent without a stated bound also reads the default descent speed.
     assert.equal(lowered.base.defaults.at(-1)?.key, "rope.descent");
+    // The feet land one at a time, then the hands let go at the end.
+    const { phases } = lowered;
+    assert.ok(phases.time("floorLeft") < phases.time("floor"));
+    assert.ok(phases.time("floor") < phases.end);
+    assert.equal(phases.time("release"), phases.end);
+    // A stated bound reads no descent default.
+    const bounded = requireMotionValue(upright(descendCtx, { kind: "descend", rope: "rope", line: "line", speed: 0.5 }));
+    assert.deepEqual(
+      bounded.base.defaults.map(({ key }) => key),
+      ["rope.beat", "rope.lock", "rope.split", "rope.standOff", "rope.stance", "rope.step"],
+    );
+    // Entered hands above the rope's top leave no course to descend.
+    const above = upright(
+      motionActionContext(
+        body,
+        { kind: "descend" as const, rope: "rope", line: "line" },
+        { posture, pose: endPose, base: { kind: "hanging" }, props: [verticalRope(2)] },
+      ),
+      { kind: "descend", rope: "rope", line: "line" },
+    );
+    assert.equal(readMotionFinding(above).axis, "line");
+    assert.equal(above.value, null);
     const descended = compose(descendCtx, lowered);
     assert.equal(descended.ends?.kind, "standing");
     assert.equal(descended.defaults.length, 7);

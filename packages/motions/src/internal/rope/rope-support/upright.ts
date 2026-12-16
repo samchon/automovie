@@ -86,15 +86,14 @@ export function upright(
     numbered("rope.lock");
   const splitRead: IAutoMovieMotionHumanDefault.INumbered =
     numbered("rope.split");
-  const standOffRead: IAutoMovieMotionHumanDefault.INumbered =
-    numbered("rope.standOff");
-  const spreadRead: IAutoMovieMotionHumanDefault.INumbered =
-    numbered("rope.stance");
+  // Only a descent lands off the rope; a climb stands where it entered.
+  const standOffRead: IAutoMovieMotionHumanDefault.INumbered | undefined =
+    p.kind === "descend" ? numbered("rope.standOff") : undefined;
+  const spreadRead: IAutoMovieMotionHumanDefault.INumbered | undefined =
+    p.kind === "descend" ? numbered("rope.stance") : undefined;
   const beat: number = beatRead.value;
   const depth: number = depthRead.value;
   const split: number = splitRead.value;
-  const standOff: number = standOffRead.value;
-  const spread: number = spreadRead.value;
   const preparedLine: ReturnType<typeof ropeLineRead> = ropeLineRead(
     context,
     p.rope,
@@ -191,10 +190,10 @@ export function upright(
             : AutoMovieCoreVector3.add(
                 { ...atHeight(floor), y: floor },
                 AutoMovieCoreVector3.add(
-                  AutoMovieCoreVector3.scale(forward, -standOff),
+                  AutoMovieCoreVector3.scale(forward, -standOffRead!.value),
                   AutoMovieCoreVector3.scale(
                     lateral,
-                    side === "left" ? spread : -spread,
+                    side === "left" ? spreadRead!.value : -spreadRead!.value,
                   ),
                 ),
               ),
@@ -377,8 +376,8 @@ export function upright(
           beatRead.use,
           depthRead.use,
           splitRead.use,
-          standOffRead.use,
-          spreadRead.use,
+          ...(standOffRead === undefined ? [] : [standOffRead.use]),
+          ...(spreadRead === undefined ? [] : [spreadRead.use]),
           stepRead.use,
           ...(descentRead === undefined ? [] : [descentRead.use]),
         ],

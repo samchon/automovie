@@ -38,6 +38,7 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPhases,
@@ -1434,6 +1435,91 @@ describe("reach face", () => {
     await checkHandContacts();
     await checkHeldContacts();
     await checkRefusals();
+  });
+});
+
+/**
+ * A face task prepared over a carrier overlays only its acting channels.
+ *
+ * 1. The implied phone has no contact window, yet its acting hand and arm
+ *    are driven and its named arrival is decisive.
+ * 2. A palm row keeps its self-contact window and its arrival once settled.
+ * 3. A busy acting hand refuses the task with no playable part.
+ */
+describe("reach face task", () => {
+  test("A carried face task projects its acting channels and keeps its contact", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const carry = (
+      params: IAutoMovieMotionHumanHandToFace.IParams,
+      options?: motionActionContext.IOptions,
+    ): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams> => {
+      const context = motionActionContext<IAutoMovieMotionHumanHandToFace.IParams>(body, params, options);
+      const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      return {
+        ...context,
+        carrier: {
+          name: "walk",
+          posture: (t: number) => ({
+            ...context.entry.posture,
+            root: { ...context.entry.posture.root, x: t },
+          }),
+          frame: (t: number) => ({
+            transform: { position: { x: t, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            velocity: { x: 1, y: 0, z: 0 },
+            angularVelocity: still,
+            acceleration: still,
+          }),
+        },
+      };
+    };
+    const projected = (task: ReturnType<typeof AutoMovieMotionHumanReach.prepareFaceTask>) => {
+      assert.ok(task.success);
+      const posture = task.value.part.tracks.find((track) => track.type === "posture");
+      assert.ok(posture?.type === "posture" && posture.over);
+      assert.equal(posture.end, task.value.end);
+      assert.deepEqual(posture.channels, ["leftHand", "leftArm"]);
+      assert.deepEqual(posture.driven, ["leftHand", "leftArm"]);
+      return task.value;
+    };
+
+    const phone = projected(AutoMovieMotionHumanReach.prepareFaceTask(carry({ kind: "phone", hand: "left" })));
+    assert.equal(phone.decisive, "atEar");
+    assert.ok(phone.part.events.some(({ name }) => name === "atEar"));
+    assert.ok(!phone.part.contacts.some(({ part }) => part === "leftHand"));
+
+    const cheek = carry({
+      kind: {
+        type: "row",
+        row: {
+          region: "cheekRight",
+          effector: { surface: "palm", shape: "flat" },
+          kind: "hold",
+          count: 1,
+          hold: 0.8,
+          tangent: "across",
+          head: 0,
+          at: "contact",
+        },
+      },
+      hand: "left",
+    });
+    for (const context of [cheek, { ...cheek, settled: true as const }]) {
+      const palm = projected(AutoMovieMotionHumanReach.prepareFaceTask(context));
+      assert.equal(palm.decisive, "contact");
+      assert.ok(palm.part.events.some(({ name }) => name === "contact"));
+      assert.ok(palm.part.contacts.some(({ part, support }) =>
+        part === "leftHand" && support.kind === "person" && support.region === "cheekLeft",
+      ));
+    }
+
+    const busy: ReturnType<typeof AutoMovieMotionHumanReach.prepareFaceTask> =
+      AutoMovieMotionHumanReach.prepareFaceTask(carry({ kind: "phone", hand: "left" }, { holds: { left: "bag" } }));
+    assert.ok(!busy.success);
+    assert.equal(busy.value, null);
+    assert.deepStrictEqual(
+      busy.errors.map(({ kind, axis, value }) => [kind, axis, value]),
+      [["affordance", "hand", "bag"]],
+    );
   });
 });
 

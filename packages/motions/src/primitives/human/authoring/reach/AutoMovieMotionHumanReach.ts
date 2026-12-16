@@ -259,12 +259,25 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Prepare the timed approach, face task and return. With a carrier, the
-   * task writes only the channels its hand and head movements own.
+   * Prepare the timed approach, face task and return as one placed part.
+   *
+   * With a carrier, the part overlays only the channels the task's hand and
+   * head movements write. Each hand whose arm the task moves is driven, with
+   * or without a contact window. The arrival is the task's named contact,
+   * kept by a settled placement, or `ready` when the task names none.
+   *
+   * @param context The occurrence and its authored task and hold.
+   * @returns The part, its end in action seconds and its arrival. A refused
+   *   task keeps its findings with the playable prefix and no arrival, or
+   *   with `null` when no prefix is playable.
    */
   export function prepareFaceTask(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
-  ): IAutoMovieResult<IPreparedFaceTask, IAutoMovieMotionError, Omit<IPreparedFaceTask, "decisive"> | null> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanReach.IPreparedFaceTask,
+    IAutoMovieMotionError,
+    Omit<IAutoMovieMotionHumanReach.IPreparedFaceTask, "decisive"> | null
+  > {
     const result: IAutoMovieResult<
       IAutoMovieMotionHumanActionPlan,
       IAutoMovieMotionError,
@@ -278,7 +291,7 @@ export namespace AutoMovieMotionHumanReach {
     if (motion === null) return noHumanMotionValue(prepared);
     const { over, hands, decisive }: ReturnType<typeof projectFaceTask> =
       projectFaceTask(context, action, motion);
-    const value: Omit<IPreparedFaceTask, "decisive"> = {
+    const value: Omit<IAutoMovieMotionHumanReach.IPreparedFaceTask, "decisive"> = {
       end: motion.end,
       part: prepareHumanPlan(hands === undefined ? motion : { ...motion, hands }, over),
     };
@@ -917,12 +930,5 @@ export namespace AutoMovieMotionHumanReach {
     props: Omit<IMeasuring, "align">,
   ): (point: IAutoMovieVector3) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
     return prepareHumanReachPointMeasurement(context, props);
-  }
-
-  /** A prepared face task and its action clock. */
-  interface IPreparedFaceTask {
-    end: number;
-    decisive: string;
-    part: IAutoMovieMotionHumanPreparedPart;
   }
 }

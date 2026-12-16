@@ -187,7 +187,9 @@ export namespace AutoMovieMotionHumanAerial {
    *   spot.
    * @returns The prepared salto, decisive as the feet leave, or its findings
    *   with any usable take-off or flight.
-   * @mechanics delegated
+   * @mechanics local the shaped landing's take-off velocity to `to`
+   *   (`refine`): the turned, reopened stance's centre of mass and lowest
+   *   sole, solved in closed form over up to three re-prepared pushes
    */
   export function salto(
     context: IAutoMovieMotionHumanActionContext<ISalto>,

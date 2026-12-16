@@ -98,6 +98,12 @@ describe("prepareRopeRappel", () => {
     assert.equal(course.base.ends?.kind, "standing");
     // A stated speed reads only the beat and the step.
     assert.deepEqual(course.base.defaults.map(({ key }) => key), ["rope.beat", "rope.step"]);
+    // The feet land in turn and settle before the brake hand lets go at the end.
+    const { phases } = course;
+    assert.ok(phases.time("floorLeft") < phases.time("floorRight"));
+    assert.ok(phases.time("floorRight") < phases.time("settle"));
+    assert.ok(phases.time("settle") < phases.end);
+    assert.equal(phases.time("release"), phases.end);
     // Every rope contact names the line and carries nothing.
     const roped = course.base.contacts.filter(({ support }) => support.kind === "prop" && support.subject === "rope");
     assert.ok(roped.length > 0);
@@ -127,6 +133,8 @@ describe("prepareRopeRappel", () => {
         ],
       },
     );
-    assert.equal(readMotionFinding(prepareRopeRappel(twoBrakesCtx, twoBrakesCtx.params)).axis, "hand");
+    const twoBrakes = prepareRopeRappel(twoBrakesCtx, twoBrakesCtx.params);
+    assert.equal(readMotionFinding(twoBrakes).axis, "hand");
+    assert.equal(twoBrakes.value, null);
   });
 });

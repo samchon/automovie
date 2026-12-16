@@ -21,7 +21,6 @@ import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
 import type { IMotionLocomotion } from "../motion-compiler/composition/IMotionLocomotion";
 import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { DISPLAY_ON_REFUSAL } from "../performance-cues/DISPLAY_ON_REFUSAL";
@@ -31,7 +30,9 @@ import { ankleMiddle } from "../walk-footprints/plan-human-walk/ankleMiddle";
 import type { HumanTravelClock } from "./HumanTravelClock";
 import { locomoteNavigatedTravel } from "./locomoteNavigatedTravel";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
+import { prepareNavigationHold } from "./prepareNavigationHold";
 import { prepareNavigationPrefix } from "./prepareNavigationPrefix";
+import { prepareNavigationRefusal } from "./prepareNavigationRefusal";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Query the prepared floor mesh and walk its one continuous route. */
@@ -149,10 +150,9 @@ export function prepareHumanNavigatedTravel(
   if (!placed.success) errors.push(...placed.errors);
   warnings.push(...(placed.warnings ?? []));
   if (placed.value === null) return failed(holdEntry());
-  // A refused route keeps its walked prefix without events or travel cuts.
   const motion: ReturnType<typeof prepareHumanBaseOnly> = errors.length === 0
     ? prepareHumanBaseOnly(context, { clocks: [phases], parts: [placed.value], interrupts: TRAVEL_STAND_AT_END })
-    : prepareHumanBaseOnly(context, { clocks: [{ ...phases, events: () => [] }], parts: [placed.value] });
+    : prepareNavigationRefusal(context, { clocks: [phases], parts: [placed.value] });
   warnings.push(...(motion.warnings ?? []));
   if (!motion.success) errors.push(...motion.errors);
   if (motion.success && errors.length === 0)
@@ -182,9 +182,8 @@ export function prepareHumanNavigatedTravel(
   }
 
   function holdEntry(): IAutoMovieMotionHumanPrepared | null {
-    const held: ReturnType<typeof prepareHumanBaseOnly> = prepareHumanBaseOnly(context, {
-      clocks: [{ ...phases, events: () => [] }],
-      parts: [compileMotionFoundation("enteredStanding")(context, phases)],
+    const held: ReturnType<typeof prepareNavigationHold> = prepareNavigationHold(context, {
+      clocks: [phases],
       interrupts: TRAVEL_STAND_AT_END,
     });
     warnings.push(...(held.warnings ?? []));

@@ -134,7 +134,13 @@ describe("locomotion template plan", () => {
       kind, axis, point: location?.point, severity,
     })), [{ kind: "reach", axis: "to", point: blocked, severity: "error" }]);
     assert.equal(attempted.errors[0]?.source?.domain, "route");
-    assert.ok(attempted.value !== null && attempted.value.events.every((event) => event.name !== "arrive"));
+    // The refused route keeps the walk's own footfalls, publishes none of the
+    // clock's phase events and offers no travel cut.
+    assert.ok(attempted.value !== null);
+    const walked: readonly string[] = attempted.value.events.map(({ name }) => name);
+    assert.ok(walked.some((name) => /HeelStrike\d+$/.test(name)));
+    assert.ok(walked.every((name) => name !== "arrive" && name !== "move" && name !== "hold"));
+    assert.deepEqual(attempted.value.interrupts, {});
     const coincident = AutoMovieMotionHumanNavigation.walkPath({
       mesh: mesh.value,
       from: params.from,
@@ -144,6 +150,17 @@ describe("locomotion template plan", () => {
     assert.equal(coincident.value?.type, "unavailable");
     assert.equal(coincident.errors[0]?.kind, "stationary");
     assert.deepEqual(coincident.errors.map((error) => error.path), ["$input.path"]);
+    // Without a route the navigation holds the standing entry over its whole
+    // clock, publishes none of its phase events and still offers the stand.
+    const stationary = AutoMovieMotionHumanLocomotion.navigate({
+      ...context,
+      params: { ...params, to: params.from },
+    });
+    assert.ok(!stationary.success && stationary.value !== null);
+    assert.deepEqual(stationary.errors.map(({ kind, axis }) => [kind, axis]), [["parameter", "path"]]);
+    assert.deepEqual(stationary.value.events, []);
+    assert.ok(nclose(stationary.value.end, 10.6, 1e-9));
+    assert.equal(stationary.value.interrupts.stand?.[0]?.window.start, 1);
   }
 
   type Foot = "leftFoot" | "rightFoot";

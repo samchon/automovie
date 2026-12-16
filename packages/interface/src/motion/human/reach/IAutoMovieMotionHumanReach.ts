@@ -68,6 +68,18 @@ export namespace IAutoMovieMotionHumanReach {
     part: IAutoMovieMotionHumanPreparedPart;
   }
 
+  /** A placed hand-to-face task (`AutoMovieMotionHumanReach.prepareFaceTask`). */
+  export interface IPreparedFaceTask {
+    /** The task's end, in action seconds. */
+    end: number;
+
+    /** Its arrival: the task's named contact, or `ready` when it names none. */
+    decisive: string;
+
+    /** The task's tracks, events and contacts. */
+    part: IAutoMovieMotionHumanPreparedPart;
+  }
+
   /**
    * The elbow's or knee's bend: a named preset, a pole the joint bends toward,
    * or a rule that places the elbow for the hand goal.

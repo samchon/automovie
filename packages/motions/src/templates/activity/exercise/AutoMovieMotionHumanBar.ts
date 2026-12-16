@@ -312,18 +312,14 @@ export namespace AutoMovieMotionHumanBar {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const feet: IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieMotionError, null> =
-      sole(context);
-    if (!feet.success) return feet;
-    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
-      feet.value,
-    );
+    const held: boolean = barStances.held(context.entry);
+    const feet: ReturnType<typeof soles> = soles(context, held, stay);
+    if (feet?.success === false) return feet;
+    const floor: IAutoMovieMotionHumanBase.IHold[] = feet?.value ?? [];
     return withContactWarnings(planned(context, [
-      ...(barStances.held(context.entry)
-        ? []
-        : barStances.mount(hands, soles, BAR_POSES.reach, BAR_POSES.hang, "hang")),
+      ...(held ? [] : barStances.mount(hands, floor, BAR_POSES.reach, BAR_POSES.hang, "hang")),
       ...barStances.repeat(hands, count, rep),
-      ...(stay === true ? [] : barStances.dismount(hands, soles, BAR_POSES.reach)),
+      ...(stay === true ? [] : barStances.dismount(hands, floor, BAR_POSES.reach)),
     ], stay, true), feet);
   }
 
@@ -339,19 +335,30 @@ export namespace AutoMovieMotionHumanBar {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
+    const held: boolean = barStances.held(context.entry);
+    const feet: ReturnType<typeof soles> = soles(context, held, stay);
+    if (feet?.success === false) return feet;
+    const floor: IAutoMovieMotionHumanBase.IHold[] = feet?.value ?? [];
+    return withContactWarnings(planned(context, [
+      ...(held ? [] : barStances.mount(hands, floor, BAR_POSES.press, BAR_POSES.support, "support")),
+      ...barStances.repeat(hands, count, rep),
+      ...(stay === true ? [] : barStances.dismount(hands, floor, BAR_POSES.press)),
+    ], stay, false), feet);
+  }
+
+  /**
+   * The floor holds under both soles, read only when the set mounts from or
+   * drops to the floor; none for a set held at entry that stays on the bars.
+   */
+  function soles(
+    context: IAutoMovieMotionHumanActionContext,
+    held: boolean,
+    stay: boolean | undefined,
+  ): IAutoMovieResult<IAutoMovieMotionHumanBase.IHold[], IAutoMovieMotionError, null> | undefined {
+    if (held && stay === true) return undefined;
     const feet: IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieMotionError, null> =
       sole(context);
-    if (!feet.success) return feet;
-    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
-      feet.value,
-    );
-    return withContactWarnings(planned(context, [
-      ...(barStances.held(context.entry)
-        ? []
-        : barStances.mount(hands, soles, BAR_POSES.press, BAR_POSES.support, "support")),
-      ...barStances.repeat(hands, count, rep),
-      ...(stay === true ? [] : barStances.dismount(hands, soles, BAR_POSES.press)),
-    ], stay, false), feet);
+    return feet.success ? { ...feet, value: barStances.feet(feet.value) } : feet;
   }
 
   /** Both soles where the entry stands them, world metres. */
