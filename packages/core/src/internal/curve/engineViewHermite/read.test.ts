@@ -17,6 +17,13 @@ describe("read", () => {
     assert.deepEqual(read(curve, 1), [0.25, 0.5, 0.5]);
   });
 
+  test("a single supplied jet defines no span for a third derivative", () => {
+    const point: IAutoMovieViewHermite.ICurve = {
+      xs: [1], ys: [2], first: [3], second: [4], coefficients: [],
+    };
+    assert.throws(() => read(point, 1, true), RangeError);
+  });
+
   test("returns the stored knot data at the knots", () => {
     assert.deepEqual(read(curve, 0), [0, 0, 0.5]);
     assert.deepEqual(read(curve, 2), [1, 1, 0.5]);

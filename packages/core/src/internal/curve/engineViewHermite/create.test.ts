@@ -29,6 +29,17 @@ function pair(
 }
 
 describe("create", () => {
+  test("requires a span for a Hermite curve", () => {
+    for (const xs of [[], [0], [0, Infinity]]) {
+      const result = create(
+        { xs, ys: xs.map(() => 1), curvatures: xs.map(() => 0) },
+        xs.map((station) => ({ site: "constant", station, value: 1 })),
+        undefined,
+      );
+      assert.equal(readGeometryRefusal(result), "normalized source jets need a positive whole parameter span");
+    }
+  });
+
   test("admits an authored jet whose actual controls stay in range although the quotient bound rounds under one", () => {
     // first = 1.25 + 2^-52 puts the outer control at 0.5 + (2 first) / 5 =
     // 0.5 + (0.5 + 2^-53), a tie that rounds to exactly the maximum 1, while

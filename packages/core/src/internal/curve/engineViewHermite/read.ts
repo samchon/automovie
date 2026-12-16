@@ -18,6 +18,8 @@ export function read(
   third: boolean = false,
 ): [number, number, number, number?] {
   const last: number = curve.xs.length - 1;
+  if (last < 1)
+    throw new RangeError("A Hermite curve requires at least one span");
   if (x < curve.xs[0]! || x > curve.xs[last]!) {
     const i: number = x < curve.xs[0]! ? 0 : last;
     const slope: number = curve.first[i]!;
