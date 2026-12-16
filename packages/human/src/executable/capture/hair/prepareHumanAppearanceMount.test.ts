@@ -1,0 +1,320 @@
+import type {
+  IAutoMovieHumanPreparedSkinEye,
+  IAutoMovieHumanScalpHair,
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieResolvedBone,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+import {
+  AutoMovieRenderPreparedModel,
+  AutoMovieRenderSkinnedMesh,
+  type IAutoMovieRenderModelInstance,
+  type IAutoMovieRenderPreparedModel,
+} from "@automovie/render";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { test } from "vitest";
+
+import { HUMAN_APPEARANCE_LOOKS } from "./HUMAN_APPEARANCE_LOOKS";
+import type { IHumanAppearanceChoice } from "./IHumanAppearanceChoice";
+import type { IHumanAppearanceMount } from "./IHumanAppearanceMount";
+import { prepareHumanAppearanceMount } from "./prepareHumanAppearanceMount";
+
+type ISkin = Parameters<typeof prepareHumanAppearanceMount>[0];
+
+interface IFigure {
+  readonly skin: ISkin;
+  readonly template: IAutoMovieRenderPreparedModel;
+  readonly instance: IAutoMovieRenderModelInstance;
+  readonly root: THREE.Group;
+  readonly head: THREE.Object3D;
+  readonly body: AutoMovieRenderSkinnedMesh;
+  /** Body indices of the cranial box triangles. */
+  readonly scalp: number[];
+}
+
+const identity: IAutoMovieTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 };
+const unit: IAutoMovieTransform["scale"] = { x: 1, y: 1, z: 1 };
+const crop: IAutoMovieHumanScalpHair = {
+  style: "crop", length: 18, curl: "I", hairline: "round", color: "brown",
+};
+
+/**
+ * Two brow tents with lid ports in front of a quarter-metre cranial box, all
+ * weighted to a head joint behind the eyes. The box encloses the scalp ray
+ * origin, so every hairline ray meets it before the tents. Its corners are
+ * binary fractions, exact in float32.
+ */
+function figure(revision: () => string = (): string => "figure"): IFigure {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const coordinates: number[] = [];
+  const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = [];
+  const owners: string[] = ["trunk", "eye.pocket", "eyelid.eye.pocket",
+    "eye.pocket.mirror", "eyelid.eye.pocket.mirror"];
+  function rest(bone: IAutoMovieResolvedBone["bone"], x: number, y: number, z: number): IAutoMovieResolvedBone {
+    return { bone, worldPosition: { x, y, z }, localRotation: identity, worldRotation: identity };
+  }
+  const restBones: IAutoMovieResolvedBone[] = [rest("head", -0.125, -0.0625, 0)];
+  function vertex(owner: number, x: number, y: number, z: number): number {
+    coordinates.push(owner, 0, 0);
+    return positions.push(x / 1000, y / 1000, z / 1000) / 3 - 1;
+  }
+  for (const sign of [-1, 1]) {
+    const eye: "leftEye" | "rightEye" = sign === 1 ? "rightEye" : "leftEye";
+    const centre: number = 20 * sign;
+    const owner: number = sign === 1 ? 1 : 3;
+    restBones.push(rest(eye, 0, 0, centre / 1000));
+    eyeMeshes.push({
+      name: eye, bone: eye,
+      mesh: { positions: [0, 0.012, 0], normals: null, uvs: null, indices: null, skin: null },
+    });
+    const port: number = vertex(owner + 1, 15, 6, centre);
+    const loop: number[] = [
+      vertex(owner, 10, 0, centre - 10), vertex(owner, 10, 4, centre),
+      vertex(owner, 10, 0, centre + 10), vertex(owner, 10, -4, centre),
+    ];
+    for (let i: number = 0; i < loop.length; ++i)
+      indices.push(loop[i]!, loop[(i + 1) % loop.length]!, port);
+    for (let y: number = 13; y <= 32; ++y)
+      for (let z: number = -10; z <= 10; ++z) {
+        const k: number = vertex(0, 20 - Math.abs(y - 22), y, centre + z);
+        if (y !== 13 && z !== -10) indices.push(k - 22, k - 1, k, k - 22, k, k - 21);
+      }
+  }
+  const box: THREE.BoxGeometry = new THREE.BoxGeometry(0.25, 0.25, 0.25).translate(-0.125, 0, 0);
+  const start: number = positions.length / 3;
+  for (const value of box.getAttribute("position").array) positions.push(value);
+  for (let i: number = start; i < positions.length / 3; ++i) coordinates.push(0, 0, 0);
+  const scalp: number[] = Array.from(box.index!.array, (i: number): number => start + i);
+  indices.push(...scalp);
+  box.dispose();
+  const count: number = positions.length / 3;
+  const bodyMesh: IAutoMovieMesh = {
+    positions, indices, normals: null, uvs: null,
+    colors: new Array<number>(3 * count).fill(1),
+    skin: {
+      joints: ["head"], method: "dual-quaternion",
+      boneIndices: new Array<number>(4 * count).fill(0),
+      weights: Array.from({ length: 4 * count }, (_: unknown, i: number): number => i % 4 === 0 ? 1 : 0),
+    },
+  };
+  const model: IAutoMovieModel = {
+    id: "appearance", name: null, origin: "generated", asset: null, body: null,
+    materials: [{
+      id: "skin", name: null, baseColor: { r: 0.5, g: 0.25, b: 0.125, a: 1, hex: null },
+      opacity: 1, metallic: 0, roughness: 1, emissive: null, baseColorTexture: null,
+    }],
+    parts: [{
+      id: "body", name: null, material: "skin", attachedBone: null, transform: null,
+      geometry: { type: "mesh", mesh: bodyMesh },
+    }],
+    skeleton: { id: "rig", bones: [
+      { bone: "hips", parent: null, constraint: null,
+        rest: { translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: unit } },
+      { bone: "head", parent: "hips", constraint: null,
+        rest: { translation: { x: -0.125, y: -0.0625, z: 0 }, rotation: identity, scale: unit } },
+    ] },
+  };
+  const skin: ISkin = {
+    get revision(): string { return revision(); },
+    bodyMesh, coordinates: Float64Array.from(coordinates), owners, eyeMeshes, restBones,
+  };
+  const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(model);
+  const instance: IAutoMovieRenderModelInstance = template.instantiate();
+  const root: THREE.Group = new THREE.Group();
+  root.rotation.y = -Math.PI / 2;
+  root.add(instance.model.object);
+  root.updateMatrixWorld(true);
+  const head: THREE.Object3D = instance.model.bones.get("head")!;
+  const body: THREE.Object3D | undefined = instance.model.parts.get("body");
+  assert.ok(body instanceof AutoMovieRenderSkinnedMesh);
+  return { skin, template, instance, root, head, body, scalp };
+}
+
+/** Write the head as a pose writer does, invalidating the cached CPU skin. */
+function turn(figure: IFigure, x: number, y: number, z: number): void {
+  figure.head.quaternion.setFromEuler(new THREE.Euler(x, y, z));
+  figure.root.updateMatrixWorld(true);
+  figure.body.invalidatePose();
+}
+
+function drawn(head: THREE.Object3D): THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> {
+  const mesh: THREE.Object3D | undefined = head.children[0];
+  assert.ok(mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshPhysicalMaterial);
+  return mesh as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
+}
+
+/**
+ * Largest distance from a card's root to the same barycentric point of the
+ * cranial triangle it lies on, skinned on the CPU by Three.
+ */
+function misregistration(figure: IFigure, hair: THREE.Mesh): number {
+  const positions: number[] = figure.skin.bodyMesh.positions;
+  const corners: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+    hair.geometry.getAttribute("position");
+  let worst: number = 0;
+  for (let i: number = 0; i < corners.count; i += 4) {
+    const root: THREE.Vector3 = new THREE.Vector3().fromBufferAttribute(corners, i)
+      .add(new THREE.Vector3().fromBufferAttribute(corners, i + 1)).multiplyScalar(0.5);
+    let expected: THREE.Vector3 | undefined;
+    for (let t: number = 0; t < figure.scalp.length && expected === undefined; t += 3) {
+      const [a, b, c]: THREE.Vector3[] = [0, 1, 2].map((k: number): THREE.Vector3 =>
+        new THREE.Vector3().fromArray(positions, 3 * figure.scalp[t + k]!));
+      const triangle: THREE.Triangle = new THREE.Triangle(a, b, c);
+      if (Math.abs(triangle.getPlane(new THREE.Plane()).distanceToPoint(root)) > 1e-6) continue;
+      const weights: THREE.Vector3 | null = triangle.getBarycoord(root, new THREE.Vector3());
+      if (weights === null || Math.min(weights.x, weights.y, weights.z) < -1e-6) continue;
+      expected = new THREE.Vector3();
+      for (let k: number = 0; k < 3; ++k)
+        expected.addScaledVector(figure.body.localToWorld(
+          figure.body.getVertexPosition(figure.scalp[t + k]!, new THREE.Vector3()),
+        ), weights.getComponent(k));
+    }
+    assert.ok(expected !== undefined, "A root left the cranial box.");
+    worst = Math.max(worst, hair.localToWorld(root).distanceTo(expected));
+  }
+  return worst;
+}
+
+test("hair mounted on a turned head follows the skinned scalp and keeps its guides across dyes", (): void => {
+  const subject: IFigure = figure();
+  const { skin, template, instance, head }: IFigure = subject;
+  try {
+    turn(subject, 0.3, 0.6, -0.2);
+    const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
+    mount.apply({ hair: crop }, "cards");
+    const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> = drawn(head);
+    assert.equal(mesh.name, "scalp.cards");
+    // Float32 corners near a quarter metre round below 0.1 micrometre.
+    assert.ok(misregistration(subject, mesh) < 1e-6);
+    turn(subject, -0.4, -0.9, 0.5);
+    assert.ok(misregistration(subject, mesh) < 1e-6);
+
+    const cards: THREE.BufferGeometry = mesh.geometry;
+    const brown: THREE.MeshPhysicalMaterial = mesh.material;
+    const snapshot: number[] = Array.from(cards.getAttribute("position").array);
+    mount.apply({ hair: { ...crop, color: "red" } }, "cards");
+    const red: THREE.MeshPhysicalMaterial = mesh.material;
+    assert.equal(mesh.geometry, cards);
+    assert.notEqual(red, brown);
+    assert.ok(brown.map !== null);
+    assert.equal(red.map, brown.map);
+    mount.apply({ hair: crop }, "direct");
+    const direct: THREE.BufferGeometry = mesh.geometry;
+    const ribbon: THREE.MeshPhysicalMaterial = mesh.material;
+    assert.notEqual(direct, cards);
+    assert.equal(ribbon.map, null);
+    // One 288 by 256 RGBA8 atlas serves every masked dye.
+    assert.deepEqual({ ...mount.profile.hair }, {
+      cuts: 1, buffers: 2, bytes: 224140 + 1959624, guides: 1601,
+      atlasBytes: 294912, coverageBuilds: 1, materials: 3,
+    });
+    mount.apply(undefined, "cards");
+    assert.equal(head.children.length, 0);
+    assert.equal(mount.profile.hair.guides, 0);
+    mount.apply({ hair: crop }, "cards");
+    assert.equal(drawn(head), mesh);
+    assert.equal(mesh.geometry, cards);
+    assert.equal(mesh.material, brown);
+
+    let released: number = 0;
+    function count(): void { ++released; }
+    cards.addEventListener("dispose", count);
+    direct.addEventListener("dispose", count);
+    brown.map.addEventListener("dispose", count);
+    for (const material of [brown, red, ribbon]) material.addEventListener("dispose", count);
+    // A new cut samples its own guides. Showing it releases the replaced cut.
+    mount.apply({ hair: { ...crop, style: "short" } }, "cards");
+    assert.equal(released, 2);
+    assert.equal(mount.profile.hair.cuts, 2);
+    assert.equal(mount.profile.hair.guides, 1601);
+    assert.equal(mount.profile.hair.bytes, 224140);
+    mount.apply({ hair: crop }, "cards");
+    assert.deepEqual(Array.from(mesh.geometry.getAttribute("position").array), snapshot);
+    mount.dispose();
+    mount.dispose();
+    assert.equal(head.children.length, 0);
+    assert.equal(released, 6);
+  } finally {
+    instance.dispose();
+    template.dispose();
+  }
+});
+
+test("an appearance edit is refused or applied whole, by one mount per live instance", (): void => {
+  let revision: string = "figure";
+  const { skin, template, instance, head, body }: IFigure = figure((): string => revision);
+  try {
+    const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
+    assert.throws((): IHumanAppearanceMount => prepareHumanAppearanceMount(skin, instance), /already carries/u);
+    const colors: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = body.geometry.getAttribute("color");
+    assert.ok(colors instanceof THREE.BufferAttribute);
+    const original: THREE.TypedArray = colors.array;
+    assert.throws((): void => mount.apply({
+      hair: { style: "bob", length: 1600, curl: "III", hairline: "mShaped", color: "red" },
+      browPair: { left: { color: "red", thickness: 3 }, right: { color: "red", density: NaN } },
+    }, "cards"), (error: unknown): boolean => {
+      assert.ok(error instanceof AggregateError);
+      assert.deepEqual(error.errors.map((item: Error): string => item.message), [
+        "hair.style bob hangs to a level cut and needs draped guides.",
+        "hair.length 1600 mm is outside the 0 to 1500 mm contract.",
+        "hair.curl III needs curved guides.",
+        "hair.hairline mShaped has no authored boundary.",
+        "browPair.left.thickness 3 is outside 0.3 to 2.",
+        "browPair.right.density NaN is outside 0 to 1.",
+      ]);
+      return true;
+    });
+    assert.equal(mount.profile.hair.cuts, 0);
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 0, ridges: 0, fields: 0, masks: 0 });
+    assert.equal(head.children.length, 0);
+    assert.equal(colors.array, original);
+
+    // A mannequin surface without colour factors refuses visible brows.
+    // The new cut is staged but neither it nor any paint is shown.
+    mount.apply({ hair: crop }, "cards");
+    const shown: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> = drawn(head);
+    const geometry: THREE.BufferGeometry = shown.geometry;
+    const skinSurface: THREE.Material | THREE.Material[] = body.material;
+    assert.ok(skinSurface instanceof THREE.MeshStandardMaterial);
+    skinSurface.vertexColors = false;
+    const look: IHumanAppearanceChoice = HUMAN_APPEARANCE_LOOKS.find(
+      (entry: (typeof HUMAN_APPEARANCE_LOOKS)[number]): boolean => entry.name === "black short",
+    )!.choice;
+    assert.throws((): void => mount.apply(look, "cards"), /linear RGB/u);
+    assert.equal(drawn(head), shown);
+    assert.equal(shown.geometry, geometry);
+    assert.equal(colors.array, original);
+    assert.equal(mount.profile.hair.cuts, 2);
+    skinSurface.vertexColors = true;
+    mount.apply(look, "cards");
+    assert.equal(mount.profile.hair.cuts, 2);
+    assert.notEqual(shown.geometry, geometry);
+    assert.notEqual(colors.array, original);
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, fields: 2, masks: 2 });
+
+    mount.dispose();
+    assert.equal(colors.array, original);
+    assert.equal(head.children.length, 0);
+    assert.throws((): void => mount.apply(undefined, "cards"), /disposed/u);
+    const next: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
+    try {
+      next.apply({ hair: crop }, "direct");
+      revision = "edited";
+      assert.throws((): void => next.apply({ hair: crop }, "direct"), /Retired/u);
+      revision = "figure";
+      next.apply({ hair: crop }, "cards");
+      instance.applyShape({ restTransforms: {
+        head: { translation: { x: -0.125, y: -0.05, z: 0 }, rotation: identity, scale: unit },
+      } });
+      assert.throws((): void => next.apply({ hair: crop }, "cards"), /rest shape/u);
+    } finally {
+      next.dispose();
+    }
+  } finally {
+    instance.dispose();
+    template.dispose();
+  }
+});

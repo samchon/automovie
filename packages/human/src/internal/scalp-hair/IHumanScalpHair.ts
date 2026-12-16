@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-/** One rest-space crop. The caller owns the meshes and their head transform. */
+/** One rest-space cut. The caller owns the meshes and their head transform. */
 export interface IHumanScalpHair {
   /** Source shape and hairline identity for bind checks at placement. */
   readonly generation: object;

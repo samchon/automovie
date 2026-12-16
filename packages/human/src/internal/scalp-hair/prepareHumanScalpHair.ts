@@ -8,27 +8,29 @@ import type { IHumanScalpSurface } from "../hair-surface/IHumanScalpSurface";
 import type { IHumanScalpHair } from "./IHumanScalpHair";
 import type { IHumanScalpLayout } from "./IHumanScalpLayout";
 import { emitHumanScalpHair } from "./emitHumanScalpHair";
+import { listHumanScalpHairRefusals } from "./listHumanScalpHairRefusals";
 import { writeHumanScalpGuide } from "./writeHumanScalpGuide";
-import { writeHumanSweptCrop } from "./writeHumanSweptCrop";
+import { writeHumanSweptCut } from "./writeHumanSweptCut";
 
 /**
- * Snapshot the crop once per binding, shape and layout. A shaved scalp needs
- * no chart samples. The pilot comparison ends at the authored 18 mm crop,
- * with no long-hair collision, curling or drape model beyond it.
+ * Snapshot one cut once per binding, shape and layout. A shaved scalp needs
+ * no chart samples. Straight cards end at the authored 18 mm crop or short
+ * cut, with no long-hair collision, curling or drape model beyond it.
+ * Refuse every unsupported field together, in field order, before any
+ * surface query. Only the swept layout styles a short cut.
  */
 export function prepareHumanScalpHair(
   surface: IHumanScalpSurface,
   hair: IAutoMovieHumanScalpHair,
   layout: IHumanScalpLayout,
 ): IHumanScalpHair | null {
+  const refusals: string[] = listHumanScalpHairRefusals(hair);
+  if (refusals.length !== 0) throw new RangeError(refusals.join(" "));
   const length: number = hair.length;
-  if (!(length >= 0 && length <= 18))
-    throw new RangeError("Scalp pilot requires a length from 0 to 18 mm.");
   if (length === 0) return null;
-  if (hair.style !== "crop") throw new RangeError("Expected a crop.");
-  if (hair.curl !== "I") throw new RangeError("Expected curl class I.");
-  if (hair.hairline !== "round")
-    throw new RangeError("Expected a round hairline.");
+  const style: "crop" | "short" = hair.style === "short" ? "short" : "crop";
+  if (style === "short" && layout.sweep === undefined)
+    throw new RangeError("A short cut needs a swept layout.");
   const { rings, sectors, width, rise }: IHumanScalpLayout = layout;
   if (!Number.isSafeInteger(rings) || rings < 1)
     throw new RangeError("Expected a positive ring count.");
@@ -68,7 +70,7 @@ export function prepareHumanScalpHair(
   const frames: Float64Array = new Float64Array(12 * guides);
   let offset: number = 0;
   if (layout.sweep !== undefined)
-    writeHumanSweptCrop(frames, surface, layout, layout.sweep, metres);
+    writeHumanSweptCut(frames, surface, layout, layout.sweep, metres, style);
   else for (let row: number = 0; row <= rings; ++row) {
     const fraction: number = row / rings;
     const size: number = counts[row];

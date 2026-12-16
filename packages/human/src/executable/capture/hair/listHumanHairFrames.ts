@@ -61,5 +61,17 @@ export function listHumanHairFrames(skeleton: string): IHumanHairFrame[] {
     } });
   }
   frames.push(crop, absent, { ...absent, name: "diffuse 18%", grayCard: true });
+  // Later cells keep the earlier indices comparable. Each changes only the
+  // cut, then only one brow's width and the other's coverage.
+  const short: typeof standard = { ...standard, hair: { ...standard.hair, style: "short" } };
+  for (const view of [front, views[1]!, views[2]!, views[3]!, views[4]!])
+    frames.push({ ...crop, name: "short", appearance: short, view });
+  const cropped: typeof standard = { ...standard, hair: { ...standard.hair, length: 12 } };
+  for (const view of [front, views[4]!])
+    frames.push({ ...crop, name: "crop 12", appearance: cropped, view });
+  frames.push({ ...crop, name: "short, wide left, sparse right", appearance: {
+    hair: short.hair,
+    browPair: { left: { color: "brown", thickness: 1.6 }, right: { color: "brown", density: 0.5 } },
+  } });
   return frames;
 }

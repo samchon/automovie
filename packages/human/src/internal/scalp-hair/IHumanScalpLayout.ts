@@ -1,4 +1,4 @@
-/** Explicit crop styling and sampling controls, independent of pigment. */
+/** Explicit cut styling and sampling controls, independent of pigment. */
 export interface IHumanScalpLayout {
   /**
    * Number of meridian intervals from the hairline to the single pole.
@@ -33,7 +33,10 @@ export interface IHumanScalpLayout {
    */
   readonly rise: number;
 
-  /** Optional swept style. The regular ring layout remains a geometric control. */
+  /**
+   * Swept sampling, which the short cut requires. The regular ring layout
+   * remains a geometric control for the crop.
+   */
   readonly sweep?: {
     /** Divide each strip budget across independent roots and disjoint UV ranges. */
     readonly bundles?: 1 | 3;
@@ -46,7 +49,7 @@ export interface IHumanScalpLayout {
      * @exclusiveMaximum 1.5707963267948966
      */
     readonly minimumRise: number;
-    /** Mean meridian rotation around the surface normal, radians. */
+    /** Mean rotation of the styled growth around the surface normal, radians. */
     readonly turn: number;
     /**
      * Half range of angular dispersion around the mean, radians.

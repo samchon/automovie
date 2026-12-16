@@ -6,19 +6,16 @@ import type {
 import { AutoMovieRenderSceneMotion } from "@automovie/render";
 import * as THREE from "three";
 
-import type { IHumanBrowProfile } from "../../../internal/brow-appearance/IHumanBrowProfile";
-import { prepareHumanBrowAppearance } from "../../../internal/brow-appearance/prepareHumanBrowAppearance";
 import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
-import type { IHumanBrowPainter } from "../hair-material/IHumanBrowPainter";
-import { prepareHumanBrowPaint } from "../hair-material/prepareHumanBrowPaint";
 import { prepareHumanCaptureCamera } from "../prepareHumanCaptureCamera";
 import { prepareHumanCaptureSamples } from "../prepareHumanCaptureSamples";
 import { requireHumanCaptureJoint } from "../requireHumanCaptureJoint";
 import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
+import type { IHumanAppearanceMount } from "./IHumanAppearanceMount";
 import type { IHumanHairFrame } from "./IHumanHairFrame";
 import { listHumanHairFrames } from "./listHumanHairFrames";
-import { prepareHumanHairMount } from "./prepareHumanHairMount";
+import { prepareHumanAppearanceMount } from "./prepareHumanAppearanceMount";
 
 /** Compare one immutable prepared shape with its own private render template. */
 export function buildHumanCaptureHairMatrix(input: IHumanVisemeScene): IHumanCaptureActionScene {
@@ -36,14 +33,11 @@ export function buildHumanCaptureHairMatrix(input: IHumanVisemeScene): IHumanCap
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = prepareHumanCaptureSamples(
     prepared, [...new Set(frames.map((frame: IHumanHairFrame): IHumanCaptureAction => frame.action))],
   );
-  const mount: ReturnType<typeof prepareHumanHairMount> = prepareHumanHairMount(prepared, root, head);
-  const profile: IHumanBrowProfile = { margins: 0, ridges: 0, fields: 0, masks: 0 };
-  const bind: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(prepared, profile);
-  const painter: IHumanBrowPainter = prepareHumanBrowPaint(instance, prepared);
+  const appearance: IHumanAppearanceMount = prepareHumanAppearanceMount(prepared, instance);
   const fps: number = 10;
   let placed: IHumanCaptureAction | undefined;
   let reference: THREE.Mesh<THREE.SphereGeometry, THREE.MeshLambertMaterial> | undefined;
-  let painted: NonNullable<IHumanHairFrame["appearance"]>["browPair"] | undefined;
+  let applied: [IHumanHairFrame["appearance"], IHumanHairFrame["representation"]] | undefined;
   return {
     scene, camera, frames, samples, fps,
     width: input.raster, height: input.raster,
@@ -55,7 +49,7 @@ export function buildHumanCaptureHairMatrix(input: IHumanVisemeScene): IHumanCap
     marks: (): readonly IAutoMovieMark[] => [],
     seek: async (seconds: number): Promise<void> => {
       const index: number = Math.max(0, Math.min(frames.length - 1, Math.round(seconds * fps)));
-      const { appearance, representation, action, view, distance, grayCard }: IHumanHairFrame = frames[index]!;
+      const { appearance: choice, representation, action, view, distance, grayCard }: IHumanHairFrame = frames[index]!;
       // A sphere supplies the front normal at its centre and the full
       // range of visible incidence angles under the same exposure.
       if (grayCard && reference === undefined) {
@@ -68,11 +62,17 @@ export function buildHumanCaptureHairMatrix(input: IHumanVisemeScene): IHumanCap
       }
       root.visible = !grayCard;
       if (reference !== undefined) reference.visible = !!grayCard;
-      mount.apply(appearance?.hair, representation);
-      if (painted !== appearance?.browPair) {
-        painter.apply(bind(appearance?.browPair));
-        painted = appearance?.browPair;
-        console.info("human.brow.stage " + JSON.stringify(profile));
+      if (applied === undefined || applied[0] !== choice || applied[1] !== representation) {
+        const start: number = performance.now();
+        appearance.apply(choice, representation);
+        applied = [choice, representation];
+        console.info("human.appearance.stage " + JSON.stringify({
+          frame: index, representation,
+          hair: choice?.hair === undefined ? null : [choice.hair.style, choice.hair.length, choice.hair.color],
+          ...appearance.profile.hair,
+          brow: appearance.profile.brow,
+          milliseconds: performance.now() - start,
+        }));
       }
       if (placed !== action) {
         const sample: IAutoMovieMotionSample = samples.get(action)!;
@@ -88,13 +88,9 @@ export function buildHumanCaptureHairMatrix(input: IHumanVisemeScene): IHumanCap
       reference?.geometry.dispose();
       reference?.material.dispose();
       try {
-        painter.dispose();
+        appearance.dispose();
       } finally {
-        try {
-          mount.dispose();
-        } finally {
-          input.dispose();
-        }
+        input.dispose();
       }
     },
   };

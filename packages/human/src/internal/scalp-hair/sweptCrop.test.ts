@@ -64,6 +64,66 @@ test("swept cap has no repeated projected rings and retains a cross-crown footpr
   assert.ok(coverage >= 0.018 * Math.cos(27 * Math.PI / 180));
 });
 
+test("a short cut combs a full-length top back from a left part over the crop's roots and tapers back and sides", (): void => {
+  let reads: number = 0;
+  const surface: IHumanScalpSurface = {
+    generation: {},
+    sample(a: number, v: number): IHumanScalpSample {
+      ++reads;
+      return hemisphere(a, v);
+    },
+  };
+  // Fixed tilt and no dispersion expose the styled direction itself.
+  const layout: IHumanScalpLayout = {
+    rings: 24, sectors: 128, width: 0.018, rise: 0.3,
+    sweep: { boundary: (): number => Math.PI / 2, minimumRise: 0.3, turn: 0, spread: 0 },
+  };
+  const roots: number[] = prepareHumanScalpHair(surface, crop, layout)!.create("cards").positions;
+  const p: number[] = prepareHumanScalpHair(surface, { ...crop, style: "short" }, layout)!
+    .create("cards").positions;
+  assert.equal(reads, 2 * 1601);
+  const left: number[] = [];
+  const right: number[] = [];
+  let shortest: number = Infinity;
+  let front: number = 0;
+  let flank: number = 0;
+  for (let i: number = 0; i < p.length; i += 12) {
+    const r: number[] = [];
+    const d: number[] = [];
+    for (let k: number = 0; k < 3; ++k) {
+      r.push((p[i + k] + p[i + 3 + k]) / 2);
+      d.push(p[i + 9 + k] - p[i + k]);
+      // Picometre roundoff of metre-scale affine coordinates.
+      assert.ok(nclose(r[k], (roots[i + k] + roots[i + 3 + k]) / 2, 1e-12));
+    }
+    const length: number = Math.hypot(...d);
+    const radius: number = Math.acos(Math.min(1, r[1] / 0.1)) / (Math.PI / 2);
+    const forward: number = r[0] / Math.hypot(r[0], r[2]);
+    shortest = Math.min(shortest, length);
+    // The upper half of the cap and the forehead keep the authored length.
+    if (radius < 0.5) assert.ok(nclose(length, 0.018, 1e-12));
+    if (forward >= 0.95) {
+      ++front;
+      assert.ok(length >= 0.9 * 0.018);
+    }
+    // Back and sides near the hairline approach a third and grow down.
+    if (radius >= 0.95 && forward <= 0) {
+      ++flank;
+      assert.ok(length <= 0.4 * 0.018);
+    }
+    if (radius >= 0.9 && forward <= 0) assert.ok(d[1] < 0);
+    // The anterior top combs back, each side away from one part line.
+    if (radius < 0.5 && r[0] >= 0.03) {
+      assert.ok(d[0] < 0);
+      (d[2] < 0 ? left : right).push(r[2] / 0.1);
+    }
+  }
+  assert.ok(front > 0 && flank > 0 && left.length > 0 && right.length > 0);
+  assert.ok(shortest >= 0.018 / 3 - 1e-12);
+  assert.ok(Math.max(...left) < Math.min(...right));
+  assert.ok(Math.min(...right) < 0);
+});
+
 test("invalid sweep parameters fail before any contact query", (): void => {
   let reads: number = 0;
   const surface: IHumanScalpSurface = {

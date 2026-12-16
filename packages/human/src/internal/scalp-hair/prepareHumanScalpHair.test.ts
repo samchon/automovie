@@ -177,7 +177,7 @@ test("a sampled crop owns its guide frame across mutation, dye and replay", (): 
   assert.equal(reads, 13);
 });
 
-test("shaving and ordered crop refusals perform no skin queries", (): void => {
+test("shaving and ordered cut refusals perform no skin queries", (): void => {
   let reads: number = 0;
   const surface: IHumanScalpSurface = {
     generation: {},
@@ -197,11 +197,22 @@ test("shaving and ordered crop refusals perform no skin queries", (): void => {
     );
   }
   assert.equal(prepare({ length: 0, style: "bob", curl: "V" }), null);
-  for (const length of [-1, NaN, Infinity, 18.001])
-    assert.throws((): IHumanScalpHair | null => prepare({ length, style: "bob" }), /length/);
-  assert.throws((): IHumanScalpHair | null => prepare({ style: "short", curl: "II" }), /crop/);
-  assert.throws((): IHumanScalpHair | null => prepare({ curl: "II", hairline: "triangular" }), /curl/);
-  assert.throws((): IHumanScalpHair | null => prepare({ hairline: "mShaped" }), /hairline/);
+  for (const length of [-1, NaN, Infinity, 1500.5])
+    assert.throws((): IHumanScalpHair | null => prepare({ length, style: "bob" }), {
+      name: "RangeError",
+      message: "hair.style bob hangs to a level cut and needs draped guides. " +
+        `hair.length ${length} mm is outside the 0 to 1500 mm contract.`,
+    });
+  assert.throws((): IHumanScalpHair | null => prepare({ length: 18.001, hairline: "mShaped" }), {
+    name: "RangeError",
+    message: "hair.length 18.001 mm exceeds the 18 mm straight-card limit. " +
+      "hair.hairline mShaped has no authored boundary.",
+  });
+  assert.throws((): IHumanScalpHair | null => prepare({ style: "short", curl: "II", hairline: "triangular" }), {
+    name: "RangeError",
+    message: "hair.curl II needs curved guides. hair.hairline triangular has no authored boundary.",
+  });
+  assert.throws((): IHumanScalpHair | null => prepare({ style: "short" }), /swept layout/);
   for (const controls of [
     { sectors: 2 }, { sectors: 3.5 }, { rings: 0 }, { rings: Infinity },
     { rings: Number.MAX_SAFE_INTEGER }, { sectors: Number.MAX_SAFE_INTEGER },
