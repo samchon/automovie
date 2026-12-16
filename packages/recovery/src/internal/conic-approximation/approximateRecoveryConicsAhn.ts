@@ -8,6 +8,7 @@ import type {
 import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";
 import { measureRecoveryConicDistance } from "./measureRecoveryConicDistance";
 import { recoveryConicResult } from "./recoveryConicResult";
+import { snapshotRecoveryPlanarPoint } from "./snapshotRecoveryPlanarPoint";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
 /**
@@ -87,9 +88,7 @@ export function approximateRecoveryConicsAhn(
       order === undefined
         ? curve.evaluate(t)
         : curve.derivative(t, order, side);
-    // A source evaluator may reuse a scratch tuple. Snapshot the value now so
-    // later source queries cannot change observed points or returned controls.
-    return [p[0], p[1]];
+    return snapshotRecoveryPlanarPoint(p);
   }
 
   /**

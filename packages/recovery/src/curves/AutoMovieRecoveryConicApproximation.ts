@@ -5,8 +5,13 @@ import type {
   IAutoMovieCurveDomain,
   IAutoMovieGhoshConicApproximationBalance,
   IAutoMovieGhoshConicApproximationDisplacement,
+  IAutoMoviePiecewisePlanarCurveSource,
   IAutoMoviePlanarCurveSource,
+  IAutoMovieRecoveryCurveBundle,
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoverySections,
   IAutoMovieRegisteredConicArc,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -33,12 +38,46 @@ import {
 import {
   measureRecoveryConicDistance,
 } from "../internal/conic-approximation/measureRecoveryConicDistance";
+import { prepareRecoveryPlanarSection } from "../internal/conic-approximation/prepareRecoveryPlanarSection";
 import {
   validateRecoveryConicApproximation,
 } from "../internal/conic-approximation/validateRecoveryConicApproximation";
 
 /** Fits positive-weight planar rational quadratics to registered source curves. */
 export namespace AutoMovieRecoveryConicApproximation {
+  /**
+   * Project one observed cubic into a registered section chart. Supply the
+   * loop's curve, the common frame and the cut coordinate from observeSections.
+   * For observePolyline, supply the plane in which the points were measured.
+   *
+   * The returned source owns its polynomial coefficients and preserves the
+   * saved phase widths. Span seams, stationary points and coordinate
+   * extrema become mandatory breaks. Curvature zeros also split a span
+   * unless both velocity components are constant to working precision,
+   * in which case they remain observation knots. These numerical root
+   * candidates do not certify every feature. Retain loop winding and
+   * cross-section correspondence separately. The plane allowance, original
+   * polyline fit error and subsequent conic error are independent.
+   *
+   * @param curve Connected millimetre Bernstein or Hermite contour.
+   * @param frame Right-handed orthonormal frame with a millimetre origin.
+   * @param coordinateMm Signed station displacement along the frame normal.
+   * @param planeToleranceMm Maximum absolute normal offset of a Bernstein
+   *   control from the requested plane, in millimetres. Zero requires an
+   *   exact match in the working coordinates.
+   * @returns A source for approximateAhn, approximateGhosh or compact
+   *   approximation. Invalid geometry returns located admission findings.
+   *   A query outside the saved phase interval throws a RangeError.
+   */
+  export function fromSection(
+    curve: IAutoMovieRecoveryCurveBundle.ICurve,
+    frame: IAutoMovieRecoverySections.IFrame,
+    coordinateMm: number,
+    planeToleranceMm: number,
+  ): IAutoMovieResult<IAutoMoviePiecewisePlanarCurveSource, IAutoMovieRecoveryError.IAdmission, null> {
+    return prepareRecoveryPlanarSection(curve, frame, coordinateMm, planeToleranceMm);
+  }
+
   /**
    * Finds interior stationary and curvature events of a planar Bernstein cubic.
    *

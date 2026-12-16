@@ -68,6 +68,44 @@ describe("approximateRecoveryConicsGhosh", (): void => {
     assert.ok(unbudgeted.errors.length > 0, "invalid budget explained");
   });
 
+  test("qualifies a nearly parallel tangent pair only within the observed chord error", (): void => {
+    // y = 4εt(1−t) has a true sagitta ε. Its endpoint directions
+    // differ by less than the tangent intersection's resolution.
+    const e: number = Number.EPSILON;
+    const almost: IAutoMoviePlanarCurveSource = {
+      domain: { start: 0, end: 1 }, breaks: [], closed: false,
+      evaluate: (t: number): AutoMovieVector2Tuple => [t, 4 * e * t * (1 - t)],
+      derivative: (t: number, order: 1 | 2 | 3 | 4 | 5): AutoMovieVector2Tuple =>
+        order === 1 ? [1, 4 * e * (1 - 2 * t)] : order === 2 ? [0, -8 * e] : [0, 0],
+    };
+    const fit: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsGhosh(
+      almost, { ...options, maximumArcs: 1, toleranceMm: 2 * e },
+    );
+    assert.ok(fit.success && fit.value.coverage === "complete");
+    assert.ok(Math.abs(fit.value.maximumSampleErrorMm! / e - 1) < 4 * Number.EPSILON);
+    const strict: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsGhosh(
+      almost, { ...options, maximumArcs: 1, toleranceMm: e / 2 },
+    );
+    assert.ok(!strict.success || strict.value.coverage !== "complete");
+  });
+
+  test("measures rounding displacement even for analytically collinear samples", (): void => {
+    const line: IAutoMoviePlanarCurveSource = {
+      domain: { start: 0, end: 1 }, breaks: [], closed: false,
+      evaluate: (t: number): AutoMovieVector2Tuple => [t, 1 + t / 10],
+      derivative: (_t: number, order: 1 | 2 | 3 | 4 | 5): AutoMovieVector2Tuple =>
+        order === 1 ? [1, 0.1] : [0, 0],
+    };
+    // The rounded midpoint and endpoints need not be exactly collinear.
+    // Compare to a sample whose separation from the rounded chord is nonzero.
+    const q: Readonly<AutoMovieVector2Tuple> = line.evaluate(1);
+    const p: Readonly<AutoMovieVector2Tuple> = line.evaluate(0.25);
+    const offset: number = Math.abs(p[1] - 1 - 0.25 * (q[1] - 1)) / Math.hypot(1, q[1] - 1);
+    assert.ok(offset > 0);
+    const fit: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsGhosh(line, options);
+    assert.ok(fit.success && fit.value.maximumSampleErrorMm! >= offset);
+  });
+
   test("retains the admitted prefix in a partial fit", (): void => {
     const limits: IAutoMovieConicApproximation.IOptions = { toleranceMm: 1e-5, maximumArcs: 128, maximumDepth: 20 };
     const line: IAutoMoviePlanarCurveSource = {

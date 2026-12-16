@@ -10,6 +10,7 @@ import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";
 import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshApproximation";
 import { measureRecoveryConicDistance } from "./measureRecoveryConicDistance";
 import { recoveryConicResult } from "./recoveryConicResult";
+import { snapshotRecoveryPlanarPoint } from "./snapshotRecoveryPlanarPoint";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
 /**
@@ -29,7 +30,8 @@ import { validateRecoveryConicApproximation } from "./validateRecoveryConicAppro
  *
  * Unlike the paper's symbolic implementation, admission and extrema use finite
  * samples, so neither Hausdorff certification nor the global minimum arc
- * count is claimed. A collinear chart takes a line, an extension of the paper.
+ * count is claimed. A chart collinear to working precision can take a
+ * measured line, an extension of the paper.
  * A zero-curvature chart endpoint uses the compactified infinite-weight limit
  * only to bracket finite positive weights, a numerical boundary extension
  * that does not prove the paper's theorem admits that endpoint.
@@ -108,8 +110,7 @@ export function approximateRecoveryConicsGhosh(
     try {
       const p: Readonly<AutoMovieVector2Tuple> =
         order === 0 ? curve.evaluate(t) : curve.derivative(t, order, side);
-      // Callbacks may reuse one mutable scratch tuple between successive queries.
-      return [p[0], p[1]];
+      return snapshotRecoveryPlanarPoint(p);
     } catch (error) {
       sourceFailure = error instanceof Error ? error.message : String(error);
       throw error;
@@ -213,7 +214,10 @@ export function approximateRecoveryConicsGhosh(
   }
 
   /**
-   * Exact straight input is a declared extension beyond the paper's premise.
+   * A straight cut fitted in 3D and projected into a plane can carry
+   * near-zero, noisy second derivatives. Check the geometry directly
+   * when the tangent triangle or curvature test cannot resolve a conic.
+   * Both the angular roundoff gate and the requested distance gate apply.
    */
   function line(
     a: number,
@@ -223,29 +227,37 @@ export function approximateRecoveryConicsGhosh(
     const q: Readonly<AutoMovieVector2Tuple> = point(b);
     const chord: Readonly<AutoMovieVector2Tuple> = subtract(q, p);
     const length: number = Math.hypot(...chord);
-    if (length === 0) return undefined;
+    if (!(length > 0 && Number.isFinite(length))) return undefined;
+    const direction: AutoMovieVector2Tuple = [chord[0] / length, chord[1] / length];
+    let previous: number = 0;
+    let maximum: number = 0;
+    function forward(t: number, side?: "left" | "right"): boolean {
+      const v: Readonly<AutoMovieVector2Tuple> = point(t, 1, side);
+      const speed: number = Math.hypot(...v);
+      return Number.isFinite(speed) &&
+        v[0] * direction[0] + v[1] * direction[1] > 0 &&
+        Math.abs(crossRecoveryConicDirections(direction, v)) <= roundoff * speed;
+    }
+    if (!forward(a, "right") || !forward(b, "left")) return undefined;
     for (let i: number = 1; i < 16; ++i) {
-      const v: Readonly<AutoMovieVector2Tuple> = subtract(
-        point(a + ((b - a) * i) / 16),
-        p,
-      );
-      const projection: number =
-        (v[0] * chord[0] + v[1] * chord[1]) / length ** 2;
-      if (
-        Math.abs(crossRecoveryConicDirections(chord, v)) / length > roundoff * length ||
-        projection < 0 ||
-        projection > 1
-      )
+      const t: number = a + (b - a) * (i / 16);
+      const v: Readonly<AutoMovieVector2Tuple> = subtract(point(t), p);
+      const projection: number = v[0] * direction[0] + v[1] * direction[1];
+      maximum = Math.max(maximum, Math.abs(crossRecoveryConicDirections(direction, v)));
+      if (!(projection >= previous && projection <= length &&
+            maximum <= roundoff * length && maximum <= options.toleranceMm) ||
+          !forward(t, t === a ? "right" : t === b ? "left" : undefined))
         return undefined;
+      previous = projection;
     }
     diagnostics.add(
-      "Exactly collinear sampled charts use a line extension, outside the paper's nonzero-curvature theorem.",
+      "Charts collinear to working precision use a sampled line extension outside the nonzero-curvature theorem.",
     );
     return {
       domain: [a, b],
-      controls: [p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], q],
+      controls: [p, [p[0] + chord[0] / 2, p[1] + chord[1] / 2], q],
       weight: 1,
-      maximumSampleErrorMm: 0,
+      maximumSampleErrorMm: maximum,
     };
   }
 
@@ -417,11 +429,8 @@ export function approximateRecoveryConicsGhosh(
       const { a, b, depth } = interval;
       const admission: string = admit(a, b);
       let candidate: IAutoMovieRegisteredConicArc | undefined =
-        admission === "regular"
-          ? fit(a, b)
-          : admission === "line"
-            ? line(a, b)
-            : undefined;
+        admission === "regular" ? fit(a, b) : undefined;
+      if (candidate === undefined) candidate = line(a, b);
       if (
         candidate !== undefined &&
         candidate.maximumSampleErrorMm <= options.toleranceMm

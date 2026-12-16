@@ -21,6 +21,7 @@ import {
 import {
   measureRecoveryConicDistance,
 } from "../conic-approximation/measureRecoveryConicDistance";
+import { snapshotRecoveryPlanarPoint } from "../conic-approximation/snapshotRecoveryPlanarPoint";
 import {
   validateRecoveryConicApproximation,
 } from "../conic-approximation/validateRecoveryConicApproximation";
@@ -64,11 +65,12 @@ export function approximateRecoveryCompactCurve(
     maximumArcs: options.maximumPieces,
     maximumDepth: options.maximumDepth,
   });
-  if (options.maximumQueries < 1)
+  if (!Number.isSafeInteger(options.maximumQueries) || options.maximumQueries < 1)
     diagnostics.push("A query budget of at least one is required.");
   if (
     curve.knots.some(
-      (t: number): boolean => t <= curve.domain.start || t >= curve.domain.end,
+      (t: number): boolean =>
+        !Number.isFinite(t) || t <= curve.domain.start || t >= curve.domain.end,
     )
   )
     diagnostics.push(
@@ -136,7 +138,7 @@ export function approximateRecoveryCompactCurve(
       order === undefined
         ? curve.evaluate(t)
         : curve.derivative(t, order, side);
-    const p: Readonly<AutoMovieVector2Tuple> = [borrowed[0], borrowed[1]];
+    const p: Readonly<AutoMovieVector2Tuple> = snapshotRecoveryPlanarPoint(borrowed);
     if (order === undefined) observations.set(t, p);
     return p;
   }
