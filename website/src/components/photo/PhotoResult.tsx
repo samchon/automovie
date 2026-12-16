@@ -14,6 +14,7 @@ import type { IFaceModel } from "@automovie/recovery/photo";
 import { loadFaceFit } from "@automovie/recovery/photo";
 import { photoFaceScale } from "@automovie/recovery/photo";
 import { PhotoHair } from "./PhotoHair";
+import { PhotoComparison } from "./PhotoComparison";
 import { NumberField } from "./PhotoEditor";
 import { savePhotoFile } from "./savePhotoFile";
 import { resolvePhotoParameters } from "./resolvePhotoParameters";
@@ -214,6 +215,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
       </button>
     </div>}
     {preview && <>
+      {measurement && <PhotoComparison views={photos} preview={preview} stature={measurement.anatomy.stature} />}
       <p role="status">Parameters accepted. The Human JSON contains the edited parameters. Clothing coverage requires a separate check on the posed model.</p>
       {preview.estimate && <div className="am-photo-actions">
         <p>Save survey evidence separately to distinguish predictions after reloading or editing the file.</p>

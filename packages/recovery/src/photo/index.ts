@@ -15,3 +15,5 @@ export type { IPhotoObservation } from "./IPhotoObservation";
 export type { IPhotoNeutralViews } from "./IPhotoNeutralViews";
 export type { IPhotoRecovery } from "./IPhotoRecovery";
 export { measureMarks } from "./measureMarks";
+export { compareMarks } from "./compareMarks";
+export type { IPhotoComparison } from "./IPhotoComparison";

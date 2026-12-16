@@ -160,6 +160,12 @@ const sections = next.value.parts.map(part => {
 
 `metaballComponent` converts the generated metre positions to millimetre triples once. Fit the actual cut loops to retain concavity. Inspect `partial`, `topologyGaps`, `unconsumedEvents` and coverage for unresolved splits, holes and missing ranges. Keep the editable field, each curve bundle and the original comparison mesh separately in the production tool.
 
+## Check edits against the original views
+
+Pass confirmed marks, the edited model's resolved or remeasured dimensions and the original measured stature to `compareMarks(views, measures, measurement.anatomy.stature)`. The residual is the predicted length minus the marked length in native pixels. A reference in a view fixes that view's scale. Without a reference or a measured stature, a row compares only the model's proportions.
+
+The minimum shift is a lower bound on the largest endpoint correction needed to reconcile one row. It includes the reference endpoints and counts a shared floor once. It assumes a level orthographic camera, fixed physical reference length and an unchanged pose. A small residual cannot certify depth, clothing fit or the accuracy of a generated surface.
+
 ## Learn more
 
 The [API documents](https://automovie.dev/api/modules/_automovie_recovery.html) list every export.

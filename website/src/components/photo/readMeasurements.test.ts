@@ -1,5 +1,6 @@
 import { PLAYGROUND_BODIES } from "@automovie/gallery/compute";
 import type { IAutoMovieRecoveryHumanPhotoMeasurement } from "@automovie/interface";
+import { compareMarks } from "@automovie/recovery/photo";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -124,5 +125,13 @@ test("compact conversion keeps photo heights and round-trips the edited Human do
   }));
   if (typeof edited === "string") assert.fail(edited);
   assert.ok(Math.abs(edited.measures.waistHeight - 980) < 1e-9);
+  const comparison = compareMarks([sheet("front", front), sheet("side", side)],
+    edited.measures, measurement.anatomy.stature);
+  assert.ok(comparison.success);
+  const height = comparison.value.find((row) => row.field === "waistHeight");
+  const depth = comparison.value.find((row) => row.field === "chestDepth");
+  // The edit lowers the waist by 20 px in front. It leaves the side span unchanged.
+  assert.ok(height && Math.abs(height.residual + 20) < 1e-9 && Math.abs(height.minimumShift - 10) < 1e-9);
+  assert.ok(depth && Math.abs(depth.residual) < 1e-9);
   assert.equal(typeof await resolvePhotoParameters('{"body":{}}'), "string");
 });

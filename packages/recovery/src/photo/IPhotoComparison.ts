@@ -1,0 +1,23 @@
+import type { AutoMovieRecoveryHumanPhotoField } from "@automovie/interface";
+
+/** A single confirmed length under an orthographic camera, in native pixels. */
+export interface IPhotoComparison {
+  /** Index of the source view. */
+  view: number;
+  /** Physical measure that produced this projection. */
+  field: AutoMovieRecoveryHumanPhotoField;
+  /** Relative comparisons use the model's own stature and provide no metric evidence. */
+  scale: "reference" | "stature" | "relative";
+  /** Confirmed image span. */
+  observed: number;
+  /** Span predicted by the current model. */
+  projected: number;
+  /** Projected minus observed span. */
+  residual: number;
+  /**
+   * Minimum maximum displacement of a marked endpoint for this pair alone.
+   * Includes the pixel reference endpoints. Physical reference lengths are fixed.
+   * This lower bound does not include perspective, pose or landmark ambiguity.
+   */
+  minimumShift: number;
+}

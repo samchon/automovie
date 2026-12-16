@@ -131,7 +131,7 @@ export function PhotoEditor({ sheet, detection, update, ready }: IEditor): React
         </button>
       </div>
       {detection && size && !aligned && <p role="alert">The detector and photo dimensions differ. Place the marks manually.</p>}
-      {guide && <div className="am-photo-tools">
+      {guide && <div className="am-photo-tools" data-photo-backend={guide.backend}>
         <label className="am-photo-check"><input type="checkbox" checked={show} onChange={(): void => setShow(!show)} />Show guides</label>
         {guide.person ? <details>
           <summary>Pose score {(100 * guide.person.pose.score).toFixed(1)}% · {guide.backend}</summary>
