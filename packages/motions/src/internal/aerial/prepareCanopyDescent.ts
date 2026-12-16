@@ -1,12 +1,5 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
+import { compileFittedSteps } from "../motion-compiler/composition/compileFittedSteps";
 
-export const prepareCanopyDescent: ReturnType<typeof AutoMovieMotionCompiler.human<string>> = prepareBuiltinMotion<string>(() =>
-  AutoMovieMotionCompiler.human<string>({
-    type: "human",
-    timing: { type: "prepared", index: 0 },
-    base: { type: "prepared", index: 0 },
-    parts: [],
-    policy: { decisive: "touchdown" },
-  }),
-);
+/** The fall sets free-fall, inflation and descent; only a placed descent reaches the decisive touchdown. */
+export const prepareCanopyDescent: ReturnType<typeof compileFittedSteps<"fall">> =
+  compileFittedSteps("fall", { decisive: "touchdown" });

@@ -10,12 +10,13 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import type { IMotionLocomotion } from "../motion-compiler/composition/IMotionLocomotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
 import type { IPreparedSupportWalk } from "./IPreparedSupportWalk";
+import { locomoteSupportWalk } from "./locomoteSupportWalk";
 import { SUPPORT_WALK_DURATION } from "./SUPPORT_WALK_DURATION";
 import { SUPPORT_WALK_SPEED } from "./SUPPORT_WALK_SPEED";
 import type { SupportWalkInstant } from "./SupportWalkInstant";
@@ -74,10 +75,7 @@ export function prepareSupportWalk(
     speed: SUPPORT_WALK_SPEED,
     armSwing: 0,
   };
-  const locomotion: ReturnType<typeof AutoMovieMotionHumanStep.prepareLocomote> = AutoMovieMotionHumanStep.prepareLocomote(
-    context,
-    route,
-  );
+  const { walk: locomotion, place }: IMotionLocomotion = locomoteSupportWalk(context, route);
   if (!locomotion.success && locomotion.value === null) return withContactWarnings({ ...locomotion, value: null }, duration, aheadFrame, floorFrame);
   const planned: IAutoMovieMotionHumanStep.IPreparedLocomotion = locomotion.value!;
   const agreed: ReturnType<NonNullable<typeof context.timing>> | undefined = locomotion.success
@@ -104,13 +102,11 @@ export function prepareSupportWalk(
     ...clock, errors: [...(locomotion.success ? [] : locomotion.errors), ...clock.errors],
   }, duration, aheadFrame, floorFrame, locomotion, agreed);
   const phases: IAutoMovieMotionHumanPhases<SupportWalkInstant> = clock.value;
-  const walk: ReturnType<typeof planned.place<SupportWalkInstant>> = planned.place<SupportWalkInstant>(
-    {
-      phases,
-      start: "walk",
-      end: "end",
-    },
-  );
+  const walk: ReturnType<IMotionLocomotion["place"]> = place<SupportWalkInstant>({
+    phases,
+    start: "walk",
+    end: "end",
+  });
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(duration.warnings ?? []),
     ...(aheadFrame.warnings ?? []),
@@ -123,15 +119,12 @@ export function prepareSupportWalk(
   const notes: Pick<ReturnType<typeof prepareSupportWalk>, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (locomotion.success && walk.success)
+  if (walk.success)
     return { success: true, value: { phases, walk: walk.value }, ...notes };
   return {
     success: false,
     value: walk.value === null ? null : { phases, walk: walk.value },
-    errors: [
-      ...(locomotion.success ? [] : locomotion.errors),
-      ...(walk.success ? [] : walk.errors),
-    ],
+    errors: walk.errors,
     ...notes,
   };
 }

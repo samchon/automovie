@@ -1,5 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBinding } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
+import { fitMotionKneelTransition } from "./fitMotionKneelTransition";
+import { fitMotionTyping } from "./fitMotionTyping";
+import { fitMotionCrabWalk } from "./fitMotionCrabWalk";
+import { fitMotionImmersed } from "./fitMotionImmersed";
+import { fitMotionLogRoll } from "./fitMotionLogRoll";
+import { fitMotionBarSwing } from "./fitMotionBarSwing";
+import { fitMotionStanceDuration } from "./fitMotionStanceDuration";
+import { fitMotionGetUp } from "./fitMotionGetUp";
+import { fitMotionDrivenRide } from "./fitMotionDrivenRide";
+import { fitMotionCatch } from "./fitMotionCatch";
+import { fitMotionSurfaceSwim } from "./fitMotionSurfaceSwim";
+import { fitMotionFall } from "./fitMotionFall";
 import { fitMotionRopeTraverse } from "./fitMotionRopeTraverse";
 import { fitMotionSeatedRide } from "./fitMotionSeatedRide";
 import { fitMotionCarEntry } from "./fitMotionCarEntry";
@@ -12,28 +24,46 @@ import { fitMotionDock } from "./fitMotionDock";
 import { fitMotionApproach } from "./fitMotionApproach";
 import { fitMotionLocomote } from "./fitMotionLocomote";
 import { fitMotionSupport } from "./fitMotionSupport";
+import type { IFittedStepCuts } from "./IFittedStepCuts";
 import type { IFittedStepRequests } from "./IFittedStepRequests";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
 
 /** Bind an admitted fit to the common composer at its native warning and refusal boundary. */
 export const fittedStepOwners: {
-  [Kind in keyof IFittedStepRequests]: (
-    compose: IHumanCompositionPlan<string, never>["prepare"],
-    context: IAutoMovieMotionHumanActionContext,
-    request: IFittedStepRequests[Kind],
-    cuts: Pick<IAutoMovieMotionHumanBinding, "interrupts" | "yields" | "balance">,
-  ) => ReturnType<IHumanCompositionPlan<string, never>["prepare"]>;
+  readonly [Kind in keyof IFittedStepRequests]: {
+    readonly timing: "prepared" | "supported";
+    readonly tail?: "prepared";
+    readonly overlay?: "carrier";
+    readonly fit: (
+      compose: IHumanCompositionPlan<string, never>["prepare"],
+      context: IAutoMovieMotionHumanActionContext,
+      request: IFittedStepRequests[Kind],
+      cuts: IFittedStepCuts<Kind>,
+    ) => ReturnType<IHumanCompositionPlan<string, never>["prepare"]>;
+  };
 } = {
-  ropeTraverse: fitMotionRopeTraverse,
-  seatedRide: fitMotionSeatedRide,
-  carEntry: fitMotionCarEntry,
-  operate: fitMotionOperate,
-  sit: fitMotionSit,
-  seatTransition: fitMotionSeatTransition,
-  crawl: fitMotionCrawl,
-  walk: fitMotionWalk,
-  dock: fitMotionDock,
-  approach: fitMotionApproach,
-  locomote: fitMotionLocomote,
-  support: fitMotionSupport,
+  kneelTransition: { fit: fitMotionKneelTransition, timing: "prepared" },
+  typing: { fit: fitMotionTyping, timing: "prepared" },
+  crabWalk: { fit: fitMotionCrabWalk, timing: "prepared" },
+  immersed: { fit: fitMotionImmersed, timing: "prepared" },
+  logRoll: { fit: fitMotionLogRoll, timing: "prepared", tail: "prepared" },
+  barSwing: { fit: fitMotionBarSwing, timing: "supported" },
+  stanceDuration: { fit: fitMotionStanceDuration, timing: "prepared" },
+  getUp: { fit: fitMotionGetUp, timing: "prepared" },
+  drivenRide: { fit: fitMotionDrivenRide, timing: "prepared", tail: "prepared" },
+  catch: { fit: fitMotionCatch, timing: "prepared", tail: "prepared", overlay: "carrier" },
+  surfaceSwim: { fit: fitMotionSurfaceSwim, timing: "prepared" },
+  fall: { fit: fitMotionFall, timing: "prepared" },
+  ropeTraverse: { fit: fitMotionRopeTraverse, timing: "prepared" },
+  seatedRide: { fit: fitMotionSeatedRide, timing: "prepared" },
+  carEntry: { fit: fitMotionCarEntry, timing: "prepared" },
+  operate: { fit: fitMotionOperate, timing: "supported" },
+  sit: { fit: fitMotionSit, timing: "prepared" },
+  seatTransition: { fit: fitMotionSeatTransition, timing: "prepared" },
+  crawl: { fit: fitMotionCrawl, timing: "prepared" },
+  walk: { fit: fitMotionWalk, timing: "supported" },
+  dock: { fit: fitMotionDock, timing: "prepared" },
+  approach: { fit: fitMotionApproach, timing: "supported" },
+  locomote: { fit: fitMotionLocomote, timing: "prepared" },
+  support: { fit: fitMotionSupport, timing: "prepared" },
 };

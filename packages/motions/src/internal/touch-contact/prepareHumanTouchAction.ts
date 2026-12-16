@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TOUCH_INTERRUPTS } from "./HUMAN_TOUCH_INTERRUPTS";
-import { HUMAN_TOUCH_OVERLAY } from "./HUMAN_TOUCH_OVERLAY";
 import { act } from "./prepare-human-touch-action/act";
 
 /**
@@ -44,10 +43,6 @@ export function prepareHumanTouchAction(
   if (!prepared.success) return prepared;
   return {
     ...prepared,
-    value: {
-      ...prepared.value,
-      interrupts: HUMAN_TOUCH_INTERRUPTS,
-      overlay: HUMAN_TOUCH_OVERLAY,
-    },
+    value: { ...prepared.value, interrupts: HUMAN_TOUCH_INTERRUPTS },
   };
 }

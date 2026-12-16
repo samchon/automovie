@@ -34,9 +34,7 @@ import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBo
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { GraspStance } from "../body-kinematics/prepare-human-grasp-search/GraspStance";
 import { prepareGraspStance } from "../body-kinematics/prepare-human-grasp-search/prepareGraspStance";
-import {
-  prepareAssembleHumanPosture,
-} from "../body-kinematics/prepareAssembleHumanPosture";
+import { compileLimbTracks } from "../motion-compiler/contact/compileLimbTracks";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { preparePushGripFits } from "../motion-compiler/contact/preparePushGripFits";
 import { prepareHumanGripChoice } from "../grasp/prepareHumanGripChoice";
@@ -191,8 +189,8 @@ export function prepareCustodyPush<Instant extends string>(
           AutoMovieMotionHumanAuthoring.over(support, [trunk]),
           motionEnd,
         );
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(context.body);
+  const limbs: ReturnType<typeof compileLimbTracks> =
+    compileLimbTracks(context.body);
   function key(time: number, frame: IAutoMovieRigidTransform): IAutoMovieResult<IGripKey, IAutoMovieMotionError, null> {
     const posed: ReturnType<typeof under> = under(time);
     if (!posed.success) return posed;
@@ -233,7 +231,7 @@ export function prepareCustodyPush<Instant extends string>(
   // The shoulder screen and track fits need the assembled pose. Interior
   // checks only lay the fitted joints onto the observed posture.
   function contact(observation: IGripKey): IContactKey {
-    return { ...observation, pose: assemble(observation.posture).pose };
+    return { ...observation, pose: limbs.pose(observation.posture) };
   }
   for (const time of times) {
     const observed: ReturnType<typeof key> = observe(time);
@@ -370,11 +368,11 @@ export function prepareCustodyPush<Instant extends string>(
     handover?.fixed === undefined ? undefined : (handover.fixed.push ??= []);
   let ordinal: number = 0;
   function fitTrack(track: IHumanLimbTrackKeys): ReturnType<typeof prepareHumanLimbTrackResult> {
-    if (plans === undefined) return prepareHumanLimbTrackResult(track);
+    if (plans === undefined) return limbs.fit(track);
     const index: number = ordinal++;
     const { body: _body, work: _work, ...inputs } = track;
     return prepareFixedHumanPlan(context, plans[index] ??= {}, inputs,
-      (): ReturnType<typeof prepareHumanLimbTrackResult> => prepareHumanLimbTrackResult(track));
+      (): ReturnType<typeof prepareHumanLimbTrackResult> => limbs.fit(track));
   }
   for (const [index, { side, site }] of props.handles.entries()) {
     const handle: IAutoMovieAffordance = handles[index]!;

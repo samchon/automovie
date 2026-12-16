@@ -2,8 +2,8 @@ import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMoti
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /**
- * A lean over the entered stance, yielding the upper body. Each occurrence
- * binds the stance, the lean operand and its cuts.
+ * A lean over the entered standing stance, yielding the upper body. Each
+ * occurrence binds the stance and lean operands and its cuts.
  */
 export const prepareStandingShift: ReturnType<
   typeof AutoMovieMotionCompiler.human<"transfer" | "shifted" | "release", "returned">
@@ -11,8 +11,8 @@ export const prepareStandingShift: ReturnType<
   AutoMovieMotionCompiler.human<"transfer" | "shifted" | "release", "returned">({
     type: "human",
     timing: { type: "prepared", index: 0 },
-    base: { type: "prepared", index: 0 },
-    parts: [{ type: "input", operation: "trunkLean", index: 0 }],
+    base: { type: "input", operation: "standingEntry", index: 0 },
+    parts: [{ type: "input", operation: "trunkLean", index: 1 }],
     policy: {
       // The planted legs carry the shift, leaving the arms, hands and head to
       // overlays.

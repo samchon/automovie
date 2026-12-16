@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionLeggedMoved, IAutoMovieMotionLeggedSupportBinding } from "@automovie/interface";
 
-import type { LeggedCarriage } from "../../nonhuman-locomotion/LeggedCarriage";
+import type { IMotionPoseProjection } from "../IMotionPoseProjection";
 import type { ILeggedSupportGeneration } from "./ILeggedSupportGeneration";
 import type { ILeggedTimingGeneration } from "./ILeggedTimingGeneration";
 import { sameLeggedBinding } from "./sameLeggedBinding";
@@ -21,12 +21,12 @@ export function bindLeggedSupport(
     previous.result.success &&
     sameLeggedBinding(previous.binding, binding) &&
     !("ground" in binding.value) &&
-    previous.carriage !== undefined
+    previous.projection !== undefined
   ) return previous;
-  let carriage: LeggedCarriage<string> | undefined;
+  let projection: IMotionPoseProjection<string> | undefined;
   const result: ILeggedSupportGeneration["result"] = timing.reader.move(
     binding.value,
-    (read: LeggedCarriage<string>): void => { carriage = read; },
+    (read: IMotionPoseProjection<string>): void => { projection = read; },
   );
   if (result.success) {
     // The plan owns its arrays and projected trajectory labels. The entity
@@ -39,5 +39,5 @@ export function bindLeggedSupport(
     Object.freeze(result.value);
     Object.freeze(result);
   }
-  return { timing, binding, result, carriage };
+  return { timing, binding, result, projection };
 }

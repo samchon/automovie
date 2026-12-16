@@ -19,10 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { SAMPLE } from "../ensemble/human-formation/SAMPLE";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
@@ -32,10 +30,13 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
 import { walkCuts } from "../locomotion/walkCuts";
 import { walkWalking } from "../locomotion/walkWalking";
+import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
+import type { IMotionGaitFit } from "../motion-compiler/composition/IMotionGaitFit";
 import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { contestPalm } from "./prepare-high-hand-contest/contestPalm";
+import { fitGuardGait } from "./prepare-human-court-guard/fitGuardGait";
 import type { GuardInstant } from "./prepare-human-court-guard/GuardInstant";
 import type { GuardPhase } from "./prepare-human-court-guard/GuardPhase";
 import { prepareGuard } from "./prepare-human-court-guard/prepareGuard";
@@ -227,8 +228,8 @@ export function prepareHumanCourtGuard(
         ...prefixClock, errors: [...refusal.errors, ...prefixClock.errors],
       }, refusal);
       const prefix: typeof prefixClock.value = prefixClock.value;
-      const standing: ReturnType<typeof AutoMovieMotionHumanBase.enteredStanding> =
-        AutoMovieMotionHumanBase.enteredStanding(context, { phases: prefix });
+      const standing: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> =
+        compileMotionFoundation("enteredStanding")(context, prefix);
       if (!standing.success)
         return withContactWarnings({
           ...standing, errors: [...refusal.errors, ...standing.errors],
@@ -250,9 +251,9 @@ export function prepareHumanCourtGuard(
       });
     }
   }
-  const route: ReturnType<typeof AutoMovieMotionHumanStep.gait> | undefined = inPlace
+  const fit: IMotionGaitFit | undefined = inPlace
     ? undefined
-    : AutoMovieMotionHumanStep.gait(
+    : fitGuardGait(
         { ...context, params },
         {
           gait: {
@@ -264,6 +265,7 @@ export function prepareHumanCourtGuard(
           },
         },
       );
+  const route: IMotionGaitFit["gait"] | undefined = fit?.gait;
   const rejectedRoute: Extract<NonNullable<typeof route>, { success: false }> | undefined = route?.success === false
     ? route
     : undefined;
@@ -273,7 +275,7 @@ export function prepareHumanCourtGuard(
     ...(rejectedRoute?.errors ?? []),
   ];
   if (rejectedRoute?.value === null) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
-  const gait: NonNullable<ReturnType<typeof AutoMovieMotionHumanStep.gait>["value"]> | undefined =
+  const gait: NonNullable<IMotionGaitFit["gait"]["value"]> | undefined =
     route?.value ?? undefined;
   const requestedDuration: number = last.time - context.offset;
   const duration: number = Math.max(gait?.end ?? 0, requestedDuration);
@@ -294,44 +296,9 @@ export function prepareHumanCourtGuard(
   // When the defensive footwork arrives before the requested guard window
   // ends, hold the settled crouched stance and its terminal foot plants for
   // the remainder of `seconds` instead of truncating the action early.
-  const heldGait: IAutoMovieMotionHumanPreparedPart | undefined =
-    gait === undefined
-      ? undefined
-      : gait.end < duration - 1e-6
-        ? {
-            ...gait,
-            tracks: gait.tracks.map((track) => {
-              if (track.end < gait.end - 1e-6) return track;
-              if (track.type === "posture") {
-                const limit: number = gait.end;
-                return {
-                  ...track,
-                  end: duration,
-                  read: (t: number) => track.read(Math.min(t, limit)),
-                  ...(track.prepareRead === undefined
-                    ? {}
-                    : {
-                        prepareRead: (channels) => {
-                          const bound = track.prepareRead!(channels);
-                          return (t: number) => bound(Math.min(t, limit));
-                        },
-                      }),
-                };
-              }
-              return { ...track, end: duration };
-            }),
-            contacts: gait.contacts.map((contact) => {
-              const scale: number = gait.end / duration;
-              return {
-                ...contact,
-                start: contact.start * scale,
-                end: contact.end >= 1 - 1e-6 ? 1 : contact.end * scale,
-              };
-            }),
-          }
-        : gait;
-  const placed: ReturnType<typeof AutoMovieMotionHumanBase.enteredStanding> = heldGait === undefined
-    ? AutoMovieMotionHumanBase.enteredStanding(context, { phases })
+  const heldGait: IAutoMovieMotionHumanPreparedPart | undefined = fit?.hold(duration);
+  const placed: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> = heldGait === undefined
+    ? compileMotionFoundation("enteredStanding")(context, phases)
     : { success: true, value: heldGait };
   if (!placed.success)
     return withContactWarnings({ ...placed, errors: [...errors, ...placed.errors] }, { warnings });

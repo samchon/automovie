@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
 
-import type { LeggedCarriage } from "../../nonhuman-locomotion/LeggedCarriage";
+import type { IMotionPoseProjection } from "../IMotionPoseProjection";
 
 /** Private readers of one immutable footfall generation. */
 export interface ILeggedTransport<Gait extends string, Effector extends string> {
@@ -16,6 +16,6 @@ export interface ILeggedTransport<Gait extends string, Effector extends string> 
       IAutoMovieMotionLegged.IMove<Gait, Effector, Link, string>,
       "entity" | "neck" | "ground" | "lean" | "tail"
     >,
-    receive?: (carriage: LeggedCarriage<Link>) => void,
+    receive?: (projection: IMotionPoseProjection<Link>) => void,
   ): IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Link>;
 }

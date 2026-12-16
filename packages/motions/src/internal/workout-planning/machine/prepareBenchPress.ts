@@ -19,13 +19,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
+import type { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 import { MAT_POSES } from "../../exercise-floor/MAT_POSES";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
@@ -37,6 +36,7 @@ import { UP } from "../../reference-frames/UP";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import { prepareBenchPressSupport } from "./prepareBenchPressSupport";
+import { supportBenchPress } from "./supportBenchPress";
 
 /** Place the actual bar on the two-hand path while the back bears on the bench. */
 export function prepareBenchPress(
@@ -126,17 +126,16 @@ export function prepareBenchPress(
     target: { type: "site", entity: on.subject, site: on.point ?? "surface" },
     start: "lower1",
   };
-  return withContactWarnings(prepareHumanSupportedAction(
+  return withContactWarnings(supportBenchPress(
     context,
-    phases,
-    AutoMovieMotionHumanBase.support(context, {
+    {
       phases, ends: "lying", balance: "free",
       contacts: [...SIDES.map((side: AutoMovieHumanSide): ReturnType<typeof AutoMovieMotionHumanFoot.entryContact<string>> => AutoMovieMotionHumanFoot.entryContact<string>(context, side)), target],
       keys: [
         { time: "lower1", posture: lying },
         { time: "end", posture: lying },
       ],
-    }),
+    },
     (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
       const laid: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
       const time: number = phases.time("lower1");

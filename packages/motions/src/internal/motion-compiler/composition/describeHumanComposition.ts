@@ -54,7 +54,10 @@ export function describeHumanComposition<Phase extends string, Alias extends str
           previous,
         }
       : part.type === "prepared"
-      ? { type: "prepared", index: part.index, operands: [], guard: "timed", previous }
+      ? {
+          type: "prepared", index: part.index, operands: [], guard: "timed", previous,
+          ...(part.requires !== undefined && { requires: part.requires.map((slot: number): number => positions[slot]!) }),
+        }
       : { type: part.type, operands: [0], guard: "timed", previous,
           ...(part.type === "entered" && part.bindEnds && { bindEnds: true as const }) });
     previous = signatures.length - 1;

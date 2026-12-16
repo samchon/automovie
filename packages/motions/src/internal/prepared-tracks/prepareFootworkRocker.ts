@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareFootworkSamples } from "../foot-support/prepareFootworkSamples";
+import type { IMotionDemand } from "../motion-compiler/demand/IMotionDemand";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../foot-support/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 
@@ -19,12 +19,13 @@ import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 export function prepareFootworkRocker(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  demand: IMotionDemand,
 ): (
   foot: IAutoMovieMotionHumanFoot.IPlacement,
   degrees: number,
 ) => IAutoMovieMotionHumanFoot.IPlacement {
   const pitch: typeof HUMAN_FOOT_ROTATION_PITCH =
-    prepareFootworkSamples(HUMAN_FOOT_ROTATION_PITCH);
+    demand.sample({ type: "owned", read: HUMAN_FOOT_ROTATION_PITCH }).read;
   const ball: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
   return (
     foot: IAutoMovieMotionHumanFoot.IPlacement,

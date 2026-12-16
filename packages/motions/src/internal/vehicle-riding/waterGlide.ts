@@ -5,17 +5,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { approachClock } from "./approachClock";
-import { gripPair } from "./gripPair";
-import { prepareRidingGrips } from "./prepareRidingGrips";
-import { prepareHumanBaseSummary } from "../part-composition/prepareHumanBaseSummary";
+import { prepareWaterGlide } from "./prepareWaterGlide";
 
 /** Use the same deck law for the three supplied sources of pull. */
 export function waterGlide(
@@ -37,31 +30,21 @@ export function waterGlide(
     cue,
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanBase.glide> = AutoMovieMotionHumanBase.glide(
-    context,
-    {
-      phases,
-      on: { type: "deck", feet, pull },
-      ...(crouch === undefined ? {} : { crouch }),
-    },
-  );
-  // The refused glide's own span has no clock form; keep its event-free prefix.
-  if (!prepared.success) return withContactWarnings(prepared.value === null
-    ? { ...prepared, value: null }
-    : prepareHumanBaseSummary(context, {
-        summaries: [{ end: prepared.value.end, events: () => [] }],
-        parts: [prepared],
-      }), clock);
-  const base: typeof prepared.value = prepared.value;
-  return withContactWarnings(
-    prepareRidingGrips(context, {
-      clocks: [phases],
-      parts: [prepared],
-      contexts: [AutoMovieMotionHumanAuthoring.over(context, [base])],
-      operands: gripPair(grips, cue, base),
-      decisive: cue,
-    }),
-    clock,
-  );
+  // Each grip judges its reach on the glide beneath it.
+  return prepareWaterGlide(context, {
+    clocks: [clock.value],
+    operands: [
+      {
+        type: "glide",
+        timing: clock,
+        props: {
+          on: { type: "deck", feet, pull },
+          ...(crouch === undefined ? {} : { crouch }),
+        },
+      },
+      { type: "gripOn", beneath: true, props: { target: grips.left, side: "left", time: cue, take: false } },
+      { type: "gripOn", beneath: true, props: { target: grips.right, side: "right", time: cue, take: false } },
+    ],
+    decisive: cue,
+  });
 }

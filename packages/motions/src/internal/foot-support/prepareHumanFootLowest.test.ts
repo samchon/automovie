@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareMotionDemand } from "../motion-compiler/demand/prepareMotionDemand";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareHumanFootLowest } from "./prepareHumanFootLowest";
 import { prepareHumanFootSole } from "./prepareHumanFootSole";
@@ -42,9 +43,9 @@ test("vertical sole projection matches the complete tilted outline and keeps bor
     rotation: turn(-20),
   };
   const full: ReturnType<typeof prepareHumanFootSole> = prepareHumanFootSole(profile, "left");
-  const height: ReturnType<typeof prepareHumanFootLowest> = prepareHumanFootLowest(profile, "left", true);
+  const height: ReturnType<typeof prepareHumanFootLowest> = prepareHumanFootLowest(profile, "left", "materialized");
   const fit: ReturnType<typeof prepareHumanFootSwing> =
-    prepareHumanFootSwing(profile, "left", placed, end, 0.06, 0, "flat");
+    prepareHumanFootSwing(profile, "left", placed, end, 0.06, 0, prepareMotionDemand());
   const live: typeof fit = prepareHumanFootSwing(profile, "left", placed, end, 0.06);
   const original: IAutoMovieMotionHumanFoot.IPlacement = fit(0.5);
   const before: number = original.ankle.y;

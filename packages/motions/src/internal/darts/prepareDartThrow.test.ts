@@ -2,7 +2,11 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -78,6 +82,27 @@ describe("prepareDartThrow", () => {
     const handGrip = prepared.contacts.find((c) => c.part === "rightHand" && c.kind === "grip");
     assert.ok(handGrip !== undefined);
     assert.ok(Math.abs(handGrip.end - 0.5) <= 1e-9);
+  });
+
+  test("a launch at an absent board ends the throw with the keyed arm and no released dart", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const refused: ReturnType<typeof prepareDartThrow> = prepareDartThrow(
+      motionActionContext<AutoMovieMotionHumanDarts.IThrow>(body, dartParams(), {
+        holds: { right: "dart" },
+        props: [{
+          subject: "dart",
+          frame: { position: { x: 0, y: 1.5, z: 0.3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          points: {},
+          affordances: [],
+        }],
+      }),
+    );
+    // Only the launch names the board, and the hand never opens on a dart
+    // that is not released.
+    assert.ok(!refused.success && refused.value !== null);
+    assert.deepEqual(refused.errors.map(({ value }: IAutoMovieMotionError): unknown => value), ["dartboard"]);
+    assert.deepEqual(refused.value.launches, []);
+    assert.equal(refused.value.decisive, undefined);
   });
 
   test("refuses a seated performer or an unheld dart", async () => {

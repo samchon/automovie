@@ -6,19 +6,17 @@ import type {
   IAutoMovieMotionHumanGroup,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRandom,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGesture } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
 import type { GroupReactionPhase } from "./GroupReactionPhase";
 import { groupReactionSettled } from "./groupReactionSettled";
+import { placeGroupReactionStroke } from "./placeGroupReactionStroke";
 import { prepareGroupLook } from "./prepareGroupLook";
 import { prepareGroupRefusal } from "./prepareGroupRefusal";
 import { prepareGroupUnfocused } from "./prepareGroupUnfocused";
@@ -74,27 +72,8 @@ export function prepareGroupReaction(
   ];
   if (!clock.success) return warnings.length === 0 ? clock : { ...clock, warnings };
   const phases: IAutoMovieMotionHumanPhases<GroupReactionPhase | "start" | "end"> = clock.value;
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
-  const entered: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(strokeContext, { phases: stroke.phases });
-  const bound: ReturnType<typeof stroke.bind> = stroke.bind(stroke.phases, [
-    entered,
-  ]);
-  if (!bound.success)
-    return withTimingWarnings(prepareGroupRefusal(context, { clocks: [phases], parts: [base, bound] }));
-  warnings.push(...(bound.warnings ?? []));
-  const changed: IAutoMovieMotionHumanPreparedPart = bound.value.part;
-  const placed: ReturnType<typeof retimeHumanPart> = retimeHumanPart({
-    ...changed,
-    // The enclosing action carries the entered support through all phases.
-    contacts: [],
-    ...(base.ends === undefined ? {} : { ends: base.ends }),
-  }, {
-    offset: delay,
-    scale: 1,
-    sourceEnd: stroke.phases.end,
-    targetEnd: phases.end,
+  const { base, placed }: ReturnType<typeof placeGroupReactionStroke> = placeGroupReactionStroke(context, {
+    strokeContext, stroke, phases, delay,
   });
   if (!placed.success)
     return withTimingWarnings(prepareGroupRefusal(context, { clocks: [phases], parts: [base, placed] }));

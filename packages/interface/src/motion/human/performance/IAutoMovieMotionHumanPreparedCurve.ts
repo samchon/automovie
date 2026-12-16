@@ -3,7 +3,11 @@
  * reading it cannot prepare anything.
  */
 export interface IAutoMovieMotionHumanPreparedCurve {
-  /** Key times, action seconds, increasing, one more than the segments. */
+  /**
+   * Strictly increasing action seconds, one more than the segments.
+   * Internal playback can translate distinct cuts onto one film second
+   * after the opening span. The later segment owns that second.
+   */
   times: readonly number[];
 
   /** Values per key: 1 for a number, 3 for a vector, 4 for a quaternion. */

@@ -22,8 +22,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HUMAN_ARM_CLEARANCE_DIGITS";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -351,16 +349,10 @@ export function prepareArmWrestleRole(
     },
     hands: ["right"],
   };
-  const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
-    plan,
-    context,
-  );
-  if (!placed.success && placed.value === null)
-    return withContactWarnings({ ...placed, value: null }, met, clock);
   return withContactWarnings(
     compileArmWrestleRole(context, {
       clocks: [phases],
-      parts: [{ ...placed, value: prepareHumanPlan(placed.value!) }],
+      operands: [{ type: "actionPlan", props: { plan } }],
     }),
     met,
     clock,

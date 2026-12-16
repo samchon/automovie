@@ -1,19 +1,55 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBinding,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
+import { motionActionContext } from "../../test/motions/motionActionContext";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { compileFittedSteps } from "./compileFittedSteps";
 
+test("a refused fall keeps entry findings and times the retained descent once", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const entry: IAutoMovieMotionError = toHumanMotionError({
+    kind: "parameter", axis: "entry", value: 0, reason: "Exit delayed.", fix: "Allow more time.",
+  }, 0, undefined, "warning");
+  const fall: ReturnType<typeof compileFittedSteps<"fall">> = compileFittedSteps("fall", { decisive: "touchdown" });
+  const observed: number[] = [];
+  const warnings: (IAutoMovieMotionError | undefined)[] = [];
+  for (const height of [1, 2500]) {
+    const canopy: IAutoMovieMotionHumanFlight.ICanopy = { height, drag: 35, inflation: 1.2 };
+    let clocks: number = 0;
+    const context: IAutoMovieMotionHumanActionContext = {
+      ...motionActionContext(body, {}, {
+        at: { x: 0, y: 2400, z: 0 }, base: { kind: "airborne" }, supports: [],
+      }),
+      get tempo(): number { ++clocks; return 1; },
+    };
+    const result: ReturnType<typeof fall> = fall(context, {
+      props: { drag: 0.5, canopy }, canopy, entry: { warnings: [entry] },
+    }, {});
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.axis, "canopy.height");
+    assert.equal(result.value === null, height > 2400);
+    observed.push(clocks);
+    warnings.push(result.warnings?.[0]);
+  }
+  assert.deepEqual(observed, [1, 0]);
+  assert.equal(warnings[0], entry);
+  assert.equal(warnings[1], entry);
+});
+
 test("failed fitted steps never activate the clock's publication policy", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
-  const dormant: Pick<IAutoMovieMotionHumanBinding, "interrupts" | "yields"> = {
+  const dormant: { readonly interrupts: never; readonly yields: never } = {
     get interrupts(): never { throw new Error("No cuts for an unplaced action"); },
     get yields(): never { throw new Error("No channels for an unplaced action"); },
   };

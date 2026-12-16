@@ -6,14 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanBaseSummary } from "../part-composition/prepareHumanBaseSummary";
+import { prepareRollerGlide } from "./prepareRollerGlide";
 
 /**
  * Push left, push right, then coast or brake on two worn roller skates.
@@ -59,34 +56,24 @@ export function vehicleRidingRollerSkate(
     },
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const glide: ReturnType<typeof AutoMovieMotionHumanBase.glide> = AutoMovieMotionHumanBase.glide(
-    context,
-    {
-      phases,
-      on: {
-        type: "runner",
-        ...route,
-        start: "start",
-        end: "end",
-        strokes: [
-          { side: "left", start: "leftPush", end: "rightPush" },
-          { side: "right", start: "rightPush", end: "coast" },
-        ],
+  return prepareRollerGlide(context, {
+    clocks: [clock.value],
+    operands: [{
+      type: "glide",
+      timing: clock,
+      props: {
+        on: {
+          type: "runner",
+          ...route,
+          start: "start",
+          end: "end",
+          strokes: [
+            { side: "left", start: "leftPush", end: "rightPush" },
+            { side: "right", start: "rightPush", end: "coast" },
+          ],
+        },
+        ...(crouch === undefined ? {} : { crouch }),
       },
-      ...(crouch === undefined ? {} : { crouch }),
-    },
-  );
-  const base: typeof glide = withContactWarnings(glide, clock);
-  // The refused glide's own span has no clock form; keep its event-free prefix.
-  if (!glide.success && glide.value !== null)
-    return prepareHumanBaseSummary(context, {
-      summaries: [{ end: glide.value.end, events: () => [] }],
-      parts: [base],
-    });
-  return prepareHumanBaseOnly(context, {
-    clocks: [phases],
-    parts: [base],
-    ...(glide.success ? { decisive: "leftPush" } : {}),
+    }],
   });
 }

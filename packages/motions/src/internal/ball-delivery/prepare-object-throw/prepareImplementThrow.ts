@@ -21,13 +21,11 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanDominance,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
   AutoMovieMotionHumanVariation,
 } from "../../../primitives/human/authoring";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
@@ -43,8 +41,8 @@ import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { reportHumanVariations } from "../../seeded-variation/reportHumanVariations";
 import { THROW_CUTS } from "../../throwing/THROW_CUTS";
 import type { IDelivery } from "../prepare-styled-sport-ball-throw/IDelivery";
-import { prepareHumanBaseWithTail } from "../../part-composition/prepareHumanBaseWithTail";
 import { OBJECT_DELIVERY } from "./OBJECT_DELIVERY";
+import { prepareImplementRelease } from "./prepareImplementRelease";
 import { resolveThrowAttitude } from "./resolveThrowAttitude";
 
 /**
@@ -299,38 +297,9 @@ export function prepareImplementThrow(
     );
   const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end"> =
     timed.value;
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
   const strikeSpeed: number = Math.max(
     1e-3,
     handSpeed > 1e-6 ? handSpeed : AutoMovieCoreVector3.length(launchVelocity),
-  );
-  const armPart: ReturnType<
-    typeof AutoMovieMotionHumanReach.strike<Phase | "start" | "end">
-  > = AutoMovieMotionHumanReach.strike(
-    AutoMovieMotionHumanAuthoring.over(context, [base]),
-    {
-      phases,
-      side,
-      limb: `${side}Arm`,
-      goal: {
-        effector: { type: "held", prop: implement.prop },
-        target: { type: "world", transform: release },
-      },
-      drive: {
-        type: "speed",
-        speed: strikeSpeed,
-      },
-      impact: 1,
-      through: AutoMovieCoreQuaternion.rotateVector(
-        AutoMovieCoreQuaternion.inverse(release.rotation),
-        handDirection,
-      ),
-      follow: row.follow * arm,
-      start: "start",
-      time: "release",
-      end: "end",
-    },
   );
   const sphere: IAutoMoviePhysicalShapeSphere | undefined =
     AutoMovieMotionHumanCustody.rigidSphere(projectileBinding.value.prop);
@@ -371,11 +340,33 @@ export function prepareImplementThrow(
     holds: [humanHeldHold(context, carried.value)],
   });
   return withContactWarnings(
-    prepareHumanBaseWithTail(context, {
+    prepareImplementRelease(context, {
       clocks: [phases],
-      parts: [base],
+      operands: [{
+        type: "reachStrike",
+        props: {
+          side,
+          limb: `${side}Arm`,
+          goal: {
+            effector: { type: "held", prop: implement.prop },
+            target: { type: "world", transform: release },
+          },
+          drive: {
+            type: "speed",
+            speed: strikeSpeed,
+          },
+          impact: 1,
+          through: AutoMovieCoreQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.inverse(release.rotation),
+            handDirection,
+          ),
+          follow: row.follow * arm,
+          start: "start",
+          time: "release",
+          end: "end",
+        },
+      }],
       tails: [[
-        armPart,
         launchPart,
         reportHumanVariations([
           spread.use,
@@ -385,7 +376,6 @@ export function prepareImplementThrow(
           shift.use,
         ]),
       ]],
-      decisive: "release",
       interrupts: THROW_CUTS,
     }),
     carried,

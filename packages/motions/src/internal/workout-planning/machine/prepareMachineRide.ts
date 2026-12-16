@@ -8,13 +8,11 @@ import type {
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedDrive,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../../action-entry/admitHumanEntryFreeHand";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
@@ -23,12 +21,11 @@ import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHum
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { composeHumanPropSite } from "../../object-articulation/composeHumanPropSite";
 import { prepareHumanObjectAffordance } from "../../object-articulation/prepareHumanObjectAffordance";
-import { prepareHumanBaseWithPart } from "../../part-composition/prepareHumanBaseWithPart";
-import { prepareHumanBaseWithParts } from "../../part-composition/prepareHumanBaseWithParts";
 import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { UP } from "../../reference-frames/UP";
 import { HUMAN_RIDE_TAKE } from "../../rider-placement/riding/HUMAN_RIDE_TAKE";
+import { compileMachineRide } from "./compileMachineRide";
 import { prepareMachineSlider } from "./prepareMachineSlider";
 
 /** Bind one prepared articulation clock to the machine and the seated contact reader. */
@@ -175,13 +172,13 @@ export function prepareMachineRide(
       },
     },
   };
-  const fitted: ReturnType<typeof AutoMovieMotionHumanBase.seatedRide> = AutoMovieMotionHumanBase.seatedRide(
-    {
+  return compileMachineRide(context, {
+    context: {
       ...context,
       prop: (subject: string): IAutoMovieMotionHumanPropReader =>
         subject === sites.on ? bodyReader : context.prop(subject),
     },
-    {
+    props: {
       on: sites.on,
       seat: sites.seat,
       feet: sites.feet,
@@ -189,22 +186,10 @@ export function prepareMachineRide(
       duration: phases.end,
       placeFeet: true,
     },
-  );
-  const driven: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-    drives,
-  });
-  if (!fitted.success) {
-    if (fitted.value === null) return { ...fitted, value: null };
-    return prepareHumanBaseWithParts<"riding">(context, {
-      clocks: [fitted.value.phases],
-      parts: [fitted.value.base, driven, { ...fitted, value: null }],
-    });
-  }
-  return prepareHumanBaseWithPart(context, {
-    clocks: [phases],
-    parts: [{ ...fitted, value: fitted.value.base }, driven],
+    phases,
+    driven: prepareHumanPart({ drives }),
     decisive,
-  });
+  }, {});
 
   function refused(finding: IHumanMotionAbortProps): ReturnType<typeof humanValidationFailure> {
     return humanValidationFailure(context, [finding]);

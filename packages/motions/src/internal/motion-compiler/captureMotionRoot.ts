@@ -12,8 +12,9 @@ export function captureMotionRoot(
   instant: number,
   start: number,
   end: number,
+  prepared?: IAutoMovieMotionEntityPlan["root"],
 ): IAutoMovieMotionTransformTrack | undefined {
-  const root: IAutoMovieMotionEntityPlan["root"] = plan.root;
+  const root: IAutoMovieMotionEntityPlan["root"] = prepared ?? plan.root;
   const frame: IAutoMovieRigidTransform = root === undefined
     ? plan.pose(instant).root
     : root.call(plan, instant);

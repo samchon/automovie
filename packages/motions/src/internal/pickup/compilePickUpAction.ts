@@ -1,18 +1,9 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
+import { compileMotionAction } from "../motion-compiler/composition/compileMotionAction";
+import { compileMotionSummary } from "../motion-compiler/composition/compileMotionSummary";
 
 /**
- * The pickup over its carrier with the grip, lift and carry.
- * The occurrence binds the realized clock, the base, the parts and the cuts.
+ * The pickup's grip, lift and carry played over its carrier.
+ * Each occurrence binds its own cut table.
  */
-export const compilePickUpAction: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
-  prepareBuiltinMotion<string>(() =>
-    AutoMovieMotionCompiler.human<string>({
-      type: "human",
-      timing: { type: "summary", index: 0 },
-      base: { type: "prepared", index: 0 },
-      parts: [],
-      tail: { type: "prepared", index: 0 },
-      policy: { family: "pickUp", overlay: true },
-    }),
-  );
+export const compilePickUpAction: ReturnType<typeof compileMotionAction<"pickUp">> =
+  compileMotionAction("pickUp", compileMotionSummary("tail", { family: "pickUp", overlay: true }));

@@ -1,27 +1,26 @@
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartHandShape,
+  IAutoMovieMotionHumanPartReachStrike,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanThrowing } from "../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { prepareHumanBaseWithTail } from "../part-composition/prepareHumanBaseWithTail";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { THROW_CUTS } from "./THROW_CUTS";
-import { prepareReleaseHand } from "./prepareReleaseHand";
+import { prepareBallThrow } from "./throwing-throw-object/prepareBallThrow";
+import { prepareEmptyHandThrow } from "./throwing-throw-object/prepareEmptyHandThrow";
 
 /**
  * Deliver a sports ball one-handed from planted feet, with the parts of a
@@ -75,65 +74,61 @@ export function throwingThrowObject(
   );
   if (!timed.success) return timed;
   const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end"> = timed.value;
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
-  const arm: ReturnType<typeof AutoMovieMotionHumanReach.strike<Phase | "start" | "end">> =
-    AutoMovieMotionHumanReach.strike(
-      AutoMovieMotionHumanAuthoring.over(context, [base]),
-      {
-        phases,
-        side,
-        limb: `${side}Arm`,
-        goal: {
-          effector:
-            ball === undefined
-              ? { type: "hand", side }
-              : { type: "held", prop: ball },
-          target: { type: "world", transform: release },
-        },
-        drive: {
-          type: "speed",
-          speed: AutoMovieCoreVector3.length(velocity),
-        },
-        impact: 1,
-        through: AutoMovieCoreQuaternion.rotateVector(
-          AutoMovieCoreQuaternion.inverse(release.rotation),
-          AutoMovieCoreVector3.normalize(velocity),
-        ),
-        follow,
-        start: "start",
-        time: "release",
-        end: "end",
+  const arm: IAutoMovieMotionHumanPartReachStrike<Phase | "start" | "end"> = {
+    type: "reachStrike",
+    props: {
+      side,
+      limb: `${side}Arm`,
+      goal: {
+        effector:
+          ball === undefined
+            ? { type: "hand", side }
+            : { type: "held", prop: ball },
+        target: { type: "world", transform: release },
       },
-    );
-  const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> | undefined =
-    ball === undefined || !arm.success
-      ? undefined
-      : AutoMovieMotionHumanCustody.prepareLaunch(
-          AutoMovieMotionHumanAuthoring.over(context, [base, arm.value]),
-          {
-            phases,
-            prop: ball,
-            sides: [side],
-            time: "release",
-            aim: { type: "velocity", velocity },
-            followDisplayedHand: true,
-          },
-        );
-  return prepareHumanBaseWithTail(context, {
+      drive: {
+        type: "speed",
+        speed: AutoMovieCoreVector3.length(velocity),
+      },
+      impact: 1,
+      through: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(release.rotation),
+        AutoMovieCoreVector3.normalize(velocity),
+      ),
+      follow,
+      start: "start",
+      time: "release",
+      end: "end",
+    },
+  };
+  const fingers: IAutoMovieMotionHumanPartHandShape<Phase | "start" | "end"> = {
+    type: "handShape",
+    props: { side, shape: "flat", start: "release" },
+  };
+  if (ball === undefined)
+    return prepareEmptyHandThrow(context, {
+      clocks: [phases],
+      operands: [arm, fingers],
+      tails: [extra],
+      interrupts: THROW_CUTS,
+    });
+  return prepareBallThrow(context, {
     clocks: [phases],
-    parts: [base],
-    tails: [[
+    operands: [
       arm,
-      ...prepareReleaseHand(context, {
-        phases,
-        side,
-        shape: "flat",
-        start: "release",
-      }, launch),
-      ...extra,
-    ]],
-    decisive: "release",
+      {
+        type: "custodyLaunch",
+        props: {
+          prop: ball,
+          sides: [side],
+          time: "release",
+          aim: { type: "velocity", velocity },
+          followDisplayedHand: true,
+        },
+      },
+      fingers,
+    ],
+    tails: [extra],
     interrupts: THROW_CUTS,
   });
 }

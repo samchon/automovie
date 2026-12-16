@@ -54,18 +54,26 @@ export function prepareMotionProgram(
         accepted: true, next: {}, onEvent, identities: 0,
       };
       let value: readonly IAutoMovieMotionOutput[];
-      if (roots.length === 1)
-        value = executeMotionBlock(run, blocks.get(roots[0]!)!, env, { root: 0 });
-      else {
-        const combined: IAutoMovieMotionOutput[] = [];
-        for (const [root, definition] of roots.entries()) {
-          const outputs: readonly IAutoMovieMotionOutput[] = executeMotionBlock(
-            run, blocks.get(definition)!, env, { root },
-          );
-          for (const output of outputs) combined.push(output);
-          if (errors.length !== 0) break;
+      try {
+        if (roots.length === 1)
+          value = executeMotionBlock(run, blocks.get(roots[0]!)!, env, { root: 0 });
+        else {
+          const combined: IAutoMovieMotionOutput[] = [];
+          for (const [root, definition] of roots.entries()) {
+            const outputs: readonly IAutoMovieMotionOutput[] = executeMotionBlock(
+              run, blocks.get(definition)!, env, { root },
+            );
+            for (const output of outputs) combined.push(output);
+            if (errors.length !== 0) break;
+          }
+          value = combined;
         }
-        value = combined;
+      } finally {
+        run.demand?.close();
+        if (run.entities !== undefined) {
+          for (const entity of run.entities.values()) entity.close();
+          run.entities.clear();
+        }
       }
       if (errors.length !== 0)
         return { success: false, value: value.length === 0 ? null : value, errors };

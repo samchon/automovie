@@ -42,12 +42,7 @@ export function swimmingButterfly(
   return withContactWarnings(
     compileSwimmingButterfly(context, {
       clocks: [clock.value],
-      parts: [AutoMovieMotionHumanBase.swim(context, {
-        ...request,
-        phases: clock.value,
-        start: "start",
-        end: "end",
-      })],
+      operands: [{ type: "swim", props: { ...request, start: "start", end: "end" } }],
       interrupts: SURFACE_SWIM_CUTS,
     }),
     entered,

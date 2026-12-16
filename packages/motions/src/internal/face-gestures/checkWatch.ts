@@ -3,16 +3,13 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { handToFace } from "../held-prop/handToFace";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { prepareFaceSummary } from "./prepareFaceSummary";
+import { compileFaceGesture } from "./compileFaceGesture";
 
 /** Read the left wrist at `atWatch` and bring it back after the hold. */
 export function checkWatch(
   context: IAutoMovieMotionHumanActionContext,
-): ReturnType<typeof prepareFaceSummary> {
+): ReturnType<typeof compileFaceGesture> {
   const hand = admitHumanEntryFreeHand(context, { side: "left", axis: "hand" });
   if (!hand.success) return hand;
   const task = handToFace.plan({
@@ -40,15 +37,5 @@ export function checkWatch(
         },
       },
     });
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
-    task,
-    context,
-  );
-  if (placed.value === null) return noHumanMotionValue(placed);
-  const motion: typeof placed.value = placed.value;
-  return prepareFaceSummary(context, {
-    summaries: [{ end: motion.end, events: () => [] }],
-    parts: [{ ...placed, value: prepareHumanPlan(motion) }],
-    decisive: "atWatch",
-  });
+  return compileFaceGesture(context, task, { decisive: "atWatch" });
 }

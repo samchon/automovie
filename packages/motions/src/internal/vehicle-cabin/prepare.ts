@@ -104,7 +104,7 @@ export function prepare(
           props: {
             side: "left",
             get target(): IAutoMovieMotionFrameTargetSite { return feet.left; },
-            start: "start", end: "end", track: "live",
+            start: "start", end: "end", track: "live", fall: 0,
           },
         },
         {
@@ -112,7 +112,7 @@ export function prepare(
           props: {
             side: "right",
             get target(): IAutoMovieMotionFrameTargetSite { return feet.right; },
-            start: "start", end: "end", track: "live",
+            start: "start", end: "end", track: "live", fall: 0,
           },
         },
         {

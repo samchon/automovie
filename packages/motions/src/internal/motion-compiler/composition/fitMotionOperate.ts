@@ -1,12 +1,11 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBinding,
 } from "@automovie/interface";
 
 import { prepareGripOperate } from "../../grip/prepareGripOperate";
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
-import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
+import { fitMotionDuration } from "./fitMotionDuration";
+import type { IFittedStepBinding } from "./IFittedStepBinding";
 import type { IFittedStepRequests } from "./IFittedStepRequests";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
 
@@ -18,17 +17,8 @@ export function fitMotionOperate(
   cuts: Pick<IAutoMovieMotionHumanBinding, "interrupts" | "yields" | "balance">,
 ): ReturnType<typeof compose> {
   const fit: ReturnType<typeof prepareGripOperate> = prepareGripOperate(context, request);
-  if (fit.value === null) return noHumanMotionValue(fit);
-  const clock: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"operate">> =
-    prepareAuthoredHumanPhaseSequenceResult<"operate">(context, {
-      phases: [{ name: "operate", length: fit.value.end, fixed: true, event: false }],
-    });
-  const warnings: readonly IAutoMovieMotionError[] = [...(fit.warnings ?? []), ...(clock.warnings ?? [])];
-  if (!clock.success) return {
-    ...clock, errors: [...(fit.success ? [] : fit.errors), ...clock.errors], warnings,
-  };
-  return compose(context, {
-    clocks: [clock.value], parts: [{ ...fit, warnings }], ...cuts,
-    ...(fit.value.decisive === undefined ? {} : { decisive: fit.value.decisive }),
-  });
+  return fitMotionDuration<NonNullable<typeof fit.value>>(compose, context, "operate", fit,
+    (value: NonNullable<typeof fit.value>): number => value.end,
+    (value: NonNullable<typeof fit.value>): IFittedStepBinding => ({ base: value, ...cuts, decisive: value.decisive }),
+  );
 }

@@ -9,6 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IMotionFrameProjection } from "./IMotionFrameProjection";
+import type { IMotionPoseProjection } from "./IMotionPoseProjection";
+import { bindMotionEntity } from "./bindMotionEntity";
 import type { IMotionRun } from "./IMotionRun";
 import type { IMotionScope } from "./IMotionScope";
 import { captureMotionRoot } from "./captureMotionRoot";
@@ -26,7 +28,7 @@ export function bindMotionFrame(
   scope: IMotionScope,
   slot: number,
   request:
-    | { type: "capture"; command: IAutoMovieMotionCapture; plan: IAutoMovieMotionEntityPlan; instant: number; start: number; end: number }
+    | { type: "capture"; command: IAutoMovieMotionCapture; plan: IAutoMovieMotionEntityPlan; projection?: IMotionPoseProjection; instant: number; start: number; end: number }
     | { type: "track"; command: IAutoMovieMotionCurve | IAutoMovieMotionHold; start: number; end: number }
     | { type: "composeFrame"; command: IAutoMovieMotionComposeFrame; parent: IAutoMovieMotionTransformTrack; local: IAutoMovieMotionTransformTrack },
 ): IAutoMovieMotionTransformTrack | undefined {
@@ -61,7 +63,8 @@ export function bindMotionFrame(
     case "capture": {
       const { plan, instant, start, end }: typeof request = request;
       const frame: IAutoMovieMotionTransformTrack | undefined =
-        captureMotionRoot(request.command, plan, instant, start, end);
+        captureMotionRoot(request.command, plan, instant, start, end,
+          bindMotionEntity(run, plan, request.projection)?.root);
       if (frame === undefined) return undefined;
       entry = { type: "capture", generation, producer: origin, plan, instant, frame };
       break;

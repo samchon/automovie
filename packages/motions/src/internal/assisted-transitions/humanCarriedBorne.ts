@@ -4,10 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { prepareActionSummary } from "../action-preparation/prepareActionSummary";
 import { HUMAN_CARRIED_CARRIES } from "./HUMAN_CARRIED_CARRIES";
 import { HUMAN_CARRIED_TAKE } from "./HUMAN_CARRIED_TAKE";
-import { humanCarriedActBorne } from "./humanCarriedActBorne";
+import { compileHumanCarriedBorne } from "./compileHumanCarriedBorne";
 
 /**
  * Be carried in a named carry: the body takes the carry's key and rests on
@@ -31,22 +30,12 @@ import { humanCarriedActBorne } from "./humanCarriedActBorne";
 export function humanCarriedBorne(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBorne>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const carried: ReturnType<typeof humanCarriedActBorne> = humanCarriedActBorne(
-    context,
-    HUMAN_CARRIED_CARRIES,
-    HUMAN_CARRIED_TAKE,
-  );
-  if (!carried.success) return carried;
-  const result: ReturnType<typeof prepareActionSummary> = prepareActionSummary(context, {
-    summaries: [carried.value.phases],
-    parts: [carried.value.base],
-    tails: [carried.value.parts],
+  return compileHumanCarriedBorne(context, {
+    carries: HUMAN_CARRIED_CARRIES,
+    take: HUMAN_CARRIED_TAKE,
     interrupts: {
       any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
     },
     yields: ["head"],
   });
-  return carried.warnings === undefined
-    ? result
-    : { ...result, warnings: [...carried.warnings, ...(result.warnings ?? [])] };
 }

@@ -13,9 +13,7 @@ import type {
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanHelmetApproach } from "../apparel/overhead/prepareHumanHelmetApproach";
-import {
-  prepareAssembleHumanPosture,
-} from "../body-kinematics/prepareAssembleHumanPosture";
+import { compileLimbTracks } from "../motion-compiler/contact/compileLimbTracks";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -122,18 +120,15 @@ export function prepareCustodyShareResult<Instant extends string>(
   if (!traced.success) return decline(traced);
   warnings.push(...(traced.warnings ?? []));
   const course: IShareCourse = traced.value;
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
+  const limbs: ReturnType<typeof compileLimbTracks> | undefined =
     capture === undefined
-      ? prepareAssembleHumanPosture(context.body)
+      ? compileLimbTracks(context.body)
       : undefined;
   const still: ReturnType<typeof beneath> | undefined = capture === undefined
     ? undefined
     : beneath(0);
   if (still?.success === false) return decline(still);
   warnings.push(...(still?.warnings ?? []));
-  // Only fresh assemblies of recourse postures belong to this search.
-  // The opening and captured entry are borrowed and may change between reads.
-  let owned: WeakSet<IAutoMoviePose> | undefined;
   const courseKeys: Map<number, IAutoMovieRigidTransform> = new Map();
   function prepareKeys(
     postureAt: typeof beneath,
@@ -160,8 +155,7 @@ export function prepareCustodyShareResult<Instant extends string>(
         frame = placed.value;
         courseKeys.set(time, frame);
       }
-      const pose: IAutoMoviePose = assemble?.(posture).pose ?? context.entry.pose;
-      if (assemble !== undefined) owned?.add(pose);
+      const pose: IAutoMoviePose = limbs?.pose(posture) ?? context.entry.pose;
       keys.set(time, {
         time,
         frame,
@@ -222,9 +216,8 @@ export function prepareCustodyShareResult<Instant extends string>(
   if (!sampled.success) return decline(sampled);
   warnings.push(...(sampled.warnings ?? []));
   if (props.approach === "together") {
-    owned = new WeakSet<IAutoMoviePose>();
     const reached: ReturnType<typeof prepareShareApproach> = prepareShareApproach(
-      context, model, sampled.value(path[0]!.time), owned,
+      context, model, sampled.value(path[0]!.time),
     );
     if (!reached.success) return decline(reached);
     schedule.approach = reached.value;
@@ -271,7 +264,7 @@ export function prepareCustodyShareResult<Instant extends string>(
         const grip: IShareBinding = grips[index]!;
         const cached = arms.get(grip);
         if (cached !== undefined) return cached;
-        const arm = prepareHand(context, props, adjusted, holder, grip);
+        const arm = prepareHand(context, props, adjusted, holder, grip, limbs?.fit);
         arms.set(grip, arm);
         return arm;
       },

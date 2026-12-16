@@ -1,19 +1,10 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSwim,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { SURFACE_SWIM_CUTS } from "./SURFACE_SWIM_CUTS";
-import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
-import { prepareSurfaceSwimSummary } from "./prepareSurfaceSwimSummary";
+import { compileSurfaceSwim } from "./compileSurfaceSwim";
 
 /**
  * Prepare the stroke on its own clock and keep the final relaxed pose.
@@ -24,44 +15,6 @@ import { prepareSurfaceSwimSummary } from "./prepareSurfaceSwimSummary";
  */
 export function prepareSurfaceSwim(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const prepared: ReturnType<typeof prepareSurfaceStroke> = prepareSurfaceStroke(
-    context,
-  );
-  const stroke: IHumanPlan | null = prepared.value;
-  if (stroke === null) return noHumanMotionValue(prepared);
-  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "surface" | "end">, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        { name: "surface", length: stroke.end, fixed: true, event: false },
-      ],
-    });
-  if (!clock.success) {
-    const warnings: IAutoMovieMotionError[] = [
-      ...(prepared.warnings ?? []),
-      ...(clock.warnings ?? []),
-    ];
-    return {
-      ...clock,
-      errors: prepared.success
-        ? clock.errors
-        : [...prepared.errors, ...clock.errors],
-      ...(warnings.length === 0 ? {} : { warnings }),
-    };
-  }
-  const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-    prepareSurfaceSwimSummary(context, {
-      summaries: [{ ...clock.value, events: (): never[] => [] }],
-      parts: [{
-        ...prepared,
-        value: prepareHumanPlan({ ...stroke, base: { kind: "immersed" } }),
-      }],
-      interrupts: SURFACE_SWIM_CUTS,
-    });
-  return clock.warnings === undefined
-    ? result
-    : {
-        ...result,
-        warnings: [...clock.warnings, ...(result.warnings ?? [])],
-      };
+): ReturnType<typeof compileSurfaceSwim> {
+  return compileSurfaceSwim(context, context, { interrupts: SURFACE_SWIM_CUTS });
 }

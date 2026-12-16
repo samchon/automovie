@@ -79,3 +79,18 @@ test("interleaved degrees preserve each independent component across the prepare
   assert.ok(Object.is(first[0], 0) && Object.is(changed[0], 0));
   assert.equal(accesses, 2);
 });
+
+
+test("the shared Newton basis survives higher degree and caller mutations", (): void => {
+  // Linear data at integer seconds gives only exact forward differences.
+  // Require exact coefficients, including the sign of every zero term.
+  for (const degree of [6, 9, 6]) {
+    const values: number[] = Array.from({ length: degree + 1 },
+      (_: unknown, i: number): number => i === 0 ? -0 : -i);
+    const result: number[] = polynomialThroughReads(values, degree);
+    assert.equal(result.length, degree + 1);
+    for (const [power, coefficient] of result.entries())
+      assert.equal(coefficient, power === 1 ? -1 : 0);
+    result.fill(13);
+  }
+});

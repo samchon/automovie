@@ -10,4 +10,10 @@ export interface IAutoMovieMotionHumanPartPrepared {
    * @multipleOf 1
    */
   readonly index: number;
+
+  /**
+   * Earlier outcomes that must succeed before reading the binding.
+   * A suppressed result has no value, events or diagnostics.
+   */
+  readonly requires?: readonly number[];
 }

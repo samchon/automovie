@@ -13,14 +13,15 @@ import {
   type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanStep,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanCarrier } from "../../templates/carrier/AutoMovieMotionHumanCarrier";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import type { IMotionLocomotion } from "../motion-compiler/composition/IMotionLocomotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { locomoteCarrierPush } from "./locomoteCarrierPush";
 import { prepareCarrierPush } from "./prepareCarrierPush";
 import { releasedCuts } from "./releasedCuts";
 import { retentiveCuts } from "./retentiveCuts";
@@ -47,16 +48,16 @@ export function carrierPush(
   );
   if (!measured.success) return { ...measured, value: null };
   const effort: IAutoMovieMotionHumanCustodyPushed = measured.value;
-  const walk: ReturnType<typeof AutoMovieMotionHumanStep.prepareLocomote> =
-    AutoMovieMotionHumanStep.prepareLocomote(context, {
-      mode: "walk",
-      path: [params.to],
-      speed: effort.speed,
-      armSwing: 0,
-      ...(params.direction === "pull"
-        ? { facing: { type: "yaw", yaw: context.entry.posture.yaw } }
-        : {}),
-    });
+  const locomotion: IMotionLocomotion = locomoteCarrierPush(context, {
+    mode: "walk",
+    path: [params.to],
+    speed: effort.speed,
+    armSwing: 0,
+    ...(params.direction === "pull"
+      ? { facing: { type: "yaw", yaw: context.entry.posture.yaw } }
+      : {}),
+  });
+  const walk: IMotionLocomotion["walk"] = locomotion.walk;
   const warnings: IAutoMovieMotionError[] = [
     ...(entered.warnings ?? []),
     ...(planted.warnings ?? []),
@@ -81,21 +82,13 @@ export function carrierPush(
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "roll" | "stop" | "release" | "end"
   > = timing.value;
-  const placed: ReturnType<typeof path.place> = path.place({
+  const placed: ReturnType<IMotionLocomotion["place"]> = locomotion.place({
     phases,
     start: "roll",
     end: "stop",
   });
   warnings.push(...(timing.warnings ?? []), ...(placed.warnings ?? []));
-  const support: typeof placed = walk.success
-    ? { ...placed, warnings }
-    : {
-        ...walk,
-        warnings,
-        value: placed.value,
-        errors: [...walk.errors, ...(placed.success ? [] : placed.errors)],
-      };
-  return prepareHumanSupportedAction(context, phases, support, (
+  return prepareHumanSupportedAction(context, phases, { ...placed, warnings }, (
     base: IAutoMovieMotionHumanPreparedPart,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
     // The push layers over slot zero and samples the carrier frame only once reached.

@@ -1,15 +1,16 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanPhases,
-} from "../../primitives/human/authoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
+import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
 import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { UnderbodyReachPhase } from "./UnderbodyReachPhase";
@@ -37,9 +38,9 @@ export function prepareHumanUnderbodyReach(
   );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | UnderbodyReachPhase | "end"> = clock.value;
-  const base: ReturnType<typeof AutoMovieMotionHumanBase.lie> =
+  const base: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> =
     withContactWarnings(
-      AutoMovieMotionHumanBase.lie(context, { phases }),
+      compileMotionFoundation("lie")(context, phases),
       clock,
     );
   if (!base.success) return base;

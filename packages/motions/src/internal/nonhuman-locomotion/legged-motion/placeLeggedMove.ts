@@ -8,7 +8,7 @@ import type {
 import type { ILeggedMovePreparation } from "../ILeggedMovePreparation";
 import type { ILeggedPlanAdmitted } from "../ILeggedPlanAdmitted";
 import type { ILeggedRefusal } from "../ILeggedRefusal";
-import type { LeggedCarriage } from "../LeggedCarriage";
+import type { IMotionPoseProjection } from "../../motion-compiler/IMotionPoseProjection";
 import { planLeggedPose } from "../leggedPose-operations/planLeggedPose";
 import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 
@@ -29,7 +29,7 @@ export function placeLeggedMove<
   >,
   reading: ILeggedTableReading<Gait, Effector>,
   planned: ILeggedPlanAdmitted<Gait, Effector> | ILeggedRefusal,
-  receive?: (carriage: LeggedCarriage<Link>) => void,
+  receive?: (projection: IMotionPoseProjection<Link>) => void,
 ): ILeggedMovePreparation<Gait, Effector, Link> {
   if (!planned.success) return planned;
   let prepared: IAutoMovieEntity.IPrepared<Link, string>;

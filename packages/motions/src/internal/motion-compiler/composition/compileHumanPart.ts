@@ -8,10 +8,11 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { baseLie } from "../../base/baseLie";
+import { admitsHumanSlots } from "./admitsHumanSlots";
+import { compileMotionFoundation } from "./compileMotionFoundation";
 import { projectHumanPart } from "./projectHumanPart";
 import { readHumanPreparedPart } from "./readHumanPreparedPart";
-import { poseAdd } from "../../pose/poseAdd";
+import { compileMotionEntry } from "./compileMotionEntry";
 import { prepareEnteredBase } from "../../entry-support/prepareEnteredBase";
 import { prepareHumanHandSequence } from "../../gesture-vocabulary/phrases/prepareHumanHandSequence";
 import { prepareHumanRepeatedStroke } from "../../repeat-placement/prepareHumanRepeatedStroke";
@@ -40,7 +41,7 @@ export function compileHumanPart<Instant extends string>(
   type Slot = Outcome | undefined;
   switch (part.type) {
     case "lie":
-      return (context: Context, phases: Clock): Outcome => baseLie(context, { phases });
+      return compileMotionFoundation("lie");
     case "enteredStanding":
       return (context: Context, phases: Clock): Outcome =>
         prepareEnteredStandingBase(context, { ...part.props, phases });
@@ -55,11 +56,10 @@ export function compileHumanPart<Instant extends string>(
             fix: "supply the previously admitted base in the binding",
           }, context.offset) : { ...base, ends };
         };
-      return (context: Context, phases: Clock): Outcome =>
-        prepareEnteredBase(context, { ...part.props, phases });
+      return compileMotionEntry(part.props);
     case "add":
       return (context: Context, phases: Clock): Outcome =>
-        poseAdd(context, { ...part.props, phases });
+        prepareHumanOperand(context, phases, "add", part, 0);
     case "of":
       return (context: Context, phases: Clock): Outcome =>
         prepareHumanRepeatedStroke(context, { ...part.props, phases });
@@ -75,11 +75,7 @@ export function compileHumanPart<Instant extends string>(
         parts: readonly Slot[],
       ): Slot => {
         type Success = Extract<IAutoMovieMotionHumanAuthoring.IPartOutcome, { success: true }>;
-        if (part.requires !== undefined)
-          for (const slot of part.requires) {
-            const required: Slot = slot === 0 ? base : parts[slot - 1];
-            if (required === undefined || ("success" in required && !required.success)) return undefined;
-          }
+        if (part.requires !== undefined && !admitsHumanSlots(part.requires, base, parts)) return undefined;
         let pending: [number, Success][] | undefined;
         let beneath: IAutoMovieMotionHumanPreparedPart[] | undefined;
         if (part.over !== undefined) {
@@ -131,29 +127,27 @@ export function compileHumanPart<Instant extends string>(
         if (beneath !== undefined) {
           if (pending !== undefined)
             for (const [index, outcome] of pending) beneath[index] = outcome.value;
-          context = extendHumanAuthoringContext(context, beneath);
+          if (part.operation !== "gestureBind") context = extendHumanAuthoringContext(context, beneath);
         }
         if (sequence !== undefined) {
           const { side, prop, start, back }: Sequence = sequence;
           return prepareHumanHandSequence(context, { phases, side, prop, start, back, keys: keys! });
         }
         return prepareHumanOperand(
-          context, phases, part.operation, binding?.operands?.[part.index], part.index, undefined, supportedBase,
+          context, phases, part.operation, binding?.operands?.[part.index], part.index, undefined, supportedBase, beneath,
         );
       };
     case "claim":
       return (context: Context, phases: Clock): Outcome =>
         prepareHumanSlotClaim(context, { ...part.props, phases });
     case "prepared":
-      return (context: Context, _phases: Clock, binding: Binding): Outcome =>
-        readHumanPreparedPart(context, binding, part.index);
+      return (context: Context, _phases: Clock, binding: Binding, base: Slot, parts: readonly Slot[]): Slot =>
+        part.requires !== undefined && !admitsHumanSlots(part.requires, base, parts)
+          ? undefined
+          : readHumanPreparedPart(context, binding, part.index);
     case "slot":
       return (_context: Context, _phases: Clock, _binding: Binding, base: Slot, parts: readonly Slot[]): Slot => {
-        if (part.requires !== undefined)
-          for (const slot of part.requires) {
-            const required: Slot = slot === 0 ? base : parts[slot - 1];
-            if (required === undefined || ("success" in required && !required.success)) return undefined;
-          }
+        if (part.requires !== undefined && !admitsHumanSlots(part.requires, base, parts)) return undefined;
         const outcome: Slot = part.slot === 0 ? base : parts[part.slot - 1];
         return outcome === undefined ? undefined : projectHumanPart(part, outcome);
       };

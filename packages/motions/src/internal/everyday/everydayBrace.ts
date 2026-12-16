@@ -7,10 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
+import { prepareBraceStance } from "./prepareBraceStance";
 import { BRACE_HELD } from "./BRACE_HELD";
 import { BRACE_SECONDS } from "./BRACE_SECONDS";
 import { BRACE_SET } from "./BRACE_SET";
@@ -44,15 +43,13 @@ export function everydayBrace(
     );
     if (!timed.success) return timed;
     const phases: IAutoMovieMotionHumanPhases<"start" | "prepare" | "set" | "end"> = timed.value;
-    const prepared: ReturnType<typeof prepareHumanBaseOnly> = prepareHumanBaseOnly<"prepare" | "set">(context, {
+    const prepared: ReturnType<typeof prepareBraceStance> = prepareBraceStance(context, {
       clocks: [phases],
-      parts: [
-        AutoMovieMotionHumanBase.brace(
-          context,
-          { phases, time: "set", ...(kind === undefined ? {} : { kind }) },
-          context.params,
-        ),
-      ],
+      operands: [{
+        type: "brace",
+        props: { time: "set", ...(kind === undefined ? {} : { kind }) },
+        anticipation: context.params,
+      }],
       get interrupts(): IAutoMovieMotionHumanPreparedCuts {
         return {
           any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],

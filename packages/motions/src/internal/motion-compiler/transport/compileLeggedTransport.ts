@@ -5,7 +5,7 @@ import type {
 
 import type { ILeggedPlanAdmitted } from "../../nonhuman-locomotion/ILeggedPlanAdmitted";
 import type { ILeggedRefusal } from "../../nonhuman-locomotion/ILeggedRefusal";
-import type { LeggedCarriage } from "../../nonhuman-locomotion/LeggedCarriage";
+import type { IMotionPoseProjection } from "../IMotionPoseProjection";
 import { placeLeggedMove } from "../../nonhuman-locomotion/legged-motion/placeLeggedMove";
 import { planFootfalls } from "../../nonhuman-locomotion/legged-motion/planFootfalls";
 import type { ILeggedTableReading } from "../../nonhuman-locomotion/leggedTable-operations/ILeggedTableReading";
@@ -56,7 +56,7 @@ export function compileLeggedTransport<
         IAutoMovieMotionLegged.IMove<Gait, Effector, Link, string>,
         "entity" | "neck" | "ground" | "lean" | "tail"
       >,
-      receive?: (carriage: LeggedCarriage<Link>) => void,
+      receive?: (projection: IMotionPoseProjection<Link>) => void,
     ): IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Link> {
       return validateLeggedPreparation(
         placeLeggedMove(timing, support, reading, planned, receive),

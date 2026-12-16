@@ -12,6 +12,7 @@ import type {
 import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import type { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { projectHumanPart } from "./projectHumanPart";
+import { admitsHumanSlots } from "./admitsHumanSlots";
 import { readHumanPreparedPart } from "./readHumanPreparedPart";
 import { appendHumanTail } from "./appendHumanTail";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
@@ -62,16 +63,16 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
       let slots: (IOutcome | undefined)[] | undefined;
       for (const part of parts) {
         let outcome: IOutcome | undefined;
-        if (part.type === "prepared") outcome = readHumanPreparedPart(context, binding, part.index);
-        else if (part.type === "slot") {
-          const prior: readonly (IOutcome | undefined)[] = slots ?? outcomes;
-          const allowed: boolean = part.requires?.every((slot: number): boolean => {
-            const required: IOutcome | undefined = slot === 0 ? under : prior[slot - 1];
-            return required !== undefined && (!("success" in required) || required.success);
-          }) ?? true;
-          const source: IOutcome | undefined = part.slot === 0 ? under : prior[part.slot - 1];
-          if (allowed && source !== undefined) outcome = projectHumanPart(part, source);
-        } else throw new Error("A reduced clock cannot run a timed solver.");
+        if (part.type !== "slot" && part.type !== "prepared")
+          throw new Error("A reduced clock cannot run a timed solver.");
+        const prior: readonly (IOutcome | undefined)[] = slots ?? outcomes;
+        if (part.requires === undefined || admitsHumanSlots(part.requires, under, prior)) {
+          if (part.type === "prepared") outcome = readHumanPreparedPart(context, binding, part.index);
+          else {
+            const source: IOutcome | undefined = part.slot === 0 ? under : prior[part.slot - 1];
+            if (source !== undefined) outcome = projectHumanPart(part, source);
+          }
+        }
         if (outcome === undefined) slots ??= outcomes.slice();
         else outcomes.push(outcome);
         slots?.push(outcome);
@@ -271,7 +272,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         }
       }
     }
-    const omit: boolean = timing.type === "supported" &&
+    const omit: boolean = (timing.type === "prepared" && timing.events === "omit") || timing.type === "supported" &&
       (timing.events === "omit" || (timing.events === "bound" && binding?.omitPhaseEvents === true));
     const result: ReturnType<typeof prepareHumanAuthoringResult> =
       prepareHumanAuthoringResult(context, {

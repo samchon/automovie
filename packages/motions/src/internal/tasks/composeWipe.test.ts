@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -128,6 +129,39 @@ describe("composeWipe", (): void => {
     assert.deepEqual(spans.map((span: IAutoMovieMotionHumanReach.ITracedGoal["span"]): readonly number[] =>
       [span.start, span.end]), [[0, start.time], [end.time, plan.end]]);
     assert.ok(plan.events.some((event: IAutoMovieMotionEvent): boolean => event.name === "approached"));
+  });
+
+  test("Stroke, approach and withdrawal warnings keep their stage order, and a blocked approach drops no earlier warning", async (): Promise<void> => {
+    const { context, stroke }: IFixture = await fixture();
+    function warning(axis: string): IAutoMovieMotionError {
+      return refuseHumanMotion({
+        kind: "reach", axis, value: "rightArm", reason: `the ${axis} is marginal`, fix: `review the ${axis}`,
+      }).errors[0]!;
+    }
+    function axes(result: ReturnType<typeof composeWipe>): readonly string[] {
+      return (result.warnings ?? []).map(({ axis }: IAutoMovieMotionError): string => axis);
+    }
+    const warned: Omit<IWipeStroke, "transport"> = { ...stroke, warnings: [warning("stroke")] };
+    const completed: ReturnType<typeof composeWipe> = composeWipe(context, {
+      ...warned,
+      transport: ({ part, span }: IAutoMovieMotionHumanReach.ITracedGoal): ReturnType<IWipeStroke["transport"]> =>
+        ({ success: true, value: part, warnings: [warning(span.start === 0 ? "approach" : "withdrawal")] }),
+    });
+    assert.ok(completed.success);
+    assert.deepEqual(axes(completed), ["stroke", "approach", "withdrawal"]);
+    const blocked: ReturnType<typeof composeWipe> = composeWipe(context, {
+      ...warned,
+      transport: ({ part }: IAutoMovieMotionHumanReach.ITracedGoal): ReturnType<IWipeStroke["transport"]> => ({
+        ...refuseHumanMotion({
+          kind: "reach", axis: "approach", value: "rightArm",
+          reason: "the path to the surface is obstructed", fix: "clear the approach",
+        }),
+        value: part,
+        warnings: [warning("approachClearance")],
+      }),
+    });
+    assert.equal(readMotionFinding(blocked).axis, "approach");
+    assert.deepEqual(axes(blocked), ["stroke", "approachClearance"]);
   });
 
   test("Each completed wipe publishes its own lift-off cuts", async (): Promise<void> => {

@@ -1,18 +1,9 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
+import { compileMotionAction } from "../motion-compiler/composition/compileMotionAction";
+import { preparePutDownSummary } from "./preparePutDownSummary";
 
 /**
- * The placement over its carrier with its socket approach and release.
- * The occurrence binds the realized clock, the base, the parts and the cuts.
+ * The placement's socket approach and release played over its carrier.
+ * Each occurrence binds its own cut table.
  */
-export const compilePutDownAction: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
-  prepareBuiltinMotion<string>(() =>
-    AutoMovieMotionCompiler.human<string>({
-      type: "human",
-      timing: { type: "summary", index: 0 },
-      base: { type: "prepared", index: 0 },
-      parts: [],
-      tail: { type: "prepared", index: 0 },
-      policy: { family: "putDown", overlay: true },
-    }),
-  );
+export const compilePutDownAction: ReturnType<typeof compileMotionAction<"putDown">> =
+  compileMotionAction("putDown", preparePutDownSummary);

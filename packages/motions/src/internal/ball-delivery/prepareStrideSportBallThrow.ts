@@ -1,8 +1,10 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieResult,
@@ -15,21 +17,18 @@ import {
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanStep,
 } from "../../primitives/human/authoring";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanOperand } from "../motion-compiler/composition/prepareHumanOperand";
 import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
-import { prepareHumanBaseWithParts } from "../part-composition/prepareHumanBaseWithParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
 import type { IStrideSportBallThrow } from "./IStrideSportBallThrow";
 import type { Instant } from "./prepare-stride-sport-ball-throw/Instant";
-import { prepareHumanBaseWithTail } from "../part-composition/prepareHumanBaseWithTail";
+import { prepareStrideRelease } from "./prepare-stride-sport-ball-throw/prepareStrideRelease";
 
 /** Compose the stride, arm delivery and spherical release on one clock. */
 export function prepareStrideSportBallThrow(
@@ -89,22 +88,22 @@ export function prepareStrideSportBallThrow(
     });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
-  const planted: ReturnType<typeof AutoMovieMotionHumanStep.lunge<Instant>> = withContactWarnings(
-    AutoMovieMotionHumanStep.lunge(context, {
-      phases,
+  const planted: IAutoMovieMotionHumanAuthoring.IPartOutcome = prepareHumanOperand(context, phases, "stepLunge", {
+    type: "stepLunge",
+    props: {
       side: side === "right" ? "left" : "right",
       travel: stride,
       start: "stride",
       time: "plant",
       back: "end",
-    }),
-    clock,
-  );
-  if (!planted.success)
-    return prepareHumanBaseOnly(context, { clocks: [phases], parts: [planted] });
+    },
+  }, 0);
+  if ("success" in planted && !planted.success)
+    return withContactWarnings(prepareHumanBaseOnly(context, { clocks: [phases], parts: [planted] }), clock);
+  const stance: IAutoMovieMotionHumanPreparedPart = "success" in planted ? planted.value : planted;
   const based: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
     context,
-    [planted.value],
+    [stance],
   );
   // Use the overarm row's wrist landmark after the lead foot has landed.
   const releaseTime: number = phases.time("release");
@@ -117,66 +116,52 @@ export function prepareStrideSportBallThrow(
       time: releaseTime,
     });
   if (!released.success)
-    return prepareHumanBaseWithPart(context, { clocks: [phases], parts: [planted, released] });
+    return withContactWarnings(prepareHumanBaseWithPart(context, { clocks: [phases], parts: [planted, released] }), clock);
   const through: ReturnType<typeof AutoMovieMotionHumanCustody.wristLaunchDirection> = AutoMovieMotionHumanCustody.wristLaunchDirection(
     released.value,
     target,
     speed,
   );
   if (!through.success)
-    return prepareHumanBaseWithPart(context, {
+    return withContactWarnings(prepareHumanBaseWithPart(context, {
       clocks: [phases],
       parts: [planted, withContactWarnings(through, released)],
-    });
-
-  const arm: ReturnType<typeof AutoMovieMotionHumanReach.strike<Instant>> = AutoMovieMotionHumanReach.strike(
-    based,
-    {
-      phases,
-      side,
-      limb: `${side}Arm`,
-      goal: {
-        effector: { type: "held", prop: ball },
-        target: { type: "world", transform: released.value.release },
-      },
-      drive: { type: "speed", speed },
-      impact: 1,
-      through: through.value,
-      follow: AutoMovieMotionHumanFrame.distance(context, "arm", 0.12),
-      start: "start",
-      time: "release",
-      end: "end",
-    },
-  );
-  const reached: typeof arm = withContactWarnings(arm, released, through);
-  if (!arm.success)
-    return prepareHumanBaseWithPart(context, { clocks: [phases], parts: [planted, reached] });
-  const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch<Instant>> = AutoMovieMotionHumanCustody.prepareLaunch(
-    AutoMovieMotionHumanAuthoring.over(based, [arm.value]),
-    {
-      phases,
-      prop: ball,
-      sides: [side],
-      time: "release",
-      aim: { type: "speed", point: target, speed },
-      followDisplayedHand: true,
-    },
-  );
-  if (!launch.success)
-    return prepareHumanBaseWithParts(context, { clocks: [phases], parts: [planted, reached, launch] });
-  return prepareHumanBaseWithTail(context, {
+    }), clock);
+  // The stride's findings precede those of the release frame read on it.
+  return withContactWarnings(prepareStrideRelease(context, {
     clocks: [phases],
-    parts: [planted],
-    tails: [[
-      reached,
-      ...prepareReleaseHand(context, {
-        phases,
-        side,
-        shape: "flat",
-        start: "release",
-      }, launch),
-    ]],
-    decisive: "release",
+    parts: [stance],
+    operands: [
+      {
+        type: "reachStrike",
+        props: {
+          side,
+          limb: `${side}Arm`,
+          goal: {
+            effector: { type: "held", prop: ball },
+            target: { type: "world", transform: released.value.release },
+          },
+          drive: { type: "speed", speed },
+          impact: 1,
+          through: through.value,
+          follow: AutoMovieMotionHumanFrame.distance(context, "arm", 0.12),
+          start: "start",
+          time: "release",
+          end: "end",
+        },
+      },
+      {
+        type: "custodyLaunch",
+        props: {
+          prop: ball,
+          sides: [side],
+          time: "release",
+          aim: { type: "speed", point: target, speed },
+          followDisplayedHand: true,
+        },
+      },
+      { type: "handShape", props: { side, shape: "flat", start: "release" } },
+    ],
     interrupts: {
       any: [
         {
@@ -187,5 +172,5 @@ export function prepareStrideSportBallThrow(
         },
       ],
     },
-  });
+  }), clock, "success" in planted ? planted : undefined, released, through);
 }

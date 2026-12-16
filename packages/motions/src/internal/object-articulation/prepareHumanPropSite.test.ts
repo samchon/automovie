@@ -6,6 +6,7 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -147,5 +148,73 @@ describe("prepareHumanPropSite", () => {
       assert.equal(missing.value, null);
       assert.equal(readMotionFinding(missing).axis, "point");
     }
+  });
+
+  test("a replacement anchor with the same site id keeps the carrier and pedal rotations live", (): void => {
+    let prepares: number = 0;
+    let projections: number = 0;
+    let full: number = 0;
+    let offset: number = 0;
+    type Reader = ReturnType<typeof prepareHumanPropSite>;
+    function wheel(anchor: number, selective: boolean): Reader {
+      function pedal(turn: number): IAutoMovieAffordance {
+        // One quarter turn about the local X axis carries +Y into +Z.
+        return {
+          id: "pedal", kind: "pedal", extent: null,
+          frame: {
+            translation: { x: anchor, y: turn === 0 ? 1 : 0, z: turn === 0 ? 0 : 1 },
+            rotation: turn === 0 ? identity : { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        };
+      }
+      const model: IAutoMovieMotionHumanObject.IModel = {
+        affordances: [pedal(0)],
+        articulate(travel: Readonly<Record<string, number>>): IAutoMovieMotionHumanObject.IModel {
+          ++full;
+          return { affordances: [pedal(travel.turn ?? 0)] };
+        },
+        prepareArticulateSite: selective ? (): IAutoMovieMotionHumanProp["articulateSite"] => {
+          ++prepares;
+          return (name: string, travel: Readonly<Partial<Record<string, number>>>): IAutoMovieAffordance | undefined => {
+            ++projections;
+            return name === "pedal" ? pedal(travel.turn ?? 0) : undefined;
+          };
+        } : undefined,
+      };
+      const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+        "bicycle", model, { type: "floor", at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+      );
+      const self: HumanPerformanceState = new HumanPerformanceState({
+        seed: "unit", performers: [], props: [prop], composition: { type: "parallel", parts: [] },
+      });
+      const state: (typeof self.props)[number] = self.props[0]!;
+      state.travel = (time: number): Record<string, number> => ({ turn: time === 0 ? 0 : 90 });
+      return prepareHumanPropSite(state, (time: number): IAutoMovieRigidTransform => ({
+        position: { x: offset + time, y: 0, z: 4 },
+        rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+      }), "pedal");
+    }
+    const original: Reader = wheel(0.25, true);
+    const revised: Reader = wheel(0.75, true);
+    const reference: Reader = wheel(0.75, false);
+    const times: readonly number[] = [0, 1, 1, 0, 2, 1, 0, 1];
+    for (const time of times) {
+      const old: IAutoMovieRigidTransform = requireMotionValue(original(time));
+      const current: IAutoMovieRigidTransform = requireMotionValue(revised(time));
+      assertDeepClose(current, requireMotionValue(reference(time)), "articulated frame", 0);
+      // A +90 degree carrier yaw maps +Z to +X and +X to -Z in metres.
+      assert.ok(vclose(current.position, {
+        x: offset + time + (time === 0 ? 0 : 1), y: time === 0 ? 1 : 0, z: 3.25,
+      }, 1e-12));
+      assert.ok(Math.abs(old.position.z - 3.75) <= 1e-12);
+      assertDeepClose(current.rotation, time === 0
+        ? { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }
+        : { x: 0.5, y: 0.5, z: -0.5, w: 0.5 }, "carrier then local rotation", 1e-12);
+      offset += 0.5;
+    }
+    assert.equal(prepares, 2);
+    assert.equal(full, times.length);
+    assert.equal(projections, 2 * times.length);
   });
 });

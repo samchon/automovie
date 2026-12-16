@@ -10,11 +10,20 @@ import { nclose } from "@automovie/config";
 import {
   AutoMovieCoreEntity,
   AutoMovieCoreMotionTrajectoryPlanner,
+  AutoMovieCorePerformance,
   AutoMovieCoreQuaternion,
 } from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
+  IAutoMovieActionCall,
+  IAutoMovieActionSynthesizer,
+  IAutoMovieActorContext,
+  IAutoMovieBeatEndState,
   IAutoMovieEntity,
+  IAutoMovieMotion,
+  IAutoMoviePose,
+  IAutoMovieMotionBinding,
+  IAutoMovieMotionFlightPlaneBinding,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionCall,
@@ -39,9 +48,13 @@ import { test } from "vitest";
 
 import { AutoMovieMotionLegged } from "../../../primitives/legged/quadruped/AutoMovieMotionLegged";
 import { finishAnimalDraft } from "../../animal-leading/finishAnimalDraft";
+import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
 import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionFactory } from "../../../primitives/compiler/AutoMovieMotionFactory";
+import { bindMotionEntity } from "../bindMotionEntity";
+import type { IMotionRun } from "../IMotionRun";
+import type { IMotionPoseProjection } from "../IMotionPoseProjection";
 import { compileMotionProgram } from "../compileMotionProgram";
 import type { IMotionShared } from "../trace/IMotionShared";
 import type { IMotionTraceEvent } from "../trace/IMotionTraceEvent";
@@ -238,7 +251,31 @@ test("ground admission follows the actual support read even when the proxy hides
   assert.ok(nclose(second.result.value.plan.pose(2).root.position.y -
     first.result.value.plan.pose(2).root.position.y, elevation));
   assert.deepEqual(events, ["has ground", ...expected]);
-  assert.equal(first.carriage, undefined);
+  assert.equal(first.projection, undefined);
+});
+
+test("a present ground getter can change from absent to live between fits", (): void => {
+  const { entity, ...timing }: ReturnType<typeof horseWalk> = horseWalk();
+  const bound: ILeggedTimingGeneration = prepareLeggedTransportBinding({
+    name: "walk", type: "leggedTiming", generation: 1, value: timing,
+  });
+  let reads: number = 0;
+  const binding: IAutoMovieMotionLeggedSupportBinding = {
+    name: "horse", type: "leggedSupport", generation: 1,
+    value: {
+      entity,
+      get ground(): IAutoMovieMotionGround | undefined {
+        return ++reads === 1 ? undefined : { height: (): number => 0.1 };
+      },
+    },
+  };
+  const first: ILeggedSupportGeneration = bindLeggedSupport(bound, binding);
+  const next: ILeggedSupportGeneration = bindLeggedSupport(bound, binding, first);
+  assert.ok(first.result.success && first.projection !== undefined);
+  assert.ok(next.result.success && next.projection === undefined);
+  assert.equal(reads, 2);
+  assert.ok(nclose(next.result.value.plan.pose(2).root.position.y -
+    first.result.value.plan.pose(2).root.position.y, 0.1));
 });
 
 test("each timing refusal keeps its own address and skips terrain", (): void => {
@@ -612,14 +649,16 @@ test("tow uses only the carriage for a neck hitch and keeps the displayed limbs 
     type: "leggedSupport", name: "horse", generation: 1, value: { entity, neck: "neck", tail: "tail" },
   };
   const movement: ILeggedSupportGeneration = bindLeggedSupport(gait, support);
-  assert.ok(movement.result.success && movement.carriage !== undefined);
+  assert.ok(movement.result.success && movement.projection !== undefined);
   const plan: IAutoMovieMotionEntityPlan = movement.result.value.plan;
-  const partial: IAutoMovieMotionEntityPlan["pose"] | undefined = movement.carriage("hitch");
-  assert.ok(partial);
+  const partial: IAutoMovieMotionEntityPlan["pose"] = movement.projection.pose;
+  const run: Pick<IMotionRun, "demand" | "entities"> = {};
   const full: IAutoMovieMotionEntityReader = AutoMovieCoreEntity.prepareReader(plan);
-  const projected: IAutoMovieMotionEntityReader = AutoMovieCoreEntity.prepareReader({ ...plan, pose: partial });
+  const projected: IAutoMovieMotionEntityReader = bindMotionEntity(run, plan, movement.projection)!.reader();
   for (const time of [2.125, -1, 3.8, 0, 1.125, 5, 2.125]) {
     assertReplay(projected.site("hitch")(time), full.site("hitch")(time));
+    assertReplay(projected.site("seat")(time), full.site("seat")(time));
+    assertReplay(projected.link("neck")(time), full.link("neck")(time));
     assertReplay(partial(time).root, plan.pose(time).root);
     assert.deepEqual(Object.keys(partial(time).links), ["neck"]);
     assert.ok(plan.pose(time).links.tailTip !== undefined);
@@ -644,10 +683,13 @@ test("tow uses only the carriage for a neck hitch and keeps the displayed limbs 
       return plan.pose(time);
     },
   };
+  const observed: IMotionPoseProjection = { ...movement.projection, plan: counted };
   const result: ReturnType<typeof finishAnimalDraft> = finishAnimalDraft(
     support.value, { ...movement.result, value: { ...movement.result.value, plan: counted } },
-    { cart: vehicle }, movement.carriage,
+    { cart: vehicle }, (owner: IAutoMovieMotionEntityPlan): IAutoMovieMotionEntityReader =>
+      bindMotionEntity(run, owner, observed)!.reader(),
   );
+  run.demand?.close();
   assert.ok(result.success);
   assert.equal(result.value.animal.plan, counted);
   // Only initial heading precedes its corresponding hitch observation.
@@ -671,9 +713,42 @@ test("tow uses only the carriage for a neck hitch and keeps the displayed limbs 
     const other: ILeggedSupportGeneration = bindLeggedSupport(gait, {
       ...support, value: { ...support.value, entity: attached },
     });
-    assert.ok(other.result.success && other.carriage !== undefined);
-    assert.equal(other.carriage("hitch"), undefined);
+    assert.ok(other.result.success && other.projection !== undefined);
+    const otherPlan: IAutoMovieMotionEntityPlan = other.result.value.plan;
+    const next: Pick<IMotionRun, "demand" | "entities"> = {};
+    const dependent: IAutoMovieMotionEntityReader = bindMotionEntity(next, otherPlan, {
+      ...other.projection, pose: (): never => assert.fail("projection omits the requested joint"),
+    })!.reader();
+    assertReplay(dependent.site("hitch")(1.125), AutoMovieCoreEntity.prepareReader(otherPlan).site("hitch")(1.125));
+    next.demand?.close();
   }
+});
+
+test("a leaning turn preserves the saddle, neck and exact root across nonmonotonic requests", (): void => {
+  const { entity, ...timing }: ReturnType<typeof horseWalk> = horseWalk();
+  const route: IAutoMovieMotionTrajectory.IResult = AutoMovieCoreMotionTrajectoryPlanner.plan({
+    start: { x: 0, z: 0, heading: 0 },
+    legs: [{ kind: "turn", radius: 10, angle: 45 }],
+    cruise: 1.5, startSpeed: 1.5, endSpeed: 1.5,
+  });
+  if (!route.success) assert.fail(route.errors[0]!.reason);
+  const gait: ILeggedTimingGeneration = prepareLeggedTransportBinding({
+    type: "leggedTiming", name: "turn", generation: 1, value: { ...timing, trajectory: route.value },
+  });
+  const move: ILeggedSupportGeneration = bindLeggedSupport(gait, {
+    type: "leggedSupport", name: "horse", generation: 1, value: { entity, neck: "neck", lean: true },
+  });
+  if (!move.result.success) assert.fail(move.result.errors[0]!.reason);
+  const plan: IAutoMovieMotionEntityPlan = move.result.value.plan;
+  const run: Pick<IMotionRun, "demand" | "entities"> = {};
+  const projected: IAutoMovieMotionEntityReader = bindMotionEntity(run, plan, move.projection)!.reader();
+  const direct: IAutoMovieMotionEntityReader = AutoMovieCoreEntity.prepareReader(plan);
+  for (const time of [2.125, 0, 3.75, -1, 1, 2.125]) {
+    assertReplay(projected.site("seat")(time), direct.site("seat")(time));
+    assertReplay(projected.link("neck")(time), direct.link("neck")(time));
+    assertReplay(projected.root(time), plan.pose(time).root);
+  }
+  run.demand?.close();
 });
 
 test("a cart edit reuses the animal and a missing hitch preserves both findings", (): void => {
@@ -774,4 +849,207 @@ test("a cart edit reuses the animal and a missing hitch preserves both findings"
   assert.ok(child?.type === "animalDraft" && !child.value.success);
   assert.deepEqual(child.occurrence.path, [2, 1]);
   assert.deepEqual(child.value, result.value);
+});
+
+test("a mounted hand edit, a raised support and a moving court invalidate independent branches", (): void => {
+  const { entity, ...timing }: ReturnType<typeof horseWalk> = horseWalk();
+  const root: IAutoMovieMotionDefinition = {
+    name: "ride beside a turning car and a bouncing ball",
+    parameters: [
+      { type: "leggedTiming", name: "walk" }, { type: "leggedSupport", name: "horse" },
+      { type: "seconds", name: "opening" }, { type: "seconds", name: "closing" },
+      { type: "seconds", name: "release" }, { type: "ackermannVehicle", name: "car" },
+      { type: "vehicleCourse", name: "course" }, { type: "flightLaunch", name: "ball" },
+      { type: "flightPlane", name: "court" }, { type: "flightBounce", name: "material" },
+      { type: "opaque", name: "synthesize" }, { type: "opaque", name: "flexion" },
+    ],
+    commands: [
+      { type: "solve", source: "walk", law: { type: "leggedTiming", timing: "walk" } },
+      { type: "solve", source: "fit", law: { type: "leggedMove", timing: 0, support: "horse" } },
+      { type: "capture", source: "hold the mount at the cut", movement: 1, instant: "opening",
+        start: "opening", end: "closing",
+        channel: { type: "transform", name: "pose", entity: "horse", fromFrame: "mount", toFrame: "world" } },
+      { type: "curve", source: "reach", start: "opening", end: "release", shape: "linear",
+        keys: {
+          type: "transform",
+          channel: { type: "transform", name: "pose", entity: "rider", fromFrame: "hand", toFrame: "mount" },
+          from: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() },
+          to: { position: { x: 0, y: 0, z: 0.5 }, rotation: AutoMovieCoreQuaternion.identity() },
+        } },
+      { type: "composeFrame", source: "carried", parent: 2, local: 3 },
+      { type: "solve", source: "drive", law: { type: "ackermannDrive", vehicle: "car", course: "course" } },
+      { type: "solve", source: "drop", law: { type: "flightLaunch", launch: "ball" } },
+      { type: "solve", source: "impact", law: { type: "flightImpact", flight: 6, plane: "court" } },
+      { type: "solve", source: "bounce", law: { type: "flightContinuation", impact: 7, bounce: "material" } },
+      { type: "opaque", source: "resume rider", input: "synthesize" },
+      { type: "check", source: "supported rider action", input: { type: "slot", slot: 9 }, minimum: 1, maximum: 1 },
+      { type: "opaque", source: "carried wrist", input: "flexion" },
+    ],
+    outputs: [1, 2, 4, 5, 7, 8, 11],
+  };
+  const program: ReturnType<typeof AutoMovieMotionCompiler.compile> = AutoMovieMotionCompiler.compile({ roots: [root] });
+  if (!program.success) assert.fail(program.errors[0]!.reason);
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  let schedules: number = 0;
+  let impacts: number = 0;
+  let syntheses: number = 0;
+  let wrists: number = 0;
+  function pose(flexion: number): IAutoMoviePose {
+    return {
+      skeleton: "rider", root: null,
+      joints: [{ bone: "leftHand", flexion, abduction: null, twist: null }],
+    };
+  }
+  const context: IAutoMovieActorContext = {
+    skeleton: "rider", position: zero, facingDeg: 0, speed: 0, eyeHeight: 1.6,
+    gaits: [], restPose: pose(0),
+  };
+  const synthesize: IAutoMovieActionSynthesizer = AutoMovieCorePerformance.makeActorSynthesizer(
+    new Map([["rider", context]]), new Map(),
+  );
+  // Keep synthesis live. Only a successful callback supplies an angle to
+  // the graph. No sentinel angle stands for a missing clip.
+  function resume(angle: number | null, supported: boolean): IAutoMovieMotionBinding[] {
+    const previous: IAutoMovieBeatEndState | null = angle === null ? null : {
+      beat: "arrive", shot: "ride",
+      actors: [{
+        node: "rider", pose: pose(angle), motion: null, time: 1,
+        facing: { x: 0, y: 0, z: 1 }, gaitPhase: null, rootVelocity: null, footPlants: null, mount: null,
+        transform: { translation: zero, rotation: AutoMovieCoreQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } },
+      }],
+    };
+    const action: IAutoMovieActionCall = supported
+      ? { actor: "rider", verb: "hold", start: 0, duration: 1 }
+      : { actor: "rider", verb: "enact", clip: "unavailable", start: 0, duration: 1 };
+    let clip: IAutoMovieMotion | null = null;
+    return [
+      { type: "opaque", name: "synthesize", read(): number {
+        ++syntheses;
+        clip = synthesize(action, "rider", previous);
+        return clip === null ? 0 : 1;
+      } },
+      { type: "opaque", name: "flexion", read(): number {
+        ++wrists;
+        const value: number | null | undefined = clip?.keyframes[0]?.pose.joints[0]?.flexion;
+        assert.ok(typeof value === "number");
+        return value;
+      } },
+    ];
+  }
+  const road: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
+    start: { x: 1, z: 0, heading: 0 }, legs: [{ kind: "turn", radius: 12, angle: 90 }],
+    cruise: 2, acceleration: 1, deceleration: 1,
+  });
+  const stable: IAutoMovieMotionBinding[] = [
+    { type: "leggedTiming", name: "walk", generation: 1, value: {
+      ...timing, get trajectory(): IAutoMovieMotionTrajectory.IPlan {
+        ++schedules;
+        return timing.trajectory;
+      },
+    } },
+    { type: "seconds", name: "opening", value: 1 },
+    { type: "seconds", name: "closing", value: 3 },
+    { type: "ackermannVehicle", name: "car", generation: 1, value: vehicleEntities.car() },
+    { type: "vehicleCourse", name: "course", generation: 1, value: { trajectory: road } },
+    { type: "flightLaunch", name: "ball", generation: 1, value: {
+      origin: { ...zero, y: 17 / 8 }, radius: 1 / 8, velocity: { ...zero, y: -1 },
+      gravity: zero, scope: { start: 0, end: 3 },
+    } },
+    { type: "flightBounce", name: "material", generation: 1,
+      value: { restitution: 0.5, friction: 0, gyration: 0.4 } },
+  ];
+  const level: IAutoMovieMotionLeggedSupportBinding = {
+    type: "leggedSupport", name: "horse", generation: 1, value: { entity },
+  };
+  const floor: IAutoMovieMotionFlightPlaneBinding = {
+    type: "flightPlane", name: "court", generation: 1, value: {
+      id: "floor", point: zero, normal: { ...zero, y: 1 },
+      get velocity(): IAutoMovieVector3 { ++impacts; return zero; },
+    },
+  };
+  interface IReading {
+    horse: IAutoMovieMotionEntityPlan;
+    car: IAutoMovieMotionEntityPlan;
+    hand: IAutoMovieMotionTransformTrack;
+    mount: IAutoMovieMotionTransformTrack;
+  }
+  const plan: IAutoMovieMotionPlan = program.value;
+  function bind(
+    support: IAutoMovieMotionLeggedSupportBinding,
+    release: number,
+    surface: IAutoMovieMotionFlightPlaneBinding,
+    previous: number | null = null,
+  ): IReading {
+    const result: ReturnType<typeof plan.bind> = plan.bind([
+      ...stable, support, surface, { type: "seconds", name: "release", value: release },
+      ...resume(previous, true),
+    ]);
+    if (!result.success) assert.fail(result.errors[0]!.reason);
+    const [walk, anchor, reach, drive, impact, bounce, wrist]: readonly IAutoMovieMotionOutput[] = result.value;
+    assert.ok(wrist?.type === "scalar" && Object.is(wrist.value, previous ?? 0));
+    assert.ok(walk?.type === "leggedMove" && walk.value.success);
+    assert.ok(anchor?.type === "frame" && anchor.value.success);
+    assert.ok(reach?.type === "frame" && reach.value.success);
+    assert.ok(drive?.type === "ackermannDrive" && drive.value.success);
+    assert.ok(impact?.type === "flightImpact" && impact.value.success && impact.value.value);
+    assert.ok(bounce?.type === "flightContinuation" && bounce.value.success && bounce.value.value);
+    // A two-metre gap closes at 1 or 2 m/s. Half restitution reverses
+    // approach speed in the surface frame. Both instants are exact.
+    assert.equal(impact.value.value.time, surface === floor ? 2 : 1);
+    assert.equal(impact.value.value.before.velocity.y, -1);
+    assert.equal(bounce.value.value.after.velocity.y, surface === floor ? 0.5 : 2);
+    assertReplay(bounce.value.value.after.position, impact.value.value.before.position);
+    return {
+      horse: walk.value.value.plan, car: drive.value.value,
+      hand: reach.value.value, mount: anchor.value.value,
+    };
+  }
+  const first: IReading = bind(level, 3, floor);
+  const unsupported: ReturnType<typeof plan.bind> = plan.bind([
+    ...stable, level, floor, { type: "seconds", name: "release", value: 3 },
+    ...resume(25, false),
+  ]);
+  assert.ok(!unsupported.success);
+  assert.equal(unsupported.errors[0]!.origin, "supported rider action");
+  assert.equal(wrists, 1);
+  const resumed: IReading = bind(level, 3, floor, 25);
+  assert.equal(resumed.horse, first.horse);
+  assert.equal(resumed.hand.at, first.hand.at);
+  const faster: IReading = bind(level, 2, floor, -10);
+  assert.equal(first.mount.channel.entity, "horse");
+  assert.equal(first.hand.channel.entity, "rider");
+  assert.equal(first.horse, faster.horse);
+  assert.equal(first.mount.at, faster.mount.at);
+  assert.notEqual(first.hand.at, faster.hand.at);
+  const held: IAutoMovieRigidTransform = first.horse.pose(1).root;
+  function distance(track: IAutoMovieMotionTransformTrack, time: number): number {
+    const point: IAutoMovieVector3 = track.at(time).position;
+    return Math.hypot(point.x - held.position.x, point.y - held.position.y, point.z - held.position.z);
+  }
+  for (const time of [3, 1, 2, 0, 2, 4, 1]) {
+    assertReplay(first.mount.at(time), held);
+    assert.ok(nclose(distance(first.hand, time), time <= 1 ? 0 : time === 2 ? 0.25 : 0.5));
+    assert.ok(nclose(distance(faster.hand, time), time <= 1 ? 0 : 0.5));
+  }
+  const rising: IReading = bind(level, 2, {
+    ...floor, generation: 2, value: {
+      id: "floor", point: zero, normal: { ...zero, y: 1 },
+      get velocity(): IAutoMovieVector3 { ++impacts; return { ...zero, y: 1 }; },
+    },
+  });
+  assert.equal(rising.horse, first.horse);
+  assert.equal(rising.hand.at, faster.hand.at);
+  assert.equal(impacts, 2);
+  const lifted: IReading = bind({
+    ...level, generation: 2, value: { entity, ground: { height: (): number => 0.1 } },
+  }, 2, floor);
+  assert.notEqual(lifted.horse, first.horse);
+  assert.notEqual(lifted.hand.at, faster.hand.at);
+  assert.ok(nclose(lifted.hand.at(2).position.y - faster.hand.at(2).position.y, 0.1));
+  assert.equal(schedules, 1);
+  assert.equal(impacts, 3);
+  assert.equal(syntheses, 6);
+  assert.equal(wrists, 5);
+  for (const other of [faster, rising, lifted]) assert.equal(other.car, first.car);
+  assertReplay(first.mount.at(1), held);
 });

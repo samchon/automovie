@@ -2,22 +2,23 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCrabWalk,
+  IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
+import { compileFloorCrabWalk } from "./compileFloorCrabWalk";
 
 /**
  * Walk chest-up on the hands and feet to a place on the floor.
  */
 export function floorCrabWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrabWalk.IParams>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof compileFloorCrabWalk> {
   const figures: IAutoMovieMotionHumanBase.ICrab = AutoMovieMotionHumanBase.crab();
-  const crawl: ReturnType<typeof AutoMovieMotionHumanBase.prepareCrabWalk> =
-    AutoMovieMotionHumanBase.prepareCrabWalk(context, context.params, {
+  return compileFloorCrabWalk(context, {
+    props: context.params,
+    timing: {
       settle: {
         type: "range",
         range: {
@@ -45,21 +46,19 @@ export function floorCrabWalk(
         axis: "timing",
         scatter: [0.12, 0.05],
       },
-    });
-  if (!crawl.success) return crawl;
-  const { phases, base }: IAutoMovieMotionHumanBase.IPreparedCrabWalk = crawl.value;
-  return prepareHumanBaseOnly(context, {
-    clocks: [phases],
-    parts: [{ ...crawl, value: base }],
-    interrupts: {
-      getUp: [
-        {
-          window: { start: "settled", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        },
-      ],
+    },
+  }, {
+    get interrupts(): IAutoMovieMotionHumanPreparedCuts {
+      return {
+        getUp: [
+          {
+            window: { start: "settled", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          },
+        ],
+      };
     },
   });
 }

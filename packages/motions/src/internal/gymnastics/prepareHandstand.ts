@@ -5,17 +5,15 @@ import type {
   IAutoMovieMotionHumanGymnastics,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSupport,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { FEET } from "./FEET";
 import { HANDS } from "./HANDS";
 import type { HandstandInstant } from "./HandstandInstant";
@@ -34,7 +32,7 @@ import { prepareHandstandSupport } from "./prepareHandstandSupport";
  */
 export function prepareHandstand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.IParams>,
-): ReturnType<typeof prepareHumanSupportedAction> {
+): ReturnType<typeof prepareHandstandSupport> {
   const params: IAutoMovieMotionHumanGymnastics.IParams = context.params;
   const entry: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "handstand.entry" });
@@ -126,27 +124,12 @@ export function prepareHandstand(
       prefer: stood,
     },
   ];
-  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
-    context,
-    phases,
-    AutoMovieMotionHumanBase.support(context, {
-      stances,
-      ends: { kind: "standing" },
-    }),
-    (supported: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanSupportedAction> => {
-      return prepareHandstandSupport(context, {
-        clocks: [phases],
-        parts: [{
-          ...supported,
-          defaults: [...supported.defaults, entry.use, fold.use],
-        }],
-      });
-    },
-  );
-  return clock.warnings === undefined
-    ? prepared
-    : {
-        ...prepared,
-        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
-      };
+  return withContactWarnings(prepareHandstandSupport(context, {
+    clocks: [phases],
+    operands: [{
+      type: "stanceSupport",
+      props: { stances, ends: { kind: "standing" } },
+      defaults: [entry.use, fold.use],
+    }],
+  }), clock);
 }

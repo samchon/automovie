@@ -10,10 +10,10 @@ import type {
 
 import {
   type AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
+import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
 import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
@@ -51,7 +51,7 @@ export function prepareHumanBandageWrap(
   if (!holder.success)
     return prepareHumanBaseWithPart<"wrap" | "wrapped">(context, {
       clocks: [phases],
-      parts: [AutoMovieMotionHumanBase.entered(context, { phases }), holder],
+      parts: [compileMotionFoundation("entered")(context, phases), holder],
     });
   // A refused carry publishes only its prefix, without the timing findings.
   return prepareBandageWrapping(context, {

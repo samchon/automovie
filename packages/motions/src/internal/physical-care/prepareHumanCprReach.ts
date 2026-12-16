@@ -6,7 +6,6 @@ import type {
 
 import {
   type AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
@@ -36,16 +35,10 @@ export function prepareHumanCprReach(
   );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "handsPlaced" | "end"> = clock.value;
-  const base: ReturnType<typeof AutoMovieMotionHumanBase.kneel> = AutoMovieMotionHumanBase.kneel(
-    context,
-    { phases },
-  );
-  if (!base.success) return withContactWarnings(base, clock);
   return withContactWarnings(
     prepareCprHandPlacement(context, {
       clocks: [phases],
-      parts: [base],
-      operands: [{
+      operands: [{ type: "kneel", props: {} }, {
         type: "reachBoth",
         get props(): IAutoMovieMotionHumanPartReachBoth<"start" | "approach" | "handsPlaced" | "end">["props"] {
           return {

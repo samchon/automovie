@@ -60,8 +60,8 @@ export function compileHammerHeldTurn(
       ...admitted,
       ...(thrown.warnings === undefined ? {} : { warnings: thrown.warnings }),
     }];
-    return [second, ...prepareReleaseHand(stance, {
-      phases, side: lead, shape: "flat", start: "release",
-    }, thrown)];
+    return [second, ...prepareReleaseHand(stance, phases, thrown, {
+      type: "handShape", props: { side: lead, shape: "flat", start: "release" },
+    })];
   }
 }

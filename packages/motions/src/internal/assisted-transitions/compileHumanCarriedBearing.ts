@@ -1,18 +1,9 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
+import { compileMotionAction } from "../motion-compiler/composition/compileMotionAction";
+import { compileMotionSummary } from "../motion-compiler/composition/compileMotionSummary";
 
 /**
  * The bearer's coupling over its own act, claiming only the holding arms.
- * The occurrence binds the realized clock, the entered support and the couple.
+ * Each occurrence binds the carries, the lift's seconds and the cuts.
  */
-export const compileHumanCarriedBearing: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
-  prepareBuiltinMotion<string>(() =>
-    AutoMovieMotionCompiler.human<string>({
-      type: "human",
-      timing: { type: "summary", index: 0 },
-      base: { type: "prepared", index: 0 },
-      parts: [],
-      tail: { type: "prepared", index: 0 },
-      policy: { overlay: true },
-    }),
-  );
+export const compileHumanCarriedBearing: ReturnType<typeof compileMotionAction<"bearing">> =
+  compileMotionAction("bearing", compileMotionSummary("tail", { overlay: true }));

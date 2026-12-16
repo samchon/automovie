@@ -2,6 +2,7 @@ import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovi
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
+import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type {
   IAutoMovieMotionHumanFootPivotOffset,
@@ -69,11 +70,15 @@ export namespace IAutoMovieMotionHumanFoot {
   /**
    * A foot planted on a surface frame over a window, bearing on a point.
    *
+   * Use `fall: 0` to keep contact through the last sample. A foot already
+   * bearing on the live site at entry turns about that point during the
+   * opening ramp. A displaced foot approaches the site over the same ramp.
+   *
    * @template Instant The instants the phases name.
    */
   export interface IPlant<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
+  > extends Pick<IAutoMovieMotionPhases.IInfluence<Instant>, "fall"> {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The foot. */

@@ -18,7 +18,6 @@ import { humanContactFreedomResidual } from "../../contact-freedom/humanContactF
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
-import { pairShapes as humanArmTrajectoryModelPairShapes } from "../human-arm-trajectory-model/pairShapes";
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
 import { AXES as HUMAN_ARM_TRAJECTORY_PAIRS_AXES } from "../human-arm-trajectory-pairs/AXES";
 import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
@@ -123,6 +122,28 @@ export function prepareHumanArmTrajectoryConvexification(
     ): ReturnType<typeof prepareHumanArmTrajectoryRanges> =>
       prepareHumanArmTrajectoryRanges(c, a, index),
   );
+  // A sweep names any shape of the frame at its interval's first waypoint
+  // (`HumanArmTrajectorySweep.prepareLinks`), beyond the waypoint's reach
+  // where the frame changes over the interval, and a native encounter names
+  // the support's (`prepareHumanArmTrajectoryMaterialSweep`). Its gradient
+  // reader is prepared at the shape's first sweep, once per frame.
+  const sweepEnds: Map<
+    IAutoMovieMotionHumanArmGeometry.IFrame,
+    (shape: number) => SweepEnds
+  > = new Map();
+  function prepareEnds(
+    frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+  ): (shape: number) => SweepEnds {
+    let reader: ((shape: number) => SweepEnds) | undefined =
+      sweepEnds.get(frame);
+    if (reader === undefined) {
+      const readers: (SweepEnds | undefined)[] = [];
+      reader = (shape: number): SweepEnds =>
+        (readers[shape] ??= prepareHumanArmSweepEnds(frame.shapes[shape]!));
+      sweepEnds.set(frame, reader);
+    }
+    return reader;
+  }
   // What every subproblem reads of each arm at each waypoint: its variables,
   // how a step's gradient is turned back to the waypoint it starts at, its
   // segments' motions and its task.
@@ -138,17 +159,11 @@ export function prepareHumanArmTrajectoryConvexification(
         ): IWaypoint => {
           const site: IHumanArmTrajectoryModelSite | undefined =
             c.sites[a]![k];
-          const among: readonly number[] = humanArmTrajectoryModelPairShapes(
-            c,
-            a,
-            k,
-          );
-          const ends: (SweepEnds | undefined)[] = [];
-          for (const shape of c.still ? [] : among)
-            ends[shape] = prepareHumanArmSweepEnds(frame.shapes[shape]!);
           return {
-            normals: prepareHumanArmShapeNormals(frame, among),
-            ends,
+            // A waypoint's pairs name its reachable shapes alone
+            // (`HumanArmTrajectoryPairs.prepareDeepest`).
+            normals: prepareHumanArmShapeNormals(frame, c.reachable[a]![k]!),
+            ends: prepareEnds(frame),
             idx: c.free[a]!.map((_: number, f: number): number =>
               index(a, k, f),
             ),
@@ -310,7 +325,7 @@ export function prepareHumanArmTrajectoryConvexification(
           // in the shares of that point's place between them (TrajOpt's
           // continuous-time gradient, Schulman et al. 2014, section IV-C).
           const [ga, gb]: [IAutoMovieVector3, IAutoMovieVector3] =
-            ends[shape]!(sweep);
+            ends(shape)(sweep);
           const s: ILinear = join(
             ...(inner(start)
               ? [along(a, start, jac[a]![start]!.probe(probe), ga)]
@@ -690,10 +705,10 @@ interface IWaypoint {
   normals: ReturnType<typeof prepareHumanArmShapeNormals>;
 
   /**
-   * A sweep's gradients in its two ends off each of its shapes, at the shape's
-   * index.
+   * A sweep's gradients in its two ends off a shape of this waypoint's frame,
+   * by the shape's index.
    */
-  ends: readonly (SweepEnds | undefined)[];
+  ends: (shape: number) => SweepEnds;
 
   /**
    * Its variables.

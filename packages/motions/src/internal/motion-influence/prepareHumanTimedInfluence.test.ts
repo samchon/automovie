@@ -107,6 +107,19 @@ test("refuses a peak outside zero to one", (): void => {
   refused(prepareHumanTimedInfluence(at, { start: "open", end: "close", peak: -0.5 }), "peak", -0.5);
 });
 
+test("rejects every nonfinite ramp or peak even when another ramp is invalid", (): void => {
+  for (const value of [NaN, Infinity, -Infinity]) {
+    const result: ReturnType<typeof prepareHumanTimedInfluence> = prepareHumanTimedInfluence(
+      at, { start: "open", end: "close", rise: value, fall: value, peak: value },
+    );
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.path), ["fall", "rise", "peak"]);
+    refused(prepareHumanTimedInfluence(at, { start: "open", end: "close", rise: value }), "rise", value);
+    refused(prepareHumanTimedInfluence(at, { start: "open", end: "close", fall: value }), "fall", value);
+    refused(prepareHumanTimedInfluence(at, { start: "open", end: "close", peak: value }), "peak", value);
+  }
+});
+
 test("reports independent ramp and peak findings at the placed action instants", (): void => {
   const result: ReturnType<typeof prepareHumanTimedInfluence> = prepareHumanTimedInfluence(
     at, { start: "open", end: "close", rise: -1, fall: 3, peak: 2 }, { subject: "dancer", offset: 4 },

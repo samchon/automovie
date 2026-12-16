@@ -15,20 +15,7 @@ import { prepareHumanTouch } from "./prepareHumanTouch";
 
 test("publishes a tool-tip tap over its carrier, the right hand keeping the tool throughout", async (): Promise<void> => {
   const fixture: heldToolContext.IFixture = await heldToolContext();
-  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams> =
-    fixture.context<IAutoMovieMotionHumanTouch.IParams>({
-      kind: "tap",
-      prop: "tool",
-      point: "tip",
-      count: 2,
-      target: {
-        kind: "point",
-        frame: "world",
-        at: fixture.surface.transform.position,
-        normal: { x: 0, y: 1, z: 0 },
-      },
-    });
-  const tap: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanTouch(context));
+  const tap: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanTouch(tipTap(fixture)));
 
   // The tip arrives (`strokeStart`, also `ready`), taps, dwells from
   // `strokeEnd` and leaves at `relax`, in that order inside the act.
@@ -51,6 +38,37 @@ test("publishes a tool-tip tap over its carrier, the right hand keeping the tool
   assert.equal(tap.overlay, true);
   assert.equal(tap.interrupts, HUMAN_TOUCH_INTERRUPTS);
 });
+
+/**
+ * A measured touch row fixes each repetition's seconds: the two taps last
+ * twice the given 0.37 s between arrival and dwell, whatever the stroke's
+ * paced length would be.
+ */
+test("strokes a measured touch row for its fixed seconds per repetition", async (): Promise<void> => {
+  const fixture: heldToolContext.IFixture = await heldToolContext();
+  const repetition: number = 0.37;
+  const tap: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanTouch(tipTap(fixture), repetition));
+  const stroked: number = at(tap.events, "strokeEnd") - at(tap.events, "strokeStart");
+  assert.ok(Math.abs(stroked - 2 * repetition) < 1e-9, `stroked ${stroked}`);
+});
+
+/** Two taps of the right tool's tip on the world point at the surface, pointing up. */
+function tipTap(
+  fixture: heldToolContext.IFixture,
+): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams> {
+  return fixture.context<IAutoMovieMotionHumanTouch.IParams>({
+    kind: "tap",
+    prop: "tool",
+    point: "tip",
+    count: 2,
+    target: {
+      kind: "point",
+      frame: "world",
+      at: fixture.surface.transform.position,
+      normal: { x: 0, y: 1, z: 0 },
+    },
+  });
+}
 
 /**
  * The left hand's tool stays with its entry custody: the act neither drives

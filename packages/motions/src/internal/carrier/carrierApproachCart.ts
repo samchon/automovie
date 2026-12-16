@@ -32,9 +32,11 @@ import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFr
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import type { IMotionLocomotion } from "../motion-compiler/composition/IMotionLocomotion";
 import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ICartHandle } from "./ICartHandle";
+import { locomoteApproachCart } from "./locomoteApproachCart";
 import { prepareCartGrips } from "./prepareCartGrips";
 
 /** Fit a standing arrival, then time and close the two real grips. */
@@ -140,7 +142,7 @@ export function carrierApproachCart(
   }
   if (maximum <= minimum) return refused("handles", { minimum, maximum }, "the handles have no common standing reach along this approach");
   const gap: number = (minimum + maximum) / 2;
-  const walk: ReturnType<typeof AutoMovieMotionHumanStep.prepareLocomote> = AutoMovieMotionHumanStep.prepareLocomote(
+  const locomotion: IMotionLocomotion = locomoteApproachCart(
     context,
     {
       mode: "walk",
@@ -149,6 +151,7 @@ export function carrierApproachCart(
       facing: { type: "yaw", yaw },
     },
   );
+  const walk: IMotionLocomotion["walk"] = locomotion.walk;
   if (walk.value === null) return withContactWarnings(noHumanMotionValue(walk), { warnings: observations });
   const widths: readonly ReturnType<typeof AutoMovieMotionHumanGrip.width>[] = walk.success
     ? handles.map(
@@ -185,7 +188,8 @@ export function carrierApproachCart(
     if (!prefix.success) return withContactWarnings({
       ...prefix, errors: [...errors, ...prefix.errors],
     }, { warnings: earlierWarnings });
-    const placed: ReturnType<typeof walk.value.place> = walk.value.place({
+    // A refused route keeps its own refusal on the placed prefix.
+    const placed: ReturnType<IMotionLocomotion["place"]> = locomotion.place({
       phases: prefix.value,
       start: "walk",
       end: "end",
@@ -234,7 +238,7 @@ export function carrierApproachCart(
   );
   if (!schedule.success) return withContactWarnings(schedule, { warnings: earlierWarnings });
   const phases: typeof schedule.value = schedule.value;
-  const placed: ReturnType<typeof walk.value.place> = walk.value.place({
+  const placed: ReturnType<IMotionLocomotion["place"]> = locomotion.place({
     phases,
     start: "start",
     end: "reachHandles",

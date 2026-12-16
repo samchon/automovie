@@ -4,9 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanCrawl } from "../../floor-support/crawl/prepareHumanCrawl";
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
+import { fitMotionDuration } from "./fitMotionDuration";
+import type { IFittedStepBinding } from "./IFittedStepBinding";
 import type { IFittedStepRequests } from "./IFittedStepRequests";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
 
@@ -18,16 +17,11 @@ export function fitMotionCrawl(
   cuts: Pick<IAutoMovieMotionHumanBinding, "interrupts" | "yields" | "balance">,
 ): ReturnType<typeof compose> {
   const fit: ReturnType<typeof prepareHumanCrawl> = prepareHumanCrawl(context, request);
-  if (fit.value === null) return noHumanMotionValue(fit);
-  const clock: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"crawling">> =
-    prepareAuthoredHumanPhaseSequenceResult<"crawling">(context, {
-      phases: [{ name: "crawling", length: fit.value.end, fixed: true, event: false }],
-    });
-  if (!clock.success) return withContactWarnings({
-    ...clock, errors: fit.success ? clock.errors : [...fit.errors, ...clock.errors],
-  }, fit);
-  return withContactWarnings(compose(context, {
-    clocks: [clock.value], parts: [fit], interrupts: {}, ...cuts,
-    ...(fit.success && request.kind !== "inchworm" && { decisive: "down" }),
-  }), clock);
+  return fitMotionDuration<NonNullable<typeof fit.value>>(compose, context, "crawling", fit,
+    (value: NonNullable<typeof fit.value>): number => value.end,
+    (value: NonNullable<typeof fit.value>): IFittedStepBinding => ({
+      base: value, interrupts: {}, ...cuts,
+      ...(fit.success && request.kind !== "inchworm" && { decisive: "down" }),
+    }),
+  );
 }

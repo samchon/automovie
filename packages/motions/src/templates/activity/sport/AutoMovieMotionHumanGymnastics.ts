@@ -1,26 +1,17 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanGymnastics,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { prepareHumanSupportedAction } from "../../../internal/base/prepareHumanSupportedAction";
 import { prepareHandstand } from "../../../internal/gymnastics/prepareHandstand";
 import { prepareTumblingCourse } from "../../../internal/gymnastics/prepareTumblingCourse";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../../internal/human-refusal-diagnostics/refuseHumanMotion";
-import { prepareBuiltinMotion } from "../../../internal/motion-compiler/prepareBuiltinMotion";
-
-type SwingInstant = "start" | "draw" | "swing" | "end" | "relax";
+import { defineHumanCuts } from "../../../internal/action-cuts/defineHumanCuts";
+import { compileFittedSteps } from "../../../internal/motion-compiler/composition/compileFittedSteps";
 
 /**
  * Gymnastics skills on the floor, borne on the hands.
@@ -131,84 +122,15 @@ export namespace AutoMovieMotionHumanGymnastics {
         unit: "s",
       });
     if (!draw.success) return draw;
-    const pendulum: IAutoMovieResult<
-      AutoMovieMotionHumanBase.IPreparedSwing,
-      IAutoMovieMotionError,
-      null
-    > = AutoMovieMotionHumanBase.prepareSwing(context, p);
-    if (!pendulum.success) return pendulum;
-    const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<SwingInstant>, IAutoMovieMotionError, null> =
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [
-          { name: "draw", length: draw.value, fixed: true },
-          {
-            name: "swing",
-            length: p.count * pendulum.value.period,
-            fixed: true,
-          },
-        ],
-        names: { end: "relax" },
-      });
-    if (!clock.success) return pendulum.warnings === undefined ? clock : {
-      ...clock,
-      warnings: [...pendulum.warnings, ...(clock.warnings ?? [])],
-    };
-    const phases: IAutoMovieMotionHumanPhases<SwingInstant> = clock.value;
-    const cuts: IAutoMovieResult<
-      IAutoMovieMotionHumanActionLaw["interrupts"],
-      IAutoMovieMotionError,
-      IAutoMovieMotionHumanActionLaw["interrupts"] | null
-    > = AutoMovieMotionHumanCut.table({
-        rows: [{ target: "barSwing", window: "fromRelax", blend: "smooth" }],
-      });
-    if (!cuts.success) return {
-      ...cuts, value: null,
-      warnings: [...(pendulum.warnings ?? []), ...(clock.warnings ?? []), ...(cuts.warnings ?? [])],
-    };
-    const prepared: IAutoMovieResult<
-      IAutoMovieMotionHumanPrepared,
-      IAutoMovieMotionError,
-      IAutoMovieMotionHumanPrepared | null
-    > = prepareHumanSupportedAction(
-      context,
-      phases,
-      pendulum.value.place({
-        phases,
-        start: "swing",
-        end: "end",
-        draw: p.toward,
-      }),
-      (
-        base: IAutoMovieMotionHumanPreparedPart,
-      ): IAutoMovieResult<
-        IAutoMovieMotionHumanPrepared,
-        IAutoMovieMotionError,
-        IAutoMovieMotionHumanPrepared | null
-      > =>
-        prepareBarSwing(context, {
-          clocks: [phases],
-          parts: [base],
-          interrupts: cuts.value,
-        }),
-    );
-    const warnings: IAutoMovieMotionError[] = [
-      ...(pendulum.warnings ?? []),
-      ...(clock.warnings ?? []),
-      ...(cuts.warnings ?? []),
-      ...(prepared.warnings ?? []),
-    ];
-    return warnings.length === 0 ? prepared : { ...prepared, warnings };
+    return prepareBarSwing(context, { props: p, draw: draw.value }, {});
   }
 }
 
 /** Swing on the placed pendulum, decisive at the first bottom. */
-const prepareBarSwing: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
-  prepareBuiltinMotion<string>(() =>
-    AutoMovieMotionCompiler.human<string>({
-      type: "human",
-      timing: { type: "prepared", index: 0 },
-      base: { type: "prepared", index: 0 },
-      parts: [],
-      policy: { family: "barSwing", decisive: "bottom1" },
+const prepareBarSwing: ReturnType<typeof compileFittedSteps<"barSwing">> =
+  compileFittedSteps("barSwing", {
+    family: "barSwing", decisive: "bottom1",
+    interrupts: defineHumanCuts({
+      rows: [{ target: "barSwing", window: "fromRelax", blend: "smooth" }],
     }),
-  );
+  });

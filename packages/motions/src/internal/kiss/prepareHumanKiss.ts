@@ -4,9 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { prepareActionSummary } from "../action-preparation/prepareActionSummary";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanKissAction } from "./prepareHumanKissAction";
+import { compileHumanKiss } from "./compileHumanKiss";
 
 /**
  * Bring the lips to a partner's region, or share a presented-hand kiss.
@@ -16,20 +14,5 @@ import { prepareHumanKissAction } from "./prepareHumanKissAction";
 export function prepareHumanKiss(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const result: ReturnType<typeof prepareHumanKissAction> = prepareHumanKissAction(
-    context,
-  );
-  return result.success
-    ? withContactWarnings(
-        prepareActionSummary(context, {
-          summaries: [result.value.phases],
-          parts: [result.value.base],
-          tails: [result.value.parts],
-          interrupts: result.value.interrupts,
-          decisive: result.value.decisive,
-          family: "kiss",
-        }),
-        result,
-      )
-    : result;
+  return compileHumanKiss(context, {});
 }

@@ -26,7 +26,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -44,7 +43,8 @@ import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
-import { prepareFootworkSamples } from "../foot-support/prepareFootworkSamples";
+import { compileMotionTranslation } from "../motion-compiler/demand/compileMotionTranslation";
+import type { IMotionDemand } from "../motion-compiler/demand/IMotionDemand";
 import { prepareHumanFootLowest } from "../foot-support/prepareHumanFootLowest";
 import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
 import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
@@ -91,6 +91,7 @@ export function prepareHumanFootwork<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IFootwork<Instant>,
   entered: IAutoMovieMotionHumanPreparedPart,
+  demand: IMotionDemand,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IHumanFootworkPrefix | null> {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const { phases, on }: IAutoMovieMotionHumanBase.IFootwork<Instant> = props;
@@ -263,12 +264,10 @@ export function prepareHumanFootwork<Instant extends string>(
     },
   );
   const rootAt: (time: number) => IAutoMovieVector3 =
-    prepareFootworkSamples(prepareReadPreparedVector(rootTrack.position));
-  // Ground keeps a single heading through both legs. A prop may move or
-  // provide a different frame on each read, even at an identical instant.
-  const onGround: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> | undefined =
-    frame === undefined ? AutoMovieCoreRigidTransform.preparePoint(WORLD) : undefined;
-  let heading: IAutoMovieQuaternion | undefined;
+    demand.sample({ type: "owned", read: prepareReadPreparedVector(rootTrack.position) }).read;
+  const compose: ReturnType<typeof compileMotionTranslation> = compileMotionTranslation(
+    root.rotation, frame === undefined ? { type: "fixed", frame: WORLD } : { type: "live" },
+  );
   const stance: IAutoMovieMotionHumanPreparedContact["support"] =
     on === undefined ? { kind: "ground" } : { kind: "prop", subject: on };
   const legs: IAutoMovieMotionHumanPreparedLimb[] = [];
@@ -665,16 +664,7 @@ export function prepareHumanFootwork<Instant extends string>(
       time,
     )!): IHumanLimbKey {
       const point: IAutoMovieVector3 = rootAt(time);
-      const world: IAutoMovieRigidTransform = onGround === undefined
-        ? AutoMovieCoreRigidTransform.prepareCompose(supportFrame)(
-            { position: point, rotation: root.rotation },
-          )
-        : {
-            position: onGround(point),
-            rotation: { ...(heading ??= AutoMovieCoreQuaternion.normalize(
-              AutoMovieCoreQuaternion.multiply(WORLD.rotation, root.rotation),
-            )) },
-          };
+      const world: IAutoMovieRigidTransform = compose(point, supportFrame);
       const pose: IAutoMoviePose = {
         ...entry.pose,
         root: AutoMovieCoreTransform.of(world.position, world.rotation),
@@ -709,11 +699,11 @@ export function prepareHumanFootwork<Instant extends string>(
     );
     const lowest: ReturnType<typeof prepareHumanFootLowest> | undefined =
       own.some((step: IStep): boolean => step.slide)
-        ? prepareHumanFootLowest(body, side, true)
+        ? prepareHumanFootLowest(body, side, "materialized")
         : undefined;
     const rocker: ReturnType<typeof prepareFootworkRocker> | undefined =
       own.some((step: IStep): boolean => step.rise !== undefined)
-        ? prepareFootworkRocker(body, side)
+        ? prepareFootworkRocker(body, side, demand)
         : undefined;
     const ease: AutoMovieCoreMotionSampling.IMinimumJerk | undefined =
       rocker === undefined
@@ -753,9 +743,9 @@ export function prepareHumanFootwork<Instant extends string>(
       const travel: IMove["travel"] = step.slide
         ? prepareSlide(previous, next)
         : prepareHumanFootSwing(
-            body, side, previous, next, clearance, 0,
+            body, side, previous, next, clearance, 0, demand,
             step.rise === undefined
-              ? "flat"
+              ? undefined
               : (foot: IAutoMovieMotionHumanFoot.IPlacement, share: number): IAutoMovieMotionHumanFoot.IPlacement =>
                   rocker!(foot, FOREFOOT_PUSH * (1 - share)),
           );
@@ -889,7 +879,7 @@ function prepareSwingPath(
   const lowest: ReturnType<typeof prepareHumanFootLowest> = prepareHumanFootLowest(
     body,
     side,
-    true,
+    "materialized",
   );
   const soles: readonly ReturnType<ReturnType<typeof prepareHumanFootPoint>>[] =
     HUMAN_FOOT_SOCKETS.map((socket) =>

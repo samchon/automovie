@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { compileMotionMinimumY } from "../motion-compiler/demand/compileMotionMinimumY";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -16,29 +16,20 @@ import { prepareHumanSoleProfile } from "./prepareHumanSoleProfile";
  * foot's clearance at its lowest point (Winter 1992).
  * Parameter body: The body.
  * Parameter side: The foot.
- * Parameter owned: Only for materialized placement records inside the footwork fit.
+ * Parameter placement: A materialized placement has no observable coordinate getters.
  * Returns: The reader of the least height of its sole's points, world metres,
  * from the foot's placement.
  */
 export function prepareHumanFootLowest(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  owned: boolean = false,
+  placement: "materialized" | "live" = "live",
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
-  if (owned) {
-    const local: readonly IAutoMovieVector3[] = prepareHumanSoleProfile(body, side);
-    return (foot: IAutoMovieMotionHumanFoot.IPlacement): number => {
-      let low: number = Infinity;
-      // Sockets may borrow a caller's point. Keep its coordinate accesses,
-      // projecting only the internally generated outline onto world Y.
-      for (let i: number = 0; i < local.length; ++i) {
-        const y: number = i < HUMAN_FOOT_SOCKETS.length
-          ? AutoMovieCoreQuaternion.rotateVector(foot.rotation, local[i]!).y
-          : AutoMovieCoreQuaternion.rotateVectorY(foot.rotation, local[i]!);
-        low = Math.min(low, foot.ankle.y + y);
-      }
-      return low;
-    };
+  if (placement === "materialized") {
+    const minimum: ReturnType<typeof compileMotionMinimumY> =
+      compileMotionMinimumY(prepareHumanSoleProfile(body, side), HUMAN_FOOT_SOCKETS.length);
+    return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
+      minimum(foot.rotation, foot.ankle.y);
   }
   const sole: ReturnType<typeof prepareHumanFootSole> = prepareHumanFootSole(body, side);
   return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>

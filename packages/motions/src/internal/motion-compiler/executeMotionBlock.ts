@@ -6,6 +6,8 @@ import type {
   IAutoMovieMotionCall,
   IAutoMovieMotionCase,
   IAutoMovieMotionEmitOutput,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionEntityReader,
   IAutoMovieMotionOccurrence,
   IAutoMovieMotionOperand,
   IAutoMovieMotionOutput,
@@ -17,6 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { finishAnimalDraft } from "../animal-leading/finishAnimalDraft";
+import { bindMotionEntity } from "./bindMotionEntity";
 import { bindMotionFrame } from "./bindMotionFrame";
 import type { IHumanCompositionPlan } from "./composition/IHumanCompositionPlan";
 import { executeFlightLaw } from "./flight/executeFlightLaw";
@@ -344,6 +347,7 @@ export function executeMotionBlock(
               }
               const frame: IAutoMovieMotionTransformTrack | undefined = bindMotionFrame(run, scope, slot, {
                 type: "capture", command, start, end, instant: times.get(command.instant)!,
+                projection: movements?.get(command.movement)?.projection,
                 plan: source.type === "leggedMove" ? source.value.value.plan : source.value.value,
               });
               if (frame === undefined) {
@@ -661,7 +665,11 @@ export function executeMotionBlock(
               }
               observations?.input(law.cart, cart, generation);
               const value: ReturnType<typeof finishAnimalDraft<string, string, string, string>> =
-                finishAnimalDraft(movement.binding.value, movement.result, { cart: cart.value }, movement.carriage);
+                finishAnimalDraft(
+                  movement.binding.value, movement.result, { cart: cart.value },
+                  (plan: IAutoMovieMotionEntityPlan): IAutoMovieMotionEntityReader | undefined =>
+                    bindMotionEntity(run, plan, movement.projection)?.reader(),
+                );
               if (!value.success) recordRefusal(slot);
               if (publish) outputs.set(slot, [{ type: "animalDraft", occurrence: address, value }]);
             } else if (law.type === "leggedFootfalls" || law.type === "leggedMove") {

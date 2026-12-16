@@ -5,19 +5,15 @@ import type {
   IAutoMovieMotionHumanConditioning,
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
   IAutoMovieMotionTargetProp,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLimits } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../../../internal/action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../../../internal/action-entry/admitHumanEntryPlanted";
 import type { IMatRow } from "../../../internal/exercise-floor/IMatRow";
@@ -28,13 +24,11 @@ import { MAT_ROWS } from "../../../internal/exercise-floor/MAT_ROWS";
 import type { MatFamily } from "../../../internal/exercise-floor/MatFamily";
 import { matSalutationPoses } from "../../../internal/exercise-floor/matSalutationPoses";
 import { matStances } from "../../../internal/exercise-floor/matStances";
-import { prepareHumanBaseOnly } from "../../../internal/part-composition/prepareHumanBaseOnly";
+import { compileHipThrust } from "../../../internal/exercise-floor/compileHipThrust";
 import { prepareBurpee } from "../../../internal/exercise-floor/prepareBurpee";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../../internal/human-refusal-diagnostics/humanValidationFailure";
-import { noHumanMotionValue } from "../../../internal/human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../../../internal/human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../../internal/partner-contact/withContactWarnings";
 import { prepareBenchPress } from "../../../internal/workout-planning/machine/prepareBenchPress";
 import { AutoMovieMotionHumanTerrain } from "../../locomotion/terrain/AutoMovieMotionHumanTerrain";
 
@@ -212,40 +206,10 @@ export namespace AutoMovieMotionHumanMat {
         duration: recover, event: "stood",
       },
     ];
-    const supported: IAutoMovieResult<
-      IAutoMovieMotionHumanPreparedPart & { end?: number },
-      IAutoMovieMotionError,
-      (IAutoMovieMotionHumanPreparedPart & { end?: number }) | null
-    > = AutoMovieMotionHumanBase.support(
-      context,
-      { stances, on, ends: { kind: "standing" } },
-    );
-    if (supported.value === null) return noHumanMotionValue(supported);
-    const end: number | undefined = supported.value.end;
-    if (end === undefined) {
-      if (supported.success) throw new Error("Prepared hip thrust stances must provide their end.");
-      return { ...supported, value: null };
-    }
-    const clock: IAutoMovieResult<
-      IAutoMovieMotionHumanPhases<"support" | "start" | "end">,
-      IAutoMovieMotionError,
-      null
-    > =
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [{ name: "support", length: end, fixed: true, event: false }],
-      });
-    if (!clock.success) return withContactWarnings({
-      ...clock,
-      errors: [...(supported.success ? [] : supported.errors), ...clock.errors],
-    }, supported);
-    return withContactWarnings(
-      prepareHumanBaseOnly(context, {
-        clocks: [clock.value],
-        parts: [supported],
-        ...(supported.success ? { decisive: `thrust${count}` } : {}),
-      }),
-      clock,
-    );
+    return compileHipThrust(context, {
+      props: { stances, on, ends: { kind: "standing" } },
+      decisive: `thrust${count}`,
+    }, {});
   }
 
   /**

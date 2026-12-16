@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IFootworkSwingSample } from "./IFootworkSwingSample";
-import { prepareFootworkSamples } from "./prepareFootworkSamples";
+import type { IMotionDemand } from "../motion-compiler/demand/IMotionDemand";
 import { prepareHumanFootLowest } from "./prepareHumanFootLowest";
 import { prepareHumanFootSwingTiming } from "./prepareHumanFootSwingTiming";
 
@@ -37,8 +37,9 @@ import { prepareHumanFootSwingTiming } from "./prepareHumanFootSwingTiming";
  * Parameter clearance: The sole's greatest rise above its line, metres.
  * Parameter bearing: When given, the rise at which horizontal travel and
  * turn can begin and below which they finish, metres above the sole line.
- * Parameter refine: A finite footfall fit with owned endpoints. A forefoot
- * roll uses the same travel fraction after the sole clears its support.
+ * Parameter demand: Supplied only for a fit on materialized endpoints.
+ * Parameter refine: A forefoot roll uses the same travel fraction after
+ * the sole clears its support.
  * Returns: The placement at how far through the swing in time, 0 to 1.
  */
 export function prepareHumanFootSwing(
@@ -48,17 +49,18 @@ export function prepareHumanFootSwing(
   to: IAutoMovieMotionHumanFoot.IPlacement,
   clearance: number,
   bearing: number = 0,
-  refine?: "flat" | ((
+  demand?: IMotionDemand,
+  refine?: (
     foot: IAutoMovieMotionHumanFoot.IPlacement,
     travel: number,
-  ) => IAutoMovieMotionHumanFoot.IPlacement),
+  ) => IAutoMovieMotionHumanFoot.IPlacement,
 ): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
   const place: (s: number) => IAutoMovieVector3 =
     AutoMovieCoreVector3.prepareLerp(from.ankle, to.ankle);
   const turn: (s: number) => IAutoMovieQuaternion =
     AutoMovieCoreQuaternion.prepareSlerp(from.rotation, to.rotation);
   const lowest: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
-    prepareHumanFootLowest(body, side, refine !== undefined);
+    prepareHumanFootLowest(body, side, demand === undefined ? "live" : "materialized");
   const low: number = lowest(from);
   const fall: number = lowest(to) - low;
   const timing: ReturnType<typeof prepareHumanFootSwingTiming> =
@@ -67,16 +69,16 @@ export function prepareHumanFootSwing(
     const { travel, lift }: ReturnType<typeof timing> = timing(ratio);
     return { travel, lift, ankle: place(travel), rotation: turn(travel) };
   }
-  if (refine === undefined)
+  if (demand === undefined && refine === undefined)
     return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
       const { travel, lift }: ReturnType<typeof timing> = timing(ratio);
       return placeSole(place(travel), turn(travel), travel, lift);
     };
-  const at: typeof interpolate = prepareFootworkSamples(interpolate);
+  const at: typeof interpolate = demand?.sample({ type: "owned", read: interpolate }).read ?? interpolate;
   return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
     const { travel, lift, ankle, rotation }: IFootworkSwingSample = at(ratio);
     const foot: IAutoMovieMotionHumanFoot.IPlacement = placeSole(ankle, { ...rotation }, travel, lift);
-    return refine === "flat" ? foot : refine(foot, travel);
+    return refine === undefined ? foot : refine(foot, travel);
   };
 
   function placeSole(

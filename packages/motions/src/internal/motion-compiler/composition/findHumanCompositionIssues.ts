@@ -72,7 +72,7 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
     const index: number = ordinal === 0 ? 0 : ordinal + (program.stages?.length ?? 0);
     const path: string = ordinal === 0 ? "base" : `parts[${ordinal - 1}]`;
     if (sized && ordinal !== 0 && (ordinal <= prefix!
-      ? part.type === "slot" || (part.type === "input" &&
+      ? part.type === "slot" || (part.type === "prepared" && part.requires?.length) || (part.type === "input" &&
         (part.at || part.requires?.length || part.over?.length || part.stopOnRefusal || part.skipEmpty))
       : part.type === "input" && part.at === "beforeBase"))
       issues.push({
@@ -124,7 +124,7 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
       const available: number = part.type === "input" && part.at === "beforeBase" ? 0 : index;
       if (part.type === "input" && part.context !== undefined)
         checkIndex(part.context, `${path}.context`);
-      if (part.type === "input" && part.requires !== undefined)
+      if (part.requires !== undefined)
         for (const [i, slot] of part.requires.entries())
           checkSlot(slot, available, `${path}.requires[${i}]`);
       if (part.type === "input" && part.over !== undefined)

@@ -30,6 +30,20 @@ import type { IAutoMovieMotionHumanPartFly } from "./IAutoMovieMotionHumanPartFl
 import type { IAutoMovieMotionHumanPartCustodyCradle } from "./IAutoMovieMotionHumanPartCustodyCradle";
 import type { IAutoMovieMotionHumanPartStandUp } from "./IAutoMovieMotionHumanPartStandUp";
 import type { IAutoMovieMotionHumanPartFlightBounce } from "./IAutoMovieMotionHumanPartFlightBounce";
+import type { IAutoMovieMotionHumanPartStepShuffle } from "./IAutoMovieMotionHumanPartStepShuffle";
+import type { IAutoMovieMotionHumanPartStepLunge } from "./IAutoMovieMotionHumanPartStepLunge";
+import type { IAutoMovieMotionHumanPartReachStrike } from "./IAutoMovieMotionHumanPartReachStrike";
+import type { IAutoMovieMotionHumanPartBearingCompress } from "./IAutoMovieMotionHumanPartBearingCompress";
+import type { IAutoMovieMotionHumanPartCustodyLoose } from "./IAutoMovieMotionHumanPartCustodyLoose";
+import type { IAutoMovieMotionHumanPartScoot } from "./IAutoMovieMotionHumanPartScoot";
+import type { IAutoMovieMotionHumanPartSwim } from "./IAutoMovieMotionHumanPartSwim";
+import type { IAutoMovieMotionHumanPartKneel } from "./IAutoMovieMotionHumanPartKneel";
+import type { IAutoMovieMotionHumanPartStandingEntry } from "./IAutoMovieMotionHumanPartStandingEntry";
+import type { IAutoMovieMotionHumanPartStanceSupport } from "./IAutoMovieMotionHumanPartStanceSupport";
+import type { IAutoMovieMotionHumanPartActionPlan } from "./IAutoMovieMotionHumanPartActionPlan";
+import type { IAutoMovieMotionHumanPartGestureBind } from "./IAutoMovieMotionHumanPartGestureBind";
+import type { IAutoMovieMotionHumanPartBrace } from "./IAutoMovieMotionHumanPartBrace";
+import type { IAutoMovieMotionHumanPartGlide } from "./IAutoMovieMotionHumanPartGlide";
 import type { IAutoMovieMotionHumanPartFlightLand } from "./IAutoMovieMotionHumanPartFlightLand";
 import type { IAutoMovieMotionHumanPartFlightSwing } from "./IAutoMovieMotionHumanPartFlightSwing";
 import type { IAutoMovieMotionHumanPartTravel } from "./IAutoMovieMotionHumanPartTravel";
@@ -104,6 +118,20 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartCustodyCradle<Instant>
   | IAutoMovieMotionHumanPartStandUp<Instant>
   | IAutoMovieMotionHumanPartFlightBounce<Instant>
+  | IAutoMovieMotionHumanPartStepShuffle<Instant>
+  | IAutoMovieMotionHumanPartStepLunge<Instant>
+  | IAutoMovieMotionHumanPartReachStrike<Instant>
+  | IAutoMovieMotionHumanPartBearingCompress<Instant>
+  | IAutoMovieMotionHumanPartCustodyLoose<Instant>
+  | IAutoMovieMotionHumanPartScoot<Instant>
+  | IAutoMovieMotionHumanPartSwim<Instant>
+  | IAutoMovieMotionHumanPartKneel
+  | IAutoMovieMotionHumanPartStandingEntry
+  | IAutoMovieMotionHumanPartStanceSupport
+  | IAutoMovieMotionHumanPartActionPlan
+  | IAutoMovieMotionHumanPartGestureBind
+  | IAutoMovieMotionHumanPartBrace<Instant>
+  | IAutoMovieMotionHumanPartGlide<Instant>
   | IAutoMovieMotionHumanPartFlightLand<Instant>
   | IAutoMovieMotionHumanPartFlightSwing<Instant>
   | IAutoMovieMotionHumanPartTravel<Instant>

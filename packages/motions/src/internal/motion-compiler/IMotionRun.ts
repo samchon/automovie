@@ -1,5 +1,8 @@
 import type { IAutoMovieMotionDefinition, IAutoMovieMotionEmitOutput, IAutoMovieMotionProgramError } from "@automovie/interface";
 
+import type { IMotionEntityDemand } from "./IMotionEntityDemand";
+import type { IMotionPoseProjection } from "./IMotionPoseProjection";
+import type { IMotionDemand } from "./demand/IMotionDemand";
 import type { IMotionBlock } from "./IMotionBlock";
 import type { IFlightMemo } from "./flight/IFlightMemo";
 import type { IMotionHistory } from "./IMotionHistory";
@@ -7,6 +10,8 @@ import type { MotionTrace } from "./trace/MotionTrace";
 
 /** Isolated evaluation of a single requested binding. */
 export interface IMotionRun {
+  demand?: IMotionDemand;
+  entities?: Map<IMotionPoseProjection, IMotionEntityDemand>;
   flight?: IFlightMemo;
   readonly onEvent: ((event: IAutoMovieMotionEmitOutput) => void) | undefined;
   /**

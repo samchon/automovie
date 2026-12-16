@@ -5,13 +5,14 @@ import type {
   IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileFloorGetUp } from "./compileFloorGetUp";
 import type { IRiseStage as IRiseStageInternal } from "./IRiseStage";
 import { RISE_ROUTES } from "./RISE_ROUTES";
 
@@ -55,50 +56,29 @@ export function floorGetUp(
       ],
     });
   if (!timing.success) return withContactWarnings(timing, admitted);
-  const phases: IAutoMovieMotionHumanPhases<string> = timing.value;
-  const base = AutoMovieMotionHumanBase.getUp(context, {
-    phases,
-    start: "rising",
-    route: route.map(
-      ({ stage, event }: IRiseStageInternal): IAutoMovieMotionHumanBase.IRiseStage<string> => ({
-        stage,
-        time: event,
-      }),
-    ),
-    ...(context.params.lead === undefined ? {} : { lead: context.params.lead }),
-  });
-  if (!base.success) {
-    if (base.value === null) return withContactWarnings({ ...base, value: null }, admitted, timing);
-    const prepared: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"rise">> = AutoMovieMotionHumanPhases.sequenceResult(
-      context,
-      {
-        phases: [
-          { name: "rise", length: base.value.end, fixed: true, event: false },
-        ],
-      },
-    );
-    if (!prepared.success) return withContactWarnings({ ...prepared, errors: [...base.errors, ...prepared.errors] }, admitted, timing, base);
-    return withContactWarnings(
-      prepareHumanBaseOnly(context, { clocks: [prepared.value], parts: [base] }),
-      admitted,
-      timing,
-      prepared,
-    );
-  }
   return withContactWarnings(
-    prepareHumanBaseOnly(context, {
-      interrupts: {
-        any: [
-          {
-            window: { start: "standing", end: 1 },
-            kind: "inertialize",
-            entry: 0,
-          },
-        ],
+    compileFloorGetUp(context, {
+      phases: timing.value,
+      start: "rising",
+      route: route.map(
+        ({ stage, event }: IRiseStageInternal): IAutoMovieMotionHumanBase.IRiseStage<string> => ({
+          stage,
+          time: event,
+        }),
+      ),
+      ...(context.params.lead === undefined ? {} : { lead: context.params.lead }),
+    }, {
+      get interrupts(): IAutoMovieMotionHumanPreparedCuts {
+        return {
+          any: [
+            {
+              window: { start: "standing", end: 1 },
+              kind: "inertialize",
+              entry: 0,
+            },
+          ],
+        };
       },
-      clocks: [phases],
-      parts: [base],
-      decisive: "standing",
     }),
     admitted,
     timing,

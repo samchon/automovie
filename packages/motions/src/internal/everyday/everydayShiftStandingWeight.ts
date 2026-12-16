@@ -8,11 +8,9 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SHIFT_TRANSFER } from "./SHIFT_TRANSFER";
 import { prepareStandingShift } from "./prepareStandingShift";
 
@@ -68,10 +66,8 @@ export function everydayShiftStandingWeight(
   const phases: typeof clock.value = clock.value;
   return prepareStandingShift(context, {
     clocks: [phases],
-    parts: [
-      withContactWarnings(AutoMovieMotionHumanBase.enteredStanding(context, { phases }), clock),
-    ],
     operands: [
+      { type: "standingEntry", props: {}, timing: clock },
       {
         type: "trunkLean",
         // The lean reads its spans only once the entered stance binds.

@@ -22,6 +22,7 @@ import { humanContactFreedom } from "../../contact-freedom/humanContactFreedom";
 import type { IHelmetHandApproach } from "../../apparel/overhead/IHelmetHandApproach";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { verifyHumanDrivenGripKeys } from "../../object-articulation/verifyHumanDrivenGripKeys";
+import type { ICompiledLimbTracks } from "../../motion-compiler/contact/ICompiledLimbTracks";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
 import { prepareHumanJointTrack } from "../prepareHumanJointTrack";
 import { prepareHumanLimbTrackResult } from "../prepareHumanLimbTrackResult";
@@ -37,6 +38,7 @@ export function prepareHand<Instant extends string>(
   setup: IShareHands,
   holder: IShareHands["local"][number],
   bound: IShareBinding,
+  fit: ICompiledLimbTracks["fit"] = prepareHumanLimbTrackResult,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { side, site, start, end, startsHeld, continues, index }: IShareHolder =
     holder;
@@ -97,7 +99,7 @@ export function prepareHand<Instant extends string>(
   }
   if (errors.length !== 0) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
-  const fittedTrack: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
+  const fittedTrack: ReturnType<typeof prepareHumanLimbTrackResult> = fit(
     {
       start: approach === undefined ? start : 0,
       end,
@@ -108,8 +110,6 @@ export function prepareHand<Instant extends string>(
       command: "AutoMovieMotionHumanCustody.share",
       ...(context.work === undefined ? {} : { work: context.work }),
     },
-    setup.approach?.opening,
-    setup.approach?.projection,
   );
   warnings.push(...(fittedTrack.warnings ?? []));
   if (!fittedTrack.success) return { ...fittedTrack, errors: fittedTrack.errors.map(located), ...(warnings.length === 0 ? {} : { warnings }) };

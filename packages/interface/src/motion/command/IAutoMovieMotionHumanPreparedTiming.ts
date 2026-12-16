@@ -10,4 +10,7 @@ export interface IAutoMovieMotionHumanPreparedTiming {
    * @multipleOf 1
    */
   readonly index: number;
+
+  /** Suppress duplicate phase events only upon reaching final publication. */
+  readonly events?: "omit";
 }

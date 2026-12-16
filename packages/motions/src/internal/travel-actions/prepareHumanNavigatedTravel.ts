@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanNavigation,
 } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanNavigation";
@@ -22,13 +21,15 @@ import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
+import type { IMotionLocomotion } from "../motion-compiler/composition/IMotionLocomotion";
 import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { DISPLAY_ON_REFUSAL } from "../performance-cues/DISPLAY_ON_REFUSAL";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareLocomotion } from "../step/prepareLocomotion";
 import { ankleMiddle } from "../walk-footprints/plan-human-walk/ankleMiddle";
 import type { HumanTravelClock } from "./HumanTravelClock";
+import { locomoteNavigatedTravel } from "./locomoteNavigatedTravel";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
 import { prepareNavigationPrefix } from "./prepareNavigationPrefix";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
@@ -106,25 +107,28 @@ export function prepareHumanNavigatedTravel(
   function prepareWalk(
     path: AutoMovieMotionHumanNavigation.IPath["waypoints"],
     source: IAutoMovieMotionHumanActionContext = context,
-  ): ReturnType<typeof prepareLocomotion> {
+  ): IMotionLocomotion {
     const [first, ...remaining] = path;
     if (first === undefined) throw new Error("A planned walk must retain its first waypoint.");
-    return prepareLocomotion(
+    return locomoteNavigatedTravel(
       source,
       { ...window, mode: "walk", path: [first, ...remaining] },
       opening,
     );
   }
-  const planned: ReturnType<typeof prepareLocomotion> = prepareWalk(
-    path.waypoints,
-  );
-  if (!planned.success) errors.push(...planned.errors);
+  const locomotion: IMotionLocomotion = prepareWalk(path.waypoints);
+  const planned: IMotionLocomotion["walk"] = locomotion.walk;
   warnings.push(...(planned.warnings ?? []));
-  if (planned.value === null) return failed(holdEntry());
+  if (planned.value === null) {
+    if (!planned.success) errors.push(...planned.errors);
+    return failed(holdEntry());
+  }
   const complete: IAutoMovieMotionHumanStep.IPreparedLocomotion = planned.value;
   const limited: boolean = opening + complete.end > closing;
+  // Placing the complete route keeps its own refusal. A fitted prefix is a
+  // different route, so the complete route's refusal precedes the window's.
   if (limited)
-    errors.push(toHumanMotionError({
+    errors.push(...(planned.success ? [] : planned.errors), toHumanMotionError({
         kind: "parameter",
         axis: "seconds",
         value: closing - opening,
@@ -134,16 +138,14 @@ export function prepareHumanNavigatedTravel(
       }, filmTime, path.waypoints.at(-1)!));
   const prefix: ReturnType<typeof prepareNavigationPrefix> = limited
     ? prepareNavigationPrefix(path, closing - opening, (waypoints) =>
-        prepareWalk(waypoints, { ...context, notice: undefined }),
+        prepareWalk(waypoints, { ...context, notice: undefined }).walk,
       )
     : undefined;
   warnings.push(...(prefix?.warnings ?? []));
-  const walk: IAutoMovieMotionHumanStep.IPreparedLocomotion | undefined = limited
-    ? prefix?.value
-    : complete;
-  if (walk === undefined) return failed(holdEntry());
-  const placed: ReturnType<IAutoMovieMotionHumanStep.IPreparedLocomotion["place"]> =
-    walk.place({ phases, start: "move", end: "hold" });
+  if (limited && prefix === undefined) return failed(holdEntry());
+  const placed: ReturnType<IMotionLocomotion["place"]> = prefix === undefined
+    ? locomotion.place({ phases, start: "move", end: "hold" })
+    : prefix.value.place({ phases, start: "move", end: "hold" });
   if (!placed.success) errors.push(...placed.errors);
   warnings.push(...(placed.warnings ?? []));
   if (placed.value === null) return failed(holdEntry());
@@ -182,7 +184,7 @@ export function prepareHumanNavigatedTravel(
   function holdEntry(): IAutoMovieMotionHumanPrepared | null {
     const held: ReturnType<typeof prepareHumanBaseOnly> = prepareHumanBaseOnly(context, {
       clocks: [{ ...phases, events: () => [] }],
-      parts: [AutoMovieMotionHumanBase.enteredStanding(context, { phases })],
+      parts: [compileMotionFoundation("enteredStanding")(context, phases)],
       interrupts: TRAVEL_STAND_AT_END,
     });
     warnings.push(...(held.warnings ?? []));

@@ -1,4 +1,5 @@
 import {
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
   AutoMovieCoreVector3,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
@@ -64,10 +66,8 @@ export function footPlant<Instant extends string>(
   const reachable: ReturnType<ReturnType<typeof prepareReachable>> =
     prepareReachable(context, props.side)(placed.ankle, start);
   if (!reachable.success) return withContactWarnings(reachable, opened);
-  const goal: IAutoMovieHumanLimbGoal = prepareHumanLegGoal(
-    context.body,
-    props.side,
-  )(context.entry.posture, placed, true);
+  const leg: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(context.body, props.side);
+  const goal: IAutoMovieHumanLimbGoal = leg(context.entry.posture, placed, true);
   const live: boolean = props.track === "live";
   const input: string = `foot.plant ${props.side} ${props.start}-${props.end}`;
   // A live goal is the same goal read in the target's frame at `from`: the
@@ -82,38 +82,72 @@ export function footPlant<Instant extends string>(
         rotation: AutoMovieCoreQuaternion.identity(),
       }
     : { ...goal, rotation: placed.rotation };
-  const closed: IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> =
-    live ? target(end) : { success: true, value: undefined };
-  if (!closed.success) return withContactWarnings(closed, opened, reachable);
-  // A live plant spanning the action bears on the moving support from
-  // entry through the terminal sample. Ramps would blend back to the
-  // underlying leg goal in world space even as the support moves away.
-  const duration: number = props.phases.end;
+  // A foot already bearing on a live site must follow it throughout
+  // the approach. If its heading differs, rotate about the bearing in
+  // the support frame. Blending the whole leg would release the site.
+  const fall: number | undefined = props.fall;
+  const foot: IAutoMovieMotionHumanEntryState.IFoot | undefined =
+    live && fall === 0 && start === 0 ? context.entry.feet[props.side] : undefined;
+  const bearing: boolean = foot !== undefined &&
+    AutoMovieCoreVector3.distance(
+      AutoMovieCoreVector3.add(
+        foot.ankle,
+        AutoMovieCoreQuaternion.rotateVector(foot.rotation, offset),
+      ),
+      opening.position,
+    ) <= AutoMovieCoreFilmTolerance.SITE;
   const influence: ReturnType<typeof props.phases.influence> =
     props.phases.influence({
       start: props.start,
       end: props.end,
-      ...(live && start === 0 && end === duration ? { rise: 0, fall: 0 } : {}),
+      ...(fall === undefined ? {} : { fall }),
     });
-  if (!influence.success) return withContactWarnings(influence, opened, reachable, closed);
+  const first: IHumanLimbKey = {
+    type: "stop", time: start, goal: held, pose: context.entry.pose,
+    ...(live ? { frame: opening } : {}),
+  };
+  const keys: IHumanLimbKey[] = [first];
+  let aligned: ReturnType<typeof target> | undefined;
+  if (bearing && foot !== undefined && influence.success && influence.value.rise > 0 &&
+      (AutoMovieCoreVector3.distance(foot.ankle, placed.ankle) > AutoMovieCoreFilmTolerance.JUMP ||
+       AutoMovieCoreQuaternion.angle(foot.rotation, opening.rotation) >
+         (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180)) {
+    const time: number = start + influence.value.rise;
+    aligned = target(time);
+    if (!aligned.success) return withContactWarnings(aligned, opened, reachable);
+    const entry: IAutoMovieHumanLimbGoal = leg(context.entry.posture, foot, true);
+    first.goal = {
+      ...entry,
+      point: local(foot.ankle),
+      bend: local(entry.bend),
+      rotation: AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(opening.rotation),
+        foot.rotation,
+      ),
+    };
+    keys.push({ type: "stop", time, goal: held, pose: context.entry.pose, frame: aligned.value });
+  }
+  const closed: IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> =
+    live ? target(end) : { success: true, value: undefined };
+  if (!closed.success) return withContactWarnings(closed, opened, reachable, aligned);
+  if (!influence.success) return withContactWarnings(influence, opened, reachable, aligned, closed);
+
+  keys.push({
+    type: "stop", time: end, goal: held, pose: context.entry.pose,
+    ...(closed.value === undefined ? {} : { frame: closed.value }),
+  });
   const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
     body: context.body,
     limb: `${props.side}Leg`,
     ...(live ? { input } : {}),
-    ...humanInfluenceKeys(influence.value),
+    ...(bearing ? { start, end } : humanInfluenceKeys(influence.value)),
+    ...(aligned === undefined ? {} : { pivot: offset }),
     command: "AutoMovieMotionHumanFoot.plant",
     ...(context.work === undefined ? {} : { work: context.work }),
-    keys: [start, end].map(
-      (time: number): IHumanLimbKey => ({
-        type: "stop",
-        time,
-        goal: held,
-        pose: context.entry.pose,
-        ...(closed.value === undefined ? {} : { frame: time === start ? opening : closed.value }),
-      }),
-    ),
+    keys,
   });
-  if (!track.success) return withContactWarnings(track, opened, reachable, closed, influence);
+  if (!track.success) return withContactWarnings(track, opened, reachable, aligned, closed, influence);
+  const duration: number = props.phases.end;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [track.value],
     inputs: live ? [{ name: input, target: props.target }] : [],
@@ -131,6 +165,7 @@ export function footPlant<Instant extends string>(
     { ...track, value },
     opened,
     reachable,
+    aligned,
     closed,
     influence,
   );

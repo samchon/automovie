@@ -781,3 +781,48 @@ test("handover and drop run after entry and a refused release still reaches the 
     [["prop", "left"], ["meeting", context.subject], ["prop", "coin"]]);
   assert.deepEqual(result.value.tracks, []);
 });
+
+
+test("brace and glide validate their opening before observing contacts or a continuation", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
+  const prior: IAutoMovieMotionError = toHumanMotionError({
+    kind: "parameter", axis: "clock", value: 0, reason: "Shortened.", fix: "Allow more time.",
+  });
+  const cases: readonly [Operand, string][] = [
+    [{
+      type: "brace",
+      props: { time: "start" },
+      anticipation: { get target(): never { throw new Error("No accepted set instant."); } },
+    }, "time"],
+    [{
+      type: "glide",
+      timing: { warnings: [prior] },
+      props: {
+        crouch: -1,
+        on: {
+          type: "runner", start: "start", end: "end", path: [{ x: 0, y: 0, z: 1 }], speed: 2,
+          get feet(): never { throw new Error("No accepted stance."); },
+        },
+      },
+    }, "crouch"],
+  ];
+  for (const [operand, axis] of cases) {
+    const run: ReturnType<typeof AutoMovieMotionCompiler.human<"hold">> = AutoMovieMotionCompiler.human<"hold">({
+      type: "human", timing: { type: "sequence", props: { phases: [{ name: "hold", length: 1, fixed: true }] } },
+      base: { type: "input", operation: operand.type, index: 0 },
+      onBaseFailure: { events: "none" },
+      parts: [{ type: "prepared", index: 0 }],
+      policy: {},
+    });
+    const result: ReturnType<typeof run> = run(context, {
+      operands: [operand],
+      get parts(): never { throw new Error("No continuation after a refused stance."); },
+    });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0]!.axis, axis);
+    assert.equal(result.warnings?.length ?? 0, operand.type === "glide" ? 1 : 0);
+    if (operand.type === "glide") assert.equal(result.warnings![0], prior);
+  }
+});
