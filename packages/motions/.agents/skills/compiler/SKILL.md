@@ -1,34 +1,28 @@
 ---
 name: compiler
-description: Splits a motion law into commands and verifies what each binding executes.
+description: Derives an execution plan from the dependencies and observable effects of composed motion.
 ---
 
 # Motion compiler
 
-## Choose command boundaries
+## Represent the whole composition
 
-Split where a caller can stop, a branch can skip work or an edit can preserve an earlier result. Keep mutually dependent constraints in one solve.
+Use one discriminated syntax tree for primitives, nested templates, choices and repeats. Keep domain equations in the leaves. Expose a separate result wherever a consumer can stop or an edit can preserve earlier work.
 
-Consider a ball in flight. A camera can follow the launch without predicting contact. A sound cue needs the impact time. A rebound also needs the material.
+For each operation, identify what it reads and writes, in which frame and over which interval. Distinguish pure values from observations, state changes and event delivery. Keep each call's bindings and clock separate from the shared definition.
 
-In an `AutoMovieMotionFactory` scope, pass each `solve` result directly to the next law. Use `define(impact)` for the cue or `define(impact, rebound)` for both. Keeping impact internal to a single bounce calculation would force the cue to read the material.
+## Derive the plan
 
-## Add a law
+1. Validate every branch without executing it. Report independent structural errors in source order.
+2. Trace requested results and mandatory effects backward through calls. Follow each read to the write it observes. Remove dead calculations, including arguments used only by discarded outputs.
+3. Propagate known values and simplify choices. If a choice depends on a live observation, defer each branch's exclusive inputs until selection.
+4. Merge common subexpressions only where inputs, frame, time and lifetime agree. Two calls can share a pose and still emit two events.
+5. Order producers before consumers. Preserve the order of observable reads, overlapping writes, blends and refusals. Solve genuinely coupled constraints together.
 
-1. Describe the operation in `IAutoMovieMotionLaw`. In the factory, distinguish a named input supplied at binding from a slot produced by an earlier command. Reject a slot from another scope.
-2. In `motionSignature`, classify each input by when it can change. Mark an observable effect separately from a result that can refuse. An unused fallible calculation need not run.
-3. Check `lowerMotionBlock` with a nested call requesting one output. Its port indexes the callee's output list. Follow that entry to the command slot. Retain mandatory effects and add subscribed events only for an observer.
-4. In `executeMotionBlock`, dispatch to the domain solver. Inspect upstream results before reading conditional inputs. A miss skips the bounce. A refusal preserves the original cause.
+## Invalidate forward, evaluate on demand
 
-## Prove the dependency boundary
+Record the dependencies actually read. On an edit, invalidate their affected descendants. Rebuild only those reached by the next request. Keep the previous accepted plan usable if preparation fails.
 
-Compile the definition once with `AutoMovieMotionCompiler.compile`. Call `plan.bind` for each edit and count reads at the inputs. Inspect both the binding and each requested outcome. A valid impact can coexist with a refused rebound.
+A moving surface changes a ball's impact and rebound while leaving its launch intact. A change in restitution affects only the rebound. A miss requires no material read.
 
-| Change | Expected work |
-| --- | --- |
-| Request launch alone | Validate all declarations. Read neither plane nor material. |
-| Change restitution after a hit | Recompute the rebound only. |
-| Move the plane | Retain launch. Recompute impact and any resulting rebound. |
-| Repeat a call | Share equivalent pure work. Keep each occurrence's events. |
-
-Compare each edit with a fresh bind. Change the input revision behind the same reader. Reject an edit, then revisit the last accepted inputs to detect stale or partially published results.
+Count these reads through the caller. Compare incremental and fresh plans for poses, event order and refusals under [independent seeks](../verification/SKILL.md).

@@ -13,11 +13,13 @@ For a shared contact, choose one feasible time and frame. Derive both paths from
 
 ## Prepare by input
 
-[Compile commands](../compiler/SKILL.md) before doing their work. Trace demand backward from requested outputs and observable effects.
+Use partial application to separate inputs by lifetime. Each stage captures immutable results and returns a function of the remaining inputs.
 
-Compute each value once, when its last input becomes known. Bind fixed geometry, prepare trajectories and leave only time-dependent work for playback. A seek must work without earlier frames.
+`compile(template) → bind(rig) → prepare(entry, target, timing) → sample(t)`
 
-After an edit, recompute only affected dependencies and recheck the joins. Preserve event and refusal order.
+Split individual expressions the same way. Bind link lengths once. Prepare a fixed grip in the object's frame. At playback, apply only the changing transform.
+
+Keep live observations explicit so the [compiler](../compiler/SKILL.md) can track them. A sample must give the same pose regardless of the previous seek.
 
 ## Solve only what remains
 
