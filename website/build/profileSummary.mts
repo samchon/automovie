@@ -228,6 +228,21 @@ export function summarizeProfiles(rows: readonly IProfileRow[], revision: string
     ...rank("Slowest preparation"),
     ...rank("Preparation relative to film duration", (row: IProfileRow): number => row.timing!.preparationToFilm ?? -1),
     ...rank("Slowest sampling", (row: IProfileRow): number => row.timing!.msPerFrame),
+    ...(rows.some((row) => row.placements?.phases !== undefined) ? [
+      "",
+      "### Completed preparation phases",
+      "",
+      "Exclusive phase time excludes nested phases. A placement and a phase can overlap, so their times cannot be added. Interrupted takes include completed spans only.",
+      "",
+      "| Case | Verdict | Phase | Count | Exclusive ms |",
+      "|---|---|---|---:|---:|",
+      ...rows.flatMap((row) => Object.entries(row.placements?.phases ?? {}).map(
+        ([phase, span]) => ({ row, phase, span }),
+      )).sort((a, b) => b.span.exclusiveMs - a.span.exclusiveMs)
+        .slice(0, 20).map(({ row, phase, span }) =>
+          `| ${cell(row.id)} | ${row.status} | ${cell(phase)} | ${span.count} | ${span.exclusiveMs.toFixed(2)} |`,
+        ),
+    ] : []),
     ...(placements.length ? [
       "",
       "### Longest completed placements per take",

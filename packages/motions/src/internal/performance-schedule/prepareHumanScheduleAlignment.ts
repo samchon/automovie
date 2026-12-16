@@ -4,6 +4,7 @@ import type {
   IAutoMovieIntent,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
+  IAutoMoviePreparationHost,
   IAutoMovieResult,
   IAutoMovieRootSearch,
   IAutoMovieScheduleAlignment,
@@ -57,7 +58,16 @@ export function prepareHumanScheduleAlignment(
       }
       const saved = leads.get(start);
       if (saved !== undefined) return saved;
-      const lead = leadAt(start);
+      // Only a new start on the current placement prefix costs a trial.
+      const finish = (globalThis as IAutoMoviePreparationHost).__automovieMotionPhase?.(
+        "alignmentTrial", intent.subject, intent.capability,
+      );
+      let lead: ReturnType<typeof leadAt>;
+      try {
+        lead = leadAt(start);
+      } finally {
+        finish?.();
+      }
       if (context.entries.length === before) leads.set(start, lead);
       return lead;
     }

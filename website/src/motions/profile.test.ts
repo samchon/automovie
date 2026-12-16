@@ -46,6 +46,27 @@ test("nested settlement probes preserve elapsed time, parent resumption and inte
   assert.equal(completed.phases?.proximity?.elapsedMs, 10);
 });
 
+test("nested alignment trials rank only their own time across placement boundaries", () => {
+  let now = 0;
+  const { phase, completed, observe } = profilePlacements(() => {}, () => now);
+  const trial = phase("alignmentTrial", "a", "stand");
+  const action: IAutoMoviePreparationHost.IAction = { type: "action", performer: "b", act: "look" };
+  observe(action);
+  now = 2;
+  const inner = phase("alignmentTrial", "b", "look");
+  now = 5;
+  inner();
+  observe({ ...action, milliseconds: 5 });
+  now = 7;
+  trial();
+  assert.deepEqual(completed.phases?.alignmentTrial, { count: 2, elapsedMs: 10, exclusiveMs: 7 });
+  const report = summarizeProfiles([{
+    id: "scene:alignment", motions: ["stand", "look"], index: 0, total: 1, revision: "local",
+    status: "refused", elapsedMs: 7, timing: null, placements: completed,
+  }], "local");
+  assert.ok(report.lines.includes("| scene:alignment | refused | alignmentTrial | 2 | 7.00 |"));
+});
+
 test("placement totals count nested intervals once and preserve the checkpoint prefix", (): void => {
   const checkpoints: IProfileCheckpoint[] = [];
   const { observe, completed }: IProfileObserver = profilePlacements(
