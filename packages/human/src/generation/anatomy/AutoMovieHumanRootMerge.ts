@@ -79,8 +79,8 @@ export namespace AutoMovieHumanRootMerge {
    * child's path, each until it stands its distance outside the parent.
    *
    * The parent is read as its own lofted wall, one ring a millimetre, cast
-   * against as triangles. Where a ray meets the parent nowhere, past its end,
-   * the section keeps its own size.
+   * against as triangles. A requested side or arc must meet the wall and
+   * retain a positive reach, or registration fails before publishing the child.
    */
   export function register(
     child: IAutoMovieHumanConicLoft.IFamily,
