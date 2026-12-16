@@ -18,6 +18,7 @@ import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import { prepareHumanTrunkInfluence } from "../trunk-authoring/prepareHumanTrunkInfluence";
 import { prepareHumanTrunkStanceKeys } from "../trunk-authoring/prepareHumanTrunkStanceKeys";
 import { prepareInfluenceKeyWeight } from "../trunk-authoring/prepareInfluenceKeyWeight";
+import type { IHumanTrunkCrouchCandidate } from "../trunk-crouch/IHumanTrunkCrouchCandidate";
 import type { IHumanTrunkCrouchRoom } from "../trunk-crouch/IHumanTrunkCrouchRoom";
 import { prepareHumanTrunkCrouchCandidate } from "../trunk-crouch/prepareHumanTrunkCrouchCandidate";
 import { prepareHumanTrunkCrouchLowering } from "../trunk-crouch/prepareHumanTrunkCrouchLowering";
@@ -27,7 +28,6 @@ import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKnee
 import { prepareHumanTrunkPoseCrouch } from "../trunk-pose/prepareHumanTrunkPoseCrouch";
 import { prepareHumanTrunkReachLower } from "../trunk-pose/prepareHumanTrunkReachLower";
 import type { IGap } from "./IGap";
-import type { IPitchedLower } from "./IPitchedLower";
 import type { IReachMiss } from "./IReachMiss";
 import { reachesLowered } from "./reachesLowered";
 
@@ -65,7 +65,7 @@ const PASSES: number = 8;
  * Parameter context: The action's context.
  * Parameter side: The reaching arm's side.
  * Returns: The reader, from the crouch's window and the goals' misses, of the
- * drop, metres, and the inclination, degrees; none when no inclination fits.
+ * prepared crouch; none when no inclination fits.
  */
 export function prepareReachPitchedLower(
   context: IAutoMovieMotionHumanActionContext,
@@ -76,7 +76,7 @@ export function prepareReachPitchedLower(
     "back" | "depth" | "legs" | "pitch"
   >,
   misses: readonly IReachMiss[],
-) => IAutoMovieResult<Pick<IPitchedLower, "drop" | "pitch"> | undefined, IAutoMovieMotionError, null> {
+) => IAutoMovieResult<IHumanTrunkCrouchCandidate | undefined, IAutoMovieMotionError, null> {
   const { body } = context;
   const legs: readonly AutoMovieHumanSide[] = ["left", "right"];
   const check: ReturnType<typeof prepareCheckHumanReach> =
@@ -182,6 +182,6 @@ export function prepareReachPitchedLower(
       prepareHumanTrunkCrouchCandidate(context, { ...window, depth: drop, pitch });
     if (!fitted.success || !reachesLowered(context, check, fitted.value.trunk, misses))
       return { success: true, value: undefined };
-    return withContactWarnings({ success: true, value: { drop, pitch } }, fitted);
+    return withContactWarnings({ success: true, value: fitted.value }, fitted);
   };
 }

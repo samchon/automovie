@@ -17,6 +17,7 @@ import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import { prepareHumanTrunkInfluence } from "../trunk-authoring/prepareHumanTrunkInfluence";
 import { prepareHumanTrunkStanceKeys } from "../trunk-authoring/prepareHumanTrunkStanceKeys";
 import { prepareInfluenceKeyWeight } from "../trunk-authoring/prepareInfluenceKeyWeight";
+import type { IHumanTrunkCrouchCandidate } from "../trunk-crouch/IHumanTrunkCrouchCandidate";
 import type { IHumanTrunkCrouchRoom } from "../trunk-crouch/IHumanTrunkCrouchRoom";
 import { prepareHumanTrunkCrouchCandidate } from "../trunk-crouch/prepareHumanTrunkCrouchCandidate";
 import { prepareHumanTrunkCrouchLowering } from "../trunk-crouch/prepareHumanTrunkCrouchLowering";
@@ -60,7 +61,7 @@ const PASSES: number = 32;
  * Parameter context: The action's context.
  * Parameter side: The reaching arm's side.
  * Returns: The reader, from the crouch's window and the goals' misses, of the
- * drop, metres; none when no retreated crouch fits.
+ * prepared crouch; none when no retreated crouch fits.
  */
 export function prepareReachRetreatedLower(
   context: IAutoMovieMotionHumanActionContext,
@@ -71,7 +72,7 @@ export function prepareReachRetreatedLower(
     "back" | "depth" | "legs" | "pitch"
   >,
   misses: readonly IReachMiss[],
-) => IAutoMovieResult<number | undefined, IAutoMovieMotionError, null> {
+) => IAutoMovieResult<IHumanTrunkCrouchCandidate | undefined, IAutoMovieMotionError, null> {
   const { body } = context;
   const legs: readonly AutoMovieHumanSide[] = ["left", "right"];
   const check: ReturnType<typeof prepareCheckHumanReach> =
@@ -172,6 +173,6 @@ export function prepareReachRetreatedLower(
       prepareHumanTrunkCrouchCandidate(context, { ...window, depth: found, pitch: 0 });
     if (!fitted.success || !reachesLowered(context, check, fitted.value.trunk, misses))
       return { success: true, value: undefined };
-    return withContactWarnings({ success: true, value: found }, fitted);
+    return withContactWarnings({ success: true, value: fitted.value }, fitted);
   };
 }

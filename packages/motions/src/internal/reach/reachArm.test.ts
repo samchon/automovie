@@ -356,6 +356,43 @@ describe("reachArm", async () => {
     }
   });
 
+  test("keeps the same inclined crouch through two identical low contacts", () => {
+    const low = below(0.25);
+    const read = sampled(requireMotionValue(reachArm(context, {
+      ...props,
+      stages: [
+        { type: "goal", goal: { ...goal, target: world(low) }, start: "contact" },
+        { type: "goal", goal: { ...goal, target: world(low) }, start: "release" },
+      ],
+      recourse: ["lower", "lean"],
+    })));
+    const first = read(phases.time("contact"));
+    const second = read(phases.time("release"));
+    assert.ok(first.root.y < context.entry.posture.root.y);
+    assert.ok(AutoMovieCoreVector3.distance(first.root, second.root) <= AutoMovieCoreFilmTolerance.REFINEMENT);
+    for (const at of [first, second]) {
+      const shown = body.poseResolution.resolveMap(display(at));
+      const palm = prepareFrame(body, "right", "palm", "relaxed")(shown);
+      assert.ok(AutoMovieCoreVector3.distance(palm.point, low) < NEAR);
+    }
+  });
+
+  test("checks a high contact on the recovering body even when standing would reach", () => {
+    const reach = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+      limb: "rightArm", side: "right", target: world(point), effector: goal.effector,
+    })(0)).reach;
+    const high = { ...shoulder, z: shoulder.z + reach - 0.0001 };
+    const refused = readMotionFinding(reachArm(context, {
+      ...props,
+      stages: [
+        { type: "goal", goal: { ...goal, target: world(below(0.12)) }, start: "contact" },
+        { type: "goal", goal: { ...goal, target: world(high) }, start: "release" },
+      ],
+      recourse: ["lower"],
+    }));
+    assert.equal(refused.axis, "stages[1].goal.target");
+  });
+
   test("passes a later goal that no crouch shared with an earlier one keeps within reach to the next rung", () => {
     // The later goal lies the arm's reach ahead and 5 cm below the shoulder:
     // a 5 cm crouch alone brings it within reach, and the earlier goal's
