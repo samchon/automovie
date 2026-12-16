@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPartBalanceLeanInto } from "./IAutoMovieMotionHumanPartBalanceLeanInto";
+import type { IAutoMovieMotionHumanPartMeetingLink } from "./IAutoMovieMotionHumanPartMeetingLink";
 import type { IAutoMovieMotionHumanPartReachBoth } from "./IAutoMovieMotionHumanPartReachBoth";
 import type { IAutoMovieMotionHumanPartHandFasten } from "./IAutoMovieMotionHumanPartHandFasten";
 import type { IAutoMovieMotionHumanPartHandSeparatingZip } from "./IAutoMovieMotionHumanPartHandSeparatingZip";
@@ -72,6 +73,7 @@ import type { IAutoMovieMotionHumanPartReachArm } from "./IAutoMovieMotionHumanP
 /** An operation supplied at activation after its enclosing clock succeeds. */
 export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartBalanceLeanInto<Instant>
+  | IAutoMovieMotionHumanPartMeetingLink<Instant>
   | IAutoMovieMotionHumanPartReachBoth<Instant>
   | IAutoMovieMotionHumanPartHandFasten<Instant>
   | IAutoMovieMotionHumanPartHandSeparatingZip<Instant>

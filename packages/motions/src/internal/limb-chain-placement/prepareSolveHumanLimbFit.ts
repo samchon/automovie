@@ -98,11 +98,17 @@ export function prepareSolveHumanLimbFit({
     let source: IHumanLimbTrials["source"] = frame === "world" ? trials?.source : undefined;
     if (source !== undefined && (source.body !== body || source.limb !== limb ||
         source.pose !== pose || source.placed !== placed || source.rival !== rival ||
-        source.goal.on !== goal.on || source.goal.bend !== goal.bend ||
+        source.goal.on !== goal.on ||
         source.goal.clear !== goal.clear || source.goal.clearExternal !== goal.clearExternal ||
         source.goal.clearance !== goal.clearance || source.goal.clearanceOn !== goal.clearanceOn ||
         source.goal.rests !== goal.rests))
       source = undefined;
+    // The elbow hint changes the median-plane clearance, but not the
+    // original bones or their colliders. Rebind only that distance reader.
+    if (source !== undefined && source.goal.bend !== goal.bend) {
+      source.goal = goal;
+      delete source.obstruction;
+    }
     if (!admitted && source === undefined) admit(pose);
     const view: IHumanLimbView = source?.view ?? read(pose, goal, placed);
 

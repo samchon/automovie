@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartTravel,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
@@ -44,6 +45,49 @@ function contact(name: string, reads: string[], refused: boolean = false): Opera
     },
   };
 }
+
+test("a failed paired approach never binds the partner hold on the later gait", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
+  const run: ReturnType<typeof AutoMovieMotionCompiler.human<"hold">> =
+    AutoMovieMotionCompiler.human<"hold">({
+      type: "human", timing: { type: "sequence", props: {
+        phases: [{ name: "hold", length: 2, fixed: true }],
+      } },
+      base: { type: "prepared", index: 0 },
+      parts: [
+        { type: "input", operation: "reachBoth", index: 0 },
+        { type: "input", operation: "meetingLink", index: 1, over: [0, 1] },
+      ],
+      policy: {},
+    });
+  const approach: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"hold">> =
+    prepareAuthoredHumanPhaseSequenceResult<"hold">(context, {
+      phases: [{ name: "hold", length: 0.5, fixed: true }],
+    });
+  assert.ok(approach.success);
+  const clock: IAutoMovieMotionHumanPhases<Instant> = approach.value;
+  let activated: number = 0;
+  const rejected: ReturnType<typeof run> = run(context, {
+    parts: [prepareHumanPart({})],
+    operands: [
+      {
+        type: "reachBoth",
+        get clock(): typeof clock { ++activated; return clock; },
+        props: {
+          left: { side: "right", stages: [] },
+          right: { side: "right", stages: [] },
+        },
+      },
+      {
+        type: "meetingLink",
+        get props(): never { throw new Error("No partner fit before a successful approach"); },
+      },
+    ],
+  });
+  assert.ok(!rejected.success && rejected.value !== null);
+  assert.equal(activated, 1);
+  assert.deepEqual(rejected.errors.map((error: IAutoMovieMotionError): string => error.axis), ["left.side"]);
+});
 
 test("early prerequisites withhold policy and timing while an ordinary final refusal retains both", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();

@@ -9,10 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { compileHumanCoupledSupportingWalk } from "./compileHumanCoupledSupportingWalk";
@@ -64,12 +61,11 @@ export function humanCoupledSupportingWalk(
       phases: [{ name: "drape", length: phases.time("walk"), fixed: true, event: false }],
     });
   if (!drape.success) return withContactWarnings(drape, support);
-  type Approach = IAutoMovieMotionHumanReach.IArm<"start" | "drape" | "end">;
+  type Approach = Omit<IAutoMovieMotionHumanReach.IArm<"start" | "drape" | "walk" | "end">, "phases">;
   const approach = (
     hand: AutoMovieHumanSide,
     hold: IAutoMovieMotionHumanMeeting.ILinkHold,
   ): Approach => ({
-    phases: drape.value,
     side: hand,
     stages: [
       {
@@ -90,27 +86,13 @@ export function humanCoupledSupportingWalk(
     side === "left"
       ? { left: approach(side, far), right: approach(near, close) }
       : { left: approach(near, close), right: approach(side, far) };
-  const reached: ReturnType<typeof AutoMovieMotionHumanReach.both> = AutoMovieMotionHumanReach.both(
-    context,
-    arms,
-  );
-  const linked: ReturnType<typeof AutoMovieMotionHumanMeeting.link> | undefined = reached.success
-    ? AutoMovieMotionHumanMeeting.link(
-        // The material frame starts from the actual arrival wrist and elbow.
-        AutoMovieMotionHumanAuthoring.over(context, [walk, reached.value]),
-        {
-          phases,
-          partner: helped,
-          holds: [far, close],
-          role: "lead",
-          start: "walk",
-        },
-      )
-    : undefined;
   const composed: ReturnType<typeof compileHumanCoupledSupportingWalk> = compileHumanCoupledSupportingWalk(context, {
     clocks: [phases],
     parts: [walk],
-    tails: [linked === undefined ? [reached] : [reached, linked]],
+    operands: [
+      { type: "reachBoth", clock: drape.value, props: arms },
+      { type: "meetingLink", props: { partner: helped, holds: [far, close], role: "lead", start: "walk" } },
+    ],
   });
   return withContactWarnings(composed, support, drape);
 }

@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -10,7 +11,7 @@ import type {
 
 import type { IHumanLimbView } from "./IHumanLimbView";
 
-/** One projection's world-frame alternatives share only the untouched input. */
+/** World-frame alternatives on one owned, unchanged pose share only source geometry. */
 export interface IHumanLimbTrials {
   source?: ISource;
 }
@@ -27,5 +28,7 @@ interface ISource {
   image: IAutoMoviePose;
   others: readonly AutoMovieHumanSide[];
   authored?: IAutoMovieResolvedBones;
+  /** The placed trunk and legs do not depend on the elbow hint. */
+  trunk?: IAutoMovieMotionHumanColliders.IPlaced[];
   obstruction?: (mid: IAutoMovieVector3, end: IAutoMovieVector3) => number;
 }

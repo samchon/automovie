@@ -4,7 +4,7 @@ import { test } from "vitest";
 
 import { polynomialThroughReads } from "./polynomialThroughReads";
 
-test("recovers signed coefficients on an eight-second sample interval", () => {
+test("recovers signed coefficients on an eight-second sample interval", (): void => {
   // Samples of 1 - 2t + 3t² - 4t³ + 5t⁴ at seconds 0, 2, 4, 6 and 8.
   const reads: readonly number[] = Object.freeze([1, 57, 1065, 5713, 18609]);
   const coefficients: number[] = polynomialThroughReads(reads, 8);
@@ -12,10 +12,11 @@ test("recovers signed coefficients on an eight-second sample interval", () => {
   assert.equal(coefficients.length, expected.length);
   for (const [power, value] of expected.entries())
     assert.ok(Math.abs(coefficients[power]! - value) < 1e-10, `power ${power}`);
-  assert.deepEqual(reads, [1, 57, 1065, 5713, 18609]);
+  for (const [i, sample] of [1, 57, 1065, 5713, 18609].entries())
+    assert.ok(nclose(reads[i]!, sample, 0));
 });
 
-test("keeps a single held value without dividing by the zero span", () => {
+test("keeps a single held value without dividing by the zero span", (): void => {
   const reads: readonly number[] = [7];
   const coefficients: number[] = polynomialThroughReads(reads, 0);
   assert.equal(coefficients.length, 1);
@@ -48,4 +49,33 @@ test("recovers finite powers even when the index scale alone exceeds binary64 ra
     polynomialThroughReads([0, 0, 0, 0, 0, 0], 2 ** -204),
     [0, 0, 0, 0, 0, 0],
   );
+});
+
+test("interleaved degrees preserve each independent component across the prepared limit", (): void => {
+  // The monic polynomial with roots 0 through n - 1 takes the value n!
+  // at n. Multiplying its linear factors gives these integer coefficients.
+  const sixth: readonly number[] = [0, -120, 274, -225, 85, -15, 1];
+  const seventh: readonly number[] = [0, 720, -1764, 1624, -735, 175, -21, 1];
+  const samples: number[] = [-0, 0, 0, 0, 0, 0, 720];
+  let accesses: number = 0;
+  let last: number = 720;
+  Object.defineProperty(samples, 6, {
+    get(): number { ++accesses; return last; },
+  });
+  const first: number[] = polynomialThroughReads(samples, 6);
+  last = -720;
+  const extra: number[] = polynomialThroughReads([0, 0, 0, 0, 0, 0, 0, 5040], 7);
+  const changed: number[] = polynomialThroughReads(samples, 12);
+  // Doubling the span divides the coefficient of t^k by exactly 2^k.
+  // With seven factors the nonzero terms of each coefficient have like
+  // signs. Four rounded operations per factor bound their relative error.
+  for (const [i, value] of sixth.entries()) {
+    const tolerance: number = 28 * Number.EPSILON * Math.abs(value);
+    assert.ok(nclose(first[i]!, value, tolerance));
+    assert.ok(nclose(changed[i]!, -value / 2 ** i, tolerance / 2 ** i));
+  }
+  for (const [i, value] of seventh.entries())
+    assert.ok(nclose(extra[i]!, value, 28 * Number.EPSILON * Math.abs(value)));
+  assert.ok(Object.is(first[0], 0) && Object.is(changed[0], 0));
+  assert.equal(accesses, 2);
 });

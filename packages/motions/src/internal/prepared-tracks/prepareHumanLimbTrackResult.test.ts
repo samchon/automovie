@@ -290,6 +290,78 @@ function assertExactReading(actual: unknown, expected: unknown): void {
   signs(actual, expected);
 }
 
+test("shaft alternatives share only the owned base and re-fit each changed bend", (): void => {
+  const { body, pose, goal, keys }: IScene = scene();
+  const [alone, beside]: typeof body.reads.rightArm = body.reads.rightArm;
+  let reads: number = 0;
+  const rig: IAutoMovieMotionHumanBody = {
+    ...body,
+    reads: {
+      ...body.reads,
+      rightArm: [{
+        ...alone,
+        demand: {
+          ...alone.demand,
+          map(source: IAutoMoviePose): IAutoMovieResolvedBones {
+            ++reads;
+            return alone.demand.map(source);
+          },
+        },
+      }, beside],
+    },
+  };
+  const owned: WeakSet<IAutoMoviePose> = new WeakSet([pose]);
+  const share: ReturnType<typeof prepareShareProjection> = prepareShareProjection(rig, owned);
+  const events: string[] = [];
+  function trial(base: IAutoMoviePose, turn: number): void {
+    // Place the grip on the median plane, 0.1 m below shoulder height
+    // and 0.46 m forward. Only an inward hint permits the elbow to
+    // cross that plane. Reusing the old clearance changes the wrist.
+    const shoulder: IAutoMovieVector3 =
+      preparePoseBones(body, ["leftUpperArm"])(pose)[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
+    const target: IHumanLimbKey["goal"] = {
+      ...goal(0.15, 0.2),
+      point: { x: 0, y: shoulder.y - 0.1, z: 0.46 },
+    };
+    const track: IHumanLimbTrackKeys = keys({
+      keys: [0, 1].map((time: number): IHumanLimbKey => ({
+        type: "stop", time, pose: base, retainFittedWrist: true,
+        goal: {
+          ...target,
+          bend: { ...target.bend, x: turn },
+          contact: { x: 0.05, y: 0, z: 0.05 },
+          freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
+        },
+      })),
+    });
+    const expected: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(track);
+    assert.ok(expected.success);
+    events.length = 0;
+    assertExactReading(prepareHumanLimbTrackResult({
+      ...track, body: rig,
+      work: (event: IAutoMovieMotionHumanWork): void => { events.push(event.operation); },
+    }, undefined, share), expected);
+    assert.deepEqual(events, ["fitHumanLimb", "fitHumanLimb"]);
+  }
+  // A left arm uses the mirrored right-hand demand. Each new base needs
+  // one such read, independent of its grip alternatives and roll trials.
+  trial(pose, 1);
+  assert.equal(reads, 1);
+  trial(pose, -1);
+  assert.equal(reads, 1);
+  const next: IAutoMoviePose = { ...pose };
+  owned.add(next);
+  trial(next, 1);
+  assert.equal(reads, 2);
+  // The approach borrows its opening pose. Even the same object may
+  // supply a different posture on the following trial.
+  const entry: IAutoMoviePose = { ...pose, joints: [...pose.joints] };
+  trial(entry, 1);
+  entry.joints.push(body.projection.values("spine", 3, 0, 0));
+  trial(entry, 1);
+  assert.equal(reads, 4);
+});
+
 test("shaft trials share rig setup but admit a fresh pose on every track", (): void => {
   const { body, pose, keys, goal }: IScene = scene();
   let demands: number = 0;

@@ -24,6 +24,7 @@ import { prepareHumanClosure } from "./prepareHumanClosure";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { stepLocomote } from "../../step/stepLocomote";
 import { prepareHumanBalanceLeanInto } from "../../balance-authoring/prepareHumanBalanceLeanInto";
+import { readHumanMeetingLinkPart } from "../../linked-meeting/readHumanMeetingLinkPart";
 import { reachBoth } from "../../reach/reachBoth";
 import { ballistic } from "../../custody/ballistic";
 import { prepareHumanHandFasten } from "../../prepared-tracks/prepareHumanHandFasten";
@@ -106,11 +107,14 @@ export function prepareHumanOperand<Instant extends string>(
     switch (type) {
       case "balanceLeanInto":
         return prepareHumanBalanceLeanInto(context, { ...operand.props, phases });
+      case "meetingLink":
+        return readHumanMeetingLinkPart(context, { ...operand.props, phases });
       case "reachBoth": {
+        const clock: IAutoMovieMotionHumanPhases<Instant> = operand.clock ?? phases;
         const props: typeof operand.props = operand.props;
         return reachBoth(context, {
-          left: { ...props.left, phases },
-          right: { ...props.right, phases },
+          left: { ...props.left, phases: clock },
+          right: { ...props.right, phases: clock },
         });
       }
       case "handFasten":

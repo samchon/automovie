@@ -1,4 +1,5 @@
 export type * from "./IAutoMovieMotionHumanPartBalanceLeanInto";
+export type * from "./IAutoMovieMotionHumanPartMeetingLink";
 export type * from "./IAutoMovieMotionHumanPartReachBoth";
 export type * from "./IAutoMovieMotionHumanPartHandFasten";
 export type * from "./IAutoMovieMotionHumanPartHandSeparatingZip";

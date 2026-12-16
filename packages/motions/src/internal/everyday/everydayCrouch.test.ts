@@ -2,7 +2,10 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanPrepared,
@@ -35,7 +38,7 @@ describe("everydayCrouch", () => {
     );
     assert.equal(plain.balanceWindow, undefined);
     assert.notEqual(balanced.balanceWindow, undefined);
-    assert.ok(nclose(balanced.end, plain.end), `${balanced.end} vs ${plain.end}`);
+    assert.ok(nclose(balanced.end, plain.end, 0), `${balanced.end} vs ${plain.end}`);
     for (const prepared of [plain, balanced]) assert.equal(prepared.decisive, "lowest");
   });
 
@@ -53,6 +56,55 @@ describe("everydayCrouch", () => {
     }
     assert.ok(nclose(at("ascend") - at("lowest"), 1.5));
     assert.ok(nclose(prepared.end - at("ascend"), at("lowest") - at("descend")));
+  });
+
+  test("fits the balance with its notice once after the stance and before the heels, declaring at assembly", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const log: string[] = [];
+    const params: IAutoMovieMotionHumanCrouch.IParams = {
+      get balance(): IAutoMovieMotionHumanBalance {
+        log.push("balance");
+        return { weight: 2 };
+      },
+      get heels(): IAutoMovieMotionHumanCrouch.IParams["heels"] {
+        log.push("heels");
+        return undefined;
+      },
+    };
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams> = {
+      ...motionActionContext<IAutoMovieMotionHumanCrouch.IParams>(body, params),
+      notice: (finding: IAutoMovieMotionError): void => {
+        log.push(`notice:${finding.axis}`);
+      },
+    };
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(everydayCrouch(context));
+    assert.deepEqual(log, ["balance", "notice:balance.weight", "heels", "balance"]);
+    assert.equal(prepared.balanceWindow, null);
+  });
+
+  test("reads no balance or heels and notices nothing when the stance refuses", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const log: string[] = [];
+    const params: IAutoMovieMotionHumanCrouch.IParams = {
+      get balance(): IAutoMovieMotionHumanBalance {
+        log.push("balance");
+        return { weight: 2 };
+      },
+      get heels(): IAutoMovieMotionHumanCrouch.IParams["heels"] {
+        log.push("heels");
+        return undefined;
+      },
+    };
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams> = {
+      ...motionActionContext<IAutoMovieMotionHumanCrouch.IParams>(body, params, { base: { kind: "seated" } }),
+      notice: (finding: IAutoMovieMotionError): void => {
+        log.push(`notice:${finding.axis}`);
+      },
+    };
+    const result: ReturnType<typeof everydayCrouch> = everydayCrouch(context);
+    assert.equal(result.success, false);
+    assert.equal(result.value, null);
+    assert.deepEqual(log, []);
   });
 
   test("refuses a negative hold on its axis", async () => {

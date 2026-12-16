@@ -1,9 +1,13 @@
+import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 
 /** Fit both arms together on the same admitted clock. */
 export interface IAutoMovieMotionHumanPartReachBoth<Instant extends string = string> {
   /** Solve the pair as one reach. */
   readonly type: "reachBoth";
+
+  /** A shorter approach clock when the enclosing motion continues through a hold. */
+  readonly clock?: IAutoMovieMotionHumanPhases<Instant>;
 
   /** Goals for the left and right arms, in that order. */
   readonly props: {

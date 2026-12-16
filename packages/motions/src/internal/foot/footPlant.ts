@@ -85,8 +85,16 @@ export function footPlant<Instant extends string>(
   const closed: IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> =
     live ? target(end) : { success: true, value: undefined };
   if (!closed.success) return withContactWarnings(closed, opened, reachable);
+  // A live plant spanning the action bears on the moving support from
+  // entry through the terminal sample. Ramps would blend back to the
+  // underlying leg goal in world space even as the support moves away.
+  const duration: number = props.phases.end;
   const influence: ReturnType<typeof props.phases.influence> =
-    props.phases.influence({ start: props.start, end: props.end });
+    props.phases.influence({
+      start: props.start,
+      end: props.end,
+      ...(live && start === 0 && end === duration ? { rise: 0, fall: 0 } : {}),
+    });
   if (!influence.success) return withContactWarnings(influence, opened, reachable, closed);
   const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
     body: context.body,
@@ -114,8 +122,8 @@ export function footPlant<Instant extends string>(
         part: `${props.side}Foot`,
         kind: "plant",
         support: supportInternal(context, props.target),
-        start: start / props.phases.end,
-        end: end / props.phases.end,
+        start: start / duration,
+        end: end / duration,
       },
     ],
   });

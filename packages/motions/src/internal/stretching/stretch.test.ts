@@ -79,6 +79,16 @@ describe("stretch", (): void => {
     }
   });
 
+  test("refuses a seated entry at the stance with no retained motion", (): void => {
+    for (const kind of ["neckSide", "overheadSide"] as const) {
+      const result: ReturnType<typeof stretch> = stretch(
+        motionActionContext<IAutoMovieMotionHumanStretch.IParams>(body, { kind }, { base: { kind: "seated" } }),
+      );
+      assert.equal(result.success, false, kind);
+      assert.equal(result.value, null, kind);
+    }
+  });
+
   test("prepares each occurrence independently from the shared plan", (): void => {
     const first: IAutoMovieMotionHumanPrepared = plan({ kind: "neckSide", hold: 1 });
     const second: IAutoMovieMotionHumanPrepared = plan({ kind: "neckSide", hold: 1 });

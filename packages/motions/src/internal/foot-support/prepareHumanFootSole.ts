@@ -1,19 +1,12 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { HUMAN_FOOT_SOCKETS } from "./HUMAN_FOOT_SOCKETS";
-import { HumanFootOutline } from "./HumanFootOutline";
+import { prepareHumanSoleProfile } from "./prepareHumanSoleProfile";
 
 /**
  * Prepare a flat-toed foot's ankle-local sole points for changing placements.
@@ -25,26 +18,7 @@ export function prepareHumanFootSole(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3[] {
-  const index: number = AutoMovieCoreBoneIndex[`${side}Foot`];
-  const ankle: IAutoMovieVector3 = body.rest[index]!;
-  const local: IAutoMovieVector3[] = [
-    ...HUMAN_FOOT_SOCKETS.map(
-      (socket: IAutoMovieMotionHumanFoot.Socket): IAutoMovieVector3 =>
-        prepareHumanFootOffset(body, side, socket)(),
-    ),
-    ...HumanFootOutline(body, side).map(
-      (frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
-        AutoMovieCoreBoneIndex[frame.bone] === index
-          ? frame.point
-          : AutoMovieCoreVector3.add(
-              AutoMovieCoreVector3.subtract(
-                body.rest[AutoMovieCoreBoneIndex[frame.bone]]!,
-                ankle,
-              ),
-              frame.point,
-            ),
-    ),
-  ];
+  const local: readonly IAutoMovieVector3[] = prepareHumanSoleProfile(body, side);
   return (foot: IAutoMovieMotionHumanFoot.IPlacement): IAutoMovieVector3[] =>
     local.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieCoreVector3.add(

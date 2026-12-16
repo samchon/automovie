@@ -26,6 +26,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -43,6 +44,7 @@ import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
+import { prepareFootworkSamples } from "../foot-support/prepareFootworkSamples";
 import { prepareHumanFootLowest } from "../foot-support/prepareHumanFootLowest";
 import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
 import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
@@ -261,7 +263,12 @@ export function prepareHumanFootwork<Instant extends string>(
     },
   );
   const rootAt: (time: number) => IAutoMovieVector3 =
-    prepareReadPreparedVector(rootTrack.position);
+    prepareFootworkSamples(prepareReadPreparedVector(rootTrack.position));
+  // Ground keeps a single heading through both legs. A prop may move or
+  // provide a different frame on each read, even at an identical instant.
+  const onGround: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> | undefined =
+    frame === undefined ? AutoMovieCoreRigidTransform.preparePoint(WORLD) : undefined;
+  let heading: IAutoMovieQuaternion | undefined;
   const stance: IAutoMovieMotionHumanPreparedContact["support"] =
     on === undefined ? { kind: "ground" } : { kind: "prop", subject: on };
   const legs: IAutoMovieMotionHumanPreparedLimb[] = [];
@@ -658,9 +665,16 @@ export function prepareHumanFootwork<Instant extends string>(
       time,
     )!): IHumanLimbKey {
       const point: IAutoMovieVector3 = rootAt(time);
-      const world: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(supportFrame)(
-        { position: point, rotation: root.rotation },
-      );
+      const world: IAutoMovieRigidTransform = onGround === undefined
+        ? AutoMovieCoreRigidTransform.prepareCompose(supportFrame)(
+            { position: point, rotation: root.rotation },
+          )
+        : {
+            position: onGround(point),
+            rotation: { ...(heading ??= AutoMovieCoreQuaternion.normalize(
+              AutoMovieCoreQuaternion.multiply(WORLD.rotation, root.rotation),
+            )) },
+          };
       const pose: IAutoMoviePose = {
         ...entry.pose,
         root: AutoMovieCoreTransform.of(world.position, world.rotation),
@@ -695,7 +709,7 @@ export function prepareHumanFootwork<Instant extends string>(
     );
     const lowest: ReturnType<typeof prepareHumanFootLowest> | undefined =
       own.some((step: IStep): boolean => step.slide)
-        ? prepareHumanFootLowest(body, side)
+        ? prepareHumanFootLowest(body, side, true)
         : undefined;
     const rocker: ReturnType<typeof prepareFootworkRocker> | undefined =
       own.some((step: IStep): boolean => step.rise !== undefined)
@@ -738,7 +752,13 @@ export function prepareHumanFootwork<Instant extends string>(
       }
       const travel: IMove["travel"] = step.slide
         ? prepareSlide(previous, next)
-        : prepareHumanFootSwing(body, side, previous, next, clearance);
+        : prepareHumanFootSwing(
+            body, side, previous, next, clearance, 0,
+            step.rise === undefined
+              ? "flat"
+              : (foot: IAutoMovieMotionHumanFoot.IPlacement, share: number): IAutoMovieMotionHumanFoot.IPlacement =>
+                  rocker!(foot, FOREFOOT_PUSH * (1 - share)),
+          );
       const flat: IAutoMovieMotionHumanFoot.IPlacement = previous;
       let move: IMove;
       if (step.rise === undefined) move = { ...step, from: flat, to: next, travel };
@@ -753,8 +773,7 @@ export function prepareHumanFootwork<Instant extends string>(
           to: next,
           rocker: (time: number): IAutoMovieMotionHumanFoot.IPlacement =>
             time <= rise ? flat : pivot(flat, FOREFOOT_PUSH * share((time - rise) / span)),
-          travel: (u: number): IAutoMovieMotionHumanFoot.IPlacement =>
-            pivot(travel(u), FOREFOOT_PUSH * (1 - share(u))),
+          travel,
         };
       }
       previous = next;
@@ -870,6 +889,7 @@ function prepareSwingPath(
   const lowest: ReturnType<typeof prepareHumanFootLowest> = prepareHumanFootLowest(
     body,
     side,
+    true,
   );
   const soles: readonly ReturnType<ReturnType<typeof prepareHumanFootPoint>>[] =
     HUMAN_FOOT_SOCKETS.map((socket) =>

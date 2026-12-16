@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
+  IAutoMoviePose,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -130,6 +131,9 @@ export function prepareCustodyShareResult<Instant extends string>(
     : beneath(0);
   if (still?.success === false) return decline(still);
   warnings.push(...(still?.warnings ?? []));
+  // Only fresh assemblies of recourse postures belong to this search.
+  // The opening and captured entry are borrowed and may change between reads.
+  let owned: WeakSet<IAutoMoviePose> | undefined;
   const courseKeys: Map<number, IAutoMovieRigidTransform> = new Map();
   function prepareKeys(
     postureAt: typeof beneath,
@@ -156,10 +160,12 @@ export function prepareCustodyShareResult<Instant extends string>(
         frame = placed.value;
         courseKeys.set(time, frame);
       }
+      const pose: IAutoMoviePose = assemble?.(posture).pose ?? context.entry.pose;
+      if (assemble !== undefined) owned?.add(pose);
       keys.set(time, {
         time,
         frame,
-        pose: assemble?.(posture).pose ?? context.entry.pose,
+        pose,
         posture,
       });
     }
@@ -216,8 +222,9 @@ export function prepareCustodyShareResult<Instant extends string>(
   if (!sampled.success) return decline(sampled);
   warnings.push(...(sampled.warnings ?? []));
   if (props.approach === "together") {
+    owned = new WeakSet<IAutoMoviePose>();
     const reached: ReturnType<typeof prepareShareApproach> = prepareShareApproach(
-      context, model, sampled.value(path[0]!.time),
+      context, model, sampled.value(path[0]!.time), owned,
     );
     if (!reached.success) return decline(reached);
     schedule.approach = reached.value;

@@ -120,7 +120,7 @@ export function prepareSolveHumanLimbChain(
     // posed shapes, bend hint and rival frame are invariant across turns.
     const trunk: IAutoMovieMotionHumanColliders.IPlaced[] | undefined =
       source?.obstruction === undefined
-        ? (hasOther ? besideObstacles : aloneObstacles)?.(authored)
+        ? source?.trunk ?? (hasOther ? besideObstacles : aloneObstacles)?.(authored)
         : undefined;
     const clear: IObstruction | undefined =
       source?.obstruction ?? (trunk === undefined
@@ -142,8 +142,9 @@ export function prepareSolveHumanLimbChain(
             goal.rests ?? [],
             readers,
           )(trunk, rival, goal.bend));
-    if (source !== undefined && source.authored === undefined) {
+    if (source !== undefined && source.obstruction === undefined) {
       source.authored = authored;
+      if (trunk !== undefined) source.trunk = trunk;
       if (clear !== undefined) source.obstruction = clear;
     }
     const fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace =

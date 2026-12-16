@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanPartBearingBear,
+  IAutoMovieMotionHumanPartTrunkCrouch,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
@@ -64,18 +65,24 @@ export function everydayCrouch(
     });
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  // The kept balance first reads the window, and the assembly declares the
-  // same window only when the option was given.
-  let balanceWindow: IAutoMovieMotionHumanBalance.Window | undefined;
+  // The window, with its notices, is fitted once after the stance is admitted
+  // and before the crouch reads its heels. An inactive window is null, so a
+  // flag, not the value, records the fit.
+  let fitted: boolean = false;
+  let balanceWindow: IAutoMovieMotionHumanBalance.Window = null;
   function readWindow(): IAutoMovieMotionHumanBalance.Window {
-    return (balanceWindow ??= humanPhysicsFromClock(
-      context.params,
-      { balance: CROUCH_BALANCE },
-      context.offset,
-      phases,
-      context.time,
-      context.notice,
-    ));
+    if (!fitted) {
+      fitted = true;
+      balanceWindow = humanPhysicsFromClock(
+        context.params,
+        { balance: CROUCH_BALANCE },
+        context.offset,
+        phases,
+        context.time,
+        context.notice,
+      );
+    }
+    return balanceWindow;
   }
   const binding: IAutoMovieMotionHumanBinding<"descend" | "lowest" | "ascend"> = {
     clocks: [phases],
@@ -83,17 +90,20 @@ export function everydayCrouch(
       { type: "stand", props: {} },
       {
         type: "trunkCrouch",
-        props: {
-          start: "descend",
-          end: "end",
-          rise: AutoMovieMotionHumanPhases.span(phases, "descend", "lowest"),
-          fall: AutoMovieMotionHumanPhases.span(phases, "ascend", "end"),
-          depth: {
-            type: "knee",
-            degrees: CROUCH_KNEE[depth],
-            heels: context.params.heels ?? (depth === "full" ? "up" : "flat"),
-          },
-          pitch: CROUCH_INCLINE[depth],
+        get props(): IAutoMovieMotionHumanPartTrunkCrouch<"descend" | "lowest" | "ascend" | "start" | "end">["props"] {
+          readWindow();
+          return {
+            start: "descend",
+            end: "end",
+            rise: AutoMovieMotionHumanPhases.span(phases, "descend", "lowest"),
+            fall: AutoMovieMotionHumanPhases.span(phases, "ascend", "end"),
+            depth: {
+              type: "knee",
+              degrees: CROUCH_KNEE[depth],
+              heels: context.params.heels ?? (depth === "full" ? "up" : "flat"),
+            },
+            pitch: CROUCH_INCLINE[depth],
+          };
         },
       },
       {
@@ -114,19 +124,11 @@ export function everydayCrouch(
         }),
       ),
     ],
+    // Only a planner which received the option declares its window, read
+    // at assembly as the declared result was.
+    get balanceWindow(): IAutoMovieMotionHumanBalance.Window | undefined {
+      return context.params.balance === undefined ? undefined : readWindow();
+    },
   };
-  return withContactWarnings(
-    prepareCrouchHold(
-      context,
-      context.params.balance === undefined
-        ? binding
-        : {
-            ...binding,
-            get balanceWindow(): IAutoMovieMotionHumanBalance.Window {
-              return readWindow();
-            },
-          },
-    ),
-    clock,
-  );
+  return withContactWarnings(prepareCrouchHold(context, binding), clock);
 }

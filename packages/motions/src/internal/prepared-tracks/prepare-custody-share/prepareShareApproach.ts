@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPropReader,
+  IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -40,6 +41,7 @@ export function prepareShareApproach(
   context: IAutoMovieMotionHumanActionContext,
   model: IAutoMovieMotionHumanPropReader,
   first: IShareFitKey,
+  owned?: WeakSet<IAutoMoviePose>,
 ): IAutoMovieResult<IShareApproach, IAutoMovieMotionError, null> {
   const { frame }: IShareFitKey = first;
   const start: number = context.entry.time;
@@ -80,7 +82,7 @@ export function prepareShareApproach(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const value: IShareApproach = {
     opening: prepareShareOpening(body),
-    projection: prepareShareProjection(body),
+    projection: prepareShareProjection(body, owned),
     input: {
       name: `custody.share.approach:${model.prop.subject}`,
       target: { type: "world", transform: frame },

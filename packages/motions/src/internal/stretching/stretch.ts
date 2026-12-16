@@ -170,31 +170,35 @@ export function stretch(
           {
             type: "add",
             get props(): IAutoMovieMotionHumanPartAdd<StretchInstant | "start" | "end">["props"] {
-              // The arms rise by their own clinical angles, so they ride the
-              // chest the lean bends: each joint adds what the entry posture
-              // leaves to its target.
-              const shoulder: number = read("stretch.overheadShoulder");
-              const elbow: number = read("stretch.overheadElbow");
-              const entry: IAutoMovieMotionHumanPosture["joints"] =
-                context.entry.posture.joints;
-              function from(bone: AutoMovieHumanoidBone, target: number): number {
-                return target - (entry[bone]?.[0] ?? 0);
-              }
-              return {
-                start: "start",
-                end: "end",
-                rise,
-                fall,
-                angles: {
-                  leftUpperArm: [from("leftUpperArm", shoulder), 0, 0],
-                  rightUpperArm: [from("rightUpperArm", shoulder), 0, 0],
-                  leftLowerArm: [from("leftLowerArm", elbow), 0, 0],
-                  rightLowerArm: [from("rightLowerArm", elbow), 0, 0],
-                },
-              };
+              return (arms ??= raise());
             },
           },
         ];
+  // The arms rise by their own clinical angles, so they ride the chest the
+  // lean bends: each joint adds what the entry posture leaves to its target.
+  // Their defaults are read, and published, once.
+  let arms: IAutoMovieMotionHumanPartAdd<StretchInstant | "start" | "end">["props"] | undefined;
+  function raise(): IAutoMovieMotionHumanPartAdd<StretchInstant | "start" | "end">["props"] {
+    const shoulder: number = read("stretch.overheadShoulder");
+    const elbow: number = read("stretch.overheadElbow");
+    const entry: IAutoMovieMotionHumanPosture["joints"] =
+      context.entry.posture.joints;
+    function from(bone: AutoMovieHumanoidBone, target: number): number {
+      return target - (entry[bone]?.[0] ?? 0);
+    }
+    return {
+      start: "start",
+      end: "end",
+      rise,
+      fall,
+      angles: {
+        leftUpperArm: [from("leftUpperArm", shoulder), 0, 0],
+        rightUpperArm: [from("rightUpperArm", shoulder), 0, 0],
+        leftLowerArm: [from("leftLowerArm", elbow), 0, 0],
+        rightLowerArm: [from("rightLowerArm", elbow), 0, 0],
+      },
+    };
+  }
   return withContactWarnings(
     STRETCHES[kind === "neckSide" ? 0 : 1]!(context, {
       clocks: [phases],
