@@ -13,6 +13,7 @@ import {
   AutoMovieMotionHumanAerial,
   AutoMovieMotionHumanAquatic,
   AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanFace,
   AutoMovieMotionHumanGroup,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanHousehold,
@@ -970,6 +971,16 @@ export namespace MotionInventory {
               undefined,
               AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying,
               "AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying",
+            );
+          if (name === "photograph")
+            return action(
+              "face",
+              name,
+              AutoMovieMotionHumanFace.photograph,
+              `${owner}.${member}`,
+              undefined,
+              AutoMovieMotionHumanFace.photographPlaying,
+              "AutoMovieMotionHumanFace.photographPlaying",
             );
           if (name === "loadLaundry")
             return action(

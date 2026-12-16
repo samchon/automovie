@@ -551,6 +551,48 @@ describe("everyday hand to face", () => {
   });
 
   /**
+   * A photograph declares the camera presentation its earlier pickup must hold.
+   *
+   * Scenarios:
+   * 1. The presentation names the grip, screen, lens and support the
+   *    photograph itself uses, with the authored camera and target.
+   * 2. The framing target stays the authored reference and is not read.
+   * 3. The holding hand is declared only when the author names one.
+   */
+  test("A photograph declares its camera presentation without reading it", () => {
+    let reads: number = 0;
+    const target: IAutoMovieMotionHumanLexiconHabitParams["photograph"]["target"] = new Proxy(
+      { type: "site", entity: "gil", site: "face" } as const,
+      {
+        get(source, key, receiver): unknown {
+          ++reads;
+          return Reflect.get(source, key, receiver);
+        },
+      },
+    );
+    const playing = AutoMovieMotionHumanFace.photographPlaying({ prop: "camera", target });
+    assert.equal(reads, 0);
+    assert.equal(playing.name, "photograph");
+    assert.equal(playing.template, AutoMovieMotionHumanFace.photograph);
+    assert.equal(playing.presentation?.aim.target, target);
+    assert.deepStrictEqual(
+      { ...playing.presentation, aim: { ...playing.presentation?.aim, target: null } },
+      {
+        prop: "camera",
+        handle: "grip",
+        point: "screen",
+        aim: { site: "lens", target: null },
+        other: "support",
+      },
+    );
+    assert.equal(reads, 0);
+    assert.equal(
+      AutoMovieMotionHumanFace.photographPlaying({ prop: "camera", target, hand: "left" }).presentation?.side,
+      "left",
+    );
+  });
+
+  /**
    * A selfie reaches farther than reading and a bowed head moves into the tissue.
    */
   test("A selfie extends the acting arm and a nose wipe bows and returns", async () => {

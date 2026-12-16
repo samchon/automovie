@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanFanSelfHeld,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanLexiconHabitParams,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -11,6 +12,7 @@ import type {
 import { checkWatch as prepareCheckWatch } from "../../../internal/face-gestures/checkWatch";
 import { compileFaceGesture } from "../../../internal/face-gestures/compileFaceGesture";
 import { HABIT_ROWS } from "../../../internal/face-gestures/hand-to-face-rows/HABIT_ROWS";
+import { PHOTOGRAPH_SITES } from "../../../internal/face-gestures/hand-to-face-rows/PHOTOGRAPH_SITES";
 import { prepareRubEyes } from "../../../internal/face-gestures/prepareRubEyes";
 import { projectFaceTask } from "../../../internal/face-gestures/projectFaceTask";
 import { handToFace as faceTask } from "../../../internal/held-prop/handToFace";
@@ -121,12 +123,40 @@ export namespace AutoMovieMotionHumanFace {
       params: {
         ...params,
         kind: { type: "row", row: HABIT_ROWS.photograph },
-        point: "screen",
-        grasp: { handle: "grip", line: "across" },
-        other: "support",
-        aim: { site: "lens", target },
+        point: PHOTOGRAPH_SITES.point,
+        grasp: { handle: PHOTOGRAPH_SITES.handle, line: PHOTOGRAPH_SITES.line },
+        other: PHOTOGRAPH_SITES.other,
+        aim: { site: PHOTOGRAPH_SITES.lens, target },
       },
     });
+  }
+
+  /**
+   * Declare a photograph's camera presentation to the grasp taken before it.
+   *
+   * The earlier `pickUp` reads the held `grip`, the `screen` brought to the
+   * face, the `lens` aimed at the framing target and the `support` end before
+   * it chooses how to hold the camera. Nothing is read or fitted here.
+   *
+   * @param params The held camera, framing target and optional hand and dwell.
+   * @returns The playing with its presentation.
+   */
+  export function photographPlaying(
+    params: IAutoMovieMotionHumanLexiconHabitParams["photograph"],
+  ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanLexiconHabitParams["photograph"]> {
+    return {
+      name: "photograph",
+      template: photograph,
+      params,
+      presentation: {
+        prop: params.prop,
+        ...(params.hand === undefined ? {} : { side: params.hand }),
+        handle: PHOTOGRAPH_SITES.handle,
+        point: PHOTOGRAPH_SITES.point,
+        aim: { site: PHOTOGRAPH_SITES.lens, target: params.target },
+        other: PHOTOGRAPH_SITES.other,
+      },
+    };
   }
 
   /**
