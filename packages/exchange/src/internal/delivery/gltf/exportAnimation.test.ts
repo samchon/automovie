@@ -268,6 +268,176 @@ describe("local glTF animation channels", (): void => {
     assert.equal(samplers[0]!.getOutput()!.getArray()![3 * peak], 1);
   });
 
+  test.each(["012", "021", "102", "120", "201", "210"])("propagates a second hidden peak in order %s", async (order: string): Promise<void> => {
+    // A parabolic scale needs halves. Its probes uncover the first peak at
+    // 1/8, whose new probes uncover a second at 1/32. The finest union has
+    // six intervals, four observations each plus the end and both limits.
+    const channels: IAutoMovieExportSource.IChannel[] = [
+      { ...root, interpolation: "sampled", times: [] },
+      { ...root, source: [...root.source, "part", "part-1"], interpolation: "sampled", times: [] },
+      { ...root, path: "scale", interpolation: "sampled", times: [] },
+    ];
+    for (const samples of [26, 27]) {
+      const calls: Set<string> = new Set();
+      const clip: IAutoMovieExportSource.IClip = {
+        id: "move", duration: 1, channels: Array.from(order, (i: string) => channels[Number(i)]!),
+        sample(t: number, side: "before" | "at" | "after"): number[][] {
+          assert.ok(!calls.has(t + side));
+          calls.add(t + side);
+          const pose: number[][] = [
+            [Math.max(0, 1 - Math.abs(8 * t - 1)), 0, 0],
+            [Math.max(0, 1 - Math.abs(32 * t - 1)), 0, 0],
+            [1 + t * t, 1, 1],
+          ];
+          return Array.from(order, (i: string) => pose[Number(i)]!);
+        },
+      };
+      const options: IAutoMovieExportModel = {
+        ...request, limits: { ...request.limits, samples },
+        allow: [...request.allow, { feature: "animation", loss: "baked", source: null }],
+        budgets: [
+          { feature: "animation", metric: "position-m", maximum: 0, coverage: "sampled" },
+          { feature: "animation", metric: "scale", maximum: 1 / 16, coverage: "sampled" },
+        ],
+      };
+      if (samples === 26) {
+        const plan: Awaited<ReturnType<typeof prepare>> = await prepare(clip, options);
+        if (plan.success) plan.value.dispose();
+        assert.ok(!plan.success && plan.errors[0]!.kind === "capacity");
+      } else {
+        const doc: Document = await read(clip, options);
+        const samplers: AnimationSampler[] = doc.getRoot().listAnimations()[0]!.listSamplers();
+        for (const [id, peak] of [1 / 8, 1 / 32].entries()) {
+          const sampler: AnimationSampler = samplers[order.indexOf(String(id))]!;
+          const key: number = Array.from(sampler.getInput()!.getArray()!).indexOf(peak);
+          assert.ok(key > 0);
+          assert.equal(sampler.getOutput()!.getArray()![3 * key], 1);
+        }
+        assert.equal(samplers[order.indexOf("2")]!.getInput()!.getCount(), 3);
+      }
+      assert.equal(calls.size, samples);
+    }
+  });
+
+  test.each([
+    ["LINEAR", 0.125, 0], ["sampled", 0.125, 0], ["sampled", 0.5, 1 / 64],
+  ] as const)("recovers a peak on a %s sibling grid with a cut at %s", async (
+    law: "LINEAR" | "sampled", cut: number, tolerance: number,
+  ): Promise<void> => {
+    // The peak is either a mandatory cut itself or a child observation
+    // of the scale parabola on [0, 1/2], absent from the original track.
+    const doc: Document = await read({
+      id: "move", duration: 1,
+      channels: [
+        { ...root, interpolation: "sampled", times: [] },
+        { ...root, path: "scale", interpolation: law, times: [0, cut, 1] },
+      ],
+      sample(t: number): number[][] {
+        return [[Math.max(0, 1 - Math.abs(8 * t - 1)), 0, 0], [1 + (tolerance ? t * t : 0), 1, 1]];
+      },
+    }, {
+      ...request, allow: [...request.allow, { feature: "animation", loss: "baked", source: null }],
+      budgets: [
+        { feature: "animation", metric: "position-m", maximum: 0, coverage: "sampled" },
+        { feature: "animation", metric: "scale", maximum: tolerance, coverage: "sampled" },
+      ],
+    });
+    const curve: AnimationSampler = doc.getRoot().listAnimations()[0]!.listSamplers()[0]!;
+    const peak: number = Array.from(curve.getInput()!.getArray()!).indexOf(0.125);
+    assert.ok(peak > 0);
+    assert.equal(curve.getOutput()!.getArray()![3 * peak], 1);
+  });
+
+  test("keeps a flat sampled track independent of a dense direct clock", async (): Promise<void> => {
+    // Eight direct intervals already cover all three quarter probes.
+    // Nine cuts, each with both limits except the two exterior sides.
+    const times: number[] = Array.from({ length: 9 }, (_, i: number): number => i / 8);
+    const doc: Document = await read({
+      id: "move", duration: 1,
+      channels: [
+        { ...root, interpolation: "sampled", times: [] },
+        { ...root, path: "scale", times },
+      ],
+      sample(t: number): number[][] { return [[0, 0, 0], [1 + t, 1, 1]]; },
+    }, {
+      ...request, limits: { ...request.limits, samples: 25 },
+      allow: [...request.allow, { feature: "animation", loss: "baked", source: null }],
+      budgets: [{ feature: "animation", metric: "position-m", maximum: 0, coverage: "sampled" }],
+    });
+    const curve: AnimationSampler = doc.getRoot().listAnimations()[0]!.listSamplers()[0]!;
+    assert.equal(curve.getInput()!.getCount(), 2);
+  });
+
+  test.each([0.3, 1 / 3])("keeps the observed turn at %s under heterogeneous channel orders", async (turn: number): Promise<void> => {
+    // The real tent peaks at one. Rounding only the turn shifts the
+    // peak by less than half a binary32 step times the steeper slope.
+    const channels: IAutoMovieExportSource.IChannel[] = [
+      { ...root, interpolation: "sampled", times: [] },
+      { ...root, path: "scale", times: [0, turn, 1] },
+      { ...root, path: "rotation", interpolation: "sampled", times: [] },
+    ];
+    for (const order of ["012", "021", "102", "120", "201", "210"]) {
+      const clip: IAutoMovieExportSource.IClip = {
+        id: "move", duration: 1, channels: Array.from(order, (i: string) => channels[Number(i)]!),
+        sample(t: number): number[][] {
+          const values: number[][] = [[t <= turn ? t / turn : (1 - t) / (1 - turn), 0, 0], [1, 1, 1], [0, 0, 0, 1]];
+          return Array.from(order, (i: string) => values[Number(i)]!);
+        },
+      };
+      // Seven boundary calls, three parent probes, six child probes
+      // and the encoded turn. At 1/3, child probes repeat 1/4 and 1/2.
+      const samples: number = turn === 1 / 3 ? 15 : 17;
+      const options: IAutoMovieExportModel = {
+        ...request,
+        limits: { ...request.limits, samples },
+        allow: [...request.allow, { feature: "animation", loss: "baked", source: null },
+          { feature: "timing", loss: "approximated", source: null }],
+        budgets: [
+          { feature: "animation", metric: "position-m", maximum: 2 ** -26 / turn, coverage: "sampled" },
+          { feature: "animation", metric: "angle-rad", maximum: 0, coverage: "sampled" },
+          { feature: "timing", metric: "time-s", maximum: 2 ** -26, coverage: "sampled" },
+        ],
+      };
+      const doc: Document = await read(clip, options);
+      const curve: AnimationSampler = doc.getRoot().listAnimations()[0]!.listSamplers()[order.indexOf("0")]!;
+      assert.equal(curve.getInput()!.getCount(), 3);
+      assert.equal(curve.getInput()!.getArray()![1], Math.fround(turn));
+      assert.equal(curve.getOutput()!.getArray()![3], 1);
+      const short: Awaited<ReturnType<typeof prepare>> = await prepare(clip, {
+        ...options, limits: { ...options.limits, samples: samples - 1 },
+      });
+      if (short.success) short.value.dispose();
+      assert.ok(!short.success && short.errors[0]!.kind === "capacity");
+      // At the encoded peak the player must return one. The source
+      // has already begun descending. No extra key can change a knot.
+      const exact: Awaited<ReturnType<typeof prepare>> = await prepare(clip, {
+        ...options, limits: { ...options.limits, samples: 11 },
+        budgets: options.budgets.map((budget) => budget.metric === "position-m" ? { ...budget, maximum: 0 } : budget),
+      });
+      if (exact.success) exact.value.dispose();
+      assert.ok(!exact.success && exact.errors[0]!.kind === "loss");
+      const expected: number = (Math.fround(turn) - turn) / (1 - turn);
+      assert.ok(Math.abs(Number(exact.errors[0]!.value) - expected) <= Number.EPSILON);
+    }
+  });
+
+  test("retains a solitary opaque loss when a parabola supplies both neighbours", async (): Promise<void> => {
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare({
+      id: "move", duration: 1,
+      channels: [
+        { ...root, interpolation: "sampled", times: [] },
+        { ...root, path: "scale", interpolation: "sampled", times: [0, 0.5, 1] },
+      ],
+      sample(t: number): number[][] { return [[t === 0.125 ? 0.5 : 0, 0, 0], [1 + t * t, 1, 1]]; },
+    }, { ...request, allow: [...request.allow, { feature: "animation", loss: "baked", source: null }],
+      budgets: [{ feature: "animation", metric: "position-m", maximum: 0.125, coverage: "sampled" },
+        { feature: "animation", metric: "scale", maximum: 1 / 64, coverage: "sampled" }],
+    });
+    if (plan.success) plan.value.dispose();
+    assert.ok(!plan.success && plan.errors[0]!.kind === "loss");
+    assert.equal(plan.errors[0]!.value, 0.5);
+  });
+
   test("charges an additional opaque observation against its own sampled curve", async (): Promise<void> => {
     const calls: Set<string> = new Set();
     const plan: Awaited<ReturnType<typeof prepare>> = await prepare({

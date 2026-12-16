@@ -7,19 +7,22 @@ import { prepareGltfArc } from "./prepareGltfArc";
 
 /**
  * A sibling's finer grid can reveal an error between a track's probes.
- * Borrow only a verified split of the same interval. Validate each new
- * child on its own grid. A child may itself need a finer grid than its
- * sibling had, so revisit the affected spans before packing the curves.
+ * A shared split provides child grids. With unrelated grids, mandatory
+ * cuts have independent left and right limit checks. An isolated opaque
+ * probe stays a final observation, never a new discontinuity or a key.
+ * Validate each new child on its own grid before packing the curves.
  */
 export function shareGltfRefinement(
   tracks: readonly IGltfTrack[],
   start: number,
   samples: ReadonlyMap<number, number[][]>,
   splits: ReadonlyMap<number, ReadonlyMap<number, number>>,
-  verify: (slot: number, interval: readonly [number, number, number]) => IAutoMovieExportError | null,
+  cuts: readonly number[],
+  verify: (slot: number, interval: readonly [number, number, number, boolean]) => IAutoMovieExportError | null,
   dirty: ReadonlySet<number> | undefined,
 ): IAutoMovieExportError | null {
-  const times: number[] = Array.from(samples.keys()).sort((a: number, b: number): number => a - b);
+  const grid: number[] = Array.from(samples.keys()).sort((a: number, b: number): number => a - b);
+  const mandatory: Set<number> = new Set(cuts);
   for (const [slot, track] of tracks.entries()) {
     if (dirty && !dirty.has(slot)) continue;
     const keys: number[] = Array.from(track.keys.keys()).sort((a: number, b: number): number => a - b);
@@ -29,16 +32,18 @@ export function shareGltfRefinement(
       const left: number = keys[i - 1]!;
       const right: number = keys[i]!;
       const middle: number | undefined = splits.get(left)?.get(right);
-      if (middle === undefined) continue;
+      if (middle === undefined && !cuts.length) continue;
+      while (cursor < grid.length && grid[cursor]! <= left) ++cursor;
+      if (cursor === grid.length || grid[cursor]! >= right) continue;
       const a: number[] = track.keys.get(left)!;
       const b: number[] = track.keys.get(right)!;
       const lo: number = Math.fround(left - start);
       const hi: number = Math.fround(right - start);
       const turn: ReturnType<typeof prepareGltfArc> | null = track.channel.path === "rotation"
         ? prepareGltfArc(rotation(a), rotation(b)) : null;
-      while (cursor < times.length && times[cursor]! <= left) ++cursor;
-      for (; cursor < times.length && times[cursor]! < right; ++cursor) {
-        const t: number = times[cursor]!;
+      let previous: boolean = false;
+      for (; cursor < grid.length && grid[cursor]! < right; ++cursor) {
+        const t: number = grid[cursor]!;
         const u: number = (t - start - lo) / (hi - lo);
         if (!(u > 0 && u < 1)) continue;
         if (turn) {
@@ -51,12 +56,24 @@ export function shareGltfRefinement(
           const x: number = Math.fround(a[k]!);
           estimate[k] = x + u * (Math.fround(b[k]!) - x);
         }
-        if (gltfTrackError(track, estimate, samples.get(t)![slot]!) <= track.tolerance!) continue;
-        track.keys.set(middle, samples.get(middle)![slot]!);
+        if (gltfTrackError(track, estimate, samples.get(t)![slot]!) <= track.tolerance!) {
+          previous = false;
+          continue;
+        }
+        // With no matching subdivision or checked limit, one isolated
+        // observation cannot distinguish an impulse from a narrow tent.
+        // Only adjacent failures establish an observed interval. Always
+        // charge any solitary witness in the final loss measurement.
+        if (middle === undefined && !mandatory.has(t) && !previous) {
+          previous = true;
+          continue;
+        }
         // The final replay measures every non-key observation against the new chords.
         delete track.residual;
         delete track.witness;
-        const failure: IAutoMovieExportError | null = verify(slot, [left, middle, right]);
+        const dyadic: boolean = middle !== undefined || !mandatory.has(t);
+        const pivot: number = middle ?? (dyadic ? left + (right - left) / 2 : t);
+        const failure: IAutoMovieExportError | null = verify(slot, [left, pivot, right, dyadic]);
         if (failure) return failure;
         break;
       }

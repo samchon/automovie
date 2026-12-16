@@ -109,6 +109,9 @@ export function prepareGltfAnimation(
     }
     const discontinuity: IAutoMovieExportError | null = checkGltfContinuity(tracks, span, cuts, !!probe, sample);
     if (discontinuity) return discontinuity;
+    // A foreign mandatory cut has verified one-sided limits. Use it as
+    // evidence without forcing its clock onto unrelated sampled curves.
+    const foreign: boolean = adaptive.some((track: IGltfTrack): boolean => track.keys.size < cuts.length);
     const verify: (() => IAutoMovieExportError | null)[] = [];
     const rotations: Map<number, number> = new Map();
     const splits: Map<number, Map<number, number>> = new Map();
@@ -126,20 +129,22 @@ export function prepareGltfAnimation(
     }
     for (const [index, track] of adaptive.entries()) {
       const failure: IAutoMovieExportError | null = refineGltfTrack(track, span.start, track.tolerance!,
-        (time: number) => read(track, index, time), animation.name, adaptive.length > 1 ? split : undefined);
+        (time: number) => read(track, index, time), animation.name, adaptive.length > 1 ? split : undefined,
+        undefined, track.keys.size < cuts.length ? cuts : undefined);
       if (failure) return failure;
     }
     // Every borrowed subdivision adds a distinct key. If it exposes a
     // still finer excursion, only that track needs another pass unless
     // a new observation or subdivision became available to its peers.
     let dirty: Set<number> | undefined;
-    while (splits.size) {
+    while (splits.size || foreign) {
       extended = false;
       const changed: Set<number> = new Set();
       const before: number = samples!.size;
-      const failure: IAutoMovieExportError | null = shareGltfRefinement(adaptive, span.start, samples!, splits,
-        (slot: number, interval: readonly [number, number, number]): IAutoMovieExportError | null => {
+      const failure: IAutoMovieExportError | null = shareGltfRefinement(adaptive, span.start, samples!, splits, foreign ? cuts : [],
+        (slot: number, interval: readonly [number, number, number, boolean]): IAutoMovieExportError | null => {
           changed.add(slot);
+          if (interval[3]) split(interval[0], interval[2], interval[1]);
           const track: IGltfTrack = adaptive[slot]!;
           return refineGltfTrack(track, span.start, track.tolerance!,
             (time: number) => read(track, slot, time), animation.name, split, interval);

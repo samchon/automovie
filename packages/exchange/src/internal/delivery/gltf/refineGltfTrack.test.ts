@@ -35,6 +35,16 @@ function refine(
 }
 
 describe("refineGltfTrack", (): void => {
+  it("rejects an unrepresentable borrowed child before requesting a pose", (): void => {
+    const left: number = 1;
+    const right: number = 1 + 2 ** -24;
+    const target: IGltfTrack = track([[left, 0], [right, 1]]);
+    let reads: number = 0;
+    const failure: IAutoMovieExportError | null = refineGltfTrack(target, 0, 1e-3,
+      (t: number): number[] => { ++reads; return [t]; }, "transfer", undefined, [left, (left + right) / 2, right, true]);
+    assert.equal(failure?.kind, "interval");
+    assert.equal(reads, 0);
+  });
   // At one second a binary32 step is eight units of 2^-26. Rounding
   // either key inward can strand the nearest quarter outside the chord.
   it.each([
