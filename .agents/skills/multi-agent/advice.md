@@ -1,11 +1,13 @@
 # Independent advice
 
-When work stalls and the user requests three advisers, give each the same problem, constraints and prior attempts.
+## Supervisor
 
-Each adviser investigates the whole problem independently and chooses a method. Let their evidence and conclusions overlap.
+When work stalls, consult three advisers only if the user requests them. Give each the same problem, constraints and prior attempts.
 
-Before reading the others' reports, each adviser sends the supervisor a recommendation, supporting evidence and the main uncertainty.
+Compare the recommendations against the original case. If evidence conflicts, ask the owner to run the smallest test that could resolve it. Recommend the next step to the user once the evidence supports it.
 
-The supervisor checks the recommendations against the original case and proposes the next step to the user. If evidence conflicts, identify the smallest test that could settle it.
+## Adviser
 
-Advisers follow the [stop procedure](worker.md#stopping) after reporting.
+Choose how to investigate the whole problem independently. Your method, evidence and conclusions may overlap with those of other advisers.
+
+Send the supervisor your recommendation, evidence and main uncertainty before reading the other reports.

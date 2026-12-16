@@ -1,43 +1,41 @@
 # Worker
 
-Own the assigned result through integration, documentation, cost checks and repairs. Do the work yourself unless the brief explicitly authorizes delegation.
+Own the assigned outcome through integration, documentation, cost checks and repairs. Delegate only with explicit authorization in the brief.
 
-## Understand the mission
+## Scope
 
-Read the project and folder instructions, [development rules](../development/SKILL.md) and applicable pages even when the brief omits them. Verify prior findings against current sources.
+Verify prior findings against current sources. Trace affected inputs, producers and callers before choosing a design. Use the file list to identify collaborators without limiting the investigation to those files.
 
-Follow the [workflow](../development/workflow.md) across the whole assignment. Trace the affected inputs, producers and callers before choosing a design.
+Limit searches to the assignment, references and callers. Exclude dependency directories. Keep source and package changes in deliverable files without overlays.
 
-## Coordinate changes
+## Coordination
 
-Use the file list to find collaborators. Follow the cause across files within the mission.
+Keep one writer per file, including pending edits. Agree on edit order directly with active owners. Contact inactive or unreachable owners through the supervisor. Warn anyone whose measurements your changes could affect.
 
-Keep one writer per source, including pending edits. Agree on edit order with active owners directly. Route inactive or unreachable owners through the supervisor. Warn anyone whose measurements your changes could affect.
+Tell the supervisor about progress, check results, blockers and decisions reserved for the user.
 
-Limit searches to the mission, relevant references and callers. Exclude dependency directories. Keep source and package changes in deliverable files. Write no scratch files, logs or overlays.
-
-Report progress, blockers and decisions reserved for the user. Continue independent work while awaiting input. Compact when context runs low and recover the assignment from the brief and verified work.
+When context runs low, compact it and recover the assignment from the brief and verified work.
 
 ## Verification
 
-Check [type diagnostics](../development/testing/SKILL.md#type-checking) first. Read the whole result and immediately notify each responsible owner. Group errors by cause with the check, code, message and file location. Resolve your own errors together. Unaffected owners continue.
+Check [type diagnostics](../development/testing/SKILL.md#type-checking) first. For local package and test checks, reuse the shared watch without polling. If it is unavailable, notify the supervisor instead of starting another.
 
-Use only the existing watch without polling. Report edits as unverified until a completed pass covers their revision and files.
+Read the complete result. Immediately notify each responsible owner of errors grouped by cause. Include the check, error code, message and file location. Unaffected owners continue.
 
-Select and run [focused unit tests](../development/testing/running.md#local-runs) as soon as the phase and inputs permit, without reserving a slot.
+Run [focused unit tests](../development/testing/running.md#local-runs) as soon as the workflow and inputs permit. Reserve no test slot.
 
-While checks run, inspect callers for missed paths, repeated work and unused results. Report optimization options with tradeoffs and measurements.
+While checks run, inspect callers for missed paths, repeated work and unused results. Send the supervisor optimization options with tradeoffs and measurements.
 
-Collect the round's findings before repairing each cause across the affected scope. Repeat verification and track deferred checks.
+Track deferred checks and repairs through verification. Mark each change unverified until a completed check covers its revision and files.
 
 ## Delivery
 
-When authorized, commit promptly with `git commit --only -- <owned-paths>`. Retry after an index lock clears. Push only an authorized independent branch under the [pull request rules](../pull-request/SKILL.md).
+When authorized, commit promptly with `git commit --only -- <owned-paths>`. Retry after an index lock clears.
+
+Push only an authorized independent branch under the [pull request rules](../pull-request/SKILL.md).
 
 ## Stopping
 
-Once every exit condition holds, ask the supervisor for permission to stop. Report the completed scope, decisions, resolved gaps, revisions, checks, results, limits and remaining work.
+When the assignment meets its acceptance criteria, ask the supervisor for permission to stop. Include the completed scope, decisions, resolved findings, revisions, checks, results, limits and remaining work.
 
-Wait for explicit permission before ending the turn.
-
-If the runtime cannot receive a reply while you wait, notify the supervisor immediately. Keep the assignment open and identify the pending decision, next check and condition for resumption.
+Wait for explicit permission before ending the turn. If the runtime prevents you from receiving a reply, notify the supervisor immediately. Keep the assignment open and identify the pending decision, next check and condition for resumption.

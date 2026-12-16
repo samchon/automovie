@@ -5,7 +5,7 @@ description: Audits and supervises work inside packages/human for parameterizati
 
 # Supervision
 
-Apply these package-specific checks alongside [supervisor](../../../../../.agents/skills/multi-agent/supervisor.md) and [audits](../../../../../.agents/skills/multi-agent/audits.md) whenever supervising or auditing work in `packages/human`.
+When supervising or auditing `packages/human`, apply these checks alongside the duties for your role, [supervisor](../../../../../.agents/skills/multi-agent/supervisor.md) or [auditor](../../../../../.agents/skills/multi-agent/auditor.md).
 
 ## Audit checks
 

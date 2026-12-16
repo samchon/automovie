@@ -1,20 +1,22 @@
 ---
 name: multi-agent
-description: Coordinates authorized teams from assignment through delivery.
+description: Coordinates supervisors, workers, auditors, advisers and reviewers.
 ---
 
 # Multi-agent
 
-Start a team only when the user requests one. Follow the user's current orders, including those relayed by the supervisor.
+Follow current user orders, including those the supervisor relays. Read the project and folder instructions, [development rules](../development/SKILL.md) and applicable skills even if the brief omits them.
 
-Give each independent outcome one owner. The owner decides how to deliver it through the full [workflow](../development/workflow.md). Within an assignment, only [stopping](worker.md#stopping) requires supervisor approval.
+Each owner chooses how to deliver an independent outcome through the [workflow](../development/workflow.md). Within an assignment, only stopping requires supervisor approval.
+
+Every subagent, including auditors, advisers and reviewers, must follow the [stop procedure](worker.md#stopping) after its final report.
 
 | Role | Read |
 | --- | --- |
-| Supervisor | [Assign work, oversee delivery and push](supervisor.md) |
-| Worker | [Carry an assignment through verification](worker.md) |
-| Auditor | [Inspect the team and report gaps](auditor.md) |
-| Adviser | [Investigate a blocker independently](advice.md) |
-| Reviewer | [Challenge the completed implementation](critique.md) |
+| Supervisor | [Assign work and verify delivery](supervisor.md) |
+| Worker | [Deliver an outcome](worker.md) |
+| Auditor | [Check the team's work](auditor.md) |
+| Adviser | [Investigate stalled work](advice.md) |
+| Reviewer | [Challenge the implementation](critique.md) |
 
-Follow the [shared skill rules](../prompting/structure.md#shared-skills) when editing this skill.
+Apply the [shared skill rules](../prompting/structure.md#shared-skills) when editing this skill.
