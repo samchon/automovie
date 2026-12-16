@@ -17,7 +17,7 @@ import {
 import assert from "node:assert/strict";
 
 import { MOTION_HUMAN_PEOPLE } from "../../internal/people/MOTION_HUMAN_PEOPLE";
-import { checkCartonPlayback } from "./checkCartonPlayback";
+import { checkPropDeliveries } from "../export/checkPropDeliveries";
 import { ordinaryPropExchange } from "./ordinaryPropExchange";
 
 /**
@@ -35,7 +35,7 @@ import { ordinaryPropExchange } from "./ordinaryPropExchange";
  *    at the join. Its holds are the giver's to the placement and the
  *    receiver's from the grip's closing, and the receiver lifts it 0.1 m.
  * 3. The receiver-lift measurement equals the witness's lift and meets its
- *    minimum. An external GLB player retains both handles through the transfer.
+ *    minimum. External players preserve the carton and bottle handle geometry.
  * 4. Withdrawing and an unavailable receiver refuse the witness and its
  *    measurement with the same reason, and an independent setup refuses a
  *    hold parameter while retaining the performer's opening pose.
@@ -192,7 +192,7 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
 
   // 3. The receiver-lift measurement reads the witness's lift and meets its minimum.
   {
-    await checkCartonPlayback(box.value, wide);
+    await checkPropDeliveries(box.value, wide);
     const lift = exchangeChecks(() => wide, ["pnpm-lock.yaml"]).checks.find(
       ({ id }) => id === "receiver-lift",
     ) as IAutoMovieProductionCheckMeasurement;

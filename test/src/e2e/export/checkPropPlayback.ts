@@ -1,5 +1,6 @@
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
+  IAutoMovieExportFile,
   IAutoMovieExportSource,
   IAutoMovieModel,
   IAutoMovieRigidTransform,
@@ -7,15 +8,25 @@ import type {
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-/** Replay the prepared world path, including the interval when neither hand carries the carton. */
-export async function checkCartonPlayback(
+/**
+ * Measure handle geometry and prop rotation through each change of custody.
+ * Motion tests separately verify hand contact and opposition on the source.
+ */
+export async function checkPropPlayback(
   model: IAutoMovieModel,
   performance: AutoMovieMotionHumanPerformance,
+  sites: readonly { id: string; part: string }[],
+  format: "glb" | "gltf",
+  receive: (
+    files: readonly IAutoMovieExportFile[],
+    keys: number[],
+    probes: number[],
+    pointers: string[],
+  ) => Promise<number[][][]>,
 ): Promise<void> {
   const boundaries = new Set<number>();
-  for (const subject of ["giver", "receiver"])
+  for (const { subject } of performance.performers)
     for (const segment of performance.segments(subject)) {
       assert.ok(!segment.attempted);
       boundaries.add(segment.entryTime);
@@ -44,7 +55,7 @@ export async function checkCartonPlayback(
     request: {
       type: "model", model: model.id, revision: clip.id,
       evaluation: { type: "clips", clips: [{ id: clip.id, start: 0, end: duration }] },
-      target: { format: "glb", recipient: "Three r187", extensions: [], influences: 4 },
+      target: { format, recipient: "Three r187", extensions: [], influences: 4 },
       required: ["geometry", "animation", "timing"],
       allow: [
         { feature: "geometry", loss: "approximated", source: null },
@@ -74,55 +85,49 @@ export async function checkCartonPlayback(
   if (!delivery.success) assert.fail(JSON.stringify(delivery.errors));
   assert.ok(!delivery.value.cleanupError);
   const { files, report } = delivery.value;
-  const { parser, scene, animations } = await new GLTFLoader().parseAsync(Uint8Array.from(files[0]!.bytes).buffer, "");
-  assert.equal(animations.length, 1);
-  assert.equal(animations[0]!.tracks.length, 2);
-  for (const track of animations[0]!.tracks)
-    for (const t of times) assert.ok(track.times.includes(Math.fround(t)), String(t));
-  const mixer = new THREE.AnimationMixer(scene);
-  const action = mixer.clipAction(animations[0]!).setLoop(THREE.LoopOnce, 1);
-  action.clampWhenFinished = true;
-  const meshes = scene.getObjectsByProperty("isMesh", true) as THREE.Mesh[];
-  try {
-    assert.equal(scene.children.length, 1);
-    const root = scene.children[0]!;
-    const handles = ["left", "right"].map((side) => {
-      const pointer = report.outcomes.find(({ feature, source }) =>
-        feature === "geometry" && source[3] === side + "-handle",
-      )?.destination?.pointer;
-      assert.ok(pointer);
-      const mesh = meshes.find((part) => "/nodes/" + parser.associations.get(part)?.nodes === pointer);
-      assert.ok(mesh);
-      mesh.geometry.computeBoundingBox();
-      return { mesh, center: mesh.geometry.boundingBox!.getCenter(new THREE.Vector3()), site: performance.site(model.id, side) };
-    });
-    // The extra third is independent of the writer's dyadic refinement points.
-    const probes = times.flatMap((t, i) => i === 0 ? [t] : [
-      (2 * times[i - 1]! + t) / 3, (times[i - 1]! + t) / 2, t,
-    ]);
-    for (const t of [...probes.reverse(), duration]) {
-      action.reset().play();
-      mixer.setTime(t);
-      scene.updateMatrixWorld(true);
-      const { x, y, z, w } = frame(t).rotation;
-      const turn = root.getWorldQuaternion(new THREE.Quaternion()).normalize();
-      assert.ok(turn.angleTo(new THREE.Quaternion(x, y, z, w).normalize()) <= 0.0005, String(t));
-      for (const { mesh, center, site } of handles) {
-        const expected = site(t);
-        if (!expected.success) assert.fail(JSON.stringify(expected.errors));
-        const { x, y, z } = expected.value.position;
-        const measured = center.clone().applyMatrix4(mesh.matrixWorld);
+  const pointers = sites.map(({ part }) => {
+    const pointer = report.outcomes.find(({ feature, source }) =>
+      feature === "geometry" && source[3] === part,
+    )?.destination?.pointer;
+    assert.ok(pointer);
+    return pointer;
+  });
+  const handles = sites.map(({ id }) => performance.site(model.id, id));
+  // Both thirds are independent of the writer's dyadic refinement points.
+  // The 30 Hz viewing clock affects verification only.
+  const instants = new Set(times);
+  for (let i = 1; i < times.length; ++i) {
+    const a = times[i - 1]!;
+    const b = times[i]!;
+    instants.add((2 * a + b) / 3).add((a + b) / 2).add((a + 2 * b) / 3);
+  }
+  for (let frame = 0; frame / 30 < duration; ++frame) instants.add(frame / 30);
+  const probes = Array.from(instants).sort((a, b) => b - a);
+  probes.push(duration);
+  const readers = await receive(files, times, probes, pointers);
+  assert.ok(readers.length);
+  for (const rows of readers) {
+    assert.equal(rows.length, probes.length);
+    assert.deepEqual(rows[0], rows.at(-1));
+  }
+  for (const [i, t] of probes.entries()) {
+    const { x, y, z, w } = frame(t).rotation;
+    const rotation = new THREE.Quaternion(x, y, z, w).normalize();
+    for (const rows of readers) {
+      const turn = new THREE.Quaternion().fromArray(rows[i]!).normalize();
+      assert.ok(turn.angleTo(rotation) <= 0.0005, String(t));
+    }
+    for (const [index, site] of handles.entries()) {
+      const expected = site(t);
+      if (!expected.success) assert.fail(JSON.stringify(expected.errors));
+      const { x, y, z } = expected.value.position;
+      const handle = new THREE.Vector3(x, y, z);
+      for (const rows of readers) {
+        const measured = new THREE.Vector3().fromArray(rows[i]!, 4 + index * 3);
         // 0.25 mm translation plus 0.5 mrad at a lever shorter than 0.5 m.
-        const error = measured.distanceTo(new THREE.Vector3(x, y, z));
+        const error = measured.distanceTo(handle);
         assert.ok(error <= 0.0005, JSON.stringify({ t, error }));
       }
-    }
-  } finally {
-    mixer.stopAllAction();
-    mixer.uncacheRoot(scene);
-    for (const mesh of meshes) {
-      mesh.geometry.dispose();
-      for (const material of [mesh.material].flat()) material.dispose();
     }
   }
 }
