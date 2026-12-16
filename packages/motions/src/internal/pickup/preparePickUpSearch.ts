@@ -32,6 +32,7 @@ import {
 } from "../grasp/prepareHumanGraspPlacements";
 import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareGripFits } from "../motion-compiler/contact/prepareGripFits";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
@@ -39,6 +40,7 @@ import { prepareReaches as pickUpPosturePrepareReaches } from "./pick-up-posture
 import { TIPS as PICK_UP_SEARCH_DATA_TIPS } from "./pick-up-search-data/TIPS";
 import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
 import { TURNS as PICK_UP_SEARCH_TURNS } from "./pick-up-search/TURNS";
+import { prepareSphereGrip } from "./prepareSphereGrip";
 
 /**
  * The grasp the arm reaches best from a stance's posture, the lifted pose and
@@ -85,7 +87,10 @@ export function preparePickUpSearch(
     prepareHumanGraspReachAround(authored);
   function goal(turn: number): (tilt: number) => IAutoMovieMotionHumanHand.IWrist {
     const target: ReturnType<typeof around> = around(turn);
-    return (tilt: number): IAutoMovieMotionHumanHand.IWrist => handAt(target, tilt);
+    return (tilt: number): IAutoMovieMotionHumanHand.IWrist => {
+      const wrist: IAutoMovieMotionHumanHand.IWrist = handAt(target, tilt);
+      return sphere === undefined ? wrist : sphere.at(wrist.rotation);
+    };
   }
   const symmetry: NonNullable<IAutoMovieAffordance["symmetry"]> =
     context
@@ -175,6 +180,18 @@ export function preparePickUpSearch(
     );
   const floor: number | undefined =
     floors.length === 0 ? undefined : Math.min(...floors);
+  const bound: ReturnType<typeof prepareSphereGrip> = closure === undefined
+    ? prepareSphereGrip(body, side, authored, floor, () => handAt(authored))
+    : undefined;
+  if (bound === null)
+    return refuseHumanMotion({
+      kind: "reach",
+      axis: "grip",
+      value: context.params.handle,
+      reason: "no palm station seats all five digits on the sphere within the joint and floor limits",
+      fix: "check the sphere's aperture, support and the hand's reach",
+    }, context.offset);
+  const sphere = bound;
   const tips: readonly IAutoMovieVector3[] = floor === undefined
     ? []
     : PICK_UP_SEARCH_DATA_TIPS.map(
@@ -187,7 +204,7 @@ export function preparePickUpSearch(
   // grip of that rail (Miller and Allen 2004, the grasps that collide with
   // the object rejected). Read on the closure itself (`closeHumanGrip`),
   // every closing digit ending within the contact tolerance of the object.
-  const wraps: boolean = tilted.length > 1;
+  const wraps: boolean = sphere === undefined && tilted.length > 1;
   const close: ReturnType<typeof prepareCloseHumanGrip> | undefined = wraps
     ? prepareCloseHumanGrip(body, side, authored.grip)
     : undefined;
@@ -206,7 +223,7 @@ export function preparePickUpSearch(
               AutoMovieCoreQuaternion.rotateVector(wrist.rotation, tip).y >=
             floor,
         )) &&
-      (!wraps || closes(wrist));
+      (sphere === undefined ? !wraps || closes(wrist) : sphere.clears(wrist));
     screened.set(wrist, accepted);
     return accepted;
   }
@@ -346,7 +363,9 @@ export function preparePickUpSearch(
       );
       chosen = search(expanded);
     }
-    last = { chosen, bend, stance, readUse: chosen.use, withinReach: reaches(chosen.wrist) };
+    last = { chosen, bend, stance, readUse: chosen.use, withinReach: reaches(chosen.wrist),
+      ...(sphere === undefined ? {} : { sphere }),
+    };
     return last;
   }
   return geometry?.warnings === undefined

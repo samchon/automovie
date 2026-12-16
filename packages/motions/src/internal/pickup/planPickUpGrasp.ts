@@ -138,8 +138,9 @@ export function planPickUpGrasp(
     side,
     authored.grip,
   );
+  const sphere = original.found.sphere;
   const first =
-    interception === undefined
+    interception === undefined && sphere === undefined
       ? close(original.found.chosen.shown, authored.colliders)
       : undefined;
   const aperture = readPrehensionAperture(authored.width);
@@ -156,10 +157,10 @@ export function planPickUpGrasp(
       ? preparePickUpDigitTrajectory(body, side, collider)
       : undefined;
   let chosenStance = original;
-  let fingers = first?.joints;
+  let fingers = sphere?.joints ?? first?.joints;
   let preparedDigits:
     | ReturnType<typeof preparePickUpDigitTrajectory>
-    | undefined;
+    | undefined = sphere?.model;
   if (candidate !== undefined) {
     const adjusted: ReturnType<typeof pickUpStance> = widened?.() ?? pickUpStance(
       context,
@@ -819,13 +820,13 @@ export function planPickUpGrasp(
     // The continued wrist can arrive with a different swivel and attitude
     // from the isolated grip. Close every finger on that displayed frame,
     // keeping the entering spread until opposition begins.
-    const arrival: IAutoMovieMotionHumanHand.IWrist | undefined = spread
+    const arrival: IAutoMovieMotionHumanHand.IWrist | undefined = spread || sphere !== undefined
       ? wrist(1)
       : undefined;
     const seated: IAutoMovieMotionHumanPosture["joints"] | undefined =
       arrival === undefined
         ? closed
-        : fit.close(arrival, close(arrival, target.colliders).joints, aperture);
+        : fit.close(arrival, close(arrival, target.colliders).joints, aperture, sphere?.floor);
     if (seated === undefined) return { ok: false, warnings: stepWarnings };
     const displayShape: ReturnType<typeof preparePrehensionShape> = spread
       ? preparePrehensionShape({ ...shapes, closed: seated }, peak)

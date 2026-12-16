@@ -13,10 +13,11 @@ export function pickUpDigitProjection(
   aperture: number,
   minimums: readonly number[],
   reference: readonly number[],
+  limits: readonly (readonly [number, number])[],
   sample?: IPickUpDigitSample,
 ): IPickUpDigitProjection {
   function limit(values: readonly number[]): number[] {
-    return values.map((value, i) => clamp(value, ...LIMITS[i]!));
+    return values.map((value, i) => clamp(value, ...limits[i]!));
   }
   function residual(rows: readonly number[]): number[] {
     return [
@@ -46,8 +47,13 @@ export function pickUpDigitProjection(
         b + 0.00008 > rows[i + 1]! ? [i + 1] : [],
       ),
     ];
-    const columns = LIMITS.map((range, j) => {
-      const delta = angles[j]! + 0.14 > range[1] ? -0.14 : 0.14;
+    const columns = limits.map((range, j) => {
+      const up: number = range[1] - angles[j]!;
+      const down: number = angles[j]! - range[0];
+      if (up === 0 && down === 0) return active.map(() => 0);
+      const delta: number = up >= 0.14 || up >= down
+        ? Math.min(up, 0.14)
+        : -Math.min(down, 0.14);
       const input = [...angles];
       input[j] = input[j]! + delta;
       const trial = read(input, active);
@@ -89,18 +95,6 @@ interface IPickUpDigitProjection {
   /** The weighted residual in metres. */
   error: number;
 }
-
-const LIMITS: readonly (readonly [number, number])[] = [
-  [-33, 42],
-  [-26.5, 26.5],
-  [-8.5, 8.5],
-  [0, 55],
-  [-5, 90],
-  [-25, 90],
-  [-30, 30],
-  [0, 115],
-  [-20, 90],
-];
 
 function clamp(x: number, a: number, b: number): number {
   return Math.min(b, Math.max(a, x));

@@ -673,6 +673,30 @@ describe("prepareCloseHumanGrip on a ball", () => {
         assert.ok(seen[digit].gap >= -0.001 && seen[digit].gap <= 0.002, `${digit}: ${mm(seen[digit].gap)}`);
         assert.ok(seen[digit].height >= 0, digit);
       }
+      // The opposite hand must keep the same clearances after the rig's
+      // coupled swing and twist gate has read the solved angles back.
+      const mirrored = motionActionContext<IAutoMovieMotionHumanPickUp.IParams>(
+        person, { prop: "ball", handle: "grip", hand: "left" }, { props: [prop] },
+      );
+      const left = requireMotionValue(preparePickUpSearch(mirrored, "left", 0.1, target))(
+        entered(mirrored.entry.posture),
+      );
+      assert.ok(left.sphere);
+      const shown: IAutoMovieMotionHumanPosture["joints"] = {};
+      for (const digit of POWER)
+        for (const bone of prepareHumanGripBones("left")(digit)) {
+          const [flexion, abduction, twist] = left.sphere.joints[bone] ?? [0, 0, 0];
+          const accepted = AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
+            bone, person.skeleton,
+          )({ bone, flexion, abduction, twist });
+          shown[bone] = [accepted.flexion ?? 0, accepted.abduction ?? 0, accepted.twist ?? 0];
+        }
+      const mirroredGaps = measured(person, "left", left.chosen.wrist, centre, radius, shown);
+      for (const digit of POWER) {
+        const { gap, height } = mirroredGaps[digit];
+        assert.ok(gap >= -0.001 && gap <= 0.002, `left ${digit}: ${mm(gap)}`);
+        assert.ok(height >= 0, `left ${digit}: ${mm(height)}`);
+      }
     });
 
     test(`${name}'s fingers spread round the ball the palm cups, and each digit reads its signed gap to the ball`, () => {

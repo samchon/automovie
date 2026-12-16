@@ -44,6 +44,24 @@ export function preparePickUpDigitTrajectory(
     AutoMovieHumanoidBone,
   ];
   const index = bonesOf("Index") as typeof thumb;
+  // Bound the numerical probes by this rig's clinical ranges. The displayed
+  // joint gate still projects each evaluation onto coupled swing and twist.
+  function range(
+    bone: AutoMovieHumanoidBone,
+    axis: "flexion" | "abduction" | "twist" = "flexion",
+  ): readonly [number, number] {
+    const constraint = AutoMovieCoreKinematics.getConstraint(
+      bone, body.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ?? null,
+    )?.[axis];
+    return constraint === null || constraint === undefined
+      ? [0, 0]
+      : [constraint.min, constraint.max];
+  }
+  const limits: readonly (readonly [number, number])[] = [
+    range(thumb[0]), range(thumb[0], "abduction"), range(thumb[0], "twist"),
+    range(thumb[1]), range(thumb[2]), range(index[0]), range(index[0], "abduction"),
+    range(index[1]), range(index[2]),
+  ];
   const others = (["Middle", "Ring", "Little"] as const).map((d) => bonesOf(d));
   // No bone twice: `humanGripBones` names a digit's three bones by that
   // digit's own name, and no digit is the hand.
@@ -88,11 +106,10 @@ export function preparePickUpDigitTrajectory(
       joints[index[2]]?.[0] ?? 0,
     ];
   }
-  function resolve(
+  function normalized(
     joints: IShape,
     bones: readonly AutoMovieHumanoidBone[],
-    bind: typeof bindMoving,
-  ): Layer {
+  ): IShape {
     const admitted: IShape = {};
     for (const bone of bones) {
       const tuple = joints[bone];
@@ -105,7 +122,14 @@ export function preparePickUpDigitTrajectory(
       });
       admitted[bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
     }
-    return bind(admitted)({ skeleton: body.skeleton.id, root: null });
+    return admitted;
+  }
+  function resolve(
+    joints: IShape,
+    bones: readonly AutoMovieHumanoidBone[],
+    bind: typeof bindMoving,
+  ): Layer {
+    return bind(normalized(joints, bones))({ skeleton: body.skeleton.id, root: null });
   }
   const rest = body.poseResolution.prepareTuples([hand])({})({
     skeleton: body.skeleton.id,
@@ -162,6 +186,7 @@ export function preparePickUpDigitTrajectory(
   function read(
     wrist: IAutoMovieMotionHumanHand.IWrist,
     reference: IShape,
+    fixedClear?: (caps: readonly ICapsuleCore[]) => void,
   ): (x: readonly number[], which?: readonly number[]) => number[] {
     const rotation = AutoMovieCoreQuaternion.multiply(
       rest.worldRotation,
@@ -187,6 +212,7 @@ export function preparePickUpDigitTrajectory(
     const frames = resolve(reference, fixed, bindFixed);
     const other = others.map((digits) => capsules(frames, digits));
     const near = other.flat();
+    if (fixedClear !== undefined) fixedClear(near);
     function gap(caps: readonly ICapsuleCore[]): number {
       return Math.min(...caps.map(([a, b, r]) => distance(a, b) - r));
     }
@@ -290,15 +316,51 @@ export function preparePickUpDigitTrajectory(
     );
   }
 
+  function floorTest(
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+    floor?: number,
+  ): (caps: readonly ICapsuleCore[]) => boolean {
+    if (floor === undefined) return () => true;
+    const rotation = AutoMovieCoreQuaternion.multiply(
+      wrist.rotation, AutoMovieCoreQuaternion.inverse(rest.worldRotation),
+    );
+    function height(point: IAutoMovieVector3): number {
+      return wrist.point.y + AutoMovieCoreQuaternion.rotateVector(
+        rotation, AutoMovieCoreVector3.subtract(point, rest.worldPosition),
+      ).y;
+    }
+    return (caps: readonly ICapsuleCore[]): boolean =>
+      caps.every(([a, b, radius]) => Math.min(height(a), height(b)) - radius >= floor);
+  }
+  function prepareFloor(closed: IShape, floor: number): (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean {
+    const cores: ICapsuleCore[] = [
+      ...capsules(resolve(closed, moving, bindMoving), moving),
+      ...capsules(resolve(closed, fixed, bindFixed), others.flat()),
+    ];
+    return (wrist): boolean => floorTest(wrist, floor)(cores);
+  }
   function close(
     wrist: IAutoMovieMotionHumanHand.IWrist,
     closed: IShape,
     peak: number,
+    floor?: number,
   ): IShape | undefined {
-    const evaluate = read(wrist, closed);
+    const aboveFloor = floorTest(wrist, floor);
+    let clear: boolean = true;
+    const evaluate = read(wrist, closed, (caps) => {
+      clear = aboveFloor(caps);
+    });
+    if (!clear) return undefined;
     const initial = coordinates(closed);
     const probes = [
       initial,
+      // At a spherical contact the thumb can oppose the little finger from
+      // either twist boundary while its two distal joints stay extended.
+      ...(collider.shape.kind === "sphere" && limits[2]![0] !== limits[2]![1]
+        ? limits[2]!.map((twist: number): number[] => [
+            limits[0]![1], limits[1]![0], twist, 0, 0, ...initial.slice(5),
+          ])
+        : []),
       [-25, 24, 0, 0, 45, ...initial.slice(5)],
       [-25, 16, -8.5, 0, 75, ...initial.slice(5)],
       [-22, 8, -8.5, 0, 90, ...initial.slice(5)],
@@ -310,13 +372,18 @@ export function preparePickUpDigitTrajectory(
         wanted,
         [0, 0, 0, 0, 0, -0.0018, -0.0018],
         from,
+        limits,
       );
       const sampled = evaluate(fit.angles);
       if (
         closes(sampled) &&
         (fit.error <= FIT || Math.abs(sampled[0]! - wanted) <= GAP)
-      )
-        return { ...closed, ...shape(fit.angles) };
+      ) {
+        const posed: IShape = normalized(shape(fit.angles), moving);
+        if (floor === undefined || aboveFloor(capsules(
+          bindMoving(posed)({ skeleton: body.skeleton.id, root: null }), moving,
+        ))) return { ...closed, ...posed };
+      }
     }
     return undefined;
   }
@@ -436,6 +503,7 @@ export function preparePickUpDigitTrajectory(
         const lower = [pad, pad, -0.00025, -0.00025, -0.00025];
         let candidate = pickUpDigitProjection(
           readAt, wanted, lower, guide,
+          limits,
           samples === undefined ? undefined : { angles: samples(u), tolerance: FIT },
         );
         for (const alternative of [
@@ -445,7 +513,7 @@ export function preparePickUpDigitTrajectory(
           [-25, 20, -8.5, 0, -5, ...ref.slice(5)],
         ]) {
           if (candidate.error <= FIT) break;
-          const fit = pickUpDigitProjection(readAt, wanted, lower, alternative);
+          const fit = pickUpDigitProjection(readAt, wanted, lower, alternative, limits);
           if (fit.error < candidate.error) candidate = fit;
         }
         if (candidate.error > FIT) return undefined;
@@ -481,6 +549,7 @@ export function preparePickUpDigitTrajectory(
   }
   return {
     close,
+    prepareFloor,
     aperture,
     trajectory,
     verifies: (display, peak) => accepted(assess(display, peak)),
@@ -489,11 +558,13 @@ export function preparePickUpDigitTrajectory(
 
 /** Bind thumb and index to one admitted pickup. */
 interface IPickUpDigitModel {
+  prepareFloor(closed: IShape, floor: number): (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean;
   aperture(joints: IShape): number;
   close(
     wrist: IAutoMovieMotionHumanHand.IWrist,
     closed: IShape,
     apex: number,
+    floor?: number,
   ): IShape | undefined;
   trajectory(input: IPickUpDigitTrajectory): FingerReader | undefined;
   verifies(display: (ratio: number) => Layer, peak: number): boolean;

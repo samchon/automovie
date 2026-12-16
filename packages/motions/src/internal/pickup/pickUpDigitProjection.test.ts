@@ -5,9 +5,15 @@ import { nclose } from "@automovie/config";
 import type { IPickUpDigitSample } from "./IPickUpDigitSample";
 import { pickUpDigitProjection } from "./pickUpDigitProjection";
 
+// The first coordinate opens the jaws. The fourth has a zero lower stop.
+const LIMITS = [
+  [-33, 42], [-26.5, 26.5], [-8.5, 8.5], [0, 55], [-5, 90],
+  [-25, 90], [-30, 30], [0, 115], [-20, 90],
+] as const;
+
 test("projects the opening and active material gap independently", (): void => {
   const reference = [0, 0, 4, -20, 0, 0, 0, 0, 0];
-  const result = pickUpDigitProjection(read, 0.038, [0.005, 0.006], reference);
+  const result = pickUpDigitProjection(read, 0.038, [0.005, 0.006], reference, LIMITS);
 
   assert.ok(Math.abs(result.angles[0]! - 18) < 0.001);
   assert.ok(Math.abs(result.angles[1]! - 5) < 0.001);
@@ -16,14 +22,14 @@ test("projects the opening and active material gap independently", (): void => {
   assert.ok(result.error < 0.000001);
   assert.deepEqual(reference, [0, 0, 4, -20, 0, 0, 0, 0, 0]);
   assert.deepEqual(
-    pickUpDigitProjection(read, 0.038, [0.005, 0.006], reference),
+    pickUpDigitProjection(read, 0.038, [0.005, 0.006], reference, LIMITS),
     result,
   );
 });
 
 test("keeps the joint limit and reports a physically unreachable opening", (): void => {
   const reference = [0, 12, 4, 0, 0, 0, 0, 0, 0];
-  const result = pickUpDigitProjection(read, 0.100, [0.005, 0.006], reference);
+  const result = pickUpDigitProjection(read, 0.100, [0.005, 0.006], reference, LIMITS);
 
   assert.equal(result.angles[0], 42);
   assert.ok(Math.abs(result.error - 0.038) < 1e-9);
@@ -40,11 +46,11 @@ test("an interpolated grip skips projection only after checking the new contacts
     return read(angles, rows);
   }
   const dense: ReturnType<typeof pickUpDigitProjection> =
-    pickUpDigitProjection(measured, 0.038, [0.005, 0.014], reference);
+    pickUpDigitProjection(measured, 0.038, [0.005, 0.014], reference, LIMITS);
   assert.ok(evaluations > 1);
   evaluations = 0;
   const accepted: typeof dense =
-    pickUpDigitProjection(measured, 0.038, [0.005, 0.014], reference, sample);
+    pickUpDigitProjection(measured, 0.038, [0.005, 0.014], reference, LIMITS, sample);
   assert.equal(evaluations, 1);
   assert.ok(nclose(accepted.error, 0, 1e-12));
   for (const i of [0, 1, 2])
@@ -58,7 +64,7 @@ test("an interpolated grip skips projection only after checking the new contacts
   ] as const) {
     evaluations = 0;
     const corrected: typeof dense =
-      pickUpDigitProjection(measured, opening, [bar, neighbour], reference, sample);
+      pickUpDigitProjection(measured, opening, [bar, neighbour], reference, LIMITS, sample);
     assert.ok(evaluations > 1);
     const [aperture, first, second] = read(corrected.angles);
     assert.ok(nclose(aperture!, opening, 2e-7));
@@ -66,7 +72,7 @@ test("an interpolated grip skips projection only after checking the new contacts
   }
 
   // An out-of-range proposal cannot claim the opening of its unclamped joint.
-  const bounded: typeof dense = pickUpDigitProjection(measured, 0.1, [0, 0], reference, {
+  const bounded: typeof dense = pickUpDigitProjection(measured, 0.1, [0, 0], reference, LIMITS, {
     ...sample, angles: [80, ...reference.slice(1)],
   });
   assert.equal(bounded.angles[0], 42);

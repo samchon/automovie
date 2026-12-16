@@ -5,11 +5,15 @@ import type {
 
 import { prepareGraspUse } from "../../grasp/prepareGraspUse";
 import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance";
+import type { prepareSphereGrip } from "../prepareSphereGrip";
 
 /**
  * A grasp chosen from its actual stance and hanging elbow hint.
  */
 export interface ISearched {
+  /** The spherical contact in the wrist frame, shared by every turn. */
+  sphere?: NonNullable<ReturnType<typeof prepareSphereGrip>>;
+
   /**
    * The grasp the arm reaches best.
    */
