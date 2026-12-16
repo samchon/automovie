@@ -1,4 +1,5 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
+import type { IAutoMovieResolveHumanoidRingModules } from "../../pose/IAutoMovieResolveHumanoidRingModules";
 
 /** One bone at rest. */
 export interface IAutoMovieHumanBindBone {
@@ -22,6 +23,9 @@ export interface IAutoMovieHumanBindBone {
 
   /** Skin girth radius of the segment leaving the joint, metres. */
   radius: number;
+
+  /** Horizontal trunk section shared by the polygon and its collision hulls. */
+  section?: IAutoMovieResolveHumanoidRingModules.ISection;
 
   /** A point on the longitudinal heel plane of a foot joint, in bind metres. */
   heel?: AutoMovieVector3Tuple;

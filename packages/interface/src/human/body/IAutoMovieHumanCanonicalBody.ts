@@ -61,6 +61,9 @@ export namespace IAutoMovieHumanCanonicalBody {
     /** Girth radius of the segment leaving the joint, metres. */
     radius: number;
 
+    /** Rest trunk calipers and any independent anatomical height. */
+    section?: IAutoMovieHumanBindBone["section"];
+
     /** A point on the foot's longitudinal heel plane, in canonical metres. */
     heel?: [number, number, number];
   }

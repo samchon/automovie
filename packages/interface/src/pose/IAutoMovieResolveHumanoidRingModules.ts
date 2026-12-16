@@ -2,6 +2,16 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 
 /** One rest joint and the segment leaving it. One section of a module. */
 export namespace IAutoMovieResolveHumanoidRingModules {
+  /** Horizontal trunk calipers in the standing rest frame. */
+  export interface ISection {
+    /** Full transverse breadth in metres. */
+    readonly breadth: number;
+    /** Full sagittal depth in metres. */
+    readonly depth: number;
+    /** Height above the floor in metres when measured separately from the pivot. */
+    readonly height?: number;
+  }
+
   /** One rest joint and the segment leaving it. */
   export interface IBone {
     /** Joint identity. */
@@ -24,6 +34,8 @@ export namespace IAutoMovieResolveHumanoidRingModules {
      * @exclusiveMinimum 0
      */
     radius: number;
+    /** Optional calipers at the pelvis, natural waist or chest. */
+    section?: ISection;
     /** A point on the heel plane at the hallux tip's transverse station, metres. */
     heel?: readonly [number, number, number];
   }

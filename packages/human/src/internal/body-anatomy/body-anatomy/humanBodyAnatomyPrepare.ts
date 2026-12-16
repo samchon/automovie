@@ -87,6 +87,8 @@ export function humanBodyAnatomyPrepare(
   function tape(name: IAutoMovieHumanBodyAnthropometry.TapeControl): number {
     return given[HUMAN_BODY_ANATOMY_TAPE_FIELD[name]] ?? line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE[name], stature);
   }
+  const sections = { chest: false, waist: false, hip: false };
+  const measuredWaistHeight: number | undefined = given.waistHeight;
   function box(
     level: IAutoMovieHumanBodyBox.Level,
     control: IAutoMovieHumanBodyAnthropometry.TapeControl,
@@ -101,13 +103,24 @@ export function humanBodyAnatomyPrepare(
   ): IAutoMovieHumanBodyBox.IPlaceResult {
     const fields: IAutoMovieHumanBodyBox.IFields =
       HUMAN_BODY_BOX_FIELDS[level];
+    const width = given[fields.breadth];
+    const thickness = given[fields.depth];
+    const observed = given[fields.girth];
+    sections[level] = width !== undefined || thickness !== undefined ||
+      (level === "waist" && measuredWaistHeight !== undefined);
+    // At two measured calipers, estimate an omitted tape on their
+    // ellipse. A stature regression can lie inside the enclosing box
+    // yet below the shortest contour supported by the native section.
+    const estimate: number = observed ?? (width !== undefined && thickness !== undefined
+      ? AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(width / 2, thickness / 2)
+      : line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE[control], stature));
     return humanBodyBoxPlace(
       {
-        breadth: given[fields.breadth],
-        depth: given[fields.depth],
-        girth: given[fields.girth],
+        breadth: width,
+        depth: thickness,
+        girth: observed,
       },
-      tape(control),
+      estimate,
       (g: number): number => line(breadth, g),
       (g: number): number => line(depth, g),
     );
@@ -303,7 +316,7 @@ export function humanBodyAnatomyPrepare(
       line(HUMAN_BODY_ANATOMY_SUPRASTERNALE_HEIGHT_ON_STATURE, stature),
     axillaHeight:
       given.axillaHeight ?? line(HUMAN_BODY_ANATOMY_AXILLA_HEIGHT_ON_STATURE, stature),
-    waistHeight: given.waistHeight ?? waistHeight(),
+    waistHeight: measuredWaistHeight ?? waistHeight(),
     chestBreadth: chest.breadth,
     chestDepth: chest.depth,
     waistBreadth: natural.breadth,
@@ -359,5 +372,5 @@ export function humanBodyAnatomyPrepare(
       given.thumbBreadth ?? line(HUMAN_BODY_ANATOMY_THUMB_ON_HAND_BREADTH, handBreadth()),
     bodyFatPercentage: fat,
   };
-  return { params, measures, foot };
+  return { params, measures, foot, sections };
 }

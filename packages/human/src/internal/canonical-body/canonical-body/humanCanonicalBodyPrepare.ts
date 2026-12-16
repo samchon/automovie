@@ -10,6 +10,7 @@ import type {
   IAutoMovieHumanCanonicalSolids,
   IAutoMovieHumanParameters,
   IAutoMovieQuaternion,
+  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -63,6 +64,25 @@ export function humanCanonicalBodyPrepare(
     return millimetres / 1000 / (2 * Math.PI);
   }
   const headRadius: number = girth(params.head.circumference);
+  // A single observed caliper also constrains the inferred companion
+  // dimension. Only a site without observations uses the stock ring.
+  const sections: Record<string, IAutoMovieResolveHumanoidRingModules.ISection> = {};
+  if (definition.sections.chest)
+    sections.chest = {
+      breadth: measures.chestBreadth / 1000,
+      depth: measures.chestDepth / 1000,
+    };
+  if (definition.sections.waist)
+    sections.spine = {
+      breadth: measures.waistBreadth / 1000,
+      depth: measures.waistDepth / 1000,
+      height: measures.waistHeight / 1000,
+    };
+  if (definition.sections.hip)
+    sections.hips = {
+      breadth: measures.hipBreadth / 1000,
+      depth: measures.buttockDepth / 1000,
+    };
   function radius(bone: string): number {
     const part: string = bone.replace(/^(left|right)/u, "");
     if (bone === "hips") return girth(measures.hipCircumference);
@@ -100,6 +120,7 @@ export function humanCanonicalBodyPrepare(
               ? null
               : AutoMovieCoreVector3.scale(humanCanonicalBodyVector(b.tip), scale),
           radius: radius(b.bone),
+          ...(Object.hasOwn(sections, b.bone) ? { section: sections[b.bone]! } : {}),
           ...(b.bone === "leftFoot" || b.bone === "rightFoot"
             ? {
                 heel: AutoMovieCoreVector3.scale(
@@ -141,6 +162,7 @@ export function humanCanonicalBodyPrepare(
  * One bind joint in Human's frame, metres.
  */
 interface IBind {
+  section?: IAutoMovieResolveHumanoidRingModules.ISection;
   bone: string;
   parent: string | null;
   position: IAutoMovieVector3;
@@ -416,6 +438,7 @@ function canonical(
                 position: position.get(bone.bone)!,
                 tip: tip.get(bone.bone)!,
                 radius: bone.radius,
+                ...(bone.section === undefined ? {} : { section: bone.section }),
                 ...(heel === undefined ? {} : { heel }),
               },
             ];
@@ -437,6 +460,7 @@ function canonical(
         position: [p.x, p.y, p.z],
         tip: end === null ? null : [end.x, end.y, end.z],
         radius: bone.radius,
+        ...(bone.section === undefined ? {} : { section: bone.section }),
         ...(heel === undefined ? {} : { heel: [heel.x, heel.y, heel.z] }),
       };
     }),

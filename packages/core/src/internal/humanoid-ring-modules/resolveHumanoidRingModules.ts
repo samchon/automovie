@@ -172,18 +172,22 @@ export function resolveHumanoidRingModules(
     boneAt("leftUpperArm"),
     boneAt("rightUpperArm"),
   ]);
-  const hipRing: ISection = section(at(hips), hips.radius, hipBreadth);
-  // Use each girth circle's area and the corresponding share of shoulder breadth.
-  const lumbarRing: ISection = section(
-    at(spine),
-    spine.radius,
-    Math.max(spine.radius, WAIST_SHARE * shoulderBreadth),
-  );
-  const chestRing: ISection = section(
-    at(chest),
-    chest.radius,
-    Math.max(chest.radius, CHEST_SHARE * shoulderBreadth),
-  );
+  function trunk(bone: Bone, defaultBreadth: number): ISection {
+    const centre: IAutoMovieVector3 = at(bone);
+    const site = bone.section;
+    if (site === undefined) return section(centre, bone.radius, defaultBreadth);
+    if (site.height !== undefined) centre.y = site.height;
+    if (!(site.breadth > 0 && site.depth > 0 &&
+      Number.isFinite(site.breadth) && Number.isFinite(site.depth) && Number.isFinite(centre.y)))
+      throw new Error(`Invalid trunk section on ${bone.bone}`);
+    return { centre, depth: site.depth / 2, breadth: site.breadth / 2 };
+  }
+  const hipRing: ISection = trunk(hips, hipBreadth);
+  const lumbarRing: ISection = trunk(spine, Math.max(spine.radius, WAIST_SHARE * shoulderBreadth));
+  const chestRing: ISection = trunk(chest, Math.max(chest.radius, CHEST_SHARE * shoulderBreadth));
+  if (spine.section?.height !== undefined &&
+    !(hipRing.centre.y < lumbarRing.centre.y && lumbarRing.centre.y < chestRing.centre.y))
+    throw new Error("The natural waist must lie between pelvis and chest");
   const pelvisBottom: IAutoMovieVector3 = at(hips);
   const thighRadius: number = Math.min(leftThigh.radius, rightThigh.radius);
   pelvisBottom.y -= thighRadius;

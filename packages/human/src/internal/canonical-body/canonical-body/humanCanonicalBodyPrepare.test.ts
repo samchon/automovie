@@ -29,6 +29,45 @@ import { createHumanParameterExample } from "../../test/people/createHumanParame
 
 import { humanCanonicalBodyPlace } from "./humanCanonicalBodyPlace";
 import { humanCanonicalBodyPrepare } from "./humanCanonicalBodyPrepare";
+import { humanCanonicalBodyPrepareDisplay } from "./humanCanonicalBodyPrepareDisplay";
+
+test("the displayed and colliding torso retain measured calipers at the natural waist", () => {
+  const input = createHumanParameterExample();
+  input.body.anatomy = {
+    stature: 1600, chestBreadth: 360, chestDepth: 240,
+    waistHeight: 1000, waistBreadth: 280, waistDepth: 200,
+    hipBreadth: 330, buttockDepth: 230,
+  };
+  let reads = 0;
+  Object.defineProperty(input.body.anatomy, "waistHeight", {
+    enumerable: true,
+    get(): number { ++reads; return 1000; },
+  });
+  const body = humanCanonicalBodyPrepare(input, { id: "calipers", mass: 68 });
+  assert.equal(reads, 1);
+  const modules = AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(
+    humanCanonicalBodyPrepareDisplay(body).bones,
+  );
+  for (const [bone, breadth, depth] of [
+    ["hips", 0.33, 0.23], ["spine", 0.28, 0.2], ["chest", 0.36, 0.24],
+  ] as const) {
+    const pivot = body.joints.find((j) => j.bone === bone)!;
+    const height = bone === "spine" ? 1 : pivot.position[1];
+    const ring = modules.find((m) => m.bone === bone)!.rings.find(
+      (r) => nclose(r.centre.y, height, TOLERANCE),
+    );
+    assert.ok(ring);
+    const collision = hullPoints(segment(body, bone), bone);
+    function span(axis: "x" | "z"): number {
+      const values = ring!.points.map((p) => p[axis]);
+      return Math.max(...values) - Math.min(...values);
+    }
+    assert.ok(nclose(span("z"), breadth, TOLERANCE));
+    assert.ok(nclose(span("x"), depth, TOLERANCE));
+    for (const { x, y, z } of ring.points)
+      assert.ok(collision.some((p) => vclose(p, { x: z, y, z: x }, TOLERANCE)), bone);
+  }
+});
 
 test("canonical bind and profile read one stature and use the bilateral hand mean", () => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
