@@ -16,6 +16,7 @@ test("measures a continuous duration through changes in the authored clock", () 
   const rest = [[0]];
   const back = [[travel]];
   for (const authored of [0.2, 0.205, 0.21, 0.225, 0.24]) {
+    const exceeded: number[] = [];
     const required = prepareHumanArmContinuousDuration({
       n: 2,
       open: false,
@@ -24,7 +25,8 @@ test("measures a continuous duration through changes in the authored clock", () 
       bounds: [[[0, travel]]],
       rest,
       back,
-    })([[rest[0]!, back[0]!]]);
+    })([[rest[0]!, back[0]!]], (index) => exceeded.push(index));
+    assert.deepEqual(exceeded, expected > authored ? [0] : []);
     assert.ok(Math.abs(required - expected) < 1e-12, `${authored} s`);
     const outward = closeHumanArmPaceDuration(required);
     assert.ok(outward > required && outward - required < 1e-12);

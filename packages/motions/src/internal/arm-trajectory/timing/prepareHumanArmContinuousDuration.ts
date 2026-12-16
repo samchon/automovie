@@ -5,15 +5,22 @@ import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCEL
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
 
-/** The least uniform dilation of the displayed quintics under joint rates. */
+/**
+ * The least uniform dilation of the displayed quintics under joint rates.
+ * Report the start indices of intervals violating a rate or acceleration
+ * when the caller can retime the free path between fixed contacts.
+ */
 export function prepareHumanArmContinuousDuration(
   path: Parameters<typeof prepareBoundedHumanArmKnotRates>[0],
   bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
     prepareBoundedHumanArmKnotRates(path),
-): (coordinates: readonly (readonly (readonly number[])[])[]) => number {
+): (
+  coordinates: readonly (readonly (readonly number[])[])[],
+  exceeded?: (interval: number) => void,
+) => number {
   const { times } = path;
   const span = times.at(-1)! - times[0]!;
-  return (coordinates): number => {
+  return (coordinates, exceeded): number => {
     const rates = bounded(coordinates);
     let stretch = 0;
     for (const [arm, knots] of coordinates.entries()) {
@@ -29,18 +36,21 @@ export function prepareHumanArmContinuousDuration(
           boundary(index),
           duration,
         );
+        let ratio = 0;
         for (const [axis, values] of coefficients.entries()) {
           const rate = HUMAN_ARM_COORDINATE_RATES[axis]!;
           const acceleration = HUMAN_ARM_COORDINATE_ACCELERATIONS[axis]!;
           if (rate === Infinity && acceleration === Infinity) continue;
           const velocity = derivative(values);
           const change = derivative(velocity);
-          stretch = Math.max(
-            stretch,
+          ratio = Math.max(
+            ratio,
             peak(velocity, change) / (duration * rate),
             Math.sqrt(peak(change, derivative(change)) / (duration * duration * acceleration)),
           );
         }
+        if (ratio > 1) exceeded?.(index - 1);
+        stretch = Math.max(stretch, ratio);
       }
     }
     return span * stretch;

@@ -7,10 +7,10 @@ import { SceneTake } from "../../scenes/SceneTake";
 import { SCENES_LABOUR } from "../../scenes/data/SCENES_LABOUR";
 
 /** Read the kitchen's original acquisition and first stir before frame packing. */
-function kitchen() {
+function kitchen(index: number = 0) {
   const scene = SCENES_LABOUR.find(({ id }) => id === "kitchen-and-yard")!;
   assert.ok(scene.composition);
-  const cast = SceneTake.apply(scene.composition, scene.takes[0]!);
+  const cast = SceneTake.apply(scene.composition, scene.takes[index]!);
   const kat = cast.performers.find(({ subject }) => subject === "kat")!;
   const built = PlaygroundPerformance.prepare({
     ...cast,
@@ -45,9 +45,23 @@ function kitchen() {
   }
   return {
     read, floor, rim, width,
+    deviation: (t: number) => pose(t).joints.find(({ bone }) => bone === "rightHand")!.abduction ?? 0,
     from: stir.entryTime, to: stir.end, ready: event("ready"), recover: event("recover"),
   };
 }
+
+test("the cook approaches the pan within the wrist deviation acceleration limit", () => {
+  const { deviation, from, ready } = kitchen(2);
+  // A centred second difference averages acceleration with a triangular
+  // kernel. It cannot exceed the continuous limit (Perry 2006, Table 2.1).
+  const steps = 256;
+  const dt = (ready - from) / steps;
+  const values = Array.from({ length: steps + 1 }, (_, i) => deviation(from + i * dt));
+  for (let i = 1; i < steps; ++i) {
+    const acceleration = Math.abs(values[i - 1]! - 2 * values[i]! + values[i + 1]!) / (dt * dt);
+    assert.ok(acceleration <= 2790.1, `wrist deviation ${acceleration} deg/s² at ${from + i * dt} s`);
+  }
+});
 
 test("the cook carries the acquired spoon through the opening and around the pan", () => {
   const { read, floor, rim, width, from, to, ready, recover } = kitchen();

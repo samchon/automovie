@@ -17,6 +17,7 @@ import { prepareRetimedHumanArmTrajectory } from "./prepareRetimedHumanArmTrajec
  */
 export function prepareHumanArmTrajectoryTransports(
   c: IContext,
+  exceeded?: ReadonlySet<number>,
 ): (path: IHumanArmTrajectoryReading) => IHumanArmTrajectoryTransports {
   const ends: number[] = [0];
   for (let k: number = 1; k < c.n; ++k)
@@ -35,7 +36,7 @@ export function prepareHumanArmTrajectoryTransports(
         continue;
       }
       let k: number = from;
-      while (k <= to && !evaluation.failing[k]) ++k;
+      while (k <= to && !evaluation.failing[k] && !(k < to && exceeded?.has(k))) ++k;
       if (k > to) continue;
 
       const path: IHumanArmTrajectoryRetimePath = {

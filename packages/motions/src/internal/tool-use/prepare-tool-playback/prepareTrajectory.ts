@@ -196,12 +196,19 @@ export function prepareTrajectory(
         errors: [side === "left" ? mirrorHumanArmRefusal(refusal) : refusal],
       };
     }
-    // A discretely admitted seed bypasses retimeToolTransport. Its actual
-    // bounded quintics still have to satisfy both joint rates and accelerations.
+    // A discretely admitted seed can still overspeed between knots. Retime
+    // only the free transports with violations on the displayed quintics.
     if (laid === initial) {
       const { context, rates, x } = laid.read;
       const duration = context.times.at(-1)! - context.times[0]!;
-      const required = prepareHumanArmContinuousDuration(context, () => rates!)(x);
+      let exceeded: Set<number> | undefined;
+      const required = prepareHumanArmContinuousDuration(context, () => rates!)(x, (interval) => {
+        (exceeded ??= new Set()).add(interval);
+      });
+      if (Number.isFinite(required) && required > duration && exceeded !== undefined) {
+        const retimed = retimeToolTransport(laid, work?.grip !== undefined, exceeded);
+        if (retimed !== laid) return { success: true, value: retimed };
+      }
       if (!(required <= duration))
         return refuseHumanMotion({
           kind: "reach",
