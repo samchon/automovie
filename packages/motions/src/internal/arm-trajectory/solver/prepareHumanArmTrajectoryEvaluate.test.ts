@@ -29,6 +29,7 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-t
 import type { ISwept } from "../human-arm-trajectory-sweep/ISwept";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
+import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import { readHumanArmTrajectoryChanges } from "./readHumanArmTrajectoryChanges";
 import { prepareHumanArmTrajectoryInvalid } from "./prepareHumanArmTrajectoryInvalid";
@@ -138,6 +139,55 @@ async function prepareReadPressed(): Promise<(pressed?: readonly AutoMovieHumano
 }
 
 describe("prepareHumanArmTrajectoryEvaluate", () => {
+  test("a one-arm correction keeps the other body checks and rechecks the crossing", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const setups: IAutoMovieMotionHumanArmGeometry.ISetup[] = [fixture.setup(body, "right"), fixture.setup(body, "left")];
+    const frames: IAutoMovieMotionHumanArmGeometry.IFrame[][] = setups.map((setup: IAutoMovieMotionHumanArmGeometry.ISetup): IAutoMovieMotionHumanArmGeometry.IFrame[] => {
+      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(setup, 0, [0], 1 / 32);
+      return [frame, frame, frame];
+    });
+    const context: IHumanArmTrajectoryModelContext = fixture.context(setups, frames, [0, 1, 2], true);
+    context.open = false;
+    const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> = prepareHumanArmTrajectoryEvaluate(context);
+    const start: number[][][] = setups.map((setup: IAutoMovieMotionHumanArmGeometry.ISetup): number[][] => [fixture.rest(setup), fixture.rest(setup), fixture.rest(setup)]);
+    const reading: IHumanArmTrajectoryModelEvaluation = evaluate(start);
+    assert.ok(reading.crossing[1]!.length > 0);
+    for (const fixedArm of [0, 1]) {
+      const moved: number = 1 - fixedArm;
+      const pose: number[][][] = structuredClone(start);
+      pose[moved]![1]![3] = 90;
+      const fresh: IHumanArmTrajectoryModelEvaluation = evaluate(pose);
+      const trial: IHumanArmTrajectoryModelEvaluation = evaluate(pose, { reading, laid: [false, true, false], fixedArm });
+      assert.deepEqual(trial, fresh);
+      assert.equal(trial.placed[fixedArm]![1], reading.placed[fixedArm]![1]);
+      assert.equal(trial.pairs[fixedArm]![1]!.deepest, reading.pairs[fixedArm]![1]!.deepest);
+      assert.equal(trial.pairs[fixedArm]![1]!.embedded, reading.pairs[fixedArm]![1]!.embedded);
+      assert.equal(trial.crossing[1]!.length, 0);
+    }
+  });
+
+  test("a still solve reuses its evaluated start only until joint projection changes it", async (): Promise<void> => {
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(await humanFixtureBody("m-average"), "right");
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(setup, 0, [0], 1 / 32);
+    const context: IHumanArmTrajectoryModelContext = fixture.context([setup], [[frame, frame, frame]], [0, 1, 2], true);
+    context.open = false;
+    context.bounds[0]![3] = [0, 90];
+    const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> = prepareHumanArmTrajectoryEvaluate(context);
+    const starts: number[] = [];
+    const solve: ReturnType<typeof prepareOptimise> = prepareOptimise(context, undefined, undefined, false, (...args: Parameters<typeof evaluate>): IHumanArmTrajectoryModelEvaluation => {
+      starts.push(args[0][0]![1]![3]!);
+      return evaluate(...args);
+    });
+    for (const elbow of [20, 110]) {
+      const x: number[][][] = [[fixture.zero(), fixture.zero(), fixture.zero()]];
+      x[0]![1]![3] = elbow;
+      const initial: IHumanArmTrajectoryModelEvaluation = evaluate(x);
+      const result: ReturnType<typeof solve> = solve(x, undefined, undefined, initial);
+      assert.deepEqual(result, prepareOptimise(context)(x));
+      assert.deepEqual(starts, elbow === 20 ? [] : [90]);
+    }
+  });
+
   test("convex rows use the evaluated skin witness and both held points", async () => {
     const setup = fixture.setup(await humanFixtureBody("m-average"), "right");
     const frame = fixture.frame(setup, 0, [0], 1 / 32);

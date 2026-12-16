@@ -329,8 +329,10 @@ export function prepareHumanArmTrajectoryEvaluate(
     fixed?: FixedPlacements,
   ): IHumanArmTrajectoryModelEvaluation => {
     // Whether a waypoint's reading is the earlier one's.
-    function same(k: number): boolean {
-      return kept !== undefined && kept.laid[k] !== true;
+    function same(k: number, arm?: number): boolean {
+      return kept !== undefined &&
+        (kept.laid[k] !== true ||
+          (arm !== undefined && arm === kept.fixedArm && c.still));
     }
     // Whether every waypoint of a window is the earlier reading's.
     function unchanged(from: number, to: number): boolean {
@@ -354,7 +356,7 @@ export function prepareHumanArmTrajectoryEvaluate(
           ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
             // An earlier placement serves where it holds the collider probes.
             fixed?.[a]?.[k] ??
-            (same(k) &&
+            (same(k, a) &&
             kept!.reading.placed[a]![k]!.probes.length > HUMAN_ARM_SURFACE_PROBE
               ? kept!.reading.placed[a]![k]!
               : arms[a]!.placing[k]!(v)),
@@ -687,7 +689,7 @@ export function prepareHumanArmTrajectoryEvaluate(
         // wherever the waypoint is.
         const known:
           | IHumanArmTrajectoryModelEvaluation["pairs"][number][number]
-          | undefined = same(k) ? kept!.reading.pairs[a]![k] : undefined;
+          | undefined = same(k, a) ? kept!.reading.pairs[a]![k] : undefined;
         const deepest: IHumanArmTrajectoryPairsPair[] =
           reads[k] !== true
             ? []
@@ -995,6 +997,8 @@ type HumanArmTrajectoryEvaluateNoteTerm =
 type IHumanArmTrajectoryEvaluateKept = {
   reading: IHumanArmTrajectoryModelEvaluation;
   laid: readonly boolean[];
+  /** A stationary trial can move just one arm. Crossings still need both. */
+  fixedArm?: number;
 };
 
 /**

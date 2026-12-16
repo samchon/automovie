@@ -265,7 +265,13 @@ export function prepareSolved(
                 ? [frames[0]!, encode[a]!(read(fitted.pose)), frames[2]!]
                 : frames,
           );
-          const checked: IHumanArmTrajectoryModelEvaluation = evaluate(candidate);
+          // Only the fitted arm moves. Reuse the other arm's placements and
+          // body witnesses, but judge both hands and their crossing together.
+          const checked: IHumanArmTrajectoryModelEvaluation = evaluate(candidate, {
+            reading: initial,
+            laid: [false, true, false],
+            fixedArm: sides[0].side === other ? 0 : 1,
+          });
           if (checked.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
             assess?.inspect(checked);
             return withContactWarnings({ success: true, value: {
@@ -287,7 +293,12 @@ export function prepareSolved(
         }
 
         const result: IHumanArmOptimiserOptimised =
-        prepareOptimise(context)(start);
+        prepareOptimise(context, undefined, undefined, false, evaluate)(
+          start,
+          undefined,
+          undefined,
+          initial,
+        );
         assess?.inspect(result.evaluation);
         const out: IAutoMoviePose = sides.reduce(
           (posed: IAutoMoviePose, arm: IPairArm, a: number): IAutoMoviePose =>
