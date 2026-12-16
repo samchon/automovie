@@ -1,5 +1,6 @@
 import type {
   IAutoMovieArchetypeError,
+  IAutoMovieGarmentFabric,
   IAutoMovieGarmentPattern,
   IAutoMovieGarmentSeam,
   IAutoMovieGarmentSection,
@@ -68,6 +69,8 @@ export namespace AutoMovieArchetypeSkirt {
 
   /** A realized cut, independent of support or placement. */
   export interface ICut {
+    /** Areal density used to integrate all panels and retained darts. */
+    readonly density: number;
     readonly pattern: IAutoMovieGarmentPattern;
     readonly seams: readonly IAutoMovieGarmentSeam[];
     /** Joined exterior. Each retained fold loads its stitched leg. */
@@ -92,20 +95,33 @@ export namespace AutoMovieArchetypeSkirt {
   }
 
   /** Static relaxation settings. The supported band never relies on friction. */
-  export interface ISettings {
+  export interface ISettings extends IEquilibrium {
     /** Distance compliance in metres per newton. */
     readonly compliance: number;
     /** Distance compliance across a two-triangle bend in metres per newton. */
     readonly bendCompliance: number;
-    /** Time step in seconds. */
+    /** Time step in seconds for relaxation with a rigid distance constraint. */
     readonly step: number;
+  }
+
+  /** Resolve the cut's orthotropic fabric instead of prescribing edge springs. */
+  export interface IMaterialSettings extends IEquilibrium {
+    /** The material must match the cut density. */
+    readonly fabric: IAutoMovieGarmentFabric;
+  }
+
+  /** Admission criteria and solve budget for a single static fit. */
+  export interface IEquilibrium {
     /** Maximum relaxation steps. */
     readonly steps: number;
-    /** Equal substeps per step, each with one constraint sweep. */
+    /** Projection sweeps per step, or equal substeps for rigid constraints. */
     readonly iterations: number;
     /** Maximum allowed tensile extension divided by flat length. */
     readonly stretch: number;
-    /** Largest acceptable residual speed in metres per second. */
+    /**
+     * Largest acceptable residual speed in metres per second. For compliant
+     * cloth, bound drift from force imbalance over sqrt(length / gravity).
+     */
     readonly speed: number;
     /** Optional already threaded start with the same fixed waist, packed XYZ. */
     readonly initial?: ArrayLike<number>;
@@ -121,8 +137,12 @@ export namespace AutoMovieArchetypeSkirt {
     readonly mass: number;
     /** Upward force at the band in newtons, including its own weight. */
     readonly reaction: number;
-    /** Upward component of skin contact force, in newtons. */
+    /** Upward force on the prescribed support envelope, not a skin pressure measurement. */
     readonly contactReaction: number;
+    /** Force and moment audit for a compliant static solve. */
+    readonly balance?: IBalance;
+    /** Separate test of the delivered compliant fit against actual skin triangles. */
+    readonly skin?: ISkinBalance;
     /** Lowest free edge height in world metres. */
     readonly hemHeight: number;
     /** Lower bound on skin separation in metres, null on the hanger. */
@@ -130,8 +150,31 @@ export namespace AutoMovieArchetypeSkirt {
     readonly waistError: number;
     readonly seamResidual: number;
     readonly stretch: number;
+    /** Largest residual drift speed across the free particles, metres per second. */
     readonly speed: number;
     readonly steps: number;
+  }
+
+  /** Residuals of gravity, the waistband load and outward support reactions. */
+  export interface IBalance {
+    /** Norm of the resultant force in newtons. */
+    readonly force: number;
+    /** Norm of the moment about the band centre in newton metres. */
+    readonly moment: number;
+    /** Largest unbalanced acceleration of a free particle in m/s². */
+    readonly acceleration: number;
+  }
+
+  /** Frictionless load recovery at the observed cloth and skin contacts. */
+  export interface ISkinBalance {
+    /** Whether nonnegative normal loads balance every free particle at the requested speed. */
+    readonly status: "balanced" | "unresolved";
+    /** Number of candidate contact stencils, including shared features. */
+    readonly contacts: number;
+    /** Largest remaining acceleration on a free particle, in m/s². */
+    readonly acceleration: number;
+    /** Vertical component of the recovered loads on free particles, in newtons. */
+    readonly vertical: number;
   }
 
   export type Result<T> = IAutoMovieResult<T, IAutoMovieArchetypeError | IAutoMovieGeometryError, null>;
@@ -151,7 +194,7 @@ export namespace AutoMovieArchetypeSkirt {
   }
 
   /** Settle a fresh copy, refusing incompatible bands and unresolved starts or motion. */
-  export function fit(cut: ICut, support: ISupport, settings: ISettings): Result<IFit> {
+  export function fit(cut: ICut, support: ISupport, settings: ISettings | IMaterialSettings): Result<IFit> {
     return fitSkirt(cut, support, settings);
   }
 }

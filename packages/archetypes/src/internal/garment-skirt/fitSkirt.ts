@@ -9,6 +9,8 @@ import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/int
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import type { ISkirtEdge } from "./ISkirtEdge";
 import type { ISkirtPlane } from "./ISkirtPlane";
+import { arrangeSkirt } from "./arrangeSkirt";
+import { checkSkirtSupport } from "./checkSkirtSupport";
 import { inspectSkirt } from "./inspectSkirt";
 import { settleSkirt } from "./settleSkirt";
 import { skirtEdges } from "./skirtEdges";
@@ -20,27 +22,38 @@ import { skirtPlanes } from "./skirtPlanes";
 export function fitSkirt(
   cut: Skirt.ICut,
   support: Skirt.ISupport,
-  settings: Skirt.ISettings,
+  settings: Skirt.ISettings | Skirt.IMaterialSettings,
 ): Skirt.Result<Skirt.IFit> {
   const { topology, angles, drops, circumferences } = cut;
   const { waist, wearer, clearance } = support;
-  const { iterations, steps, initial, step, compliance, stretch, speed } = settings;
+  const { iterations, steps, initial, stretch, speed } = settings;
   const errors: IAutoMovieArchetypeError[] = [];
   if (![waist.x, waist.y, waist.z].every(Number.isFinite))
     errors.push(skirtError("waist", waist, "a finite waist centre"));
   if (!(clearance >= 0 && Number.isFinite(clearance)))
     errors.push(skirtError("clearance", clearance, "a finite nonnegative gap"));
-  if (!(step > 0 && Number.isFinite(1 / (step * step)) && Number.isFinite(step * step)))
-    errors.push(skirtError("step", step, "a positive representable step"));
-  if (!(compliance >= 0 && Number.isFinite(compliance)))
-    errors.push(skirtError("compliance", compliance, "finite nonnegative compliance"));
-  if (!(settings.bendCompliance >= 0 && Number.isFinite(settings.bendCompliance)))
-    errors.push(skirtError("bendCompliance", settings.bendCompliance, "finite nonnegative compliance"));
+  if ("fabric" in settings) {
+    if ("compliance" in settings || "bendCompliance" in settings)
+      errors.push(skirtError("fabric", settings.fabric.id, "one material law per fit"));
+    if (settings.fabric.density !== cut.density)
+      errors.push(skirtError("density", settings.fabric.density, "the cut's areal density"));
+    if (clearance < settings.fabric.thickness / 2)
+      errors.push(skirtError("clearance", clearance, "room for half the cloth thickness"));
+  } else {
+    const { step, compliance, bendCompliance } = settings;
+    if (!(step > 0 && Number.isFinite(1 / (step * step)) && Number.isFinite(step * step)))
+      errors.push(skirtError("step", step, "a positive representable step"));
+    if (!(compliance >= 0 && Number.isFinite(compliance)))
+      errors.push(skirtError("compliance", compliance, "finite nonnegative compliance"));
+    if (!(bendCompliance >= 0 && Number.isFinite(bendCompliance)))
+      errors.push(skirtError("bendCompliance", bendCompliance, "finite nonnegative compliance"));
+  }
   if (!(Number.isInteger(steps) && steps > 0 && steps <= AutoMovieCoreSoftMaxSteps))
     errors.push(skirtError("steps", steps, "a positive step count within the soft solver budget"));
   if (!(Number.isInteger(iterations) && iterations > 0 && iterations <= AutoMovieCoreSoftMaxIterations))
     errors.push(skirtError("iterations", iterations, "a positive sweep count within the soft solver budget"));
-  else if (step > 0 && Number.isFinite(step)) {
+  else if ("step" in settings && settings.step > 0 && Number.isFinite(settings.step)) {
+    const { step, compliance } = settings;
     const dt2: number = (step / iterations) ** 2;
     if (!Number.isFinite(1 / dt2) || !Number.isFinite(dt2) ||
         (Number.isFinite(compliance) && !Number.isFinite(compliance / dt2)) ||
@@ -63,6 +76,14 @@ export function fitSkirt(
   // Allow for dot products and translation roundoff and recheck in world space.
   const guard: number = 64 * Number.EPSILON * Math.max(1, Math.abs(waist.x),
     Math.abs(waist.y), Math.abs(waist.z), drops.at(-1)!);
+  // The independent triangle certificate reserves 128 eps times the
+  // world span. Place the cloth farther out by that reserve, plus the
+  // existing translation guard. Do not loosen the clearance or pin tests.
+  let span: number = 1;
+  if (wearer)
+    for (let i: number = 0; i < wearer.positions.length; ++i)
+      span = Math.max(span, Math.abs(wearer.positions[i]!));
+  const contactGuard: number = guard + 128 * Number.EPSILON * span;
   for (const [row, arc] of circumferences.entries()) {
     const radius: number = arc / (2 * Math.PI);
     for (let j: number = 0; j < columns; ++j) {
@@ -75,7 +96,8 @@ export function fitSkirt(
       p[3 * i + 2] = left.z * lateral + left.x * forward;
     }
   }
-  const planes: ISkirtPlane[] | null = wearer ? skirtPlanes(cut, waist, wearer, left, clearance, p) : [];
+  const edges: ISkirtEdge[] = skirtEdges(topology);
+  const planes: ISkirtPlane[] | null = wearer ? skirtPlanes(cut, waist, wearer, left, clearance, p, edges, stretch) : [];
   if (!planes) return { success: false, value: null, errors: [skirtError("wearer", waist,
     "an indexed wearer encircling the supplied waist centre")] };
   // Solve the incident separating inequalities on each radial ray. This
@@ -85,14 +107,14 @@ export function fitSkirt(
       const projection: number = x * p[3 * i]! + z * p[3 * i + 2]!;
       if (!(projection > 0))
         return { success: false, value: null, errors: [skirtError("angles", i, "a star-shaped start")] };
-      const scale: number = (offset + clearance + guard - y * p[3 * i + 1]!) / projection;
+      const scale: number = (offset + clearance + contactGuard - y * p[3 * i + 1]!) / projection;
       if (scale > 1) {
         p[3 * i]! *= scale;
         p[3 * i + 2]! *= scale;
       }
     }
+  arrangeSkirt(p, columns, edges, planes, clearance + contactGuard, stretch, iterations, !!initial);
   const pins: Float64Array = p.slice(0, 3 * columns);
-  const edges: ISkirtEdge[] = skirtEdges(topology);
   for (const { a, b, rest, bend } of edges)
     if (!bend && a < columns && b < columns) {
       const extension: number = Math.hypot(p[3 * a]! - p[3 * b]!, p[3 * a + 2]! - p[3 * b + 2]!) / rest - 1;
@@ -125,17 +147,33 @@ export function fitSkirt(
   // The retained wedges are lumped along the stitched legs. Check the
   // resulting exterior for self intersections in physical particle order.
   const indices: number[] = topology.indices.map((i: number): number => topology.particles[i]!);
-  function inspect(positions: Float64Array): AutoMovieCoreGarmentContact.Result {
+  const loads: Float64Array | undefined = wearer &&
+    ("fabric" in settings || (settings.compliance > 0 && settings.bendCompliance > 0))
+    ? new Float64Array(p.length) : undefined;
+  function inspect(positions: Float64Array, delivered: boolean): AutoMovieCoreGarmentContact.Result {
     return AutoMovieCoreGarmentContact.check({
       cloth: { start: positions, end: positions, indices, deviation: 0 },
-      selfClearance: 0, clearance: 0, activation: 0, timeTolerance: 1, budget: 1,
+      // The support envelope intentionally excludes e.g. the arms. The
+      // delivered cloth must clear the entire skin, including those parts.
+      wearer: delivered && wearer ? {
+        start: wearer.positions, end: wearer.positions, indices: wearer.indices, deviation: 0,
+      } : undefined,
+      selfClearance: "fabric" in settings ? settings.fabric.thickness : 0,
+      clearance: delivered ? clearance : 0, timeTolerance: 1, budget: 1,
+      collectSupport: delivered && !!loads,
+      // Account only for the prescribed outward reserve and the arithmetic
+      // guard. A skin patch farther away cannot support the free cloth.
+      activation: delivered && loads ? contactGuard + guard : 0,
     });
   }
-  const start: AutoMovieCoreGarmentContact.Result = inspect(p);
+  const start: AutoMovieCoreGarmentContact.Result = inspect(p, false);
   if (!start.success) return { success: false, value: null, errors: start.errors };
   const result: Skirt.Result<Skirt.IFit> =
-    settleSkirt(cut, support, settings, p, pins, edges, planes, guard);
+    settleSkirt(cut, support, settings, p, pins, edges, planes, contactGuard, loads);
   if (!result.success) return result;
-  const end: AutoMovieCoreGarmentContact.Result = inspect(result.value.positions);
-  return end.success ? result : { success: false, value: null, errors: end.errors };
+  const end: AutoMovieCoreGarmentContact.Result = inspect(result.value.positions, true);
+  if (!end.success) return { success: false, value: null, errors: end.errors };
+  if (!loads) return result;
+  const skin = checkSkirtSupport(cut, settings, indices, loads, end.value.support!);
+  return { success: true, value: { ...result.value, skin } };
 }

@@ -1,12 +1,15 @@
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import type { ISkirtEdge } from "./ISkirtEdge";
 import type { ISkirtPlane } from "./ISkirtPlane";
+import { equilibrateSkirt } from "./equilibrateSkirt";
 import { inspectSkirt } from "./inspectSkirt";
 import { skirtError } from "./skirtError";
 import { skirtGap } from "./skirtGap";
 
 /**
- * Macklin, Müller and Chentanez, XPBD (2016), Algorithm 1 and eq. 18.
+ * Solve the compliant sheet directly at rest. For a rigid distance
+ * constraint the elastic force cannot be inferred from extension.
+ * In this case use Macklin, Müller and Chentanez, XPBD (2016), eq. 18.
  * https://matthias-research.github.io/pages/publications/XPBD.pdf
  * Macklin et al., Small Steps in Physics Simulation (2019), Algorithm 1.
  * Each substep starts with zero multipliers and makes one projection sweep.
@@ -17,19 +20,29 @@ import { skirtGap } from "./skirtGap";
 export function settleSkirt(
   cut: Skirt.ICut,
   support: Skirt.ISupport,
-  settings: Skirt.ISettings,
+  settings: Skirt.ISettings | Skirt.IMaterialSettings,
   p: Float64Array,
   pins: Float64Array,
   edges: ISkirtEdge[],
   planes: readonly ISkirtPlane[],
   guard: number,
+  loads?: Float64Array,
 ): Skirt.Result<Skirt.IFit> {
   const { topology } = cut;
   const { masses, seams, particles, rims } = topology;
-  const { compliance, iterations, steps, speed, stretch } = settings;
-  const step: number = settings.step / iterations;
+  const { iterations, steps, speed, stretch } = settings;
   const { waist, clearance } = support;
   const columns: number = pins.length / 3;
+  const last: Float64Array = new Float64Array(p.length);
+  const mass: number = masses.reduce((a: number, b: number): number => a + b, 0);
+  if ("fabric" in settings || (settings.compliance > 0 && settings.bendCompliance > 0)) {
+    const rest = equilibrateSkirt(cut, support, settings, p, columns, edges, planes, guard, loads);
+    if (!rest.success) return rest;
+    const { steps, speed, reaction, contactReaction, balance } = rest.value;
+    return observe(steps, speed, reaction, contactReaction, balance);
+  }
+  const { compliance } = settings;
+  const step: number = settings.step / iterations;
   const inverse: Float64Array = Float64Array.from(masses, (m: number, i: number): number =>
     i < columns ? 0 : 1 / m);
   const gravity: number = 9.80665;
@@ -39,8 +52,6 @@ export function settleSkirt(
   // Critical damping for the small-angle pendulum mode of a hanging strip.
   const attenuation: number = Math.exp(-2 * step * Math.sqrt(gravity / cut.drops.at(-1)!));
   const velocity: Float64Array = new Float64Array(p.length);
-  const last: Float64Array = new Float64Array(p.length);
-  const mass: number = masses.reduce((a: number, b: number): number => a + b, 0);
   let held: number = 0;
   for (let j: number = 0; j < columns; ++j) held += masses[j]!;
   let peak: number = Infinity;
@@ -116,6 +127,21 @@ export function settleSkirt(
     // Require a full gravitational time scale of continuously quiet steps.
     quiet = peak <= speed ? quiet + 1 : 0;
     if (quiet < quietSteps || n % iterations !== 0) continue;
+    return observe(n / iterations, peak, reaction, contactReaction);
+  }
+  return { success: false, value: null, errors: [skirtError("steps", [steps, peak],
+    "convergence within the requested step budget")] };
+
+  function observe(
+    completed: number,
+    drift: number,
+    reaction: number,
+    contactReaction: number,
+    balance?: Skirt.IBalance,
+  ): Skirt.Result<Skirt.IFit> {
+    for (let i: number = pins.length + 1; i < p.length; i += 3)
+      if (!(p[i]! < 0))
+        return { success: false, value: null, errors: [skirtError("height", i, "cloth below the band")] };
     // Re-read the actual world triples. A large translation can collapse
     // local detail even if every translated coordinate remains finite.
     for (let i: number = 0; i < p.length; i += 3) {
@@ -126,7 +152,7 @@ export function settleSkirt(
       p[i + 1] = last[i + 1]! - waist.y;
       p[i + 2] = last[i + 2]! - waist.z;
     }
-    gap = skirtGap(planes, p);
+    const gap: number | null = skirtGap(planes, p);
     if (inspectSkirt(topology, p) !== null || (gap !== null && !(gap >= clearance)))
       return { success: false, value: null, errors: [skirtError("waist", waist, "a resolved world placement")] };
     let extension: number = 0;
@@ -157,8 +183,6 @@ export function settleSkirt(
       return { success: false, value: null, errors: [skirtError("support", waist, "finite world coordinates and reaction")] };
     return { success: true, value: { positions: last, topology, support: "prescribed",
       mass, hemHeight, reaction, clearance: gap, waistError, seamResidual, stretch: extension,
-      contactReaction, speed: peak, steps: n / iterations } };
+      contactReaction, balance, speed: drift, steps: completed } };
   }
-  return { success: false, value: null, errors: [skirtError("steps", [steps, peak],
-    "convergence within the requested step budget")] };
 }

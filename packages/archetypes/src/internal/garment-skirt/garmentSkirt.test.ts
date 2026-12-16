@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
+import { checkSkirtSupport } from "./checkSkirtSupport";
+import { skirtEdges } from "./skirtEdges";
 
 /** Synthetic four-arc control from the garment-patterns drafting study, in metres. */
 const input: Skirt.IDraft = {
@@ -28,10 +30,11 @@ function admitted<T>(result: Skirt.Result<T>): T {
 }
 
 /** A stationary hip prominence, shifted independently of the waist. */
-function wearer(shift: number, waist: number = 0.103, width: number = 1): IAutoMovieGarmentWearer {
+function wearer(shift: number, waist: number = 0.103, width: number = 1, vertical: boolean = false): IAutoMovieGarmentWearer {
   const positions: number[] = [];
   const indices: number[] = [];
   const sections: number[][] = [[1.05, waist, 0], [1, waist, 0], [0.8, 0.143, shift], [0.4, 0.1, 0]];
+  if (vertical) sections.splice(2, 0, [0.94, waist, 0]);
   for (const [row, section] of sections.entries())
     for (let i: number = 0; i < 48; ++i) {
       const angle: number = i * Math.PI / 24;
@@ -110,10 +113,96 @@ test("a free hem settles under gravity and the band supports the whole cut", () 
   assert.ok(fit.speed <= settings.speed);
   assert.ok(fit.hemHeight > 0.47 && fit.hemHeight < 0.53);
   assert.ok(nclose(fit.waistError, 0, 1e-14) && nclose(fit.seamResidual, 0, 1e-14));
+  // Virtual work: lift the whole band, holding the rest of the
+  // *delivered* shell fixed. Its potential derivative is the reaction.
+  const edges = skirtEdges(cut.topology);
+  const columns: number = cut.topology.rims[0]!.particles.length;
+  function potential(lift: number): number {
+    const p: Float64Array = fit.positions.slice();
+    let energy: number = 0;
+    for (let i: number = 0; i < columns; ++i) {
+      p[3*i+1]! += lift;
+      energy += lift * cut.topology.masses[i]! * 9.80665;
+    }
+    for (const { a, b, rest, bend } of edges) {
+      if (a >= columns && b >= columns) continue;
+      const length: number = Math.hypot(p[3*a]! - p[3*b]!, p[3*a+1]! - p[3*b+1]!,
+        p[3*a+2]! - p[3*b+2]!);
+      energy += (length - rest) ** 2 / (2 * (bend ? settings.bendCompliance : settings.compliance));
+    }
+    return energy;
+  }
+  const h: number = 1e-7;
+  assert.ok(nclose((potential(h) - potential(-h)) / (2*h), fit.reaction, 1e-7));
+  const retimed: Skirt.IFit = admitted(Skirt.fit(cut, hanger, { ...settings, step: settings.step / 2 }));
+  assert.deepEqual(retimed.positions, fit.positions);
   const refined: Skirt.IFit = admitted(Skirt.fit(admitted(Skirt.draft({ ...input, spacing: 0.04 })),
     hanger, { ...settings, step: 1 / 240, steps: 1800 }));
   assert.ok(nclose(refined.reaction, fit.reaction, 0.01));
   assert.ok(nclose(refined.hemHeight, fit.hemHeight, 0.01));
+});
+
+test("release deep darts without overturning the cloth after an asymmetric edit", () => {
+  for (const edit of [0, 0.005]) {
+    const cut: Skirt.ICut = admitted(Skirt.draft({
+      ...input, length: 0.6, spacing: 0.04,
+      frontLeft: { ...input.frontLeft, hip: 0.26 + edit },
+      frontRight: { ...input.frontRight, hip: 0.26 },
+      backLeft: { ...input.backLeft, hip: 0.27 },
+      backRight: { ...input.backRight, hip: 0.27 },
+    }));
+    const fit: Skirt.IFit = admitted(Skirt.fit(cut, hanger, settings));
+    // Integrate the two untrimmed trapezoids, including all dart intake.
+    const area: number = 0.6 * (1.06 + edit + 4 * 0.04 * (0.3 / 0.2 - 1));
+    assert.ok(nclose(fit.mass, area * input.density, 1e-13));
+    assert.ok(nclose(fit.reaction, fit.mass * 9.80665, 0.01));
+    assert.ok(fit.stretch <= settings.stretch && fit.speed <= settings.speed);
+    assert.equal(fit.seamResidual, 0);
+    assert.equal(fit.waistError, 0);
+  }
+});
+
+test("one fabric law drives the sewn cut and its held load", () => {
+  const cut = admitted(Skirt.draft(input));
+  const { steps, iterations, speed, stretch } = settings;
+  // Synthetic stiffnesses isolate one yarn modulus at equal mass.
+  const fabric = { id: "control", density: input.density, thickness: 0.001,
+    warp: 400, weft: 400, shear: 50, bending: 0.0002, damping: 0 };
+  const limits = { steps, iterations, speed, stretch };
+  const soft = admitted(Skirt.fit(cut, hanger, { ...limits, fabric }));
+  const stiff = admitted(Skirt.fit(cut, hanger, { ...limits, fabric: { ...fabric, warp: 800 } }));
+  assert.equal(stiff.mass, soft.mass);
+  assert.ok(stiff.hemHeight > soft.hemHeight);
+  for (const fit of [soft, stiff]) {
+    const drift: number = speed * Math.sqrt(9.80665 / input.length);
+    assert.ok(fit.balance && fit.balance.acceleration <= drift);
+    assert.ok(fit.balance.force <= fit.mass * drift);
+    assert.ok(nclose(fit.reaction, fit.mass * 9.80665, fit.mass * drift));
+    assert.ok(fit.stretch <= stretch && fit.seamResidual === 0);
+  }
+  assert.ok(!Skirt.fit(cut, hanger, { ...limits, fabric: { ...fabric, density: 0.21 } }).success);
+  assert.ok(!Skirt.fit(cut, hanger, { ...settings, fabric }).success);
+});
+
+test("only compressive normal loads at skin points can support a free triangle", () => {
+  const cut = admitted(Skirt.draft(input));
+  const ids: number[] = cut.topology.rims[1]!.particles.slice(0, 3);
+  const weights = [0.25, 0.25, 0.5] as const;
+  const point = { face: 0, weights };
+  const contacts = [{ cloth: point, wearer: point, gap: 0, normal: { x: 0, y: 1, z: 0 } }];
+  function recover(force: number, lateral: number): Skirt.ISkinBalance {
+    const residual: Float64Array = new Float64Array(3 * cut.topology.masses.length);
+    for (const [k, id] of ids.entries()) {
+      residual[3 * id] = lateral * weights[k]!;
+      residual[3 * id + 1] = force * weights[k]!;
+    }
+    return checkSkirtSupport(cut, settings, ids, residual, contacts);
+  }
+  const loaded = recover(2, 0);
+  assert.equal(loaded.status, "balanced");
+  assert.ok(nclose(loaded.vertical, 2, 1e-14));
+  assert.equal(recover(-2, 0).status, "unresolved");
+  assert.equal(recover(2, 0.1).status, "unresolved");
 });
 
 test("wearing and removing the same item preserves its cut and earlier pose", () => {
@@ -124,6 +213,11 @@ test("wearing and removing the same item preserves its cut and earlier pose", ()
   const worn: Skirt.IFit = admitted(Skirt.fit(cut, { ...hanger, wearer: wearer(0.014) }, settings));
   assert.ok(worn.clearance !== null && worn.clearance >= hanger.clearance);
   assert.ok(worn.contactReaction > 0);
+  // This convex envelope bridges the skin. The estimated load on the
+  // envelope alone cannot be attributed to the physical wearer.
+  assert.equal(worn.skin?.status, "unresolved");
+  assert.equal(worn.skin?.contacts, 0);
+  assert.equal(worn.skin?.vertical, 0);
   assert.ok(nclose(worn.reaction + worn.contactReaction, 0.1016 * 9.80665, 0.01));
   const read: AutoMovieCoreGarmentSurface.Read =
     admitted(AutoMovieCoreGarmentSurface.prepare("skirt", worn.topology));
@@ -159,6 +253,25 @@ test("wearing and removing the same item preserves its cut and earlier pose", ()
   }
 });
 
+test("a foot below the longest stretched meridian cannot prop up the hem", () => {
+  const cut = admitted(Skirt.draft(input));
+  const body = wearer(0);
+  const standing = admitted(Skirt.fit(cut, { ...hanger, wearer: body }, settings));
+  const positions: number[] = Array.from(body.positions);
+  const indices: number[] = Array.from(body.indices);
+  const first: number = positions.length / 3;
+  for (let i: number = 0; i < 48; ++i) {
+    const a: number = first + i;
+    const b: number = first + (i + 1) % 48;
+    positions.push(positions[3 * (a - 48)]!, 0.05, positions[3 * (a - 48) + 2]! + 0.18);
+    indices.push(a - 48, a, b, a - 48, b, b - 48);
+  }
+  const extended = admitted(Skirt.fit(cut, { ...hanger, wearer: { ...body, positions, indices } }, settings));
+  assert.deepEqual(extended.positions, standing.positions);
+  assert.equal(extended.contactReaction, standing.contactReaction);
+  assert.equal(extended.reaction, standing.reaction);
+});
+
 test("the waistband follows the skin contour of an oval wearer", () => {
   const cut: Skirt.ICut = admitted(Skirt.draft(input));
   const skin: IAutoMovieGarmentWearer = wearer(0, 0.103, 1.2);
@@ -169,6 +282,29 @@ test("the waistband follows the skin contour of an oval wearer", () => {
   assert.ok(worn.clearance !== null && worn.clearance >= hanger.clearance);
   assert.ok(worn.stretch <= settings.stretch);
   assert.ok(worn.positions[2]! < 0.103);
+});
+
+test("a vertical waist above a wider hip keeps its own opening and support", () => {
+  const cut: Skirt.ICut = admitted(Skirt.draft(input));
+  const fit: Skirt.IFit = admitted(Skirt.fit(cut, {
+    ...hanger, wearer: wearer(0.014, 0.103, 1, true),
+  }, settings));
+  assert.ok(fit.clearance !== null && fit.clearance >= hanger.clearance);
+  assert.ok(fit.stretch <= settings.stretch);
+  assert.ok(fit.contactReaction > 0);
+  assert.ok(nclose(fit.reaction + fit.contactReaction, fit.mass * 9.80665, 0.01));
+});
+
+test("a surface outside the sizing mask can still cross the delivered skirt", () => {
+  const body = wearer(0);
+  const count: number = body.positions.length / 3;
+  const result = Skirt.fit(admitted(Skirt.draft(input)), { ...hanger, wearer: {
+    ...body,
+    positions: [...Array.from(body.positions), 0, 0.68, 0, 0.3, 0.68, 0, 0.3, 0.69, 0.02],
+    indices: [...Array.from(body.indices), count, count+1, count+2],
+    accepts: (v: number): boolean => v < count,
+  } }, settings);
+  assert.ok(!result.success && result.errors[0]!.path === "cloth");
 });
 
 test("the front seam and both side darts rotate with the wearer", () => {

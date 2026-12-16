@@ -142,7 +142,7 @@ export function meshSkirt(
   const waist: number[] = Array.from({ length: columns }, (_, i: number): number => columns - 1 - i);
   const hem: number[] = Array.from({ length: columns }, (_, i: number): number => count - columns + i);
   return { success: true, value: {
-    pattern, seams, drops, circumferences, angles, foldArea,
+    pattern, seams, drops, circumferences, angles, foldArea, density,
     topology: { flat, panels, particles, indices, masses, seams: stitches, rims: [
       { names: new Array<string>(columns).fill("waist"), particles: waist },
       { names: new Array<string>(columns).fill("hem"), particles: hem },

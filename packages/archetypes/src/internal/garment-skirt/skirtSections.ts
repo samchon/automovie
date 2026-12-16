@@ -36,6 +36,7 @@ export function skirtSections(
   // leaving nearly duplicate crossings on the incident diagonals.
   const heights: number[] = levels.map((drop: number): number => waist.y - drop);
   const ceiling: number = -levels.at(-1)!;
+  const floor: number = -levels.at(-2)!;
   const edges: Set<number> = new Set();
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = indices[i]!;
@@ -55,7 +56,7 @@ export function skirtSections(
     if (active[v]! >= 2) return;
     active[v]! += 2;
     const y: number = positions[3 * v + 1]! - waist.y;
-    if (y <= ceiling)
+    if (y >= floor && y <= ceiling)
       points.push(positions[3 * v]! - waist.x, y, positions[3 * v + 2]! - waist.z);
   }
   function intersect(a: number, b: number): void {
