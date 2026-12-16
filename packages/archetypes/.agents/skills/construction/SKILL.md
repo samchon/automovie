@@ -7,6 +7,8 @@ description: Derives editable forms and usable contacts from measured constraint
 
 Start with what must fit, move or bear a load across the family. Keep specimen measurements in presets. The construction law must work without any one preset.
 
+## Define a family
+
 | Task | Read |
 | --- | --- |
 | Choose controls and solve proportions | [Dimensions](dimensions.md) |

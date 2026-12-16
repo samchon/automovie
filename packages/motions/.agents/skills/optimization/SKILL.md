@@ -7,7 +7,9 @@ description: Reduces motion preparation and sampling to the work each result nee
 
 ## Prepare by input
 
-Partially evaluate each function as inputs arrive. As soon as demand and guards permit, compute what the available fields determine. Capture immutable results and return a function of the remaining inputs. Apply this inside helpers too. A moving prop can have fixed dimensions and a fixed local grip.
+Partially evaluate each function as its inputs arrive. Classify fields separately. A moving prop can have fixed dimensions and a fixed local grip.
+
+Once demand and guards permit, capture the immutable results and return a function of the remaining inputs. Apply the same split inside helpers.
 
 | Inputs available | Work to finish once |
 | --- | --- |

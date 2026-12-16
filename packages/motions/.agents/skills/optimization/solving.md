@@ -4,7 +4,13 @@ Work backward from the intended outcome to the displayed entry. Set the event ti
 
 ## Reduce the search
 
-Start with closed forms. For two links of lengths a and b, test reach distance d against `|a − b| ≤ d ≤ a + b`. Where the reach spheres intersect in a circle, use the projected pole if admissible. Otherwise restrict the bend to arcs allowed by joint limits and clearance. Handle tangency and coincident centers separately.
+Start with closed forms. For links of lengths $a,b>0$ and target distance $d$, reject a target outside this interval.
+
+```math
+|a-b| \le d \le a+b
+```
+
+When the reach spheres intersect in a circle, try the projected pole first. If a limit or obstacle excludes it, restrict the bend to feasible arcs. Handle tangency and coincident centres separately.
 
 Optimize only unresolved freedoms. Couple joints only where constraints connect them. Expand to the whole body only when those dependencies require it.
 

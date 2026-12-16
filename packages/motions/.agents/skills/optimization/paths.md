@@ -6,13 +6,33 @@ Place keys at changes of support, direction or constraint, including impact and 
 
 Derive coefficients from the keys and declared interpolation, independent of process settings.
 
-- Between stops with zero endpoint acceleration, minimum-jerk progress `10u³ − 15u⁴ + 6u⁵` in normalized time u peaks in speed at 1.875 times the mean.
+### Travel between stops
+
+For signed displacement $\Delta x$ over duration $T>0$, set $u=t/T$ with $0\le u\le1$. With zero velocity and acceleration at both ends, minimum-jerk motion gives
+
+```math
+\begin{aligned}
+x(u)&=x_0+\Delta x(10u^3-15u^4+6u^5)\\
+\max |\dot x|&=\frac{15|\Delta x|}{8T}.
+\end{aligned}
+```
+
+Check the speed limit at the midpoint, where the peak occurs.
+
+### Moving endpoints
+
 - Use Hermite tangents for prescribed velocities. Separate incoming and outgoing rates at impact.
 - Estimate intermediate tangents with modified Akima and limit overshoot.
 
 ## Check the interval
 
-Bound polynomial joint coordinates and rates by their Bernstein coefficients. Compare available clearance with an upper bound on relative travel of both surfaces, including rotation and numerical error. Equal endpoints can hide interior motion.
+For a degree $n\ge1$ joint coordinate in Bernstein form over $T>0$ seconds, let $b_i$ be its coefficients. Bound the coordinate by their range and its rate by the range of
+
+```math
+v_i=\frac{n}{T}(b_{i+1}-b_i),\qquad 0\le i<n.
+```
+
+Convert angular travel to a distance bound using a maximum lever length. Include both surfaces and numerical error when comparing travel with clearance. Equal endpoints can hide interior motion.
 
 Subdivide uncertain spans. Retain the full check where a bound cannot certify safety. Repair the smallest dependent span that preserves continuity and rate limits at its boundaries. Recheck contact and clearance throughout every affected interval.
 

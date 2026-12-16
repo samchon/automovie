@@ -10,7 +10,9 @@ Snapshot only declared data. Keep live readers separate. Even copying an object 
 
 ## Validate before pruning
 
-Check every branch for duplicate declarations, missing or mistyped references, incompatible frames and incomplete choices without running templates or reading live inputs. Report independent structural errors in source order with the offending path, value, reason and correction.
+Validate every branch without running templates or reading live inputs. Check for duplicate declarations, missing or mistyped references, incompatible frames and incomplete choices.
+
+Report independent structural errors in source order with path, value, reason and correction.
 
 Reject recursive calls and dependency cycles before execution. Show the closed path from consumer through prerequisites back to itself and locate the closing edge. Reusing a completed definition is legal. Represent simultaneous physical constraints as one solve.
 

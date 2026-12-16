@@ -9,6 +9,8 @@ Describe success in terms an observer can check. An intended miss is a valid out
 
 Scale reach and clearance from the actual geometry. Derive timing from distance, available rates and intended rhythm.
 
+## Compose the action
+
 | Task | Read |
 | --- | --- |
 | Combine layers, partners or props | [Shared constraints](composition.md) |
@@ -21,4 +23,8 @@ Separate stable character traits from variation between repetitions. Draw by see
 
 Vary only freedoms the action leaves open. Ground physical ranges in measurements and identify artistic choices as such. Recheck the outcome after variation.
 
-Use motion matching only with a licensed corpus that covers the required entries, exits and contacts. Hold out complete performances and compare transition errors and search cost with the procedural action. Keep a deterministic fallback for uncovered queries.
+## Select recorded motion
+
+Use motion matching only with a licensed corpus covering the required entries, exits and contacts. Keep a deterministic fallback for uncovered queries.
+
+Compare transition errors and search cost with the procedural action on held-out performances.

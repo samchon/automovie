@@ -9,6 +9,8 @@ Declare expensive work before running it. If a template fits two poses before as
 
 Use one discriminated tree for primitives, nested calls, choices and repeats across entities. Keep domain equations in the leaves. Split results where a consumer can stop or an edit can preserve earlier work.
 
+## Planning and verification
+
 | Task | Read |
 | --- | --- |
 | Add a command or bind a nested template | [Declarations and dependencies](declarations.md) |

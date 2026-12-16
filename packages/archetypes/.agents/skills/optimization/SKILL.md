@@ -7,6 +7,8 @@ description: Chooses the least work that determines a construction result.
 
 Use one construction law for editing and delivery. Start from the caller's question and stop at the earliest representation that answers it exactly.
 
+## Select the work
+
 | Task | Read |
 | --- | --- |
 | Choose which geometry or physical data to build | [Queries](queries.md) |

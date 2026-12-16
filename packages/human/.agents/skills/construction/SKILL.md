@@ -27,9 +27,13 @@ A first trial on one specimen establishes only that case. Generalize by replacin
 
 ## Anatomical inputs
 
-Measure each input at its published site and posture. Use millimetres for body and head measures. Match body protocols to ISO 8559-1 or ANSUR II and head protocols to Farkas. Check the covariates and population bounds of each [published relation](../../../docs/testing/consistency.md).
+Measure each input at its published site and posture. Use millimetres for body and head measures. Match body protocols to ISO 8559-1 or ANSUR II and head protocols to Farkas.
 
-Place joints in the parent's anatomical frame. Derive the loft path and section scaling centres independently where their definitions differ. Resolve each girth at its own site on the original surface. Finish the anatomical neutral and bind before posing. [Centres and paths](../../../docs/techniques/centres-and-paths.md)
+Check the covariates and population bounds of each [published relation](../../../docs/testing/consistency.md).
+
+Place joints in the parent's anatomical frame. Derive the loft path and section scaling centres independently where their definitions differ. [Centres and paths](../../../docs/techniques/centres-and-paths.md)
+
+Resolve each girth at its own site on the original surface. Finish the anatomical neutral and bind before posing.
 
 ## Body and surface architecture
 

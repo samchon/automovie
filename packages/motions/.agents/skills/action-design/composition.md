@@ -8,9 +8,13 @@ Apply the carrier first, then local movement, then resolve contacts against the 
 
 A pause keeps the arrived pose in its support frame. On a moving platform that pose still travels. For a rigid grasp, capture the relative transform at contact and carry it until release.
 
+## Retarget a clip
+
 When transferring motion, refit to the target proportions and joint limits. To infer a planted interval, check both height and speed relative to the support over the entire interval. A sliding foot can stay at ground height.
 
-For a root pelvis constrained by the floor, measure vertical travel from standing. Scale descent by target over source standing crotch height to preserve the fraction of clearance used. Preserve ascent in metres when the action specifies a rise. Test a crouch and a jump on both rigs, including the change of scale at neutral.
+For floor-relative motion, measure root pelvis travel from standing. Scale descent by the ratio of target to source standing crotch height. Preserve ascent in metres when the action specifies a rise.
+
+Test a crouch and a jump on both rigs. Check the rates where the scale changes at neutral.
 
 ## Coordinate participants
 

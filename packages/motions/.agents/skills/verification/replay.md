@@ -1,10 +1,14 @@
 # Replay a performance
 
-Record bindings, seeds, live observations in order, requested channels and times, events and outputs. Replay against a fresh preparation and the changed revision. Compare each optimization alone and in combination with direct evaluation. Check physical laws independently of agreement.
+Record bindings, seeds, ordered live observations, requested channels and times, events and outputs.
+
+Compare each optimization alone and in combination against direct evaluation. Replay a fresh preparation and the changed revision. Check physical laws independently of agreement.
 
 ## Challenge playback
 
-Read a late instant first, then seek forward, backward, repeatedly and in shuffled order with independent readers. Compare identical seconds across frame rates. Include the nearest representable times on both sides of seams. Count reads to prove that a direct seek needs neither warm-up nor evaluation of intervening frames.
+Read a late instant first. Seek forward, backward, repeatedly and in shuffled order with independent readers. Compare identical seconds across frame rates.
+
+Include the nearest representable times on both sides of seams. Count reads to prove a direct seek requires no warm-up or intervening frames.
 
 Compare values, rates, contact intervals, event order, warnings, refusal order and usable prefixes separately. Exercise a successful miss, an inactive throwing reader and a reached failure.
 

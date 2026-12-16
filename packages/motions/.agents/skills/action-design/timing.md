@@ -8,7 +8,15 @@ Project each shared instant once from its owning clock. Preserve coincident even
 
 Select the interval in film time before mapping to local time. Use `[start, end)` for adjacent spans. Preserve explicit terminal samples, point contacts and one-sided limits. A rounded inverse can land on the seam from either side.
 
-Scale rates by the signed clock derivative. A mirrored return reverses its sign. A hold has zero local rate. Keep one-sided rates separate where no two-sided derivative exists.
+## Transform rates
+
+For a local clock $\tau(t)$ and channel $x$, apply the chain rule in film time $t$.
+
+```math
+\frac{d}{dt}x(\tau(t))=x'(\tau(t))\,\tau'(t)
+```
+
+A mirrored return reverses the rate. A hold has zero local rate. Keep one-sided rates at a cut.
 
 ## Join moving actions
 

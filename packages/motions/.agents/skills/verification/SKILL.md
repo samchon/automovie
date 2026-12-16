@@ -19,6 +19,10 @@ Judge the result through the final consumer. A valid local solve can fail after 
 
 [Compare plans and count work](plans.md) at the actual caller before choosing a fix. Eliminate unnecessary work before tuning arithmetic.
 
-Follow the script through compilation to every requested actor and consumer. Separate startup, compilation, single-core preparation, first read and sustained sampling. Compare preparation with the take budget. Measure all visible actors together against the frame time left after rendering and other consumers.
+Trace compilation and playback through every requested actor. Compare single-core preparation with the take budget.
 
-Interleave cold and repeated comparisons under matched inputs, quality, cache state and load. Keep tolerances fixed. Report latency and variability, work counts, retained and peak memory separately for successes, refusals and timeouts. A cheaper operation establishes only a local saving. State which scales and outcomes remain unverified.
+Measure the first read and sustained sampling separately. Time all visible actors against the frame time left after rendering and other consumers.
+
+Interleave cold and repeated comparisons at equal quality, load and tolerances. Report latency, variability, operation counts and memory for successes, refusals and timeouts separately.
+
+Limit each claim to the measured workload. A cheaper operation establishes only a local saving.
