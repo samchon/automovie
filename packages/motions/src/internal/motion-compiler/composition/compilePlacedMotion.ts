@@ -49,19 +49,26 @@ export function compilePlacedMotion<D extends IMotionPlacement>(
     binding?: IMotionPlacementBinding,
   ): Result => {
     const plan: Source["value"] = source.value;
-    if (plan === null) return noHumanMotionValue(source);
+    const refusal: Extract<Source, { success: false }> | undefined = source.success ? undefined : source;
+    if (plan === null) {
+      // Only a refusal can omit the plan. Spreading the source would demand it again.
+      const { errors, warnings }: NonNullable<typeof refusal> = refusal!;
+      return { success: false, value: null, errors, ...(warnings !== undefined && { warnings }) };
+    }
     // An independent prefix settles on its own. Its source refusal belongs
     // before all findings, even when the placed clock is refused.
-    const placed: Placed = source.success || independent
+    const placed: Placed = refusal === undefined || independent
       ? readHumanActionPlan(plan, context)
-      : placeHumanActionResult({ success: false, value: plan, errors: source.errors }, context);
-    const settled: Result = publish(context, plan, placed, binding, independent && !source.success);
-    if (source.success || !independent)
-      return source.warnings === undefined ? settled : withContactWarnings(settled, source);
+      : placeHumanActionResult({ success: false, value: plan, errors: refusal.errors }, context);
+    const settled: Result = publish(context, plan, placed, binding, independent && refusal !== undefined);
+    if (refusal === undefined || !independent) {
+      const warnings: Source["warnings"] = source.warnings;
+      return warnings === undefined ? settled : withContactWarnings(settled, { warnings });
+    }
     return withContactWarnings({
       success: false,
       value: settled.value,
-      errors: settled.success ? source.errors : [...source.errors, ...settled.errors],
+      errors: settled.success ? refusal.errors : [...refusal.errors, ...settled.errors],
     }, source, settled);
   };
 

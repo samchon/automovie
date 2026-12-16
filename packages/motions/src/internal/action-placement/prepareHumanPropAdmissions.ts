@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import type { IPropRead } from "../human-performance-aim/prepare-human-context/IPropRead";
+import { isFixedWorldFrameTarget } from "../reference-frames/isFixedWorldFrameTarget";
 
 /**
  * Separate the predicates that admitted a command from its playback inputs.
@@ -20,7 +21,7 @@ export function prepareHumanPropAdmissions(
   }
   if (!reads.every(guarded)) return undefined;
   for (const { target } of motion.inputs)
-    if (target.type !== "world" &&
+    if (!isFixedWorldFrameTarget(target) &&
         (target.type !== "root" || !reads.some((read: IPropRead): boolean => read.subject === target.entity)))
       return undefined;
   // Selecting a successor samples these same readers on the outgoing curve.

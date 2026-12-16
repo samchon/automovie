@@ -1,5 +1,6 @@
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
@@ -272,6 +273,47 @@ test("re-prepares an independent prop reader only when a later prop track opens 
   assert.equal(readerCalls(0.5), 1, "a read before the track opens must not settle again");
   assert.equal(readerCalls(1), 2, "a read at the track's opening must settle again");
   assert.equal(readerCalls(1.5), 2, "a read after the track opens must settle again");
+});
+
+test("settlement follows the dependencies under a transformed input and rechecks a ball released at the read instant", () => {
+  const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  const ball: IAutoMovieMotionHumanProp = {
+    subject: "ball",
+    frame: { position: { x: 0, y: 1, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    points: {},
+  };
+  const world: IAutoMovieMotionFrameTarget = { type: "world", transform: ball.frame };
+  function count(of: IAutoMovieMotionFrameTarget, release: boolean): number {
+    let calls: number = 0;
+    const template: IAutoMovieMotionHumanTemplate = (context) => {
+      ++calls;
+      const reader: ReturnType<typeof context.prop> = context.prop("ball");
+      const impact: number = 0.5;
+      const point: typeof ball.frame.position = reader.frame(context.offset + impact).position;
+      reader.holderAt?.(context.offset + impact);
+      return { success: true, value: {
+        ...preparedMotion.of([]),
+        inputs: [{
+          name: "guide",
+          target: { type: "offset", of, transform: ball.frame },
+        }],
+        launches: release ? [{ prop: "ball", time: impact, point, velocity: { x: 1, y: 0, z: 0 } }] : [],
+      } };
+    };
+    new HumanPerformanceState({
+      seed: "settlement-transformed-guide",
+      performers: [{
+        subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      }],
+      props: [ball],
+      composition: AutoMovieMotionHumanChain.subject("a").play({ name: "look", template, params: {} }).node,
+    });
+    return calls;
+  }
+  assert.equal(count(world, false), 1);
+  assert.equal(count({ type: "root", entity: "ball" }, false), 2);
+  assert.equal(count(world, true), 2);
 });
 
 test("settlement rechecks a shared course's endpoints before rebuilding its curves", async (): Promise<void> => {

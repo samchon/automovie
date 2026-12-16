@@ -22,6 +22,44 @@ const blocked: IAutoMovieMotionError = toHumanMotionError({
   kind: "parameter", axis: "span", value: 0, reason: "No remaining time.", fix: "Extend the span.",
 }, 0);
 
+test("a refusal consumes its plan and findings once and keeps source warnings before placement", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = { ...await motionCompilerEntry(), settled: true };
+  const place: PlaceMotion = compilePlacedMotion({
+    type: "fixed", phase: "span", merge: "part", decisive: "none",
+  }, prepareHumanBaseSummary);
+  const prefix: IAutoMovieMotionHumanActionPlan = humanBaseUnder(context, 0.5);
+  for (const playable of [false, true]) {
+    const reads: string[] = [];
+    const result: ReturnType<typeof place> = place(context, {
+      success: false,
+      get value(): IAutoMovieMotionHumanActionPlan | null {
+        reads.push("plan");
+        return playable ? {
+          ...prefix,
+          prepare: (): ReturnType<NonNullable<IAutoMovieMotionHumanActionPlan["prepare"]>> => {
+            reads.push("settle");
+            return { success: true, value: prefix, warnings: [{ ...blocked, severity: "warning", axis: "placement" }] };
+          },
+        } : null;
+      },
+      get errors(): readonly IAutoMovieMotionError[] {
+        reads.push("errors");
+        return [blocked];
+      },
+      get warnings(): readonly IAutoMovieMotionError[] {
+        reads.push("warnings");
+        return [{ ...blocked, severity: "warning" }];
+      },
+    });
+    assert.ok(!result.success);
+    assert.equal(result.value !== null, playable);
+    assert.deepEqual(result.errors, [blocked]);
+    assert.deepEqual(result.warnings?.map((item: IAutoMovieMotionError): string => item.axis),
+      playable ? ["span", "placement"] : ["span"]);
+    assert.deepEqual(reads, playable ? ["plan", "errors", "settle", "warnings"] : ["plan", "errors", "warnings"]);
+  }
+});
+
 test("a projected layer follows the settled span and leaves the opposite hand free", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = { ...await motionCompilerEntry(), settled: true };
   const place: PlaceMotion<"family" | "decisive" | "yields"> =
@@ -125,34 +163,64 @@ test("a fixed family can keep a contact event without selecting it as decisive",
 
 test("an independently placed prefix keeps its contact and reports source findings before settlement", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = { ...await motionCompilerEntry(), settled: true };
-  const place: PlaceMotion = compilePlacedMotion({
+  const place: PlaceMotion<"yields"> = compilePlacedMotion({
     type: "fixed", phase: "travel", merge: "part", decisive: "contact", prefix: "placed", offers: "source",
+    yields: "source",
   }, prepareHumanBaseSummary);
   const source: IAutoMovieMotionHumanActionPlan = {
     ...humanBaseUnder(context, 1), events: [{ name: "push", time: 0.25 }], contact: "push",
   };
-  const partial: ReturnType<typeof place> = place(context, {
-    success: false, errors: [blocked],
-    value: {
-      ...source,
-      get offers(): never { throw new Error("A prefix cannot offer a later transfer."); },
-    },
-  }, {
-    get event(): never { throw new Error("A prefix cannot add an arrival."); },
-    get interrupts(): never { throw new Error("A prefix cannot offer cuts."); },
-  });
-  assert.ok(!partial.success && partial.value);
-  assert.equal(partial.value.decisive, "push");
-  assert.deepEqual(partial.value.interrupts, {});
-  assert.deepEqual(partial.errors, [blocked]);
+  // A prefix still occupies channels. An explicit empty set reserves them
+  // all, whereas an omitted claim inherits the law's free channels.
+  const fallback: readonly ["head"] = ["head"];
+  for (const claims of [["leftArm"], [], undefined] as const) {
+    let reads: number = 0;
+    const partial: ReturnType<typeof place> = place(context, {
+      success: false, errors: [blocked],
+      value: {
+        ...source,
+        ...(claims !== undefined && { yields: claims }),
+        get offers(): never { throw new Error("A prefix cannot offer a later transfer."); },
+      },
+    }, {
+      get yields(): typeof fallback {
+        ++reads;
+        return fallback;
+      },
+      get event(): never { throw new Error("A prefix cannot add an arrival."); },
+      get interrupts(): never { throw new Error("A prefix cannot offer cuts."); },
+    });
+    assert.ok(!partial.success && partial.value);
+    assert.equal(partial.value.decisive, "push");
+    assert.deepEqual(partial.value.interrupts, {});
+    assert.deepEqual(partial.errors, [blocked]);
+    assert.deepEqual(partial.value.yields, claims ?? fallback);
+    assert.equal(reads, claims === undefined ? 1 : 0);
+  }
 
   const lost: IAutoMovieMotionError = toHumanMotionError({
     kind: "parameter", axis: "support", value: 0, reason: "Lost support.", fix: "Restore support.",
   }, 0);
+  const shortened: ReturnType<typeof place> = place(context, {
+    success: false, errors: [blocked],
+    value: {
+      ...source, yields: ["leftArm"],
+      prepare: (): ReturnType<NonNullable<IAutoMovieMotionHumanActionPlan["prepare"]>> =>
+        ({ success: false, value: humanBaseUnder(context, 0.5), errors: [lost] }),
+    },
+  }, {
+    get yields(): never { throw new Error("The source already declared its free channels."); },
+  });
+  assert.ok(!shortened.success && shortened.value);
+  assert.equal(shortened.value.end, 0.5);
+  assert.equal(shortened.value.decisive, undefined);
+  assert.deepEqual(shortened.value.yields, ["leftArm"]);
+  assert.deepEqual(shortened.errors, [blocked, lost]);
   const unavailable: ReturnType<typeof place> = place(context, {
     success: false, errors: [blocked],
     value: {
       ...source,
+      get yields(): never { throw new Error("A missing placement cannot yield channels."); },
       prepare: (): ReturnType<NonNullable<IAutoMovieMotionHumanActionPlan["prepare"]>> =>
         ({ success: false, value: null, errors: [lost] }),
     },

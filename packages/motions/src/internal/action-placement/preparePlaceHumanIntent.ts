@@ -54,6 +54,7 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 import type { IHumanPlacementDependency } from "../performance-state/IHumanPlacementDependency";
 import type { IHumanPlacementSession } from "../performance-state/IHumanPlacementSession";
 import type { IHumanRecordedPlacement } from "../performance-state/IHumanRecordedPlacement";
+import { isFixedWorldFrameTarget } from "../reference-frames/isFixedWorldFrameTarget";
 import { BLEND } from "./BLEND";
 import type { ICarrier } from "./ICarrier";
 import type { IPreparedPlacement } from "./IPreparedPlacement";
@@ -744,13 +745,13 @@ export function preparePlaceHumanIntent(
       !first.settlementDependent();
     const admissions: (() => boolean) | undefined =
       independent && !over ? prepareHumanPropAdmissions(propReads, motion) : undefined;
-    // World frames are constant. A reach on the performer's own skeleton
+    // A transform of fixed world frames remains fixed. A reach on the performer's own skeleton
     // follows its sampled bones, without consulting another placed action.
     // An overlay can read its carrier, so retain its stricter input gate.
     const baseIndependent: boolean =
       independent &&
       (motion.inputs.length === 0 || (!over && motion.inputs.every(({ target }): boolean =>
-        target.type === "world" ||
+        isFixedWorldFrameTarget(target) ||
         (target.type === "link" && (target.entity === undefined || target.entity === intent.subject)),
       ))) &&
       propReads.every((read): boolean => read.admissions === undefined);
