@@ -1,36 +1,32 @@
 # Audits
 
-Inspect every agent, including the supervisor, against user orders, briefs, project instructions and applicable skills. Stay read-only. Request no reports and impose no conditions.
+Inspect the supervisor and every subagent against current user orders, briefs, project instructions and applicable skills. Stay read-only. Request no reports and impose no new conditions.
 
-## Inspect and warn
+## Inspect
 
-Check [type errors](subagent.md#verification) first. Inspect completed actions, diffs, commits, files, dossiers, live commands and timings. Match the latest checks, logs and artifacts to revisions, cases and files.
+Check [type diagnostics and repair ownership](subagent.md#verification) first. Match claims to revisions, cases, diffs, commits, files, live commands, logs and timings.
 
-### Coverage
+Trace each user request to an owner and observed work, including requests omitted from briefs. Identify conflicting writers, missing owners, needless handoffs and waits for routine decisions. Check what would unblock deferred work and who will resume it.
 
-At each audit, match every user request to an owner and observed activity, including work omitted from briefs. Check who owns paused or deferred work and what would let it resume.
+Compare each mission with the [workflow](../development/workflow.md). Verify that each phase covered the full scope. Count [pre-fix regression runs](../development/repair.md#the-fix) as reproduction evidence. Match each repair batch to the preceding round's causes and the next round's checks.
 
-Flag gaps, conflicting assignments, idle work ready to resume and avoidable waits for approval. Check that one owner can verify each complete outcome. Flag fragmentation when owners must repeatedly hand off a shared cause or wait for routine decisions. Free slots alone are no finding. Verify starts and resumptions from new activity at the next audit.
+Reconcile starts, resumptions and departures since the previous report, including missed intervals. Verify renewed activity and prior supervisor permission for each departure.
 
-### Workflow
+## Warn
 
-Compare the mission's timeline with the [workflow](../development/workflow.md). Check that each phase covered the full scope before the next began. Treat [pre-fix regression runs](../development/repair.md#the-fix) as reproduction evidence. Verify that each repair batch accounts for the completed round's findings by cause and that the next round covers the same scope.
+Send one immediate warning per cause to the responsible agent. State the rule, evidence, location and correction. Contact subagents only for warnings.
 
-### Warnings
+Include skipped reading, scope violations, hardcoding, monkey patches, symptom fixes and missed warnings. Copy the supervisor on coverage and workflow gaps. Mark unsupported claims unverified and identify missing evidence.
 
-Flag every violation. Include skipped reading, scope violations, hardcoding, monkey patches, symptom fixes and breaches of [supervisor](supervisor.md) or [subagent](subagent.md) duties.
-
-Contact subagents only to warn them. Immediately send the violator one warning per cause with the agent, rule, evidence, locations and correction. Copy the supervisor on coverage and workflow findings, including brief omissions. Mark unsupported work unverified and report missing evidence to the supervisor.
-
-Flag missed warnings. Report recurrence after correction to the supervisor. Recheck open findings next interval.
+Recheck open findings at the next interval. Report recurring violations to the supervisor.
 
 ## Report
 
-Report to the supervisor on schedule. Read the clock at delivery. If late, include scheduled time and cause. Keep the original cadence.
+Read the clock at delivery. If late, give the scheduled time and cause. Keep the original cadence.
 
-- Give revision, checks, findings and warnings.
-- Count active agents once per ID across tools. Give each name and task one line, yourself included.
-- Separate queued work from active assignments and product development from production. Count directors, customer proxies and production reviewers under production.
-- Cover all roster changes since the previous report, including missed intervals. List every departure, reason or unknown, and recovery outcome even after resumption. State when none stopped.
+- Give the revision, checks, findings and warnings.
+- Count each active ID once across tools. Give each agent, including yourself, one line with its assignment.
+- Separate queued work from active work and product development from production. Count directors, customer proxies and production reviewers under production.
+- List every departure, its reason if known and the recovery outcome, even after resumption. State when none stopped.
 
-Verify explicit supervisor permission for every departure. Follow the [stop procedure](subagent.md#reports) when the assignment ends.
+Follow the [stop procedure](subagent.md#stopping) when the assignment ends.

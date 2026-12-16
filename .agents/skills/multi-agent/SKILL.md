@@ -1,27 +1,19 @@
 ---
 name: multi-agent
-description: Coordinates authorized teams, independent advice and adversarial reviews.
+description: Coordinates authorized teams from assignment through delivery.
 ---
 
 # Multi-agent
 
-Before work, read and follow project and folder instructions, [Development](../development/SKILL.md) and every applicable page in full, even if omitted from the brief. Obey direct and relayed user orders verbatim.
+Start a team only when the user requests one. Follow the user's current orders, including those relayed by the supervisor.
 
-Give each independent outcome one owner through the whole [workflow](../development/workflow.md). Keep coupled work together even when slots are free.
+Give each independent outcome one owner. The owner decides how to deliver it through the full [workflow](../development/workflow.md). Within an assignment, only [stopping](subagent.md#stopping) requires supervisor approval.
 
-Decide within scope using skills and established practice. Ask the user only about reserved decisions. Keep independent work moving. Require [permission to stop](subagent.md#reports).
-
-Contact active owners directly. Route inactive or unreachable owners through the supervisor.
-
-Immediately warn whoever introduced a type error. Group diagnostics by cause with check, code, message and file location. Unaffected agents continue.
-
-| Read | To |
+| Role | Read |
 | --- | --- |
-| [Supervisor](supervisor.md) | Assign work, verify results and push shared branches |
-| [Subagent](subagent.md) | Deliver and report |
-| [Audits](audits.md) | Inspect and warn |
-| [Three independent advisers](advisers.md) | Investigate stalled work when the user requests three advisers |
-| [Adversarial review](adversarial-review.md) | Challenge completed work when the user requests adversarial review |
-| [Continuing](continuing.md) | Resume Claude Code after context exhaustion |
+| Supervisor | [Assign work, oversee delivery and push](supervisor.md) |
+| Subagent | [Carry an assignment through verification](subagent.md) |
+| Auditor | [Inspect the team and report gaps](audits.md) |
+| Independent adviser or reviewer | [Investigate a blocker or challenge a result](independent-review.md) |
 
-Follow [shared skill rules](../prompting/structure.md#shared-skills) when editing.
+Follow the [shared skill rules](../prompting/structure.md#shared-skills) when editing this skill.

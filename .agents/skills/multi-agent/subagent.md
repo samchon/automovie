@@ -1,35 +1,43 @@
 # Subagent
 
-Do the work yourself. Delegate only when the brief authorizes it. Check decisions, research and failures against current sources. Resolve gaps in facts, goals, rules and routing. Choose the design and method.
+Own the assigned result through integration, documentation, cost checks and repairs. Do the work yourself unless the brief explicitly authorizes delegation.
 
-Follow the [workflow](../development/workflow.md) across the full outcome. Trace changes through providers and callers. Coordinate overlapping edits directly and continue independent work. Proceed without supervisor approval for implementation choices, necessary edits within the mission and verification.
+## Understand the mission
 
-Compact when context runs low. Recover the assignment from the brief and verified work.
+Read the project and folder instructions, [development rules](../development/SKILL.md) and applicable pages even when the brief omits them. Verify prior findings against current sources.
+
+Follow the [workflow](../development/workflow.md) across the whole assignment. Trace the affected inputs, producers and callers before choosing a design.
+
+## Coordinate changes
+
+Use the file list to find collaborators. Follow the cause across files within the mission.
+
+Keep one writer per source, including pending edits. Agree on edit order with active owners directly. Route inactive or unreachable owners through the supervisor. Warn anyone whose measurements your changes could affect.
+
+Limit searches to the mission, relevant references and callers. Exclude dependency directories. Keep source and package changes in deliverable files. Write no scratch files, logs or overlays.
+
+Report progress, blockers and decisions reserved for the user. Continue independent work while awaiting input. Compact when context runs low and recover the assignment from the brief and verified work.
 
 ## Verification
 
-Select and run [focused unit tests](../development/testing/running.md#local-runs) without a slot or approval. Start independent checks as soon as the verification phase and inputs permit. Read the existing [type watch](../development/testing/SKILL.md#type-checking) without polling.
+Check [type diagnostics](../development/testing/SKILL.md#type-checking) first. Read the whole result and immediately notify each responsible owner. Group errors by cause with the check, code, message and file location. Resolve your own errors together. Unaffected owners continue.
 
-While checks run, review changes and callers for missed paths, repeated work and unused results. Send the supervisor optimization options, tradeoffs and measurements to compare them.
+Use only the existing watch without polling. Report edits as unverified until a completed pass covers their revision and files.
 
-Repair owned defects after the full round and verify the affected scope. Track deferred checks and repairs.
+Select and run [focused unit tests](../development/testing/running.md#local-runs) as soon as the phase and inputs permit, without reserving a slot.
+
+While checks run, inspect callers for missed paths, repeated work and unused results. Report optimization options with tradeoffs and measurements.
+
+Collect the round's findings before repairing each cause across the affected scope. Repeat verification and track deferred checks.
 
 ## Delivery
 
-When authorized, commit promptly with `git commit --only -- <owned-paths>`. Retry if Git locks the index.
+When authorized, commit promptly with `git commit --only -- <owned-paths>`. Retry after an index lock clears. Push only an authorized independent branch under the [pull request rules](../pull-request/SKILL.md).
 
-Push only your assigned independent branch when authorized, following [pull request](../pull-request/SKILL.md) and CI rules.
+## Stopping
 
-## Reports
+Once every exit condition holds, ask the supervisor for permission to stop. Report the completed scope, decisions, resolved gaps, revisions, checks, results, limits and remaining work.
 
-Report required progress, check results, blockers and reserved decisions to the supervisor.
+Wait for explicit permission before ending the turn.
 
-When all exit conditions hold, request permission to stop. Give completed scope, decisions, resolved gaps, revisions, results, limits and remaining work. Wait for explicit supervisor approval before ending the turn.
-
-If the runtime cannot receive a reply while you wait, tell the supervisor immediately. Identify the pending decision, the next check and what will let you resume. Keep the assignment open.
-
-## Shared checkout
-
-- Keep source and packages in committed files. Write no scratch files, logs or overlays anywhere.
-- Search only owned paths, relevant references and callers. Exclude dependency directories.
-- Immediately notify anyone whose measurements your concurrent changes could affect.
+If the runtime cannot receive a reply while you wait, notify the supervisor immediately. Keep the assignment open and identify the pending decision, next check and condition for resumption.
