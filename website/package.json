@@ -6,7 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "pnpm run build:prepare && pnpm run build:export",
-    "build:prepare": "pnpm run build:preflight && pnpm run bake",
+    "build:prepare": "pnpm run build:preflight && pnpm run bake && pnpm run models",
     "build:preflight": "rimraf .next out .next-workspace && pnpm run check && pnpm run typedoc",
     "build:prebundle": "ttsx --no-plugins -P build/tsconfig.json build/prebundle.ts",
     "build:export": "pnpm run build:prebundle && next build && pnpm run build:finalize",
@@ -16,6 +16,7 @@
     "check:archetype-family-exports": "node build/generateArchetypeFamilyExports.mjs --check",
     "typedoc": "ttsx --no-plugins -P build/tsconfig.json build/typedoc.ts",
     "bake": "ttsx --no-plugins -P build/tsconfig.json build/bake.ts",
+    "models": "ttsx --no-plugins -P build/tsconfig.json build/photoModels.ts",
     "bundles": "ttsx --no-plugins -P build/tsconfig.json build/bundles.ts",
     "check": "pnpm run check:archetype-family-exports && ttsx --no-plugins -P build/tsconfig.json build/imports.ts && ttsx --no-plugins -P build/tsconfig.json build/contrast.ts && ttsx --no-plugins -P build/tsconfig.json build/checkBake.ts",
     "dev": "next dev",

@@ -1,0 +1,156 @@
+.am-photo {
+  max-width: var(--am-measure);
+  margin: auto;
+  padding-block: var(--am-space-6);
+  overflow-wrap: anywhere;
+}
+
+.am-photo > header {
+  max-width: 45rem;
+  margin-bottom: var(--am-space-5);
+}
+
+.am-photo h1 {
+  font: 400 var(--am-text-title)/1.05 var(--am-font-display);
+  margin-block: var(--am-space-2) var(--am-space-3);
+}
+
+.am-photo .am-panel,
+.am-photo-sources,
+.am-photo-editor,
+.am-photo-tools {
+  display: grid;
+  gap: var(--am-space-4);
+  min-width: 0;
+}
+
+.am-photo .am-panel {
+  border-radius: var(--am-radius-lg);
+  padding: var(--am-space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.am-photo .am-panel > h2 { margin: 0; }
+.am-photo .am-panel > button { justify-self: start; }
+.am-photo-sources { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.am-photo-editor { grid-template-columns: minmax(0, 1fr) minmax(18rem, 30%); }
+.am-photo-tools { align-content: start; }
+
+.am-photo-actions,
+.am-photo-fields,
+.am-photo .am-photo-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--am-space-2);
+}
+
+.am-photo-fields > label { flex: 1 1 5rem; }
+.am-photo-actions > strong { margin-right: auto; }
+
+.am-photo label {
+  min-width: 0;
+  display: grid;
+  gap: var(--am-space-1);
+  font-weight: 600;
+}
+
+.am-photo input:not([type="checkbox"]),
+.am-photo select,
+.am-photo textarea,
+.am-photo button:not(.am-button) {
+  background: var(--am-bg-inset);
+  border: 1px solid var(--am-border-control);
+  border-radius: var(--am-radius);
+  padding: var(--am-space-2);
+  min-height: 2.75rem;
+  font: inherit;
+  color: inherit;
+  font-weight: 400;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.am-photo input::file-selector-button {
+  font: inherit;
+  margin-right: var(--am-space-2);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.am-photo button:not(.am-button) {
+  padding-inline: var(--am-space-3);
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.am-photo button[aria-pressed="true"] {
+  background: var(--am-accent-bg);
+  border-color: var(--am-accent-bg);
+  color: var(--am-accent-fg);
+}
+
+.am-photo button:hover { border-color: var(--am-fg); }
+.am-photo button, .am-photo summary { cursor: pointer; }
+.am-photo button:disabled { cursor: default; opacity: 0.55; }
+.am-photo :focus-visible { outline: 2px solid var(--am-focus); outline-offset: 2px; }
+.am-photo details > * + * { margin-top: var(--am-space-2); }
+.am-photo textarea { font-family: var(--am-font-mono); resize: vertical; }
+.am-photo [role="alert"] { color: var(--am-danger); padding: var(--am-space-3); background: var(--am-danger-soft); }
+
+.am-photo-stage {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  background: var(--am-viewport);
+  border-radius: var(--am-radius-lg);
+  min-height: 20rem;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.am-photo-image {
+  position: relative;
+  cursor: crosshair;
+  user-select: none;
+  width: 100%;
+}
+
+.am-photo-image img,
+.am-photo-image canvas,
+.am-photo-image svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.am-photo-image svg,
+.am-photo-image canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.am-photo-image svg {
+  stroke: var(--am-viewport-ink);
+  fill: var(--am-viewport-lit);
+  filter: drop-shadow(0 1px 1px var(--am-viewport-button));
+}
+
+.am-photo-image :is(line, circle) { vector-effect: non-scaling-stroke; }
+.am-photo-image line { stroke-width: 2px; }
+.am-photo-image [data-active="true"] { stroke: var(--am-viewport-lit); }
+
+.am-photo-table { overflow-x: auto; }
+.am-photo-slider { display: flex; align-items: center; gap: var(--am-space-2); }
+.am-photo-slider input[type="range"] { flex: 1; min-width: 6rem; padding: 0; accent-color: var(--am-accent-bg); }
+.am-photo-slider output { font-variant-numeric: tabular-nums; }
+.am-photo table { width: 100%; font-family: var(--am-font-mono); font-size: var(--am-text-sm); }
+.am-photo :is(td, th) { text-align: left; padding: var(--am-space-2); border-bottom: 1px solid var(--am-border); }
+
+@media (max-width: 760px) {
+  .am-photo-sources,
+  .am-photo-editor { grid-template-columns: minmax(0, 1fr); }
+  .am-photo-stage { min-height: 12rem; }
+  .am-photo :is(td, th) { padding: var(--am-space-1); }
+}

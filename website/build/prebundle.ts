@@ -1,6 +1,6 @@
 // Pre-bundle the workspace packages into single ESM modules under
-// `.next-workspace/` before `next build`, so webpack compiles ten modules
-// instead of tens of thousands of TypeScript leaves across both the server
+// `.next-workspace/` before `next build`, so webpack compiles one module per
+// entry instead of tens of thousands of TypeScript leaves across both the server
 // and client graphs.
 //
 //   pnpm run build:prebundle
@@ -51,6 +51,11 @@ const ENTRIES: readonly {
     specifier: "@automovie/motions",
     file: "motions.mjs",
     entry: "packages/motions/src/index.ts",
+  },
+  {
+    specifier: "@automovie/recovery",
+    file: "recovery.mjs",
+    entry: "packages/recovery/src/index.ts",
   },
   {
     specifier: "@automovie/render",

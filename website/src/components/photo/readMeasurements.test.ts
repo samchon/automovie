@@ -1,0 +1,94 @@
+import { PLAYGROUND_BODIES } from "@automovie/gallery/compute";
+import type { IAutoMovieRecoveryHumanPhotoMeasurement } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { column, place } from "./photoMarks";
+import type { IMarks, IPhotoSheet, Orientation } from "./photoMarks";
+import { readMeasurements } from "./readMeasurements";
+import { resolvePhotoParameters } from "./resolvePhotoParameters";
+import type { IHead } from "./resolvePhotoParameters";
+
+function sheet(type: Orientation, marks: IMarks): IPhotoSheet {
+  return { id: type === "front" ? 1 : 2, file: new File([], "local.jpg"), type, marks };
+}
+
+// A 1.60 m standing subject photographed at 1 and 2 mm per pixel.
+const front: IMarks = {
+  levels: { stature: 100, floor: 1700, waistHeight: 700, crotch: 900, malleolus: 1600 },
+  spans: {},
+};
+const side: IMarks = {
+  levels: { stature: 40, floor: 840 },
+  spans: { chestDepth: { left: 40, right: 140, y: 210 } },
+};
+
+test("pixel centres, corrected spans and a partially hidden row survive independent scaling", async () => {
+  const left: IMarks = place(front, "chestBreadth", column(100.5 / 512, 512), 390);
+  const complete: IMarks = place(left, "chestBreadth", 380, 400);
+  const hidden: IMarks = place(complete, "chestBreadth", 105, 400);
+  const measured = await readMeasurements([sheet("front", complete), sheet("side", side)], 1600);
+  assert.ok("measurement" in measured);
+  const { anatomy } = measured.measurement;
+  assert.ok(Math.abs(anatomy.chestBreadth! - 280) < 1e-9);
+  assert.ok(Math.abs(anatomy.chestDepth! - 200) < 1e-9);
+  assert.ok(Math.abs(anatomy.inseam! - 700) < 1e-9);
+  assert.equal(anatomy.chestCircumference, undefined);
+  const partial = await readMeasurements([sheet("front", hidden)], 1600);
+  assert.ok("measurement" in partial);
+  assert.equal(partial.measurement.anatomy.chestBreadth, undefined);
+  assert.equal(partial.measurement.anatomy.chestDepth, undefined);
+});
+
+test("an unscaled view reports relative dimensions until another view supplies a reference", async () => {
+  const unscaled = await readMeasurements([sheet("side", side)]);
+  assert.ok("measurement" in unscaled);
+  assert.equal(unscaled.measurement.anatomy.stature, undefined);
+  const depth = unscaled.measurement.fields.find((f) => f.field === "chestDepth");
+  assert.ok(depth?.type === "relative");
+  assert.ok(Math.abs(depth.ratios[0]!.ratio - 0.125) < 1e-12);
+  const scaled = await readMeasurements([
+    sheet("front", { ...front, length: 300, pixels: 300 }), sheet("side", side),
+  ]);
+  assert.ok("measurement" in scaled);
+  assert.ok(Math.abs(scaled.measurement.anatomy.chestDepth! - 200) < 1e-9);
+});
+
+test("an incomplete reference and reversed edges identify the photo preventing a fit", async () => {
+  for (const marks of [
+    { ...side, pixels: 25 },
+    { ...side, pixels: 0, length: 50 },
+    { ...side, spans: { chestDepth: { y: 320, left: 30, right: 10 } } },
+  ]) {
+    const result = await readMeasurements([sheet("front", front), sheet("side", marks)], 1600);
+    assert.ok("problem" in result);
+    assert.match(result.problem, /Photo 2/);
+  }
+});
+
+test("compact conversion keeps photo heights and round-trips the edited Human document", async () => {
+  const measured = await readMeasurements([sheet("front", front), sheet("side", side)], 1600);
+  assert.ok("measurement" in measured);
+  const measurement: IAutoMovieRecoveryHumanPhotoMeasurement = measured.measurement;
+  const { head, body } = PLAYGROUND_BODIES.f1!.parameters;
+  const baseline: IHead = { id: "f1", head, sex: body.anatomy.sex };
+  const basic = await resolvePhotoParameters({ measurement, baseline });
+  if (typeof basic === "string") assert.fail(basic);
+  assert.equal(basic.parameters.body.anatomy.neckCircumference, undefined);
+  const result = await resolvePhotoParameters({
+    measurement, baseline, prior: { type: "mass", ageYears: 30, massKg: 64 },
+  });
+  if (typeof result === "string") assert.fail(result);
+  assert.ok(Math.abs(result.estimate!.observed.waistHeight! - 1000) < 1e-9);
+  assert.ok(result.estimate!.inferred.length > 0);
+  const restored = await resolvePhotoParameters(JSON.stringify(result.parameters));
+  if (typeof restored === "string") assert.fail(restored);
+  assert.ok(Math.abs(restored.measures.waistHeight - 1000) < 1e-9);
+  assert.ok(Math.abs(restored.measures.neckCircumference - result.measures.neckCircumference) < 1e-9);
+  const edited = await resolvePhotoParameters(JSON.stringify({
+    head, body: { anatomy: { ...result.parameters.body.anatomy, waistHeight: 980 } },
+  }));
+  if (typeof edited === "string") assert.fail(edited);
+  assert.ok(Math.abs(edited.measures.waistHeight - 980) < 1e-9);
+  assert.equal(typeof await resolvePhotoParameters('{"body":{}}'), "string");
+});

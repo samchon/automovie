@@ -19,6 +19,7 @@ const WORKSPACE_PACKAGES: string[] = [
   "@automovie/human",
   "@automovie/interface",
   "@automovie/motions",
+  "@automovie/recovery",
   "@automovie/render",
   "@automovie/viewer",
 ];
@@ -31,6 +32,7 @@ const PREBUNDLE_ALIASES: readonly [string, string][] = [
   ["@automovie/human", "human.mjs"],
   ["@automovie/archetypes", "archetypes.mjs"],
   ["@automovie/motions", "motions.mjs"],
+  ["@automovie/recovery", "recovery.mjs"],
   ["@automovie/render", "render.mjs"],
   ["@automovie/viewer", "viewer.mjs"],
   ["@automovie/gallery", "gallery.mjs"],
