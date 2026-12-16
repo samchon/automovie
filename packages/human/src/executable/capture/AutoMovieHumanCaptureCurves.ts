@@ -59,9 +59,10 @@ export namespace AutoMovieHumanCaptureCurves {
    * `f1/arm.mirror/guide/0`. A sewn family's surface is part of the person's
    * `body` piece, so its curves are the only paths that name it apart.
    * Parameter input: The person and its authored families.
+   * Parameter grid: Include every intermediate ring and every sampled rail.
    * Returns: The marks, family by family.
    */
-  export function mark(input: IInput): IOutput {
+  export function mark(input: IInput, grid: boolean = false): IOutput {
     const { person, members }: IInput = input;
     const errors: IAutoMovieGeometryError[] = [];
     const warnings: IAutoMovieGeometryError[] = [];
@@ -134,17 +135,23 @@ export namespace AutoMovieHumanCaptureCurves {
             flagged: flagged || kept.length !== points.length,
           });
       }
-      family.knots.forEach((knot: number, i: number): void =>
-        curve(`section/${i}`, "section", true, rings[stations.indexOf(knot)]!),
-      );
-      for (let quarter: number = 0; quarter < 4; quarter++)
+      if (grid)
+        rings.forEach((ring, i: number): void =>
+          curve(`section/${i}`, "section", true, ring),
+        );
+      else
+        family.knots.forEach((knot: number, i: number): void =>
+          curve(`section/${i}`, "section", true, rings[stations.indexOf(knot)]!),
+        );
+      const rails: number = grid ? PHASES : 4;
+      for (let rail: number = 0; rail < rails; rail++)
         curve(
-          `guide/${quarter}`,
+          `guide/${rail}`,
           "guide",
           false,
           rings.map(
             (ring: (number[] | null)[]): number[] | null =>
-              ring[(quarter * PHASES) / 4]!,
+              ring[(rail * PHASES) / rails]!,
           ),
         );
       curve(

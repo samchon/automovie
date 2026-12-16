@@ -28,7 +28,11 @@ import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
  * package defines, by name, in each pose it is drawn in, for
  * `automovie capture --module src/executable/subjects.ts` and the inspector.
  *
- * `f1` draws the static reference realization. Each posed subject binds
+ * `f1` draws the static reference realization. `f1@conic-inputs` reads
+ * the authored sections before conversion to view lofts. `f1@loft-grid`
+ * draws every sampled ring and longitudinal rail. `f1@report`
+ * presents five body poses followed by five facial expressions.
+ * Each posed subject binds
  * its skin once. `f1@pose-matrix` and `f1@pose-closeups` use the driven
  * body for the ROM sweep and joint close-ups. `f1@pose-matrix-corrective`
  * is the earlier rig's DQ baseline for `f1@pose-matrix-lbs` and
@@ -127,7 +131,7 @@ async function buildPoseMatrix(
 async function build(name: string): Promise<IAutoMovieRenderDrawScene> {
   const resolved: ReturnType<typeof AutoMovieHumanCaptureSubject.resolve> =
     AutoMovieHumanCaptureSubject.resolve({ name });
-  if (resolved.pose !== "reference")
+  if (resolved.pose !== "reference" && resolved.pose !== "conic-inputs" && resolved.pose !== "loft-grid")
     return buildPoseMatrix(resolved.person, resolved.pose);
 
   const built: ReturnType<typeof AutoMovieHumanCaptureFigure.build> =

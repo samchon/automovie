@@ -23,6 +23,8 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
     create: (): IAutoMovieHumanF1.IPiece[] => AutoMovieHumanF1.create(),
     poses: [
       "reference",
+      "conic-inputs",
+      "loft-grid",
       "pose-matrix",
       "pose-matrix-corrective",
       "pose-matrix-lbs",

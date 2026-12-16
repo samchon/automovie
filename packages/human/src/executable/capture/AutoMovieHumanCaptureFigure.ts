@@ -10,6 +10,7 @@ import { AutoMovieHumanCaptureCurves } from "./AutoMovieHumanCaptureCurves";
 import { AutoMovieHumanCaptureProbes } from "./AutoMovieHumanCaptureProbes";
 import { AutoMovieHumanCaptureSubject } from "./AutoMovieHumanCaptureSubject";
 import { HUMAN_CAPTURE_PEOPLE } from "./HUMAN_CAPTURE_PEOPLE";
+import { markHumanConicInputs } from "./markHumanConicInputs";
 
 /**
  * Builds the inspection figure and marks for one capture subject.
@@ -70,9 +71,7 @@ export namespace AutoMovieHumanCaptureFigure {
    */
   export function build(input: IInput): IAutoMovieResult<IOutput, IAutoMovieGeometryError> {
     const { name } = input;
-    const person: string = AutoMovieHumanCaptureSubject.resolve({
-      name: name,
-    }).person;
+    const { person, pose } = AutoMovieHumanCaptureSubject.resolve({ name });
     const offered: (typeof HUMAN_CAPTURE_PEOPLE)[string] =
       HUMAN_CAPTURE_PEOPLE[person]!;
     const object: THREE.Group = new THREE.Group();
@@ -102,9 +101,10 @@ export namespace AutoMovieHumanCaptureFigure {
       object.add(mesh);
     }
     object.updateMatrixWorld(true);
-    const curves: AutoMovieHumanCaptureCurves.IOutput = AutoMovieHumanCaptureCurves.mark(
-      { person, members: offered.members },
-    );
+    const source: AutoMovieHumanCaptureCurves.IInput = { person, members: offered.members };
+    const curves: AutoMovieHumanCaptureCurves.IOutput = pose === "conic-inputs"
+      ? markHumanConicInputs(source)
+      : AutoMovieHumanCaptureCurves.mark(source, pose === "loft-grid");
     const value: IOutput = {
       object,
       marks: [
