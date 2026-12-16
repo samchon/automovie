@@ -20,6 +20,7 @@ import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-tra
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import type { IHumanArmPartnerFrame } from "../kinematics/IHumanArmPartnerFrame";
 import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
+import { HUMAN_ARM_HELD_DEPTH } from "./HUMAN_ARM_HELD_DEPTH";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
 import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
 import { humanArmContactSkin } from "./humanArmContactSkin";
@@ -106,6 +107,23 @@ export function HumanArmTrajectoryAllowances(
   }
 
   const modelPartsLength: number = model.parts.length;
+  // A held collider follows the body and obstacle parts in prepareHumanArmFrame.
+  // Keep tighter explicit contact constraints when limiting its compression.
+  const carrying: readonly boolean[] = problem.arms.map((arm: Arm): boolean => arm.held !== undefined);
+  function limitHeld(
+    a: number,
+    surface: IAutoMovieMotionHumanArmGeometry.IFrame["surface"],
+    out: Float64Array,
+    width: number,
+  ): void {
+    if (!carrying[a]) return;
+    for (let i: number = 0; i < surface.length; ++i) {
+      if (surface[i]!.segment < modelPartsLength) continue;
+      const offset: number = (HUMAN_ARM_SURFACE_PROBE + i) * width;
+      for (let j: number = offset; j < offset + width; ++j)
+        out[j] = Math.max(out[j]!, -HUMAN_ARM_HELD_DEPTH);
+    }
+  }
   const modelBaseline: readonly Float64Array[] = model.baseline;
 
   // A probe belongs to the same arm segment against every collider at this
@@ -241,6 +259,7 @@ export function HumanArmTrajectoryAllowances(
             refDepth - (seg === 0 ? k0 : seg === 1 ? k1 : k2);
         }
       }
+      limitHeld(a, surface, out, shapes);
       row[a] = out;
     }
     allowedTable[k] = row;
@@ -329,6 +348,13 @@ export function HumanArmTrajectoryAllowances(
             refDepth - (seg === 0 ? k0 : seg === 1 ? k1 : k2);
         }
       }
+      limitHeld(a, surface, out, theirsLength);
+      if (carrying[1 - a])
+        for (let j: number = 0; j < theirsLength; ++j) {
+          if (theirs[j]!.part < modelPartsLength) continue;
+          for (let i: number = HUMAN_ARM_SURFACE_PROBE * theirsLength + j; i < out.length; i += theirsLength)
+            out[i] = Math.max(out[i]!, -HUMAN_ARM_HELD_DEPTH);
+        }
       row[a] = out;
     }
     betweenTable[k] = row;
@@ -402,6 +428,7 @@ export function HumanArmTrajectoryAllowances(
         const slack: readonly number[] | undefined =
           skins[col.owner === "upper" ? 0 : col.owner === "lower" ? 1 : 2];
         const colInModel: boolean = col.part < modelPartsLength;
+        const limit: number = !colInModel && carrying[a] ? HUMAN_ARM_HELD_DEPTH : skin;
         for (let i: number = 0; i < corners; ++i) {
           const bodyEntry: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number] =
             frame.body[i]!;
@@ -414,7 +441,7 @@ export function HumanArmTrajectoryAllowances(
                 )[bodyEntry.corner]!
               : 0) - (frame.uncompressed?.get(bodyEntry.part)?.has(col.bone)
                 ? 0
-                : (slack?.[i] ?? skin));
+                : (slack === undefined ? limit : Math.min(limit, slack[i]!)));
         }
         // The baseline and resting allowance belong to the collider's
         // segment. Its shapes all read the same row.

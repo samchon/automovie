@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -11,6 +12,7 @@ import type {
 
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { ZERO } from "../../reference-frames/ZERO";
 import type { IRest } from "../human-arm-trajectory-model/IRest";
 import type { ISite } from "../human-arm-trajectory-model/ISite";
@@ -179,6 +181,41 @@ function makeScope(
 }
 
 describe("HumanArmTrajectoryAllowances", () => {
+  test("a carried solid keeps the rigid limit in both directions and against the opposite arm", (): void => {
+    const carried: IAutoMovieMotionHumanArmGeometry.IFrameCollider = {
+      owner: "hand", bone: "leftHand", part: 4,
+      pose: { position: ZERO, rotation: ID }, shapes: [sphereShape("held")],
+    };
+    const left: IHumanArmPartnerFrame = makeFrame({
+      surface: [makeProbe("hand", "leftHand", 4, 0)],
+      shapes: [makeShape("chest", 0, "own"), makeShape("hips", 3, "other")],
+      colliders: [carried],
+      body: [{ part: 0, bone: "chest", corner: 0, point: ZERO }],
+    });
+    const right: IHumanArmPartnerFrame = makeFrame({
+      surface: [makeProbe("lower", "rightLowerArm", 2, 0)], shapes: [],
+    });
+    const scope: IHumanArmTrajectoryAllowancesScope = makeScope([
+      makeWaypoint([left, right], [
+        [makeShape("leftHand", 4, "held")], [makeShape("rightLowerArm", 2, "arm")],
+      ], [undefined, undefined]),
+    ]);
+    const readers: ReturnType<typeof HumanArmTrajectoryAllowances> = HumanArmTrajectoryAllowances({
+      ...scope,
+      problem: {
+        ...scope.problem,
+        arms: [{ ...scope.problem.arms[0]!, held: carried }, scope.problem.arms[1]!],
+      },
+    });
+    const probe: number = HUMAN_ARM_SURFACE_PROBE;
+    for (const depth of [
+      readers.allowed(0, 0, probe, 0), readers.allowed(0, 0, probe, 1),
+      readers.inside(0, 0, 0, 0),
+      readers.between(0, 0, probe, 0), readers.between(1, 0, probe, 0),
+    ])
+      assert.ok(nclose(-depth + HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000, AutoMovieCoreFilmTolerance.RIGID, 1e-12));
+  });
+
   test("a displayed pair tightens both directions at its station alone", (): void => {
     const plain: IHumanArmPartnerFrame = makeFrame({
       surface: [

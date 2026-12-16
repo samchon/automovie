@@ -30,6 +30,7 @@ import type { HumanArmPart } from "../kinematics/HumanArmPart";
 import { prepareReachesHumanArmCluster } from "../kinematics/prepareReachesHumanArmCluster";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 import type { IHumanArmTrajectoryClustersCluster } from "../solver/IHumanArmTrajectoryClustersCluster";
+import { HUMAN_ARM_HELD_DEPTH } from "../solver/HUMAN_ARM_HELD_DEPTH";
 import { humanArmContactSkin } from "../solver/humanArmContactSkin";
 import { readHumanArmExcessBucket } from "../solver/readHumanArmExcessBucket";
 import type { BodyContacts } from "./BodyContacts";
@@ -454,8 +455,11 @@ export function prepareEmbedded(
             s.part,
             rested,
           );
+          const compression: number = shape.part < model.parts.length
+            ? skin
+            : Math.min(skin, HUMAN_ARM_HELD_DEPTH);
           const allowance: number = Math.min(
-            s.rigid === true ? 0 : -skin,
+            s.rigid === true ? 0 : -compression,
             pressed?.[j] ?? 0,
           );
           const known: IHumanArmTrajectoryOverlapEmbedded | undefined = out[places[row + j]!];
