@@ -20,9 +20,11 @@ Align added detail to the accepted skeleton's rest pose and joints. Changing the
 
 ### Fixed inputs
 
+<!-- @reference AutoMovieExport.IShapeFrame separates edited rest geometry from pose and skinning. -->
+
 Freeze mesh, skeleton, textures, source pose and transforms. Record units, handedness, up and forward axes, local and world transforms, rest and bind poses, hierarchy, joint IDs, pivots and attachment owners. Verify what pose the importer displays at rest.
 
-Inspect the required bones and every used influence, rigid accessories included.
+Keep rest construction separate from deformation. Apply each pose to the accepted rest shape and rig without rewriting the rest data. Inspect the required bones and every used influence, rigid accessories included.
 
 ### Binding
 
@@ -30,9 +32,17 @@ Inspect the required bones and every used influence, rigid accessories included.
 
 Map each deforming vertex to the joint palette and bind interpretation in use. Validate influence indices, finite weights, admitted sums and influence counts, parent relationships and coordinate conversion through the supported APIs.
 
-Give a rigid prop a transform or attachment, not a skin. Fit worn and ridden equipment to its wearer's own measured body, never at one offset copied across bodies. Examples are a sheath standing off the pelvis, a shoe along the foot's axis or a saddle on the barrel's section.
-
 Keep unknown joints and extra influences. A deliberate reduction is a new derivative whose error is measured and rendered at the required poses.
+
+### Attachments
+
+<!-- @reference Humanoit 6612ede, [rigid fit](https://github.com/azakhary/humanoit/blob/6612ede220f1366add3ab441c0e4e19cf3812ffe/src/clothing/jewelry.js#L26-L110) and [surface pins](https://github.com/azakhary/humanoit/blob/6612ede220f1366add3ab441c0e4e19cf3812ffe/src/clothing/pattern-fit.js#L184-L252). -->
+
+Fit a rigid attachment once to its carrier's measured surface at rest. Store the placement in the moving part's frame. Apply that part's transform once per pose without skinning the attachment. Check that its local vertices stay fixed. Refit when the supporting rest shape changes.
+
+For an attachment that follows a deforming mesh, select a triangle on the intended region with a compatible surface normal. Record the mesh owner and revision, the ordered triangle and the anchor's barycentric weights. Store the offset and orientation in a frame defined by a directed edge and the face normal.
+
+Reconstruct the weighted point and frame from the posed triangle before applying the local offset and orientation. If the triangle collapses or no longer has a verified correspondence, report the lost binding instead of snapping to another face.
 
 ## Weight sources
 
@@ -87,11 +97,21 @@ Check the API's linear and dual-quaternion skinning support and scale limits. Wh
 
 Keep proportions and control identities stable across detail variants. Recheck weights, rig assumptions and attachments when topology or proportions change.
 
+### Learned deformation
+
+<!-- @reference Unreal Engine 5.8, MLDeformerGeomCacheTrainingInputAnim.h pairs animation with target deformations. -->
+
+Consider a learned deformer only for a commissioned correction the supported rig cannot reproduce. Require paired poses and reference surfaces with verified usage rights and correspondence to the target mesh. Compare against the rig alone on withheld poses in the delivery tool. Report the residual error and the pose range tested.
+
 ### What survives export
+
+<!-- @reference reportGltfDisplacement bounds sampled node origins and excludes skin and surface offsets. -->
 
 Record which DCC operations produce the required deformation and which channels the exporter, ingest profile and runtime preserve. Check the ingest profile's subset of the interchange format.
 
-Keep cubic-spline channels as splines where the ingest profile accepts them. Otherwise bake evaluated results into kept channels or a supported fixed representation, preserving the original and the conversion's identity. Reduce baked keys only within a stated error bound, and record the bound with the conversion. Report required behavior the path cannot carry instead of exporting only the rest mesh.
+Keep cubic-spline channels as splines where the ingest profile accepts them. Otherwise bake evaluated results into kept channels or a supported fixed representation, preserving the original and the conversion's identity. Include lost controls in the [export report](inspection.md#export).
+
+Reduce baked keys only within recorded error bounds. Set a tighter displacement limit for each active contact and attachment socket from its permitted slip and clearance. Measure the accumulated error through the joint chain at the actual contact or attached point, including its offset from the joint.
 
 Compare evaluated source and imported deformation at matched times and views. Cover required corrective or facial states, attachments and nonuniform scale where the asset uses them. Judge visible error at the promised scale and verify the retained channels.
 

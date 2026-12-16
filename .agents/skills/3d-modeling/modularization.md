@@ -18,9 +18,11 @@ Match boundaries by direction and ordered landmarks. Compare lengths between suc
 
 ## Surface correspondence
 
-Keep source locations, physical connections and display vertices distinct. A UV split can duplicate a display vertex without opening a seam or adding mass.
+<!-- @reference AutoMovieExport.IShapePart and the [glTF winding rules](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes). -->
 
-Carry source coordinates and winding through cuts, reflection and reindexing. Recheck attachments after a topology change. Equal vertex counts and coincident positions cannot identify the surviving face.
+Keep source locations, physical connections and display vertices distinct. Map duplicates at UV or normal splits to the same physical vertex so they share its motion and count its mass once.
+
+Carry source coordinates and winding through cuts, reflection and reindexing. After reflection, check that face winding and transformed normals still point to the intended side. Recheck attachments after a topology change. Equal vertex counts and coincident positions cannot identify the surviving face.
 
 ## Source modules
 

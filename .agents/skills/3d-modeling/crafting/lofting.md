@@ -4,9 +4,11 @@ Build surfaces from related sections and guides. Choose lofting by [representati
 
 ## One section family
 
+<!-- @reference AutoMovieCoreViewChain and AutoMovieCoreLoftSectionSource. -->
+
 Define the path, section planes, frames and stations from independent [dimensions](construction.md#dimensions). Derive guides from the family and spans from corresponding feature parameters. Constrain the joins.
 
-Declare each section's plane and frame. A bone-relative family can take sections normal to its path, carried along it by a rotation-minimizing frame, the frame that twists least.
+A bone-relative family can take sections normal to its path, carried by a rotation-minimizing frame. On closed sections, align the starting landmark and traversal direction before matching corresponding features. Trace the guides for unintended twist.
 
 Declare the common plane and each contributing curve's plane and frame map. Verify the maps and use each published measurement's prescribed plane.
 
@@ -52,6 +54,10 @@ Seed a traced intersection from shared landmarks. Near a closed end, carry the t
 
 ## Sampling
 
+<!-- @reference AutoMovieCoreContourLoftCurves64 and AutoMovieCorePlanarRegion. -->
+
+For physical spacing, place samples by arc length. Equal parameter steps need not cover equal distances. Retain feature boundaries and refine high-curvature spans until the chords meet the error budget.
+
 Place spline-net controls at their Greville abscissae, the averages of their knots.
 
 Match knot spacing to the wall's feature scale. Closer knots can reproduce surface steps. Use inflection lines or reliefs for finer features.
@@ -60,13 +66,15 @@ Sample edge rolls at intervals of at most one quarter of the roll width across n
 
 ## Fitting and verification
 
+<!-- @reference AutoMovieCoreViewChain checks the minimum phase derivative numerator over each arc. -->
+
 Fit named coefficients after registration under matched measurement conditions. Preserve independent dimensions. Hold out shapes, sections or views. Check for local regressions.
 
 Construct each value geometry gives in closed form, such as an inflection's tangent from its neighboring anchors. Leave the optimizer only the remaining freedoms.
 
 Fair measured sections at the intended feature scale before fitting conic arcs. Use the remaining arcs to locate outlines and inflection lines. Compare clay renders of the loft and source with matched cameras.
 
-Check every section against the operator's admission criteria, at and between fitted stations. Use stored precision and keep a margin from admission limits.
+Check every section at stored precision and keep a margin from the operator's admission limits. Bound extrema between fitted stations by checking endpoints, stationary points and breaks or by enclosing the range over each span. Leave inconclusive intervals unverified.
 
 When a fit misses, find what binds it before refitting:
 

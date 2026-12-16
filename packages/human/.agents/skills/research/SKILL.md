@@ -36,6 +36,12 @@ Many current parameter-based formulas and specimen priors in `packages/human` ar
 
 Treat existing formulas and parameter presets as replaceable starting points rather than established ground truth. Before extending a formula, audit its geometric or anatomical assumptions and single-specimen limits, keep unresolved approximations documented in code comments, and replace provisional heuristics with general anatomical or geometric models as evidence becomes available.
 
+## Missing observations
+
+Keep each observation with its protocol and source. Leave unobserved sites absent in the author input. Mark mirrored values, survey predictions and defaults as inferences in the resolved person. A population correlation can guide a missing dimension. Require separate anatomical or geometric evidence to reject a measured combination.
+
+Carry measurement error and prediction uncertainty separately. Propagate their joint ranges through the construction, preserving dependencies between estimates from the same observations. Bound extrema over the feasible inputs before claiming a clearance or fit. Report an unknown bound when only samples or point estimates are available.
+
 ## Removing failed trials
 
 Remove any trial path or special case that lacks a geometric or anatomical cause or degrades unaffected regions. Leave no superseded fallback branch or dead trial code in source.

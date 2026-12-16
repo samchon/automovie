@@ -4,6 +4,8 @@
 
 ## Decoding
 
+Follow [ingest](.agents/skills/ingest/SKILL.md) when interpreting source coordinates, adopting external motion or preparing timed audio features.
+
 Keep public decoders under `AutoMovieIngest<Format>`. Read bytes or parsed documents deterministically. Bound sizes before allocation and give a clear reason for rejecting unsupported or malformed input, as in [P6 PPM](src/image/AutoMovieIngestPpmImage.ts). Build test inputs directly from the format specification.
 
 ## Conversion

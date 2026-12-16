@@ -2,7 +2,7 @@
 
 ## Share a value
 
-Group pure calculations by law, ordered operands, revisions, frame ancestry, clock, side and numerical policy. Check exact equality after a hash match, including signed zero. Share only within a proven lifetime when identity is unobservable.
+Index pure calculations by law, ordered operands, revisions, frame ancestry, clock, side and numerical policy. Intern equal constants through that index to avoid comparing every pair. Check exact equality after a hash match, including signed zero. Share only within a proven lifetime when identity is unobservable.
 
 Let the first demanded occurrence produce the value. Point other consumers to it without forcing an earlier unused call. Preserve each occurrence's checks, draws, events and publications. The strongest contributor cannot stand in for the others.
 

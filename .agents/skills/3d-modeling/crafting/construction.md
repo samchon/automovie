@@ -2,7 +2,9 @@
 
 ## Representation
 
-Choose a representation for each part by the dimensions, motion and silhouette it must preserve. Optimize each part within that representation.
+<!-- @reference IAutoMovieRevolveProfile, revolveProfile and AutoMovieCoreViewChain. -->
+
+Choose the simplest representation that preserves each part's required dimensions, motion and silhouette exactly. Optimize each part within that representation. Before adding a control, identify the required degree of freedom missing under the existing constraints.
 
 | Representation | The form |
 | --- | --- |
@@ -12,13 +14,19 @@ Choose a representation for each part by the dimensions, motion and silhouette i
 | Implicit surfaces such as [metaballs](#metaballs) | Rounded masses that blend into one rigid part |
 | Formula fields, such as displacement | Fine detail over any of these |
 
-Combine methods at shared connections. For a car door, dimension the opening, hinge axis and latch from the body frame. Loft the outer panel to the door rim and attach the trim in the door frame.
-
-Identify which geometry supplies mass, collision and contact sites. Count each part's mass once. Bind the trim to the moving door and check that the hand still meets the handle and the panel and trim clear the body throughout the door's travel.
+Combine methods at shared connections. For a car door, dimension the opening, hinge axis and latch from the body frame. Loft the outer panel to the door rim and attach the trim in the moving door's frame. Check that the hand meets the handle and both panel and trim clear the body throughout travel.
 
 Compare placement bounds and support surfaces with detail off and on. Even a decorative mesh without mass can extend a desk's bounds. Check that objects still rest on the intended tabletop and that the desk fits its space.
 
-Build code CAD from dimensioned primitives with extrusion, revolution, sweeps and Boolean operations. Use installed operations or an established kernel for Booleans and offsets. Generate vertices and faces from dimensioned formulas, and draw the construction beside the result to trace defects to their inputs.
+Build code CAD from dimensioned primitives, extrusions and sweeps. For rotational symmetry, revolve a profile of radius against axial position about the symmetry axis. Use rational quadratic arcs for exact conics. Use installed operations or an established kernel for Booleans and offsets. Generate vertices and faces from the dimensioned formulas. Draw the construction beside the result to trace defects to their inputs.
+
+## Mass properties
+
+<!-- @reference AutoMovieCorePhysicalInertiaTensor.prepareCompute and the parallel-axis theorem. -->
+
+Identify which geometry supplies mass, collision and contact sites. To derive mass, integrate density over the occupied volume, excluding cavities and counting shared material once. For a thin shell use mass per area over its surface.
+
+For positive mass, divide the first mass moment by mass to locate the centre. Derive any required inertia about that centre from the second mass moments. Weight the placed centres of an assembly by mass. Before summing inertias, rotate and shift each tensor to the same frame and origin.
 
 ## Metaballs
 
@@ -78,9 +86,13 @@ Let `d` be distance in meters, `θ` vertical field of view and `H` image height 
 
 ### Segment budget
 
+<!-- @reference Humanoit 6612ede, [accessory admission](https://github.com/azakhary/humanoit/blob/6612ede220f1366add3ab441c0e4e19cf3812ffe/src/content/accessories.js#L39-L50). -->
+
 For a circle of radius `r > 0`, use the smaller of one pixel footprint `1 / p` meters and any required contact or clearance tolerance as the positive chord error budget `e`. A full circle needs at least `n = ceil(π / (2 asin(sqrt(min(e / r, 0.5) / 2))))` equal segments. The cap keeps at least three sides even at a distance. Respect the builder's minimum and retain required contact points. For partial arcs, keep both endpoints and apply the same error budget to each chord.
 
 For example, with `H` 1080, `θ` 50 degrees and `r` 0.25 m, the budget is 17 segments at 5 m and 9 at 20 m.
+
+Before generating geometry, bound the output from the selected resolution, repeats and vertex splits. Reject counts beyond the consumer's limits before allocation. Compare emitted counts with the bound at the limits.
 
 Measure cost at this resolution. Preserve the error budget and functional constraints when simplifying.
 

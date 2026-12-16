@@ -10,6 +10,8 @@ A pause keeps the arrived pose in its support frame. On a moving platform that p
 
 When transferring motion, refit to the target proportions and joint limits. To infer a planted interval, check both height and speed relative to the support over the entire interval. A sliding foot can stay at ground height.
 
+For a root pelvis constrained by the floor, measure vertical travel from standing. Scale descent by target over source standing crotch height to preserve the fraction of clearance used. Preserve ascent in metres when the action specifies a rise. Test a crouch and a jump on both rigs, including the change of scale at neutral.
+
 ## Coordinate participants
 
 Read a known partner trajectory at the event. If both paths are free, solve one meeting frame and time for both. Specify which participant can absorb translation and rotation errors. Preserve fixed roles.
@@ -17,3 +19,9 @@ Read a known partner trajectory at the event. If both paths are free, solve one 
 During a handover both participants may touch the object. One trajectory governs it throughout. Specify when control passes, which contacts persist and when the first participant can withdraw.
 
 For a moving impact surface, resolve the response relative to the surface velocity at the contact point, then restore that motion. A speed bound alone cannot supply the velocity.
+
+## Change garment supports
+
+Track the same material points from hanger to grip to wearer. For a smooth transfer, match the incoming anchor to the outgoing position and velocity. Preserve particle state through release. Schedule unsupported intervals explicitly.
+
+Check the limb passage against the opening at its current closure state. Schedule each fastener change with its grip and brace contacts. On removal, establish the next support before releasing the last one unless the item should fall.

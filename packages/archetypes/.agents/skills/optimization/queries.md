@@ -3,6 +3,8 @@
 | Requested fact | Required work after input checks |
 | --- | --- |
 | Point or section on a generating surface | Evaluate the local formula at the requested coordinates. |
+| Height of a table's upper face | Resolve the top slab and read the table height directly. Subtracting and adding slab thickness can change rounding. |
+| Lowest point on an upright circular wheel | Take the placed axle centre minus one radius along world up. Compare its height with level ground to test contact. |
 | Surviving boundary or attachment | Include every join, cut or deformation that can alter the region, including later operations. |
 | Delivered triangle | Follow the final tessellation, winding and index remapping. |
 | Prescribed total mass | Read the accepted total directly. |

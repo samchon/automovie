@@ -7,4 +7,5 @@ Archetypes builds parametric objects and animals. It supplies geometry, physical
 | Choose the least work that gives an exact answer | [Optimization](.agents/skills/optimization/SKILL.md) |
 | Plan shared calculations and reuse results across edits | [Compiler](.agents/skills/compiler/SKILL.md) |
 | Define a family, its proportions and usable contacts | [Construction](.agents/skills/construction/SKILL.md) |
+| Draft a garment, fit it or assess dressing | [Garments](.agents/skills/garments/SKILL.md) |
 | Check the finished form, edit isolation and cost | [Verification](.agents/skills/verification/SKILL.md) |

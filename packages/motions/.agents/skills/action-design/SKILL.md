@@ -20,3 +20,5 @@ Scale reach and clearance from the actual geometry. Derive timing from distance,
 Separate stable character traits from variation between repetitions. Draw by seed, occurrence and quantity so an unrelated branch cannot change the draw.
 
 Vary only freedoms the action leaves open. Ground physical ranges in measurements and identify artistic choices as such. Recheck the outcome after variation.
+
+Use motion matching only with a licensed corpus that covers the required entries, exits and contacts. Hold out complete performances and compare transition errors and search cost with the procedural action. Keep a deterministic fallback for uncovered queries.

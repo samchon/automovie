@@ -15,3 +15,9 @@ Count expensive work inside commands too. Fewer calls can hide unchanged candida
 Observe decisions without forcing lazy reads. Disable trace allocation outside measurement. Compare behavior with tracing on and off and measure its overhead separately.
 
 Require a measured consumer before adding an optimization. Include planning cost when comparing with direct execution. Keep a direct kernel where planning costs more than it saves.
+
+## Compare execution policies
+
+Keep one semantic plan across optimization settings. Disable a rewrite in isolation and replay the same inputs. Reject a setting that changes bindings, event order, diagnostics or accepted actions.
+
+Before reducing precision, bound the resulting displacement at the longest affected lever. Test nearly touching surfaces and inputs on both sides of a decision threshold on each target backend. Retain the original precision where the bound can change a verdict.

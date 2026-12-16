@@ -4,7 +4,7 @@ Record bindings, seeds, live observations in order, requested channels and times
 
 ## Challenge playback
 
-Read a late instant first, then seek forward, backward, repeatedly and in shuffled order with independent readers. Compare identical seconds across frame rates. Include the nearest representable times on both sides of seams. Require the same answers without warm-up or skipped frames.
+Read a late instant first, then seek forward, backward, repeatedly and in shuffled order with independent readers. Compare identical seconds across frame rates. Include the nearest representable times on both sides of seams. Count reads to prove that a direct seek needs neither warm-up nor evaluation of intervening frames.
 
 Compare values, rates, contact intervals, event order, warnings, refusal order and usable prefixes separately. Exercise a successful miss, an inactive throwing reader and a reached failure.
 

@@ -1,0 +1,27 @@
+# Anatomical connections
+
+Apply [lofting connections](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#connections) and select the Human operator by anatomy and topology.
+
+| Connection | Human operator |
+| --- | --- |
+| A child leaves a surface along a drawn line | Landmark port (nose, eyelid) |
+| Children leave a parent's end (digits, arm) | [Root merge](../../../docs/techniques/root-merge.md) |
+| Two children divide one parent end | Saddle split (crotch) |
+| Two compatible open ends continue one field | Continuation |
+| A part rises round a closed root and folds back (auricle) | [Ear rings](../../../docs/techniques/ear-rings.md) |
+| One defined volume enters another | Seeded merge |
+| A recess or opening removes a defined volume | Difference or trim |
+
+The parent owns its shared loop and publishes the original curve and available transverse derivatives. The child starts at those values under the declared frame and parameter maps. Correct gaps, folds and unsupported turns at the owning source curve.
+
+## Check the interface
+
+For a port, cut the parent in the port bone's frame. Check the loop against its landmarks.
+
+For a root merge, close the parent with a dome. Loft each child back into it and verify that the surfaces cross around the entire root.
+
+For a split, stop at the last regular common section. Follow the measured web from the fork to its saddle.
+
+For an ear, loft one family of closed rings. Join the first ring to the head through a port.
+
+Compare the [armscye](../../../docs/techniques/armscye-join.md) and [joint construction](../../../docs/techniques/joint-logic.md) when a moving limb changes the shape of its opening.
