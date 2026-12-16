@@ -11,40 +11,41 @@ import type { IFixedHumanHandover } from "../../action-preparation/IFixedHumanHa
 import { same } from "../../arm-trajectory/clearance/human-arm-seed/same";
 import type { GraspStance } from "../../body-kinematics/prepare-human-grasp-search/GraspStance";
 import { sameInputsTransform } from "../../locomotion/stationary-seat-admission/sameInputsTransform";
-import type { IPushGripFits } from "./IPushGripFits";
-import type { IPushGripReading } from "./IPushGripReading";
+import type { IGripFits } from "./IGripFits";
+import type { IGripReading } from "./IGripReading";
 
 /**
- * Pass private push-arm solves from placement to a later reading of the same action.
+ * Pass private arm solves from placement to settlement of the same action.
  *
- * The stance has already resolved world legs and the push has already read its
- * path. A slot only locates a possible match. Check the assembled support once,
+ * The stance has resolved world legs and the caller has read its material
+ * targets. A slot only locates a possible match. Check the assembled support once,
  * then the actual strain goal, including the opening arm reference, on every
  * visit. Never inspect another limb's live constraints or skip material checks.
  */
-export function preparePushGripFits(
+export function prepareGripFits(
   body: IAutoMovieMotionHumanBody,
   handover: IFixedHumanHandover | undefined,
+  source: "pushGrips" | "affordanceGrips" | "pickupGrips",
 ): ((pose: IAutoMoviePose, fit: GraspStance) => GraspStance) | undefined {
   const fixed: IFixedHumanHandover["fixed"] = handover?.fixed;
   if (fixed === undefined) return undefined;
   const placing: boolean = handover?.placing === true;
-  if (!placing && fixed.pushGrips === undefined) return undefined;
-  const stances: IPushGripFits[] = (fixed.pushGrips ??= []);
+  if (!placing && fixed[source] === undefined) return undefined;
+  const stances: IGripFits[] = (fixed[source] ??= []);
   let index: number = 0;
   return (pose: IAutoMoviePose, fit: GraspStance): GraspStance => {
     const ordinal: number = index++;
     if (placing) {
-      const current: IPushGripFits = { body, pose, arms: { left: [], right: [] } };
+      const current: IGripFits = { body, pose, arms: { left: [], right: [] } };
       stances[ordinal] = current;
       return bind(current);
     }
-    const prior: IPushGripFits | undefined = stances[ordinal];
+    const prior: IGripFits | undefined = stances[ordinal];
     if (prior === undefined || prior.body !== body || !matches(prior.pose, pose))
       return fit;
     return bind(prior);
 
-    function bind(source: IPushGripFits): GraspStance {
+    function bind(stance: IGripFits): GraspStance {
       const next: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
       return (limbs: IAutoMovieMotionHumanPosture["limbs"]): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
         const { leftArm, rightArm } = limbs;
@@ -54,13 +55,13 @@ export function preparePushGripFits(
         const goal: IAutoMovieHumanLimbGoal | undefined = leftArm ?? rightArm;
         if (goal === undefined) return fit(limbs);
         const side: AutoMovieHumanSide = leftArm === undefined ? "right" : "left";
-        const row: IPushGripReading[] = source.arms[side];
+        const row: IGripReading[] = stance.arms[side];
         if (placing) {
           const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = fit(limbs);
           row.push({ goal, fitted });
           return fitted;
         }
-        const earlier: IPushGripReading | undefined = row[next[side]++];
+        const earlier: IGripReading | undefined = row[next[side]++];
         return earlier !== undefined && same(earlier.goal, goal) ? earlier.fitted : fit(limbs);
       };
     }

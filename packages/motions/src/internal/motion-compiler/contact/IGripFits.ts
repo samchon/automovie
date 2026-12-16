@@ -4,11 +4,11 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { IPushGripReading } from "./IPushGripReading";
+import type { IGripReading } from "./IGripReading";
 
 /** Private arm fits at one resolved support, retained only by the placed action. */
-export interface IPushGripFits {
+export interface IGripFits {
   body: IAutoMovieMotionHumanBody;
   pose: IAutoMoviePose;
-  arms: Record<AutoMovieHumanSide, IPushGripReading[]>;
+  arms: Record<AutoMovieHumanSide, IGripReading[]>;
 }

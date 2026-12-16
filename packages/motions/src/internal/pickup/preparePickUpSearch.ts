@@ -32,6 +32,7 @@ import {
 } from "../grasp/prepareHumanGraspPlacements";
 import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareGripFits } from "../motion-compiler/contact/prepareGripFits";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
 import { prepareReaches as pickUpPosturePrepareReaches } from "./pick-up-posture/prepareReaches";
@@ -225,8 +226,15 @@ export function preparePickUpSearch(
   }
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side);
+  // Each pass still chooses and clears its own stances. Only the single-arm
+  // solve at an equal assembled support and wrist may cross into settlement.
+  const reuse: ReturnType<typeof prepareGripFits> =
+    closure === undefined && carried === undefined && use === undefined && demands === undefined &&
+    context.carrier === undefined && context.stops === undefined
+      ? prepareGripFits(body, context.handover, "pickupGrips")
+      : undefined;
   const searchFrom: ReturnType<typeof prepareHumanGraspSearch> =
-    prepareHumanGraspSearch(body, side, true);
+    prepareHumanGraspSearch(body, side, true, undefined, reuse);
   const entryPlacements: ReturnType<typeof prepareHumanGraspPlacements> =
     use === undefined
       ? prepareHumanGraspPlacements(declared, tilted, goal, [], demands === undefined)

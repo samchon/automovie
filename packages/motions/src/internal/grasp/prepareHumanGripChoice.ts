@@ -35,6 +35,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { prepareOffset as prepareHandOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareGripFits } from "../motion-compiler/contact/prepareGripFits";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
@@ -229,8 +230,15 @@ export function prepareHumanGripChoice(
     props.stances === undefined && props.use === undefined
       ? prepareFixedGraspPlacements(context, side, posture, bend)
       : {};
+  // Only material turns and fixed rides own every input to their arm goals.
+  // Keep courses, authored bends and later actions on their own readers.
+  const reuse: ReturnType<typeof prepareGripFits> =
+    use === undefined && demands === undefined && props.course === undefined && props.stances === undefined &&
+    props.openingBend === undefined && context.carrier === undefined && context.stops === undefined
+      ? prepareGripFits(body, context.handover, "affordanceGrips")
+      : undefined;
   const search: ReturnType<ReturnType<typeof prepareHumanGraspSearch>> =
-    prepareHumanGraspSearch(body, side, true, props.stances)(posture, bend, required === undefined);
+    prepareHumanGraspSearch(body, side, true, props.stances, reuse)(posture, bend, required === undefined);
   const rides: readonly IAutoMovieRigidTransform[] = props.rides ?? [];
   // Each later placement the prop rides to, as the frame its wrist is placed in.
   const riders: readonly ((

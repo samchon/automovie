@@ -23,7 +23,7 @@ import { graspPlacement } from "../../grasp/graspPlacement";
 import { prepareHumanLimbReference } from "../../mobility-aids/crutches/prepareHumanLimbReference";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
-import { preparePushGripFits } from "./preparePushGripFits";
+import { prepareGripFits } from "./prepareGripFits";
 
 test("two hands rank the same turns as exhaustive fitting and only share solved arm goals", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -36,7 +36,7 @@ test("two hands rank the same turns as exhaustive fitting and only share solved 
   const checks: string[] = [];
   const branches: string[] = [];
   function bind(owner: typeof placed): GraspStance {
-    const reuse: NonNullable<ReturnType<typeof preparePushGripFits>> = preparePushGripFits(body, owner)!;
+    const reuse: NonNullable<ReturnType<typeof prepareGripFits>> = prepareGripFits(body, owner, "pushGrips")!;
     return prepare(posture, undefined, (pose: IAutoMoviePose, fit: GraspStance): GraspStance =>
       reuse(pose, (goals: IAutoMovieMotionHumanPosture["limbs"]): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
         ++fits;
@@ -125,7 +125,7 @@ test("an altered support, elbow or opening reference invalidates the arm fit", a
   let calls: number = 0;
   const fit: GraspStance = prepareGraspStance(body)(posture, pose);
   function read(owner: typeof placed, support: IAutoMoviePose, limbs: IAutoMovieMotionHumanPosture["limbs"]): void {
-    preparePushGripFits(body, owner)!(support, (goals: IAutoMovieMotionHumanPosture["limbs"]): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
+    prepareGripFits(body, owner, "pushGrips")!(support, (goals: IAutoMovieMotionHumanPosture["limbs"]): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
       ++calls;
       return fit(goals);
     })(limbs);

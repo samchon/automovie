@@ -84,6 +84,7 @@ export function prepareHumanGraspSearch(
   side: AutoMovieHumanSide,
   fixedPosture: boolean = false,
   stances?: ReadonlyMap<IAutoMovieMotionHumanPosture, () => GraspStance>,
+  reuse?: Parameters<ReturnType<typeof prepareGraspStance>>[2],
 ): (
   posture: IAutoMovieMotionHumanPosture,
   bend: IAutoMovieVector3,
@@ -112,7 +113,7 @@ export function prepareHumanGraspSearch(
       let fixed: GraspStance | undefined;
       if (key.posture.rotation === undefined && key.posture.digits === undefined) {
         if (prepareStance !== undefined && key.posture === posture)
-          fixed = (stance ??= prepareStance(posture));
+          fixed = (stance ??= prepareStance(posture, undefined, reuse));
         else fixed = stances?.get(key.posture)?.();
       }
       return evaluate(key, reference, full, handJudge, fixed);

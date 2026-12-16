@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-/** A push course constructs the entire goal from its wrist, elbow and opening reference. */
-export interface IPushGripReading {
+/** A material candidate owns its wrist, elbow and opening reference. */
+export interface IGripReading {
   goal: IAutoMovieHumanLimbGoal;
   fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
 }

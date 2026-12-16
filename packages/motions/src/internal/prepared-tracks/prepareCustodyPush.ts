@@ -36,7 +36,7 @@ import type { GraspStance } from "../body-kinematics/prepare-human-grasp-search/
 import { prepareGraspStance } from "../body-kinematics/prepare-human-grasp-search/prepareGraspStance";
 import { compileLimbTracks } from "../motion-compiler/contact/compileLimbTracks";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
-import { preparePushGripFits } from "../motion-compiler/contact/preparePushGripFits";
+import { prepareGripFits } from "../motion-compiler/contact/prepareGripFits";
 import { prepareHumanGripChoice } from "../grasp/prepareHumanGripChoice";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -363,7 +363,7 @@ export function prepareCustodyPush<Instant extends string>(
   // Settlement still samples the carrier and checks every displayed grip.
   // The arm fits and the curve have different input sets.
   const handover: IFixedHumanHandover | undefined = context.handover;
-  const reuseGrip: ReturnType<typeof preparePushGripFits> = preparePushGripFits(context.body, handover);
+  const reuseGrip: ReturnType<typeof prepareGripFits> = prepareGripFits(context.body, handover, "pushGrips");
   const plans: NonNullable<IFixedHumanHandover["fixed"]>["push"] =
     handover?.fixed === undefined ? undefined : (handover.fixed.push ??= []);
   let ordinal: number = 0;
