@@ -1,0 +1,244 @@
+import { AutoMovieCoreRandom } from "@automovie/core";
+
+import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
+import type { IHumanLashLaw } from "./IHumanLashLaw";
+import type { IHumanLashMargin } from "./IHumanLashMargin";
+import type { IHumanLashRoot } from "./IHumanLashRoot";
+import type { IHumanLashRow } from "./IHumanLashRow";
+import { readHumanLashFrame } from "./readHumanLashFrame";
+import { readHumanLashTangent } from "./readHumanLashTangent";
+
+/**
+ * Place one lid's lashes on its rest margin.
+ *
+ * The lash-bearing span is the ciliary line between the canthal exclusions,
+ * narrowed to the longest run of vertices whose margin is at least the law's
+ * least depth deep. Density falls from the law's value at the middle of the
+ * span to its corner fraction at both ends as `c + (1 - c) sin(pi u)`, so the
+ * count over the span is `density S (c + 2 (1 - c) / pi)`, rounded down. Root
+ * `i` takes the arc where the cumulative count reaches `i + 1/2` plus its
+ * jitter, which keeps the medial-to-lateral order.
+ *
+ * Every per-lash variation reads a Philox4x32-10 block counted by side, lid,
+ * order and channel, so a lash keeps its values whatever else is generated.
+ * Length follows a sine-squared profile rising from the law's shortest
+ * fraction at both ends to one at its peak, less the lash's spread; the row
+ * is then scaled so its longest lash is exactly `longest` times the row's
+ * length ratio.
+ *
+ * @param margin The lid's recovered margin.
+ * @param positions Rest skin positions, metres.
+ * @param law The lash law.
+ * @param longest Authored longest upper lash, metres.
+ * @param diagnostics Receives the located fault when the row cannot exist.
+ * @returns The row, or null after appending its fault.
+ */
+export function prepareHumanLashRow(
+  margin: IHumanLashMargin,
+  positions: ArrayLike<number>,
+  law: IHumanLashLaw,
+  longest: number,
+  diagnostics: IHumanLashDiagnostic[],
+): IHumanLashRow | null {
+  const { side, row, anterior, arc, posterior }: IHumanLashMargin = margin;
+  const rule: IHumanLashLaw.IRow = law[row];
+  const path: string = `$skin.eyelid.${side}.${row}`;
+  function fault(vertex: number | null, reason: string): null {
+    diagnostics.push({ side, row, path, vertex, reason });
+    return null;
+  }
+  const count: number = anterior.length;
+  const total: number = arc[count - 1]!;
+  const frame: Float64Array = new Float64Array(12);
+  function stencil(edge: number): [number, number, number, number] {
+    return [
+      anterior[Math.max(0, edge - 1)]!,
+      anterior[edge]!,
+      anterior[edge + 1]!,
+      anterior[Math.min(count - 1, edge + 2)]!,
+    ];
+  }
+  // The posterior point in the plane normal to the margin through the root,
+  // nearest the root: the opposite end of the margin's column.
+  function opposite(): [number, number] | null {
+    let best: number = Infinity;
+    let found: [number, number] | null = null;
+    for (let j: number = 0; j + 1 < posterior.length; ++j) {
+      const a: number = 3 * posterior[j]!;
+      const b: number = 3 * posterior[j + 1]!;
+      let from: number = 0;
+      let to: number = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        from += (positions[a + k]! - frame[k]!) * frame[3 + k]!;
+        to += (positions[b + k]! - frame[k]!) * frame[3 + k]!;
+      }
+      if (from === to || from * to > 0) continue;
+      const v: number = from / (from - to);
+      const distance: number = Math.hypot(
+        positions[a]! + v * (positions[b]! - positions[a]!) - frame[0]!,
+        positions[a + 1]! + v * (positions[b + 1]! - positions[a + 1]!) - frame[1]!,
+        positions[a + 2]! + v * (positions[b + 2]! - positions[a + 2]!) - frame[2]!,
+      );
+      if (distance < best) {
+        best = distance;
+        found = [j, v];
+      }
+    }
+    return found;
+  }
+  // Margin depth at each ciliary vertex.
+  const deep: boolean[] = [];
+  for (let k: number = 0; k < count; ++k) {
+    const edge: number = Math.min(k, count - 2);
+    const weight: number = k - edge;
+    if (!readHumanLashTangent(positions, stencil(edge), weight, frame)) {
+      deep.push(false);
+      continue;
+    }
+    const column: [number, number] | null = opposite();
+    deep.push(column !== null && readHumanLashFrame(positions, {
+      edge: stencil(edge), weight,
+      posterior: [posterior[column[0]]!, posterior[column[0] + 1]!],
+      posteriorWeight: column[1], away: 1,
+    }, frame) >= law.minimumShelfDepth);
+  }
+  const low: number = rule.medialExclusion;
+  const high: number = total - rule.lateralExclusion;
+  let start: number = 0;
+  let end: number = 0;
+  for (let k: number = 0; k < count;) {
+    if (!deep[k]) {
+      ++k;
+      continue;
+    }
+    let last: number = k;
+    while (last + 1 < count && deep[last + 1]) ++last;
+    const from: number = Math.max(low, arc[k]!);
+    const to: number = Math.min(high, arc[last]!);
+    if (to - from > end - start) {
+      start = from;
+      end = to;
+    }
+    k = last + 1;
+  }
+  const span: number = end - start;
+  if (!(span > 0))
+    return fault(null, "no lash-bearing margin lies between the canthal exclusions");
+  const corner: number = rule.cornerDensity;
+  // G(u), the cumulative density over the span as a fraction of the middle's.
+  const whole: number = corner + 2 * (1 - corner) / Math.PI;
+  const lashes: number = Math.floor(rule.density * span * whole);
+  if (lashes < 1) return fault(null, "the lash-bearing margin is too short for one lash");
+  const sideWord: number = side === "left" ? 0 : 1;
+  const rowWord: number = row === "upper" ? 0 : 1;
+  const roots: IHumanLashRoot[] = [];
+  const nominal: number[] = [];
+  for (let order: number = 0; order < lashes; ++order) {
+    const block: [number, number, number, number] = AutoMovieCoreRandom.philox4x32(
+      [order, rowWord, sideWord, 0], KEY,
+    );
+    const h0: number = block[0] / UNIT;
+    const h1: number = block[1] / UNIT;
+    const h2: number = block[2] / UNIT;
+    const h3: number = block[3] / UNIT;
+    const h4: number = AutoMovieCoreRandom.philox4x32([order, rowWord, sideWord, 1], KEY)[0] / UNIT;
+    const u: number = invert((order + 0.5 + rule.jitter * (2 * h0 - 1)) / lashes * whole);
+    const s: number = start + u * span;
+    // The edge whose rest interval holds s; zero-length edges hold nothing.
+    let lo: number = 0;
+    let hi: number = count - 1;
+    while (hi - lo > 1) {
+      const mid: number = (lo + hi) >> 1;
+      if (arc[mid]! <= s) lo = mid;
+      else hi = mid;
+    }
+    while (lo > 0 && arc[lo + 1] === arc[lo]) --lo;
+    while (lo + 2 < count && arc[lo + 1] === arc[lo]) ++lo;
+    const extent: number = arc[lo + 1]! - arc[lo]!;
+    const weight: number = Math.min(1, Math.max(0, (s - arc[lo]!) / extent));
+    const edge: [number, number, number, number] = stencil(lo);
+    if (!readHumanLashTangent(positions, edge, weight, frame))
+      return fault(edge[1], "the ciliary line has no tangent at a root");
+    const column: [number, number] | null = opposite();
+    if (column === null) return fault(edge[1], "no posterior margin lies opposite a root");
+    const binding: Pick<IHumanLashRoot, "edge" | "weight" | "posterior" | "posteriorWeight" | "away"> = {
+      edge, weight,
+      posterior: [posterior[column[0]]!, posterior[column[0] + 1]!],
+      posteriorWeight: column[1],
+      away: 1,
+    };
+    if (!(readHumanLashFrame(positions, binding, frame) > 0))
+      return fault(edge[1], "the margin has no depth at a root");
+    // At rest the upper lid's away axis points up and the lower lid's down.
+    const rise: number = frame[10]!;
+    if (rise === 0) return fault(edge[1], "the margin frame does not separate the lids at a root");
+    const away: 1 | -1 = (rise > 0) === (row === "upper") ? 1 : -1;
+    nominal.push(
+      (rule.shortest + (1 - rule.shortest) * bump(u, rule.peak)) * (1 - rule.lengthSpread * h1),
+    );
+    roots.push({
+      side, row, order,
+      arc: s,
+      edge,
+      weight,
+      shelf: margin.shelf[3 * lo + 2]!,
+      posterior: binding.posterior,
+      posteriorWeight: binding.posteriorWeight,
+      away,
+      length: 0,
+      lift: rule.lift + rule.liftSpread * (2 * h2 - 1),
+      curl: rule.curl + rule.curlSpread * (2 * h3 - 1),
+      fan: rule.fan * (2 * u - 1) + rule.fanSpread * (2 * h4 - 1),
+      radius: rule.diameter / 2,
+    });
+  }
+  const target: number = rule.lengthRatio * longest;
+  const peak: number = Math.max(...nominal);
+  const tallest: number = nominal.indexOf(peak);
+  roots.forEach((root: IHumanLashRoot, index: number): void => {
+    root.length = index === tallest ? target : target * (nominal[index]! / peak);
+  });
+  const middle: number = total / 2;
+  return {
+    side,
+    row,
+    law: rule,
+    margin: total,
+    span: [start, end],
+    central: roots.filter((root: IHumanLashRoot): boolean => Math.abs(root.arc - middle) <= 0.001).length,
+    longest: target,
+    roots,
+  };
+
+  // The span fraction where the cumulative density reaches `value`.
+  // Newton's method on the increasing G, kept inside a shrinking bracket.
+  function invert(value: number): number {
+    let below: number = 0;
+    let above: number = 1;
+    let u: number = value / whole;
+    for (let step: number = 0; step < 64; ++step) {
+      const error: number = corner * u + (1 - corner) * (1 - Math.cos(Math.PI * u)) / Math.PI - value;
+      if (error > 0) above = u;
+      else below = u;
+      let next: number = u - error / (corner + (1 - corner) * Math.sin(Math.PI * u));
+      if (!(next > below && next < above)) next = (below + above) / 2;
+      if (Math.abs(next - u) <= 1e-15) return next;
+      u = next;
+    }
+    return u;
+  }
+}
+
+/** Philox key words, the ASCII of "lash" and "root". */
+const KEY: readonly [number, number] = [0x6c617368, 0x726f6f74];
+
+/** One past the largest unsigned 32-bit word. */
+const UNIT: number = 4294967296;
+
+/** Sine-squared rise from zero at both ends of [0, 1] to one at `peak`. */
+function bump(u: number, peak: number): number {
+  const s: number = u <= peak
+    ? Math.sin((Math.PI * u) / (2 * peak))
+    : Math.sin((Math.PI * (1 - u)) / (2 * (1 - peak)));
+  return s * s;
+}
