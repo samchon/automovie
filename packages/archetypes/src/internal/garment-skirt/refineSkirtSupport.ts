@@ -35,15 +35,21 @@ export function refineSkirtSupport(
   reserve: number,
   loads: Float64Array,
   entry: Float64Array,
-  candidates: readonly Contact.ISupport[],
 ): Skirt.Result<Skirt.IFit> {
   const { waist, clearance } = support;
   const threshold: number = reserve + guard;
-  const world = { start: wearer.positions, end: wearer.positions, indices: wearer.indices, deviation: 0 };
   const thickness: number = settings.thickness!;
+  const prepared = Contact.prepareStationary(wearer.positions, wearer.indices, p.length / 3);
+  if (!prepared.success) return prepared;
+  const { check } = prepared.value;
+  const initial = check({
+    cloth: { start: entry, end: entry, indices, deviation: 0 }, clearance,
+    selfClearance: thickness, collectSupport: true, activation: clearance, timeTolerance: 1, budget: 1,
+  });
+  if (!initial.success) return { success: false, value: null, errors: initial.errors };
   let steps: number = 0;
   let accepted: Float64Array = entry;
-  let pairs = candidates;
+  let pairs = initial.value.support!;
   let last: ISkirtAttempt | undefined;
   let skin: Skirt.ISkinBalance | undefined;
   let prediction: ISkirtPrediction | undefined;
@@ -83,8 +89,8 @@ export function refineSkirtSupport(
     // and loads afresh before publishing any result.
     let full: boolean = true;
     for (;;) {
-      const path = Contact.check({
-        cloth: { start: accepted, end: trial, indices, deviation: 0 }, wearer: world,
+      const path = check({
+        cloth: { start: accepted, end: trial, indices, deviation: 0 },
         clearance: 0, selfClearance: thickness, activation: 2 * clearance,
         collectSupport: true, timeTolerance: Number.EPSILON, budget: 53,
       });
@@ -134,8 +140,8 @@ export function refineSkirtSupport(
         const q: Float64Array = anchor.map((x, i) => x + fraction * delta[i]!);
         // The sweep already certified this chord. Re-query the actual
         // witnesses at its interior point before another force solve.
-        const query = Contact.check({
-          cloth: { start: q, end: q, indices, deviation: 0 }, wearer: world,
+        const query = check({
+          cloth: { start: q, end: q, indices, deviation: 0 },
           clearance: 0, selfClearance: thickness, activation: 2 * clearance,
           collectSupport: true, timeTolerance: 1, budget: 1,
         });
@@ -161,8 +167,8 @@ export function refineSkirtSupport(
     skin = checkSkirtSupport(cut, settings, indices, loads, active, 0);
     last = { iteration: steps, fit, pairs, skin };
     if (skin.status !== "balanced") continue;
-    const final = Contact.check({
-      cloth: { start: trial, end: trial, indices, deviation: 0 }, wearer: world,
+    const final = check({
+      cloth: { start: trial, end: trial, indices, deviation: 0 },
       clearance, selfClearance: thickness, activation: 0, timeTolerance: 1, budget: 1,
     });
     if (!final.success) continue;

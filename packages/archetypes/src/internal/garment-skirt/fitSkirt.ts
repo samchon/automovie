@@ -170,7 +170,7 @@ export function fitSkirt(
       collectSupport: collect,
       // Account only for the prescribed outward reserve and the arithmetic
       // guard. A skin patch farther away cannot support the free cloth.
-      activation: collect ? (skinRequired ? clearance : contactGuard + guard) : 0,
+      activation: collect ? contactGuard + guard : 0,
     });
   }
   const start: AutoMovieCoreGarmentContact.Result = inspect(p, false);
@@ -186,10 +186,8 @@ export function fitSkirt(
       world[i+1]! += waist.y;
       world[i+2]! += waist.z;
     }
-    const entry = inspect(world, true, true);
-    if (!entry.success) return { success: false, value: null, errors: entry.errors };
     return refineSkirtSupport(cut, support, wearer, law, p, pins, edges, indices, guard,
-      contactGuard, loads, world, entry.value.support!);
+      contactGuard, loads, world);
   }
   const result = settleSkirt(cut, support, law, p, pins, edges, planes, contactGuard, loads);
   if (!result.success) return result;

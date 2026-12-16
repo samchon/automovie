@@ -6,6 +6,7 @@ import type {
 
 import { garmentContact } from "../internal/garment-contact/garmentContact";
 import { garmentFriction } from "../internal/garment-contact/garmentFriction";
+import { prepareStationaryGarmentSkin } from "../internal/garment-contact/prepareStationaryGarmentSkin";
 
 /** Admission of one proposed interval. An unsafe or uncertain trial changes no input. */
 export namespace AutoMovieCoreGarmentContact {
@@ -105,6 +106,24 @@ export namespace AutoMovieCoreGarmentContact {
    */
   export function check(trial: ITrial): Result {
     return garmentContact(trial);
+  }
+
+  /** A snapshot of one stationary wearer, reused across cloth trials. */
+  export interface IStationary {
+    readonly check: (trial: ITrial & { wearer?: never }) => Result;
+  }
+
+  /**
+   * Validate and snapshot the complete skin, reserving scratch space for
+   * the indicated number of physical cloth particles. Each call to check
+   * still tests the supplied cloth motion and its own clearance bounds.
+   */
+  export function prepareStationary(
+    positions: ArrayLike<number>,
+    indices: ArrayLike<number>,
+    clothParticles: number,
+  ): IAutoMovieResult<IStationary, IAutoMovieGeometryError, null> {
+    return prepareStationaryGarmentSkin(positions, indices, clothParticles);
   }
 
   /** One cloth witness and the travel of its corresponding moving support point. */

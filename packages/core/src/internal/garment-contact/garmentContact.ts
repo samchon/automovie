@@ -1,17 +1,21 @@
 import type { IAutoMovieGeometryError } from "@automovie/interface";
 
 import type { AutoMovieCoreGarmentContact as Contact } from "../../garment/AutoMovieCoreGarmentContact";
-import { powBinary64 } from "../binary64/binary64Operations";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IndexedClothMoment } from "../soft-body-contact/IndexedClothMoment";
 import type { IndexedClothSweptQuery } from "../soft-body-contact/IndexedClothSweptQuery";
 import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
+import type { IStationaryGarmentSkin } from "./IStationaryGarmentSkin";
 import { boundGarmentPair } from "./boundGarmentPair";
 import { collectGarmentSupport } from "./collectGarmentSupport";
 import { prepareGarmentFaceSpan } from "./prepareGarmentFaceSpan";
+import { readGarmentBank } from "./readGarmentBank";
 
 /** Refit one swept tree for each bank using trial snapshots, never the accepted buffers. */
-export function garmentContact(trial: Contact.ITrial): Contact.Result {
+export function garmentContact(
+  trial: Contact.ITrial,
+  skin?: IStationaryGarmentSkin,
+): Contact.Result {
   const { cloth, wearer, activation, clearance, selfClearance, budget, timeTolerance } = trial;
   const errors: IAutoMovieGeometryError[] = [];
   function reject(path: string, reason: string): void {
@@ -23,51 +27,17 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
   if (!(timeTolerance > 0 && timeTolerance <= 1)) reject("timeTolerance", "Invalid time fraction.");
   if (!(Number.isSafeInteger(budget) && budget > 0)) reject("budget", "Expected a positive interval count.");
   const count: number = cloth.start.length / 3;
-  const maximum: number = powBinary64(Number.MAX_VALUE, 1 / 8) / 16;
-  let scale: number = 1;
   const stream: boolean = !!wearer && wearer.indices.length > cloth.indices.length;
-  function faces(motion: Contact.IMotion, path: string, offset: number): number[][] {
-    const { start, end, indices, deviation } = motion;
-    if (!(deviation >= 0 && Number.isFinite(deviation))) reject(path + ".deviation", "Invalid chord error.");
-    const local = motion.vertexDeviations;
-    if (local !== undefined) {
-      if (local.length !== start.length / 3)
-        reject(path + ".vertexDeviations", "Expected one bound per physical point.");
-      else for (let i = 0; i < local.length; ++i)
-        if (!(local[i]! >= 0 && local[i]! <= deviation)) {
-          reject(path + ".vertexDeviations[" + i + "]", "Bound outside the broad-phase envelope.");
-          break;
-        }
-    }
-    if (start.length !== end.length || !start.length || start.length % 3)
-      reject(path, "Expected matching nonempty XYZ buffers.");
-    for (const key of ["start", "end"] as const)
-      for (let i: number = 0; i < motion[key].length; ++i) {
-        const value: number = Math.abs(motion[key][i]!);
-        // Keep cross products, squared normals and plane tests representable.
-        if (!(value <= maximum)) {
-          reject(path + "." + key + "[" + i + "]", "Unrepresentable coordinate.");
-          break;
-        }
-        scale = Math.max(scale, value);
-      }
-    const result: number[][] = [];
-    if (!indices.length || indices.length % 3) reject(path + ".indices", "Expected triangle triples.");
-    for (let i: number = 0; i + 2 < indices.length; i += 3) {
-      const a: number = indices[i]!;
-      const b: number = indices[i + 1]!;
-      const c: number = indices[i + 2]!;
-      if (a === b || b === c || c === a || ![a, b, c].every((j: number): boolean =>
-        Number.isInteger(j) && j >= 0 && j < start.length / 3))
-        reject(path + ".indices[" + i + "]", "Invalid physical triangle.");
-      else if (!stream || path === "cloth") result.push([a + offset, b + offset, c + offset]);
-    }
-    return result;
-  }
-  const clothFaces: number[][] = faces(cloth, "cloth", 0);
-  const bodyFaces: number[][] = wearer ? faces(wearer, "wearer", count) : [];
+  const { faces: clothFaces, scale: clothScale } = readGarmentBank(cloth, "cloth", 0, false, reject);
+  const body = wearer && !skin ? readGarmentBank(wearer, "wearer", count, stream, reject) : undefined;
+  const scale: number = Math.max(clothScale, skin?.scale ?? body?.scale ?? 1);
   if (errors.length) return { success: false, value: null, errors };
   function pack(key: "start" | "end"): Float64Array {
+    if (skin) {
+      const packed: Float64Array = key === "start" ? skin.position : skin.predicted;
+      packed.set(cloth[key]);
+      return packed;
+    }
     const out: Float64Array = new Float64Array(cloth.start.length + (wearer?.start.length ?? 0));
     out.set(cloth[key]);
     if (wearer) out.set(wearer[key], cloth.start.length);
@@ -132,14 +102,19 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
       }
       skinPair(clothFaces[i]!, triangle, i, other);
     }
-    for (let j: number = 0; j < wearer.indices.length; j += 3) {
-      triangle[0] = count + wearer.indices[j]!;
-      triangle[1] = count + wearer.indices[j+1]!;
-      triangle[2] = count + wearer.indices[j+2]!;
-      other = j / 3;
-      query(triangle, 0, visit);
+    const { indices } = wearer;
+    function run(from: number, to: number): void {
+      for (let j: number = from; j < to; j += 3) {
+        triangle[0] = count + indices[j]!;
+        triangle[1] = count + indices[j+1]!;
+        triangle[2] = count + indices[j+2]!;
+        other = j / 3;
+        query(triangle, 0, visit);
+      }
     }
-  } else if (wearer) inspect(bodyFaces, false);
+    if (skin) skin.visit(moment.predicted, margin, run);
+    else run(0, indices.length);
+  } else if (body) inspect(body.faces, false);
   if (clothFaces.length > 1) inspect(clothFaces, true);
   if (!report.first) return { success: true, value: support ? { ...report, support } : report };
   return { ...refuseGeometry("measurement", "The proposed garment interval is unsafe or unresolved.",
