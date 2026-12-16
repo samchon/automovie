@@ -1,8 +1,8 @@
 export interface IFaceModel {
-  mean: number[];
-  scale: number[];
-  intercept: number[];
-  weights: number[][];
-  maximum: number[];
-  enabled: boolean[];
+  readonly mean: readonly number[];
+  readonly scale: readonly number[];
+  readonly intercept: readonly number[];
+  readonly weights: readonly (readonly number[])[];
+  readonly maximum: readonly number[];
+  readonly enabled: readonly boolean[];
 }

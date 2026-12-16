@@ -7,7 +7,7 @@ import { photoCoefficientReader } from "../../internal/photo-runtime/photo-fit/p
 import { preparePhotoFit } from "../../internal/photo-runtime/photo-fit/preparePhotoFit";
 import type { PhotoModelLoader } from "./structures/PhotoModelLoader";
 
-const coefficients = photoCoefficientReader("body-v1.json.gz", preparePhotoFit, BODY_FIT_PIN);
+const coefficients = photoCoefficientReader(BODY_FIT_PIN, preparePhotoFit);
 
 /** Estimate synthetic mesh controls, keeping observed Human measures separate. */
 export async function estimatePhotoControls(

@@ -124,6 +124,19 @@ test("select only improved axes, replay held-out predictions and reject incompat
   }
 });
 
+test("shared predictions survive reuse of the host buffer and attempted edits to the cached weights", async () => {
+  const bytes = new Uint8Array(await readFile(path.resolve(__dirname, "../../../../build", FACE_FIT_FILE)));
+  const expected: IFaceModel = await decodeFaceFit(bytes.buffer, "preview");
+  const read = (): Promise<ArrayBuffer> => Promise.resolve(bytes.buffer);
+  const pending: Promise<IFaceModel> = loadFaceFit(read);
+  queueMicrotask(() => bytes.fill(0));
+  const verified: IFaceModel = await pending;
+  assert.equal(Reflect.set(verified.weights[0]!, "0", 1), false);
+  assert.equal(Reflect.set(verified.enabled, "0", false), false);
+  assert.equal(Reflect.set(verified, "weights", []), false);
+  assert.deepEqual(await loadFaceFit(read), expected);
+});
+
 test("both storage paths reject a changed gzip header and retry with the installed bytes", async () => {
   const original = new Uint8Array(await readFile(path.resolve(__dirname, "../../../../build", FACE_FIT_FILE)));
   const changed = original.slice();

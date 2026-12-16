@@ -20,15 +20,18 @@ export async function trainFaceFit(training: IFaceSample[], validation: IFaceSam
     FACE_INPUTS.length, FACE_AXES.length);
   const weights = solveWeights(stats, FACE_INPUTS.map((_, i) => i));
   if (!weights) throw new Error("Singular facial regression.");
-  const model: IFaceModel = {
+  const trial: IFaceModel = {
     mean: stats.mean, scale: stats.scale, intercept: stats.intercept, weights,
     maximum: FACE_AXES.map((_, i) => labels.reduce((x, row) => Math.max(x, row[i]), 0)),
     enabled: FACE_AXES.map(() => true),
   };
   const split = Math.floor(validation.length / 2);
-  const calibration = evaluateFaceFit(model, validation.slice(0, split));
-  model.enabled = calibration.fitted.map((error, i) =>
-    error < calibration.projected[i] && error < calibration.average[i]);
+  const calibration = evaluateFaceFit(trial, validation.slice(0, split));
+  const model: IFaceModel = {
+    ...trial,
+    enabled: calibration.fitted.map((error, i) =>
+      error < calibration.projected[i] && error < calibration.average[i]),
+  };
   const heldOut = evaluateFaceFit(model, validation.slice(split));
   const stress = evaluateFaceFit(model, boundary);
   return {
