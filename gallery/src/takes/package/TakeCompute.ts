@@ -39,10 +39,6 @@ export namespace TakeCompute {
   /** The entry name of a prop's frame in a track. */
   export const PROP: string = "frame";
 
-  /** Each body's rest bones and track order, read once per body. */
-  const rests: Map<string, IRestDisplay> =
-    new Map();
-
   /**
    * An optional observation of the build, frame and packing stages of this
    * take. The human performance is available for character compositions.
@@ -232,15 +228,7 @@ export namespace TakeCompute {
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
         objects.map(propReader(built, sample));
       const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
-      // Each body's rest bones and carrier offsets are the same at every
-      // frame, so they are prepared once per figure.
-      const displays: IAutoMovieHumanCanonicalBody.IDisplay[] =
-        built.figures.map(
-          (
-            figure: PlaygroundPerformance.IFigure,
-          ): IAutoMovieHumanCanonicalBody.IDisplay =>
-            AutoMovieHumanCanonicalBody.prepareDisplay(figure.canonical),
-        );
+      const displays: IAutoMovieHumanCanonicalBody.IDisplay[] = built.figures.map(({ display }) => display());
       const poses: ((t: number) => IAutoMoviePose)[] = built.figures.map(
         (figure: PlaygroundPerformance.IFigure): ((t: number) => IAutoMoviePose) =>
           built.performance.pose(figure.subject),
@@ -248,7 +236,7 @@ export namespace TakeCompute {
       const props = objects.map(({ subject }) => subject);
       const subjects = [...built.figures.map(({ subject }) => subject), ...props];
       const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, duration, fps);
-      const figureOrders: string[][] = built.figures.map((figure) => rest(figure).order);
+      const figureOrders: string[][] = displays.map(({ bones }) => bones.map(({ bone }) => bone));
       // Bind every display, textile and reader before timing the first frame.
       let prepared: number = observe === undefined ? 0 : performance.now();
       enter?.("recording");
@@ -300,10 +288,10 @@ export namespace TakeCompute {
         objects.filter(SceneArchetype.fits).map(({ worn }) => worn.subject),
       );
       const figures: ITake.IFigure[] = built.figures.map(
-        (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
+        (figure: PlaygroundPerformance.IFigure, index: number): ITake.IFigure => ({
           subject: figure.subject,
           body: figure.body,
-          bones: rest(figure).bones,
+          bones: displays[index]!.bones,
           ...(fitted.has(figure.subject)
             ? { measure: PlaygroundBodies.get(figure.body).body.measure }
             : {}),
@@ -471,22 +459,6 @@ export namespace TakeCompute {
       : { success: false, value, errors, warnings };
   }
 
-  /** A figure's rest bones and the order its placements come in. */
-  function rest(figure: PlaygroundPerformance.IFigure): IRestDisplay {
-    const known:
-      | IRestDisplay
-      | undefined = rests.get(figure.body);
-    if (known !== undefined) return known;
-    const display: ReturnType<typeof AutoMovieHumanCanonicalBody.display> =
-      AutoMovieHumanCanonicalBody.display(figure.canonical);
-    const made: IRestDisplay = {
-      bones: display.bones,
-      order: display.posed.map((p: Pick<SceneTrack.IPlacement, "bone">): string => p.bone),
-    };
-    rests.set(figure.body, made);
-    return made;
-  }
-
   /** Convert a failed preparation or structural exception to an editor refusal. */
   function refusal(error: unknown, operation: string): IPlaygroundRefusal {
     if (ArchetypeRegistry.isArchetypeError(error)) return playgroundRefusal([error]);
@@ -575,11 +547,6 @@ export namespace TakeCompute {
         }),
       ),
     };
-  }
-
-  interface IRestDisplay {
-    bones: ITake.IFigure["bones"];
-    order: string[];
   }
 
   interface IRetainedPerformance {

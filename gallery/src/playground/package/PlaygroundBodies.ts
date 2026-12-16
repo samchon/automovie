@@ -28,6 +28,9 @@ export namespace PlaygroundBodies {
 
     /** The body a performance is planned on. */
     body: IAutoMovieMotionHumanBody;
+
+    /** Borrow the body's pose reader with a separate bind skeleton for each figure. */
+    display(): IAutoMovieHumanCanonicalBody.IDisplay;
   }
 
   const prepared: Map<string, IPrepared> = new Map();
@@ -59,8 +62,14 @@ export namespace PlaygroundBodies {
         mass: entry.mass,
         id,
       });
+    let display: IAutoMovieHumanCanonicalBody.IDisplay | undefined;
     const made: IPrepared = {
       canonical,
+      display() {
+        // Only a drawable take needs the carrier offsets. Posed placements are fresh per read.
+        display ??= AutoMovieHumanCanonicalBody.prepareDisplay(canonical);
+        return { bones: structuredClone(display.bones), posed: display.posed };
+      },
       body: AutoMovieMotionHumanBody.create(
         canonical.skeleton,
         canonical.profile,

@@ -13,6 +13,29 @@ import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { ITake } from "../structures/ITake";
 import { TakeCompute } from "./TakeCompute";
 
+test("editing one figure's bind pose leaves its twin and later takes intact", () => {
+  const composition: IPlaygroundComposition = {
+    version: 3, seed: "cast", mutuals: [],
+    performers: [0, 1].map((x) => ({
+      subject: "actor" + x, x, z: 0, yaw: 30 * x, body: "m1", proficiency: "trained",
+      actions: [{ name: "stand", params: { hold: 0.4 } }],
+    })),
+  };
+  const first = TakeCompute.take(composition, 24);
+  assert.ok("track" in first);
+  const original = BakedTake.encode(first);
+  const [left, right] = first.figures;
+  assert.ok(left && right);
+  const x = right.bones[0]!.position[0];
+  left.bones[0]!.position[0] = x + 1;
+  first.track.orders[0]![0] = "edited";
+  assert.equal(right.bones[0]!.position[0], x);
+  assert.equal(first.track.orders[1]![0], right.bones[0]!.bone);
+  const replay = TakeCompute.take(composition, 24);
+  assert.ok("track" in replay);
+  assert.deepEqual(BakedTake.encode(replay), original);
+});
+
 /** Both horses retain their local stride on every recorded frame through the halt. */
 test("baked animal parts follow the same moving links as the live ride", (): void => {
   const scene: IPlaygroundComposition = SCENE_CHARIOT_DRIVE.composition!;
