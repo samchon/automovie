@@ -94,6 +94,7 @@ export function humanCanonicalSolidsBuild(
         tip: joint.tip === null ? null : tuple(joint.tip),
         radius: joint.radius,
         ...(joint.section === undefined ? {} : { section: joint.section }),
+        ...(joint.wristRadius === undefined ? {} : { wristRadius: joint.wristRadius }),
         ...(joint.heel === undefined ? {} : { heel: tuple(joint.heel) }),
       }),
     ),

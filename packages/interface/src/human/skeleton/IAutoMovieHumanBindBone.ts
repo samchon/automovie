@@ -26,6 +26,8 @@ export interface IAutoMovieHumanBindBone {
 
   /** Horizontal trunk section shared by the polygon and its collision hulls. */
   section?: IAutoMovieResolveHumanoidRingModules.ISection;
+  /** Radius at the hand's wrist joint in metres. */
+  wristRadius?: number;
 
   /** A point on the longitudinal heel plane of a foot joint, in bind metres. */
   heel?: AutoMovieVector3Tuple;

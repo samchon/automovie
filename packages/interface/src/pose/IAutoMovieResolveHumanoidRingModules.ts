@@ -36,6 +36,8 @@ export namespace IAutoMovieResolveHumanoidRingModules {
     radius: number;
     /** Optional calipers at the pelvis, natural waist or chest. */
     section?: ISection;
+    /** Radius of the hand's wrist ring, shared with the forearm, metres. */
+    wristRadius?: number;
     /** A point on the heel plane at the hallux tip's transverse station, metres. */
     heel?: readonly [number, number, number];
   }

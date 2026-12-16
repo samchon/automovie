@@ -393,10 +393,12 @@ export function resolveHumanoidRingModules(
       (low + high) / 2,
     );
     const width: number = (high - low) / 2;
-    const wrist: number = Math.min(
+    const wrist: number = hand.wristRadius ?? Math.min(
       hand.radius,
       boneAt(`${side}LowerArm`).radius,
     );
+    if (!(Number.isFinite(wrist) && wrist > 0))
+      throw new Error(`Invalid wrist radius on ${hand.bone}`);
     add(
       hand,
       [
@@ -544,7 +546,7 @@ export function resolveHumanoidRingModules(
     if (squaredLength <= 0) continue;
     const distal: number =
       bone.tip === null
-        ? Math.min(bone.radius, next?.radius ?? bone.radius)
+        ? next?.wristRadius ?? Math.min(bone.radius, next?.radius ?? bone.radius)
         : bone.radius * TIP_BEVEL;
     const toe: RegExpExecArray | null =
       /^(left|right)(?:Hallux|Toe[2-5])/.exec(bone.bone);

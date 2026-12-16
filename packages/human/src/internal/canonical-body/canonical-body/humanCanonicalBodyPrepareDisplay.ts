@@ -40,6 +40,7 @@ export function humanCanonicalBodyPrepareDisplay(
       tip: j.tip === null ? null : humanCanonicalBodyFlip(j.tip),
       radius: j.radius,
       ...(j.section === undefined ? {} : { section: j.section }),
+      ...(j.wristRadius === undefined ? {} : { wristRadius: j.wristRadius }),
       ...(j.heel === undefined ? {} : { heel: humanCanonicalBodyFlip(j.heel) }),
     }),
   );

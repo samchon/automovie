@@ -63,6 +63,8 @@ export namespace IAutoMovieHumanCanonicalBody {
 
     /** Rest trunk calipers and any independent anatomical height. */
     section?: IAutoMovieHumanBindBone["section"];
+    /** Radius at the hand's wrist joint in metres. */
+    wristRadius?: number;
 
     /** A point on the foot's longitudinal heel plane, in canonical metres. */
     heel?: [number, number, number];

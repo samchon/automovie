@@ -31,6 +31,50 @@ import { humanCanonicalBodyPlace } from "./humanCanonicalBodyPlace";
 import { humanCanonicalBodyPrepare } from "./humanCanonicalBodyPrepare";
 import { humanCanonicalBodyPrepareDisplay } from "./humanCanonicalBodyPrepareDisplay";
 
+test("a measured wrist closes the palm and forearm at the same circumference", () => {
+  const input = createHumanParameterExample();
+  input.body.anatomy.wristCircumference = 160;
+  const body = humanCanonicalBodyPrepare(input, { id: "wrist", mass: 68 });
+  const modules = AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(
+    humanCanonicalBodyPrepareDisplay(body).bones,
+  );
+  for (const side of ["left", "right"]) {
+    const joint = body.joints.find((j) => j.bone === side + "Hand")!;
+    const [z, y, x] = joint.position;
+    for (const bone of [side + "Hand", side + "LowerArm"]) {
+      const ring = modules.find((m) => m.bone === bone)!.rings.find(
+        (r) => vclose(r.centre, { x, y, z }, TOLERANCE),
+      );
+      assert.ok(ring, bone);
+      const collision = hullPoints(segment(body, bone), bone);
+      for (const p of ring.points) {
+        const radius = Math.hypot(p.x - x, p.y - y, p.z - z);
+        assert.ok(nclose(2 * Math.PI * radius, 0.16, TOLERANCE), bone);
+        assert.ok(collision.some((q) => vclose(q, { x: p.z, y: p.y, z: p.x }, TOLERANCE)), bone);
+      }
+    }
+  }
+});
+
+test("each hand's joint tapes scale its own digit contact radii", () => {
+  const input = createHumanParameterExample();
+  const left = { handBreadth: 90, handLength: 185, palmLength: 108, thumbLength: 65 };
+  input.extremities = { hands: { left, right: { ...left } } };
+  const before = humanCanonicalBodyPrepare(input, { id: "symmetric", mass: 68 });
+  left.handLength = 195;
+  const after = humanCanonicalBodyPrepare(input, { id: "asymmetric", mass: 68 });
+  const digits = after.joints.filter((j) => /Thumb|Index|Middle|Ring|Little/.test(j.bone));
+  assert.equal(digits.length, 30);
+  for (const joint of digits) {
+    const prior = before.joints.find((j) => j.bone === joint.bone)!;
+    const ratio = joint.bone.startsWith("left") ? 195 / 185 : 1;
+    assert.ok(nclose(joint.radius / prior.radius, ratio, TOLERANCE), joint.bone);
+    const capsule = segment(after, joint.bone).shapes.find((s) => s.kind === "capsule");
+    assert.ok(capsule?.kind === "capsule");
+    assert.ok(nclose(capsule.radius, joint.radius, TOLERANCE), joint.bone);
+  }
+});
+
 test("the displayed and colliding torso retain measured calipers at the natural waist", () => {
   const input = createHumanParameterExample();
   input.body.anatomy = {

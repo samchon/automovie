@@ -21,6 +21,8 @@ describe("humanCanonicalSolidsBuild", () => {
         position: humanCanonicalBodyVector(joint.position),
         tip: joint.tip === null ? null : humanCanonicalBodyVector(joint.tip),
         radius: joint.radius,
+        ...(joint.wristRadius === undefined ? {} : { wristRadius: joint.wristRadius }),
+        ...(joint.section === undefined ? {} : { section: joint.section }),
         ...(joint.heel === undefined ? {} : { heel: humanCanonicalBodyVector(joint.heel) }),
       },
     ]),
