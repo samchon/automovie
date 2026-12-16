@@ -623,6 +623,8 @@ export namespace AutoMovieArchetype {
   export interface IOutputs<Id extends string, Dimension extends string> {
     /** Contact and its local extent. */
     affordance: IAutoMovieAffordance<Id>;
+    /** One admitted travel state for repeated model-space contact reads. */
+    projection: AutoMovieArchetypeArticulation.IProjection;
     /** Site frame in model metres. */
     site: IAutoMovieTransform;
     /** Total mass in kilograms. */
@@ -644,6 +646,10 @@ export namespace AutoMovieArchetype {
   > = {
     [P in K]: { type: P } & (
       P extends "affordance" ? { id: Id } :
+      P extends "projection" ? {
+        /** Absolute travels, with absent independent drives at rest. */
+        state: Partial<Record<Id, number>>;
+      } :
       P extends "site" ? {
         /** Contact whose extent supplies the local axes. */
         id: Id;

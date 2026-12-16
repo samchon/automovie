@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeTable as Table } from "../../furniture/AutoMovieArchetypeTable";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import type { ITableDraw } from "./ITableDraw";
@@ -10,6 +11,25 @@ import { drawTableArchetype } from "./drawTableArchetype";
 import { prepareTableSnapshot } from "./prepareTableSnapshot";
 import { readTableOutput } from "./readTableOutput";
 import { TABLE_KINDS } from "./TABLE_KINDS";
+
+test("a fixed contact projection preserves the table's frames and refuses driven input", (): void => {
+  const input: Table.IParams = { kind: "dining" };
+  const model = requireArchetypeFixture(Table.create(input));
+  const project = AutoMovieArchetype.projection(model);
+  assert.ok(project);
+  const view = Table.prepare().edit(input);
+  const pose = requireArchetypeFixture(view.read({ type: "projection", state: {} }));
+  const other = requireArchetypeFixture(Table.prepare().edit(input).read({ type: "projection", state: {} }));
+  // JavaScript callers have a mutable Map even when the typed surface is readonly.
+  assert.ok(pose.travels instanceof Map);
+  pose.travels.set("top", 1);
+  assert.equal(other.travels.size, 0);
+  assert.equal(requireArchetypeFixture(view.read({ type: "projection", state: {} })).travels.size, 0);
+  for (const contact of model.affordances)
+    assert.deepEqual(pose.frame(contact.id), contact.frame);
+  assert.equal(pose.frame("absent"), undefined);
+  assert.deepEqual(view.read({ type: "projection", state: { top: 1 } }), project(new Map([["top", 1]])));
+});
 
 test("a rectangular top and four equal legs balance at their volume-weighted heights", (): void => {
   const params: Table.IParams = { kind: "dining", mass: 30, height: 0.74, length: 1.2, depth: 0.8 };

@@ -9,13 +9,14 @@ import { demandCarWheelCentre } from "./demandCarWheelCentre";
 import { layoutCarShell } from "./layoutCarShell";
 
 /**
- * Extend a private candidate. Only a whole model needs the steering laws.
+ * Extend a private candidate. A full contact projection and a whole
+ * model both resolve steering followers, including their travel checks.
  * A mass read needs all four centres and no contacts. A previously filled
  * result can be borrowed if its caller will not extend that binding.
  */
 export function prepareCarPlan(
   snapshot: ICarSnapshot,
-  demand: "contact" | "mass" | "model",
+  demand: "contact" | "mass" | "projection" | "model",
   borrow?: keyof ICarPlanOutputs,
 ): CarPlanBinding {
   const { d, side, kind } = snapshot.car;
@@ -26,7 +27,7 @@ export function prepareCarPlan(
   if (demand !== "contact")
     for (const { station } of CAR_WHEEL_SOURCE) {
       const centre: ReturnType<typeof demandCarWheelCentre> = demandCarWheelCentre(d, snapshot, station);
-      if (demand === "model" && station.steer !== null)
+      if (demand !== "mass" && station.steer !== null)
         demandCarSteeringRows(d, snapshot, station.name, centre.x);
     }
   snapshot.shell ??= layoutCarShell(kind, d);

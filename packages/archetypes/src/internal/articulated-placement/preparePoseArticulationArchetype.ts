@@ -13,8 +13,6 @@ import { copyMotionArticulation } from "./copyMotionArticulation";
 import { prepareModelArticulation } from "./prepareModelArticulation";
 import { prepareProjectionArticulation } from "./prepareProjectionArticulation";
 
-const EMPTY_TRAVELS: ReadonlyMap<string, number> = new Map();
-
 /** Prepare a rest model's complete posed representation. */
 export function preparePoseArticulationArchetype(
   archetype: string,
@@ -71,7 +69,7 @@ export function preparePoseArticulationArchetype(
         value: {
           parts: [...rest.parts],
           affordances: canonicalAffordances(rest.affordances),
-          travels: EMPTY_TRAVELS,
+          travels: new Map(),
         },
       };
     };
@@ -83,7 +81,7 @@ export function preparePoseArticulationArchetype(
         if (!refused.success) return refused;
       }
       const value: AutoMovieArchetypeArticulation.IProjection = {
-        travels: EMPTY_TRAVELS,
+        travels: new Map(),
         motion: () => copyMotionArticulation(AutoMovieArchetypeFrame.STILL),
         frame: (id: string): IAutoMovieTransform | undefined => {
           const found: IAutoMovieAffordance | undefined = rest.affordances.find(

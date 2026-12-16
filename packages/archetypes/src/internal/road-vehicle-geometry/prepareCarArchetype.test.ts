@@ -2,6 +2,8 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 import { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { prepareArchetypeReader } from "../model-assembly/prepareArchetypeReader";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -9,6 +11,54 @@ import type { ICarDraw } from "./ICarDraw";
 import type { ICarSnapshot } from "./ICarSnapshot";
 import { prepareCarSnapshot } from "./prepareCarSnapshot";
 import { readCarOutput } from "./readCarOutput";
+
+test("a selected pose shares contact admission and never demands the part inventory or mass", (): void => {
+  const reader = Car.prepare();
+  for (const kind of Car.KINDS) {
+    const input: Car.IParams = { kind };
+    const snapshot = requireArchetypeFixture(prepareCarSnapshot(input, 42));
+    const view = reader.edit(input, 42);
+    const direct = requireArchetypeFixture(Car.create(input, 42));
+    const project = AutoMovieArchetype.projection(direct);
+    assert.ok(project);
+    for (const state of [{ wheel: NaN }, { driverDoor: NaN }, { frontLeftSpin: NaN }]) {
+      const invalid = direct.articulate(state);
+      assert.ok(!invalid.success);
+      assert.equal(invalid.value, direct);
+      const refused = project(AutoMovieArchetypeArticulation.travels(state));
+      assert.ok(!refused.success);
+      assert.equal(refused.value, null);
+      assert.deepEqual(refused.errors, invalid.errors);
+      assert.deepEqual(view.read({ type: "projection", state }), refused);
+    }
+    for (const state of [
+      { driverDoor: 20, wheel: 25 }, { wheel: 10, frontLeftWheel: 3 },
+      { cargoLeftDoor: 45, cargoRightDoor: 45 }, { tailgate: 90 }, { tailgate: 91 },
+    ] as const) {
+      const expected = project(AutoMovieArchetypeArticulation.travels(state));
+      const selected = view.read({ type: "projection", state });
+      if (!expected.success) {
+        assert.deepEqual(selected, expected);
+        continue;
+      }
+      assert.ok(selected.success);
+      assert.deepEqual(selected.value.travels, expected.value.travels);
+      for (const contact of direct.affordances) {
+        assert.deepEqual(selected.value.frame(contact.id), expected.value.frame(contact.id));
+        assert.deepEqual(selected.value.motion(contact), expected.value.motion(contact));
+      }
+    }
+    const request = { type: "projection", state: { wheel: 15 } } as const;
+    const projected = requireArchetypeFixture(readCarOutput(snapshot, input, request));
+    assert.ok(snapshot.plan);
+    assert.ok(snapshot.plan.slots.has("articulation"));
+    for (const id of ["mass", "inventory", "axes", "weights", "tyreRim", "steeringRim"] as const)
+      assert.equal(snapshot.plan.slots.has(id), false);
+    const first = projected.frame("driverDoorHandle")!;
+    first.translation.y = NaN;
+    assert.deepEqual(projected.frame("driverDoorHandle"), direct.affordance("driverDoorHandle").frame);
+  }
+});
 
 test("hinged door contacts and sites read only the shell and preserve direct publication order", (): void => {
   for (const kind of Car.KINDS)

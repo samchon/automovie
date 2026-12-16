@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 import { AutoMovieArchetypeSite } from "../../core/AutoMovieArchetypeSite";
 import type { AutoMovieArchetypeTable as Table } from "../../furniture/AutoMovieArchetypeTable";
 import type { ArchetypePartMassReader } from "../model-assembly/ArchetypePartMassReader";
@@ -48,6 +49,11 @@ export function readTableOutput<K extends keyof Table.IOutputs>(
       value: buildTableArchetype(table, top!, fields.id, readTableMass(candidate, top!)),
     }),
     totalMass: () => ({ success: true, value: table.mass }),
+    projection: ({ state }) => {
+      const travels = AutoMovieArchetypeArticulation.travels(state);
+      const affordances = TABLE_AFFORDANCES.map((site) => tableAffordance(top!, site));
+      return AutoMovieArchetypeArticulation.preparePose("table", { parts: [], affordances }).project(travels);
+    },
     properties: () => ({ success: true, value: readTableMass(candidate, top!).properties() }),
     centerOfMass: () => ({ success: true, value: readTableMass(candidate, top!).centre() }),
     partMass: ({ part }) => partMass === undefined || candidate.binding?.slots.has("resolved")

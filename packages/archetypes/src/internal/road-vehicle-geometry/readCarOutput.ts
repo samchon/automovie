@@ -1,6 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 import { AutoMovieArchetypeSite } from "../../core/AutoMovieArchetypeSite";
 import type { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovieArchetypeCar";
+import { prepareProjectionArticulation } from "../articulated-placement/prepareProjectionArticulation";
 import type { ArchetypePartMassReader } from "../model-assembly/ArchetypePartMassReader";
 import { ratioArchetypeMassArithmetic } from "../physical-properties/ratioArchetypeMassArithmetic";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
@@ -100,6 +102,12 @@ export function readCarOutput<K extends keyof Car.IOutputs>(
         : refuseArchetypeVariant("car", "part", part, masses);
     },
     affordance: ({ id }) => contact(id, false),
+    projection: ({ state }) => {
+      const travels = AutoMovieArchetypeArticulation.travels(state);
+      const binding = prepareCarPlan(candidate, "projection", "articulation");
+      const rules = binding.read("articulation");
+      return prepareProjectionArticulation({ affordances: binding.read("contacts") }, rules)(travels);
+    },
     site: ({ id, u, v }) => {
       const result: ReturnType<typeof contact> = contact(id, true);
       return result.success ? AutoMovieArchetypeSite.at("car", result.value, u, v) : result;

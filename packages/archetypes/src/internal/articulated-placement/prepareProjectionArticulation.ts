@@ -8,7 +8,7 @@ import { copyMotionArticulation } from "./copyMotionArticulation";
 
 /** Expose contact frames and owned motions for a resolved articulation state. */
 export function prepareProjectionArticulation(
-  rest: AutoMovieArchetypeArticulation.IPosed,
+  rest: Pick<AutoMovieArchetypeArticulation.IPosed, "affordances">,
   { byId, project }: IPreparedModelArticulation,
 ): AutoMovieArchetypeArticulation.Project {
   return (state) => {

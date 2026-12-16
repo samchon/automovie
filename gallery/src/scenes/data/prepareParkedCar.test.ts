@@ -8,6 +8,27 @@ import { prepareParkedCar } from "./prepareParkedCar";
 
 type Car = Parameters<typeof AutoMovieArchetypeCar.vehicle>[0];
 
+test("loading marks agree from a parameter view and a fully published parked model", (): void => {
+  for (const [kind, x, state, ids] of [
+    ["van", -1.5, { cargoLeftDoor: 45, cargoRightDoor: 45 }, ["cargoLeftDoorHandle", "cargoRightDoorHandle"]],
+    ["pickup", 1.5, { tailgate: 90 }, ["tailgate", "tailgateGrip"]],
+  ] as const) {
+    const view = AutoMovieArchetypeCar.prepare().edit({ kind });
+    const car = ArchetypeRegistry.requireValue(AutoMovieArchetypeCar.create({ kind }));
+    for (const travels of [undefined, state]) {
+      const direct = prepareParkedCar(car, x, travels);
+      const selected = prepareParkedCar(view, x, travels);
+      for (const id of ids) assert.deepEqual(selected(id), direct(id));
+    }
+    const invalid = { tailgate: 91 };
+    const refused = car.articulate(invalid);
+    assert.ok(!refused.success);
+    assert.throws(() => prepareParkedCar(view, x, invalid), {
+      message: refused.errors.map(ArchetypeRegistry.describeError).join("\n"),
+    });
+  }
+});
+
 test("the van shares one admission across both rear handles without publishing any parts", (): void => {
   const van: Car = ArchetypeRegistry.requireValue(AutoMovieArchetypeCar.create({ kind: "van" }));
   let labels: number = 0;

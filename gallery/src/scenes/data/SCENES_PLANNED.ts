@@ -221,11 +221,8 @@ const KNIGHT_GAP: number = 1.65;
 /** The armoured step ser closes by before his cut, metres. */
 const KNIGHT_STEP: number = 0.35;
 
-/** A car as `AutoMovieArchetypeCar.create` builds it. */
-type Car = Parameters<typeof AutoMovieArchetypeCar.vehicle>[0];
-
-function referenceCar(kind: AutoMovieArchetypeCar.Kind): Car {
-  return ArchetypeRegistry.requireValue(AutoMovieArchetypeCar.create({ kind }));
+function referenceCar(kind: AutoMovieArchetypeCar.Kind): AutoMovieArchetypeCar.IView {
+  return AutoMovieArchetypeCar.prepare().edit({ kind });
 }
 
 /**
@@ -234,10 +231,10 @@ function referenceCar(kind: AutoMovieArchetypeCar.Kind): Car {
  * at its band's middle. Their own affordance frames place the scene's stances
  * and marks.
  */
-const VAN: Car = referenceCar("van");
+const VAN = referenceCar("van");
 
 /** The pickup of the loading scene, built as `VAN` is. */
-const PICKUP: Car = referenceCar("pickup");
+const PICKUP = referenceCar("pickup");
 
 /**
  * Where the loading scene parks the van and the pickup along X, world metres,
@@ -344,7 +341,8 @@ const TAILGATE: IAutoMovieVector3 = pickupAt("tailgate");
 /** The pickup tailgate's grip at its top edge, shut. */
 const TAILGATE_GRIP: IAutoMovieVector3 = pickupAt("tailgateGrip");
 
-const TAILGATE_SWING: number = PICKUP.affordance("tailgate").travel!;
+const TAILGATE_SWING: number =
+  ArchetypeRegistry.requireValue(PICKUP.read({ type: "affordance", id: "tailgate" })).travel!;
 
 /** The lowered grip marks the free edge of the horizontal loading surface. */
 const TAILGATE_END: IAutoMovieVector3 = prepareParkedCar(PICKUP, PARKED.pickup, {
@@ -831,7 +829,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           kind: {
             kind: "hinge",
             at: carGrip("van", "bonnetGrip"),
-            swing: VAN.affordance("bonnet").travel!,
+            swing: ArchetypeRegistry.requireValue(VAN.read({ type: "affordance", id: "bonnet" })).travel!,
           },
         }),
         act("stand", { hold: 1 }),
