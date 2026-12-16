@@ -55,7 +55,7 @@ async function measurePerson(
 
 Pass `{ head: existingHuman.head }` as the baseline. For each view, return `{ levels: { stature: crownY, floor: floorY }, spans: {} }` and add visible spans such as `chestBreadth: { y, left, right }` on the front or `chestDepth: { y, left, right }` on the side. Omit occluded sites. Supply stature in millimetres or give a view a known reference using `length` in millimetres and `pixels`. Without scale, the report keeps ratios to height and the corresponding metric fields stay absent.
 
-Set `portrait: { index: 0, region: { left, top, width, height } }` to fit the neutral front face. The crop uses whole pixels of the oriented image. Without scale, the fit preserves baseline face width. Perspective, expression and clothing can distort the apparent dimensions. Inspect `face` and `measurement.fields` before saving. Keep the report alongside the parameter JSON to preserve provenance.
+Set `portrait: { index: 0, region: { left, top, width, height } }` to fit the neutral front face. The crop uses whole pixels of the oriented image. Without scale, the fit preserves baseline face width. Perspective, expression and clothing can distort the apparent dimensions. Inspect `face` and `measurement.fields` in memory. The report includes image marks. Keep photos, marks and the report out of saved records.
 
 For an existing detector or a non-browser host, pass an `IPhotoReader` in `reader`. Its `read` method receives the blob, optional face crop and abort signal. The caller owns that reader and its resources. With confirmed marks alone, call `measureMarks(views, stature)` to skip detection and asset installation.
 
@@ -180,9 +180,11 @@ const sections = next.value.parts.map(part => {
 
 Use `evidence: "surface"` for a span whose two body edges you can see. Confirmed manual marks default to this interpretation. Mark occluded or unverified edges as `"unknown"`. If the visible interval contains the body at the same level, choose `"envelope"` and set `edgeError` to the outward allowance per edge in native pixels. Omit the allowance when you cannot establish a bound. Only surface spans set dimensions. A garment contributes an error only when the projected body exceeds its allowed width.
 
-Pass confirmed marks, the edited model's resolved or remeasured dimensions and the original measured stature to `compareMarks(views, measures, measurement.anatomy.stature)`. The residual is the predicted length minus the marked length in native pixels. A reference in a view fixes that view's scale. Without a reference or a measured stature, a row compares only the model's proportions.
+After reopening an author record, supply the confirmed views again. The record cannot establish which image supplied a scale, whether the portrait used an assumed face width or where clothing hid a body edge. Survey replay checks the body observations and inference policy. It cannot restore camera calibration or photo evidence.
 
-The minimum shift is a lower bound on the largest endpoint correction needed to reconcile one row. It includes the reference endpoints and counts a shared floor once. It assumes a level orthographic camera, fixed physical reference length and an unchanged pose. A small residual cannot certify depth, clothing fit or the accuracy of a generated surface.
+Pass the edited model's resolved or remeasured dimensions to `compareMarks(views, measures, observedStature)`. A reference fixes its own view's scale. For other views, supply the original observed height (`statureSource` is `"provided"`) or let the SDK average the heights from referenced views (`"measured"`). Without either, a row compares only the model's proportions. The residual for a visible span is the predicted length minus the marked length in native pixels.
+
+The minimum shift is a lower bound on the largest endpoint correction needed to reconcile one row. It includes the reference endpoints in that view and counts a shared floor once. It holds other views fixed and assumes a level orthographic camera, fixed physical reference length and an unchanged pose. A small residual cannot certify depth, clothing fit or the accuracy of a generated surface.
 
 ## Learn more
 

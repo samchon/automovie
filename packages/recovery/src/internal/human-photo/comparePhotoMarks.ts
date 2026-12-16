@@ -8,9 +8,11 @@ import type {
 
 import type { IPhotoComparison } from "../../photo/IPhotoComparison";
 import type { IPhotoMarks } from "../../photo/IPhotoMarks";
+import type { IRecoveryHumanPhotoPreparedView } from "./IRecoveryHumanPhotoPreparedView";
 import { isRecoveryHumanPhotoRepresentable } from "./isRecoveryHumanPhotoRepresentable";
 import { photoView } from "./photoView";
 import { prepareRecoveryHumanPhotoView } from "./prepareRecoveryHumanPhotoView";
+import { readPhotoStatures } from "./readPhotoStatures";
 import { refuseRecoveryHumanPhotoOverflow } from "./refuseRecoveryHumanPhotoOverflow";
 
 export function comparePhotoMarks(
@@ -22,6 +24,10 @@ export function comparePhotoMarks(
   const rows: IPhotoComparison[] = [];
   if (observedStature !== undefined && !isRecoveryHumanPhotoRepresentable(observedStature))
     errors.push(refuseRecoveryHumanPhotoOverflow("$input.observedStature", observedStature));
+  const photos: (IRecoveryHumanPhotoPreparedView & {
+    input: IAutoMovieRecoveryHumanPhotoView;
+    bounds: Map<AutoMovieRecoveryHumanPhotoField, number>;
+  })[] = [];
   for (const [view, marks] of views.entries()) {
     const path: string = `$input.views[${view}]`;
     const bounds: Map<AutoMovieRecoveryHumanPhotoField, number> = new Map();
@@ -31,8 +37,14 @@ export function comparePhotoMarks(
       errors.push(...prepared.errors);
       continue;
     }
-    const { span } = prepared.value;
-    const length: number | undefined = input.reference?.length ?? observedStature ?? measures.stature;
+    photos.push({ ...prepared.value, input, bounds });
+  }
+  if (errors.length) return { success: false, errors, value: null };
+  const { stature } = readPhotoStatures(photos, observedStature, errors);
+  if (errors.length) return { success: false, errors, value: null };
+  for (const [view, photo] of photos.entries()) {
+    const { span, input, bounds } = photo;
+    const length: number | undefined = input.reference?.length ?? stature ?? measures.stature;
     const pixels: number | undefined = input.reference?.pixels ?? span?.pixels;
     if (length === undefined || pixels === undefined) continue;
     if (!isRecoveryHumanPhotoRepresentable(length)) {
@@ -40,15 +52,17 @@ export function comparePhotoMarks(
       continue;
     }
     const scale: IPhotoComparison["scale"] = input.reference !== undefined ? "reference"
-      : observedStature === undefined ? "relative" : "stature";
+      : stature === null ? "relative" : "stature";
+    const statureSource: IPhotoComparison["statureSource"] =
+      observedStature === undefined ? "measured" : "provided";
     // Reuse the same millimetres-per-pixel factor as the measurement
     // reader. Forming each ratio separately can perturb integral rows.
-    const mmPerPixel: number = prepared.value.reference ?? length / pixels;
+    const mmPerPixel: number = photo.reference ?? length / pixels;
     if (!isRecoveryHumanPhotoRepresentable(mmPerPixel)) {
-      errors.push(refuseRecoveryHumanPhotoOverflow(path, mmPerPixel));
+      errors.push(refuseRecoveryHumanPhotoOverflow(`$input.views[${view}]`, mmPerPixel));
       continue;
     }
-    for (const mark of prepared.value.marks) {
+    for (const mark of photo.marks) {
       // A span cannot measure the scale that it establishes.
       if (mark === span && !input.reference) continue;
       const value: number | undefined = measures[mark.field];
@@ -67,7 +81,7 @@ export function comparePhotoMarks(
       let rowResidual: number | null = null;
       if ((mark.field === "waistBreadth" || mark.field === "waistDepth") &&
         measures.waistHeight !== undefined && input.floor !== undefined) {
-        const row: number = marks.marks.spans[mark.field]!.y!;
+        const row: number = views[view]!.marks.spans[mark.field]!.y!;
         const height: number = measures.waistHeight / mmPerPixel;
         rowResidual = (input.floor.y - row) - height;
         if (!isRecoveryHumanPhotoRepresentable(height) || !Number.isFinite(rowResidual)) {
@@ -86,6 +100,7 @@ export function comparePhotoMarks(
       }
       rows.push({
         view, field: mark.field, scale, observed: mark.pixels, projected,
+        ...(scale === "stature" ? { statureSource } : {}),
         upperBound, residual, rowResidual, minimumShift,
       });
     }

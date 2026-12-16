@@ -19,6 +19,7 @@ import { combineRecoveryHumanPhotoSource } from "./combineRecoveryHumanPhotoSour
 import { isRecoveryHumanPhotoRepresentable } from "./isRecoveryHumanPhotoRepresentable";
 import { meanRecoveryHumanPhotoReadings } from "./meanRecoveryHumanPhotoReadings";
 import { prepareRecoveryHumanPhotoView } from "./prepareRecoveryHumanPhotoView";
+import { readPhotoStatures } from "./readPhotoStatures";
 import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
 import { refuseRecoveryHumanPhotoOverflow } from "./refuseRecoveryHumanPhotoOverflow";
 
@@ -67,18 +68,8 @@ export function measureRecoveryHumanPhoto(
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
 
-  const statures: IRecoveryHumanPhotoValue[] = [];
-  for (const [view, photo] of photos.entries()) {
-    if (photo.reference === null || photo.span === null) continue;
-    const value: number = photo.span.pixels * photo.reference;
-    if (isRecoveryHumanPhotoRepresentable(value))
-      statures.push({ view, value, source: photo.span.source });
-    else errors.push(refuseRecoveryHumanPhotoOverflow(photo.span.path, value));
-  }
+  const { statures, stature, corrected } = readPhotoStatures(photos, input.stature, errors);
   if (errors.length !== 0) return { success: false, value: null, errors };
-  const stature: number | null =
-    input.stature ??
-    (statures.length === 0 ? null : meanRecoveryHumanPhotoReadings(statures));
 
   const values: Map<AutoMovieRecoveryHumanPhotoField, IRecoveryHumanPhotoValue[]> =
     new Map();
@@ -96,6 +87,8 @@ export function measureRecoveryHumanPhoto(
         continue;
       }
     }
+    const adjusted: boolean = photo.reference === null &&
+      (corrected || photo.span?.source === "corrected");
     for (const mark of photo.marks) {
       if (mark.field === "stature") {
         if (scale === null) unscaled.add(mark.field);
@@ -108,7 +101,7 @@ export function measureRecoveryHumanPhoto(
         const reading: IRecoveryHumanPhotoValue = {
           view,
           value,
-          source: mark.source,
+          source: adjusted ? "corrected" : mark.source,
         };
         const known: IRecoveryHumanPhotoValue[] | undefined = values.get(mark.field);
         if (known === undefined) values.set(mark.field, [reading]);

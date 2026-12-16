@@ -118,6 +118,42 @@ test("a reference fixes its own camera while an unscaled image constrains ratios
   }
 });
 
+test("other referenced views fix the scale of an envelope across stature edits", () => {
+  const profile: IPhotoMarks = {
+    type: "side",
+    marks: {
+      levels: { floor: 500, stature: 100 },
+      spans: { waistDepth: { left: 226, right: 274, y: 250, evidence: "envelope", edgeError: 1 } },
+    },
+  };
+  function reference(length: number): IPhotoMarks {
+    return { type: "front", marks: { levels: { floor: 800, stature: 0 }, spans: {}, pixels: 800, length } };
+  }
+  // The two references imply 1580 and 1620 mm. The profile spans 400 px,
+  // so its 50 px upper limit is 200 mm regardless of the edited stature.
+  const views = [profile, reference(1580), reference(1620)];
+  const model = { stature: 1760, waistDepth: 208, waistHeight: 1000 };
+  const measured = measureMarks(views);
+  assert.ok(measured.success);
+  assert.deepEqual(measured.value.anatomy, { stature: 1600 });
+  const result = compareMarks(views, model);
+  assert.ok(result.success);
+  const first = result.value[0]!;
+  assert.equal(first.scale, "stature");
+  assert.equal(first.statureSource, "measured");
+  assert.equal(first.upperBound, 50);
+  assert.equal(first.residual, 2);
+  assert.equal(first.rowResidual, 0);
+  const supplied = compareMarks(views, model, 1664);
+  assert.ok(supplied.success);
+  assert.equal(supplied.value[0]!.statureSource, "provided");
+  assert.equal(supplied.value[0]!.residual, 0);
+  const relative = compareMarks([profile], model);
+  assert.ok(relative.success);
+  assert.equal(relative.value[0]!.scale, "relative");
+  assert.equal(relative.value[0]!.statureSource, undefined);
+});
+
 test("incomplete spans remain absent and invalid rows or scales cannot qualify a fit", () => {
   const invalid: IPhotoMarks = {
     type: "front",

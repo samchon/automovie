@@ -8,6 +8,8 @@ export interface IPhotoComparison {
   field: AutoMovieRecoveryHumanPhotoField;
   /** Relative comparisons use the model's own stature and provide no metric evidence. */
   scale: "reference" | "stature" | "relative";
+  /** For stature scaling only. Measured uses other referenced views, provided uses the caller's fixed height. */
+  statureSource?: "measured" | "provided";
   /** Confirmed image span. */
   observed: number;
   /** Span predicted by the current model. */

@@ -78,6 +78,24 @@ function estimate(
 }
 
 describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
+  test("a corrected scale affects only readings that depend on it", (): void => {
+    const ref = front();
+    const profile = side();
+    function source(stature?: number): string {
+      const field = estimate(measure({ views: [ref, profile], stature }), "chestDepth");
+      assert.ok(field.type === "measured");
+      return field.readings[0]!.source;
+    }
+    assert.equal(source(), "corrected");
+    profile.floor = { y: 1000, source: "detected" };
+    assert.equal(source(), "detected");
+    ref.floor = { y: 2000, source: "corrected" };
+    assert.equal(source(), "corrected");
+    assert.equal(source(1750), "detected");
+    profile.reference = { length: 100, pixels: 50 };
+    assert.equal(source(), "detected");
+  });
+
   test("scales each photo on its own and averages repeated measures", (): void => {
     const measurement: IAutoMovieRecoveryHumanPhotoMeasurement = measure({
       views: [front(), side()],
