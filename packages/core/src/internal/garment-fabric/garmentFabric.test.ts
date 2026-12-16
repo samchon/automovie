@@ -181,9 +181,18 @@ describe("garmentFabric", () => {
         assert.ok(Math.abs(held.boundaryBending / (exact * boundary) - 1) < diameter2);
         const inside: number = held.bending - held.boundaryBending;
         assert.ok(Math.abs(inside / (exact * (1 - boundary)) - 1) < diameter2);
-        // Missing outward hinges affect at most a perimeter strip
-        // one cell wide, with area fraction below 2.5/n.
-        assert.ok(error < 2.5 / n, JSON.stringify({ n, flip, error }));
+        assert.ok(error < diameter2, JSON.stringify({ n, flip, error }));
+        for (const angle of [0, Math.PI / 8, Math.PI / 2]) {
+          const u: number = Math.cos(angle);
+          const v: number = Math.sin(angle);
+          const cylinder = flat.map(({ x, y }) => {
+            const arc: number = u * x + v * y;
+            return { x: Math.sin(arc), y: u * y - v * x, z: 1 - Math.cos(arc) };
+          });
+          const axial = admit(reader.measure(cylinder, normals));
+          assert.ok(Math.abs(axial.boundaryBending / (exact * boundary) - 1) < diameter2);
+          assert.ok(Math.abs(axial.bending / exact - 1) < diameter2);
+        }
         assert.ok(error <= previous + tolerance);
         previous = error;
         // Move an interior point off the cylindrical surface. The
@@ -217,6 +226,26 @@ describe("garmentFabric", () => {
     const held = admit(reader.measure(flat.map(({ x, y }) => ({ x, y, z: 0.1 * (x - 0.5) ** 2 })), normals));
     assert.ok(held.bending > held.boundaryBending && held.boundaryBending > 0);
     assert.ok(nclose(held.reactions.reduce((sum, r) => sum + r.z, 0), 0, tolerance));
+    // Perturb one outer vertex. No new observation resolves the missing
+    // quadratic mode reliably when the six points still almost share a circle.
+    for (const delta of [1e-3, 1e-6]) {
+      const moved = flat.map((p, i) => i !== 1 ? p : {
+        x: p.x + delta * (p.x - 0.5), y: p.y + delta * (p.y - 0.125),
+      });
+      const near = admit(Fabric.prepare({
+        flat: moved, indices, masses: flat.map(() => woven.density * Math.sqrt(3) * 0.01 / 4),
+        panels: flat.map(() => "sample"), particles: flat.map((_, i: number): number => i),
+        seams: [], rims: [],
+      }, patch(warp), woven));
+      const cylinder = admit(near.measure(moved.map(({ x, y }) =>
+        ({ x: Math.sin(x - 0.5), y, z: 1 - Math.cos(x - 0.5) })), normals));
+      assert.deepEqual(near.averagedFaces, [0]);
+      // For unit cylindrical curvature the averaged operator on this
+      // inscribed patch can only resolve the trace-free part. Its energy
+      // is bounded by the complete isotropic energy on the central face.
+      const central: number = cylinder.bending - cylinder.boundaryBending;
+      assert.ok(central > 0 && central < woven.bending * 0.01 * 3 * Math.sqrt(3) / 8);
+    }
   });
 
   it("matches a time constant of unloaded recovery and refuses unresolved residuals", () => {

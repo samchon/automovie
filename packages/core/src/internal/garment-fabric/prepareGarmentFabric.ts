@@ -124,8 +124,29 @@ export function prepareGarmentFabric(
   if (errors.length) return { success: false, errors, value: null };
   if (!(mass > 0 && Number.isFinite(mass))) return refuseGeometry("measurement", "Invalid fabric mass");
   const averagedFaces: number[] = [];
+  const boundary: boolean[] = stencils.map((stencil) => stencil.some((s) => !s.neighbor));
   const curvature: IFabricCurvature[][] = stencils.map((stencil, i) =>
-    prepareFabricCurvature(stencil, i, averagedFaces));
+    boundary[i] ? [] : prepareFabricCurvature(stencil, i, averagedFaces));
+  // Chart indices instead of sewn particles prevent transporting a
+  // directional tensor across a seam into a different material frame.
+  const inside: Map<number, Set<number>> = new Map();
+  for (let i: number = 0; i < indices.length; ++i) {
+    const vertex: number = indices[i]!;
+    if (boundary[Math.floor(i / 3)] && !inside.has(vertex)) inside.set(vertex, new Set());
+  }
+  for (let i: number = 0; i < indices.length; ++i) {
+    const face: number = Math.floor(i / 3);
+    if (boundary[face]) continue;
+    inside.get(indices[i]!)?.add(face);
+  }
+  for (const [i, stencil] of stencils.entries()) {
+    if (!boundary[i]) continue;
+    const neighbors: Set<number> = new Set();
+    for (let j: number = 0; j < 3; ++j)
+      for (const face of inside.get(indices[3*i+j]!) ?? []) neighbors.add(face);
+    curvature[i] = prepareFabricCurvature(stencil, i, averagedFaces,
+      Array.from(neighbors, (face) => curvature[face]!));
+  }
   for (const [i, weights] of curvature.entries())
     for (const { xx, xy, yy } of weights)
       if (![xx, xy, yy].every(Number.isFinite))
@@ -135,7 +156,7 @@ export function prepareGarmentFabric(
   return { success: true, value: {
     fabric: material, mass, averagedFaces,
     measure: (positions: readonly IAutoMovieVector3[], normals: readonly IAutoMovieVector3[]): Fabric.Result<Fabric.IMeasurement> =>
-      measureFabric(material, count, elements, bends, curvature, positions, normals),
+      measureFabric(material, count, elements, bends, curvature, boundary, positions, normals),
     step: (step: Fabric.IStep): Fabric.Result<Fabric.IResponse> => stepFabricCoupon(material, step),
     cantilever: (length: number, acceleration: number): Fabric.Result<number> =>
       fabricCantilever(material, length, acceleration),

@@ -12,8 +12,10 @@ import type { IFabricSide } from "./IFabricSide";
  * functions. Subtract the linear height along the chord before dividing
  * by each opposite point's altitude. For opposite coordinates (s,h)
  * and (t,-k) this leaves s(s-l)/(2h) + t(t-l)/(2k), s-t, (h+k)/2
- * as coefficients of tangent, mixed and normal curvature. The free ghost
- * is the reflection through the edge midpoint with zero slope jump.
+ * as coefficients of tangent, mixed and normal curvature. On a free
+ * edge, continue the curvature of complete stencils inside the chart
+ * to the opposite point reflected through the midpoint. This recovers
+ * constant curvature without prescribing any boundary particle or normal.
  * Invert once in the flat chart. Use signed dihedral angles for the
  * jumps so a rigid rotation carries no energy or moment.
  */
@@ -21,6 +23,7 @@ export function prepareFabricCurvature(
   sides: readonly IFabricSide[],
   face: number,
   averagedFaces: number[],
+  interior: readonly IFabricCurvature[][] = [],
 ): IFabricCurvature[] {
   const rows: AutoMovieVector3Tuple[] = [];
   for (const { x, y, length, along, height: h, neighbor } of sides) {
@@ -42,12 +45,17 @@ export function prepareFabricCurvature(
   const xy = column(1);
   const yy = column(2);
   const weights: IFabricCurvature[] = [];
+  // Bound the gain from a single angular perturbation by the sum of
+  // the three conormal weights in the averaged operator. An invertible
+  // but nearly cocircular patch can otherwise amplify a finite angular
+  // error without bound as its six points approach a common conic.
+  const gain: number = sides.reduce((sum, side) => sum + 1 / side.height, 0);
   for (const [i, side] of sides.entries()) {
-    if (side.bend === undefined) continue;
+    if (side.bend === undefined && !interior.length) continue;
     const unit: AutoMovieVector3Tuple = [0, 0, 0];
     unit[i] = 1;
     const w: AutoMovieVector3Tuple | null = solve3(xx, xy, yy, unit);
-    if (!w) {
+    if (!w || Math.hypot(w[0], Math.SQRT2 * w[1], w[2]) > gain) {
       // Six points on one conic do not determine a quadratic. Preserve
       // the observed folds with Grinspun et al., Computing discrete shape
       // operators on general meshes (2006), eq. 4. Each m mᵀ term uses
@@ -59,7 +67,23 @@ export function prepareFabricCurvature(
           weights.push({ bend, xx: y * y / height, xy: -x * y / height, yy: x * x / height });
       break;
     }
-    weights.push({ bend: side.bend, xx: w[0], xy: w[1], yy: w[2] });
+    if (side.bend !== undefined)
+      weights.push({ bend: side.bend, xx: w[0], xy: w[1], yy: w[2] });
+    else {
+      const row = rows[i]!;
+      for (const stencil of interior)
+        for (const { bend, xx, xy, yy } of stencil) {
+          const jump: number = (row[0] * xx + row[1] * xy + row[2] * yy) / interior.length;
+          weights.push({ bend, xx: jump * w[0], xy: jump * w[1], yy: jump * w[2] });
+        }
+    }
   }
-  return weights;
+  if (!interior.length) return weights;
+  const combined: Map<number, IFabricCurvature> = new Map();
+  for (const { bend, xx, xy, yy } of weights) {
+    const prior: IFabricCurvature | undefined = combined.get(bend);
+    combined.set(bend, { bend, xx: (prior?.xx ?? 0) + xx, xy: (prior?.xy ?? 0) + xy,
+      yy: (prior?.yy ?? 0) + yy });
+  }
+  return [...combined.values()];
 }

@@ -60,7 +60,7 @@ export namespace AutoMovieCoreGarmentFabric {
 
   export interface IPrepared {
     readonly fabric: IAutoMovieGarmentFabric;
-    /** Face indices using the averaged operator because the six-point fit is singular. */
+    /** Faces where the six-point fit is singular or amplifies angular errors excessively. */
     readonly averagedFaces: readonly number[];
     /** Represented surface mass in kg, excluding separately lumped trim. */
     readonly mass: number;
@@ -86,8 +86,9 @@ export namespace AutoMovieCoreGarmentFabric {
   /**
    * Bind grain, shape gradients and isotropic bending to the flat charts.
    * The quadratic curvature fit assumes small strains and resolved folds.
-   * Free edges carry zero slope jump. Eased seams use the mean bank length.
-   * Singular stencils use the average of incident face normals instead.
+   * Extend interior chart curvature to free edges, with zero missing
+   * jump where no interior stencil is available. Eased seams use the
+   * mean bank length. Ill-conditioned stencils use averaged normals.
    * Report material, panel and face errors in that order.
    */
   export function prepare(

@@ -23,6 +23,7 @@ export function measureFabric(
   elements: readonly IFabricElement[],
   bends: readonly IFabricBend[],
   curvature: readonly IFabricCurvature[][],
+  boundary: readonly boolean[],
   positions: readonly IAutoMovieVector3[],
   normals: readonly IAutoMovieVector3[],
 ): Fabric.Result<Fabric.IMeasurement> {
@@ -94,7 +95,7 @@ export function measureFabric(
     }
     const energy: number = stiffness * (a * a + 2 * b * b + c * c) / 2;
     bending += energy;
-    if (weights.length < 3) boundaryBending += energy;
+    if (boundary[i]) boundaryBending += energy;
     for (const { bend, xx, xy, yy } of weights)
       moments[bend]! += stiffness * (xx * a + 2 * xy * b + yy * c);
   }
