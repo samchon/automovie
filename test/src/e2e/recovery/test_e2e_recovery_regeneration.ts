@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 import type { IRegeneration } from "./IRegeneration";
 import { checkEditedExport } from "./checkEditedExport";
+import { checkWaistProjection } from "./checkWaistProjection";
 import { createRecoveryPortrait } from "./createRecoveryPortrait";
 import { regenerateHuman } from "./regenerateHuman";
 
@@ -21,11 +22,23 @@ function fitSubjects() {
     views: [
       {
         type: "front", face,
-        marks: { levels: { floor: 900, stature: 100 }, spans: { chestBreadth: { left: 410, right: 590, y: 320 } } },
+        marks: {
+          levels: { floor: 900, stature: 100, waistHeight: 400 },
+          spans: {
+            chestBreadth: { left: 410, right: 590, y: 320 },
+            waistBreadth: { left: 430, right: 570, y: 400 },
+          },
+        },
       },
       {
         type: "side", face: null,
-        marks: { levels: { floor: 500, stature: 100 }, spans: { chestDepth: { left: 220, right: 280, y: 210 } } },
+        marks: {
+          levels: { floor: 500, stature: 100 },
+          spans: {
+            chestDepth: { left: 220, right: 280, y: 210 },
+            waistDepth: { left: 225, right: 275, y: 250 },
+          },
+        },
       },
     ],
   };
@@ -89,10 +102,14 @@ export async function test_e2e_recovery_regeneration(): Promise<void> {
       assert.ok(nclose(anatomy.chestBreadth!, 360, 1e-9));
       assert.ok(nclose(anatomy.chestDepth!, 240, 1e-9));
       checkChestContour(anatomy.chestDepth!, anatomy.chestBreadth!);
+      checkWaistProjection(parameters);
     } else {
       assert.equal(anatomy.stature, undefined);
       assert.equal(anatomy.chestBreadth, undefined);
       assert.equal(anatomy.chestDepth, undefined);
+      assert.equal(anatomy.waistHeight, undefined);
+      assert.equal(anatomy.waistBreadth, undefined);
+      assert.equal(anatomy.waistDepth, undefined);
     }
     assert.ok(nclose(parameters.head.mandibularWidth, 104, 0));
     const eyes = parameters.head.face.eyePair;

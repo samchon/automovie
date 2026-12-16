@@ -32,7 +32,7 @@ async function* targets(root: string): AsyncGenerator<IMpfbTarget> {
     const dir: string = path.join(root, folder);
     const files: string[] = (await readdir(dir))
       .filter((file: string): boolean => file.endsWith(".target.gz"))
-      .sort();
+      .sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0);
     // Base ancestry and universal, then height, then non-infant proportions.
     const expected: number = folder === "" ? 96 : folder === "height" ? 144 : 108;
     if (files.length !== expected)
