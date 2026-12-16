@@ -66,9 +66,14 @@ function checkCut(
   const read = BakedGarment.prepare(cut);
   const positions = BakedGarment.positions(cut);
   const initial = cut.start;
-  const heights = [...new Set(initial.filter((_, i) => i % 3 === 1))].sort((a, b) => a - b);
-  assert.ok(heights.length >= 4);
-  const knee = heights[1]!;
+  if (cut.motion.type === "bend") {
+    const { knee, ring } = cut.motion;
+    assert.ok(ring.length >= 3);
+    for (const id of ring) {
+      assert.equal(initial[3 * id + 1], knee, "knee stations must lie on the same section");
+      assert.ok(initial[3 * id]! > 0, "the supported knee belongs to the left leg");
+    }
+  }
   const times = new Set(Array.from({ length: take.track.frames }, (_, i) =>
     Math.min(i / take.track.fps, take.duration)));
   times.add(take.duration / 2);
@@ -90,7 +95,7 @@ function checkCut(
       assert.equal(cut.motion.type, "bend");
       const u = t / take.duration;
       const share = u ** 3 * (10 + u * (6 * u - 15));
-      const angle = checkBend(initial, physical, knee, law.bend * Math.PI / 180 * share);
+      const angle = checkBend(initial, physical, cut.motion.knee, law.bend * Math.PI / 180 * share);
       assert.ok(angle >= previous, "the cuff reversed within a flexion");
       previous = angle;
     }

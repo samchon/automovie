@@ -42,6 +42,7 @@ export function playgroundTrousers(
       radians: law.bend * Math.PI / 180, ...cut.value.sections("left"),
     };
   let entry: number[] = [];
+  let arc: ReturnType<typeof BakedGarment.bend> | undefined;
   const track: Omit<Pose.ITrack, "check"> = {
     subject, item: subject, cut: "trousers", material: "indigo", topology,
     limit: { bytes: 1e6, observations: 1e5 },
@@ -49,7 +50,23 @@ export function playgroundTrousers(
     fit({ time }) {
       const left: Trousers.IBend = time === 0 || law.name === "AutoMovieMotionGarmentPose.carry"
         ? down : { ...down, shin: -law.bend };
-      return fit({ waist, left, right: down });
+      const result = fit({ waist, left, right: down });
+      if (!result.success || motion.type === "lift") return result;
+      if (time === 0) {
+        entry = Array.from(result.value.positions);
+        arc = BakedGarment.bend(entry, motion, end);
+        return result;
+      }
+      // The independent fit checks that the cut admits this turn. Use the
+      // curve's exact endpoint for the contact chord, history and baked take.
+      const positions = arc!.turn(motion.radians);
+      if (positions.some((x, i) => Math.abs(x - result.value.positions[i]!) > 16 * Number.EPSILON))
+        return PlaygroundConstraintRefusal.unavailable(
+          subject, "entityMotion.cloth.bend", motion.radians,
+          "The supported path misses its fitted endpoint.",
+          "Start with a vertical thigh and shin in the knee support plane.",
+        );
+      return { success: true, value: { positions } };
     },
   };
   function check(
@@ -66,8 +83,10 @@ export function playgroundTrousers(
     ? Pose.prepare({
       ...track,
       admit(_a, _b, start, finish) {
-        entry = Array.from(start);
-        const bend = BakedGarment.bend(entry, motion, end);
+        const bend = arc!;
+        // Each subdivision observes exactly one new physical configuration.
+        const capacity = Math.floor(track.limit.observations / topology.masses.length);
+        let samples = track.boundaries.length;
         const angle = motion.radians;
         // All moving sections follow one monotone angle. There is no external
         // obstacle, so a sweep over that angle covers the entire motion.
@@ -75,6 +94,8 @@ export function playgroundTrousers(
           const result = check(left, right, bend.envelope(a, b));
           if (result.success || result.value?.first?.kind !== "unresolved" ||
               b - a <= angle * 1e-6) return result;
+          if (samples >= capacity) return result;
+          ++samples;
           const mid = (a + b) / 2;
           const half = bend.turn(mid);
           const first = inspect(a, mid, left, half);
