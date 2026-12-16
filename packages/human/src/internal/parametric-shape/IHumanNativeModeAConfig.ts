@@ -60,22 +60,19 @@ export interface IHumanNativeModeAConfig {
   readonly eyeParams: IHumanEyeConstructionParams;
 
   /**
-   * Optional calibration site overrides for specimen-agnostic / synthetic
-   * bodies. Defaults to the standard native calibration sites.
+   * Override individual sites from the selected provider.
    */
   readonly calibration?: IHumanNativeModeACalibration;
 
   /**
-   * Optional skeleton-chain extractor overriding the default F1 chain builder
-   * for synthetic assemblies.
+   * Override the provider's skeleton extraction for this master.
    */
   readonly extractSkeleton?: (
     fields: IAutoMovieHumanF1NativeLaw.IFields,
   ) => IHumanNativeSkeletonRest;
 
   /**
-   * Optional family reposer overriding the default F1 placing table for
-   * synthetic assemblies.
+   * Override the provider's family placement for this master.
    */
   readonly reposeFamily?: (
     prior: IAutoMovieHumanConicLoft.IFamily,

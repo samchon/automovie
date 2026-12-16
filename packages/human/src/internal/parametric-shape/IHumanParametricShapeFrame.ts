@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanTangentFrameTargetDelta } from "./IHumanTangentFrameTargetDelta";
+import type { IHumanNativeEditCoverage } from "./IHumanNativeEditCoverage";
 
 /**
  * One evaluated interactive parametric frame ready to feed into
@@ -14,6 +15,9 @@ import type { IHumanTangentFrameTargetDelta } from "./IHumanTangentFrameTargetDe
  * continuous 60 fps slider drags allocate zero large buffers.
  */
 export interface IHumanParametricShapeFrame {
+  /** Changed controls when a native adapter supplied this frame. */
+  readonly nativeEdits?: ReadonlyMap<string, IHumanNativeEditCoverage>;
+
   /** Reshaped rest vertex positions in metres, packed xyz. */
   readonly positions: Float64Array;
 

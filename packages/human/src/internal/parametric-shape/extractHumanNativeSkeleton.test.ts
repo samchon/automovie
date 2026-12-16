@@ -31,7 +31,7 @@ import { humanF1TrunkLengthPreimage } from "../trunk/f1-trunk-length/humanF1Trun
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
 import type { IHumanNativeSkeletonReference } from "./IHumanNativeSkeletonReference";
-import { extractHumanNativeSkeleton } from "./extractHumanNativeSkeleton";
+import { AutoMovieHumanParametricShape } from "../../skeleton/body/AutoMovieHumanParametricShape";
 import { syncHumanParametricSkeleton } from "./syncHumanParametricSkeleton";
 
 /**
@@ -370,8 +370,8 @@ describe("extractHumanNativeSkeleton", () => {
   test("recover the bilateral hip span and refuse a non-finite or unrepresentable half-span", (): void => {
     const base: ReturnType<typeof createSyntheticFields> = createSyntheticFields();
     function readSpan(breadth: number): number {
-      const rest: ReturnType<typeof extractHumanNativeSkeleton> =
-        extractHumanNativeSkeleton({ ...base, hipJointCentreBreadth: breadth });
+      const rest: ReturnType<typeof AutoMovieHumanParametricShape.extractSkeleton> =
+        AutoMovieHumanParametricShape.extractSkeleton({ ...base, hipJointCentreBreadth: breadth });
       for (const joint of rest.chain)
         if (joint.name === "femur")
           return 2 * Math.abs(joint.offset[2]);
@@ -390,7 +390,7 @@ describe("extractHumanNativeSkeleton", () => {
 
   test("reproduces the native path's chain-composed rest frames bit-identically", () => {
     const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
-    const baseRest = extractHumanNativeSkeleton(base);
+    const baseRest = AutoMovieHumanParametricShape.extractSkeleton(base);
     const originalTrunk: IAutoMovieHumanConicLoft.IFamily =
       createSyntheticTrunkFamily(baseRest.frames, base.lengths.headHeight);
     const eyeParams: IHumanEyeConstructionParams = createSyntheticEyeParams();
@@ -455,8 +455,8 @@ describe("extractHumanNativeSkeleton", () => {
     let worstOrigin: number = 0;
     let worstAxes: number = 0;
     for (const fields of variants) {
-      const bare: ReturnType<typeof extractHumanNativeSkeleton> =
-        extractHumanNativeSkeleton(fields);
+      const bare: ReturnType<typeof AutoMovieHumanParametricShape.extractSkeleton> =
+        AutoMovieHumanParametricShape.extractSkeleton(fields);
       // Capture every unmodified joint before either skin attachment moves.
       const unseated: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.nativeFrom(
         fields,
@@ -483,8 +483,8 @@ describe("extractHumanNativeSkeleton", () => {
             assert.ok(Object.is(element, expected.axes[i]![j]));
         }
       }
-      const extraction: ReturnType<typeof extractHumanNativeSkeleton> =
-        extractHumanNativeSkeleton(fields, reference);
+      const extraction: ReturnType<typeof AutoMovieHumanParametricShape.extractSkeleton> =
+        AutoMovieHumanParametricShape.extractSkeleton(fields, reference);
       const assembly: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.nativeFrom(
         fields,
         prepared,
@@ -526,7 +526,7 @@ describe("extractHumanNativeSkeleton", () => {
 
   test("matches real eye-chamber shift bit-identically and synchronizes leftEye, rightEye and head OC-C2 pivot within 1e-6 m", () => {
     const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
-    const baseRest = extractHumanNativeSkeleton(base);
+    const baseRest = AutoMovieHumanParametricShape.extractSkeleton(base);
     const originalTrunk: IAutoMovieHumanConicLoft.IFamily =
       createSyntheticTrunkFamily(baseRest.frames, base.lengths.headHeight);
     const eyeParams: IHumanEyeConstructionParams = createSyntheticEyeParams();
@@ -629,7 +629,7 @@ describe("extractHumanNativeSkeleton", () => {
         .translation.y;
 
     for (const fields of variants) {
-      const extraction = extractHumanNativeSkeleton(fields, reference);
+      const extraction = AutoMovieHumanParametricShape.extractSkeleton(fields, reference);
       const assembly: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.nativeFrom(
         fields,
         prepared,
@@ -686,7 +686,7 @@ describe("extractHumanNativeSkeleton", () => {
 
       if (fields.wall.headSkin.depth !== base.wall.headSkin.depth) {
         const boneFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame> =
-          extractHumanNativeSkeleton(fields).frames;
+          AutoMovieHumanParametricShape.extractSkeleton(fields).frames;
         const eyeShiftMm: number = originErrorMm(
           extraction.frames.get("eye")!,
           boneFrames.get("eye")!,
@@ -725,7 +725,7 @@ describe("extractHumanNativeSkeleton", () => {
 
   test("non-cranial tissue fields leave skeleton frames bit-identical even with eye coupling enabled", () => {
     const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
-    const baseRest = extractHumanNativeSkeleton(base);
+    const baseRest = AutoMovieHumanParametricShape.extractSkeleton(base);
     const originalTrunk: IAutoMovieHumanConicLoft.IFamily =
       createSyntheticTrunkFamily(baseRest.frames, base.lengths.headHeight);
     const reference: IHumanNativeSkeletonReference = {
@@ -776,8 +776,12 @@ describe("extractHumanNativeSkeleton", () => {
         toe: { depth: 19, breadth: 21 },
       },
     };
-    const before = extractHumanNativeSkeleton(base, reference);
-    const after = extractHumanNativeSkeleton(nonCranialTissueOnly, reference);
+    const before = AutoMovieHumanParametricShape.extractSkeleton(base, reference);
+    assert.doesNotThrow(() => AutoMovieHumanParametricShape.extractSkeleton(base, {
+      ...reference,
+      reposeTrunk: (): never => { throw new Error("unexpected neutral placement"); },
+    }));
+    const after = AutoMovieHumanParametricShape.extractSkeleton(nonCranialTissueOnly, reference);
     assert.deepEqual(
       [...after.frames.keys()].sort((a: string, b: string): number =>
         a.localeCompare(b),
@@ -806,8 +810,8 @@ describe("extractHumanNativeSkeleton", () => {
         thigh: 425,
       },
     };
-    const baseRest = extractHumanNativeSkeleton(base);
-    const tallerRest = extractHumanNativeSkeleton(taller);
+    const baseRest = AutoMovieHumanParametricShape.extractSkeleton(base);
+    const tallerRest = AutoMovieHumanParametricShape.extractSkeleton(taller);
     const baseHead: IAutoMovieHumanSegmentFrame = baseRest.frames.get("head")!;
     const syntheticJaw: IHumanJawRig = {
       pivot: [

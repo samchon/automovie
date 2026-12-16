@@ -204,6 +204,21 @@ describe("AutoMovieHumanParametricShape unified evaluator (#5154)", () => {
     const firstPositionsRef: Float64Array = edited.positions;
     const firstNormalsRef: Float64Array = edited.normals;
     const firstDeltaRef: Float32Array = smileDelta.positions;
+    const saved: Float64Array = edited.positions.slice();
+    assert.throws(() => session.evaluate({ modeB: { missing: 1 } }), /missing/);
+    assert.deepEqual(edited.positions, saved);
+    const savedNormals: Float64Array = edited.normals.slice();
+    const savedMorph: Float32Array = firstDeltaRef.slice();
+    for (const modeB of [{ crestBulge: NaN }, new Map([["crestBulge", Infinity]])])
+      assert.throws(() => session.evaluate({ modeB }), /finite/);
+    assert.throws(() => session.evaluate({
+      onDiagnostics(): never { throw new Error("rejected frame"); },
+    }), /rejected frame/);
+    assert.deepEqual(edited.positions, saved);
+    assert.deepEqual(edited.normals, savedNormals);
+    assert.deepEqual(firstDeltaRef, savedMorph);
+    assert.equal(session.evaluate({}).identity, true);
+    assert.deepEqual(edited.positions, Float64Array.from(tube.positions));
     for (let step: number = 0; step < 100; ++step) {
       const f: IHumanParametricShapeFrame = session.evaluate({
         modeB: { crestBulge: step / 100 },

@@ -403,7 +403,7 @@ export function prepareHumanModeAEvaluator(
         const station: number = uniqueStations[k]!;
         const frame: IAutoMovieLoftSectionFrame = axis.at(station);
         const [a, b]: AutoMovieVector2Tuple = scaleFn(station);
-        if (!(a > 0) || !(b > 0))
+        if (!(a > 0 && a < Infinity && b > 0 && b < Infinity))
           throw new Error(
             "mode-a scale ratios must stay positive at owner " + names[slot],
           );
@@ -518,7 +518,7 @@ export function prepareHumanModeAEvaluator(
         const station: number = uniqueStations[k]!;
         const frame: IAutoMovieLoftSectionFrame = axis.at(station);
         const [a, b]: AutoMovieVector2Tuple = scaleFn(station);
-        if (!(a > 0) || !(b > 0))
+        if (!(a > 0 && a < Infinity && b > 0 && b < Infinity))
           throw new Error(
             "mode-a scale ratios must stay positive at owner " + names[slot],
           );

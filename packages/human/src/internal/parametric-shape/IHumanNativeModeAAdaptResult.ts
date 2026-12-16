@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
+import type { IHumanNativeEditCoverage } from "./IHumanNativeEditCoverage";
 
 /**
  * Result of adapting one set of `IAutoMovieHumanF1NativeLaw.IFields` into
@@ -11,6 +12,9 @@ import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
  * frames (#5154).
  */
 export interface IHumanNativeModeAAdaptResult {
+  /** Coverage of controls changed from the neutral bind. */
+  readonly edits: ReadonlyMap<string, IHumanNativeEditCoverage>;
+
   /** Per-owner Mode-A axes and directional tissue scale profiles. */
   readonly modeA: IHumanModeAUpdate;
 

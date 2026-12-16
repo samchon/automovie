@@ -21,8 +21,11 @@ import type { IHumanModeBResult } from "../../internal/parametric-shape/IHumanMo
 import type { IHumanModeBSampleOptions } from "../../internal/parametric-shape/IHumanModeBSampleOptions";
 import type { IHumanModeBSampleVariant } from "../../internal/parametric-shape/IHumanModeBSampleVariant";
 import type { IHumanNativeModeAAdaptResult } from "../../internal/parametric-shape/IHumanNativeModeAAdaptResult";
+import type { IHumanNativeEditCoverage } from "../../internal/parametric-shape/IHumanNativeEditCoverage";
 import type { IHumanNativeModeAAdapter } from "../../internal/parametric-shape/IHumanNativeModeAAdapter";
 import type { IHumanNativeModeACalibration } from "../../internal/parametric-shape/IHumanNativeModeACalibration";
+import { HUMAN_F1_NATIVE_SHAPE_PROVIDER } from "../../internal/parametric-shape/HUMAN_F1_NATIVE_SHAPE_PROVIDER";
+import type { IHumanNativeShapeProvider } from "../../internal/parametric-shape/IHumanNativeShapeProvider";
 import type { IHumanNativeModeAConfig } from "../../internal/parametric-shape/IHumanNativeModeAConfig";
 import type { IHumanNativeSkeletonReference } from "../../internal/parametric-shape/IHumanNativeSkeletonReference";
 import type { IHumanNativeSkeletonRest } from "../../internal/parametric-shape/IHumanNativeSkeletonRest";
@@ -59,6 +62,10 @@ import type { IHumanJawRig } from "../../internal/skin-rig/IHumanJawRig";
  * morph delta transport and wall-coupled skeleton/jaw rest-frame
  * synchronization without re-realizing B-rep topology or re-transferring skin
  * weights.
+ *
+ * Native operations default to the experimental reference body. Supply the
+ * same provider for preparation and standalone extraction on another master.
+ * Explicit configuration and reference overrides take precedence.
  */
 export namespace AutoMovieHumanParametricShape {
   export type IMaster = IHumanModeAMaster;
@@ -70,8 +77,10 @@ export namespace AutoMovieHumanParametricShape {
   export type IModeAEvaluator = IHumanModeAEvaluator;
   export type IShapeScatter = IHumanShapeScatter;
   export type INativeModeACalibration = IHumanNativeModeACalibration;
+  export type INativeShapeProvider = IHumanNativeShapeProvider;
   export type INativeModeAConfig = IHumanNativeModeAConfig;
   export type INativeModeAAdaptResult = IHumanNativeModeAAdaptResult;
+  export type INativeEditCoverage = IHumanNativeEditCoverage;
   export type INativeModeAAdapter = IHumanNativeModeAAdapter;
   export type INativeSkeletonReference = IHumanNativeSkeletonReference;
   export type IModeBBasisEntry = IHumanModeBBasisEntry;
@@ -94,8 +103,11 @@ export namespace AutoMovieHumanParametricShape {
   export type IEvaluator = IHumanParametricShapeEvaluator;
 
   /** Prepare a unified real-time parametric shape session on one fixed master topology. */
-  export function prepare(input: IInput): IEvaluator {
-    return prepareHumanParametricShape(input);
+  export function prepare(
+    input: IInput,
+    provider: INativeShapeProvider = HUMAN_F1_NATIVE_SHAPE_PROVIDER,
+  ): IEvaluator {
+    return prepareHumanParametricShape(input, provider);
   }
 
   /**
@@ -128,8 +140,9 @@ export namespace AutoMovieHumanParametricShape {
   /** Prepare the closed-form native fields to Mode-A and skeleton adapter. */
   export function prepareNativeModeA(
     config: INativeModeAConfig,
+    provider: INativeShapeProvider = HUMAN_F1_NATIVE_SHAPE_PROVIDER,
   ): INativeModeAAdapter {
-    return prepareHumanNativeModeAAdapter(config);
+    return prepareHumanNativeModeAAdapter(config, provider);
   }
 
   /** Prepare the Mode-A analytic material-coordinate wall evaluator. */
@@ -201,8 +214,9 @@ export namespace AutoMovieHumanParametricShape {
   export function extractSkeleton(
     fields: IAutoMovieHumanF1NativeLaw.IFields,
     reference?: INativeSkeletonReference,
+    provider: INativeShapeProvider = HUMAN_F1_NATIVE_SHAPE_PROVIDER,
   ): INativeSkeletonRest {
-    return extractHumanNativeSkeleton(fields, reference);
+    return extractHumanNativeSkeleton(fields, reference, provider);
   }
 
   /** Derive synchronized humanoid bone rest transforms and clinical rest frames. */

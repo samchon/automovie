@@ -2,6 +2,7 @@ import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
 
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
 import type { IHumanNativeModeAAdaptResult } from "./IHumanNativeModeAAdaptResult";
+import type { IHumanNativeEditCoverage } from "./IHumanNativeEditCoverage";
 
 /**
  * Prepared closed-form adapter mapping `IAutoMovieHumanF1NativeLaw.IFields`
@@ -9,6 +10,9 @@ import type { IHumanNativeModeAAdaptResult } from "./IHumanNativeModeAAdaptResul
  * without generating conic source laws or realizing B-rep geometry (#5154).
  */
 export interface IHumanNativeModeAAdapter {
+  /** Native control paths, including controls that require a rebuild. */
+  readonly coverage: ReadonlyMap<string, IHumanNativeEditCoverage>;
+
   /** Neutral reference fields this adapter evaluates relative to. */
   readonly zero: IAutoMovieHumanF1NativeLaw.IFields;
 

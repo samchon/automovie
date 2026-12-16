@@ -10,6 +10,7 @@ import type {
 
 import { AutoMovieHumanF1 } from "../../native-body/f1/AutoMovieHumanF1";
 import { AutoMovieHumanF1NativeCalibration } from "../../native-body/f1/AutoMovieHumanF1NativeCalibration";
+import { HUMAN_F1_NATIVE_SHAPE_PROVIDER } from "../../parametric-shape/HUMAN_F1_NATIVE_SHAPE_PROVIDER";
 import { HUMAN_F1_CONSTRUCTION_PARAMS } from "../../native-body/f1/HUMAN_F1_CONSTRUCTION_PARAMS";
 import { humanConicLoftPart } from "../../conic/conic-loft/humanConicLoftPart";
 import type { IHumanJawRig } from "../../skin-rig/IHumanJawRig";
@@ -73,7 +74,7 @@ const f1ParametricDriver: IWarmArchiveParametricDriver = {
           jaw: jawRig,
           skeletonId: preparedSkin.skeleton.id,
         },
-      });
+      }, HUMAN_F1_NATIVE_SHAPE_PROVIDER);
     const prepareMs: number = performance.now() - prepStart;
 
     return {

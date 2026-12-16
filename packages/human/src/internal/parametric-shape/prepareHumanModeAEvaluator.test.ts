@@ -521,15 +521,15 @@ describe("prepareHumanModeAEvaluator", () => {
         ]),
       }),
     );
-    // A nonpositive scale at evaluation.
-    assert.throws(() =>
+    for (const invalid of [-0.5, Infinity, NaN])
+      assert.throws(() =>
       evaluator.evaluate({
         owners: new Map([
           [
             "wall-twist",
             {
               axis: REFERENCE_TWIST,
-              scale: (): AutoMovieVector2Tuple => [1, -0.5],
+              scale: (): AutoMovieVector2Tuple => [1, invalid],
             },
           ],
           ["wall-straight", { axis: REFERENCE_STRAIGHT, scale: unityStraight }],

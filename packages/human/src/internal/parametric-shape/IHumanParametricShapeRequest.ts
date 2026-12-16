@@ -23,8 +23,8 @@ export interface IHumanParametricShapeRequest {
 
   /**
    * Optional live anatomical segment frames in millimetres. When omitted and
-   * `nativeFields` is provided, segment frames are extracted directly via
-   * `extractHumanNativeSkeleton(nativeFields)`.
+   * `nativeFields` is provided, the session uses its native adapter or the
+   * selected provider's skeleton extraction when no adapter was configured.
    */
   readonly skeletonFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
 
@@ -32,6 +32,8 @@ export interface IHumanParametricShapeRequest {
    * Complete native inputs for configured wall and skeleton consumers.
    * Explicit updates take precedence for each consumer. Nose and breast
    * root edits and changes to breast projection require full construction.
+   * A skeleton-only session without a native reference accepts a changed
+   * bind only. Omit nativeFields to return to neutral in that session.
    */
   readonly nativeFields?: IAutoMovieHumanF1NativeLaw.IFields;
 

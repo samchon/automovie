@@ -33,8 +33,7 @@ export interface IHumanNativeSkeletonReference {
   readonly eyeParams: IHumanEyeConstructionParams;
 
   /**
-   * Optional trunk caliper site stations in millimetres (defaults to
-   * `HUMAN_F1_NATIVE_CALIBRATION_WALL`).
+   * Override the provider's trunk caliper stations in millimetres.
    */
   readonly wallSites?: readonly (readonly [
     keyof IAutoMovieHumanF1NativeLaw.IFields["wall"],
