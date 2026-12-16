@@ -1,3 +1,4 @@
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionInfluence,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
@@ -15,6 +17,7 @@ import { prepareHumanTrunkChange } from "../prepared-tracks/prepareHumanTrunkCha
 import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 import { admitHumanTrunkLean } from "./admitHumanTrunkLean";
+import { influenceArcKeyTimes } from "./influenceArcKeyTimes";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkDirection";
 import { prepareHumanTrunkAnkleMidpoint } from "./prepareHumanTrunkAnkleMidpoint";
@@ -24,14 +27,23 @@ import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
 /**
  * A stated lean's primitive: the direction and angle shared as the share says,
  * then the hips' travel and the root lowered onto the planted legs.
+ *
+ * The ramps are keyed finely enough for the root to follow its arc about the
+ * pivot the share turns it about: the ankles' midpoint for a tip about the
+ * ankles, the hips otherwise, and none for the spine's share, which leaves
+ * the root in place.
+ *
+ * Parameter end: The act's terminal second, which a beneath track ending
+ *   there keeps (`prepareReadHumanStanceObservation`); none when absent.
  */
 export function prepareHumanTrunkStatedLean(
   context: IAutoMovieMotionHumanActionContext,
   props: IAuthoredHumanTrunkLean,
+  end?: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedTrack[], IAutoMovieMotionError, null> {
   const influence: IAutoMovieMotionInfluence = props.influence;
   const stance: ReturnType<typeof prepareReadHumanStanceObservation> =
-    prepareReadHumanStanceObservation(context);
+    prepareReadHumanStanceObservation(context, end);
   const initial: ReturnType<typeof stance> = stance(influence.start);
   if (!initial.success) return initial;
   const opening: IAutoMovieMotionHumanPosture = initial.value;
@@ -67,6 +79,7 @@ export function prepareHumanTrunkStatedLean(
   // A tip about the ankles turns about the feet where the posture at the
   // window's opening plants them, so a lean after a step tips about the feet
   // that step left.
+  const pivot: IAutoMovieVector3 = prepareHumanTrunkAnkleMidpoint(context)(opening);
   const leaned: (
     posture: IAutoMovieMotionHumanPosture,
     azimuth: number,
@@ -74,12 +87,23 @@ export function prepareHumanTrunkStatedLean(
   ) => IAutoMovieMotionHumanPosture = prepareHumanTrunkLeanedPose(
     context,
     props,
-    prepareHumanTrunkAnkleMidpoint(context)(opening),
+    pivot,
   );
+  const radius: number =
+    props.share === "ankles"
+      ? AutoMovieCoreVector3.distance(opening.root, pivot)
+      : props.share === "spine"
+        ? 0
+        : AutoMovieCoreVector3.length(context.body.rest[AutoMovieCoreBoneIndex.hips]!);
   const weight: (t: number) => number =
     prepareInfluenceKeyWeight(influence);
   const keys: IHumanChangeKey[] = [];
-  for (const key of influenceKeyTimes(influence, direction.live)) {
+  for (const key of influenceArcKeyTimes(
+    influenceKeyTimes(influence, direction.live),
+    influence,
+    props.angle,
+    radius,
+  )) {
     const sample: ReturnType<typeof stance> = key.time === influence.start
       ? { success: true, value: opening }
       : stance(key.time);

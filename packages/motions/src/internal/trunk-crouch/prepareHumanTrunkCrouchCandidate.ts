@@ -142,7 +142,7 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
       ? props.pitch
       : Math.min(props.pitch, humanTrunkPoseKneeInclineReach());
   const stance: ReturnType<typeof prepareReadHumanStanceObservation> =
-    prepareReadHumanStanceObservation(context);
+    prepareReadHumanStanceObservation(context, props.phases.end);
   const initial: ReturnType<typeof stance> = stance(influence.start);
   if (!initial.success) return withContactWarnings(initial, timed, bent);
   const standing: IAutoMovieMotionHumanPosture = initial.value;

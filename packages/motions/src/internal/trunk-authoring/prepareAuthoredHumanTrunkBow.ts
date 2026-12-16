@@ -1,3 +1,4 @@
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -14,6 +15,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import { prepareHumanTrunkPosePelvisRoom } from "../trunk-pose/prepareHumanTrunkPosePelvisRoom";
 import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
+import { influenceArcKeyTimes } from "./influenceArcKeyTimes";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareHumanTrunkInfluence } from "./prepareHumanTrunkInfluence";
 import { prepareHumanTrunkStanceKeys } from "./prepareHumanTrunkStanceKeys";
@@ -57,7 +59,7 @@ export function prepareAuthoredHumanTrunkBow<Instant extends string>(
     }, filmTime), timed);
   const back: number = props.back ?? 0;
   const stance: ReturnType<typeof prepareReadHumanStanceObservation> =
-    prepareReadHumanStanceObservation(context);
+    prepareReadHumanStanceObservation(context, props.phases.end);
   const initial: ReturnType<typeof stance> = stance(influence.start);
   if (!initial.success) return withContactWarnings(initial, timed);
   const opening: IAutoMovieMotionHumanPosture = initial.value;
@@ -83,7 +85,12 @@ export function prepareAuthoredHumanTrunkBow<Instant extends string>(
     prepareInfluenceKeyWeight(influence);
   const keys: ReturnType<typeof prepareHumanTrunkStanceKeys> =
     prepareHumanTrunkStanceKeys(
-      influenceKeyTimes(influence, false),
+      influenceArcKeyTimes(
+        influenceKeyTimes(influence, false),
+        influence,
+        props.angle,
+        AutoMovieCoreVector3.length(body.rest[AutoMovieCoreBoneIndex.hips]!),
+      ),
       stance,
       influence.start,
       opening,
