@@ -50,7 +50,7 @@ test("a refused pole stroke keeps the glide and precedes a missing decisive cue"
     assert.ok(!result.success && result.value !== null);
     assert.deepEqual(result.errors.map((e: IAutoMovieMotionError): string => e.path),
       requireCatch ? ["nordic.on", "decisive"] : ["nordic.on"]);
-    nclose(result.value.end, 2);
+    assert.ok(nclose(result.value.end, 2));
     assert.equal(result.value.interrupts, options.interrupts);
     assert.equal(result.value.yields, options.yields);
     const posture: IAutoMovieMotionHumanPreparedPosture | undefined = result.value.tracks.find(

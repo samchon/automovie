@@ -57,8 +57,8 @@ test("flight consumes one admitted push and keeps it when the arc refuses", asyn
         time: number,
       ): ReturnType<typeof flightArc> {
         stages.push("arc");
-        nclose(time, release);
-        nclose(velocity.y, Math.sqrt(2 * AutoMovieCoreGravity.STANDARD * apex));
+        assert.ok(nclose(time, release));
+        assert.ok(nclose(velocity.y, Math.sqrt(2 * AutoMovieCoreGravity.STANDARD * apex)));
         return flightArc<Instant>(over, { phases, start: "release", end, velocity });
       },
     };
@@ -68,12 +68,12 @@ test("flight consumes one admitted push and keeps it when the arc refuses", asyn
     assert.ok(result.value !== null);
     if (end === "end") {
       assert.ok(result.success);
-      nclose(result.value.end, release + Math.sqrt(8 * apex / AutoMovieCoreGravity.STANDARD));
+      assert.ok(nclose(result.value.end, release + Math.sqrt(8 * apex / AutoMovieCoreGravity.STANDARD)));
       assert.equal(result.value.decisive, "takeoff");
     } else {
       assert.ok(!result.success);
       assert.equal(result.errors[0]!.axis, "to");
-      nclose(result.value.end, release);
+      assert.ok(nclose(result.value.end, release));
       assert.equal(result.value.decisive, undefined);
     }
   }
