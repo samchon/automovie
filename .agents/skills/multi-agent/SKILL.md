@@ -9,7 +9,7 @@ Before work, read and follow project and folder instructions, [Development](../d
 
 Give each independent outcome one owner through the whole [workflow](../development/workflow.md). Keep coupled work together even when slots are free.
 
-Decide within scope using skills and established practice. Ask the user only about reserved decisions. Keep independent work moving. [Report completion](subagent.md#reports) without waiting for approval.
+Decide within scope using skills and established practice. Ask the user only about reserved decisions. Keep independent work moving. Require [permission to stop](subagent.md#reports).
 
 Contact active owners directly. Route inactive or unreachable owners through the supervisor.
 

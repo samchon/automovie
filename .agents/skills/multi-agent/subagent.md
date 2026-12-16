@@ -24,9 +24,9 @@ Push only your assigned independent branch when authorized, following [pull requ
 
 Report required progress, check results, blockers and reserved decisions to the supervisor.
 
-When the outcome meets the acceptance criteria, report the scope, decisions, revisions, results and limits, then finish. Passing a component test alone does not complete an assignment that includes integration.
+When all exit conditions hold, request permission to stop. Give completed scope, decisions, resolved gaps, revisions, results, limits and remaining work. Wait for explicit supervisor approval before ending the turn.
 
-If no independent work remains and a dependency or reserved decision blocks completion, report the blocker, remaining work and the condition for resuming. Keep ownership.
+If the runtime cannot receive a reply while you wait, tell the supervisor immediately. Identify the pending decision, the next check and what will let you resume. Keep the assignment open.
 
 ## Shared checkout
 

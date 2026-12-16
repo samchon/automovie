@@ -25,7 +25,7 @@ Check current orders, ownership and results. Send each owner one complete assign
 
 ### Messages
 
-Relay urgent orders immediately. Deliver decisions and evidence directly to active owners. Replace briefs when instructions, goals or routing change, retaining valid queued items. Never require approval between workflow phases or for routine integration, testing or completion.
+Relay urgent orders immediately. Deliver decisions, evidence and stop decisions directly to active owners. Replace briefs when instructions, goals or routing change, retaining valid queued items. Within the assigned mission, require supervisor approval only to stop. Let owners proceed through all workflow phases, integration and testing independently.
 
 ## Shared branch pushes
 
@@ -48,19 +48,21 @@ At milestones and turn ends, immediately return related work to its owner. Resto
 
 Send shared check results to each owner when the round finishes.
 
-Check [completion reports](subagent.md#reports) against the agreed outcome. Return any gap to the owner with the evidence.
+Decide [stop requests](subagent.md#reports) immediately. Grant only after verifying completion, checks and repairs. Otherwise continue the assignment.
 
 ### Departures
 
+On each stop or completion notice, verify that you approved that subagent's departure from that assignment before it stopped. Treat any other stop as unauthorized.
+
 Before assignments and at audits, match IDs and all starts and stops since the last check. Verify exits against final messages, activity, commands, artifacts and exit conditions. Idle labels, missing handles, expired process IDs or failed messages alone cannot establish an exit. Retain unsettled runs and ongoing commands.
 
-Resume the same inactive owner when work remains or a new failure appears, including type errors. Honor [retirements and transfers](#transfers).
+Only the supervisor may resume agents. Immediately resume the same inactive owner after an unauthorized stop or when work arises, including type errors. Honor [retirements and transfers](#transfers).
 
 1. Confirm ownership, capacity and no duplicate run.
 2. Send the updated brief with [context instructions](continuing.md) for Claude Code.
 3. Verify new activity. Report failures and keep uncovered work visible.
 
-If a turn ends before a reserved decision arrives, keep the owner and pending check. Resume with the decision or independent work. Report active, blocked and completed assignments separately.
+If a turn ends before a decision arrives, keep the owner and pending check. Resume with the decision or independent work. Report active, waiting and approved departures separately.
 
 ### Transfers
 

@@ -33,4 +33,4 @@ Report to the supervisor on schedule. Read the clock at delivery. If late, inclu
 - Separate queued work from active assignments and product development from production. Count directors, customer proxies and production reviewers under production.
 - Cover all roster changes since the previous report, including missed intervals. List every departure, reason or unknown, and recovery outcome even after resumption. State when none stopped.
 
-Follow the [reporting rules](subagent.md#reports) when the assignment ends.
+Verify explicit supervisor permission for every departure. Follow the [stop procedure](subagent.md#reports) when the assignment ends.
