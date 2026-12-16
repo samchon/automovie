@@ -1,15 +1,13 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import type { IBaseballStance } from "../../baseball/IBaseballStance";
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
-import { humanReachSocketTurn } from "../../reach-placement/humanReachSocketTurn";
+import { freezeHumanReachGoal } from "../../reach-placement/freezeHumanReachGoal";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import { compileHumanPart } from "./compileHumanPart";
@@ -54,24 +52,8 @@ export const compileFieldingArms = () => {
               (): IAutoMovieMotionHumanPosture => shown.value,
             ).at(time)
           : undefined;
-      // The world frame keeps no socket, so it takes the socket's turn
-      // here, once (`humanReachSocketTurn`).
-      const socket: IAutoMovieQuaternion | undefined = humanReachSocketTurn(over, bare);
       if (palm?.success === true)
-        goal = {
-          ...bare,
-          target: {
-            type: "world",
-            transform: {
-              position: palm.value.position,
-              rotation:
-                socket === undefined
-                  ? palm.value.rotation
-                  : AutoMovieCoreQuaternion.multiply(palm.value.rotation, socket),
-            },
-          },
-          track: "frozen",
-        };
+        goal = freezeHumanReachGoal(over, bare, palm.value);
     }
     const second: Outcome = reach(over, phases, {
       operands: [{ type: "reachArm", props: {

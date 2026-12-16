@@ -24,9 +24,11 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { freezeHumanReachTargets } from "../reach/freezeHumanReachTargets";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanFrameLimbPlacePosture } from "../reference-frames/prepareHumanFrameLimbPlacePosture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -437,5 +439,59 @@ test("a hand on a socket's frame lays the socket's forward on the frame's +X", a
       transform: frameOf({ type: "place", name: "hang", side }),
     };
     meets(`${side} world`, read(side, world, "frame"), socket, frameOf(world), "frame", z);
+    const hang: IAutoMovieMotionFrameTarget = { type: "place", name: "hang", side };
+    const above: IAutoMovieMotionFrameTarget = {
+      type: "world",
+      transform: { ...world.transform, position: AutoMovieCoreVector3.add(world.transform.position, up) },
+    };
+    for (const degrees of [0, 35]) {
+      const rotated: IAutoMovieMotionFrameTarget = {
+        type: "turn", of: hang, from: world, to: above, degrees,
+      };
+      meets(`${side} turned`, read(side, rotated, "frame"), socket, frameOf(rotated), "frame", x);
+    }
+    for (const axes of ["a", "b", "world", "root"] as const) {
+      const middle: IAutoMovieMotionFrameTarget = { type: "between", a: world, b: hang, axes };
+      meets(`${side} between ${axes}`, read(side, middle, "frame"), socket, frameOf(middle), "frame",
+        axes === "b" ? x : z);
+    }
+  }
+});
+
+test("freezing a palm before an offset preserves the live wrist and trace axes", async () => {
+  const body = await humanFixtureBody("m-average");
+  const context = motionActionContext(body, {});
+  const posture = context.entry.posture;
+  const target = { type: "site", site: "palmLeft" } as const;
+  const phases = requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
+    approach: 0.5, hold: 1, release: 0.5,
+  }));
+  const goal = {
+    effector: { type: "hand", side: "right", surface: "palm" },
+    target,
+    offset: {
+      position: { x: 0.03, y: 0, z: 0.02 },
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(35),
+    },
+  } as const;
+  const [bound] = requireMotionValue(freezeHumanReachTargets(context, {
+    phases,
+    side: "right",
+    stages: [{ type: "goal", start: "contact", goal: { ...goal, track: "frozen" } }],
+  })).stages;
+  assert.ok(bound?.type === "goal" && bound.goal.target.type === "world");
+  const [live, frozen] = [goal, bound.goal].map((one) =>
+    requireMotionValue(prepareHumanReachTrajectoryArmResult(context, {
+      goal: one, side: "right", shape: "relaxed", uses: [], variations: [],
+      opening: 0.5, contact: 0.5, back: 0.02,
+      trace: (t) => ({ x: t * 0.05, y: 0, z: t * 0.03 }),
+    })),
+  );
+  for (const time of [1, 0, 0.5]) {
+    const a = live!(posture, time);
+    const b = frozen!(posture, time);
+    assert.ok(AutoMovieCoreVector3.distance(a.point, b.point) <= AutoMovieCoreFilmTolerance.REFINEMENT);
+    assert.ok(AutoMovieCoreQuaternion.angle(a.rotation!, b.rotation!) <=
+      AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180);
   }
 });

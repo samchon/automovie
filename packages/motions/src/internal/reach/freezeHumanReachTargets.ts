@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { freezeHumanReachGoal } from "../reach-placement/freezeHumanReachGoal";
 import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
@@ -56,11 +57,7 @@ export function freezeHumanReachTargets<Instant extends string>(
       warnings.push(...(frame.warnings ?? []));
       return {
         success: true,
-        value: {
-          ...goal,
-          align: goal.align ?? (goal.target.type === "site" ? "contact" : "frame"),
-          target: { type: "world", transform: frame.value },
-        },
+        value: freezeHumanReachGoal(context, goal, frame.value),
       };
     }
     if (stage.type === "goal") {

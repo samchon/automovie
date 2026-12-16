@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_REACH_GRIP_FRAME } from "./HUMAN_REACH_GRIP_FRAME";
+import { HUMAN_REACH_SOCKET_FRAME } from "./HUMAN_REACH_SOCKET_FRAME";
 
 /** A quarter turn about +Y, carrying +Z onto +X. */
 const SOCKET_TURN: IAutoMovieQuaternion = Object.freeze({
@@ -27,10 +28,10 @@ const SOCKET_TURN: IAutoMovieQuaternion = Object.freeze({
  * surface on the socket as the socket lies and `contact` faces it with the
  * forward kept. It applies to a hand on an arm's `hang` or `carry` place (the
  * grip socket of the hung or carrying arm), on the performer's own palm
- * socket, and on an offset or tangent patch of either. A patch translates
- * the origin without changing its source frame's axes. Every other target
- * and effector keeps its frame as given, including a partner's palm, a
- * patch of a point or person aim, a `turn` or `mirror` of a socket, and a
+ * socket, and on a target taking either socket's axes, even after a turn
+ * or a translation. A mirror reverses X to restore handedness. Other targets
+ * and effectors keep their frames as given, including a partner's palm, a
+ * patch of a point or person aim, a mirror of a socket, and a
  * held, elbow or forearm effector.
  *
  * @param context The acting performer.
@@ -52,6 +53,7 @@ function socketed(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
 ): boolean {
+  if (target.type === "world") return HUMAN_REACH_SOCKET_FRAME in target;
   if (target.type === "place")
     return (
       (target.name === "hang" || target.name === "carry") &&
@@ -64,5 +66,9 @@ function socketed(
     );
   if (target.type === "surfacePatch")
     return !("kind" in target.of) && socketed(context, target.of);
-  return target.type === "offset" && socketed(context, target.of);
+  if (target.type === "between")
+    return target.axes === "world" || target.axes === "root"
+      ? false
+      : socketed(context, target[target.axes ?? "a"]);
+  return (target.type === "offset" || target.type === "turn") && socketed(context, target.of);
 }
