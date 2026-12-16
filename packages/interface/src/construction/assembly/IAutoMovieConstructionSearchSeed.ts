@@ -43,8 +43,9 @@ export interface IAutoMovieConstructionSearchSeed {
    * Which line of a part meets its host is a property of both surfaces, not of
    * the part alone: a ridge whose ends are buried in its host meets it along a
    * flank, while a tube whose end lies in another face meets it on the side
-   * facing the host (f1's helix, whose line at phase 0 stays outside the ear's
-   * plate over the whole search while its opposite line crosses it twice). A
+   * facing the host (a reference helix, whose line at phase 0 stays outside
+   * the ear's plate over the whole search while its opposite line crosses it
+   * twice). A
    * fixed phase holds for one person's geometry; a window of lines lets the
    * search find the crossing on both.
    *

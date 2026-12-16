@@ -25,7 +25,8 @@ export namespace IAutoMovieHumanTrunkShapes {
   /**
    * At the shoulder point: the front and back midlines' places and the widest
    * point's as shares of stature, and the squareness, read at 0.894 of the span
-   * (m1 and m2; the women's loops there are open). Fitted, flagged.
+   * on the two men's references (the women's loops there are open). Fitted,
+   * flagged.
    */
   export interface IShoulder {
     /** Front midline's forward place as a fraction of stature. */

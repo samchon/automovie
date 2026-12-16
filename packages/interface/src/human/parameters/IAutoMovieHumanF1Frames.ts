@@ -220,17 +220,16 @@ export namespace IAutoMovieHumanF1Frames {
      * at each station: the lens is the auricle's cranial skin and the floor of
      * its hollows, read off the reference's sections square to the path
      * (by the reference conic family's plate kernels, which also give each
-     * lens's centroid in its chart). Laid through those centroids where it can be,
-     * with the turn at 1,566 mm 2 mm farther back than they stand, since there
-     * the lens is 4 mm thin and the path fell on its floor, and its last leg
-     * aimed 5 mm behind the top lenses' centroids: on the leg through them (to
-     * [13, 1600, 80.5]) the planes leaned 30 degrees forward and three of them
-     * cut the helix's front limb with the plate, a lens three times as long.
-     * The last centre stands under the helix's top (its path 88.6 mm out at
-     * 1,599.3 mm), so the plate's top cap closes into the tube: ended at [8,
-     * 1602, 80.5] the cap closed 8 mm inside the tube's line and its square end
-     * showed under the helix's arch (`ear.left`). Every section holds the
-     * path.
+     * lens's centroid in its chart). Laid through those centroids where it can
+     * be, with two exceptions. Where the lens is 4 mm thin, the path turns 2 mm
+     * farther back than the centroids, since through them it fell on the
+     * lens's floor. Its last leg aims 5 mm behind the top lenses' centroids,
+     * since on a leg through them the planes leaned 30 degrees forward and
+     * three of them cut the helix's front limb with the plate, a lens three
+     * times as long. The last centre stands under the helix's top, so the
+     * plate's top cap closes into the tube: an end 8 mm farther in closed the
+     * cap inside the tube's line, and its square end showed under the helix's
+     * arch (`ear.left`). Every section holds the path.
      */
     plate: AutoMovieVector3Tuple[];
 
@@ -261,15 +260,12 @@ export namespace IAutoMovieHumanF1Frames {
      * section through the elbow centre (`lowerarm_r`) square to the humerus's
      * long axis (`upperarm_r` to `lowerarm_r`), the extreme along the elbow's
      * flexion axis, the normal of the plane the humerus and the forearm span
-     * (the reference's elbow stands flexed 37 degrees, so that plane is
-     * defined), on the lateral side.
+     * (the reference pose's elbow stands flexed, so that plane is defined), on
+     * the lateral side.
      */
     epicondyleLateral: AutoMovieVector3Tuple;
 
-    /**
-     * EM, the medial humeral epicondyle: the same section's extreme on the
-     * medial side (skin breadth EL to EM 75.0 mm; bony 61.9 +- 4.2 mm).
-     */
+    /** EM, the medial humeral epicondyle: the same section's medial extreme. */
     epicondyleMedial: AutoMovieVector3Tuple;
 
     /**
@@ -281,10 +277,7 @@ export namespace IAutoMovieHumanF1Frames {
      */
     styloidRadial: AutoMovieVector3Tuple;
 
-    /**
-     * US, the ulnar styloid: the other end of that diameter (skin bistyloid
-     * breadth 55.7 mm; bony 49.4 +- 3.3 mm).
-     */
+    /** US, the ulnar styloid: the other end of that diameter. */
     styloidUlnar: AutoMovieVector3Tuple;
 
     /**
@@ -297,10 +290,7 @@ export namespace IAutoMovieHumanF1Frames {
      */
     femoralEpicondyleLateral: AutoMovieVector3Tuple;
 
-    /**
-     * The medial femoral epicondyle: the same section's medial extreme (skin
-     * biepicondylar breadth 107.8 mm; bony 90.5 +- 6.0 mm).
-     */
+    /** The medial femoral epicondyle: the same section's medial extreme. */
     femoralEpicondyleMedial: AutoMovieVector3Tuple;
 
     /**
@@ -308,23 +298,22 @@ export namespace IAutoMovieHumanF1Frames {
      * centre along the foot's level long axis (the ankle centre to the second
      * toe's metatarsophalangeal joint, `indextoe_01_r`), below the ankle
      * centre, within 30 mm of the foot's sagittal plane through the ankle
-     * centre and 150 mm of it; 46.6 mm behind the ankle centre.
+     * centre and 150 mm of it.
      */
     pternion: AutoMovieVector3Tuple;
 
     /**
      * IJ, suprasternale, the deepest point of the jugular notch (Wu et al.
      * 2005, 2.3.1): on the median section (z = 0), the front profile's most
-     * posterior point between 1,330 and 1,430 mm high, the pit where the neck's
-     * front meets the manubrium, 3.2 mm deeper than the profile at the nearer
-     * window end. Its height is 0.833 of stature (the skin's highest point,
-     * 1,699.7 mm), against ANSUR II women's 0.8164 +- 0.0071 (+2.3 SD).
+     * posterior point within a fixed height window of the reference pose, the
+     * pit where the neck's front meets the manubrium.
      */
     suprasternale: AutoMovieVector3Tuple;
 
     /**
      * Pronasale, the nose's tip: on the head's median section, the front
-     * profile's most anterior point between 1,535 and 1,575 mm high.
+     * profile's most anterior point within a fixed height window of the
+     * reference pose.
      */
     pronasale: AutoMovieVector3Tuple;
 
@@ -352,8 +341,8 @@ export namespace IAutoMovieHumanF1Frames {
 
     /**
      * Tragion, read at the tragus's crest: on the head's level section through
-     * the concha's deepest point (1,563 mm,
-     * `AutoMovieHumanF1Joints.conchaRoot`), the outline point farthest out (+Z)
+     * the concha's deepest point (`AutoMovieHumanF1Joints.conchaRoot`), the
+     * outline point farthest out (+Z)
      * from 0 to 20 mm in front of that point. Farkas's tragion is the notch at
      * the tragus's upper margin, a few millimetres above this crest; the head
      * frame reads it only for its origin, the bitragion midpoint.

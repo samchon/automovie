@@ -36,9 +36,9 @@ export namespace IAutoMovieHumanHandPosture {
    * relaxed hand rests every digit at the same share of its joints' ranges, so
    * the thumb's MCP and IP take the fingers' observed mean resting share of
    * their MCP and PIP ranges ({@link FINGERS} over {@link RANGE}, four reference
-   * bodies) times their own ranges. The one reference thumb walked alone (f1)
-   * reads its proximal phalanx at about 22 degrees from the hand's axis; a
-   * single reading is no rule, so it is a check and not an input.
+   * bodies) times their own ranges. The one reference thumb walked alone reads
+   * its proximal phalanx at about 22 degrees from the hand's axis; a single
+   * reading is no rule, so it is a check and not an input.
    */
   export interface IThumbRestResult {
     /** Thumb MCP rest flexion, degrees. */

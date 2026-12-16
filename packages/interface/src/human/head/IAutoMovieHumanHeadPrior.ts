@@ -158,12 +158,15 @@ export namespace IAutoMovieHumanHeadPrior {
     unit: number;
 
     /**
-     * Glabella above nasion, per face height. Observed: 0.17, 0.14, 0.17, 0.08
-     * on f1, f2, m1, m2.
+     * Glabella above nasion, per face height. Observed on the four references:
+     * 0.08 to 0.17.
      */
     glabella: number;
 
-    /** Nasion behind glabella, millimetres. Observed: 2.7, 1.7, 2.0, 1.3. */
+    /**
+     * Nasion behind glabella, millimetres. Observed on the four references: 1.3
+     * to 2.7.
+     */
     nasion: number;
 
     /**

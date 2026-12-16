@@ -27,8 +27,8 @@ export namespace IAutoMovieHumanF1NativeLaw {
     Pick<IAutoMovieHumanBodyIdentity, "hipJointCentreBreadth">
   > {
     /**
-     * Hip104, omphalion268.60, bare underbust427.69, bare bust475.16, neck
-     * skin690.26 and head792mm on the accepted trunk path.
+     * Calipers at the hip skin, omphalion, bare underbust, bare bust, neck skin
+     * and head sites, each at its fixed station on the accepted trunk path.
      */
     wall: Record<
       | "hipSkin"

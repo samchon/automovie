@@ -58,8 +58,8 @@ export interface IAutoMovieGridSolidMeshGrid {
    * where its mean is about half that, and triangles fair in the mean metric
    * stood 4 to 7 degrees thin on the skin and folded 135 degrees. Read instead
    * from the grid jets of the cell holding the centroid, a band's corner column
-   * at f1's crotch fork, where the band's columns converge within one cell,
-   * took the wrong diagonal and folded 63 degrees. Missing skin points, a
+   * at a reference crotch fork, where the band's columns converge within one
+   * cell, took the wrong diagonal and folded 63 degrees. Missing skin points, a
    * singular chart fit, or a nonfinite/nonpositive fitted metric use the
    * face mean with zero shear.
    */

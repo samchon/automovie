@@ -399,10 +399,10 @@ export namespace IAutoMovieConstructionSplit {
      * band stays G2 to the host. Absent or false, along the host's station
      * line, whose image leans along the ring wherever the host's points slide
      * round it with the station (a section changing shape under a polar phase):
-     * on f1's foot the station lines at the end ring swung by 40 degrees within
-     * 0.07 rad of phase round the top of the big toe's root, and the big toe's
-     * band pleated there. The first seam with a profile gives the split's, as
-     * it gives `corner`.
+     * on a reference foot the station lines at the end ring swung by 40
+     * degrees within 0.07 rad of phase round the top of the big toe's root,
+     * and the big toe's band pleated there. The first seam with a profile
+     * gives the split's, as it gives `corner`.
      */
     square?: boolean;
 
