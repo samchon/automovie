@@ -6,9 +6,12 @@ import type { ISkirtAttempt } from "./ISkirtAttempt";
 import type { ISkirtEdge } from "./ISkirtEdge";
 import type { ISkirtEnergy } from "./ISkirtEnergy";
 import type { ISkirtPrediction } from "./ISkirtPrediction";
+import type { ISkirtRelaxation } from "./ISkirtRelaxation";
 import { admitSkirtFit } from "./admitSkirtFit";
 import { checkSkirtSupport } from "./checkSkirtSupport";
 import { measureSkirtExtension } from "./measureSkirtExtension";
+import { relaxSkirtSupport } from "./relaxSkirtSupport";
+import { sameSkirtFeatures } from "./sameSkirtFeatures";
 import { settleSkirt } from "./settleSkirt";
 import { skirtError } from "./skirtError";
 import { skirtSkinPlanes } from "./skirtSkinPlanes";
@@ -44,6 +47,7 @@ export function refineSkirtSupport(
   let last: ISkirtAttempt | undefined;
   let skin: Skirt.ISkinBalance | undefined;
   let prediction: ISkirtPrediction | undefined;
+  let history: ISkirtRelaxation | undefined;
   // Measure only the last rejected equilibrium, and only on failure.
   function diagnose() {
     if (!last) return undefined;
@@ -105,19 +109,54 @@ export function refineSkirtSupport(
       }
       if (!changed) return { success: false, value: null, errors: path.errors };
     }
+    const anchor: Float64Array = accepted;
     accepted = trial;
     // A contact requery alone is not a gradient restart. Carry only the
     // predicted iterate through a fully accepted move. Rebuild the metric
     // and project it onto the new constraints before it can be accepted.
     prediction = full && result.value.type === "refresh" ? result.value.prediction : undefined;
-    if (!full || result.value.type === "refresh") continue;
+    if (!full || result.value.type === "refresh") {
+      history = undefined;
+      continue;
+    }
     // A frozen-plane equilibrium is not a wearable pose. Retain its evidence
     // for the next failed solve, without measuring rejected edges on success.
     const { fit } = result.value;
     if (pairs.some((pair) => pair.gap < clearance)) {
       last = { iteration: steps, fit, pairs };
+      if (steps >= settings.steps) continue;
+      // Only alternate between fully solved proposals with the same
+      // contact features. A changed support starts a new secant.
+      const active = pairs.filter(({ gap }) => gap <= clearance + threshold);
+      history = relaxSkirtSupport(anchor, trial, active, history);
+      const { fraction, delta } = history;
+      if (fraction < 1) {
+        const q: Float64Array = anchor.map((x, i) => x + fraction * delta[i]!);
+        // The sweep already certified this chord. Re-query the actual
+        // witnesses at its interior point before another force solve.
+        const query = Contact.check({
+          cloth: { start: q, end: q, indices, deviation: 0 }, wearer: world,
+          clearance: 0, selfClearance: thickness, activation: 2 * clearance,
+          collectSupport: true, timeTolerance: 1, budget: 1,
+        });
+        ++steps;
+        if (!query.success) {
+          history = undefined;
+          continue;
+        }
+        accepted = q;
+        pairs = query.value.support!;
+        if (!sameSkirtFeatures(active, pairs.filter(({ gap }) => gap <= clearance + threshold)))
+          history = undefined;
+        for (let i: number = pins.length; i < p.length; i += 3) {
+          p[i] = q[i]! - waist.x;
+          p[i+1] = q[i+1]! - waist.y;
+          p[i+2] = q[i+2]! - waist.z;
+        }
+      }
       continue;
     }
+    history = undefined;
     const active = pairs.filter(({ gap }) => gap <= clearance + threshold);
     skin = checkSkirtSupport(cut, settings, indices, loads, active, 0);
     last = { iteration: steps, fit, pairs, skin };
