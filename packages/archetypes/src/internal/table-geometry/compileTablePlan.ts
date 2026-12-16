@@ -2,6 +2,7 @@ import type { IArchetypePlan } from "../model-assembly/IArchetypePlan";
 import { compileArchetypePlan } from "../model-assembly/compileArchetypePlan";
 import type { IPlacedArchetypeSolid } from "../physical-properties/IPlacedArchetypeSolid";
 import type { IResolvedArchetypeMasses } from "../physical-properties/IResolvedArchetypeMasses";
+import { MASS_BASIS } from "../physical-properties/MASS_BASIS";
 import { finishPlacedArchetypeMass } from "../physical-properties/finishPlacedArchetypeMass";
 import { normalizationArchetypeMassArithmetic } from "../physical-properties/normalizationArchetypeMassArithmetic";
 import { vectorMeanArchetypeMassArithmetic } from "../physical-properties/vectorMeanArchetypeMassArithmetic";
@@ -40,13 +41,10 @@ export function compileTablePlan(
       inputs: ["mass"], dependencies: ["layout", "normalization", "centre"],
       evaluate: ({ mass }, read): IResolvedArchetypeMasses => {
         const layout: ITableMassLayout = read("layout");
-        const axes: IPlacedArchetypeSolid["axes"] = [
-          { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
-        ];
         const entries: [string, number][] = layout.names.map((id) => [id, 0]);
         const placed: IPlacedArchetypeSolid[] = layout.weights.map(
           (share: number, i: number): IPlacedArchetypeSolid => ({
-            share, axes, entry: entries[i]!, centre: layout.centres[i]!, unit: layout.units[i]!,
+            share, axes: MASS_BASIS, entry: entries[i]!, centre: layout.centres[i]!, unit: layout.units[i]!,
           }),
         );
         const properties: IResolvedArchetypeMasses["properties"] =

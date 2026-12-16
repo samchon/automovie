@@ -38,7 +38,8 @@ export function readCarOutput<K extends keyof Car.IOutputs>(
     return prepareCarPlan(candidate, "mass");
   }
   function mass(): NonNullable<ICarSnapshot["mass"]> {
-    return candidate.mass ??= prepareCarPlan(candidate, "mass").read("mass");
+    candidate.mass ??= prepareCarPlan(candidate, "mass").read("mass");
+    return candidate.mass;
   }
   function properties(): Car.IOutputs["properties"] {
     const value: Car.IOutputs["properties"] = mass().properties;

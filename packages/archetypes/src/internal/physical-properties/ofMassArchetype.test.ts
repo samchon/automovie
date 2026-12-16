@@ -19,6 +19,25 @@ import { ofMassArchetype } from "./ofMassArchetype";
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const COMPONENTS: (keyof AutoMovieArchetypeMass.IInertia)[] = ["xx", "yy", "zz", "xy", "xz", "yz"];
 
+test("a live part's orientation is consumed before the next part changes it", (): void => {
+  const shape: IAutoMoviePrimitiveShape = { type: "box", width: 1, height: 2, depth: 3 };
+  const first: IAutoMovieModelPart = part("first", shape, ORIGIN);
+  const second: IAutoMovieModelPart = part("second", shape, ORIGIN);
+  const expected: AutoMovieArchetypeMass.IProperties = ofMassArchetype([first, second], 12);
+  const rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  first.transform!.rotation = rotation;
+  const live: IAutoMovieModelPart = {
+    ...second,
+    get geometry(): IAutoMovieModelPart["geometry"] {
+      rotation.z = Math.SQRT1_2;
+      rotation.w = Math.SQRT1_2;
+      return second.geometry;
+    },
+  };
+  assert.deepEqual(ofMassArchetype([first, live], 12), expected);
+  assert.equal(rotation.z, Math.SQRT1_2);
+});
+
 test("centres a box and gives its textbook principal moments", (): void => {
   // m (b^2 + c^2) / 12 for 12 kg over 0.2 by 0.4 by 0.6 m.
   const box: AutoMovieArchetypeMass.IProperties = ofMassArchetype(

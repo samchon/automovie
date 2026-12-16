@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * A part as a solid in the model: its weight share, centre, axes and central
@@ -18,10 +18,11 @@ export interface IPlacedArchetypeSolid {
    */
   centre: IAutoMovieVector3;
 
-  /**
-   * The primitive's X, Y and Z axes in the model's space.
-   */
-  axes: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+  /** Private principal-to-model rotation for deferred axes. Omission means identity. */
+  rotation?: IAutoMovieQuaternion;
+
+  /** Principal axes in model space, retained after the first tensor read. */
+  axes?: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
 
   /**
    * Central moments about those axes per unit mass, square metres.

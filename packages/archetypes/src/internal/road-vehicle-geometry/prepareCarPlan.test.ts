@@ -145,13 +145,15 @@ test("a cold centre skips allocation and a cold part skips the first moment", ()
   const centre: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(params, 42));
   assert.deepEqual(readCarOutput(centre, params, { type: "centerOfMass" }),
     { success: true, value: direct.properties.centerOfMass });
-  assert.ok(centre.plan?.slots.has("centre"));
+  assert.ok(centre.plan);
+  assert.ok(centre.plan.slots.has("centre"));
   assert.equal(centre.plan.slots.has("normalization"), false);
   assert.equal(centre.plan.slots.has("mass"), false);
   const part: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(params, 42));
   assert.deepEqual(readCarOutput(part, params, { type: "partMass", part: "floor" }),
     { success: true, value: direct.masses.floor });
-  assert.ok(part.plan?.slots.has("normalization"));
+  assert.ok(part.plan);
+  assert.ok(part.plan.slots.has("normalization"));
   assert.equal(part.plan.slots.has("centre"), false);
   assert.equal(part.plan.slots.has("mass"), false);
 });
@@ -173,10 +175,21 @@ test("selected sedan masses and centres skip tensor terms until full publication
   assert.deepEqual(readCarOutput(snapshot, params, { type: "centerOfMass" }),
     { success: true, value: direct.properties.centerOfMass });
   assert.equal(reads, 0);
+  assert.ok(inventory.solids.every((solid) => solid.axes === undefined));
   const edit: Car.ISedanParams = { ...params, mass: 1300 };
   const next: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(edit, 42, snapshot));
   assert.deepEqual(readCarOutput(next, edit, { type: "model" }), Car.create(edit, 42));
   assert.ok(reads > 0);
+  const floor: number = direct.parts.findIndex(({ id }) => id === "floor");
+  const wheel: number = direct.parts.findIndex(({ id }) => id === "wheel-front-left");
+  assert.ok(inventory.solids[wheel]!.axes);
+  assert.notEqual(inventory.solids[wheel]!.axes, inventory.solids[floor]!.axes);
+  const frames: ICarPlanParts["solids"][number]["axes"][] = inventory.solids.map((solid) => solid.axes);
+  const heavier: Car.ISedanParams = { ...params, mass: 1400 };
+  const again: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(heavier, 42, next));
+  assert.deepEqual(readCarOutput(again, heavier, { type: "properties" }),
+    { success: true, value: requireArchetypeFixture(Car.create(heavier, 42)).properties });
+  for (const [index, solid] of inventory.solids.entries()) assert.equal(solid.axes, frames[index]);
   const after: number = reads;
   assert.deepEqual(readCarOutput(next, edit, { type: "properties" }),
     { success: true, value: requireArchetypeFixture(Car.create(edit, 42)).properties });

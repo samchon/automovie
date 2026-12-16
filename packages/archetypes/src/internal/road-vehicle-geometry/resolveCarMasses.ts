@@ -1,4 +1,3 @@
-import type { IPlacedArchetypeSolid } from "../physical-properties/IPlacedArchetypeSolid";
 import type { IResolvedArchetypeMasses } from "../physical-properties/IResolvedArchetypeMasses";
 import { finishPlacedArchetypeMass } from "../physical-properties/finishPlacedArchetypeMass";
 import { massArchetypeMassRecord } from "../physical-properties/massArchetypeMassRecord";
@@ -13,14 +12,9 @@ export function resolveCarMasses(
   centre: ICarPlanOutputs["centre"],
 ): IResolvedArchetypeMasses {
   massArchetypeMassRecord(mass);
-  const entries: [string, number][] = [];
-  const solids: IPlacedArchetypeSolid[] = inventory.solids.map((solid, index) => {
-    const entry: [string, number] = [inventory.parts[index]!.id, 0];
-    entries.push(entry);
-    return { ...solid, entry };
-  });
+  const entries: [string, number][] = inventory.parts.map(({ id }) => [id, 0]);
   return {
-    properties: finishPlacedArchetypeMass(mass, solids, normalization, centre),
+    properties: finishPlacedArchetypeMass(mass, inventory.solids, normalization, centre, entries),
     masses: Object.fromEntries(entries),
   };
 }

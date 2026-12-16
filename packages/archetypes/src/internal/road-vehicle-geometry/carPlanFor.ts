@@ -7,5 +7,6 @@ import { compileCarPlan } from "./compileCarPlan";
 
 /** Shared dependency order. Only a reader's own binding holds results. */
 export function carPlanFor(kind: Car.Kind): IArchetypePlan<ICarPlanInputs, ICarPlanOutputs> {
-  return CAR_PLANS[kind] ??= compileCarPlan(kind);
+  CAR_PLANS[kind] ??= compileCarPlan(kind);
+  return CAR_PLANS[kind];
 }

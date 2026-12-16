@@ -52,7 +52,7 @@ export function compileCarPlan(kind: Car.Kind): IArchetypePlan<ICarPlanInputs, I
   ): ICarPlanParts {
     const { inventory } = capture(emit);
     const solids: IPlacedArchetypeSolid[] = preparePlacedArchetypeSolids(
-      inventory.parts, inventory.density, inventory.shares, inventory.cells,
+      inventory.parts, inventory.density, inventory.shares, inventory.cells, undefined, true,
     );
     if (solids.length !== inventory.parts.length)
       throw new Error("car.parts: expected every part to be a closed solid");

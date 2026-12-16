@@ -9,15 +9,20 @@ import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetype
 import type { IMassLocal } from "./IMassLocal";
 import type { IPlacedArchetypeSolid } from "./IPlacedArchetypeSolid";
 import { localMassArchetype } from "./localMassArchetype";
+import { principalArchetypeAxes } from "./principalArchetypeAxes";
 import { weightOfMass } from "./weightOfMass";
 
-/** Place each solid once before normalizing its share against the complete model. */
+/**
+ * Place each solid before normalizing against the whole model. Only private,
+ * immutable transforms may defer the basis. Read live rotations immediately.
+ */
 export function preparePlacedArchetypeSolids(
   parts: readonly IAutoMovieModelPart[],
   density: Readonly<Record<string, number>>,
   shares: Readonly<Record<string, number>>,
   cells: AutoMovieArchetypeConvexCell.Table,
   entries?: [string, number][],
+  deferAxes: boolean = false,
 ): IPlacedArchetypeSolid[] {
   const solids: IPlacedArchetypeSolid[] = [];
   for (const part of parts) {
@@ -55,23 +60,9 @@ export function preparePlacedArchetypeSolids(
       share,
       entry,
       centre,
-      axes: [
-        AutoMovieCoreQuaternion.rotateVector(principalRotation, {
-          x: 1,
-          y: 0,
-          z: 0,
-        }),
-        AutoMovieCoreQuaternion.rotateVector(principalRotation, {
-          x: 0,
-          y: 1,
-          z: 0,
-        }),
-        AutoMovieCoreQuaternion.rotateVector(principalRotation, {
-          x: 0,
-          y: 0,
-          z: 1,
-        }),
-      ],
+      rotation: deferAxes && (principalRotation.w !== 1 || principalRotation.x !== 0 ||
+        principalRotation.y !== 0 || principalRotation.z !== 0) ? principalRotation : undefined,
+      axes: deferAxes ? undefined : principalArchetypeAxes(principalRotation),
       unit: solid.unit,
     });
   }
