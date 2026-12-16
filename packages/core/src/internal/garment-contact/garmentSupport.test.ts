@@ -45,3 +45,47 @@ test("support on two crossing edge interiors uses the accepted endpoint and both
   assert.equal(normal.z, -1);
   assert.equal(hit.gap, 0.01);
 });
+
+test("streamed skin support matches an exhaustive query under either chart diagonal", () => {
+  const positions: number[] = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0];
+  const skin: number[] = [];
+  for (const [x, y, z] of [[0.3, -0.1, -0.02], [-0.3, 0.1, -0.02], [4, 0, -0.02]] as const)
+    skin.push(x, y, z, x+0.1, y, -1, x, y+0.1, -1);
+  const wearer = { ...still(skin), indices: Array.from({ length: 9 }, (_, i) => i) };
+  for (const indices of [[0, 1, 2, 0, 2, 3], [0, 1, 3, 1, 2, 3]]) {
+    const cloth = { ...still(positions), indices };
+    const streamed = Contact.check({ ...trial, cloth, wearer });
+    assert.ok(streamed.success);
+    const witnesses = streamed.value.support!;
+    assert.equal(witnesses.length, 2);
+    for (let j: number = 0; j < 3; ++j) {
+      const face = { ...wearer, indices: wearer.indices.slice(3*j, 3*j+3) };
+      const single = Contact.check({ ...trial, cloth, wearer: face });
+      assert.ok(single.success);
+      const expected = single.value.support!.map((hit) => ({ ...hit, wearer: { ...hit.wearer, face: j } }));
+      assert.deepEqual(witnesses.filter((hit) => hit.wearer.face === j), expected);
+    }
+    for (const { cloth: point, wearer: body } of witnesses)
+      for (let axis: number = 0; axis < 2; ++axis) {
+        let coordinate: number = 0;
+        for (const [k, w] of point.weights.entries())
+          coordinate += w * positions[3 * indices[3 * point.face + k]! + axis]!;
+        assert.ok(Math.abs(coordinate - skin[9 * body.face + axis]!) <= 4 * Number.EPSILON);
+      }
+  }
+});
+
+test("a tilted cloth span preserves crossings, support and curved motion bounds", () => {
+  const skin = still([0, 0, 0, 0.1, 0, 0.1, 0, 0.1, 0, 0, 0, -1, 0.1, 0, -0.9, 0, 0.1, -1]);
+  const wearer = { ...skin, indices: [0, 1, 2, 3, 4, 5] };
+  const start: number[] = [-1, -1, -0.8, 1, -1, 1.2, 0, 1, 0.2];
+  for (const [offset, deviation] of [[0.2, 0], [0.025, 0], [-0.2, 0], [0.2, 0.15]] as const) {
+    const cloth = { ...still(start), deviation,
+      end: start.map((value, i) => i % 3 === 2 ? value + offset - 0.2 : value) };
+    const result = Contact.check({ ...trial, wearer, cloth });
+    const general = Contact.check({ ...trial, wearer: { ...wearer, end: Array.from(wearer.end) }, cloth });
+    assert.deepEqual(result, general);
+    if (offset < 0 || deviation > 0) assert.ok(!result.success);
+    else assert.ok(result.success && (result.value.support!.length > 0) === (offset < 0.2));
+  }
+});

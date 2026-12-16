@@ -8,6 +8,7 @@ import type { IndexedClothSweptQuery } from "../soft-body-contact/IndexedClothSw
 import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
 import { boundGarmentPair } from "./boundGarmentPair";
 import { collectGarmentSupport } from "./collectGarmentSupport";
+import { prepareGarmentFaceSpan } from "./prepareGarmentFaceSpan";
 
 /** Refit one swept tree for each bank using trial snapshots, never the accepted buffers. */
 export function garmentContact(trial: Contact.ITrial): Contact.Result {
@@ -119,9 +120,16 @@ export function garmentContact(trial: Contact.ITrial): Contact.Result {
     // the cloth-first witness order independently of traversal direction.
     const margin: number = clearance + activation + guard + cloth.deviation + wearer.deviation;
     const query: IndexedClothSweptQuery = prepareIndexedClothSweptTree(clothFaces, margin)()(moment);
+    const spans = wearer.start === wearer.end
+      ? clothFaces.map((face) => prepareGarmentFaceSpan(moment, face, margin + guard))
+      : undefined;
     const triangle: number[] = [0, 0, 0];
     let other: number = 0;
     function visit(i: number): void {
+      if (spans?.[i]?.(triangle)) {
+        report = { ...report, candidates: report.candidates + 1, intervals: report.intervals + 1 };
+        return;
+      }
       skinPair(clothFaces[i]!, triangle, i, other);
     }
     for (let j: number = 0; j < wearer.indices.length; j += 3) {
