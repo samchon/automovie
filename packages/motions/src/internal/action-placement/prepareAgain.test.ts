@@ -219,6 +219,64 @@ test("an arm miss reuses a verified target only without a pace decision or inher
   assert.deepEqual(counts, [2, 2, 1]);
 });
 
+test("a future camera presentation stops at the first use and only resolves a demanded aim", () => {
+  const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  for (const mode of ["blocked", "opposite", "declared", "resolved"]) {
+    let reads: number = 0;
+    let calls: number = 0;
+    const stand: IAutoMovieMotionHumanTemplate = () => ({
+      success: true, value: { ...preparedMotion.of([]), end: 1 },
+    });
+    const pickup: IAutoMovieMotionHumanTemplate = (context) => {
+      ++calls;
+      const selected = context.presentation!("camera", "right");
+      assert.equal(context.presentation!("camera", "left"), undefined);
+      if (mode === "blocked" || mode === "opposite")
+        assert.equal(selected, undefined);
+      else {
+        assert.equal(selected?.other, "brace");
+        if (mode === "resolved") {
+          const target = selected!.aim.target;
+          assert.ok(target.type === "site" && target.entity !== undefined);
+          context.performer(target.entity).root(context.offset);
+        }
+      }
+      return stand(context);
+    };
+    new HumanPerformanceState({
+      seed: "presentation",
+      performers: ["a", "b"].map((subject, x) => ({
+        subject, body, at: { x, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level" as const, level: "trained" as const },
+      })),
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({ name: "pickUp", template: pickup, params: {} })
+        .play({
+          name: "stand", template: stand,
+          params: mode === "blocked" ? { prop: "camera" } : {},
+          ...(mode === "opposite" ? {
+            demands: [{ prop: "camera", side: "left" as const, prepare: () => assert.fail() }],
+          } : {}),
+        })
+        .play({
+          name: "photograph", template: stand, params: {},
+          presentation: {
+            prop: "camera", handle: "grip", point: "finder", other: "brace",
+            aim: {
+              site: "lens",
+              get target(): IAutoMovieMotionFrameTarget {
+                ++reads;
+                return { type: "site", entity: "b", site: "face" };
+              },
+            },
+          },
+        }).node,
+    });
+    assert.equal(calls, 1, mode);
+    assert.equal(reads, mode === "resolved" ? 1 : 0, mode);
+  }
+});
+
 test("settlement repeats lookahead only when it ran a demand callback", () => {
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
   function counts(side: "left" | "right"): number[] {

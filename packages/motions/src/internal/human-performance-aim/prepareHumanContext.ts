@@ -491,7 +491,12 @@ export function prepareHumanContext(
         });
   const context: IAutoMovieMotionHumanActionContext = {
     ...riding,
-    ...(rawDemands === undefined ? {} : { prepareDemands: rawDemands }),
+    // The declaration is fixed. Only a live target read through this
+    // context's aim, performer or prop reader can invalidate its frame.
+    ...(rawDemands === undefined ? {} : {
+      prepareDemands: rawDemands,
+      presentation: rawDemands.presentation,
+    }),
     ...(cut === undefined ? {} : { cut }),
     entity: prepareEntity(self, playing, riding, (id: string, planned: boolean): void => {
       // A declared plan is pure over film time for this build. Replanning

@@ -19,6 +19,7 @@ import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAut
 import type { IAutoMovieMotionHumanPerformanceAim } from "../performance/IAutoMovieMotionHumanPerformanceAim";
 import type { IAutoMovieMotionHumanPerformerReader } from "../templates/interaction/IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPlacedAction } from "../templates/interaction/IAutoMovieMotionHumanPlacedAction";
+import type { IAutoMovieMotionHumanPlaying } from "../templates/performance/IAutoMovieMotionHumanPlaying";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPropReader } from "../templates/interaction/IAutoMovieMotionHumanPropReader";
@@ -279,6 +280,16 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
     prop: string,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanActionContext.Demands | undefined;
+
+  /**
+   * The first later use of this prop can constrain the grip taken now.
+   * A different hand or intervening use ends the search. Read the target
+   * through the current action's frame readers when evaluating that aim.
+   */
+  presentation?(
+    prop: string,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanPlaying.IPresentation | undefined;
 
   /**
    * How the composition cuts this action into the performer's next one, when it
