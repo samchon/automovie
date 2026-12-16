@@ -17,8 +17,9 @@ export function humanHeadMassPartSideAt(
   y: number,
   x: number,
   sign: 1 | -1,
+  at: typeof humanHeadMassPartSectionAt = humanHeadMassPartSectionAt,
 ): AutoMovieVector3Tuple {
-  const { section, frame, extents }: ReturnType<typeof humanHeadMassPartSectionAt> = humanHeadMassPartSectionAt(
+  const { section, frame, extents }: ReturnType<typeof humanHeadMassPartSectionAt> = at(
     part,
     y,
   );

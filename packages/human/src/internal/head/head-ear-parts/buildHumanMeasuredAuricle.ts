@@ -11,8 +11,7 @@ import type {
 import { humanConicLoftPart } from "../../conic/conic-loft/humanConicLoftPart";
 import { buildHumanPortLoopFromOutline } from "../../native-body/port-loop/buildHumanPortLoopFromOutline";
 import { buildHumanAuricleFamily } from "../auricle/buildHumanAuricleFamily";
-import { prepareHumanAuricleCuts } from "./prepareHumanAuricleCuts";
-import { prepareHumanAuricleSeat } from "./prepareHumanAuricleSeat";
+import { fitHumanAuricleOutline } from "./fitHumanAuricleOutline";
 
 /**
  * Follow each cut from its scalp port up the back of the ear, over the
@@ -23,26 +22,29 @@ export function buildHumanMeasuredAuricle(
   mass: IAutoMovieViewPart,
   f: IAutoMovieHumanHeadEarFrame.IFrame,
 ): IAutoMovieHumanHeadFeatures.IFeature {
-  const cuts = prepareHumanAuricleCuts(f);
+  // One quarter of the narrowest visible fold. The rolled rim alone
+  // bounds the row count below, before allocating any phase samples.
+  const pitch = Math.min(f.helixWidth, f.scaphaWidth, f.antihelixWidth) / 4;
+  const roll = Math.PI * Math.max(f.helixWidth, f.plateThickness) / 2;
+  const count = 4 * Math.ceil(Math.PI * f.length / (2 * pitch));
+  const limit = AutoMovieCoreMath.pow(2, 32);
+  if (!(count >= 8 && (count + 3) * (Math.ceil(2 * roll / pitch) + 11) < limit))
+    throw new Error("The measured auricle cannot be sampled at its fold pitch");
+  const { cuts, seat } = fitHumanAuricleOutline(f, plan, mass, count);
   const { major, minor } = cuts;
   const { sign, plateThickness } = f;
   const name = sign > 0 ? "auricle.left" : "auricle.right";
   const back = major;
-  const rim = back + Math.PI * Math.max(f.helixWidth, plateThickness) / 2;
+  const rim = back + roll;
   const pole = rim + major;
-  // One quarter of the narrowest visible fold. Bound a cut's phase
-  // radius by the full span, and its station speed by two major radii.
-  const pitch = Math.min(f.helixWidth, f.scaphaWidth, f.antihelixWidth) / 4;
-  const count = 4 * Math.ceil(Math.PI * f.length / (2 * pitch));
   const intervals = Math.ceil(2 * pole / pitch);
   const ds = pole / intervals;
   // Cubic Greville samples need three repeated phase controls and support
   // past both path ends. The pole builder clamps the terminal rows.
   const columns = count + 3;
   const rows = intervals + 11;
-  if (!(count >= 8 && intervals >= 8 && rows * columns < AutoMovieCoreMath.pow(2, 32)))
+  if (!(intervals >= 8 && rows * columns < limit))
     throw new Error("The measured auricle cannot be sampled at its fold pitch");
-  const seat = prepareHumanAuricleSeat(f, plan, mass, cuts, count);
   const normal: AutoMovieVector3Tuple = [0, 0, sign];
   function net(suffix: string, axis: AutoMovieVector3Tuple): IAutoMovieLoftRelief {
     return {
@@ -65,7 +67,8 @@ export function buildHumanMeasuredAuricle(
   function reference(station: number): number {
     return capRadius + (last - station) * minor / major;
   }
-  for (const [column, { cut, start }] of seat.rays.entries()) {
+  const { rays, outline } = seat.port();
+  for (const [column, { cut, start }] of rays.entries()) {
     const slope = cut.x * seat.slopeU + cut.y * seat.slopeV;
     const edge = cut.height(cut.crest);
     for (let row = 3; row < rows - 3; ++row) {
@@ -131,7 +134,7 @@ export function buildHumanMeasuredAuricle(
     parent: mass.name,
     join: {
       type: "port",
-      loop: buildHumanPortLoopFromOutline(seat.outline, count, plateThickness, Math.abs(seat.seat[2]), -1),
+      loop: buildHumanPortLoopFromOutline(outline, count, plateThickness, Math.abs(seat.seat[2]), -1),
       rail: plateThickness / 1000,
       count,
       rows: Math.ceil(plateThickness / pitch),

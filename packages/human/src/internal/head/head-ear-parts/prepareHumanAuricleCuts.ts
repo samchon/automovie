@@ -6,20 +6,27 @@ import type { IAutoMovieHumanHeadEarFrame } from "@automovie/interface";
  * crosses the outer ellipse once. The radial coordinate may turn back over
  * the rim. All distances are in calibration millimetres.
  */
-export function prepareHumanAuricleCuts(f: IAutoMovieHumanHeadEarFrame.IFrame) {
+export function prepareHumanAuricleCuts(
+  f: IAutoMovieHumanHeadEarFrame.IFrame,
+  major: number,
+) {
   const {
-    conchaLength, conchaBreadth, helixWidth, antihelixWidth, scaphaWidth,
+    conchaBreadth, helixWidth, antihelixWidth, scaphaWidth,
   } = f;
-  const major = f.length / 2;
+  // All longitudinal marks share the same projection as sa-sba. Keeping
+  // their spatial lengths in this plane would crowd the superior fork.
+  const projection = 2 * major / f.length;
+  const conchaLength = f.conchaLength * projection;
+  const lobuleLength = f.lobuleLength * projection;
   // Geometric estimate: c lies on the anterior ellipse at the attachment
   // height. Cho's c-j reaches the posterior support, not the full diameter.
-  const c = 1 - f.attachmentDrop / major;
+  const c = 1 - f.attachmentDrop * projection / major;
   const attachment = Math.sqrt(1 - c * c);
   const minor = f.breadth / (1 + attachment);
   const half = antihelixWidth / 2;
   // The notch fixes the lower end of g-h. At the transverse centre the
   // aperture, antihelix, scapha and helix exactly fill the posterior span.
-  const u = f.lobuleLength + conchaLength / 2 - major;
+  const u = lobuleLength + conchaLength / 2 - major;
   const v = minor * Math.sqrt(1 - (u / major) ** 2) -
     conchaBreadth / 2 - helixWidth - scaphaWidth - antihelixWidth;
   const constant = (u / major) ** 2 + (v / minor) ** 2 - 1;
@@ -28,7 +35,7 @@ export function prepareHumanAuricleCuts(f: IAutoMovieHumanHeadEarFrame.IFrame) {
   const anterior = -minor * attachment - v;
   const start = Math.atan2(anterior, c * major - u);
   const end = Math.atan2(
-    minor * Math.sqrt(1 - (1 - f.lobuleLength / major) ** 2) - v,
+    minor * Math.sqrt(1 - (1 - lobuleLength / major) ** 2) - v,
     -conchaLength / 2,
   );
   // Construction estimate: fork at the midpoint of the upper half of g-h

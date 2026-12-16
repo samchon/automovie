@@ -21,9 +21,9 @@ import type { IHumanHeadMassPartSectionAtResult } from "./IHumanHeadMassPartSect
 export function humanHeadMassPartSectionAt(
   part: IAutoMovieViewPart,
   y: number,
+  source: IAutoMovieViewCurves.IResult = AutoMovieCoreViewCurves.create(part),
+  fullness?: Map<IAutoMovieViewPart.IOutline, IAutoMovieViewOutline.IOutline>,
 ): IHumanHeadMassPartSectionAtResult {
-  const source: IAutoMovieViewCurves.IResult =
-    AutoMovieCoreViewCurves.create(part);
   function scalar(index: number): number {
     const outline: IAutoMovieViewOutline.IOutline | null =
       source.curves[index]!.outline;
@@ -51,11 +51,14 @@ export function humanHeadMassPartSectionAt(
       "Head attachment requires the head mass's stated shoulder source",
     );
   function read(outline: IAutoMovieViewPart.IOutline): number {
-    const preparedResult: IAutoMovieViewOutline.IResult =
-      AutoMovieCoreViewOutline.create(outline);
-    if (!preparedResult.success)
-      throw new Error(`Head attachment fullness: ${humanResultReason(preparedResult)}`);
-    const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
+    let prepared = fullness?.get(outline);
+    if (prepared === undefined) {
+      const preparedResult = AutoMovieCoreViewOutline.create(outline);
+      if (!preparedResult.success)
+        throw new Error(`Head attachment fullness: ${humanResultReason(preparedResult)}`);
+      prepared = preparedResult.value;
+      fullness?.set(outline, prepared);
+    }
     const valueResult = AutoMovieCoreViewOutlineRead.value(prepared, y);
     if (!valueResult.success)
       throw new Error(`Head attachment fullness: ${humanResultReason(valueResult)}`);

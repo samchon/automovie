@@ -8,8 +8,7 @@ import { humanHeadEarFrameOf } from "../head-ear-frame/humanHeadEarFrameOf";
 import { humanHeadTreeLeaf } from "../head-tree/humanHeadTreeLeaf";
 import { humanHeadTreeOf } from "../head-tree/humanHeadTreeOf";
 import { humanHeadEarPartsOf } from "./humanHeadEarPartsOf";
-import { prepareHumanAuricleCuts } from "./prepareHumanAuricleCuts";
-import { prepareHumanAuricleSeat } from "./prepareHumanAuricleSeat";
+import { fitHumanAuricleOutline } from "./fitHumanAuricleOutline";
 
 test("the realized antihelix bifurcates while the scapha separates it from the helix", () => {
   const params = structuredClone(F_AVERAGE.params);
@@ -41,13 +40,42 @@ test("the realized antihelix bifurcates while the scapha separates it from the h
     const sign = side === "left" ? 1 : -1;
     const frame = humanHeadEarFrameOf(plan, part, sign, ears[side], tops?.[side]);
     assert.ok(typeof feature.join === "object");
-    const seat = prepareHumanAuricleSeat(
-      frame, plan, part, prepareHumanAuricleCuts(frame), feature.join.count,
-    );
+    const { cuts, seat } = fitHumanAuricleOutline(frame, plan, part, feature.join.count);
     const surface = result.surfaces.find((s) => s.name === feature.part.name);
     assert.ok(surface?.point);
     const pole = feature.part.stations.at(-1)!;
-    const rim = pole - frame.length / 2;
+    const rim = pole - cuts.major;
+    // Locate both vertical supports independently of the authored
+    // ellipse. Refine the coarse rim probes on the realized two-jet.
+    const middle = pole / 2;
+    const ends = [1, -1].map((direction) => {
+      let best = -Infinity;
+      let station = middle;
+      let phase = 0;
+      for (let i = 0; i < 48; ++i) {
+        const angle = i * Math.PI / 24;
+        const sample = surface.point!(middle, angle);
+        assert.ok(sample.success);
+        const ordinate = direction * sample.value[1];
+        if (ordinate > best) {
+          best = ordinate;
+          phase = angle;
+        }
+      }
+      for (let step = 0; step < 8; ++step) {
+        const result = surface.jet(station, phase);
+        assert.ok(result.success);
+        const { u, v, uu, uv, vv } = result.value;
+        const det = uu[1] * vv[1] - uv[1] ** 2;
+        assert.ok(det > 0 && direction * uu[1] < 0);
+        if (Math.hypot(u[1], v[1]) < 1e-8) return result.value.p;
+        station -= (vv[1] * u[1] - uv[1] * v[1]) / det;
+        phase -= (uu[1] * v[1] - uv[1] * u[1]) / det;
+      }
+      return assert.fail("No stationary support on " + side);
+    });
+    const length = Math.hypot(...ends[0]!.map((v, i) => v - ends[1]![i]!));
+    assert.ok(Math.abs(length - ears[side].length * plan.scale) < 0.05, side + " length " + length);
     // On the actual surface count components above the tilted bowl rim
     // by ten chord errors (0.5 mm). Follow the same components through
     // adjacent radial sections. Independent floating tubes cannot pass.
