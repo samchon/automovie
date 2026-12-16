@@ -4,6 +4,7 @@ import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 /** Read every deformed vertex from the external player in world space. */
 export async function readExportSkin(
   uri: string, probes?: number[], walk?: { times: number[]; tracks: number; omit?: string },
+  observe?: (skin: THREE.SkinnedMesh, gltf: GLTF, rest: boolean) => void,
 ): Promise<number[]> {
   const gltf: GLTF = await new GLTFLoader().loadAsync(uri);
   if (gltf.animations.length !== (probes ? 1 : 0)) throw new Error("Unexpected skin animation count.");
@@ -37,10 +38,15 @@ export async function readExportSkin(
       action.clampWhenFinished = true;
       action.setLoop(THREE.LoopOnce, 1);
     }
+    if (observe) {
+      gltf.scene.updateMatrixWorld(true);
+      observe(skin, gltf, true);
+    }
     for (const t of probes ?? [0]) {
       action?.reset().play();
       mixer.setTime(t);
       gltf.scene.updateMatrixWorld(true);
+      observe?.(skin, gltf, false);
       for (let i: number = 0; i < count; ++i) {
         skin.getVertexPosition(i, position).applyMatrix4(skin.matrixWorld);
         vertices.push(position.x, position.y, position.z);

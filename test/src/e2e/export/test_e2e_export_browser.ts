@@ -7,11 +7,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium, type Browser, type Page, type Route } from "playwright";
 
+import { checkWalkContributions } from "./checkWalkContributions";
 import { createExportCard } from "./createExportCard";
 import { createExportCoat } from "./createExportCoat";
 import { createExportTimeline } from "./createExportTimeline";
 import { createExportWalker } from "./createExportWalker";
 import { damageExportFiles } from "./damageExportFiles";
+import type { readExportWalk } from "./readExportWalk";
 import { writeExportSubject } from "./writeExportSubject";
 
 interface IExecutable {
@@ -118,20 +120,23 @@ export async function test_e2e_export_browser(): Promise<void> {
       console.log({ format, probes: coat.probes, deviation });
       const walk = await walker.deliver(format);
       files = walk.files;
-      const received = await page.evaluate<number[]>(
-        `Reader.readExportSkin("moved/scene.${format}", ${JSON.stringify(walker.probes)}, ${JSON.stringify(walker.walk)})`,
+      const binding = { ...walker.walk, pointers: walk.pointers };
+      const receipt = await page.evaluate<Awaited<ReturnType<typeof readExportWalk>>>(
+        `Reader.readExportWalk("moved/scene.${format}", ${JSON.stringify(walker.probes)}, ${JSON.stringify(binding)})`,
       );
+      const contribution = checkWalkContributions(walker, receipt);
+      const received = receipt.vertices;
       const surface = skinError(walker.reference, received);
       // Retain the same half-millimetre world-space screen through the
       // long arm and finger chains, including seeks between contact events.
       assert.ok(surface <= 0.0005, JSON.stringify({ format, surface }));
       assert.deepEqual(received.slice(0, walker.width), received.slice(-walker.width));
-      const omitted = await page.evaluate<number[]>(
-        `Reader.readExportSkin("moved/scene.${format}", [${walker.probes[0]}], ${JSON.stringify({ ...walker.walk, omit: walk.arm })})`,
-      );
-      const loss = skinError(walker.reference.slice(0, walker.width), omitted);
+      const terminal = walker.reference.slice(0, walker.width);
+      const loss = skinError(terminal, receipt.omitted);
       assert.ok(loss > 0.0005, "Omitting the upper arm went undetected.");
-      console.log({ format, walkSeeks: walker.probes.length, surface, loss });
+      const drift = skinError(terminal, receipt.perturbed);
+      assert.ok(Math.abs(drift - 0.001) <= 1e-6, JSON.stringify({ drift }));
+      console.log({ format, walkSeeks: walker.probes.length, contribution, surface, loss, drift });
       files = await createExportTimeline(format, "Three r187");
       for (const [shot, x] of [[1, 3], [5, 7]] as const) {
         const samples = await page.evaluate<number[][]>(

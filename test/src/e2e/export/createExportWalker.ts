@@ -21,6 +21,9 @@ export function createExportWalker() {
   assert.ok(saved.success);
   const restored = AutoMovieHumanParameters.restore(saved.value.identity);
   assert.ok(restored.success);
+  assert.deepEqual(restored.value.parameters, input);
+  const original = Body.prepare(M_AVERAGE.params, { id: "original", mass: M_AVERAGE.mass });
+  const eyes = ["leftEye", "rightEye"].map((id) => original.joints.find(({ bone }) => bone === id)!.position);
   const subject = "walker";
   const body = Body.prepare(restored.value.parameters, { id: subject, mass: M_AVERAGE.mass });
   const { skeleton } = body;
@@ -37,6 +40,7 @@ export function createExportWalker() {
   if (!take.success) assert.fail(JSON.stringify(take.errors));
   const pose = take.value.pose(subject);
   const duration = take.value.end;
+  assert.ok(duration > 0 && duration < 2, "The binary32 half-step assumes a sub-two-second walk.");
   const boundaries = new Set([0, duration]);
   for (const segment of take.value.segments(subject)) {
     assert.ok(!segment.attempted);
@@ -45,6 +49,19 @@ export function createExportWalker() {
   }
   const times = [...boundaries].sort((a, b) => a - b);
   const instants = new Set(times);
+  // Observe both binary64 neighbours of the source seams and both
+  // binary32 neighbours of the stored knots, apart from the limits below.
+  const clock = new DataView(new ArrayBuffer(8));
+  for (const time of times)
+    for (const side of [-1, 1]) {
+      if (!time && side < 0) continue;
+      clock.setFloat64(0, time);
+      clock.setBigUint64(0, clock.getBigUint64(0) + BigInt(side));
+      if (clock.getFloat64(0) <= duration) instants.add(clock.getFloat64(0));
+      clock.setFloat32(0, time);
+      clock.setUint32(0, clock.getUint32(0) + side);
+      if (clock.getFloat32(0) <= duration) instants.add(clock.getFloat32(0));
+    }
   for (let i = 1; i < times.length; ++i) {
     const a = times[i - 1]!;
     const b = times[i]!;
@@ -58,9 +75,25 @@ export function createExportWalker() {
     id: subject, name: null, origin: "generated", skeleton, body: null, asset: null, materials: [], parts: [],
   };
   const reference: number[] = [];
+  const resolve = AutoMovieCoreKinematics.prepareResolvePose(
+    skeleton, AutoMovieCoreHumanoidJointAxes, AutoMovieCoreHumanoidRestFrame,
+  );
+  const frames = [];
+  const radii = skeleton.bones.map(() => 0);
   try {
     drawing.object.updateMatrixWorld(true);
     const mesh = bind(body, drawing);
+    const origins: THREE.Vector3[] = [];
+    for (const { parent, rest } of skeleton.bones) {
+      const origin = new THREE.Vector3().copy(rest.translation);
+      if (parent) origin.add(origins[skeleton.bones.findIndex(({ bone }) => bone === parent)]!);
+      origins.push(origin);
+    }
+    const vertex = new THREE.Vector3();
+    for (let i = 0; i < mesh.positions.length; i += 3) {
+      const joint = mesh.skin!.boneIndices[4 * (i / 3)]!;
+      radii[joint] = Math.max(radii[joint]!, vertex.fromArray(mesh.positions, i).distanceTo(origins[joint]!));
+    }
     model.parts.push({
       id: "body", name: null, attachedBone: null, material: null, transform: null, geometry: { type: "mesh", mesh },
     });
@@ -69,6 +102,8 @@ export function createExportWalker() {
     const v = new THREE.Vector3();
     for (const t of probes) {
       const frame = pose(t);
+      assert.ok(!frame.compression && frame.root);
+      frames.push({ root: frame.root, joints: resolve(frame) });
       drawing.setPose({ posed: display.posed(frame), compression: frame.compression });
       drawing.object.updateMatrixWorld(true);
       for (const part of drawing.parts.values()) {
@@ -84,10 +119,8 @@ export function createExportWalker() {
   }
   const width = reference.length / probes.length;
   probes.push(duration);
+  frames.push(frames[0]!);
   reference.push(...reference.slice(0, width));
-  const resolve = AutoMovieCoreKinematics.prepareResolvePose(
-    skeleton, AutoMovieCoreHumanoidJointAxes, AutoMovieCoreHumanoidRestFrame,
-  );
   const cache = new Map<number, number[][]>();
   const source = ["model", subject];
   const clip: IAutoMovieExportSource.IClip = {
@@ -99,10 +132,14 @@ export function createExportWalker() {
         source: [...source, "joint", bone], path: "rotation", interpolation: "sampled", times,
       })),
     ],
-    sample(t: number): number[][] {
+    // The single continuous walk has identical exact limits. The adjacent
+    // observations above independently challenge this declaration.
+    sample(t: number, side): number[][] {
+      if (side !== "at") assert.ok(boundaries.has(t));
       const known = cache.get(t);
       if (known) return known;
       const frame = pose(t);
+      assert.ok(!frame.compression);
       assert.ok(frame.root);
       const { translation: p, rotation: q } = frame.root;
       const rotations = new Map(resolve(frame).map((joint) => [joint.bone, joint.localRotation]));
@@ -115,7 +152,13 @@ export function createExportWalker() {
     },
   };
   return {
-    probes, reference, width, walk: { times, tracks: skeleton.bones.length + 2 },
+    probes, reference, width, eyes, frames, radii, skeleton,
+    walk: {
+      times, tracks: skeleton.bones.length + 2,
+      eyes: ["leftEye", "rightEye"].map((id) => skeleton.bones.findIndex(({ bone }) => bone === id)),
+      arm: skeleton.bones.findIndex(({ bone }) => bone === "leftUpperArm"),
+      finger: skeleton.bones.findIndex(({ bone }) => bone === "leftMiddleDistal"),
+    },
     deliver: (format: "gltf" | "glb") => deliver(model, clip, format),
   };
 }
@@ -165,9 +208,11 @@ async function deliver(model: IAutoMovieModel, clip: IAutoMovieExportSource.ICli
         { feature: "geometry", metric: "position-m", maximum: 1e-6, coverage: "sampled" },
         // Below two seconds the nearest binary32 instant is at most 2^-24 s away.
         { feature: "timing", metric: "time-s", maximum: 2 ** -24, coverage: "sampled" },
-        // The coat's local tolerances gave 0.577 mm at a fingertip through
-        // accumulated rotations. Halve both here and check world vertices
-        // separately. Neither local budget bounds the continuous surface.
+        // At 3,985 calls the sampled sum of root error and rotation
+        // contributions reaches 0.569 mm with a 0.25 mm root budget and
+        // 0.426 mm with 0.125 mm. A uniform worst-case angular allowance
+        // over the 8.51 m summed levers exceeds the 4,096-call capacity.
+        // Check the actual sampled contributions and surface independently.
         { feature: "animation", metric: "position-m", maximum: 0.000125, coverage: "sampled" },
         { feature: "animation", metric: "angle-rad", maximum: 0.00025, coverage: "sampled" },
       ],
@@ -183,9 +228,12 @@ async function deliver(model: IAutoMovieModel, clip: IAutoMovieExportSource.ICli
   const result = plan.value.write();
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   assert.ok(!result.value.cleanupError);
-  const arm = result.value.report.outcomes.find(({ feature, source }) =>
-    feature === "hierarchy" && source.at(-2) === "joint" && source.at(-1) === "leftUpperArm",
-  )?.destination?.pointer;
-  assert.ok(arm);
-  return { files: result.value.files, arm };
+  const pointers = model.skeleton!.bones.map(({ bone }) => {
+    const pointer = result.value.report.outcomes.find(({ feature, source }) =>
+      feature === "hierarchy" && source.at(-2) === "joint" && source.at(-1) === bone,
+    )?.destination?.pointer;
+    assert.ok(pointer);
+    return pointer;
+  });
+  return { files: result.value.files, pointers };
 }
