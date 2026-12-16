@@ -14,6 +14,7 @@ export type * from "./IAutoMovieHumanF1Placing";
 export type * from "./IAutoMovieHumanF1SegmentLengths";
 export type * from "./IAutoMovieHumanIdentity";
 export type * from "./IAutoMovieHumanMassPrior";
+export type * from "./IAutoMovieHumanMeasurements";
 export type * from "./IAutoMovieHumanParameters";
 export type * from "./IAutoMovieHumanSurveyPrior";
 export type * from "./IAutoMovieHumanTraits";

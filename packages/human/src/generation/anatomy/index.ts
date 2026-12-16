@@ -58,6 +58,7 @@ export * from "./AutoMovieHumanLegWalk";
 export * from "./AutoMovieHumanLimbFrame";
 export * from "./AutoMovieHumanLimbRest";
 export * from "./AutoMovieHumanLimbSources";
+export * from "./AutoMovieHumanMeasurements";
 export * from "./AutoMovieHumanMoundLaw";
 export * from "./AutoMovieHumanParameters";
 export * from "./AutoMovieHumanPeriodicRailRange";

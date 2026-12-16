@@ -1,0 +1,1 @@
+export { AutoMovieRecoveryHumanPhoto } from "./AutoMovieRecoveryHumanPhoto";

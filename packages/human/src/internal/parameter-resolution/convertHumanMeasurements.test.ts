@@ -1,0 +1,211 @@
+import assert from "node:assert/strict";
+
+import { nclose } from "@automovie/config";
+import type {
+  AutoMovieRecoveryHumanPhotoField,
+  IAutoMovieHumanBodyAnatomy,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanError,
+  IAutoMovieHumanHeadIdentity,
+  IAutoMovieHumanMeasurements,
+  IAutoMovieHumanSurveyPrior,
+} from "@automovie/interface";
+import { test } from "vitest";
+
+import { AutoMovieHumanMeasurements } from "../../generation/anatomy/AutoMovieHumanMeasurements";
+import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
+import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
+
+const PRIOR: IAutoMovieHumanSurveyPrior = { type: "mass", massKg: 78, ageYears: 30 };
+
+/** A male record whose chest girth lies inside its breadth-depth box. */
+function createMeasurements(): IAutoMovieHumanMeasurements {
+  return {
+    sex: "male",
+    stature: 1756,
+    chestCircumference: 990,
+    chestBreadth: 320,
+    chestDepth: 240,
+    waistCircumference: 840,
+    hipCircumference: 980,
+    thighCircumference: 600,
+    upperArmLength: 335,
+    biacromialBreadth: 397,
+    bideltoidBreadth: 490,
+  };
+}
+
+function convert(
+  measurements: IAutoMovieHumanMeasurements,
+  head: IAutoMovieHumanHeadIdentity = createHumanParameterExample().head,
+  prior: IAutoMovieHumanSurveyPrior = PRIOR,
+): AutoMovieHumanMeasurements.IConversion {
+  const result: ReturnType<typeof AutoMovieHumanMeasurements.convert> =
+    AutoMovieHumanMeasurements.convert(measurements, prior, head);
+  assert.ok(result.success);
+  return result.value;
+}
+
+function paths(
+  measurements: IAutoMovieHumanMeasurements,
+  prior: IAutoMovieHumanSurveyPrior,
+  head: IAutoMovieHumanHeadIdentity,
+): string[] {
+  const result: ReturnType<typeof AutoMovieHumanMeasurements.convert> =
+    AutoMovieHumanMeasurements.convert(measurements, prior, head);
+  assert.equal(result.success, false);
+  assert.equal(result.value, null);
+  return result.errors.map((error: IAutoMovieHumanError): string => error.path);
+}
+
+test("an omitted measurement stays out of the observations and takes an estimate or default", (): void => {
+  const value: AutoMovieHumanMeasurements.IConversion = convert(
+    { sex: "female", stature: 1628 },
+    createHumanParameterExample().head,
+    { type: "mass", massKg: 68, ageYears: 30 },
+  );
+  assert.deepEqual(value.estimate.observed, { sex: "female", stature: 1628 });
+  assert.notEqual(value.estimate.inferred.length, 0);
+  const anatomy: IAutoMovieHumanBodyAnatomy = value.parameters.body.anatomy;
+  for (const item of value.estimate.inferred) {
+    assert.equal(anatomy[item.key], item.value);
+    assert.equal(value.measures[item.key], item.value);
+  }
+  for (const item of value.estimate.missing) assert.equal(anatomy[item.key], undefined);
+  // ISO 8559-1 5.3.12 top hip girth: no survey, the mean of waist and hip girths.
+  const missing: AutoMovieHumanParameters.IUnresolved | undefined = value.estimate.missing.find(
+    (item: AutoMovieHumanParameters.IUnresolved): boolean => item.key === "highHipCircumference",
+  );
+  assert.equal(missing?.reason, "unmodelled");
+  assert.ok(nclose(
+    value.measures.highHipCircumference,
+    (value.measures.waistCircumference + value.measures.hipCircumference) / 2,
+    1e-9,
+  ));
+
+  // Without stature no survey model applies: the resolver takes the female
+  // ANSUR II mean stature, 1628.5 mm.
+  const empty: AutoMovieHumanMeasurements.IConversion = convert({});
+  assert.deepEqual(empty.parameters.body.anatomy, {});
+  assert.equal(empty.estimate.inferred.length, 0);
+  assert.equal(empty.measures.sex, "female");
+  assert.equal(empty.measures.stature, 1628.5);
+});
+
+test("reads only the compact measurement fields", (): void => {
+  const anatomy: IAutoMovieHumanBodyAnatomy = { sex: "male", stature: 1756, highHipCircumference: 1100 };
+  const value: AutoMovieHumanMeasurements.IConversion = convert(anatomy);
+  assert.deepEqual(value.estimate.observed, { sex: "male", stature: 1756 });
+  assert.equal(value.parameters.body.anatomy.highHipCircumference, undefined);
+  assert.notEqual(value.measures.highHipCircumference, 1100);
+});
+
+test("keeps every measure a front and side photo can set", (): void => {
+  // Male ANSUR means (IAutoMovieHumanBodyAnatomy) where published; calf height
+  // and midpatella height lie between the ankle and the knee.
+  const photo: Record<AutoMovieRecoveryHumanPhotoField, number> = {
+    stature: 1756,
+    cervicaleHeight: 1517,
+    sideNeckPointHeight: 1509,
+    suprasternaleHeight: 1438,
+    acromialHeight: 1441,
+    axillaHeight: 1329,
+    waistHeight: 1127,
+    glutealFurrowHeight: 814,
+    midpatellaHeight: 488,
+    calfHeight: 360,
+    inseam: 770,
+    bideltoidBreadth: 492,
+    chestBreadth: 321,
+    waistBreadth: 302,
+    hipBreadth: 342,
+    chestDepth: 243,
+    waistDepth: 220,
+    buttockDepth: 249,
+  };
+  const measurements: IAutoMovieHumanMeasurements = { sex: "male" };
+  // Each write also proves at compile time that the field is a measurement.
+  for (const key of Object.keys(photo) as AutoMovieRecoveryHumanPhotoField[]) measurements[key] = photo[key];
+  const value: AutoMovieHumanMeasurements.IConversion = convert(measurements);
+  for (const key of Object.keys(photo) as AutoMovieRecoveryHumanPhotoField[]) {
+    assert.equal(value.estimate.observed[key], photo[key]);
+    assert.equal(value.measures[key], photo[key]);
+  }
+});
+
+test("measurements keep their values and the natural waist tape encloses its calipers", (): void => {
+  const measurements: IAutoMovieHumanMeasurements = createMeasurements();
+  const value: AutoMovieHumanMeasurements.IConversion = convert(measurements);
+  assert.deepEqual(value.estimate.observed, measurements);
+  for (const [key, supplied] of Object.entries(measurements))
+    assert.equal(value.measures[key as keyof IAutoMovieHumanMeasurements], supplied);
+  for (const item of value.estimate.inferred)
+    assert.equal(Object.hasOwn(measurements, item.key), false);
+  // A convex section of breadth W and depth D has a perimeter between the
+  // rhombus on those diagonals, 2 sqrt(W^2 + D^2), and the box, 2 (W + D).
+  // Both natural waist calipers share the tape's plane.
+  const m: IAutoMovieHumanBodyMeasures = value.measures;
+  assert.ok(m.waistCircumference >= 2 * Math.hypot(m.waistBreadth, m.waistDepth) - 1e-9);
+  assert.ok(m.waistCircumference <= 2 * (m.waistBreadth + m.waistDepth) + 1e-9);
+});
+
+test("editing one measurement leaves the others and the survey estimates unchanged", (): void => {
+  const before: AutoMovieHumanMeasurements.IConversion = convert(createMeasurements());
+  assert.notEqual(before.estimate.inferred.length, 0);
+  for (const [key, edited] of [
+    ["chestDepth", 250],
+    ["thighCircumference", 620],
+    ["biacromialBreadth", 380],
+  ] as const) {
+    const measurements: IAutoMovieHumanMeasurements = createMeasurements();
+    measurements[key] = edited;
+    const after: AutoMovieHumanMeasurements.IConversion = convert(measurements);
+    assert.equal(after.measures[key], edited);
+    for (const [other, supplied] of Object.entries(measurements))
+      assert.equal(after.measures[other as keyof IAutoMovieHumanMeasurements], supplied);
+    // The predictions depend on sex, stature and the covariates alone.
+    assert.deepEqual(after.estimate.inferred, before.estimate.inferred);
+  }
+});
+
+test("keeps the baseline head as a detached copy", (): void => {
+  const head: IAutoMovieHumanHeadIdentity = createHumanParameterExample().head;
+  const value: AutoMovieHumanMeasurements.IConversion = convert(createMeasurements(), head);
+  assert.deepEqual(value.parameters.head, createHumanParameterExample().head);
+  assert.notEqual(value.parameters.head, head);
+  assert.ok(Object.isFrozen(value.parameters.head));
+  assert.ok(Object.isFrozen(value.parameters.body.anatomy));
+  assert.deepEqual(head, createHumanParameterExample().head);
+});
+
+test("refuses values beyond their bounds without clamping", (): void => {
+  const head: IAutoMovieHumanHeadIdentity = createHumanParameterExample().head;
+  assert.equal(convert({ sex: "male", stature: 2500 }).measures.stature, 2500);
+  assert.equal(convert({ chestDepth: 30 }).measures.chestDepth, 30);
+  assert.deepEqual(paths({ stature: 2501 }, PRIOR, head), ["$.body.anatomy.stature"]);
+  assert.deepEqual(paths({ chestDepth: 29.5 }, PRIOR, head), ["$.body.anatomy.chestDepth"]);
+});
+
+test("refuses contradictory measurements at one level", (): void => {
+  const head: IAutoMovieHumanHeadIdentity = createHumanParameterExample().head;
+  // A 700 mm girth is below the 721 mm rhombus perimeter of 300 by 200 mm.
+  assert.deepEqual(
+    paths({ waistBreadth: 300, waistDepth: 200, waistCircumference: 700 }, PRIOR, head),
+    ["$.body.anatomy.waistCircumference"],
+  );
+  assert.equal(
+    convert({ waistBreadth: 300, waistDepth: 200, waistCircumference: 800 }).measures.waistCircumference,
+    800,
+  );
+});
+
+test("reports body, covariate and head findings together in order", (): void => {
+  const head: IAutoMovieHumanHeadIdentity = createHumanParameterExample().head;
+  head.face.intercanthalWidth = 0;
+  assert.deepEqual(paths({ stature: 0 }, { type: "mass", massKg: 70, ageYears: -1 }, head), [
+    "$.body.anatomy.stature",
+    "$.prior.ageYears",
+    "$.head.face.intercanthalWidth",
+  ]);
+  assert.deepEqual(paths({ stature: 1700 }, PRIOR, head), ["$.head.face.intercanthalWidth"]);
+});

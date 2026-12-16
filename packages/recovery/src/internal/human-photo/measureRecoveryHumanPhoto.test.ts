@@ -1,0 +1,280 @@
+import { nclose } from "@automovie/config";
+import type {
+  AutoMovieRecoveryHumanPhotoField,
+  IAutoMovieHumanBodyAnatomy,
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryHumanPhotoFieldEstimate,
+  IAutoMovieRecoveryHumanPhotoFrontView,
+  IAutoMovieRecoveryHumanPhotoInput,
+  IAutoMovieRecoveryHumanPhotoMeasurement,
+  IAutoMovieRecoveryHumanPhotoReading,
+  IAutoMovieRecoveryHumanPhotoSideView,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieRecoveryHumanPhoto } from "../../index";
+
+// A 1750 mm person. The front photo spans 1750 px from vertex to floor and
+// carries a 1000 mm reference over 1000 px, so 1 mm per px. The side photo
+// spans 875 px with no reference, so the stature scales it at 2 mm per px.
+function front(): IAutoMovieRecoveryHumanPhotoFrontView {
+  return {
+    type: "front",
+    reference: { length: 1000, pixels: 1000 },
+    floor: { y: 2000, source: "detected" },
+    heights: [
+      { field: "stature", y: 250, source: "detected" },
+      { field: "acromialHeight", y: 560, source: "detected" },
+      { field: "waistHeight", y: 900, source: "detected" },
+    ],
+    inseam: {
+      crotch: { y: 1150, source: "detected" },
+      malleolus: { y: 1930, source: "corrected" },
+    },
+    widths: [
+      { field: "chestBreadth", left: 850, right: 1150, source: "detected" },
+      { field: "hipBreadth", left: 800, right: 1150, source: "detected" },
+    ],
+  };
+}
+
+function side(): IAutoMovieRecoveryHumanPhotoSideView {
+  return {
+    type: "side",
+    floor: { y: 1000, source: "corrected" },
+    heights: [
+      { field: "stature", y: 125, source: "detected" },
+      { field: "waistHeight", y: 440, source: "detected" },
+    ],
+    widths: [{ field: "chestDepth", left: 400, right: 520, source: "detected" }],
+  };
+}
+
+function measure(
+  input: IAutoMovieRecoveryHumanPhotoInput,
+): IAutoMovieRecoveryHumanPhotoMeasurement {
+  const result: IAutoMovieResult<
+    IAutoMovieRecoveryHumanPhotoMeasurement,
+    IAutoMovieRecoveryError.IAdmission,
+    null
+  > = AutoMovieRecoveryHumanPhoto.measure(input);
+  assert.ok(result.success);
+  return result.value;
+}
+
+function estimate(
+  measurement: IAutoMovieRecoveryHumanPhotoMeasurement,
+  field: AutoMovieRecoveryHumanPhotoField,
+): IAutoMovieRecoveryHumanPhotoFieldEstimate {
+  const found: IAutoMovieRecoveryHumanPhotoFieldEstimate | undefined =
+    measurement.fields.find(
+      (entry: IAutoMovieRecoveryHumanPhotoFieldEstimate): boolean =>
+        entry.field === field,
+    );
+  assert.ok(found !== undefined, field);
+  return found;
+}
+
+describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
+  test("scales each photo on its own and averages repeated measures", (): void => {
+    const measurement: IAutoMovieRecoveryHumanPhotoMeasurement = measure({
+      views: [front(), side()],
+    });
+    const anatomy: IAutoMovieHumanBodyAnatomy = measurement.anatomy;
+    assert.deepEqual(Object.keys(anatomy).sort(), [
+      "acromialHeight", "chestBreadth", "chestDepth", "hipBreadth",
+      "inseam", "stature", "waistHeight",
+    ]);
+    // Front: 1750 px at 1 mm/px; the side cannot measure the stature it is scaled by.
+    const stature: IAutoMovieRecoveryHumanPhotoFieldEstimate = estimate(measurement, "stature");
+    assert.ok(stature.type === "measured");
+    assert.ok(nclose(stature.value, 1750));
+    assert.deepEqual(
+      stature.readings.map((reading: IAutoMovieRecoveryHumanPhotoReading): number => reading.view),
+      [0],
+    );
+    // Front 1100 mm at 1 mm/px and side 560 px at 2 mm/px average to 1110.
+    const waist: IAutoMovieRecoveryHumanPhotoFieldEstimate = estimate(measurement, "waistHeight");
+    assert.ok(waist.type === "measured");
+    assert.ok(nclose(waist.value, 1110));
+    assert.ok(nclose(waist.readings[0]!.residual, -10));
+    assert.ok(nclose(waist.readings[1]!.residual, 10));
+    assert.equal(waist.readings[1]!.source, "corrected");
+    assert.ok(nclose(anatomy.chestDepth!, 240));
+    assert.ok(nclose(anatomy.hipBreadth!, 350));
+    // Crotch 850 mm less outer ankle point 70 mm; the ankle level was corrected.
+    const inseam: IAutoMovieRecoveryHumanPhotoFieldEstimate = estimate(measurement, "inseam");
+    assert.ok(inseam.type === "measured");
+    assert.ok(nclose(inseam.value, 780));
+    assert.equal(inseam.readings[0]!.source, "corrected");
+    assert.deepEqual(estimate(measurement, "bideltoidBreadth"), {
+      type: "unresolved", field: "bideltoidBreadth", reason: "unobserved",
+    });
+    const girths: (keyof IAutoMovieHumanBodyAnatomy)[] = [
+      "sex", "chestCircumference", "waistCircumference", "hipCircumference",
+    ];
+    for (const field of girths)
+      assert.ok(measurement.defaulted.includes(field), field);
+    for (const field of Object.keys(anatomy) as (keyof IAutoMovieHumanBodyAnatomy)[])
+      assert.ok(!measurement.defaulted.includes(field), field);
+  });
+
+  test("keeps a referenced photo's scale and checks it against a supplied stature", (): void => {
+    const measurement: IAutoMovieRecoveryHumanPhotoMeasurement = measure({
+      stature: 1760,
+      views: [front(), side()],
+    });
+    const stature: IAutoMovieRecoveryHumanPhotoFieldEstimate = estimate(measurement, "stature");
+    assert.ok(stature.type === "supplied");
+    assert.equal(stature.value, 1760);
+    assert.ok(nclose(stature.readings[0]!.residual, -10));
+    const anatomy: IAutoMovieHumanBodyAnatomy = measurement.anatomy;
+    assert.ok(nclose(anatomy.hipBreadth!, 350));
+    assert.ok(nclose(anatomy.chestDepth!, (120 * 1760) / 875));
+  });
+
+  test("gives only stature ratios without any scale", (): void => {
+    const unreferenced: IAutoMovieRecoveryHumanPhotoFrontView = front();
+    delete unreferenced.reference;
+    const measurement: IAutoMovieRecoveryHumanPhotoMeasurement = measure({
+      views: [unreferenced, side()],
+    });
+    assert.deepEqual(measurement.anatomy, {});
+    assert.deepEqual(estimate(measurement, "stature"), {
+      type: "unresolved", field: "stature", reason: "unscaled",
+    });
+    const waist: IAutoMovieRecoveryHumanPhotoFieldEstimate = estimate(measurement, "waistHeight");
+    assert.ok(waist.type === "relative");
+    assert.ok(nclose(waist.ratios[0]!.ratio, 1100 / 1750));
+    assert.ok(nclose(waist.ratios[1]!.ratio, 560 / 875));
+    assert.equal(waist.ratios[0]!.source, "detected");
+    assert.equal(waist.ratios[1]!.source, "corrected");
+    const hip: IAutoMovieRecoveryHumanPhotoFieldEstimate = estimate(measurement, "hipBreadth");
+    assert.ok(hip.type === "relative");
+    assert.ok(nclose(hip.ratios[0]!.ratio, 0.2));
+  });
+
+  test("reports missing photos and levels as unresolved", (): void => {
+    const empty: IAutoMovieRecoveryHumanPhotoMeasurement = measure({ views: [] });
+    assert.deepEqual(empty.anatomy, {});
+    for (const entry of empty.fields)
+      assert.deepEqual(entry, { type: "unresolved", field: entry.field, reason: "unobserved" });
+
+    const supplied: IAutoMovieRecoveryHumanPhotoMeasurement = measure({ stature: 1700, views: [] });
+    assert.deepEqual(supplied.anatomy, { stature: 1700 });
+    assert.deepEqual(estimate(supplied, "stature"), {
+      type: "supplied", field: "stature", value: 1700, readings: [],
+    });
+
+    // Without a floor no height is marked; without a vertex no width is scaled.
+    const floorless: IAutoMovieRecoveryHumanPhotoSideView = side();
+    delete floorless.floor;
+    const partial: IAutoMovieRecoveryHumanPhotoMeasurement = measure({
+      stature: 1700,
+      views: [floorless],
+    });
+    assert.deepEqual(partial.anatomy, { stature: 1700 });
+    assert.deepEqual(estimate(partial, "waistHeight"), {
+      type: "unresolved", field: "waistHeight", reason: "unobserved",
+    });
+    assert.deepEqual(estimate(partial, "chestDepth"), {
+      type: "unresolved", field: "chestDepth", reason: "unscaled",
+    });
+  });
+
+  test("refuses contradictory photos in input order", (): void => {
+    const repeated: IAutoMovieRecoveryHumanPhotoFrontView = front();
+    // A second vertex blocks the vertex check that the acromion above it would fail.
+    repeated.heights = [
+      { field: "stature", y: 250, source: "detected" },
+      { field: "stature", y: 260, source: "corrected" },
+      { field: "acromialHeight", y: 100, source: "detected" },
+    ];
+    repeated.widths = [{ field: "hipBreadth", left: 900, right: 900, source: "detected" }];
+    const inverted: IAutoMovieRecoveryHumanPhotoSideView = side();
+    inverted.heights = [{ field: "waistHeight", y: 1000, source: "detected" }];
+    inverted.inseam = {
+      crotch: { y: 900, source: "detected" },
+      malleolus: { y: 800, source: "detected" },
+    };
+    const raised: IAutoMovieRecoveryHumanPhotoFrontView = front();
+    raised.heights = [
+      { field: "stature", y: 250, source: "detected" },
+      { field: "acromialHeight", y: 200, source: "detected" },
+    ];
+    assert.deepEqual(paths({ views: [repeated, inverted, raised] }), [
+      "$input.views[0].heights[1].field",
+      "$input.views[0].widths[0].right",
+      "$input.views[1].heights[0].y",
+      "$input.views[1].inseam.crotch.y",
+      "$input.views[2].heights[1].y",
+    ]);
+  });
+
+  test("refuses non-finite inputs and skips the comparisons they block", (): void => {
+    const broken: IAutoMovieRecoveryHumanPhotoFrontView = front();
+    broken.reference = { length: 0, pixels: Infinity };
+    broken.floor = { y: Number.NaN, source: "detected" };
+    // The NaN floor blocks the floor check the acromion level would otherwise fail.
+    broken.heights = [
+      { field: "stature", y: 250, source: "detected" },
+      { field: "waistHeight", y: Infinity, source: "detected" },
+      { field: "acromialHeight", y: 5000, source: "detected" },
+    ];
+    broken.inseam = {
+      crotch: { y: Number.NaN, source: "detected" },
+      malleolus: { y: 1930, source: "detected" },
+    };
+    broken.widths = [{ field: "chestBreadth", left: -Infinity, right: 10, source: "detected" }];
+    assert.deepEqual(paths({ stature: Number.NaN, views: [broken] }), [
+      "$input.stature",
+      "$input.views[0].reference.length",
+      "$input.views[0].reference.pixels",
+      "$input.views[0].floor.y",
+      "$input.views[0].heights[1].y",
+      "$input.views[0].inseam.crotch.y",
+      "$input.views[0].widths[0].left",
+    ]);
+  });
+
+  test("refuses scales and readings the arithmetic cannot represent", (): void => {
+    // 1e308 - (-1e308) overflows the vertex-to-floor span; 1e-300 / 1e300
+    // underflows the side reference's scale to zero.
+    const tall: IAutoMovieRecoveryHumanPhotoFrontView = front();
+    tall.floor = { y: 1e308, source: "detected" };
+    tall.heights = [{ field: "stature", y: -1e308, source: "detected" }];
+    const tiny: IAutoMovieRecoveryHumanPhotoSideView = side();
+    tiny.reference = { length: 1e-300, pixels: 1e300 };
+    assert.deepEqual(paths({ views: [tall, tiny] }), [
+      "$input.views[0].heights[0].y",
+      "$input.views[1].reference",
+    ]);
+    // A representable 1e308 mm per px overflows the 350 px hip reading.
+    assert.deepEqual(
+      paths({
+        views: [{
+          type: "front",
+          reference: { length: 1e300, pixels: 1e-8 },
+          heights: [],
+          widths: [{ field: "hipBreadth", left: 800, right: 1150, source: "detected" }],
+        }],
+      }),
+      ["$input.views[0].widths[0].right"],
+    );
+  });
+});
+
+function paths(input: IAutoMovieRecoveryHumanPhotoInput): string[] {
+  const result: IAutoMovieResult<
+    IAutoMovieRecoveryHumanPhotoMeasurement,
+    IAutoMovieRecoveryError.IAdmission,
+    null
+  > = AutoMovieRecoveryHumanPhoto.measure(input);
+  assert.ok(!result.success);
+  assert.equal(result.value, null);
+  return result.errors.map(
+    (error: IAutoMovieRecoveryError.IAdmission): string => error.path,
+  );
+}
