@@ -16,7 +16,7 @@ import { prepareHumanTrunkCrouchCandidate } from "./prepareHumanTrunkCrouchCandi
  *
  * @returns The part or a finding of kind `parameter`: on `depth` or `pitch`
  *   when it is negative (fix: give 0 or more); on `depth` when a depth in
- *   metres takes a planted leg's hip, knee or ankle past its flexion range
+ *   metres still takes a planted leg's hip, knee or ankle past its flexion range
  *   over the flat feet, with `feasible` the deepest depth those feet allow
  *   (fix: crouch less deep, move the hips back, or give a knee depth); on
  *   `depth.degrees` when a knee depth is not positive (fix: give the knee's

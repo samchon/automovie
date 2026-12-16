@@ -255,7 +255,9 @@ export namespace IAutoMovieMotionHumanTrunk {
 
     /**
      * How far the hips move back along the facing at the influence's full weight,
-     * metres; negative moves them forward. None when absent.
+     * metres; negative moves them forward. When absent, a depth in metres moves
+     * them back by the least distance that keeps each planted ankle within its
+     * dorsiflexion range over the flat feet, none while it already is.
      */
     back?: number;
 

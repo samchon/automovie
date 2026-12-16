@@ -158,11 +158,11 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
     return (Math.atan2(AutoMovieCoreVector3.dot(segment, forward), vertical) * 180) / Math.PI;
   }
 
-  test("refuses a metre depth past the planted ankles' dorsiflexion and holds the flat feet at the deepest it reports", () => {
+  test("refuses a metre depth straight down past the planted ankles' dorsiflexion and holds the flat feet at the deepest it reports", () => {
     // The loaded ankle's range (Konor et al. 2012) bounds a shank over a flat foot.
     const dorsiflexion: number | null = AutoMovieMotionHumanLimits.limit({ bone: "leftFoot", motion: "flexion" });
     assert.ok(dorsiflexion !== null);
-    const deep: ReturnType<typeof refusal> = refusal({ depth: 0.4, pitch: 0 });
+    const deep: ReturnType<typeof refusal> = refusal({ depth: 0.4, pitch: 0, back: 0 });
     assert.ok(deep !== null && deep.kind === "parameter" && deep.axis === "depth", "a 40 cm upright crouch is refused on depth");
     assert.equal(deep.value, 0.4);
     assert.match(deep.reason, /the planted (left|right) ankle past its range/);
@@ -171,11 +171,67 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
     assert.ok(maximum < 0.4, `the deepest crouch is ${maximum} m`);
     // At the deepest depth the shank stands at the ankle's limit while the
     // projection has not yet tipped either foot; 1 cm deeper is refused.
-    const bones: IAutoMovieResolvedBones = lowest({ depth: maximum, pitch: 0 });
+    const bones: IAutoMovieResolvedBones = lowest({ depth: maximum, pitch: 0, back: 0 });
     const shank: number = Math.max(...sides.map((side: AutoMovieHumanSide): number => tilt(bones, side, "Foot")));
     assert.ok(Math.abs(shank - dorsiflexion) <= 0.5, `the deepest crouch's shank tilts ${shank} degrees`);
     assert.ok(tipped(bones) <= AutoMovieCoreFilmTolerance.REFINEMENT, `a sole point moved ${tipped(bones)} m`);
-    assert.equal(refusal({ depth: maximum + 0.01, pitch: 0 })?.axis, "depth");
+    assert.equal(refusal({ depth: maximum + 0.01, pitch: 0, back: 0 })?.axis, "depth");
+  });
+
+  test("moves the hips back by the least retreat that keeps the planted ankles in range when no travel back is stated", () => {
+    const dorsiflexion: number | null = AutoMovieMotionHumanLimits.limit({ bone: "leftFoot", motion: "flexion" });
+    assert.ok(dorsiflexion !== null);
+    const straight: ReturnType<typeof refusal> = refusal({ depth: 0.4, pitch: 0, back: 0 });
+    assert.ok(straight?.feasible?.kind === "range" && straight.feasible.maximum !== null);
+    const maximum: number = straight.feasible.maximum;
+    // Within the straight crouch's depth, the unstated retreat is none.
+    assert.deepEqual(
+      lowest({ depth: maximum - 0.02, pitch: 0 }),
+      lowest({ depth: maximum - 0.02, pitch: 0, back: 0 }),
+    );
+    // The 40 cm upright crouch refused straight down is admitted: the hips
+    // retreat until the shank stands at the ankle's limit, the feet flat
+    // where they were planted.
+    const depth: number = 0.4;
+    assert.equal(refusal({ depth, pitch: 0 }), null);
+    const bones: IAutoMovieResolvedBones = lowest({ depth, pitch: 0 });
+    const shank: number = Math.max(...sides.map((side: AutoMovieHumanSide): number => tilt(bones, side, "Foot")));
+    assert.ok(Math.abs(shank - dorsiflexion) <= 0.5, `the retreated crouch's shank tilts ${shank} degrees`);
+    assert.ok(tipped(bones) <= AutoMovieCoreFilmTolerance.REFINEMENT, `a sole point moved ${tipped(bones)} m`);
+    // The retreat is the least: 2 mm less, stated, leaves an ankle past its range.
+    const pelvis: number = AutoMovieCoreBoneIndex.hips;
+    const retreat: number = Math.hypot(
+      standing[pelvis]!.worldPosition.x - bones[pelvis]!.worldPosition.x,
+      standing[pelvis]!.worldPosition.z - bones[pelvis]!.worldPosition.z,
+    );
+    assert.ok(retreat > 0, "the hips stay over the feet");
+    const short: ReturnType<typeof refusal> = refusal({ depth, pitch: 0, back: retreat - 0.002 });
+    assert.equal(short?.axis, "depth");
+    assert.match(short?.reason ?? "", /the planted (left|right) ankle past its range/);
+  });
+
+  test("retreats hips sunk below the knee at the ankle's limit and admits the deepest depth it reports, refusing a centimetre past it", () => {
+    // Hips below the knee that the shank's limit places clear the ankle's
+    // bound only once behind it by a thigh's length, not on leaving the
+    // thigh's sphere about it.
+    const deep: ReturnType<typeof refusal> = refusal({ depth: 0.7, pitch: 0 });
+    assert.ok(deep !== null && deep.kind === "parameter" && deep.axis === "depth", "a 70 cm upright crouch is refused on depth");
+    assert.doesNotMatch(deep.reason, /ankle/);
+    assert.ok(deep.feasible?.kind === "range" && deep.feasible.maximum !== null);
+    const maximum: number = deep.feasible.maximum;
+    assert.ok(0.4 < maximum && maximum < 0.7, `the deepest crouch is ${maximum} m`);
+    for (const depth of [(0.4 + maximum) / 2, maximum])
+      assert.equal(refusal({ depth, pitch: 0 }), null, `a ${depth} m crouch is refused`);
+    // A centimetre deeper, with the retreat that depth takes, is refused on
+    // the same bound.
+    const past: ReturnType<typeof refusal> = refusal({ depth: maximum + 0.01, pitch: 0 });
+    assert.ok(past !== null && past.axis === "depth", `a ${maximum + 0.01} m crouch is admitted`);
+    assert.ok(
+      past.feasible?.kind === "range" &&
+        past.feasible.maximum !== null &&
+        Math.abs(past.feasible.maximum - maximum) <= AutoMovieCoreFilmTolerance.REFINEMENT,
+      `a ${maximum + 0.01} m crouch reports ${JSON.stringify(past.feasible)}`,
+    );
   });
 
   test("stops a crouch whose hips move back where the thighs reach the hips' flexion", () => {
