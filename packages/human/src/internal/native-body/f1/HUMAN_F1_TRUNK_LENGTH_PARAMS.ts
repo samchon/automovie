@@ -1,35 +1,21 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
-import { humanPathRunsLength } from "../../kinematics/path-runs/humanPathRunsLength";
-import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import type { IHumanTrunkAxis } from "../../trunk-connections/trunk-length/IHumanTrunkAxis";
+import type { IHumanTrunkLengthParams } from "../../trunk-connections/trunk-length/IHumanTrunkLengthParams";
+import { measureHumanTrunkAxis } from "../../trunk-connections/trunk-length/measureHumanTrunkAxis";
 import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";
 import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
-import type { IHumanTrunkLengthParams } from "../../trunk-connections/trunk-length/IHumanTrunkLengthParams";
 
-const floor: AutoMovieVector3Tuple = humanF1PlacementPoint("axisFloor");
-const crown: AutoMovieVector3Tuple = humanF1PlacementPoint("axisCrown");
-const tangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-  AutoMovieCoreSolidVector.sub(crown, floor),
-);
-
-function f1StationOf(point: AutoMovieVector3Tuple): number {
-  return AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.sub(point, floor),
-    tangent,
-  );
-}
-
-const hipStationMm: number = f1StationOf(
+const {
+  hipStationMm,
+  suprasternaleStationMm,
+  bitragionStationMm,
+  endStationMm,
+}: IHumanTrunkAxis = measureHumanTrunkAxis(
+  humanF1PlacementPoint("axisFloor"),
+  humanF1PlacementPoint("axisCrown"),
   humanF1PlacementFrame("pelvis").origin,
-);
-const suprasternaleStationMm: number = f1StationOf(
   humanF1PlacementFrame("thorax").origin,
-);
-const bitragionStationMm: number = f1StationOf(
   humanF1PlacementFrame("head").origin,
 );
-const endStationMm: number = humanPathRunsLength([floor, crown]);
 
 /**
  * F1 specimen parameter preset for trunk, neck, and cranial-vault axial length

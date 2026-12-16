@@ -1,21 +1,27 @@
-import type { IAutoMovieHumanF1Nails } from "@automovie/interface";
-
+import type { IHumanDigitNailRow } from "../../limbs/nails/IHumanDigitNailRow";
 import { HUMAN_F1_NAIL_PLATE } from "./HUMAN_F1_NAIL_PLATE";
 
-/** F1 toenail row; a null radius leaves the plate's curvature to its width. */
-export function createHumanF1ToenailRow(digit: string, segment: string, width: number, aspect: number, radius: number | null, thickness: number, wrap: number): IAutoMovieHumanF1Nails.IRow {
-  return ({
+/** Leave the crown radius to the measured bed when no radius is known. */
+export function createHumanF1ToenailRow(
+  digit: string,
+  segment: string,
+  width: number,
+  aspect: number,
+  thickness: number,
+  wrap: number,
+): IHumanDigitNailRow {
+  return {
     digit,
     segment,
     hand: false,
     proportions: {
       width,
       aspect,
-      radius,
+      radius: null,
       thickness,
       fold: HUMAN_F1_NAIL_PLATE,
       lunula: 1,
       wrap,
     },
-  });
+  };
 }

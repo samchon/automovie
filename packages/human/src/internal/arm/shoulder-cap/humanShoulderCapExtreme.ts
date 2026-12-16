@@ -1,16 +1,21 @@
 import type { IAutoMovieHumanShoulderCap } from "@automovie/interface";
 
-import "../../../generation/anatomy/AutoMovieHumanArmPrior";
-import { HUMAN_SHOULDER_CAP_STRETCH } from "./HUMAN_SHOULDER_CAP_STRETCH";
+import type { IHumanArmRootCut } from "../arm-root-oval/IHumanArmRootCut";
+import { humanArmRootCut } from "../arm-root-oval/humanArmRootCut";
 
 /**
- * The lateral extreme of the arm's horizontal ellipse at the centre's
- * height: the centre line's place plus the ellipse's lateral half size,
- * `R STRETCH`.
+ * The lateral support of the horizontal cut at the humeral centre.
  *
  * @param edge The arm's edge data.
+ * @param cut The same arm's precomputed drift and ellipse factors.
  * @returns The extreme's lateral place, mm.
  */
-export function humanShoulderCapExtreme(edge: IAutoMovieHumanShoulderCap.IEdge): number {
-  return edge.z + edge.radius * HUMAN_SHOULDER_CAP_STRETCH;
+export function humanShoulderCapExtreme(
+  edge: IAutoMovieHumanShoulderCap.IEdge,
+  cut: IHumanArmRootCut = humanArmRootCut(edge.humerus),
+): number {
+  const extreme: number = edge.z + edge.radius * cut.stretch;
+  if (!(edge.radius > 0) || !Number.isFinite(extreme))
+    throw new RangeError("The arm needs a positive radius and a finite lateral support");
+  return extreme;
 }

@@ -80,6 +80,7 @@ function solution(
   const radius: number = inputs.bicep / (2 * Math.PI);
   const cap: IAutoMovieHumanShoulderOutline =
     humanShoulderCapCreate(line.at(ctx.shoulderY), ctx.shoulderY, {
+      humerus: inputs.humerus,
       y: glenohumeral[1],
       z: glenohumeral[2],
       radius,
@@ -102,7 +103,7 @@ function solution(
     neck: ctx.fixed.neck ?? null,
     rawNeck: ctx.fixed.rawNeck,
     line,
-    oval: { glenohumeral, radius, cap },
+    oval: { glenohumeral, radius, cap, humerus: inputs.humerus },
     pitch: humanTrunkSolverRingPitch(inputs.hip / (2 * Math.PI)),
     landmarks: {
       crotch: ctx.fixed.crotch,

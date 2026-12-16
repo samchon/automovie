@@ -1,59 +1,7 @@
-import type { IHumanDigitNailRow } from "../../limbs/nails/IHumanDigitNailRow";
+import { HUMAN_F1_NAIL_PLATE } from "../../digit/f1-nails-data/HUMAN_F1_NAIL_PLATE";
+import { createHumanF1FingernailRow } from "../../digit/f1-nails-data/createHumanF1FingernailRow";
+import { createHumanF1ToenailRow } from "../../digit/f1-nails-data/createHumanF1ToenailRow";
 import type { IHumanDigitNailsParams } from "../../limbs/nails/IHumanDigitNailsParams";
-
-/**
- * Mean female fingernail plate thickness (mm) across digits I–V (`Source`:
- * Bellinato et al. 2023, Arch Dermatol Res 315(3):593-600), also used as an
- * `ESTIMATE` for healthy proximal fold lip height and lesser-toe plate thickness.
- */
-const MEAN_FINGERNAIL_THICKNESS_MM: number = 0.46;
-
-function fingerRow(
-  digit: string,
-  segment: string,
-  width: number,
-  radius: number,
-  thickness: number,
-): IHumanDigitNailRow {
-  return {
-    digit,
-    segment,
-    hand: true,
-    proportions: {
-      width,
-      aspect: 0.91,
-      radius,
-      thickness,
-      fold: MEAN_FINGERNAIL_THICKNESS_MM,
-      lunula: 1,
-      wrap: 0.4,
-    },
-  };
-}
-
-function toeRow(
-  digit: string,
-  segment: string,
-  width: number,
-  aspect: number,
-  thickness: number,
-  wrap: number,
-): IHumanDigitNailRow {
-  return {
-    digit,
-    segment,
-    hand: false,
-    proportions: {
-      width,
-      aspect,
-      radius: null,
-      thickness,
-      fold: MEAN_FINGERNAIL_THICKNESS_MM,
-      lunula: 1,
-      wrap,
-    },
-  };
-}
 
 /**
  * Pure F1 experimental specimen parameter preset for constructing all ten
@@ -71,6 +19,9 @@ function toeRow(
  *   (`Source`): Ha GU et al., J Dermatol 2024;51(8):1117-1119.
  * - Toenail width/breadth and aspect proportions (`Source`): MakeHuman HM08
  *   (`MPFB2` `toenails` vertex group, young average female base mesh).
+ *   The second toe matrix and nail bed in Palomo-Lopez et al., Diagnostics
+ *   2020, 10(3), 147 exclude parts of the visible plate. They cannot determine
+ *   the full plate aspect ratio.
  * - `fold: 0.46 mm`, `lunula: 1`, lesser-toe thickness `0.46 mm`, and
  *   `chordMm: 0.23 mm` (`ESTIMATE`): provisional geometric estimates pending
  *   primary healthy-fold and lesser-toe ultrasound measurements.
@@ -81,42 +32,42 @@ function toeRow(
  */
 export const HUMAN_F1_NAILS_PARAMS: IHumanDigitNailsParams = {
   rows: [
-    fingerRow("finger.thumb", "thumb.distal", 13.2 / 18.8, 9.6 / 13.2, 0.48),
-    fingerRow("finger.index", "index.distal", 11.1 / 15.4, 7.4 / 11.1, 0.47),
-    fingerRow("finger.middle", "middle.distal", 11.5 / 15.1, 7.3 / 11.5, 0.47),
-    fingerRow("finger.ring", "ring.distal", 10.7 / 14.4, 6.8 / 10.7, 0.45),
-    fingerRow("finger.pinky", "pinky.distal", 8.8 / 12.0, 5.2 / 8.8, 0.42),
-    toeRow("toe.big", "bigtoe.distal", 0.58, 0.81, 0.6, 0.343),
-    toeRow(
+    createHumanF1FingernailRow("finger.thumb", "thumb.distal", 13.2 / 18.8, 9.6 / 13.2, 0.48),
+    createHumanF1FingernailRow("finger.index", "index.distal", 11.1 / 15.4, 7.4 / 11.1, 0.47),
+    createHumanF1FingernailRow("finger.middle", "middle.distal", 11.5 / 15.1, 7.3 / 11.5, 0.47),
+    createHumanF1FingernailRow("finger.ring", "ring.distal", 10.7 / 14.4, 6.8 / 10.7, 0.45),
+    createHumanF1FingernailRow("finger.pinky", "pinky.distal", 8.8 / 12.0, 5.2 / 8.8, 0.42),
+    createHumanF1ToenailRow("toe.big", "bigtoe.distal", 0.58, 0.81, 0.6, 0.343),
+    createHumanF1ToenailRow(
       "toe.index",
       "indextoe.distal",
       0.66,
       0.87,
-      MEAN_FINGERNAIL_THICKNESS_MM,
+      HUMAN_F1_NAIL_PLATE,
       0.317,
     ),
-    toeRow(
+    createHumanF1ToenailRow(
       "toe.middle",
       "middletoe.distal",
       0.66,
       1.05,
-      MEAN_FINGERNAIL_THICKNESS_MM,
+      HUMAN_F1_NAIL_PLATE,
       0.317,
     ),
-    toeRow(
+    createHumanF1ToenailRow(
       "toe.ring",
       "ringtoe.distal",
       0.63,
       1.03,
-      MEAN_FINGERNAIL_THICKNESS_MM,
+      HUMAN_F1_NAIL_PLATE,
       0.317,
     ),
-    toeRow(
+    createHumanF1ToenailRow(
       "toe.little",
       "littletoe.distal",
       0.52,
       0.81,
-      MEAN_FINGERNAIL_THICKNESS_MM,
+      HUMAN_F1_NAIL_PLATE,
       0.317,
     ),
   ],

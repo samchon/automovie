@@ -21,19 +21,16 @@ export function humanF1TrunkLengthMap(
   crown?: AutoMovieVector3Tuple,
   params: IHumanTrunkLengthParams = HUMAN_F1_TRUNK_LENGTH_PARAMS,
 ): AutoMovieHumanPathRuns.IMap {
-  if (frames === HUMAN_F1_PLACEMENT_REFERENCE && crown === undefined)
+  if (
+    frames === HUMAN_F1_PLACEMENT_REFERENCE &&
+    crown === undefined &&
+    params === HUMAN_F1_TRUNK_LENGTH_PARAMS
+  )
     return humanPathRunsIdentity;
   const read: IHumanF1TrunkLengthReading = humanF1TrunkLengthReading(
     frames,
     crown,
-  );
-  return buildHumanTrunkLengthMap(
-    {
-      shift: read.shift,
-      trunk: read.trunk,
-      neck: read.neck,
-      head: read.head,
-    },
     params,
   );
+  return buildHumanTrunkLengthMap(read, params);
 }

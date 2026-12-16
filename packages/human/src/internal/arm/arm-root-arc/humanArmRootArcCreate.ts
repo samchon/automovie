@@ -49,7 +49,7 @@ export function humanArmRootArcCreate(
     posterior,
   });
   const L: IAutoMovieArcLengthJet = {
-    point: [oval.x, extreme],
+    point: [oval.x + oval.skew, extreme],
     tangent: [-1, 0],
     curvature: [0, -humanArmRootOvalCurvature(oval)],
   };

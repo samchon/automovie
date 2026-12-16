@@ -3,9 +3,11 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
+import type { IHumanDigitNailsParams } from "../../limbs/nails/IHumanDigitNailsParams";
 import type { IHumanBreastFanFillParams } from "../../trunk-connections/breast-projection/IHumanBreastFanFillParams";
 import type { IHumanCrotchSplitParams } from "../../trunk-connections/crotch-split/IHumanCrotchSplitParams";
 import type { IHumanNosePortRetreatParams } from "../port-loop/IHumanNosePortRetreatParams";
+import type { IHumanHeadConstruction } from "../../head/construction/IHumanHeadConstruction";
 
 /**
  * Injectable construction, connection, and tessellation parameter structure
@@ -17,8 +19,13 @@ import type { IHumanNosePortRetreatParams } from "../port-loop/IHumanNosePortRet
  * `Derived`, `Own`, `ESTIMATE`) of each preset value.
  */
 export interface IHumanBodyConstructionParams {
+  /** Ocular and oral geometry used throughout this generation. */
+  readonly head: IHumanHeadConstruction;
+
   /** Crotch split seam profile (`Source` HM08 topology; `Own` depths), outer thigh host-cut peak rise, and groin/thigh banding (`ESTIMATE`). */
   readonly crotch: IHumanCrotchSplitParams;
+  /** Distal segment, plate proportions and skin fitting controls for each nail. */
+  readonly nails: IHumanDigitNailsParams;
   /** Base layer spacing and localized refinement windows (`ESTIMATE` tessellation controls). */
   readonly sampling: {
     readonly layerMm: number;

@@ -33,11 +33,11 @@ F1 is an experimental specimen only. Under [parameterization and formulas](../..
 | A digit and an arm run into their parent and merge where they cross | `AutoMovieHumanRootMerge` | Source: HM08's arrangement of a limb's lines and a web's |
 | The crossing marched by arclength where a child lies along its parent | `AutoMovieCoreSolidIntersectionWalk` | Source: OpenCascade's walking intersection |
 | Chords that give way where they do not fit | `AutoMovieCoreSolidJoinClamp` | Source: Blender's clamped bevel overlap. The shrink, spread and lean shares are ESTIMATES, checked on 23 changed persons |
-| Each child's chords, reaches and places | `buildHumanArmRootChords` (preset: `HUMAN_F1_ARM_ROOT_CHORDS_PARAMS` in `AutoMovieHumanF1ArmRoot`), `IHumanDigitRootSetParams` / `scaleHumanDigitRootChords` (preset: `AutoMovieHumanF1DigitRoots`) | `ESTIMATE`, within what the surfaces' curvatures admit |
+| Each child's chords, reaches and places | `buildHumanArmRootChords` with `HUMAN_F1_ARM_ROOT_CHORDS_PARAMS`, `buildHumanDigits` and `scaleHumanDigitRootChords` with `HUMAN_F1_DIGIT_ROOTS` | `ESTIMATE`, within what the surfaces' curvatures admit |
 | Proximal arm curvature at the shoulder's split quarter | `blendHumanCurvatureMatch`, `humanCurvatureMatchSpec`, `AutoMovieHumanConicSection.matchShoulders` (preset in `AutoMovieHumanF1Arm`) | `Derived` geometric-mean conic law; station window (`[24, 36, 42, 65] mm`) is an `ESTIMATE` |
 | Axillary floor between the arm and trunk rails | `AutoMovieHumanRootMerge`, `createHumanArmscyeContact`, `createHumanArmscyeSurface` (preset: `HUMAN_F1_ARMSCYE_PARAMS`) | `Derived` from the retained trunk and arm surfaces and their receiving rails; landmarks `Own`, fairing and enclosure `ESTIMATE` |
 | An arm port around a contact that turns back in the arm's phase | `AutoMovieHumanF1.constructionFrom`, `buildHumanPortLoopFromOutline`, `createHumanStraightTrunkChart` (preset: `HUMAN_F1_ARMSCYE_PARAMS`, `HUMAN_F1_CONSTRUCTION_PARAMS`) | `Derived` from the live contact and host chart metric when the merge fails. The 4 mm enclosure and rail fairing are `ESTIMATE` |
-| The thumb's ray over the thenar | `AutoMovieHumanF1FingerThumb` | `ESTIMATE` for the four sections inside the hand, `Own` for the rest |
+| The thumb's ray over the thenar | `HUMAN_F1_FINGER_THUMB` | `ESTIMATE` for the four sections inside the hand, `Own` for the rest |
 | The crotch's fork, its arch, and the upper outer-thigh host cut | `scaleHumanCrotchProfile`, `buildHumanCrotchHostCut`, `evaluateHumanCrotchHostCutRise` (preset: `HUMAN_F1_CROTCH_SPLIT_PARAMS`) | Source for arrangement: HM08's strip between the thighs; arch depths `Own`; 18 mm `sin^4` peak rise `ESTIMATE` |
 | Separation of opposing thigh sections in a native figure | `separateHumanThighSections`, `humanSmoothPositiveJet` (preset: `HUMAN_F1_THIGH_SEPARATION_PARAMS`, wrapper: `AutoMovieHumanF1ThighSeparation`) | `Derived` from each section's medial support in the median plane; 0.5 mm clearance per thigh is an `ESTIMATE` |
 | The wrist's band | `AutoMovieHumanF1.constructionFrom` (preset: `HUMAN_F1_CONSTRUCTION_PARAMS.bands.wrist`) | `Own` |
@@ -94,14 +94,18 @@ A net is f1's own surface stored as numbers. It scales with its site, so a chang
 
 ## Hands and feet
 
+Use `buildHumanDistalWall` with material stations in mm. Transverse dimensions default to mm. The reference calipers use 100 divisions per mm so that their box centres retain half divisions. Their resolution describes the recorded fit and does not establish measurement accuracy. Two spans give an axis-aligned ellipse. A third span along the positive diagonal fixes its shear. Use measured contacts and sag shares instead when the contour departs from an ellipse. These measurements describe the tape wall. Separate reliefs supply the palm and sole recesses.
+
+`buildHumanDigitWall` chooses how the outlines taper before the dome solver moves the blend station. For a strictly concave squared reach, its tangent at the last wall section must still be positive at the pole. The last secant estimates the reach derivative. If any outline exhausts that budget, the four outlines share a taper. The inequality is derived. The secant and the concavity assumption are estimates. The reference controls recover all 105 hand, leg and digit sections and all ten taper decisions. This checks reconstruction of one fit only.
+
 | Rule | Owner | Basis |
 | --- | --- | --- |
 | A fingertip's and a toe's dome over its reach | `humanTipDomeStart`, `applyHumanDigitTipDome` (preset: `AutoMovieHumanF1DigitTipDomes`, wrapper: `AutoMovieHumanTipDome`) | `Derived` half-ellipsoid profile; F1 group ratios `Own` / `ESTIMATE` (fingers 1.36 to 1.78, thumb 1.09, toes 0.73 to 1.08) |
-| A fingernail's width, radius, length and thickness | `buildHumanNail`, `buildHumanDigitNail`, `applyHumanNailBed` (preset: `HUMAN_F1_NAILS_PARAMS`, wrapper: `AutoMovieHumanF1Nails`) | Source: Jung 2015, Bellinato 2023, as means over their samples |
-| A plate's wrap round the digit | `buildHumanDigitNail` (preset: `HUMAN_F1_NAILS_PARAMS`, wrapper: `AutoMovieHumanF1Nails`) | Source: Ha 2024 |
-| A toenail's width and length | `buildHumanDigitNail` (preset: `HUMAN_F1_NAILS_PARAMS`, wrapper: `AutoMovieHumanF1Nails`) | Source: MakeHuman's `toenails` group |
-| The hallux plate thickness | `buildHumanDigitNail` (preset: `HUMAN_F1_NAILS_PARAMS`, wrapper: `AutoMovieHumanF1Nails`) | Source: longitudinal ultrasound of healthy left halluces in 38 women, mean 0.60 mm. [López Ripado et al. 2024, Table 3](https://doi.org/10.1002/ca.24145) |
-| The lesser toes' plate thickness, the fold's depth and the lunula | `buildHumanDigitNail` (preset: `HUMAN_F1_NAILS_PARAMS`, wrapper: `AutoMovieHumanF1Nails`) | `ESTIMATE` |
+| A fingernail's width, radius, length and thickness | `buildHumanNail`, `buildHumanDigitNail`, `applyHumanNailBed` with `HUMAN_F1_NAILS_PARAMS` | Source: Jung 2015, Bellinato 2023, as means over their samples |
+| A plate's wrap round the digit | `buildHumanDigitNail` with `HUMAN_F1_NAILS_PARAMS` | Source: Ha 2024 |
+| A toenail's width and length | `buildHumanDigitNail` with `HUMAN_F1_NAILS_PARAMS` | Source: MakeHuman's `toenails` group |
+| The hallux plate thickness | `buildHumanDigitNail` with `HUMAN_F1_NAILS_PARAMS` | Source: longitudinal ultrasound of healthy left halluces in 38 women, mean 0.60 mm. [López Ripado et al. 2024, Table 3](https://doi.org/10.1002/ca.24145) |
+| The lesser toes' plate thickness, the fold's depth and the lunula | `buildHumanDigitNail` with `HUMAN_F1_NAILS_PARAMS` | `ESTIMATE` |
 | A nail's roll against its segment's frame | `buildHumanNail`, `AutoMovieHumanNail` (preset: `HUMAN_F1_NAILS_PARAMS`) | `Own` spread (`rollPriorSpreadRad: 0.145`, `skinFitRmsMm: 0.17`), `ESTIMATE` as a prior |
 
 ## Persons

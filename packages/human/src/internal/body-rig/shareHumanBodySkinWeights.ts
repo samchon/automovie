@@ -22,6 +22,8 @@ import type { IHumanBodyRig } from "./IHumanBodyRig";
  * `denseRowsCsr` or `denseRows` is supplied by body weight transfer and
  * inpainting, each transferred vertex keeps its full un-truncated row through
  * helper sharing before the single final slot projection.
+ * Each omitted output reuses and resizes its corresponding input. The two
+ * streams must remain distinct even when one is written out of place.
  */
 export function shareHumanBodySkinWeights(props: {
   positions: ArrayLike<number>;
@@ -53,6 +55,22 @@ export function shareHumanBodySkinWeights(props: {
   const slots: 4 | 8 = props.slots ?? 4;
   const outBoneIndices: number[] = props.outBoneIndices ?? boneIndices;
   const outWeights: number[] = props.outWeights ?? weights;
+  if (outWeights === outBoneIndices || outBoneIndices === weights || outWeights === boneIndices)
+    throw new Error("Skin indices and weights require separate storage.");
+  // Scatter seam copies in original order, after their representatives.
+  // On expansion align the unread input to the end of the output. After
+  // writing row v there are (count - v - 1) * (slots - inStride) spare
+  // entries before the next source row. copyWithin handles overlap.
+  const length: number = slots * count;
+  function align(input: number[], output: number[]): number {
+    if (input !== output || inStride >= slots) return 0;
+    const offset: number = length - input.length;
+    input.length = length;
+    input.copyWithin(offset, 0, length - offset);
+    return offset;
+  }
+  const boneStart: number = align(boneIndices, outBoneIndices);
+  const weightStart: number = align(weights, outWeights);
   const largest: Float64Array = new Float64Array(slots + 1);
 
   if (props.prepareSlotShare !== undefined) {
@@ -118,9 +136,9 @@ export function shareHumanBodySkinWeights(props: {
         } else {
           const inOff: number = inStride * v;
           for (let k: number = 0; k < inStride; ++k) {
-            const w: number = weights[inOff + k]!;
+            const w: number = weights[weightStart + inOff + k]!;
             if (w <= 0) continue;
-            const slot: number = boneIndices[inOff + k]!;
+            const slot: number = boneIndices[boneStart + inOff + k]!;
             if (usedMark[slot] === 0) {
               usedMark[slot] = 1;
               used[usedCount++] = slot;
@@ -154,6 +172,8 @@ export function shareHumanBodySkinWeights(props: {
         outOff,
       );
     }
+    outWeights.length = length;
+    outBoneIndices.length = length;
     return;
   }
 
@@ -196,9 +216,9 @@ export function shareHumanBodySkinWeights(props: {
       } else {
         const inOff: number = inStride * v;
         for (let k: number = 0; k < inStride; ++k) {
-          const w: number = weights[inOff + k]!;
+          const w: number = weights[weightStart + inOff + k]!;
           if (w <= 0) continue;
-          const joint: AutoMovieSkinJoint = palette[boneIndices[inOff + k]!]!;
+          const joint: AutoMovieSkinJoint = palette[boneIndices[boneStart + inOff + k]!]!;
           accumulated.set(joint, (accumulated.get(joint) ?? 0) + w);
         }
       }
@@ -225,4 +245,6 @@ export function shareHumanBodySkinWeights(props: {
       outWeights[outOff + k] = binding.weights[k]!;
     }
   }
+  outWeights.length = length;
+  outBoneIndices.length = length;
 }

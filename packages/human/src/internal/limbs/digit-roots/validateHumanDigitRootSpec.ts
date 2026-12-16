@@ -12,12 +12,17 @@ import type { IHumanDigitRootSpec } from "./IHumanDigitRootSpec";
 export function validateHumanDigitRootSpec(spec: IHumanDigitRootSpec): void {
   if (spec.digit.length === 0)
     throw new Error("digit root spec requires a non-empty digit name");
-  if (spec.root.bury <= 0)
+  if (!Number.isFinite(spec.root.station))
+    throw new Error("digit root requires a finite station");
+  if (!Number.isFinite(spec.root.bury) || spec.root.bury <= 0)
     throw new Error(
       "digit root " + spec.digit + " requires a positive bury length",
     );
+  const pole: number = spec.root.station - spec.root.bury;
+  if (!Number.isFinite(pole) || pole >= spec.root.station)
+    throw new Error("digit root requires a representable buried pole");
   for (const reach of spec.root.reach) {
-    if (reach <= 0)
+    if (!Number.isFinite(reach) || reach <= 0)
       throw new Error(
         "digit root " + spec.digit + " requires strictly positive reach shares",
       );
@@ -27,14 +32,16 @@ export function validateHumanDigitRootSpec(spec: IHumanDigitRootSpec): void {
       "digit root " + spec.digit + " requires at least one blend chord",
     );
   for (const chord of spec.chords) {
-    if (chord <= 0)
+    if (!Number.isFinite(chord) || chord <= 0)
       throw new Error(
         "digit root " + spec.digit + " requires strictly positive blend chords",
       );
   }
   if (spec.places !== undefined) {
     for (const place of spec.places) {
-      if (!Number.isInteger(place.knot) || place.knot < 0)
+      if (!Number.isFinite(place.proud))
+        throw new Error("digit root requires finite wall registration");
+      if (!Number.isSafeInteger(place.knot) || place.knot < 0)
         throw new Error(
           "digit root " +
             spec.digit +

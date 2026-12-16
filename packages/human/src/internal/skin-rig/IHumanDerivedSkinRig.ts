@@ -8,8 +8,6 @@ import type {
   IAutoMovieSkinRollHelper,
 } from "@automovie/interface";
 
-import type { IHumanSkinBoneSegment } from "./IHumanSkinBoneSegment";
-
 /** Complete 55-bone humanoid skeleton and 6 twist helpers derived from rest frames. */
 export interface IHumanDerivedSkinRig {
   /** Canonical 55-bone skeleton in parent-before-child order, metres. */
@@ -26,7 +24,4 @@ export interface IHumanDerivedSkinRig {
 
   /** Rest world positions of all 61 skin joints in body metres. */
   jointPositions: ReadonlyMap<AutoMovieSkinJoint, AutoMovieVector3Tuple>;
-
-  /** Anatomical bone segments (head, tail, nominal radius) for all 61 skin joints. */
-  segments: readonly IHumanSkinBoneSegment[];
 }

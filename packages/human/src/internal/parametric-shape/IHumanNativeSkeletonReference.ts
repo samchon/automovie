@@ -28,9 +28,9 @@ export interface IHumanNativeSkeletonReference {
 
   /**
    * Optional eye-construction parameters for corneal-apex and anterior-chamber
-   * landmarks. Defaults to `HUMAN_F1_EYE_PARAMS` when omitted.
+   * landmarks.
    */
-  readonly eyeParams?: IHumanEyeConstructionParams;
+  readonly eyeParams: IHumanEyeConstructionParams;
 
   /**
    * Optional trunk caliper site stations in millimetres (defaults to

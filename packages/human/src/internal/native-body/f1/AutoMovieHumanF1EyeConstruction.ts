@@ -7,7 +7,6 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { HUMAN_F1_EYE_PARAMS } from "../../head/HUMAN_F1_EYE_PARAMS";
 import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
 import { buildHumanEyeGlobes } from "../../head/eye-construction/buildHumanEyeGlobes";
 import { cutHumanEyeOrbit } from "../../head/eye-construction/cutHumanEyeOrbit";
@@ -16,8 +15,7 @@ import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHum
 
 /**
  * Orbital pocket cuts and independent eye globes delegating to the general
- * parameterized eye-construction builders with the F1 specimen preset as the
- * default argument.
+ * eye builders using the current generation’s geometry.
  */
 export namespace AutoMovieHumanF1EyeConstruction {
   /**
@@ -29,7 +27,7 @@ export namespace AutoMovieHumanF1EyeConstruction {
     host: IAutoMovieConstructionNode,
     hostFace: string,
     sources: Map<string, IAutoMovieViewPart>,
-    params: IHumanEyeConstructionParams = HUMAN_F1_EYE_PARAMS,
+    params: IHumanEyeConstructionParams,
     hostSurface?: IAutoMovieSolidSurface,
     lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
     phaseTimer?: IHumanConstructionPhaseTimer,
@@ -49,7 +47,7 @@ export namespace AutoMovieHumanF1EyeConstruction {
   /** Paired closed conic globe lofts seated in neutral gaze. */
   export function globes(
     placed: IAutoMovieHumanF1.IAssembly,
-    params: IHumanEyeConstructionParams = HUMAN_F1_EYE_PARAMS,
+    params: IHumanEyeConstructionParams,
   ): IAutoMovieViewPart[] {
     return buildHumanEyeGlobes(placed, params);
   }
@@ -57,7 +55,7 @@ export namespace AutoMovieHumanF1EyeConstruction {
   /** Positive-side corneal apex and chamber datum in the assembly frame, mm. */
   export function chamberLandmarks(
     placed: IAutoMovieHumanF1.IAssembly,
-    params: IHumanEyeConstructionParams = HUMAN_F1_EYE_PARAMS,
+    params: IHumanEyeConstructionParams,
   ): readonly [apex: AutoMovieVector3Tuple, lens: AutoMovieVector3Tuple] {
     return readHumanEyeChamberLandmarks(placed, params);
   }

@@ -23,8 +23,9 @@ export function computeHumanEyeChamberShift(
   skinMap: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple,
   headForward: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  if (AutoMovieCoreSolidVector.norm(headForward) === 0)
-    throw new Error("eye chamber shift requires non-zero headForward vector");
+  const magnitude: number = AutoMovieCoreSolidVector.norm(headForward);
+  if (!Number.isFinite(magnitude) || magnitude === 0)
+    throw new Error("eye chamber shift requires a finite non-zero headForward vector");
   const apexShift: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     skinMap(apex),
     apex,
@@ -33,8 +34,9 @@ export function computeHumanEyeChamberShift(
     skinMap(lens),
     lens,
   );
-  return AutoMovieCoreSolidVector.dot(apexShift, headForward) <=
-    AutoMovieCoreSolidVector.dot(lensShift, headForward)
-    ? apexShift
-    : lensShift;
+  const cornea: number = AutoMovieCoreSolidVector.dot(apexShift, headForward);
+  const lensPole: number = AutoMovieCoreSolidVector.dot(lensShift, headForward);
+  if (!Number.isFinite(cornea) || !Number.isFinite(lensPole))
+    throw new Error("eye chamber shift requires finite landmark projections");
+  return cornea <= lensPole ? apexShift : lensShift;
 }

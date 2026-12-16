@@ -18,7 +18,15 @@ export function humanF1TrunkLengthReliefs(
   frames: IAutoMovieHumanF1Placement.IFrames,
   params: IHumanTrunkLengthParams = HUMAN_F1_TRUNK_LENGTH_PARAMS,
 ): IAutoMovieLoftRelief[] {
-  if (frames === HUMAN_F1_PLACEMENT_REFERENCE) return [];
-  const read: IHumanF1TrunkLengthReading = humanF1TrunkLengthReading(frames);
+  if (
+    frames === HUMAN_F1_PLACEMENT_REFERENCE &&
+    params === HUMAN_F1_TRUNK_LENGTH_PARAMS
+  )
+    return [];
+  const read: IHumanF1TrunkLengthReading = humanF1TrunkLengthReading(
+    frames,
+    undefined,
+    params,
+  );
   return buildHumanNeckLengthReliefs(read.neck, read.tangent, params);
 }

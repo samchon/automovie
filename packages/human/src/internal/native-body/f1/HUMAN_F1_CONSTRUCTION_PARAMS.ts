@@ -1,4 +1,6 @@
 import { HUMAN_F1_ARMSCYE_PARAMS } from "./HUMAN_F1_ARMSCYE_PARAMS";
+import { HUMAN_F1_EYE_PARAMS } from "../../head/HUMAN_F1_EYE_PARAMS";
+import { HUMAN_F1_MOUTH_PARAMS } from "../../head/HUMAN_F1_MOUTH_PARAMS";
 import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "./HUMAN_F1_BREAST_PROJECTION_PARAMS";
 import { HUMAN_F1_CROTCH_SPLIT_PARAMS } from "./HUMAN_F1_CROTCH_SPLIT_PARAMS";
 import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
@@ -10,6 +12,7 @@ import { HUMAN_F1_BREAST_CHEST_MM } from "./HUMAN_F1_BREAST_CHEST_MM";
 import { HUMAN_F1_DRAWN_SHARE } from "./HUMAN_F1_DRAWN_SHARE";
 import { HUMAN_F1_EAR_PORT } from "./HUMAN_F1_EAR_PORT";
 import { HUMAN_F1_LAYER_MM } from "./HUMAN_F1_LAYER_MM";
+import { HUMAN_F1_NAILS_PARAMS } from "./HUMAN_F1_NAILS_PARAMS";
 import { HUMAN_F1_NOSE_COLUMNS } from "./HUMAN_F1_NOSE_COLUMNS";
 import { HUMAN_F1_NOSE_MARGIN_MM } from "./HUMAN_F1_NOSE_MARGIN_MM";
 import { HUMAN_F1_NOSE_SUBNASAL_MM } from "./HUMAN_F1_NOSE_SUBNASAL_MM";
@@ -30,6 +33,8 @@ import { HUMAN_F1_SHOULDER_COLUMNS } from "./HUMAN_F1_SHOULDER_COLUMNS";
  * rather than population ground truth.
  */
 export const HUMAN_F1_CONSTRUCTION_PARAMS: IHumanBodyConstructionParams = {
+  head: { eye: HUMAN_F1_EYE_PARAMS, mouth: HUMAN_F1_MOUTH_PARAMS },
+  nails: HUMAN_F1_NAILS_PARAMS,
   crotch: HUMAN_F1_CROTCH_SPLIT_PARAMS,
   sampling: {
     layerMm: HUMAN_F1_LAYER_MM,

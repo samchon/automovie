@@ -1,11 +1,11 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import { humanF1JointsPinky1 } from "../../kinematics/f1-joints/humanF1JointsPinky1";
 import { humanF1JointsPinky2 } from "../../kinematics/f1-joints/humanF1JointsPinky2";
 import { humanF1JointsPinky3 } from "../../kinematics/f1-joints/humanF1JointsPinky3";
 import { humanF1JointsPinkyEnd } from "../../kinematics/f1-joints/humanF1JointsPinkyEnd";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
 
 /**
  * f1's finger.pinky tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -28,54 +28,78 @@ export const HUMAN_F1_FINGER_PINKY: IAutoMovieHumanConicLoft.IFamily = {
   centres: [humanF1JointsPinky1, humanF1JointsPinky2, humanF1JointsPinky3, humanF1JointsPinkyEnd],
   halves: [5,5],
   up: humanF1PlacementDirection("finger.pinky.up"),
-  layout: humanConicSectionLimb(1),
-  knots: [16, 22, 38.5, 46, 54, 61],
-  values: [
-    // front (+u) extreme: u, mm
-    [7.63, 7, 6, 5.98, 5.88, 5],
-    // front (+u) extreme: v, mm
-    [0.15, 0.94, 0.17, 0.23, 0.68, 0.87],
-    // median fullness f of the arc pair around anchor 1, share
-    [0.4557, 0.4735, 0.4768, 0.4749, 0.4905, 0.4821],
-    // side (+v) extreme: u, mm
-    [-0.67, -1.03, -1.19, -1.04, -0.17, 0.03],
-    // side (+v) extreme: v, mm
-    [6.81, 7.36, 6.18, 5.64, 5.83, 4.34],
-    // median fullness f of the arc pair around anchor 3, share
-    [0.4818, 0.4845, 0.4791, 0.4717, 0.493, 0.4835],
-    // back (-u) extreme: u, mm
-    [-7.64, -7.68, -6.94, -6.52, -5.56, -4.23],
-    // back (-u) extreme: v, mm
-    [-0.51, 0.74, 1.08, 0.91, 2.28, 2.35],
-    // median fullness f of the arc pair around anchor 5, share
-    [0.4763, 0.4789, 0.4715, 0.481, 0.4639, 0.4475],
-    // side (-v) extreme: u, mm
-    [-0.48, 0.04, 0.06, 0.32, 0.81, 0.14],
-    // side (-v) extreme: v, mm
-    [-8.08, -7.09, -5.67, -5.19, -3.78, -2.64],
-    // median fullness f of the arc pair around anchor 7, share
-    [0.4592, 0.4682, 0.481, 0.4826, 0.4812, 0.4769],
-    // shoulder rho of the arc after anchor 0, share
-    [0.4929, 0.4976, 0.4992, 0.5017, 0.4976, 0.5002],
-    // shoulder rho of the arc after anchor 1, share
-    [0.5031, 0.5024, 0.497, 0.4998, 0.4985, 0.5021],
-    // shoulder rho of the arc after anchor 2, share
-    [0.4982, 0.5, 0.4992, 0.5024, 0.4988, 0.5014],
-    // shoulder rho of the arc after anchor 3, share
-    [0.4993, 0.4992, 0.4989, 0.5018, 0.4983, 0.4998],
-    // shoulder rho of the arc after anchor 4, share
-    [0.5023, 0.4994, 0.5006, 0.498, 0.5062, 0.506],
-    // shoulder rho of the arc after anchor 5, share
-    [0.4991, 0.4972, 0.4989, 0.4986, 0.5014, 0.5084],
-    // shoulder rho of the arc after anchor 6, share
-    [0.5019, 0.5016, 0.4977, 0.5, 0.4971, 0.5008],
-    // shoulder rho of the arc after anchor 7, share
-    [0.4954, 0.4991, 0.4989, 0.4993, 0.4999, 0.5024],
-  ],
-
-  // The part closes in a point at `tip`, the station where the reference's own loop vanishes; its cap starts at `from`.
-  // Each extreme closes on its own outline's taper and bend (`own`, lofting.md: a closing law meets the wall's slope and bend where the two
-  // meet): with one taper for the whole section the cap left the wall on top 0.21 mm a millimetre toward the tip against the wall's 0.13
-  // (secants over the last span), and on the -v side 0.11 against 0.16.
-  tips: [null, { from: 61, tip: 64.63, own: true }],
+  // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
+  // The centre and tangential offsets can fall on half divisions.
+  ...buildHumanDigitWall(
+    [
+      {
+        stationMm: 16,
+        depth: 1527,
+        breadth: 1489,
+        centre: [-0.5, -63.5],
+        contour: {
+          contacts: [78.5, -66.5, 12.5, -47.5],
+          medians: [0.4557, 0.4818, 0.4763, 0.4592],
+          shoulders: [0.4929, 0.5031, 0.4982, 0.4993, 0.5023, 0.4991, 0.5019, 0.4954],
+        },
+      },
+      {
+        stationMm: 22,
+        depth: 1468,
+        breadth: 1445,
+        centre: [-34, 13.5],
+        contour: {
+          contacts: [80.5, -69, 60.5, 38],
+          medians: [0.4735, 0.4845, 0.4789, 0.4682],
+          shoulders: [0.4976, 0.5024, 0.5, 0.4992, 0.4994, 0.4972, 0.5016, 0.4991],
+        },
+      },
+      {
+        stationMm: 38.5,
+        depth: 1294,
+        breadth: 1185,
+        centre: [-47, 25.5],
+        contour: {
+          contacts: [-8.5, -72, 82.5, 53],
+          medians: [0.4768, 0.4791, 0.4715, 0.481],
+          shoulders: [0.4992, 0.497, 0.4992, 0.4989, 0.5006, 0.4989, 0.4977, 0.4989],
+        },
+      },
+      {
+        stationMm: 46,
+        depth: 1250,
+        breadth: 1083,
+        centre: [-27, 22.5],
+        contour: {
+          contacts: [0.5, -77, 68.5, 59],
+          medians: [0.4749, 0.4717, 0.481, 0.4826],
+          shoulders: [0.5017, 0.4998, 0.5024, 0.5018, 0.498, 0.4986, 0.5, 0.4993],
+        },
+      },
+      {
+        stationMm: 54,
+        depth: 1144,
+        breadth: 961,
+        centre: [16, 102.5],
+        contour: {
+          contacts: [-34.5, -33, 125.5, 65],
+          medians: [0.4905, 0.493, 0.4639, 0.4812],
+          shoulders: [0.4976, 0.4985, 0.4988, 0.4983, 0.5062, 0.5014, 0.4971, 0.4999],
+        },
+      },
+      {
+        stationMm: 61,
+        depth: 923,
+        breadth: 698,
+        centre: [38.5, 85],
+        contour: {
+          contacts: [2, -35.5, 150, -24.5],
+          medians: [0.4821, 0.4835, 0.4475, 0.4769],
+          shoulders: [0.5002, 0.5021, 0.5014, 0.4998, 0.506, 0.5084, 0.5008, 0.5024],
+        },
+      },
+    ],
+    64.63,
+    100,
+  ),
 };

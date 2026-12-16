@@ -99,6 +99,14 @@ describe("humanTipDomeStart", () => {
   });
 
   test("refuses non-positive share, non-positive reach, inverted pole/least, or invalid halvings", () => {
+    for (const invalid of [NaN, Infinity, -Infinity]) {
+      assert.ok(
+        throwsError(() => humanTipDomeStart((): number => invalid, 50, 1, 10), "reach"),
+      );
+      assert.ok(
+        throwsError(() => humanTipDomeStart((): number => 5, 50, invalid, 10), "share"),
+      );
+    }
     assert.ok(
       throwsError(() => humanTipDomeStart((): number => 5, 50, 0, 10), "share"),
     );

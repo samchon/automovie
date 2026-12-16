@@ -24,6 +24,7 @@ import { buildHumanCaptureVisemeMatrix } from "./capture/buildHumanCaptureViseme
 import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHairMatrix";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { poseFromCaptureMatrix } from "./capture/poseFromCaptureMatrix";
+import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
 import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 
@@ -71,6 +72,7 @@ export function buildPreparedPoseMatrix(
   pose: string,
   prepared: IAutoMovieHumanPreparedSkin,
   phase: (name: string) => void,
+  source?: IHumanContactSource,
 ): IAutoMovieRenderDrawScene {
   // The skin carries the construction's provenance, so a cache hit reports
   // the same geometry diagnostics a cold preparation would.
@@ -162,7 +164,7 @@ export function buildPreparedPoseMatrix(
             { ...input, mouth },
             { centre, distance: neutralDistance },
           )
-        : buildHumanCaptureContactMatrix({ ...input, centre, neutralDistance });
+        : buildHumanCaptureContactMatrix({ ...input, centre, neutralDistance, source });
     } catch (error) {
       dispose();
       throw error;

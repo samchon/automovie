@@ -45,6 +45,25 @@ describe("digit root parameterization", () => {
 
   test("refuses non-positive reaches, bury lengths, chords, scales, or negative place knots", () => {
     const valid: IHumanDigitRootSpec = SYNTHETIC_SET.arm[0]!;
+    for (const station of [NaN, Infinity, -Infinity])
+      assert.ok(
+        throwsError(
+          () => validateHumanDigitRootSpec({
+            ...valid,
+            root: { ...valid.root, station },
+          }),
+          "station",
+        ),
+      );
+    assert.ok(
+      throwsError(
+        () => validateHumanDigitRootSpec({
+          ...valid,
+          root: { ...valid.root, station: Number.MAX_VALUE, bury: 1 },
+        }),
+        "buried pole",
+      ),
+    );
     assert.ok(
       throwsError(
         () => validateHumanDigitRootSpec({ ...valid, digit: "" }),

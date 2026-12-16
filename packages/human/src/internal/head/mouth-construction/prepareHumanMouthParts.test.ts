@@ -12,11 +12,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
+import { realizeHumanPiece } from "../../../executable/realizeHumanPiece";
+import { createSyntheticHumanConstructionParams } from "../../test/skin-rig/createSyntheticHumanConstructionParams";
 import { humanMouthCreate } from "../mouth/humanMouthCreate";
+import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import type { IHumanMouthPiece } from "./IHumanMouthPiece";
 import type { IHumanMouthPreparationOptions } from "./IHumanMouthPreparationOptions";
 import { humanMouthParts } from "./humanMouthParts";
 import { prepareHumanMouthParts } from "./prepareHumanMouthParts";
+import { readHumanMouthInputs } from "./readHumanMouthInputs";
 
 /** Generic synthetic adult mouth inputs (no specimen constants). */
 function syntheticMouthInputs(): IAutoMovieHumanMouthConstruction.IInputs {
@@ -38,6 +42,59 @@ function syntheticMouthInputs(): IAutoMovieHumanMouthConstruction.IInputs {
 }
 
 describe("prepareHumanMouthParts LOD options", (): void => {
+  test("invalid contact intervals fail before any geometric reading", (): void => {
+    const mouth: IHumanMouthConstructionParams =
+      createSyntheticHumanConstructionParams().head.mouth;
+    function unexpectedRead(): never {
+      throw new Error("unexpected geometric reading");
+    }
+    function read(edit: Partial<IHumanMouthConstructionParams>): void {
+      readHumanMouthInputs(
+        { point: unexpectedRead, chart: unexpectedRead },
+        { name: "unread", orientation: 1, jet: unexpectedRead },
+        { ...mouth, ...edit },
+      );
+    }
+    for (const contactSamples of [NaN, Infinity, 0, -1, 1.5, 0xffff_ffff])
+      assert.throws((): void => read({ contactSamples }), /contactSamples/);
+    for (const valleyReachMm of [NaN, -Infinity, Infinity, 0, -1])
+      assert.throws((): void => read({ valleyReachMm }), /valleyReachMm/);
+    assert.throws((): void => read({ mentonStationMm: NaN }), /mentonStationMm/);
+    assert.throws((): void => read({ contactSamples: 1 }), /unexpected geometric/);
+  });
+
+  test("a detached tongue preserves the chosen axial sampling and chord", (): void => {
+    const mouth: IAutoMovieHumanOralAnatomy = humanMouthCreate(syntheticMouthInputs()).mouth;
+    const step: number = 1.25;
+    const chord: number = 0.00035;
+    for (const invalid of [NaN, Infinity, 0, -1]) {
+      assert.throws((): void => {
+        humanMouthParts(mouth, invalid, "tongue");
+      }, /mouth loft step/);
+      assert.throws((): void => {
+        prepareHumanMouthParts(mouth, [], invalid);
+      }, /mouth chord/);
+    }
+    const expected: IHumanMouthPiece = prepareHumanMouthParts(
+      mouth, humanMouthParts(mouth, step, "tongue"), chord,
+    ).tongue();
+    const [actual]: ReturnType<typeof realizeHumanPiece> = realizeHumanPiece(
+      structuredClone({ group: "tongue" as const, mouth, partStepMm: step, chord }),
+    );
+    assert.ok(actual);
+    assert.deepEqual(expected.diagnostics, []);
+    assert.equal(actual.positions.length, expected.positions.length);
+    assert.equal(actual.name, expected.name);
+    assert.deepEqual(actual.diagnostics, expected.diagnostics);
+    assert.deepEqual(actual.indices, expected.indices);
+    // Wire parity must also preserve the sign of zero. Compare the packed
+    // bytes separately from the numeric reconstruction tests below.
+    assert.deepEqual(
+      new Uint8Array(Float64Array.from(actual.positions).buffer),
+      new Uint8Array(Float64Array.from(expected.positions).buffer),
+    );
+  });
+
   test("reduces dental-arch and tongue vertex counts deterministically while preserving piece separation and zero diagnostics", (): void => {
     const mouth: IAutoMovieHumanOralAnatomy = humanMouthCreate(
       syntheticMouthInputs(),

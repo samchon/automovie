@@ -12,7 +12,7 @@ import { humanConicPoseTwist } from "./humanConicPoseTwist";
 /**
  * A family carried to a pose: its centres and `up` as given, its halves keeping every set-back, its stations mapped, and the roll its
  * joints' twists ask for. Its section values, layout and relief nets are the family's own arrays; where no station moves, so are its
- * `knots`, `tips` and reliefs. `station` maps a station of the reference family to the posed one.
+ * `knots`, `tips`, curvature window and reliefs. `station` maps a station of the reference family to the posed one.
  *
  * A family that already rolls its chart (`roll`) keeps that roll on mapped knots; such a family whose joints also twist is refused,
  * since one roll would have to carry both. A family's origin line (`origin`) is its own array too: one shift per knot in the section
@@ -50,6 +50,8 @@ export function humanConicPoseRepose(family: IAutoMovieHumanConicLoft.IFamily, c
       ? end
       : { ...end, from: station(end.from), tip: station(end.tip) });
   }
+  const match: IAutoMovieHumanConicLoft.ICurvatureMatch | undefined =
+    family.curvatureMatch;
   return {
     station,
     family: {
@@ -62,6 +64,21 @@ export function humanConicPoseRepose(family: IAutoMovieHumanConicLoft.IFamily, c
         ? {}
         : {
             knots: family.knots.map(station),
+            // The two ramps can straddle a turn. Map each boundary just as
+            // the measured sections move, preserving the section anchor.
+            ...(match === undefined
+              ? {}
+              : {
+                  curvatureMatch: {
+                    anchor: match.anchor,
+                    stations: [
+                      station(match.stations[0]),
+                      station(match.stations[1]),
+                      station(match.stations[2]),
+                      station(match.stations[3]),
+                    ] as const,
+                  },
+                }),
             ...(family.tips === undefined ? {} : { tips: [tip(family.tips[0]), tip(family.tips[1])] as [IAutoMovieHumanConicLoft.ITip | null, IAutoMovieHumanConicLoft.ITip | null] }),
             ...(family.reliefs === undefined ? {} : { reliefs: family.reliefs.map((relief: NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]>[number]): NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]>[number] => ({ ...relief, stations: { start: station(relief.stations.start), end: station(relief.stations.end) } })) }),
           }),

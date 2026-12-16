@@ -11,6 +11,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IHumanCaptureSkinFallback } from "../../executable/capture/IHumanCaptureSkinFallback";
+import { loadHumanCaptureSkin } from "../../executable/capture/loadHumanCaptureSkin";
+import type { IHumanContactSource } from "../self-contact/IHumanContactSource";
+import { createSyntheticHumanConstructionParams } from "../test/skin-rig/createSyntheticHumanConstructionParams";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanContactInspection } from "../self-contact/IHumanContactInspection";
 import type { IHumanContactTrace } from "../self-contact/IHumanContactTrace";
@@ -26,45 +30,58 @@ const options: Skin.IPrepareOptions = {
   ...createHumanSkinTubeFace(), contact: false, correctives: false,
 };
 
-test("the directed skin corners recover the actual source declaration only in the live invocation", (): void => {
+test("the directed skin corners recover the actual source declaration only in the live invocation", async (): Promise<void> => {
   const part: IAutoMovieViewPart = makeCylinderPart(
     "trunk", [0, 950, 0], [0, 1040, 0], [1, 0, 0], 25, [0, 40, 90],
   );
   const root: IAutoMovieConstructionSource = { type: "source", name: part.name, source: "shell" };
   let reads: number = 0;
   const frames: ReturnType<typeof createHumanSkinTubeFrames> = createHumanSkinTubeFrames();
-  const observe: ReturnType<typeof prepareHumanSkinInspection> = prepareHumanSkinInspection(
-    frames, options,
-    (skin: IAutoMovieHumanPreparedSkin, query: IHumanSelfContact): void => {
-      const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
-      try {
-        const result: ReturnType<IHumanSelfContact["inspect"]> = query.inspect(instance);
-        assert.equal(result.kind, "placed");
-        assert.equal(reads, 0);
-        const face: IHumanContactTrace = result.trace(0);
-        assert.equal(reads, 1);
-        assert.equal(face.producer.kind, "bound");
-        for (const [i, row] of face.producer.rows.entries()) {
-          assert.equal(row.declaration, root);
-          assert.equal(face.corners[i]!.material!.owner, "trunk");
-          // A 25 mm circular cylinder has constant radial distance in XZ.
-          // Direct metre conversion at binary64 with no sampled interpolation.
-          assert.ok(nclose(Math.hypot(row.position[0], row.position[2]), 0.025, 1e-12));
-          assert.equal(face.corners[i]!.material!.phase, row.chart[1]);
-        }
-      } finally {
-        instance.dispose();
-      }
+  const sources: IHumanContactSource[] = [];
+  const skin: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin({
+    revision: "cylinder", chord: 0.001, piecesChord: 0.001,
+    construction: createSyntheticHumanConstructionParams(),
+  }, {
+    entry: "unused",
+    inspect: (source: IHumanContactSource): void => { sources.push(source); },
+    fallback: (onMesh?: Realization.IProps["onMesh"]): IHumanCaptureSkinFallback => {
+      const real: Realization.IRealization = AutoMovieCoreConstruction.realize({ name: "shell", root }, {
+        sources: new Map([["shell", part]]), chord: 0.001,
+        onMesh: (mesh: Realization.IMesh, read: Realization.ITriangleReader): void =>
+          onMesh?.(mesh, (ordinal: number): ReturnType<Realization.ITriangleReader> => {
+            ++reads;
+            return read(ordinal);
+          }),
+      });
+      return { mesh: real.mesh, frames, options };
     },
-  );
-  AutoMovieCoreConstruction.realize({ name: "shell", root }, {
-    sources: new Map([["shell", part]]), chord: 0.001,
-    onMesh: (mesh: Realization.IMesh, read: Realization.ITriangleReader): void =>
-      observe(mesh, (ordinal: number): ReturnType<Realization.ITriangleReader> => {
-        ++reads;
-        return read(ordinal);
-      }),
   });
+  assert.equal(sources.length, 1);
+  const source: IHumanContactSource = sources[0]!;
+  assert.equal(source.prepared, skin);
+  const query: IHumanSelfContact = prepareHumanSelfContact(skin, source);
+  const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
+  try {
+    const result: ReturnType<IHumanSelfContact["inspect"]> = query.inspect(instance);
+    assert.equal(result.kind, "placed");
+    assert.equal(reads, 0);
+    const face: IHumanContactTrace = result.trace(0);
+    assert.equal(reads, 1);
+    assert.equal(face.producer.kind, "bound");
+    for (const [i, row] of face.producer.rows.entries()) {
+      assert.equal(row.declaration, root);
+      assert.equal(face.corners[i]!.material!.owner, "trunk");
+      // A 25 mm circular cylinder has constant radial distance in XZ.
+      // Direct metre conversion at binary64 with no sampled interpolation.
+      assert.ok(nclose(Math.hypot(row.position[0], row.position[2]), 0.025, 1e-12));
+      assert.equal(face.corners[i]!.material!.phase, row.chart[1]);
+    }
+    source.release();
+    assert.equal(result.trace(0).producer.kind, "unknown");
+  } finally {
+    instance.dispose();
+    source.release();
+  }
   assert.equal(reads, 1);
 });
 
@@ -175,22 +192,24 @@ test("dropped rows preserve directed occurrences and reject borrowed names or wr
       value: [corner(0), corner(triangle === 3 ? 2 : 1), corner(2)],
     };
   };
-  prepareHumanSkinInspection(createHumanSkinTubeFrames(), options,
-    (skin: IAutoMovieHumanPreparedSkin, contact: IHumanSelfContact): void => {
-      const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
-      try {
-        const placed: ReturnType<IHumanSelfContact["inspect"]> = contact.inspect(instance);
-        assert.equal(placed.kind, "placed");
-        const face: IHumanContactTrace = placed.trace(0);
-        assert.equal(face.producer.kind, "bound");
-        assert.deepEqual(face.producer.rows.map((row: Realization.IVertex): number => row.raw), [1, 3, 2]);
-        assert.deepEqual(face.corners.map((corner): number => corner.vertex), [0, 2, 1]);
-        assert.equal(placed.trace(1).producer.kind, "unknown");
-        assert.equal(placed.trace(2).producer.kind, "ambiguous");
-        assert.equal(placed.trace(3).producer.kind, "unknown");
-      } finally {
-        instance.dispose();
-      }
-    },
-  )(mesh, read);
+  const sourceLookup: IHumanContactSource = prepareHumanSkinInspection(
+    mesh, read, createHumanSkinTubeFrames(), options,
+  );
+  const skin: IAutoMovieHumanPreparedSkin = sourceLookup.prepared;
+  const contact: IHumanSelfContact = prepareHumanSelfContact(skin, sourceLookup);
+  const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
+  try {
+    const placed: ReturnType<IHumanSelfContact["inspect"]> = contact.inspect(instance);
+    assert.equal(placed.kind, "placed");
+    const face: IHumanContactTrace = placed.trace(0);
+    assert.equal(face.producer.kind, "bound");
+    assert.deepEqual(face.producer.rows.map((row: Realization.IVertex): number => row.raw), [1, 3, 2]);
+    assert.deepEqual(face.corners.map((corner): number => corner.vertex), [0, 2, 1]);
+    assert.equal(placed.trace(1).producer.kind, "unknown");
+    assert.equal(placed.trace(2).producer.kind, "ambiguous");
+    assert.equal(placed.trace(3).producer.kind, "unknown");
+  } finally {
+    instance.dispose();
+    sourceLookup.release();
+  }
 });

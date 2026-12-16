@@ -34,6 +34,8 @@ export function prepareHumanMouthParts(
   chord: number,
   options?: IHumanMouthPreparationOptions,
 ): IHumanMouthAssembly {
+  if (!(chord > 0 && Number.isFinite(chord)))
+    throw new RangeError("mouth chord must be finite and positive");
   const sources: Map<string, IAutoMovieViewPart> = new Map(
     parts.map((part: IAutoMovieViewPart): [string, IAutoMovieViewPart] => [
       part.name,

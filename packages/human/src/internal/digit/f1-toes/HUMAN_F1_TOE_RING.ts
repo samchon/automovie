@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import { humanF1JointsRingtoe1 } from "../../kinematics/f1-joints/humanF1JointsRingtoe1";
 import { humanF1JointsRingtoe2 } from "../../kinematics/f1-joints/humanF1JointsRingtoe2";
 import { humanF1JointsRingtoeEnd } from "../../kinematics/f1-joints/humanF1JointsRingtoeEnd";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
 
 /**
  * f1's toe.ring tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -27,55 +27,45 @@ export const HUMAN_F1_TOE_RING: IAutoMovieHumanConicLoft.IFamily = {
   centres: [humanF1JointsRingtoe1, humanF1JointsRingtoe2, humanF1JointsRingtoeEnd],
   halves: [5],
   up: humanF1PlacementDirection("toe.ring.up"),
-  layout: humanConicSectionLimb(1),
-  knots: [23, 30.5, 38],
-  values: [
-    // front (+u) extreme: u, mm
-    [4.27, 2.9, 1.12],
-    // front (+u) extreme: v, mm
-    [2.86, 1.96, 1.17],
-    // median fullness f of the arc pair around anchor 1, share
-    [0.5003, 0.495, 0.4914],
-    // side (+v) extreme: u, mm
-    [-1.59, -2.21, -5.55],
-    // side (+v) extreme: v, mm
-    [6.78, 7.28, 7.07],
-    // median fullness f of the arc pair around anchor 3, share
-    [0.5003, 0.495, 0.4994],
-    // back (-u) extreme: u, mm
-    [-11.08, -10.42, -8.57],
-    // back (-u) extreme: v, mm
-    [-0.44, 0.46, 0.4],
-    // median fullness f of the arc pair around anchor 5, share
-    [0.497, 0.4969, 0.4998],
-    // side (-v) extreme: u, mm
-    [-5.21, -5.11, -5.35],
-    // side (-v) extreme: v, mm
-    [-5.9, -5.49, -4.03],
-    // median fullness f of the arc pair around anchor 7, share
-    [0.4943, 0.4939, 0.4945],
-    // shoulder rho of the arc after anchor 0, share
-    [0.5001, 0.499, 0.4978],
-    // shoulder rho of the arc after anchor 1, share
-    [0.4999, 0.5, 0.5011],
-    // shoulder rho of the arc after anchor 2, share
-    [0.5003, 0.4989, 0.5006],
-    // shoulder rho of the arc after anchor 3, share
-    [0.5004, 0.4998, 0.5002],
-    // shoulder rho of the arc after anchor 4, share
-    [0.5019, 0.4997, 0.5003],
-    // shoulder rho of the arc after anchor 5, share
-    [0.4997, 0.5, 0.4997],
-    // shoulder rho of the arc after anchor 6, share
-    [0.4984, 0.5005, 0.5],
-    // shoulder rho of the arc after anchor 7, share
-    [0.5001, 0.4993, 0.4981],
-  ],
-
-  // The part closes in a point at `tip`, the station where the reference's own loop vanishes; its cap starts at `from`.
-  // The cap closes with one taper for the whole section, not each extreme's own (`own`), as the little toe's: the top's own taper over
-  // the cap is 0.92 of its extent (2.90 to 1.12 mm over the last span) against 0.02 to 0.21 for the other three, a cone. The wall's last
-  // span is steeper there than the skin, whose top stands 1.40 to 1.60 mm over the path from 34.8 to 39.3 mm
-  // (`FamilyConicScan.ts tips`), level against the wall's 0.24 mm a millimetre.
-  tips: [null, { from: 38, tip: 41.13 }],
+  // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
+  // The centre and tangential offsets can fall on half divisions.
+  ...buildHumanDigitWall(
+    [
+      {
+        stationMm: 23,
+        depth: 1535,
+        breadth: 1268,
+        centre: [-340.5, 44],
+        contour: {
+          contacts: [242, 181.5, -88, -180.5],
+          medians: [0.5003, 0.5003, 0.497, 0.4943],
+          shoulders: [0.5001, 0.4999, 0.5003, 0.5004, 0.5019, 0.4997, 0.4984, 0.5001],
+        },
+      },
+      {
+        stationMm: 30.5,
+        depth: 1332,
+        breadth: 1277,
+        centre: [-376, 89.5],
+        contour: {
+          contacts: [106.5, 155, -43.5, -135],
+          medians: [0.495, 0.495, 0.4969, 0.4939],
+          shoulders: [0.499, 0.5, 0.4989, 0.4998, 0.4997, 0.5, 0.5005, 0.4993],
+        },
+      },
+      {
+        stationMm: 38,
+        depth: 969,
+        breadth: 1110,
+        centre: [-372.5, 152],
+        contour: {
+          contacts: [-35, -182.5, -112, -162.5],
+          medians: [0.4914, 0.4994, 0.4998, 0.4945],
+          shoulders: [0.4978, 0.5011, 0.5006, 0.5002, 0.5003, 0.4997, 0.5, 0.4981],
+        },
+      },
+    ],
+    41.13,
+    100,
+  ),
 };

@@ -55,9 +55,9 @@ export interface IHumanNativeModeAConfig {
 
   /**
    * Optional eye-construction parameters for wall-coupled orbital chamber
-   * transport (`computeHumanEyeChamberShift`). Defaults to `HUMAN_F1_EYE_PARAMS`.
+   * transport (`computeHumanEyeChamberShift`).
    */
-  readonly eyeParams?: IHumanEyeConstructionParams;
+  readonly eyeParams: IHumanEyeConstructionParams;
 
   /**
    * Optional calibration site overrides for specimen-agnostic / synthetic

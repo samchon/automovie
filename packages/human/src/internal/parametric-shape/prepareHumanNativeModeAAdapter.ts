@@ -28,18 +28,18 @@ import { humanF1NativeCalibrationTranslated } from "../calibration/f1-native-cal
 import { humanF1SegmentLengthsAxes } from "../calibration/f1-segment-lengths/humanF1SegmentLengthsAxes";
 import { humanNativeControlLawRoot } from "../calibration/native-control-law/humanNativeControlLawRoot";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
-import { HUMAN_F1_EYE_PARAMS } from "../head/HUMAN_F1_EYE_PARAMS";
 import type { IHumanEyeConstructionParams } from "../head/eye-construction/IHumanEyeConstructionParams";
-import { readHumanEyeChamberLandmarks } from "../head/eye-construction/readHumanEyeChamberLandmarks";
 import { humanPathRunsIdentity } from "../kinematics/path-runs/humanPathRunsIdentity";
 import { humanPathRunsJoints } from "../kinematics/path-runs/humanPathRunsJoints";
 import { humanSegmentFrameToLocal } from "../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { humanSegmentFrameUnit } from "../kinematics/segment-frame/humanSegmentFrameUnit";
 import { humanF1NativePathCreate } from "../native-body/f1-native-path/humanF1NativePathCreate";
-import { humanF1NativePathTrunk } from "../native-body/f1-native-path/humanF1NativePathTrunk";
+import { humanMaterialPathCreate } from "../kinematics/material-path/humanMaterialPathCreate";
+import { measureHumanShoulderReach } from "../native-body/native-scaling/measureHumanShoulderReach";
 import { humanF1PlacementFrame } from "../native-body/f1-placement/humanF1PlacementFrame";
 import { buildHumanWallScaleProfile } from "../native-body/native-scaling/buildHumanWallScaleProfile";
-import { computeHumanEyeChamberShift } from "../native-body/native-scaling/computeHumanEyeChamberShift";
+import { placeHumanHeadAttachments } from "../native-body/native-scaling/placeHumanHeadAttachments";
+import { prepareHumanWallPoint } from "../native-body/native-scaling/prepareHumanWallPoint";
 import { reflectHumanViewAxis } from "../native-body/native-scaling/reflectHumanViewAxis";
 import { stretchHumanFootDirection } from "../native-body/segment-lengths/stretchHumanFootDirection";
 import { HUMAN_F1_ROOT_RAILS_ARM } from "../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_ARM";
@@ -92,7 +92,7 @@ export function prepareHumanNativeModeAAdapter(
 ): IHumanNativeModeAAdapter {
   const { original, zero }: IHumanNativeModeAConfig = config;
   const eyeParams: IHumanEyeConstructionParams =
-    config.eyeParams ?? HUMAN_F1_EYE_PARAMS;
+    config.eyeParams;
   const wallSites: readonly (readonly [
     keyof IAutoMovieHumanF1NativeLaw.IFields["wall"],
     number,
@@ -241,7 +241,7 @@ export function prepareHumanNativeModeAAdapter(
     "humerus",
     original.frames,
   ).origin;
-  const originalShoulderZ: number = originalHumerusOrigin[2];
+  const originalShoulderReach: number = measureHumanShoulderReach(original.frames);
   const shoulderStation: number = AutoMovieCoreSolidVector.dot(
     AutoMovieCoreSolidVector.sub(originalHumerusOrigin, trunkRefFrame.origin),
     trunkRefTangent,
@@ -353,14 +353,19 @@ export function prepareHumanNativeModeAAdapter(
     const placedTrunk: IAutoMovieHumanConicLoft.IFamily = skeletonSame
       ? trunkPrior
       : reposeFamilyFn(trunkPrior, boneFrames, fields, chain);
+    const trunkMap: AutoMovieHumanPathRuns.IMap = skeletonSame
+      ? humanPathRunsIdentity
+      : humanF1TrunkLengthMap(
+          boneFrames,
+          placedTrunk.centres[1]! as AutoMovieVector3Tuple,
+        );
     const trunkAxis: IAutoMovieViewAxis.IAxis = skeletonSame
       ? trunkRefAxis
-      : humanF1NativePathTrunk(placedTrunk, boneFrames);
+      : humanMaterialPathCreate(humanConicLoftAxis(placedTrunk), trunkMap);
 
     const shoulderRatio: number = skeletonSame
       ? 1
-      : humanF1PlacementFrame("humerus", boneFrames).origin[2] /
-        originalShoulderZ;
+      : measureHumanShoulderReach(boneFrames) / originalShoulderReach;
     const trunkScale: (station: number) => AutoMovieVector2Tuple =
       wallSame && shoulderRatio === 1
         ? unityScale
@@ -378,112 +383,27 @@ export function prepareHumanNativeModeAAdapter(
             shoulderRatio,
           );
 
-    // Cranial-wall coupled eye chamber shift (`buildHumanF1Native.ts:709-730`).
+    // A wall edit can move either the orbital chamber or tragion.
     let frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame> = boneFrames;
-    let eyeShifted: boolean = false;
+    let headAttachmentsMoved: boolean = false;
     if ((!wallSame || shoulderRatio !== 1) && boneFrames.has("eye") && boneFrames.has("head")) {
-      const rootMove: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-        humanF1PlacementFrame("pelvis", boneFrames).origin,
-        originalPelvisOrigin,
-      );
-      const unmoved: boolean =
-        rootMove[0] === 0 && rootMove[1] === 0 && rootMove[2] === 0;
-      const crown: AutoMovieVector3Tuple = placedTrunk.centres[1]! as AutoMovieVector3Tuple;
-      const trunkMap: AutoMovieHumanPathRuns.IMap = skeletonSame
-        ? humanPathRunsIdentity
-        : humanF1TrunkLengthMap(boneFrames, crown);
-      const skinPoint = (
+      const personSkinPoint: (
         point: AutoMovieVector3Tuple,
-      ): AutoMovieVector3Tuple => {
-        const station: number = AutoMovieCoreSolidVector.dot(
-          AutoMovieCoreSolidVector.sub(point, trunkRefFrame.origin),
-          trunkRefTangent,
-        );
-        const frame: IAutoMovieLoftSectionFrame = trunkRefAxis.at(station);
-        const [a, b]: AutoMovieVector2Tuple = trunkScale(station);
-        const local: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-          point,
-          frame.origin,
-        );
-        return AutoMovieCoreSolidVector.add(
-          point,
-          AutoMovieCoreSolidVector.add(
-            AutoMovieCoreSolidVector.scale(
-              frame.u,
-              (a - 1) * AutoMovieCoreSolidVector.dot(local, frame.u),
-            ),
-            AutoMovieCoreSolidVector.scale(
-              frame.v,
-              (b - 1) * AutoMovieCoreSolidVector.dot(local, frame.v),
-            ),
-          ),
-        );
-      };
-      const personSkinPoint = (
-        point: AutoMovieVector3Tuple,
-      ): AutoMovieVector3Tuple => {
-        if (trunkMap === humanPathRunsIdentity && unmoved)
-          return skinPoint(point);
-        const origin: AutoMovieVector3Tuple = trunkAxis.at(0).origin;
-        const along: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-          AutoMovieCoreSolidVector.sub(trunkAxis.at(1).origin, origin),
-        );
-        const station: number = humanF1TrunkLengthPreimage(
-          trunkMap,
-          AutoMovieCoreSolidVector.dot(
-            AutoMovieCoreSolidVector.sub(point, origin),
-            along,
-          ),
-        );
-        const frame: IAutoMovieLoftSectionFrame = trunkAxis.at(station);
-        const [a, b]: AutoMovieVector2Tuple = trunkScale(station);
-        const local: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-          point,
-          frame.origin,
-        );
-        return AutoMovieCoreSolidVector.add(
-          point,
-          AutoMovieCoreSolidVector.add(
-            AutoMovieCoreSolidVector.scale(
-              frame.u,
-              (a - 1) * AutoMovieCoreSolidVector.dot(local, frame.u),
-            ),
-            AutoMovieCoreSolidVector.scale(
-              frame.v,
-              (b - 1) * AutoMovieCoreSolidVector.dot(local, frame.v),
-            ),
-          ),
-        );
-      };
-      const [apex, lens]: readonly [
-        AutoMovieVector3Tuple,
-        AutoMovieVector3Tuple,
-      ] = readHumanEyeChamberLandmarks({ frames: boneFrames }, eyeParams);
-      const headForward: AutoMovieVector3Tuple = humanF1PlacementFrame(
-        "head",
-        boneFrames,
-      ).axes[0];
-      const eyeShift: AutoMovieVector3Tuple = computeHumanEyeChamberShift(
-        apex,
-        lens,
-        personSkinPoint,
-        headForward,
-      );
-      if (eyeShift[0] !== 0 || eyeShift[1] !== 0 || eyeShift[2] !== 0) {
-        const eye: IAutoMovieHumanSegmentFrame = humanF1PlacementFrame(
-          "eye",
-          boneFrames,
-        );
-        const shiftedFrames: Map<string, IAutoMovieHumanSegmentFrame> = new Map(
-          boneFrames,
-        );
-        shiftedFrames.set("eye", {
-          ...eye,
-          origin: AutoMovieCoreSolidVector.add(eye.origin, eyeShift),
-        });
-        frames = shiftedFrames;
-        eyeShifted = true;
-      }
+      ) => AutoMovieVector3Tuple =
+        skeletonSame
+          ? prepareHumanWallPoint(trunkRefAxis, trunkScale, {
+              type: "reference",
+              origin: trunkRefFrame.origin,
+              tangent: trunkRefTangent,
+            })
+          : prepareHumanWallPoint(trunkAxis, trunkScale, {
+              type: "placed",
+              distanceAtZero: trunkMap(0),
+              preimage: (distance: number): number =>
+                humanF1TrunkLengthPreimage(trunkMap, distance),
+            });
+      frames = placeHumanHeadAttachments(boneFrames, eyeParams, personSkinPoint).frames;
+      headAttachmentsMoved = frames !== boneFrames;
     }
 
     const owners: Map<string, IHumanModeAOwnerUpdate> = new Map();
@@ -711,7 +631,7 @@ export function prepareHumanNativeModeAAdapter(
       }
     }
 
-    const skeletonIdentity: boolean = skeletonSame && !eyeShifted;
+    const skeletonIdentity: boolean = skeletonSame && !headAttachmentsMoved;
     return {
       modeA: { owners },
       chain,

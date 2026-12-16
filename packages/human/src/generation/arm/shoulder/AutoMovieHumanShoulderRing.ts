@@ -1,6 +1,5 @@
 import type { IAutoMovieHumanShoulderRing } from "@automovie/interface";
 
-import { HUMAN_SHOULDER_RING_MINIMUM_RX } from "../../../internal/arm/shoulder-ring/HUMAN_SHOULDER_RING_MINIMUM_RX";
 import { humanShoulderRingPrepareControls } from "../../../internal/arm/shoulder-ring/humanShoulderRingPrepareControls";
 import { humanShoulderRingWall } from "../../../internal/arm/shoulder-ring/humanShoulderRingWall";
 
@@ -19,13 +18,6 @@ import { humanShoulderRingWall } from "../../../internal/arm/shoulder-ring/human
  * shoulder (the glenohumeral centre's height).
  */
 export namespace AutoMovieHumanShoulderRing {
-  /**
-   * The narrowest forward half size of the arm's ellipse the ring keeps, mm:
-   * with it the two arcs between the guides stay long enough, 24 knot spans
-   * each at 5 mm rows, to keep a shape of their own. Conventional.
-   */
-  export const MINIMUM_RX = HUMAN_SHOULDER_RING_MINIMUM_RX;
-
   /**
    * The ring of the girdle and the thoracic wall alone at a height, the arm's
    * arc left out: the torso continued above the vault. The trunk's chain reads

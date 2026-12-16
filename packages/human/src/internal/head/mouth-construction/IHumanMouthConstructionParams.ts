@@ -4,16 +4,31 @@
  * lofted.
  */
 export interface IHumanMouthConstructionParams {
-  /** Masculine (-1) to feminine (1). */
+  /**
+   * Masculine (-1) to feminine (1).
+   *
+   * @minimum -1
+   * @maximum 1
+   */
   readonly sex: number;
 
   /** Station of the menton on the host's median front (phase 0), mm. */
   readonly mentonStationMm: number;
 
-  /** Lateral places the contact valley is read at, an even split of the half width. */
+  /**
+   * Equal lateral intervals from the midline to one corner of the mouth.
+   *
+   * @type uint32
+   * @minimum 1
+   * @maximum 4294967294
+   */
   readonly contactSamples: number;
 
-  /** Height each valley search spans either side of its neighbour's, mm. */
+  /**
+   * Height each valley search spans either side of its neighbour's, mm.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly valleyReachMm: number;
 
   /** The oral lining's sac. */
@@ -84,9 +99,15 @@ export interface IHumanMouthConstructionParams {
   /**
    * Largest station step of a tooth's, a gum's or the tongue's loft, and of
    * the port's band from the lips' front to the vestibule wall's sides, mm.
+   *
+   * @exclusiveMinimum 0
    */
   readonly partStepMm: number;
 
-  /** Largest distance a part's triangles may stand off its surface, mm. */
+  /**
+   * Largest distance a part's triangles may stand off its surface, mm.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly partChordMm: number;
 }

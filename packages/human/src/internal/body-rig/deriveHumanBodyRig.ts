@@ -377,6 +377,8 @@ export function deriveHumanBodyRig(props: {
         families.push(prepareFamily(law, segments, side));
   }
   return {
+    helperLaws,
+    weightLaws,
     helpers,
     drivers,
     segments,

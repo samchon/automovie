@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import { humanF1JointsIndextoe1 } from "../../kinematics/f1-joints/humanF1JointsIndextoe1";
 import { humanF1JointsIndextoe2 } from "../../kinematics/f1-joints/humanF1JointsIndextoe2";
 import { humanF1JointsIndextoeEnd } from "../../kinematics/f1-joints/humanF1JointsIndextoeEnd";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
 
 /**
  * f1's toe.index tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -27,38 +27,62 @@ export const HUMAN_F1_TOE_INDEX: IAutoMovieHumanConicLoft.IFamily = {
   centres: [humanF1JointsIndextoe1, humanF1JointsIndextoe2, humanF1JointsIndextoeEnd],
   halves: [5],
   up: humanF1PlacementDirection("toe.index.up"),
-  layout: humanConicSectionLimb(0),
-  knots: [25, 33, 39, 47, 53],
-  values: [
-    // front (+u) extreme: u, mm
-    [4.68, 5.02, 4.68, 3.93, 4.43],
-    // front (+u) extreme: v, mm
-    [-1.46, 0.11, -0.17, -0.04, -0.02],
-    // side (+v) extreme: u, mm
-    [-5.87, -4.22, -3.99, -3.17, -2.01],
-    // side (+v) extreme: v, mm
-    [7.36, 7.72, 8, 8.33, 7.71],
-    // back (-u) extreme: u, mm
-    [-14.64, -12.62, -11.45, -10.16, -7],
-    // back (-u) extreme: v, mm
-    [-2.93, -0.75, 0.51, 0.58, -0.1],
-    // side (-v) extreme: u, mm
-    [-2.17, -2.69, -3.35, -2.97, -2.07],
-    // side (-v) extreme: v, mm
-    [-7.93, -8.15, -8.35, -8.49, -7.05],
-    // shoulder rho of the arc after anchor 0, share
-    [0.4644, 0.4131, 0.4428, 0.4007, 0.3773],
-    // shoulder rho of the arc after anchor 1, share
-    [0.5503, 0.4981, 0.4803, 0.4884, 0.4403],
-    // shoulder rho of the arc after anchor 2, share
-    [0.5106, 0.4375, 0.4492, 0.5049, 0.5438],
-    // shoulder rho of the arc after anchor 3, share
-    [0.3877, 0.4248, 0.4355, 0.4082, 0.3382],
-  ],
-
-  // The part closes in a point at `tip`, the station where the reference's own loop vanishes; its cap starts at `from`.
-  // Each extreme closes on its own outline's taper and bend (`own`, lofting.md: a closing law meets the wall's slope and bend where the two
-  // meet): with one taper for the whole section the cap left the wall on top falling 0.13 mm a millimetre toward the tip where the wall
-  // rises 0.08, and underneath 0.21 against the wall's 0.53 (secants over the last span), turns of 12 and 18 degrees.
-  tips: [null, { from: 53, tip: 56.63, own: true }],
+  // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
+  // The centre and tangential offsets can fall on half divisions.
+  ...buildHumanDigitWall(
+    [
+      {
+        stationMm: 25,
+        depth: 1932,
+        breadth: 1529,
+        centre: [-498, -28.5],
+        contour: {
+          contacts: [-117.5, -89, -264.5, 281],
+          shoulders: [0.4644, 0.5503, 0.5106, 0.3877],
+        },
+      },
+      {
+        stationMm: 33,
+        depth: 1764,
+        breadth: 1587,
+        centre: [-380, -21.5],
+        contour: {
+          contacts: [32.5, -42, -53.5, 111],
+          shoulders: [0.4131, 0.4981, 0.4375, 0.4248],
+        },
+      },
+      {
+        stationMm: 39,
+        depth: 1613,
+        breadth: 1635,
+        centre: [-338.5, -17.5],
+        contour: {
+          contacts: [0.5, -60.5, 68.5, 3.5],
+          shoulders: [0.4428, 0.4803, 0.4492, 0.4355],
+        },
+      },
+      {
+        stationMm: 47,
+        depth: 1409,
+        breadth: 1682,
+        centre: [-311.5, -8],
+        contour: {
+          contacts: [4, -5.5, 66, 14.5],
+          shoulders: [0.4007, 0.4884, 0.5049, 0.4082],
+        },
+      },
+      {
+        stationMm: 53,
+        depth: 1143,
+        breadth: 1476,
+        centre: [-128.5, 33],
+        contour: {
+          contacts: [-35, -72.5, -43, -78.5],
+          shoulders: [0.3773, 0.4403, 0.5438, 0.3382],
+        },
+      },
+    ],
+    56.63,
+    100,
+  ),
 };

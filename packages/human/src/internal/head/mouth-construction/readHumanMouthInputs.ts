@@ -37,9 +37,22 @@ export function readHumanMouthInputs(
   inputs: IAutoMovieHumanMouthConstruction.IInputs;
   valley: IHumanMouthValleyRow[];
 } {
+  // Each interval emits one row after the centre. Reject non-advancing or
+  // fractional loops before consulting the host or its projection solver.
+  if (
+    !Number.isInteger(params.contactSamples) ||
+    params.contactSamples < 1 ||
+    params.contactSamples + 1 > 0xffff_ffff
+  )
+    throw new RangeError("mouth contactSamples must be a positive integer");
+  if (!(params.valleyReachMm > 0 && Number.isFinite(params.valleyReachMm)))
+    throw new RangeError("mouth valleyReachMm must be finite and positive");
+  if (!Number.isFinite(params.mentonStationMm))
+    throw new RangeError("mouth mentonStationMm must be finite");
   const stomion: readonly number[] = placed.point("stomion");
   const width: number = placed.point("cheilion")[2]!;
-  if (!(width > 0)) throw new Error("mouth requires a cheilion on +Z");
+  if (!(width > 0 && Number.isFinite(width)))
+    throw new Error("mouth requires a finite cheilion on +Z");
 
   function normalizeZero(value: number): number {
     return value === 0 ? 0 : value;

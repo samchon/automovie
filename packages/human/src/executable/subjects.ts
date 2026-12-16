@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstructionRealization,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieMark,
@@ -15,6 +16,7 @@ import { AutoMovieHumanCaptureSubjects } from "./capture/AutoMovieHumanCaptureSu
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
+import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
@@ -71,12 +73,14 @@ function loadMatrixInputs(
   person: string,
   pose: string,
   phase: (name: string) => void,
+  inspect?: (source: IHumanContactSource) => void,
 ): Promise<IAutoMovieHumanPreparedSkin> {
   const spec: IHumanSkinPreparationSpec = humanCaptureSkinSpec(person, pose);
   return loadHumanCaptureSkin(spec, {
     entry: "src/executable/prepareHumanSkinArchive.ts",
-    fallback: (): IHumanCaptureSkinFallback =>
-      constructSkinInputs(spec, phase),
+    inspect,
+    fallback: (onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"]): IHumanCaptureSkinFallback =>
+      constructSkinInputs(spec, phase, onMesh),
   });
 }
 
@@ -84,9 +88,11 @@ function loadMatrixInputs(
 function constructSkinInputs(
   spec: IHumanSkinPreparationSpec,
   phase: (name: string) => void,
+  onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"],
 ): IHumanCaptureSkinFallback {
   return constructHumanSkinArchiveInputs(spec, {
     phase,
+    onMesh,
     onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
       console.info("human.skin.stage " + JSON.stringify(stage)),
   });
@@ -106,12 +112,16 @@ async function buildPoseMatrix(
       subjectElapsedMs: performance.now() - start,
     }));
   }
+  let source: IHumanContactSource | undefined;
   const prepared: IAutoMovieHumanPreparedSkin = await loadMatrixInputs(
     person,
     pose,
     phase,
+    pose === "contact-matrix" || pose === "contact-matrix-before"
+      ? (live: IHumanContactSource): void => { source = live; }
+      : undefined,
   );
-  return buildPreparedPoseMatrix(person, pose, prepared, phase);
+  return buildPreparedPoseMatrix(person, pose, prepared, phase, source);
 }
 
 async function build(name: string): Promise<IAutoMovieRenderDrawScene> {

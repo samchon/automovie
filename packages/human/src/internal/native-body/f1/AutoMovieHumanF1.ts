@@ -19,7 +19,6 @@ import type {
   IAutoMovieHumanBodyIdentity,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1,
-  IAutoMovieHumanF1Nails,
   IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanF1NativeRoot,
   IAutoMovieHumanF1Placement,
@@ -39,16 +38,18 @@ import type {
 
 import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
 import { humanConicLoftResolver } from "../../conic/conic-loft/humanConicLoftResolver";
-import { HUMAN_F1_NAILS_ROWS } from "../../digit/f1-nails/HUMAN_F1_NAILS_ROWS";
-import { humanF1NailsCreate } from "../../digit/f1-nails/humanF1NailsCreate";
-import { HUMAN_F1_EYE_PARAMS } from "../../head/HUMAN_F1_EYE_PARAMS";
-import { HUMAN_F1_MOUTH_PARAMS } from "../../head/HUMAN_F1_MOUTH_PARAMS";
+import { HUMAN_F1_HAND } from "../../hand/f1-hand/HUMAN_F1_HAND";
+import { HUMAN_F1_LEG } from "../../leg/f1-leg/HUMAN_F1_LEG";
+import type { IHumanDigitNailResult } from "../../limbs/nails/IHumanDigitNailResult";
+import type { IHumanResolvedDigitNailParams } from "../../limbs/nails/IHumanResolvedDigitNailParams";
+import { applyHumanNailBed } from "../../limbs/nails/applyHumanNailBed";
+import { buildHumanDigitNail } from "../../limbs/nails/buildHumanDigitNail";
+import { resolveHumanDigitNailParams } from "../../limbs/nails/resolveHumanDigitNailParams";
 import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
 import { realizeHumanEyePieces } from "../../head/eye-construction/realizeHumanEyePieces";
 import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
 import type { IHumanMouthPreparationOptions } from "../../head/mouth-construction/IHumanMouthPreparationOptions";
 import { prepareHumanMouthParts } from "../../head/mouth-construction/prepareHumanMouthParts";
-import { applyHumanDigitTipDome } from "../../limbs/tip-dome/applyHumanDigitTipDome";
 import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
 import { HUMAN_F1_CHORD_TABLE } from "./HUMAN_F1_CHORD_TABLE";
 import { HUMAN_F1_CONSTRUCTION_PARAMS } from "./HUMAN_F1_CONSTRUCTION_PARAMS";
@@ -69,14 +70,11 @@ import { buildHumanCrotchHostCut } from "../../trunk-connections/crotch-split/bu
 import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "../../../generation/body/surface/AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Centres } from "./AutoMovieHumanF1Centres";
-import { AutoMovieHumanF1Landmarks } from "./AutoMovieHumanF1Landmarks";
-import { AutoMovieHumanF1Nails } from "./AutoMovieHumanF1Nails";
 import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1NeutralShoulder } from "./AutoMovieHumanF1NeutralShoulder";
 import { AutoMovieHumanF1NeutralThumb } from "./AutoMovieHumanF1NeutralThumb";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
-import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
 import { AutoMovieHumanF1RootRails } from "./AutoMovieHumanF1RootRails";
 import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanF1SourceScope } from "./AutoMovieHumanF1SourceScope";
@@ -96,30 +94,19 @@ import { AutoMovieHumanF1ArmEnd } from "./AutoMovieHumanF1ArmEnd";
 import { AutoMovieHumanF1ArmRoot } from "./AutoMovieHumanF1ArmRoot";
 import { AutoMovieHumanF1Auricle } from "./AutoMovieHumanF1Auricle";
 import { AutoMovieHumanF1Breast } from "./AutoMovieHumanF1Breast";
-import { AutoMovieHumanF1DigitRoots } from "./AutoMovieHumanF1DigitRoots";
-import { AutoMovieHumanF1DigitTipDomes } from "./AutoMovieHumanF1DigitTipDomes";
+import { HUMAN_F1_DIGIT_ROOTS } from "../../digit/f1-digit-roots/HUMAN_F1_DIGIT_ROOTS";
 import { AutoMovieHumanF1EyeConstruction } from "./AutoMovieHumanF1EyeConstruction";
 import { AutoMovieHumanF1EyelidPort } from "./AutoMovieHumanF1EyelidPort";
-import { AutoMovieHumanF1FingerIndex } from "./AutoMovieHumanF1FingerIndex";
-import { AutoMovieHumanF1FingerMiddle } from "./AutoMovieHumanF1FingerMiddle";
-import { AutoMovieHumanF1FingerPinky } from "./AutoMovieHumanF1FingerPinky";
-import { AutoMovieHumanF1FingerRing } from "./AutoMovieHumanF1FingerRing";
-import { AutoMovieHumanF1FingerThumb } from "./AutoMovieHumanF1FingerThumb";
-import { AutoMovieHumanF1Hand } from "./AutoMovieHumanF1Hand";
-import { AutoMovieHumanF1Leg } from "./AutoMovieHumanF1Leg";
 import { AutoMovieHumanF1MouthConstruction } from "./AutoMovieHumanF1MouthConstruction";
 import { AutoMovieHumanF1Nose } from "./AutoMovieHumanF1Nose";
 import { AutoMovieHumanF1Nostril } from "./AutoMovieHumanF1Nostril";
 import { AutoMovieHumanF1RootControls } from "./AutoMovieHumanF1RootControls";
 import { AutoMovieHumanF1ThighSeparation } from "./AutoMovieHumanF1ThighSeparation";
-import { AutoMovieHumanF1ToeBig } from "./AutoMovieHumanF1ToeBig";
-import { AutoMovieHumanF1ToeIndex } from "./AutoMovieHumanF1ToeIndex";
-import { AutoMovieHumanF1ToeLittle } from "./AutoMovieHumanF1ToeLittle";
-import { AutoMovieHumanF1ToeMiddle } from "./AutoMovieHumanF1ToeMiddle";
-import { AutoMovieHumanF1ToeRing } from "./AutoMovieHumanF1ToeRing";
 import { AutoMovieHumanF1Trunk } from "./AutoMovieHumanF1Trunk";
-import { AutoMovieHumanChainTopology } from "../../kinematics/chain-topology/AutoMovieHumanChainTopology";
-import { AutoMovieHumanHipSupportPlacement } from "../../kinematics/hip-support/AutoMovieHumanHipSupportPlacement";
+import type { IHumanNeutralAssembly } from "../placement/IHumanNeutralAssembly";
+import { placeHumanAssembly } from "../placement/placeHumanAssembly";
+import { HUMAN_F1_PLACING_TABLE } from "./HUMAN_F1_PLACING_TABLE";
+import { HUMAN_F1_DIGITS } from "./HUMAN_F1_DIGITS";
 
 /**
  * The f1 figure in its reference pose, generated from its authored conic
@@ -147,7 +134,7 @@ import { AutoMovieHumanHipSupportPlacement } from "../../kinematics/hip-support/
  *
  * Every family is placed through f1's segment frames (`assemble`): its path,
  * its chart's `up` and its reliefs' directions are stored in the frames of the
- * segments they belong to (`AutoMovieHumanF1Placing`) and mapped to the
+ * segments they belong to (`NEUTRAL.table`) and mapped to the
  * figure's frame at a pose, the reference pose unless another is given.
  * Whatever reads the figure's frame here (the port loops, the fan seams, the
  * fills) reads it through those frames.
@@ -167,8 +154,8 @@ export namespace AutoMovieHumanF1 {
       AutoMovieHumanF1Arm,
       AutoMovieHumanF1ArmRoot.root,
     ),
-    hand: AutoMovieHumanF1Hand,
-    leg: AutoMovieHumanF1Leg,
+    hand: HUMAN_F1_HAND,
+    leg: HUMAN_F1_LEG,
     ear: AutoMovieHumanF1Auricle,
     nose: AutoMovieHumanF1Nose,
     breast: AutoMovieHumanF1Breast,
@@ -176,126 +163,19 @@ export namespace AutoMovieHumanF1 {
 
   const PARAMS: IHumanBodyConstructionParams = HUMAN_F1_CONSTRUCTION_PARAMS;
 
-  /** A digit carried back into its limb (`AutoMovieHumanF1DigitRoots`). */
-  function rooted(
-    family: IAutoMovieHumanConicLoft.IFamily,
-  ): IAutoMovieHumanConicLoft.IFamily {
-    return AutoMovieHumanRootMerge.extend(
-      family,
-      [
-        ...AutoMovieHumanF1DigitRoots.arm,
-        ...AutoMovieHumanF1DigitRoots.leg,
-      ].find(({ digit }): boolean => digit === family.name)!.root,
-    );
-  }
+  /** Sewn digits in the same root and tip order as the reference builder. */
+  export const DIGITS: readonly IAutoMovieHumanF1.IDigit[] = HUMAN_F1_DIGITS;
 
-  /**
-   * The digits sewn to the body, each merged onto its limb's closed end
-   * (`AutoMovieHumanF1DigitRoots`) with its half-ellipsoid distal tip dome
-   * (`applyHumanDigitTipDome`, preset `AutoMovieHumanF1DigitTipDomes`).
-   */
-  export const DIGITS: readonly IAutoMovieHumanF1.IDigit[] = [
-    {
-      family: rooted(
-        applyHumanDigitTipDome(
-          AutoMovieHumanF1FingerMiddle,
-          AutoMovieHumanF1DigitTipDomes.finger,
-        ),
-      ),
-      limb: "arm",
-      knuckle: true,
-    },
-    {
-      family: rooted(
-        applyHumanDigitTipDome(
-          AutoMovieHumanF1FingerRing,
-          AutoMovieHumanF1DigitTipDomes.finger,
-        ),
-      ),
-      limb: "arm",
-      knuckle: true,
-    },
-    {
-      family: rooted(
-        applyHumanDigitTipDome(
-          AutoMovieHumanF1FingerIndex,
-          AutoMovieHumanF1DigitTipDomes.finger,
-        ),
-      ),
-      limb: "arm",
-      knuckle: true,
-    },
-    {
-      family: rooted(
-        applyHumanDigitTipDome(
-          AutoMovieHumanF1FingerPinky,
-          AutoMovieHumanF1DigitTipDomes.finger,
-        ),
-      ),
-      limb: "arm",
-      knuckle: true,
-    },
-    {
-      family: rooted(
-        applyHumanDigitTipDome(
-          AutoMovieHumanF1FingerThumb,
-          AutoMovieHumanF1DigitTipDomes.thumb,
-        ),
-      ),
-      limb: "arm",
-      knuckle: false,
-    },
-    {
-      family: rooted(
-        applyHumanDigitTipDome(
-          AutoMovieHumanF1ToeBig,
-          AutoMovieHumanF1DigitTipDomes.toe,
-        ),
-      ),
-      limb: "leg",
-      knuckle: true,
-    },
-    {
-      family: rooted(
-        applyHumanDigitTipDome(
-          AutoMovieHumanF1ToeIndex,
-          AutoMovieHumanF1DigitTipDomes.toe,
-        ),
-      ),
-      limb: "leg",
-      knuckle: true,
-    },
-    {
-      family: rooted(
-        applyHumanDigitTipDome(
-          AutoMovieHumanF1ToeMiddle,
-          AutoMovieHumanF1DigitTipDomes.toe,
-        ),
-      ),
-      limb: "leg",
-      knuckle: true,
-    },
-    {
-      family: rooted(
-        applyHumanDigitTipDome(
-          AutoMovieHumanF1ToeRing,
-          AutoMovieHumanF1DigitTipDomes.toe,
-        ),
-      ),
-      limb: "leg",
-      knuckle: true,
-    },
-    {
-      family: rooted(
-        applyHumanDigitTipDome(
-          AutoMovieHumanF1ToeLittle,
-          AutoMovieHumanF1DigitTipDomes.toe,
-        ),
-      ),
-      limb: "leg",
-      knuckle: true,
-    },
-  ];
+  /** The same measured source feeds placement and pre-realization identity. */
+  export const NEUTRAL: IHumanNeutralAssembly = {
+    table: HUMAN_F1_PLACING_TABLE,
+    reference: AutoMovieHumanF1Placement.REFERENCE,
+    body: BODY,
+    digits: DIGITS,
+    nostril: AutoMovieHumanF1Nostril,
+    roots: ROOT_CONTROLS,
+    crotchProfile: PARAMS.crotch.profile,
+  };
 
   /**
    * The families not sewn: none now. A loose family is emitted as a closed tube
@@ -322,16 +202,13 @@ export namespace AutoMovieHumanF1 {
   ];
 
   /**
-   * Every stored cutter of the figure: each nostril is a loft cut out of the
-   * skin (`construction`), so `FAMILIES` does not hold it. Each is listed as
-   * stored, with `cut`, the family the figure lofts from it: the nostril is
-   * drawn in by its rim and spread past its mouth (`drawnIn`, `spreadOut`). A
-   * reader that changes a cutter's stored fields reads through `cut` the wall
-   * the figure would cut with them.
+   * The reference cutter for empty-space probes. Apply the same rim
+   * retraction and mouth spread as the construction before evaluating
+   * each nostril in the figure frame.
    */
   export const CUTTERS: IAutoMovieHumanF1.Cutters = [
     {
-      family: AutoMovieHumanF1Nostril,
+      family: NEUTRAL.nostril,
       mirrored: true,
       cut: (
         family: IAutoMovieHumanConicLoft.IFamily,
@@ -371,16 +248,30 @@ export namespace AutoMovieHumanF1 {
    *   offsets/reference rotations under the fixed-figure-frame premise; absent,
    *   the stored chain.
    * @param profile Instrumentation sink (#5146); absent, nothing is measured.
+   * @param params Declared seam profile and posed port controls.
    */
   export function assemble(
     pose?: IAutoMovieHumanF1Placement.IPose,
     chain?: readonly IAutoMovieHumanSegmentJoint[],
     profile?: IHumanConstructionProfile,
+    params: IHumanBodyConstructionParams = PARAMS,
   ): IAutoMovieHumanF1.IAssembly {
-    if (profile === undefined) return resolve(pose, chain, true);
+    function place(): IAutoMovieHumanF1.IAssembly {
+      return placeHumanAssembly(
+        params.crotch.profile === NEUTRAL.crotchProfile
+          ? NEUTRAL
+          : { ...NEUTRAL, crotchProfile: params.crotch.profile },
+        pose,
+        chain,
+        undefined,
+        (placed: IAutoMovieHumanF1.IAssembly): IAutoMovieHumanF1.IRootControls =>
+          refitRoots(placed, params),
+      );
+    }
+    if (profile === undefined) return place();
     const start: number = performance.now();
     try {
-      return resolve(pose, chain, true);
+      return place();
     } finally {
       profile.stages.push({
         stage: "assemble",
@@ -416,7 +307,7 @@ export namespace AutoMovieHumanF1 {
         PARAMS.sampling.layerMm,
       );
     return createHumanNeutralTarget(
-      AutoMovieHumanF1Placing.CHAIN,
+      NEUTRAL.table.chain,
       AutoMovieHumanF1Placement.BOUND,
       new Map<string, AutoMovieMatrix3Tuple>([
         ["thumb.metacarpal", thumb],
@@ -502,149 +393,40 @@ export namespace AutoMovieHumanF1 {
     fields: IAutoMovieHumanF1NativeLaw.IFields,
     prepared: IAutoMovieHumanF1NativeLaw.IPrepared,
   ): IAutoMovieHumanF1.IAssembly {
-    // The skeleton first: each segment length moves the joint centre at its far end (`AutoMovieHumanF1SegmentLengths.chain`), then the
-    // hip support sets the femur's half-span on that chain. f1's own lengths return the stored chain itself.
     const chain: readonly IAutoMovieHumanSegmentJoint[] =
-      AutoMovieHumanHipSupportPlacement.place(
-        fields,
-        AutoMovieHumanF1SegmentLengths.chain(fields.lengths),
-        "femur",
-      );
+      AutoMovieHumanF1SegmentLengths.supportedChain(fields);
 
     // Every stored datum at the person: spread with its hand or foot, scaled with its digit's last bone, moved with its anchoring joint.
     return prepared.apply(
       fields,
-      resolve(undefined, chain, false, (name: string): AutoMovieVector3Tuple =>
-        AutoMovieHumanF1Centres.local(name, fields.lengths, chain),
+      placeHumanAssembly(
+        NEUTRAL,
+        undefined,
+        chain,
+        (name: string): AutoMovieVector3Tuple =>
+          AutoMovieHumanF1Centres.local(name, fields.lengths, chain),
       ),
     );
   }
 
-  /**
-   * Same frame/source composer; legacy compatibility and native prior stages
-   * resolve roots separately.
-   *
-   * `locals` gives a person's coordinates of the stored datums in their
-   * segments' frames (`AutoMovieHumanF1Centres.local`): with it every path
-   * centre and datum is read at the person, and each family keeps its stations
-   * as the reference's material coordinate (`AutoMovieHumanConicPose.repose`,
-   * `"material"`). A posed person is refused: the pose map and the material map
-   * are not composed yet.
-   */
-  function resolve(
-    pose: IAutoMovieHumanF1Placement.IPose | undefined,
-    chain: readonly IAutoMovieHumanSegmentJoint[] | undefined,
-    legacy: boolean,
-    locals?: IAutoMovieHumanF1Placement.ILocals,
-  ): IAutoMovieHumanF1.IAssembly {
-    if (pose !== undefined && locals !== undefined)
-      throw new Error(
-        "assemble: a person's segment lengths are not carried through a pose yet",
-      );
-    const frames: IAutoMovieHumanF1Placement.IFrames =
-      AutoMovieHumanF1Placement.frames(
-        pose,
-        AutoMovieHumanChainTopology.admit(
-          AutoMovieHumanF1Placing.CHAIN,
-          chain ?? AutoMovieHumanF1Placing.CHAIN,
-        ),
-      );
-    const maps: Map<string, ((station: number) => number) | null> = new Map();
-    const references: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map();
-    function place(
-      family: IAutoMovieHumanConicLoft.IFamily,
-    ): IAutoMovieHumanConicLoft.IFamily {
-      const posed: {
-        family: IAutoMovieHumanConicLoft.IFamily;
-        station: ((station: number) => number) | null;
-      } = AutoMovieHumanF1Placement.repose(family, frames, locals);
-      references.set(family.name, family);
-      maps.set(family.name, posed.station);
-      return posed.family;
-    }
-    const body: typeof BODY = {
-      trunk: place(BODY.trunk),
-      arm: place(BODY.arm),
-      hand: place(BODY.hand),
-      leg: place(BODY.leg),
-      ear: place(BODY.ear),
-      nose: place(BODY.nose),
-      breast: place(BODY.breast),
-    };
-    const digits: IAutoMovieHumanF1.IDigit[] = DIGITS.map(
-      (digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanF1.IDigit => ({
-        ...digit,
-        family: place(digit.family),
-      }),
-    );
-    const nostril: IAutoMovieHumanConicLoft.IFamily = place(
-      AutoMovieHumanF1Nostril,
-    );
-    const assembled: IAutoMovieHumanF1.IAssembly = {
-      crotchProfile: PARAMS.crotch.profile,
-      frames,
-      roots: AutoMovieHumanF1RootControls,
-      body,
-      digits,
-      nostril,
-      families: [
-        ...Object.values(body),
-        ...digits.map(
-          (digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily =>
-            digit.family,
-        ),
-        nostril,
+  function refitRoots(
+    placed: IAutoMovieHumanF1.IAssembly,
+    params: IHumanBodyConstructionParams,
+  ): IAutoMovieHumanF1.IRootControls {
+    return {
+      arm: [legacyArmscye(1, placed, params), legacyArmscye(-1, placed, params)],
+      breast: [
+        legacyMammary(1, placed, params),
+        legacyMammary(-1, placed, params),
       ],
-      reference: (name: string): IAutoMovieHumanConicLoft.IFamily => {
-        const family: IAutoMovieHumanConicLoft.IFamily | undefined =
-          references.get(name);
-        if (family === undefined)
-          throw new Error("assemble: no reference family " + name);
-        return family;
-      },
-      station: (family: string, from: number, length?: number): number => {
-        const map: ((station: number) => number) | null | undefined =
-          maps.get(family);
-        if (map === undefined) throw new Error("assemble: no family " + family);
-        return length === undefined
-          ? map === null
-            ? from
-            : map(from)
-          : map === null
-            ? length
-            : map(from + length) - map(from);
-      },
-      point: (name: string): [number, number, number] =>
-        AutoMovieHumanF1Placement.point(name, frames, locals),
-      direction: (name: string): [number, number, number] =>
-        AutoMovieHumanF1Placement.direction(name, frames),
+      nose: legacyNostril(placed, params),
+      ear: auricular(placed),
     };
-    if (legacy && (pose !== undefined || chain !== undefined)) {
-      let roots: IAutoMovieHumanF1.IAssembly["roots"] | undefined;
-
-      // Frame-only assembly consumers do not request or build root geometry.
-      Object.defineProperty(assembled, "roots", {
-        enumerable: true,
-        configurable: true,
-        get: (): IAutoMovieHumanF1.IAssembly["roots"] => {
-          roots ??= {
-            arm: [legacyArmscye(1, assembled), legacyArmscye(-1, assembled)],
-            breast: [legacyMammary(1, assembled), legacyMammary(-1, assembled)],
-            nose: legacyNostril(assembled),
-            ear: auricular(assembled),
-          };
-          return roots;
-        },
-        set: (value: IAutoMovieHumanF1.IAssembly["roots"]): void => {
-          roots = value;
-        },
-      });
-    }
-    return assembled;
   }
+
   /**
    * Where the arm's face ends, mm along its path, and the hand's family
-   * (`AutoMovieHumanF1Hand`) takes over across the wrist continuation band.
+   * (`HUMAN_F1_HAND`) takes over across the wrist continuation band.
    */
   export const ARM_TO_MM: number = AutoMovieHumanF1ArmEnd.TO_MM;
 
@@ -929,7 +711,7 @@ export namespace AutoMovieHumanF1 {
   ): { name: string; root: IAutoMovieHumanF1.IRootSection }[] {
     const parent: IAutoMovieHumanConicLoft.IFamily =
       which === "arm" ? placed.body.hand : placed.body.leg;
-    return AutoMovieHumanF1DigitRoots[which].slice(which === "arm" ? 1 : 0).map(
+    return HUMAN_F1_DIGIT_ROOTS[which].slice(which === "arm" ? 1 : 0).map(
       ({
         digit: name,
       }): { name: string; root: IAutoMovieHumanF1.IRootSection } => ({
@@ -1128,7 +910,7 @@ export namespace AutoMovieHumanF1 {
     profile?: IHumanConstructionProfile,
   ): IAutoMovieHumanF1.IConstruction {
     return constructionFrom(
-      assemble(pose, undefined, profile),
+      assemble(pose, undefined, profile, params),
       layer,
       undefined,
       params,
@@ -1347,17 +1129,15 @@ export namespace AutoMovieHumanF1 {
         (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === name,
       )!.family;
       digitSkins.set(name, skin);
+      const nail: IHumanResolvedDigitNailParams = resolveHumanDigitNailParams(
+        name,
+        params.nails,
+      );
       let nailCacheKey: string | undefined;
       if (clusterCache !== undefined) {
-        const nailRow: IAutoMovieHumanF1Nails.IRow | undefined =
-          HUMAN_F1_NAILS_ROWS.find(
-            (row: IAutoMovieHumanF1Nails.IRow): boolean => row.digit === name,
-          );
         const nailFrame: IAutoMovieHumanSegmentFrame | undefined =
-          nailRow === undefined
-            ? undefined
-            : placed.frames.get(nailRow.segment);
-        nailCacheKey = clusterCache.keyOf(["nail", skin, nailFrame]);
+          placed.frames.get(nail.rows[0].segment);
+        nailCacheKey = clusterCache.keyOf(["nail", skin, nailFrame, nail]);
         const cachedNail: IAutoMovieHumanConicLoft.IFamily | undefined =
           clusterCache.getNail(nailCacheKey);
         if (cachedNail !== undefined) {
@@ -1372,13 +1152,13 @@ export namespace AutoMovieHumanF1 {
         "nails.bedded",
         (): IAutoMovieHumanConicLoft.IFamily => {
           const skinResolver: IHumanConicLoftResolver = resolverFor(skin);
-          const made: IAutoMovieHumanF1Nails.IMade = measureIf(
+          const made: IHumanDigitNailResult = measureIf(
             "nails.bedded.build",
-            (): IAutoMovieHumanF1Nails.IMade =>
-              humanF1NailsCreate(
+            (): IHumanDigitNailResult =>
+              buildHumanDigitNail(
                 skin,
                 placed.frames,
-                undefined,
+                nail,
                 skinResolver,
                 profile === undefined
                   ? undefined
@@ -1390,7 +1170,7 @@ export namespace AutoMovieHumanF1 {
           return measureIf(
             "nails.bedded.apply",
             (): IAutoMovieHumanConicLoft.IFamily =>
-              AutoMovieHumanF1Nails.bedded(skin, made),
+              applyHumanNailBed(skin, made.nail),
           );
         },
       );
@@ -2526,7 +2306,7 @@ export namespace AutoMovieHumanF1 {
         layer,
         scope.wallDomain[1],
       );
-      for (const { digit, chords, places } of AutoMovieHumanF1DigitRoots[which]) {
+      for (const { digit, chords, places } of HUMAN_F1_DIGIT_ROOTS[which]) {
         let own: IAutoMovieHumanConicLoft.IFamily | undefined =
           registered.get(digit);
         if (own !== undefined) {
@@ -2892,12 +2672,12 @@ export namespace AutoMovieHumanF1 {
     }
     const mouthParams: IHumanMouthConstructionParams =
       bands.mouthPort === undefined
-        ? HUMAN_F1_MOUTH_PARAMS
+        ? params.head.mouth
         : {
-            ...HUMAN_F1_MOUTH_PARAMS,
+            ...params.head.mouth,
             partStepMm: bands.mouthPort.rowStepMm,
             port: {
-              ...HUMAN_F1_MOUTH_PARAMS.port,
+              ...params.head.mouth.port,
               columns: bands.mouthPort.columns,
               collarMm: bands.mouthPort.collarMm,
             },
@@ -2982,11 +2762,11 @@ export namespace AutoMovieHumanF1 {
     }
     const eyeParams: IHumanEyeConstructionParams =
       bands.eyelidPort === undefined
-        ? HUMAN_F1_EYE_PARAMS
+        ? params.head.eye
         : {
-            ...HUMAN_F1_EYE_PARAMS,
+            ...params.head.eye,
             eyelidPort: {
-              ...HUMAN_F1_EYE_PARAMS.eyelidPort,
+              ...params.head.eye.eyelidPort,
               columns: bands.eyelidPort.columns,
               rows: bands.eyelidPort.rows,
             },
@@ -3112,6 +2892,7 @@ export namespace AutoMovieHumanF1 {
    * @param profile Instrumentation sink (#5146); absent, nothing is measured.
    * @param lod Optional mouth realization LOD profile (chord, collar counts and
    *   per-face display grids).
+   * @param oral Detached-part sampling used by this generation.
    * @returns The pieces `mouth.teeth.upper`, `mouth.teeth.lower`,
    *   `mouth.gum.upper`, `mouth.gum.lower` and `mouth.tongue`, or none
    *   without a mouth.
@@ -3122,6 +2903,7 @@ export namespace AutoMovieHumanF1 {
     },
     profile?: IHumanConstructionProfile,
     lod?: IHumanMasterLodMouthProfile,
+    oral: IHumanMouthConstructionParams = PARAMS.head.mouth,
   ): IAutoMovieHumanF1.IPiece[] {
     if (declared.mouth === undefined) return [];
     const start: number = profile === undefined ? 0 : performance.now();
@@ -3142,8 +2924,8 @@ export namespace AutoMovieHumanF1 {
           };
     const pieces: IAutoMovieHumanF1.IPiece[] = prepareHumanMouthParts(
       declared.mouth.mouth,
-      AutoMovieHumanF1MouthConstruction.parts(declared.mouth.mouth),
-      lod?.chord ?? AutoMovieHumanF1MouthConstruction.chord(),
+      AutoMovieHumanF1MouthConstruction.parts(declared.mouth.mouth, oral),
+      lod?.chord ?? AutoMovieHumanF1MouthConstruction.chord(oral),
       mouthOptions,
     ).assemble();
     if (profile !== undefined) {
@@ -3164,10 +2946,9 @@ export namespace AutoMovieHumanF1 {
   }
 
   /**
-   * F1's face landmarks, which register MakeHuman's HM08 face targets onto
-   * the skin (#5089): the placing points read on the reference's skin by
-   * rule (`AutoMovieHumanF1Landmarks`) and the oral anatomy's menton.
+   * Register the face against the same placed landmarks as the cuts.
    *
+   * @param placed Current generation after wall and orbital placement.
    * @param declared The skin's construction, whose mouth gives the menton.
    * @returns The landmarks, millimetres; bilateral ones on the right (+Z).
    */
@@ -3175,24 +2956,25 @@ export namespace AutoMovieHumanF1 {
     declared: {
       readonly mouth?: { readonly mouth: IAutoMovieHumanOralAnatomy };
     },
+    placed: Pick<IAutoMovieHumanF1.IAssembly, "point">,
   ): IAutoMovieHumanFaceLandmarks {
     if (declared.mouth === undefined)
       throw new Error("F1's face landmarks need its mouth for the menton");
     const [mentonX, mentonY] = declared.mouth.mouth.menton;
     return {
-      nasion: AutoMovieHumanF1Landmarks.nasion,
-      pronasale: AutoMovieHumanF1Landmarks.pronasale,
-      subnasale: AutoMovieHumanF1Landmarks.subnasale,
-      stomion: AutoMovieHumanF1Landmarks.stomion,
-      labraleInferius: AutoMovieHumanF1Landmarks.labraleInferius,
-      sublabiale: AutoMovieHumanF1Landmarks.sublabiale,
-      pogonion: AutoMovieHumanF1Landmarks.pogonion,
+      nasion: placed.point("nasion"),
+      pronasale: placed.point("pronasale"),
+      subnasale: placed.point("subnasale"),
+      stomion: placed.point("stomion"),
+      labraleInferius: placed.point("labraleInferius"),
+      sublabiale: placed.point("sublabiale"),
+      pogonion: placed.point("pogonion"),
       menton: [mentonX, mentonY, 0],
-      globe: AutoMovieHumanF1Landmarks.globe,
-      endocanthion: AutoMovieHumanF1Landmarks.endocanthion,
-      exocanthion: AutoMovieHumanF1Landmarks.exocanthion,
-      cheilion: AutoMovieHumanF1Landmarks.cheilion,
-      tragion: AutoMovieHumanF1Landmarks.tragion,
+      globe: placed.point("globe"),
+      endocanthion: placed.point("endocanthion"),
+      exocanthion: placed.point("exocanthion"),
+      cheilion: placed.point("cheilion"),
+      tragion: placed.point("tragion"),
     };
   }
 
@@ -3217,7 +2999,7 @@ export namespace AutoMovieHumanF1 {
   ): IAutoMovieHumanF1.IPiece[] {
     return realizeHumanEyePieces(
       placed,
-      HUMAN_F1_EYE_PARAMS,
+      PARAMS.head.eye,
       faces,
       AutoMovieHumanF1EyelidPort.band,
       chord,
@@ -3384,7 +3166,8 @@ export namespace AutoMovieHumanF1 {
    */
   function legacyArmscye(
     side: 1 | -1,
-    placed: IAutoMovieHumanF1.IAssembly = assemble(),
+    placed: IAutoMovieHumanF1.IAssembly,
+    params: IHumanBodyConstructionParams,
   ): IAutoMovieConstructionPortLoop {
     const family: IAutoMovieHumanConicLoft.IFamily =
       side > 0
@@ -3394,7 +3177,7 @@ export namespace AutoMovieHumanF1 {
             placed.body.arm.name + ".mirror",
           );
     function past(mm: number): number {
-      return placed.station(BODY.arm.name, AutoMovieHumanF1Arm.knots[0]! + mm);
+      return placed.station(placed.body.arm.name, AutoMovieHumanF1Arm.knots[0]! + mm);
     }
     const chart: (p: readonly number[]) => IHumanTrunkChartPoint =
       trunkChart(placed);
@@ -3408,9 +3191,9 @@ export namespace AutoMovieHumanF1 {
       [
         past(0),
         past(Math.min(...AutoMovieHumanF1RootRails.arm) / 2),
-        past(RAIL_MM.arm),
-        past(2 * RAIL_MM.arm),
-        past(4 * RAIL_MM.arm),
+        past(params.bands.railMm.arm),
+        past(2 * params.bands.railMm.arm),
+        past(4 * params.bands.railMm.arm),
       ],
     );
     if (loft.chain === null)
@@ -3420,17 +3203,17 @@ export namespace AutoMovieHumanF1 {
       AutoMovieCoreNaturalSpline.periodic(
         AutoMovieHumanF1RootRails.forArm(side).map(
           (mm: number): number =>
-            (RAIL_MM.arm - mm) /
-            (RAIL_MM.arm - Math.min(...AutoMovieHumanF1RootRails.arm)),
+            (params.bands.railMm.arm - mm) /
+            (params.bands.railMm.arm - Math.min(...AutoMovieHumanF1RootRails.arm)),
         ),
       );
-    const columns: number = PARAMS.bands.shoulderColumns;
+    const columns: number = params.bands.shoulderColumns;
     const {
       armscyeMarginMm,
       armpitDropMm,
       armpitRoundMm,
       armpitSinkMm,
-    }: IHumanBodyConstructionParams["legacyPorts"] = PARAMS.legacyPorts;
+    }: IHumanBodyConstructionParams["legacyPorts"] = params.legacyPorts;
     const outline: [number, number][] = Array.from(
       { length: 4 * columns },
       (_: unknown, j: number): [number, number] => {
@@ -3463,12 +3246,13 @@ export namespace AutoMovieHumanF1 {
    */
   function legacyMammary(
     side: 1 | -1,
-    placed: IAutoMovieHumanF1.IAssembly = assemble(),
+    placed: IAutoMovieHumanF1.IAssembly,
+    params: IHumanBodyConstructionParams,
   ): IAutoMovieConstructionPortLoop {
     const family: IAutoMovieHumanConicLoft.IFamily = placed.body.breast;
     const first: number = family.knots[0]!;
-    const rail: number = first + RAIL_MM.breast;
-    const layerMm: number = PARAMS.sampling.layerMm;
+    const rail: number = first + params.bands.railMm.breast;
+    const layerMm: number = params.sampling.layerMm;
     const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
       { ...family, tips: undefined, reliefs: undefined },
       [first, rail, first + 2 * layerMm, first + 4 * layerMm],
@@ -3500,12 +3284,12 @@ export namespace AutoMovieHumanF1 {
     ];
     const chest: (clock: number) => number =
       AutoMovieCoreNaturalSpline.periodic([
-        ...PARAMS.legacyPorts.breastChestMm,
+        ...params.legacyPorts.breastChestMm,
       ]);
     const railAt: (t: number) => number[] = humanCalibratedSection(
       AutoMovieCoreLoftPoint.sampler(chain, rail),
     );
-    const columns: number = PARAMS.bands.shoulderColumns;
+    const columns: number = params.bands.shoulderColumns;
     const ring: number[][] = Array.from(
       { length: 4 * columns },
       (_: unknown, j: number): number[] => {
@@ -3550,7 +3334,8 @@ export namespace AutoMovieHumanF1 {
    * through this path.
    */
   function legacyNostril(
-    placed: IAutoMovieHumanF1.IAssembly = assemble(),
+    placed: IAutoMovieHumanF1.IAssembly,
+    params: IHumanBodyConstructionParams,
   ): IAutoMovieConstructionPortLoop {
     const family: IAutoMovieHumanConicLoft.IFamily = placed.body.nose;
     const first: number = family.knots[0]!;
@@ -3561,14 +3346,14 @@ export namespace AutoMovieHumanF1 {
     const far: number = first + Math.max(...NOSE_RAILS_MM);
     const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
       { ...family, tips: undefined, reliefs: undefined },
-      [first, (first + far) / 2, far, far + PARAMS.sampling.layerMm],
+      [first, (first + far) / 2, far, far + params.sampling.layerMm],
     );
     if (loft.chain === null)
       throw new Error("the nose's first stations do not loft");
     const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
     const chart: (p: readonly number[]) => IHumanTrunkChartPoint =
       trunkChart(placed);
-    const columns: number = PARAMS.bands.noseColumns;
+    const columns: number = params.bands.noseColumns;
     const ring: IHumanTrunkChartPoint[] = Array.from(
       { length: 4 * columns },
       (_: unknown, j: number): IHumanTrunkChartPoint => {
@@ -3589,7 +3374,7 @@ export namespace AutoMovieHumanF1 {
     const {
       noseMarginMm,
       noseSubnasalMm,
-    }: IHumanBodyConstructionParams["legacyPorts"] = PARAMS.legacyPorts;
+    }: IHumanBodyConstructionParams["legacyPorts"] = params.legacyPorts;
     return buildHumanPortLoopFromOutline(
       ring.map((p: IHumanTrunkChartPoint): [number, number] => [
         p.station,

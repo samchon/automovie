@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreConstruction, AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieCoreConstruction, AutoMovieCoreGeometry, AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionRealization,
+  IAutoMovieDetailedMeshRayCaster,
+  IAutoMovieHumanToothPlacement,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
 } from "@automovie/interface";
@@ -69,7 +72,7 @@ describe("humanOralSac", (): void => {
     const envelope: (x: number) => number = humanMouthArchEnvelope(mouth.teeth, 2);
     let front: number = -Infinity;
     for (const tooth of mouth.teeth) {
-      const crown = humanToothCrownSections(tooth);
+      const crown: ReturnType<typeof humanToothCrownSections> = humanToothCrownSections(tooth);
       for (const [above, half, labial] of crown.held) {
         for (const [a, b] of [[half, 0], [-half, 0], [0, labial]] as const) {
           const p: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
@@ -87,46 +90,31 @@ describe("humanOralSac", (): void => {
     assert.equal(envelope(front + 2.5), 0);
   });
 
-  // The lining's realized mesh, millimetres, and the distances along a ray from a point at which it crosses the lining.
-  const sac = humanOralSac(mouth, PARAMS);
-  const real = AutoMovieCoreConstruction.realize(
+  const sac: ReturnType<typeof humanOralSac> = humanOralSac(mouth, PARAMS);
+  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieCoreConstruction.realize(
     { name: sac.part.name, root: { type: "source", name: sac.part.name, source: sac.part.name } },
     { chord: 0.0002, sources: new Map([[sac.part.name, sac.part]]) },
   );
-  const crossings = (p: AutoMovieVector3Tuple, dir: AutoMovieVector3Tuple): number[] => {
-    const positions: ArrayLike<number> = real.mesh.positions;
-    const indices: ArrayLike<number> = real.mesh.indices;
-    const found: number[] = [];
-    for (let t: number = 0; t < indices.length; t += 3) {
-      const [a, b, c] = [0, 1, 2].map(
-        (k: number): AutoMovieVector3Tuple => [0, 1, 2].map(
-          (d: number): number => positions[3 * indices[t + k]! + d]! * 1000,
-        ) as AutoMovieVector3Tuple,
-      ) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
-      const e1 = AutoMovieCoreSolidVector.sub(b, a);
-      const e2 = AutoMovieCoreSolidVector.sub(c, a);
-      const h = AutoMovieCoreSolidVector.cross(dir, e2);
-      const det: number = AutoMovieCoreSolidVector.dot(e1, h);
-      if (Math.abs(det) < 1e-12) continue;
-      const o = AutoMovieCoreSolidVector.sub(p, a);
-      const u: number = AutoMovieCoreSolidVector.dot(o, h) / det;
-      if (u < 0 || u > 1) continue;
-      const q = AutoMovieCoreSolidVector.cross(o, e1);
-      const v: number = AutoMovieCoreSolidVector.dot(dir, q) / det;
-      if (v < 0 || u + v > 1) continue;
-      const along: number = AutoMovieCoreSolidVector.dot(e2, q) / det;
-      if (along > 0) found.push(along);
-    }
-    return found;
-  };
+  // Use one index over the unchanged lining in metres for every crown and
+  // roof probe. The smallest positive travel excludes hits at the origin.
+  const lining: IAutoMovieDetailedMeshRayCaster = AutoMovieCoreGeometry.createMeshRayCaster({
+    positions: real.mesh.positions,
+    indices: real.mesh.indices,
+    normals: null, uvs: null, skin: null,
+  });
+  function metres(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+    return [p[0] / 1000, p[1] / 1000, p[2] / 1000];
+  }
 
   test("realizes one closed lining that holds every crown", (): void => {
     assert.ok(sac.back < sac.front);
     assert.deepEqual(real.diagnostics, []);
     // A point is inside a closed surface when a ray from it crosses the surface an odd number of times.
-    const inside = (p: AutoMovieVector3Tuple): boolean => crossings(p, [0.31, 0.83, 0.47]).length % 2 === 1;
+    function inside(p: AutoMovieVector3Tuple): boolean {
+      return lining.allHits(metres(p), [0.31, 0.83, 0.47], Infinity, Number.MIN_VALUE).length % 2 === 1;
+    }
     for (const tooth of mouth.teeth) {
-      const crown = humanToothCrownSections(tooth);
+      const crown: ReturnType<typeof humanToothCrownSections> = humanToothCrownSections(tooth);
       const r: number = (1 + crown.shoulder) / 2;
       for (const [above, half, labial, lingual] of crown.held)
         for (const [a, b] of [[half, 0], [-half, 0], [0, labial], [0, -lingual], [r * half, r * labial], [-r * half, r * labial]] as const) {
@@ -146,7 +134,7 @@ describe("humanOralSac", (): void => {
     // The palate and the cheek meet the alveolar process at its gum, so above each upper molar's and premolar's neck the
     // lining stands within the gum's height and a mucosa, on the buccal side and the palatal; the palate falls on to the
     // central incisors' palatal gum too.
-    for (const tooth of mouth.teeth.filter((t) => t.jaw === "upper"
+    for (const tooth of mouth.teeth.filter((t: IAutoMovieHumanToothPlacement): boolean => t.jaw === "upper"
       && (t.crown.kind === "molar" || t.crown.kind === "premolar" || t.name.endsWith(".centralIncisor")))) {
       const plan: number = Math.hypot(tooth.out[0], tooth.out[2]);
       for (const sign of tooth.crown.kind === "incisor" ? [-1] : [1, -1]) {
@@ -156,7 +144,9 @@ describe("humanOralSac", (): void => {
           tooth.neck[1],
           tooth.neck[2] + (tooth.out[2] / plan) * reach,
         ];
-        const above: number = Math.min(...crossings(p, [0, 1, 0]));
+        const nearest: number | null = lining.nearest(metres(p), [0, 1, 0], Infinity, Number.MIN_VALUE);
+        assert.ok(nearest !== null, `${tooth.name} has no roof above its neck`);
+        const above: number = nearest * 1000;
         assert.ok(
           above <= HUMAN_MOUTH_PRIOR_GINGIVA + HUMAN_MOUTH_PRIOR_MUCOSA,
           `${tooth.name}'s ${sign > 0 ? "buccal" : "palatal"} neck lies ${above.toFixed(2)} mm under the lining`,
@@ -166,18 +156,18 @@ describe("humanOralSac", (): void => {
   });
 
   test("forms an upper convex hull over the cavity-to-dome cheek width knots without shrinking inside the arch", (): void => {
-    const knots = sac.part.front.positive.knots;
+    const knots: typeof sac.part.front.positive.knots = sac.part.front.positive.knots;
     // The pharyngeal rounded end precedes the cavity's first section (`sac.back`).
     // From the last rounded-end knot through the front pole, consecutive slopes
     // must be strictly decreasing (Andrew's monotone chain upper convex hull).
-    const startIdx: number = knots.findIndex((k): boolean => k.station >= sac.back - 1e-6);
+    const startIdx: number = knots.findIndex((k: (typeof knots)[number]): boolean => k.station >= sac.back - 1e-6);
     assert.ok(startIdx >= 1, `expected cavity start index >= 1, got ${startIdx}`);
-    const hull = knots.slice(startIdx - 1);
+    const hull: typeof knots = knots.slice(startIdx - 1);
     assert.ok(hull.length >= 3);
     for (let i: number = 1; i + 1 < hull.length; ++i) {
-      const a = hull[i - 1]!;
-      const b = hull[i]!;
-      const c = hull[i + 1]!;
+      const a: (typeof knots)[number] = hull[i - 1]!;
+      const b: (typeof knots)[number] = hull[i]!;
+      const c: (typeof knots)[number] = hull[i + 1]!;
       const cross: number =
         (b.station - a.station) * (c.value - b.value) -
         (b.value - a.value) * (c.station - b.station);

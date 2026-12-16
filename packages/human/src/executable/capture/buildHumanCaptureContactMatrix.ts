@@ -29,6 +29,7 @@ import * as THREE from "three";
 import type { HumanContactPieceVisitor } from "../../internal/self-contact/HumanContactPieceVisitor";
 import type { IHumanSelfContact } from "../../internal/self-contact/IHumanSelfContact";
 import type { IHumanSelfContactDepth } from "../../internal/self-contact/IHumanSelfContactDepth";
+import type { IHumanContactSource } from "../../internal/self-contact/IHumanContactSource";
 import type { IHumanContactInspection } from "../../internal/self-contact/IHumanContactInspection";
 import { readHumanContactWitness } from "../../internal/self-contact/readHumanContactWitness";
 import type { IHumanSelfContactPocket } from "../../internal/self-contact/IHumanSelfContactPocket";
@@ -85,6 +86,8 @@ export function buildHumanCaptureContactMatrix(input: {
    * pass `false` to skip WebGL readback during CPU-only self-contact surveys.
    */
   readback?: boolean;
+  /** Optional live occurrence reader owned by this capture until disposal. */
+  source?: IHumanContactSource;
   dispose: () => void;
 }): IHumanCaptureActionScene {
   const { person, prepared, instance, root, scene, camera } = input;
@@ -151,7 +154,7 @@ export function buildHumanCaptureContactMatrix(input: {
       if (pose.closeup !== null || !pose.views.includes(view.name))
         frames.push({ pose: index, action: actions[index]!, view, whole: true });
   const preparing: number = performance.now();
-  const contact: IHumanSelfContact = prepareHumanSelfContact(prepared);
+  const contact: IHumanSelfContact = prepareHumanSelfContact(prepared, input.source);
   const preparation: number = performance.now() - preparing;
   const probe: IAutoMovieHumanSkinInstance = prepared.instantiate();
   let readback: IAutoMovieRenderSkinReadback | undefined;
@@ -451,6 +454,7 @@ export function buildHumanCaptureContactMatrix(input: {
       }
     },
     dispose: (): void => {
+      input.source?.release();
       readback?.dispose();
       probe.dispose();
       input.dispose();

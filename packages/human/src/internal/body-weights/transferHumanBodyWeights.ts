@@ -41,23 +41,6 @@ export function transferHumanBodyWeights(
     denseRows,
     denseRowsCsr,
   }: IHumanBodyWeightBinding = input;
-  let minX: number = Infinity;
-  let minY: number = Infinity;
-  let minZ: number = Infinity;
-  let maxX: number = -Infinity;
-  let maxY: number = -Infinity;
-  let maxZ: number = -Infinity;
-  for (let i: number = 0; i < positions.length; i += 3) {
-    const x: number = positions[i]!;
-    const y: number = positions[i + 1]!;
-    const z: number = positions[i + 2]!;
-    if (x < minX) minX = x;
-    if (x > maxX) maxX = x;
-    if (y < minY) minY = y;
-    if (y > maxY) maxY = y;
-    if (z < minZ) minZ = z;
-    if (z > maxZ) maxZ = z;
-  }
   const sourcePalette: readonly AutoMovieSkinJoint[] =
     HUMAN_BODY_WEIGHTS_HM08.palette;
   const sourceCount: number = sourcePalette.length;
@@ -73,17 +56,33 @@ export function transferHumanBodyWeights(
     directSlot[i] = paletteIndex.get(joint) ?? -1;
     reflectedSlot[i] = paletteIndex.get(swapSkinJointSide(joint)) ?? -1;
   }
-  const slotTables: IHumanSkinSlotTables = prepareHumanSkinSlotTables(
-    palette,
-    paletteIndex,
-    "hips",
-  );
+
   const track: boolean = onSubStage !== undefined;
   const queryCounts:
     | { signedMeshCalls: number; kdSampleCalls: number }
     | undefined = track ? { signedMeshCalls: 0, kdSampleCalls: 0 } : undefined;
-  const query: ReturnType<typeof prepareHumanBodyWeightSlotQuery> =
-    prepareHumanBodyWeightSlotQuery(
+  // A locked face or lining has no body contribution. Do not require
+  // landmark registration, a bounding box or a donor search for it.
+  let query: ReturnType<typeof prepareHumanBodyWeightSlotQuery> | undefined;
+  function register(): ReturnType<typeof prepareHumanBodyWeightSlotQuery> {
+    let minX: number = Infinity;
+    let minY: number = Infinity;
+    let minZ: number = Infinity;
+    let maxX: number = -Infinity;
+    let maxY: number = -Infinity;
+    let maxZ: number = -Infinity;
+    for (let i: number = 0; i < positions.length; i += 3) {
+      const x: number = positions[i]!;
+      const y: number = positions[i + 1]!;
+      const z: number = positions[i + 2]!;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    return prepareHumanBodyWeightSlotQuery(
       HUMAN_BODY_WEIGHTS_HM08,
       input.jointPositions,
       Math.hypot(maxX - minX, maxY - minY, maxZ - minZ),
@@ -91,7 +90,8 @@ export function transferHumanBodyWeights(
       onSubStage,
       queryCounts,
     );
-  const tQuery: number = track ? performance.now() : 0;
+  }
+  let tQuery: number = track ? performance.now() : 0;
   const rowScratch: IHumanBodyWeightSlotScratch = {
     values: new Float64Array(sourceCount),
     used: new Int32Array(sourceCount),
@@ -99,12 +99,13 @@ export function transferHumanBodyWeights(
   };
   const mappedValues: Float64Array = new Float64Array(paletteCount);
   const mappedUsed: Int32Array = new Int32Array(paletteCount);
-  const entrySlots: Int32Array = new Int32Array(paletteCount);
-  const entryWeights: Float64Array = new Float64Array(paletteCount);
+  let slotTables: IHumanSkinSlotTables | undefined;
+  let entrySlots: Int32Array | undefined;
+  let entryWeights: Float64Array | undefined;
   const point: AutoMovieVector3Tuple = [0, 0, 0];
   const normal: AutoMovieVector3Tuple = [0, 0, 0];
   const missing: number[] = [];
-  const largest: Float64Array = new Float64Array(5);
+  let largest: Float64Array | undefined;
   let uniqueVertices: number = 0;
   let eligibleVertices: number = 0;
   let matchedVertices: number = 0;
@@ -138,11 +139,15 @@ export function transferHumanBodyWeights(
     normal[2] = zDir * normals[pOff + 2]!;
     // Source head weight is excluded by `sourceHeadSlot` so collar traces
     // cannot veto a matched body row while leaving the destination head mask intact.
+    if (query === undefined) {
+      const start: number = track ? performance.now() : 0;
+      query = register();
+      if (track) tQuery += performance.now() - start;
+    }
     if (!query(point, normal, rowScratch)) {
       missing.push(v);
       continue;
     }
-    if (track) ++matchedVertices;
     let mappedCount: number = 0;
     const rowValues: Float64Array = rowScratch.values;
     const rowUsed: Int32Array = rowScratch.used;
@@ -172,6 +177,14 @@ export function transferHumanBodyWeights(
         mappedValues[dst] = rowValues[s]!;
       }
     }
+    // Abdrashitov et al. (2023), §3.2 fixes only trusted rows in the
+    // Dirichlet solve. A geometric match with no corresponding body joint
+    // provides no boundary data, even if the destination has a head share.
+    if (mappedCount === 0) {
+      missing.push(v);
+      continue;
+    }
+    if (track) ++matchedVertices;
     if (head > 0) {
       let sum: number = 0;
       for (let i: number = 0; i < mappedCount; ++i)
@@ -224,10 +237,10 @@ export function transferHumanBodyWeights(
       mappedUsed,
       mappedCount,
       4,
-      slotTables,
-      largest,
-      entrySlots,
-      entryWeights,
+      slotTables ??= prepareHumanSkinSlotTables(palette, paletteIndex, "hips"),
+      largest ??= new Float64Array(5),
+      entrySlots ??= new Int32Array(paletteCount),
+      entryWeights ??= new Float64Array(paletteCount),
       boneIndices,
       weights,
       base4,

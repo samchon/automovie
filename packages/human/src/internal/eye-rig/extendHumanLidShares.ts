@@ -17,6 +17,7 @@ import type { IHumanLidRig } from "./IHumanLidRig";
  * @param rig Bound eyes and head shares, changed in place.
  * @param mesh Rest skin with owner charts.
  * @param coincident First vertex at each weld position.
+ * @param indices Ordered incident triangles, including welded copies.
  */
 export function extendHumanLidShares(
   rig: IHumanLidRig,
@@ -26,8 +27,9 @@ export function extendHumanLidShares(
   >,
   coincident: Int32Array,
   harmonicProfile?: IHumanHarmonicProfile,
+  indices: readonly number[] = mesh.indices,
 ): void {
-  const { positions, indices, coordinates, owners }: typeof mesh = mesh;
+  const { positions, coordinates, owners }: typeof mesh = mesh;
   // A fixed copy can appear after its host vertex in the weld order.
   const fixed: Map<number, number> = new Map();
   for (const v of rig.influence.keys()) {
@@ -40,7 +42,7 @@ export function extendHumanLidShares(
     side.vertices.forEach((v: number, i: number): void => {
       const node: number = coincident[v]!;
       const owner: string = owners[coordinates[3 * v]!]!;
-      if (owner === "trunk" && side.gaps[i]! > side.marginGap && indices.length !== 0) {
+      if (owner === "trunk" && side.gaps[i]! > side.marginGap && mesh.indices.length !== 0) {
         face.push(v);
         free[node] = 1;
       } else if (!fixed.has(node)) fixed.set(node, v);

@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { HUMAN_F1_EYE_PARAMS } from "../../head/HUMAN_F1_EYE_PARAMS";
+import { HUMAN_F1_CONSTRUCTION_PARAMS } from "./HUMAN_F1_CONSTRUCTION_PARAMS";
 import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
 import type { HumanF1NativeBuildRequest } from "../f1-native-build/HumanF1NativeBuildRequest";
 import type { HumanF1NativeBuildResult } from "../f1-native-build/HumanF1NativeBuildResult";
@@ -46,7 +46,7 @@ export namespace AutoMovieHumanF1NativeBuild {
     rootCalibrations: Map<string, IAutoMovieHumanF1NativeRoot.ICalibration>,
     projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner,
     breastProjection: AutoMovieHumanF1BreastProjection.IPrepared,
-    eyeParams: IHumanEyeConstructionParams = HUMAN_F1_EYE_PARAMS,
+    eyeParams: IHumanEyeConstructionParams = HUMAN_F1_CONSTRUCTION_PARAMS.head.eye,
     nostrilAdvance: IHumanNostrilAdvanceParams = HUMAN_F1_NOSTRIL_ADVANCE_PARAMS,
   ): Result {
     return buildHumanF1Native(

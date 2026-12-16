@@ -5,10 +5,18 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanBodySegmentName } from "./HumanBodySegmentName";
+import type { IHumanBodyHelperLaw } from "./IHumanBodyHelperLaw";
 import type { IHumanBodySegment } from "./IHumanBodySegment";
+import type { IHumanBodyWeightLaw } from "./IHumanBodyWeightLaw";
 
 /** A Human's body helpers, their pose-space drivers and their skin's share. */
 export interface IHumanBodyRig {
+  /** The segment assignments used to place helpers on this body. */
+  readonly helperLaws: readonly IHumanBodyHelperLaw[];
+
+  /** The families that actually redistribute skin weight on this body. */
+  readonly weightLaws: readonly IHumanBodyWeightLaw[];
+
   /** The helpers, parents before children, both sides. */
   helpers: IAutoMovieHelperBone[];
 

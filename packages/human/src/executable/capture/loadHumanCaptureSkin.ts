@@ -1,6 +1,9 @@
 import { AutoMovieCoreMath } from "@automovie/core";
-import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
+import type { IAutoMovieConstructionRealization as Realization, IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
+import { prepareHumanSkinInspection } from "../../internal/anatomical-source/prepareHumanSkinInspection";
+import type { IHumanContactSource } from "../../internal/self-contact/IHumanContactSource";
+import type { IHumanCaptureSkinHost } from "./IHumanCaptureSkinHost";
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanCaptureSkinFallback } from "./IHumanCaptureSkinFallback";
 
@@ -21,23 +24,36 @@ export async function loadHumanCaptureSkin(
     /** Preparation entry module path, relative to the production root. */
     entry: string;
     /** Construct the realized inputs when only the page itself can prepare. */
-    fallback: () => IHumanCaptureSkinFallback;
+    fallback: (onMesh?: Realization.IProps["onMesh"]) => IHumanCaptureSkinFallback;
+    /** Receive live provenance only if this page realizes the observed body. */
+    inspect?: (source: IHumanContactSource) => void;
   },
+  host: IHumanCaptureSkinHost = globalThis,
 ): Promise<IAutoMovieHumanPreparedSkin> {
-  if (typeof location === "undefined" || location.hostname !== "127.0.0.1") {
-    const offline: IHumanCaptureSkinFallback = hooks.fallback();
-    return AutoMovieHumanPreparedSkin.prepare(
-      offline.mesh,
-      offline.frames,
-      offline.options,
-    );
+  let observed: Realization.IMesh | undefined;
+  let reader: Realization.ITriangleReader | undefined;
+  function observe(mesh: Realization.IMesh, triangle: Realization.ITriangleReader): void {
+    observed = mesh;
+    reader = triangle;
   }
+  function realize(): IHumanCaptureSkinFallback {
+    return hooks.fallback(hooks.inspect === undefined ? undefined : observe);
+  }
+  function prepare(inputs: IHumanCaptureSkinFallback): IAutoMovieHumanPreparedSkin {
+    const { mesh, frames, options } = inputs;
+    if (hooks.inspect === undefined || observed !== mesh || reader === undefined)
+      return AutoMovieHumanPreparedSkin.prepare(mesh, frames, options);
+    const source: IHumanContactSource = prepareHumanSkinInspection(mesh, reader, frames, options);
+    hooks.inspect(source);
+    return source.prepared;
+  }
+  if (host.location?.hostname !== "127.0.0.1") return prepare(realize());
   // The local capture host accepts up to one GiB per archive.
   const maximumBytes: number = AutoMovieCoreMath.pow(1024, 3);
   const start: number = performance.now();
   // The last phase remains visible if a page times out before the final report.
   function phase(name: string): void {
-    console.info("human.skin.stage " + JSON.stringify({
+    host.console.info("human.skin.stage " + JSON.stringify({
       phase: name,
       elapsedMs: performance.now() - start,
     }));
@@ -69,7 +85,7 @@ export async function loadHumanCaptureSkin(
   }
   let payloadDigest: string | undefined;
   function report(result: IAutoMovieHumanPreparedSkin): IAutoMovieHumanPreparedSkin {
-    console.info("human.skin.cache " + JSON.stringify({
+    host.console.info("human.skin.cache " + JSON.stringify({
       identity, status, hashMs, realizeCalls, prepareCalls, prepareMs, bytes,
       version: AutoMovieHumanPreparedSkin.version, payloadDigest,
       totalMs: performance.now() - start,
@@ -78,7 +94,7 @@ export async function loadHumanCaptureSkin(
   }
   /** Read the archive when the store holds it; "absent" when it never can. */
   async function download(): Promise<Uint8Array | "absent" | null> {
-    const response: Response = await fetch(url, { cache: "no-store" });
+    const response: Response = await host.fetch(url, { cache: "no-store" });
     if (response.status === 204) {
       writable = true;
       if (response.headers.get("X-AutoMovie-Skin-Refusal") === "size")
@@ -119,7 +135,7 @@ export async function loadHumanCaptureSkin(
   // the archive before the response; any failure falls through to the page.
   try {
     phase("prepare-host");
-    const asked: Response = await fetch("/__automovie/human-skin/prepare", {
+    const asked: Response = await host.fetch("/__automovie/human-skin/prepare", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -141,15 +157,11 @@ export async function loadHumanCaptureSkin(
     status = `host prepare failed: ${String(error)}`;
   }
   phase("prepare");
-  const inputs: IHumanCaptureSkinFallback = hooks.fallback();
+  const inputs: IHumanCaptureSkinFallback = realize();
   ++realizeCalls;
   const begin: number = performance.now();
   ++prepareCalls;
-  const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
-    inputs.mesh,
-    inputs.frames,
-    inputs.options,
-  );
+  const prepared: IAutoMovieHumanPreparedSkin = prepare(inputs);
   prepareMs = performance.now() - begin;
   if (writable) {
     try {
@@ -170,7 +182,7 @@ export async function loadHumanCaptureSkin(
       payloadDigest = payloadHash(encoded);
       bytes = archive.size;
       phase("upload");
-      const saved: Response = await fetch(url, {
+      const saved: Response = await host.fetch(url, {
         method: "PUT",
         body: archive,
       });

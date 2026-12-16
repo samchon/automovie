@@ -1,7 +1,11 @@
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { IAutoMovieHumanArmPrior } from "@automovie/interface";
 
 import { HUMAN_HAND_POSTURE_FINGERS } from "../../hand/hand-posture/HUMAN_HAND_POSTURE_FINGERS";
 import { HUMAN_HAND_POSTURE_THUMB } from "../../hand/hand-posture/HUMAN_HAND_POSTURE_THUMB";
+import { humanF1JointsLowerarm } from "../../kinematics/f1-joints/humanF1JointsLowerarm";
+import { humanF1JointsUpperarm } from "../../kinematics/f1-joints/humanF1JointsUpperarm";
+import { humanArmLawDirection } from "../arm-law/humanArmLawDirection";
 
 /** The law's constants. */
 export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
@@ -13,7 +17,11 @@ export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
       0.22, 0.28606, 0.35971, 0.43261, 0.50439, 0.53982, 0.57412, 0.6401,
       0.70726, 0.77637, 0.84648, 0.93958, 1,
     ],
-    upper: [0.05234, -0.79451, 0.60499],
+    // Own: the reference bind, not a population estimate. Derived from the
+    // same joint origins as the native arm. Both half frames use +Z outward.
+    upper: humanArmLawDirection(
+      AutoMovieCoreSolidVector.sub(humanF1JointsLowerarm, humanF1JointsUpperarm),
+    ),
     lower: [0.63338, -0.58863, 0.50234],
     bias: [-2.38, -1.63, -1.94],
     upperLength: [9.4635, 0.527, 5.5908],

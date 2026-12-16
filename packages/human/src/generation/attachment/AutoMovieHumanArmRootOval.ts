@@ -9,19 +9,8 @@ import { humanArmRootOvalCurvature } from "../../internal/arm/arm-root-oval/huma
 import { humanArmRootOvalOutline } from "../../internal/arm/arm-root-oval/humanArmRootOvalOutline";
 
 /**
- * The arm's horizontal section at a height, the ellipse the arm's root is
- * made of, from the glenohumeral centre and the upper arm's girth radius.
- *
- * Below the glenohumeral centre the arm is a cylinder of radius R about an
- * axis abducted by the bind's angle from the vertical, so a horizontal cut is
- * an ellipse of forward half size R and lateral half size `R STRETCH`
- * (`AutoMovieHumanShoulderCap.STRETCH`) whose centre moves outward by
- * `tan(abduction)` and forward by the humerus' forward drift per mm of
- * descent, the arm prior's own bone. This is
- * the same size the arm's own construction reads the root from (its area
- * times the cosine of the bone's tilt is the circle's, generalization.md,
- * Arm and hand). Above the centre the deltoid cap takes over
- * (`AutoMovieHumanDeltoidCap`).
+ * Horizontal cut through the humeral cylinder and its deltoid continuation.
+ * The bind axis controls the centre drift and the orientation of the ellipse.
  */
 export namespace AutoMovieHumanArmRootOval {
   /**
@@ -30,6 +19,7 @@ export namespace AutoMovieHumanArmRootOval {
    * @param input The centre, radius and cap.
    * @param y Height, mm.
    * @returns The ellipse, or null where the arm has no root (at and above the shoulder point).
+   * @throws {RangeError} For a non-descending humerus, invalid height or unusable radius.
    */
   export function at(
     input: IAutoMovieHumanArmRootOval.IInput,
@@ -54,7 +44,7 @@ export namespace AutoMovieHumanArmRootOval {
   }
 
   /**
-   * The ellipse's curvature at its lateral extreme: `rz / rx^2`, 1/mm.
+   * Curvature at the lateral extreme, in inverse millimetres.
    *
    * @param oval The ellipse.
    * @returns The curvature.

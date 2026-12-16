@@ -7,7 +7,7 @@ import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
 
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
-import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams";
+import type { IHumanEyeGlobeParams } from "./IHumanEyeGlobeParams";
 import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";
 
 /**
@@ -46,7 +46,7 @@ interface ICachedEyeGlobeProfile {
 const EYE_GLOBE_PROFILE_CACHE_LIMIT: number = 32;
 const eyeGlobeProfileCache: Map<string, ICachedEyeGlobeProfile> = new Map();
 
-function eyeGlobeProfileCacheKey(params: IHumanEyeConstructionParams): string {
+function eyeGlobeProfileCacheKey(params: IHumanEyeGlobeParams): string {
   return [
     params.globeDiameterMm,
     params.limbalWidthMm,
@@ -59,7 +59,7 @@ function eyeGlobeProfileCacheKey(params: IHumanEyeConstructionParams): string {
 }
 
 export function humanEyeGlobeProfile(
-  params: IHumanEyeConstructionParams,
+  params: IHumanEyeGlobeParams,
 ): {
   readonly sections: IHumanEyeGlobeSection[];
   readonly cornealApexMm: number;
@@ -68,9 +68,9 @@ export function humanEyeGlobeProfile(
   const dims: IAutoMovieHumanEyeGlobe.IDimensions = humanEyeGlobeDimensions;
   const maxLimbalWidthMm: number =
     2 * Math.min(dims.limbusRadius, dims.radial - dims.limbusRadius);
-  if (!(params.globeDiameterMm > 0))
+  if (!(params.globeDiameterMm > 0 && Number.isFinite(params.globeDiameterMm)))
     throw new Error("eye globe profile requires positive globeDiameterMm");
-  if (!(params.capBlendMm > 0))
+  if (!(params.capBlendMm > 0 && Number.isFinite(params.capBlendMm)))
     throw new Error("eye globe profile requires positive capBlendMm");
   if (!(params.limbalWidthMm > 0 && params.limbalWidthMm < maxLimbalWidthMm))
     throw new Error(
@@ -81,13 +81,18 @@ export function humanEyeGlobeProfile(
     eyeGlobeProfileCache.get(cacheKey);
   if (cached !== undefined) {
     return {
-      sections: cached.sections.map(
-        (row: IHumanEyeGlobeSection): IHumanEyeGlobeSection => ({ ...row }),
-      ),
+      sections: cached.sections.slice(),
       cornealApexMm: cached.cornealApexMm,
       chamberDatumMm: cached.chamberDatumMm,
     };
   }
+  if (
+    !Number.isFinite(params.apexRecessionMm) ||
+    !Number.isFinite(params.equatorRecessionMm) ||
+    !Number.isFinite(params.posteriorRecessionMm) ||
+    !Number.isFinite(params.visibleCapAdvanceMm)
+  )
+    throw new Error("eye globe profile requires finite seating distances");
   const globe: IAutoMovieHumanEyeGlobe.IDerived = humanEyeGlobeDerive();
   const globeScale: number = params.globeDiameterMm / (2 * dims.radial);
   const anterior: (radius: number) => number = globeAnterior(
@@ -149,6 +154,16 @@ export function humanEyeGlobeProfile(
     },
   );
 
+  // A rotational loft has one section per axial station. Reversed samples
+  // would fold the meridian even if the two poles were still ordered.
+  let previous: number = -Infinity;
+  for (const section of sections) {
+    if (!(Number.isFinite(section.station) && section.station > previous))
+      throw new Error("eye globe profile requires increasing finite stations");
+    previous = section.station;
+    // The array belongs to its caller. Its scalar rows can be shared safely.
+    Object.freeze(section);
+  }
   const apexDepthMm: number = globe.apex * globeScale - params.apexRecessionMm;
   const cornealApexMm: number =
     apexDepthMm +
@@ -158,9 +173,7 @@ export function humanEyeGlobeProfile(
   if (eyeGlobeProfileCache.size >= EYE_GLOBE_PROFILE_CACHE_LIMIT)
     eyeGlobeProfileCache.clear();
   eyeGlobeProfileCache.set(cacheKey, {
-    sections: sections.map(
-      (row: IHumanEyeGlobeSection): IHumanEyeGlobeSection => ({ ...row }),
-    ),
+    sections: sections.slice(),
     cornealApexMm,
     chamberDatumMm,
   });

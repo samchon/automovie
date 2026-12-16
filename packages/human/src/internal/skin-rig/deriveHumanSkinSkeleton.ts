@@ -17,7 +17,6 @@ import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
-import type { IHumanSkinBoneSegment } from "./IHumanSkinBoneSegment";
 import { segmentFrameToQuaternion } from "./segmentFrameToQuaternion";
 
 const IDENTITY_AXES: readonly [
@@ -36,8 +35,8 @@ const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 /**
  * Derive the complete 55-bone humanoid skeleton, 6 VRM 1.0 roll-constrained
  * twist helpers, clinical joint axes (ISB conventions with exact bilateral
- * pseudovector symmetry), automatic clinical rest-frame calibration and 61
- * anatomical bone segments directly from a realized Human's segment frames
+ * pseudovector symmetry), automatic clinical rest-frame calibration and
+ * world joint positions directly from a realized Human's segment frames
  * (millimetres, right-handed +X forward, +Y up, +Z anatomical right).
  *
  * Spine subdivisions follow MPFB2 `rig.default.json` vertebral proportions
@@ -715,7 +714,7 @@ export function deriveHumanSkinSkeleton(
     },
   ];
 
-  // Build world positions and anatomical bone segments for all 61 joints.
+  // Keep only the registered origins used by transfer and the weight kernel.
   const jointPositions: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> =
     new Map();
   for (const entry of worldBones)
@@ -723,216 +722,12 @@ export function deriveHumanSkinSkeleton(
   for (const helper of rollHelpers)
     jointPositions.set(helper.name, [...byName.get(helper.parent)!.frame.origin]);
 
-  const originOf = (bone: AutoMovieHumanoidBone): AutoMovieVector3Tuple =>
-    byName.get(bone)!.frame.origin;
-
-  const segments: IHumanSkinBoneSegment[] = [
-    {
-      joint: "hips",
-      head: [pelvis.origin[0], pelvis.origin[1] - 0.08, 0],
-      tail: originOf("spine"),
-      radius: 0.14,
-    },
-    {
-      joint: "spine",
-      head: originOf("spine"),
-      tail: originOf("chest"),
-      radius: 0.12,
-    },
-    {
-      joint: "chest",
-      head: originOf("chest"),
-      tail: originOf("upperChest"),
-      radius: 0.135,
-    },
-    {
-      joint: "upperChest",
-      head: originOf("upperChest"),
-      tail: originOf("neck"),
-      radius: 0.13,
-    },
-    {
-      joint: "neck",
-      head: originOf("neck"),
-      tail: originOf("head"),
-      radius: 0.055,
-    },
-    {
-      joint: "head",
-      head: originOf("head"),
-      tail: [head.origin[0], head.origin[1] + 0.14, 0],
-      radius: 0.09,
-    },
-    {
-      joint: "jaw",
-      head: originOf("jaw"),
-      tail: [...jaw.incisor],
-      radius: 0.045,
-    },
-    {
-      joint: "leftEye",
-      head: originOf("leftEye"),
-      tail: [
-        originOf("leftEye")[0] + 0.014,
-        originOf("leftEye")[1],
-        originOf("leftEye")[2],
-      ],
-      radius: 0.013,
-    },
-    {
-      joint: "rightEye",
-      head: originOf("rightEye"),
-      tail: [
-        originOf("rightEye")[0] + 0.014,
-        originOf("rightEye")[1],
-        originOf("rightEye")[2],
-      ],
-      radius: 0.013,
-    },
-  ];
-
-  for (const side of ["left", "right"] as const) {
-    const sh = originOf(`${side}Shoulder` as AutoMovieHumanoidBone);
-    const ua = originOf(`${side}UpperArm` as AutoMovieHumanoidBone);
-    const la = originOf(`${side}LowerArm` as AutoMovieHumanoidBone);
-    const ha = originOf(`${side}Hand` as AutoMovieHumanoidBone);
-    const midUa = lerp3(ua, la, 0.45);
-    const midLa = lerp3(la, ha, 0.5);
-    const ul = originOf(`${side}UpperLeg` as AutoMovieHumanoidBone);
-    const ll = originOf(`${side}LowerLeg` as AutoMovieHumanoidBone);
-    const ft = originOf(`${side}Foot` as AutoMovieHumanoidBone);
-    const to = originOf(`${side}Toes` as AutoMovieHumanoidBone);
-    const midUl = lerp3(ul, ll, 0.35);
-
-    const midFinger = originOf(
-      `${side}MiddleProximal` as AutoMovieHumanoidBone,
-    );
-    const handTip = lerp3(ha, midFinger, 1.0);
-    const toeTip: AutoMovieVector3Tuple = [to[0] + 0.055, to[1] - 0.005, to[2]];
-
-    segments.push(
-      {
-        joint: `${side}Shoulder` as AutoMovieSkinJoint,
-        head: sh,
-        tail: ua,
-        radius: 0.075,
-      },
-      {
-        joint: `${side}UpperArmTwist` as AutoMovieSkinJoint,
-        head: ua,
-        tail: midUa,
-        radius: 0.05,
-      },
-      {
-        joint: `${side}UpperArm` as AutoMovieSkinJoint,
-        head: midUa,
-        tail: la,
-        radius: 0.045,
-      },
-      {
-        joint: `${side}LowerArmTwist` as AutoMovieSkinJoint,
-        head: la,
-        tail: midLa,
-        radius: 0.04,
-      },
-      {
-        joint: `${side}LowerArm` as AutoMovieSkinJoint,
-        head: midLa,
-        tail: ha,
-        radius: 0.032,
-      },
-      {
-        joint: `${side}Hand` as AutoMovieSkinJoint,
-        head: ha,
-        tail: handTip,
-        radius: 0.035,
-      },
-      {
-        joint: `${side}UpperLegTwist` as AutoMovieSkinJoint,
-        head: ul,
-        tail: midUl,
-        radius: 0.085,
-      },
-      {
-        joint: `${side}UpperLeg` as AutoMovieSkinJoint,
-        head: midUl,
-        tail: ll,
-        radius: 0.07,
-      },
-      {
-        joint: `${side}LowerLeg` as AutoMovieSkinJoint,
-        head: ll,
-        tail: ft,
-        radius: 0.055,
-      },
-      {
-        joint: `${side}Foot` as AutoMovieSkinJoint,
-        head: ft,
-        tail: to,
-        radius: 0.045,
-      },
-      {
-        joint: `${side}Toes` as AutoMovieSkinJoint,
-        head: to,
-        tail: toeTip,
-        radius: 0.025,
-      },
-    );
-
-    for (const finger of fingerDefs) {
-      const b0 = originOf(
-        `${side}${finger.prefix}${finger.segments[0].boneSuffix}` as AutoMovieHumanoidBone,
-      );
-      const b1 = originOf(
-        `${side}${finger.prefix}${finger.segments[1].boneSuffix}` as AutoMovieHumanoidBone,
-      );
-      const b2 = originOf(
-        `${side}${finger.prefix}${finger.segments[2].boneSuffix}` as AutoMovieHumanoidBone,
-      );
-      const d12: AutoMovieVector3Tuple = [
-        b2[0] - b1[0],
-        b2[1] - b1[1],
-        b2[2] - b1[2],
-      ];
-      const tip: AutoMovieVector3Tuple = [
-        b2[0] + d12[0] * 0.85,
-        b2[1] + d12[1] * 0.85,
-        b2[2] + d12[2] * 0.85,
-      ];
-      const rad: number = finger.prefix === "Thumb" ? 0.011 : 0.0085;
-      segments.push(
-        {
-          joint:
-            `${side}${finger.prefix}${finger.segments[0].boneSuffix}` as AutoMovieSkinJoint,
-          head: b0,
-          tail: b1,
-          radius: rad,
-        },
-        {
-          joint:
-            `${side}${finger.prefix}${finger.segments[1].boneSuffix}` as AutoMovieSkinJoint,
-          head: b1,
-          tail: b2,
-          radius: rad * 0.9,
-        },
-        {
-          joint:
-            `${side}${finger.prefix}${finger.segments[2].boneSuffix}` as AutoMovieSkinJoint,
-          head: b2,
-          tail: tip,
-          radius: rad * 0.8,
-        },
-      );
-    }
-  }
-
   return {
     skeleton: { id: skeletonId, bones },
     rollHelpers,
     jointAxes,
     restFrames,
     jointPositions,
-    segments,
   };
 }
 /**

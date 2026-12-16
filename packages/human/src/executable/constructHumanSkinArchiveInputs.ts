@@ -13,10 +13,10 @@ import type { IHumanContactRunner } from "../internal/self-contact/IHumanContact
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { AutoMovieHumanF1EyelidPort } from "../internal/native-body/f1/AutoMovieHumanF1EyelidPort";
-import { HUMAN_F1_EYE_PARAMS } from "../internal/head/HUMAN_F1_EYE_PARAMS";
 import { realizeHumanEyePieces } from "../internal/head/eye-construction/realizeHumanEyePieces";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
 import type { IHumanPieceTask } from "./IHumanPieceTask";
+import { createHumanEyePieceTask } from "./createHumanEyePieceTask";
 import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
 import { readHumanPieceGroups } from "./readHumanPieceGroups";
 
@@ -28,6 +28,7 @@ import { readHumanPieceGroups } from "./readHumanPieceGroups";
 export function constructHumanSkinArchiveInputs(
   spec: IHumanSkinPreparationSpec,
   hooks?: {
+    readonly onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"];
     readonly phase?: (name: string) => void;
     readonly onStage?: (stage: IAutoMovieHumanSkinPreparationStage) => void;
     readonly onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
@@ -47,6 +48,7 @@ export function constructHumanSkinArchiveInputs(
     undefined,
     undefined,
     profile,
+    spec.construction,
   );
   const overriddenPhaseFaces: ReadonlySet<string> | undefined =
     spec.grid === undefined
@@ -88,6 +90,8 @@ export function constructHumanSkinArchiveInputs(
   if (declared.mouth === undefined)
     throw new Error(`${person} declares no mouth to prepare its skin with`);
   const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;
+  const { eye, mouth: oral }: IHumanSkinPreparationSpec["construction"]["head"] =
+    spec.construction.head;
   const eyeGrid:
     | Map<string, IAutoMovieConstructionRealization.IFaceGrid>
     | undefined =
@@ -106,6 +110,7 @@ export function constructHumanSkinArchiveInputs(
         },
         {
           chord: spec.chord,
+          ...(hooks?.onMesh === undefined ? {} : { onMesh: hooks.onMesh }),
           ...(chords === undefined ? {} : { chords }),
           ...(grid === undefined ? {} : { grid }),
           sources: declared.sources,
@@ -129,21 +134,18 @@ export function constructHumanSkinArchiveInputs(
       tasks.push({
         group,
         mouth,
+        partStepMm: oral.partStepMm,
+        chord: spec.mouthLod?.chord ?? oral.partChordMm / 1000,
         ...(spec.mouthLod === undefined ? {} : { lod: spec.mouthLod }),
       });
-    tasks.push({
-      group: "eye",
-      frames: placed.frames,
-      chord: spec.piecesChord,
-      ...(eyeGrid === undefined ? {} : { grid: eyeGrid }),
-    });
+    tasks.push(createHumanEyePieceTask(placed, eye, spec.piecesChord, eyeGrid));
     const [body, replies] = hooks.runPieces(tasks, realizeBody);
     real = body;
     groups = readHumanPieceGroups(replies);
   } else real = realizeBody();
   const eyes: IAutoMovieHumanF1.IPiece[] = realizeHumanEyePieces(
     placed,
-    HUMAN_F1_EYE_PARAMS,
+    eye,
     real.chains,
     AutoMovieHumanF1EyelidPort.band,
     spec.piecesChord,
@@ -157,6 +159,7 @@ export function constructHumanSkinArchiveInputs(
           declared,
           profile,
           hydrateHumanSkinMouthLod(spec.mouthLod),
+          oral,
         )
       : groups.mouth;
   const phase: ((name: string) => void) | undefined = hooks?.phase;
@@ -186,7 +189,7 @@ export function constructHumanSkinArchiveInputs(
       eyePieces: eyes,
       mouthPieces,
       mouth,
-      faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared),
+      faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared, placed),
       diagnostics: real.diagnostics,
       pieceDiagnostics: Object.fromEntries(
         [...eyes, ...mouthPieces].map(

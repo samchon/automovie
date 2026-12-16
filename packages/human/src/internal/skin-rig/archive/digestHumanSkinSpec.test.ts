@@ -83,6 +83,23 @@ describe("digestHumanSkinSpec", (): void => {
     const identity: string = digestHumanSkinSpec(SPEC);
     const variants: IHumanSkinPreparationSpec[] = [
       { ...SPEC, revision: "specimen.mirror" },
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          nails: {
+            ...PARAMS.nails,
+            rows: [{ ...PARAMS.nails.rows[0]!, segment: "adjacent" }],
+          },
+        },
+      },
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          nails: { ...PARAMS.nails, chordMm: PARAMS.nails.chordMm / 2 },
+        },
+      },
       { ...SPEC, skeletonId: "another" },
       { ...SPEC, chord: 0.002 },
       { ...SPEC, chords: { trunk: 0.005, arm: 0.003 } },

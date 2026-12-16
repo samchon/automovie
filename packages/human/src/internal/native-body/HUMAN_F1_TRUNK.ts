@@ -2,9 +2,9 @@ import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
 import { humanConicReliefList } from "../conic/conic-relief/humanConicReliefList";
 import { humanConicReliefMirrored } from "../conic/conic-relief/humanConicReliefMirrored";
-import { humanConicSectionBilateral } from "../conic/conic-section/humanConicSectionBilateral";
 import { humanF1JointsAxisCrown } from "../kinematics/f1-joints/humanF1JointsAxisCrown";
 import { humanF1JointsAxisFloor } from "../kinematics/f1-joints/humanF1JointsAxisFloor";
+import { buildHumanTrunkWall } from "../trunk/trunk-section-family/buildHumanTrunkWall";
 import { humanF1PlacementDirection } from "./f1-placement/humanF1PlacementDirection";
 
 /*
@@ -21,42 +21,37 @@ import { humanF1PlacementDirection } from "./f1-placement/humanF1PlacementDirect
  * Source: the f1 reference body and head cut by this path's own planes over stations 28 to 912 mm, 885 sections 1 mm apart, every
  * second one withheld from the fit. Fitted offline by `test/src/reference-conics/FamilyConicBody.ts` (joint least squares over
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
- * 0.31 mm from it on average and at most 58.72 mm. 341 independent numbers.
+ * 0.31 mm from it on average and at most 58.72 mm. The two posterior
+ * shoulder columns agree at every measured station. Store that equality
+ * explicitly, retaining independent anterior observations.
  */
 export const HUMAN_F1_TRUNK: IAutoMovieHumanConicLoft.IFamily = {
   name: "trunk",
   centres: [humanF1JointsAxisFloor, humanF1JointsAxisCrown],
   halves: [],
   up: humanF1PlacementDirection("trunk.up"),
-  layout: humanConicSectionBilateral(1),
-  knots: [28, 40, 90, 116, 140, 190, 214, 276, 290, 314, 326, 418, 430, 446, 496, 522, 612, 624, 646, 658, 680, 696, 710, 716, 740, 792, 814, 834, 854, 874, 912],
-  values: [
-    // front (+u) extreme: u, mm
-    [132.86, 132.25, 125.61, 130.89, 136.99, 144.61, 148.62, 134.84, 131.44, 129.07, 127.78, 121.91, 118.02, 122.25, 125.58, 113.97, 60.81, 54.05, 46.34, 48.62, 56.23, 58.8, 83.9, 97.19, 119.11, 122.7, 117.42, 115.88, 115.88, 107.9, 77.23],
-    // median fullness f of the arc pair around anchor 1, share
-    [0.6497, 0.6485, 0.6471, 0.5534, 0.4884, 0.3786, 0.3544, 0.3916, 0.3802, 0.3626, 0.3785, 0.4247, 0.4353, 0.5134, 0.5465, 0.534, 0.2724, 0.3239, 0.2456, 0.2766, 0.367, 0.2739, 0.5899, 0.5344, 0.4276, 0.5424, 0.5101, 0.5172, 0.3915, 0.4205, 0.4892],
-    // side (+v) extreme: u, mm
-    [41.98, 35.95, 44.38, 42.25, 35.02, 35.09, 32, 38.72, 41.22, 43.72, 38.3, -3.37, -5.22, -10.78, 3.23, -29.47, -3.27, -16.68, -36.18, -23.99, -12.22, 4.11, -0.69, 15.79, 32.49, 6.49, 18.73, 5.41, 10.69, 8.75, 1.67],
-    // `trunk.head` and `trunk.collar` run periodically once round `[-pi, pi]` with bilateral symmetry across `0` and `pi`, removing the
-    // old back-of-head seam and separate `trunk.head.back` patch. `trunk.chin` fits the chin-cone bend at the head's 2.2 mm facet scale.
-    // From the axilla to the shoulder's top (496 to 624 mm) the side stands where the trunk ends without its arm, 147 to 153 mm, and the
-    // arm's loft leaves it (`AutoMovieHumanRootMerge`). The hull of trunk and arm stood at 149 to 181 mm there. `trunk.chest.front`, `.back` and
-    // `.side` are read again on this wall, in turn, against the reference medial of the arm (z under 143 mm above the axilla): 0.1 mm on average.
-    // side (+v) extreme: v, mm
-    [192.38, 191.46, 183.97, 178.52, 173.72, 164.57, 157.57, 135.09, 130.23, 121.96, 120.67, 135.62, 138.46, 141.11, 147, 148, 153, 139, 102.64, 82.14, 56.59, 53.31, 52.36, 56.63, 60.96, 79.52, 76.57, 78.52, 77.21, 74.07, 36.45],
-    // median fullness f of the arc pair around anchor 3, share
-    [0.5433, 0.5279, 0.5081, 0.4939, 0.489, 0.5335, 0.558, 0.5062, 0.497, 0.4895, 0.5009, 0.5211, 0.5453, 0.5511, 0.6191, 0.552, 0.4316, 0.4587, 0.5252, 0.5323, 0.4556, 0.4293, 0.3374, 0.3481, 0.3612, 0.2953, 0.426, 0.3968, 0.4318, 0.3962, 0.5071],
-    // back (-u) extreme: u, mm
-    [-86.77, -93.03, -106.41, -106.67, -102.4, -80.63, -67.1, -48.11, -47.83, -50.66, -52.79, -76.02, -77.97, -80.67, -91.16, -91.33, -81.45, -76.92, -64.11, -58.34, -49.66, -45.75, -44.57, -44.09, -43.79, -61.08, -70.79, -69.8, -67.46, -63.25, -26.52],
-    // shoulder rho of the arc after anchor 0, share
-    [0.6097, 0.5919, 0.5317, 0.4677, 0.4516, 0.5903, 0.5737, 0.5717, 0.5865, 0.5851, 0.6023, 0.4453, 0.4225, 0.434, 0.5913, 0.5485, 0.6574, 0.4567, 0.4838, 0.4453, 0.3516, 0.6789, 0.1608, 0.3102, 0.4982, 0.4901, 0.4055, 0.308, 0.464, 0.3843, 0.6311],
-    // shoulder rho of the arc after anchor 1, share
-    [0.611, 0.5929, 0.5328, 0.4695, 0.4536, 0.592, 0.575, 0.5719, 0.5869, 0.5862, 0.6033, 0.4457, 0.423, 0.4348, 0.5918, 0.5488, 0.6593, 0.4596, 0.4839, 0.446, 0.3515, 0.6782, 0.1607, 0.31, 0.4985, 0.4903, 0.4054, 0.308, 0.4642, 0.3836, 0.6314],
-    // shoulder rho of the arc after anchor 2, share
-    [0.6029, 0.608, 0.4807, 0.3868, 0.3817, 0.4587, 0.4563, 0.5076, 0.4982, 0.4598, 0.5034, 0.5078, 0.4711, 0.5676, 0.6034, 0.728, 0.4705, 0.3883, 0.5069, 0.4158, 0.4253, 0.5663, 0.4506, 0.5259, 0.5854, 0.3903, 0.4935, 0.4878, 0.5054, 0.4811, 0.8132],
-    // shoulder rho of the arc after anchor 3, share
-    [0.6029, 0.608, 0.4807, 0.3868, 0.3817, 0.4587, 0.4563, 0.5076, 0.4982, 0.4598, 0.5034, 0.5078, 0.4711, 0.5676, 0.6034, 0.728, 0.4705, 0.3883, 0.5069, 0.4158, 0.4253, 0.5663, 0.4506, 0.5259, 0.5854, 0.3903, 0.4935, 0.4878, 0.5054, 0.4811, 0.8132],
-  ],
+  ...buildHumanTrunkWall({
+    stations: [28, 40, 90, 116, 140, 190, 214, 276, 290, 314, 326, 418, 430, 446, 496, 522, 612, 624, 646, 658, 680, 696, 710, 716, 740, 792, 814, 834, 854, 874, 912],
+    front: [132.86, 132.25, 125.61, 130.89, 136.99, 144.61, 148.62, 134.84, 131.44, 129.07, 127.78, 121.91, 118.02, 122.25, 125.58, 113.97, 60.81, 54.05, 46.34, 48.62, 56.23, 58.8, 83.9, 97.19, 119.11, 122.7, 117.42, 115.88, 115.88, 107.9, 77.23],
+    back: [-86.77, -93.03, -106.41, -106.67, -102.4, -80.63, -67.1, -48.11, -47.83, -50.66, -52.79, -76.02, -77.97, -80.67, -91.16, -91.33, -81.45, -76.92, -64.11, -58.34, -49.66, -45.75, -44.57, -44.09, -43.79, -61.08, -70.79, -69.8, -67.46, -63.25, -26.52],
+    // From axilla to shoulder these are trunk-only contacts at the arm
+    // opening. Measuring the outer arm would include an attached limb.
+    positive: {
+      contact: [41.98, 35.95, 44.38, 42.25, 35.02, 35.09, 32, 38.72, 41.22, 43.72, 38.3, -3.37, -5.22, -10.78, 3.23, -29.47, -3.27, -16.68, -36.18, -23.99, -12.22, 4.11, -0.69, 15.79, 32.49, 6.49, 18.73, 5.41, 10.69, 8.75, 1.67],
+      reach: [192.38, 191.46, 183.97, 178.52, 173.72, 164.57, 157.57, 135.09, 130.23, 121.96, 120.67, 135.62, 138.46, 141.11, 147, 148, 153, 139, 102.64, 82.14, 56.59, 53.31, 52.36, 56.63, 60.96, 79.52, 76.57, 78.52, 77.21, 74.07, 36.45],
+      front: {
+        median: [0.6497, 0.6485, 0.6471, 0.5534, 0.4884, 0.3786, 0.3544, 0.3916, 0.3802, 0.3626, 0.3785, 0.4247, 0.4353, 0.5134, 0.5465, 0.534, 0.2724, 0.3239, 0.2456, 0.2766, 0.367, 0.2739, 0.5899, 0.5344, 0.4276, 0.5424, 0.5101, 0.5172, 0.3915, 0.4205, 0.4892],
+        axial: [0.6097, 0.5919, 0.5317, 0.4677, 0.4516, 0.5903, 0.5737, 0.5717, 0.5865, 0.5851, 0.6023, 0.4453, 0.4225, 0.434, 0.5913, 0.5485, 0.6574, 0.4567, 0.4838, 0.4453, 0.3516, 0.6789, 0.1608, 0.3102, 0.4982, 0.4901, 0.4055, 0.308, 0.464, 0.3843, 0.6311],
+        lateral: [0.611, 0.5929, 0.5328, 0.4695, 0.4536, 0.592, 0.575, 0.5719, 0.5869, 0.5862, 0.6033, 0.4457, 0.423, 0.4348, 0.5918, 0.5488, 0.6593, 0.4596, 0.4839, 0.446, 0.3515, 0.6782, 0.1607, 0.31, 0.4985, 0.4903, 0.4054, 0.308, 0.4642, 0.3836, 0.6314],
+      },
+      back: {
+        median: [0.5433, 0.5279, 0.5081, 0.4939, 0.489, 0.5335, 0.558, 0.5062, 0.497, 0.4895, 0.5009, 0.5211, 0.5453, 0.5511, 0.6191, 0.552, 0.4316, 0.4587, 0.5252, 0.5323, 0.4556, 0.4293, 0.3374, 0.3481, 0.3612, 0.2953, 0.426, 0.3968, 0.4318, 0.3962, 0.5071],
+        axial: [0.6029, 0.608, 0.4807, 0.3868, 0.3817, 0.4587, 0.4563, 0.5076, 0.4982, 0.4598, 0.5034, 0.5078, 0.4711, 0.5676, 0.6034, 0.728, 0.4705, 0.3883, 0.5069, 0.4158, 0.4253, 0.5663, 0.4506, 0.5259, 0.5854, 0.3903, 0.4935, 0.4878, 0.5054, 0.4811, 0.8132],
+        lateral: "equal",
+      },
+    },
+    negative: "mirror",
+  }),
 
   // The part closes in a point at `tip`, the station where the reference's own loop vanishes; its cap starts at `from`.
   tips: [null, { from: 906, tip: 918.88, centre: [16, 0], own: true }],

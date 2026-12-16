@@ -1,6 +1,5 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import { humanF1JointsArmRoot } from "../../kinematics/f1-joints/humanF1JointsArmRoot";
 import { humanF1JointsArmTurn } from "../../kinematics/f1-joints/humanF1JointsArmTurn";
 import { humanF1JointsHand } from "../../kinematics/f1-joints/humanF1JointsHand";
@@ -8,6 +7,7 @@ import { humanF1JointsHandEnd } from "../../kinematics/f1-joints/humanF1JointsHa
 import { humanF1JointsLowerarm } from "../../kinematics/f1-joints/humanF1JointsLowerarm";
 import { humanF1JointsMiddle1 } from "../../kinematics/f1-joints/humanF1JointsMiddle1";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { buildHumanDistalWall } from "../../limbs/distal-wall/buildHumanDistalWall";
 
 /**
  * f1's hand tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -30,55 +30,128 @@ export const HUMAN_F1_HAND: IAutoMovieHumanConicLoft.IFamily = {
   centres: [humanF1JointsArmRoot, humanF1JointsArmTurn, humanF1JointsLowerarm, humanF1JointsHand, humanF1JointsMiddle1, humanF1JointsHandEnd],
   halves: [65,30,10,22],
   up: humanF1PlacementDirection("hand.up"),
-  layout: humanConicSectionLimb(1),
-  knots: [448, 468, 492, 508, 521.5, 540, 552, 564, 576, 595],
-  values: [
-    // front (+u) extreme: u, mm
-    [22.7, 24.23, 26.98, 29.9, 37.32, 47.92, 54.39, 41.39, 34.36, 34.17],
-    // front (+u) extreme: v, mm
-    [-4.51, -4.57, 0.57, 9.46, 16.8, 25, 20.97, 13.14, 9.02, 5.17],
-    // Laid again (construction.md, Repair: the wall): at 552 and 564 mm four fields stood near their chord, the fullness about anchor 1 at
-    // 0.163 and about anchor 7 at 0.202 (552), the shoulder after anchor 0 at 0.0598 (564) and after anchor 7 at 0.1225 and 0.1214 (552,
-    // 564). Between its sound neighbours either side the wall waved with them: the palm net's casts asked for +4.6 mm at 562, -4.2 at
-    // 564 to 566 and +9.5 at 572 (`FamilyConicBody.ts hand --refit-reliefs=hand.palm --relief-dump`), and the net drew four ridges across
-    // the palm (`hand.low-oblique`). Each is now the straight run between its sound neighbours at 540 and 564 or 576 mm.
-    // median fullness f of the arc pair around anchor 1, share
-    [0.3685, 0.3783, 0.3618, 0.4858, 0.5704, 0.3075, 0.3153, 0.323, 0.4118, 0.2746],
-    // side (+v) extreme: u, mm
-    [-10.96, -8.59, 0.54, -0.03, 11.09, 36.08, 42.97, 17.15, -27.15, -31.32],
-    // side (+v) extreme: v, mm
-    [26.79, 23.68, 21.08, 24.15, 30.8, 35.45, 36.78, 32.38, 27, 29.32],
-    // median fullness f of the arc pair around anchor 3, share
-    [0.4413, 0.4951, 0.5798, 0.5456, 0.484, 0.4496, 0.4105, 0.4161, 0.4759, 0.5229],
-    // back (-u) extreme: u, mm
-    [-32.49, -29.09, -25.98, -27.1, -31.2, -35.66, -37.41, -40.06, -41.94, -43.96],
-    // back (-u) extreme: v, mm
-    [8.19, 5.65, -2.05, 7.53, 12.49, 16.48, 18.14, 18.76, 19.69, 19.69],
-    // median fullness f of the arc pair around anchor 5, share
-    [0.4642, 0.5262, 0.5167, 0.5028, 0.4212, 0.3811, 0.3756, 0.3305, 0.2392, 0.1911],
-    // side (-v) extreme: u, mm
-    [-1.69, 2.21, 0.93, 5, 2.46, 4.43, 8.48, 6.87, 3.34, 2.19],
-    // side (-v) extreme: v, mm
-    [-22.17, -20.27, -17.35, -14.62, -12.63, -10.76, -10.02, -9.03, -9.47, -8.06],
-    // median fullness f of the arc pair around anchor 7, share
-    [0.4617, 0.4111, 0.4675, 0.3963, 0.3688, 0.3128, 0.3282, 0.3436, 0.5041, 0.4858],
-    // shoulder rho of the arc after anchor 0, share
-    [0.4856, 0.4644, 0.5144, 0.4871, 0.4169, 0.422, 0.4084, 0.4417, 0.4749, 0.6462],
-    // shoulder rho of the arc after anchor 1, share
-    [0.49, 0.5097, 0.5312, 0.554, 0.5366, 0.4908, 0.5043, 0.4606, 0.5098, 0.4744],
-    // shoulder rho of the arc after anchor 2, share
-    [0.4856, 0.5014, 0.4719, 0.5187, 0.5241, 0.4587, 0.3896, 0.4757, 0.4286, 0.5798],
-    // shoulder rho of the arc after anchor 3, share
-    [0.4937, 0.5011, 0.5088, 0.4815, 0.4891, 0.5568, 0.5493, 0.6337, 0.5124, 0.5356],
-    // shoulder rho of the arc after anchor 4, share
-    [0.4428, 0.4983, 0.504, 0.5155, 0.4903, 0.5328, 0.5505, 0.6021, 0.6444, 0.4166],
-    // shoulder rho of the arc after anchor 5, share
-    [0.4938, 0.4862, 0.4975, 0.4983, 0.4552, 0.442, 0.5697, 0.5611, 0.5735, 0.4374],
-    // shoulder rho of the arc after anchor 6, share
-    [0.5166, 0.5028, 0.5124, 0.4266, 0.5317, 0.4921, 0.4804, 0.5496, 0.4036, 0.5764],
-    // shoulder rho of the arc after anchor 7, share
-    [0.5171, 0.4603, 0.4944, 0.39, 0.436, 0.5394, 0.5064, 0.4734, 0.4404, 0.3501],
-  ],
+  // Laid again (construction.md, Repair: the wall): at 552 and 564 mm four fields stood near their chord, the fullness about anchor 1 at
+  // 0.163 and about anchor 7 at 0.202 (552), the shoulder after anchor 0 at 0.0598 (564) and after anchor 7 at 0.1225 and 0.1214 (552,
+  // 564). Between its sound neighbours either side the wall waved with them: the palm net's casts asked for +4.6 mm at 562, -4.2 at
+  // 564 to 566 and +9.5 at 572 (`FamilyConicBody.ts hand --refit-reliefs=hand.palm --relief-dump`), and the net drew four ridges across
+  // the palm (`hand.low-oblique`). Each is now the straight run between its sound neighbours at 540 and 564 or 576 mm.
+  // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
+  // The centre and tangential offsets can fall on half divisions.
+  ...buildHumanDistalWall(
+    [
+      {
+        stationMm: 448,
+        depth: 5519,
+        breadth: 4896,
+        centre: [-489.5, 231],
+        contour: {
+          contacts: [-682, -606.5, 588, 320.5],
+          medians: [0.3685, 0.4413, 0.4642, 0.4617],
+          shoulders: [0.4856, 0.49, 0.4856, 0.4937, 0.4428, 0.4938, 0.5166, 0.5171],
+        },
+      },
+      {
+        stationMm: 468,
+        depth: 5332,
+        breadth: 4395,
+        centre: [-243, 170.5],
+        contour: {
+          contacts: [-627.5, -616, 394.5, 464],
+          medians: [0.3783, 0.4951, 0.5262, 0.4111],
+          shoulders: [0.4644, 0.5097, 0.5014, 0.5011, 0.4983, 0.4862, 0.5028, 0.4603],
+        },
+      },
+      {
+        stationMm: 492,
+        depth: 5296,
+        breadth: 3843,
+        centre: [50, 186.5],
+        contour: {
+          contacts: [-129.5, 4, -391.5, 43],
+          medians: [0.3618, 0.5798, 0.5167, 0.4675],
+          shoulders: [0.5144, 0.5312, 0.4719, 0.5088, 0.504, 0.4975, 0.5124, 0.4944],
+        },
+      },
+      {
+        stationMm: 508,
+        depth: 5700,
+        breadth: 3877,
+        centre: [140, 476.5],
+        contour: {
+          contacts: [469.5, -143, 276.5, 360],
+          medians: [0.4858, 0.5456, 0.5028, 0.3963],
+          shoulders: [0.4871, 0.554, 0.5187, 0.4815, 0.5155, 0.4983, 0.4266, 0.39],
+        },
+      },
+      {
+        stationMm: 521.5,
+        depth: 6852,
+        breadth: 4343,
+        centre: [306, 908.5],
+        contour: {
+          contacts: [771.5, 803, 340.5, -60],
+          medians: [0.5704, 0.484, 0.4212, 0.3688],
+          shoulders: [0.4169, 0.5366, 0.5241, 0.4891, 0.4903, 0.4552, 0.5317, 0.436],
+        },
+      },
+      {
+        stationMm: 540,
+        depth: 8358,
+        breadth: 4621,
+        centre: [613, 1234.5],
+        contour: {
+          contacts: [1265.5, 2995, 413.5, -170],
+          medians: [0.3075, 0.4496, 0.3811, 0.3128],
+          shoulders: [0.422, 0.4908, 0.4587, 0.5568, 0.5328, 0.442, 0.4921, 0.5394],
+        },
+      },
+      {
+        stationMm: 552,
+        depth: 9180,
+        breadth: 4680,
+        centre: [849, 1338],
+        contour: {
+          contacts: [759, 3448, 476, -1],
+          medians: [0.3153, 0.4105, 0.3756, 0.3282],
+          shoulders: [0.4084, 0.5043, 0.3896, 0.5493, 0.5505, 0.5697, 0.4804, 0.5064],
+        },
+      },
+      {
+        stationMm: 564,
+        depth: 8145,
+        breadth: 4141,
+        centre: [66.5, 1167.5],
+        contour: {
+          contacts: [146.5, 1648.5, 708.5, 620.5],
+          medians: [0.323, 0.4161, 0.3305, 0.3436],
+          shoulders: [0.4417, 0.4606, 0.4757, 0.6337, 0.6021, 0.5611, 0.5496, 0.4734],
+        },
+      },
+      {
+        stationMm: 576,
+        depth: 7630,
+        breadth: 3647,
+        centre: [-379, 876.5],
+        contour: {
+          contacts: [25.5, -2336, 1092.5, 713],
+          medians: [0.4118, 0.4759, 0.2392, 0.5041],
+          shoulders: [0.4749, 0.5098, 0.4286, 0.5124, 0.6444, 0.5735, 0.4036, 0.4404],
+        },
+      },
+      {
+        stationMm: 595,
+        depth: 7813,
+        breadth: 3738,
+        centre: [-489.5, 1063],
+        contour: {
+          contacts: [-546, -2642.5, 906, 708.5],
+          medians: [0.2746, 0.5229, 0.1911, 0.4858],
+          shoulders: [0.6462, 0.4744, 0.5798, 0.5356, 0.4166, 0.4374, 0.5764, 0.3501],
+        },
+      },
+    ],
+    100,
+  ),
 
   // The hand closes as a dome the fingers leave (`AutoMovieHumanRootMerge`). Its skin shows in the webs, which the reference reads 4 to 8 mm past
   // the fingers' forks: 605.5 mm puts all three there. The dome gathers palmar of the path, since the web's edge lies nearer the palm.

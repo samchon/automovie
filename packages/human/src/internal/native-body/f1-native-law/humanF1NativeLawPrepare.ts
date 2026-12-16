@@ -9,7 +9,7 @@ import type { AutoMovieHumanF1BreastProjection } from "../f1/AutoMovieHumanF1Bre
 import type { AutoMovieHumanF1NativeCalibration } from "../f1/AutoMovieHumanF1NativeCalibration";
 import { humanF1NativeCalibrationReadReference } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationReadReference";
 import { humanF1BreastProjectionPrepare } from "../../chest/f1-breast-projection/humanF1BreastProjectionPrepare";
-import { HUMAN_F1_EYE_PARAMS } from "../../head/HUMAN_F1_EYE_PARAMS";
+import { HUMAN_F1_CONSTRUCTION_PARAMS } from "../f1/HUMAN_F1_CONSTRUCTION_PARAMS";
 import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
 import type { HumanF1NativeBuildResult } from "../f1-native-build/HumanF1NativeBuildResult";
 import { buildHumanF1Native } from "../f1-native-build/buildHumanF1Native";
@@ -22,7 +22,7 @@ import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostri
 export function humanF1NativeLawPrepare(
   original: IAutoMovieHumanF1.IAssembly,
   originals: ReadonlyMap<string, IAutoMovieViewPart>,
-  eyeParams: IHumanEyeConstructionParams = HUMAN_F1_EYE_PARAMS,
+  eyeParams: IHumanEyeConstructionParams = HUMAN_F1_CONSTRUCTION_PARAMS.head.eye,
   nostrilAdvance: IHumanNostrilAdvanceParams = HUMAN_F1_NOSTRIL_ADVANCE_PARAMS,
 ): IAutoMovieHumanF1NativeLaw.IPrepared {
   const began: number = performance.now();

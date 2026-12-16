@@ -8,11 +8,15 @@ import { validateHumanDigitRootSpec } from "./validateHumanDigitRootSpec";
  */
 export function resolveHumanDigitRoot(
   digit: string,
+  limb: "arm" | "leg",
   params: IHumanDigitRootSetParams,
 ): IHumanDigitRootSpec {
-  const found: IHumanDigitRootSpec | undefined =
-    params.arm.find((entry: IHumanDigitRootSpec): boolean => entry.digit === digit) ??
-    params.leg.find((entry: IHumanDigitRootSpec): boolean => entry.digit === digit);
+  let found: IHumanDigitRootSpec | undefined;
+  for (const entry of params[limb]) {
+    if (entry.digit !== digit) continue;
+    if (found !== undefined) throw new Error("duplicate digit root " + digit);
+    found = entry;
+  }
   if (found === undefined)
     throw new Error("digit root set has no entry for " + digit);
   validateHumanDigitRootSpec(found);

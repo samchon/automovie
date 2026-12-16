@@ -1,9 +1,46 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
 import { createHumanBodyWeightDenseRows } from "./createHumanBodyWeightDenseRows";
 import { inpaintHumanBodyWeights } from "./inpaintHumanBodyWeights";
+
+test("a large fan grows one row of stiffness products independently of unrelated vertices", (): void => {
+  const spokes: number = 96;
+  const count: number = 4096;
+  const positions: number[] = new Array<number>(3 * count).fill(0);
+  const indices: number[] = [];
+  const boneIndices: number[] = new Array<number>(4 * count).fill(0);
+  const weights: number[] = new Array<number>(4 * count).fill(0);
+  for (let i: number = 0; i < spokes; ++i) {
+    const angle: number = 2 * Math.PI * i / spokes;
+    const v: number = 1 + i;
+    positions[3 * v] = Math.cos(angle);
+    positions[3 * v + 1] = Math.sin(angle);
+    indices.push(0, v, 1 + (v % spokes));
+    boneIndices[4 * v] = i % 3;
+    weights[4 * v] = 1;
+  }
+  let bytes: number = 0;
+  inpaintHumanBodyWeights({
+    positions, normals: [], indices, weights, boneIndices,
+    coincident: Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
+    jointPositions: new Map(),
+    palette: ["hips", "spine", "chest"],
+    paletteIndex: new Map([["hips", 0], ["spine", 1], ["chest", 2]]),
+  }, [0], (entry: IHumanSkinSubStageProfile): void => {
+    bytes = entry.counts!.quadraticRowBytes!;
+  });
+  // A one-spoke rotation permutes the three boundary channels. The
+  // unique central value is their mean. Allow 1e-12 per unit for trig
+  // roundoff and the two reductions over 96 nearly equal sectors.
+  assert.deepEqual(new Set(boneIndices.slice(0, 3)), new Set([0, 1, 2]));
+  for (let k: number = 0; k < 3; ++k)
+    assert.ok(Math.abs(weights[k]! - 1 / 3) < 1e-12);
+  // One integer and one double per touched column with <2x growth slack.
+  assert.ok(bytes >= (spokes + 1) * 12 && bytes < (spokes + 1) * 24);
+});
 
 test("welded fans preserve independent boundary means across empty stiffness rows", (): void => {
   // Fourfold symmetry and linearity give the arithmetic mean at each centre.

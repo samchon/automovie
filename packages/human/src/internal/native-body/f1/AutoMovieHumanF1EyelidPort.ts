@@ -6,14 +6,13 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { HUMAN_F1_EYE_PARAMS } from "../../head/HUMAN_F1_EYE_PARAMS";
 import type { IHumanEyelidPortParams } from "../../head/eyelid-port/IHumanEyelidPortParams";
 import { attachHumanEyelidPort } from "../../head/eyelid-port/attachHumanEyelidPort";
 import { humanEyelidPortBand } from "../../head/eyelid-port/humanEyelidPortBand";
 
 /**
  * Bilateral eyelid port attachment delegating to the general parameterized
- * builder with the F1 specimen eyelid preset as the default argument.
+ * builder using the supplied eyelid margins.
  */
 export namespace AutoMovieHumanF1EyelidPort {
   /** The eyelid band certifies that the corresponding pocket was admitted. */
@@ -22,15 +21,15 @@ export namespace AutoMovieHumanF1EyelidPort {
   }
 
   /**
-   * Attach both eyelid bands from injected frontal arch parameters (defaulting
-   * to the F1 specimen preset) between the head wall and the orbital pockets.
+   * Attach both eyelid bands from injected frontal arch parameters
+   * between the head wall and the orbital pockets.
    */
   export function attach(
     placed: IAutoMovieHumanF1.IAssembly,
     host: IAutoMovieConstructionNode,
     trunk: IAutoMovieViewPart,
     pockets: readonly [IAutoMovieViewPart, IAutoMovieViewPart],
-    params: IHumanEyelidPortParams = HUMAN_F1_EYE_PARAMS.eyelidPort,
+    params: IHumanEyelidPortParams,
     hostSurface?: IAutoMovieSolidSurface,
     lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
   ): IAutoMovieConstructionNode {

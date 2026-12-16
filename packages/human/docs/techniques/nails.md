@@ -1,6 +1,8 @@
 # Nails
 
-The named nail tests record checks from the original investigation. Use [Verification](../../.agents/skills/verification/SKILL.md) for the current skin checks.
+The original investigations below use historical test and wiring names, including the retired `AutoMovieHumanF1Nails` adapter. For current skin checks, see [Verification](../../.agents/skills/verification/SKILL.md).
+
+For each requested digit, `resolveHumanDigitNailParams` selects one row by digit name. Its distal frame, the digit wall and that row with its solver and sampling settings determine cache identity. A miss calls `buildHumanDigitNail` and applies the result with `applyHumanNailBed`. The full set of rows lives in `HUMAN_F1_NAILS_PARAMS`.
 
 The plan for the twenty nails of the f1 figure: what stands on the figure and on the reference today, what the literature and other parametric bodies give, the construction chosen and why, the law, the premises of the operators with today's values, and the one test round. [Every joint in one shot](joints-one-shot.md) lists the nail folds as outside its inventory; this note owns them.
 
@@ -17,7 +19,7 @@ Runs named below, all under `packages/human/.shots/nails`: `survey` is `2026-11-
 
 ## In the figure
 
-The figure carries the nails as [Wiring: the package for the round](#wiring-the-package-for-the-round) decides: each digit is lofted with its bed (`AutoMovieHumanF1Nails.bedded`) and nothing is joined. The plate's merge was tried on the tree once more and traced on two of the ten digits; the relief realizes on all twenty with no diagnostic and no self-crossing on the hand or the foot. `AutoMovieHumanF1Nails.attach` is gone.
+Each digit carries its bed as a relief. [The original wiring comparison](#wiring-the-package-for-the-round) records why the figure uses that representation.
 
 `FamilyConicNail.ts --figure` draws the forty views and counts the vertices `owns` claims; the two sides agree on every digit.
 
@@ -88,7 +90,7 @@ What a later rig needs: the plate's vertices bound to the distal segment alone, 
 
 ## The law
 
-One function, `AutoMovieHumanNail.create` (`packages/human/src/generation/hand/nail/AutoMovieHumanNail.ts`), for every nail; `AutoMovieHumanF1Nails` holds one row a ray with its segment and its proportions. A row holds what anatomy gives per ray and nothing fitted.
+`buildHumanNail` constructs each unit from its segment frame, sampled skin, proportions and solver settings.
 
 **One side.** Ten nails are made, on the stored side's hand and foot. The other ten are their mirror images in the median plane: the twin's plate is the reflection of the placed plate and the twin's bed the reflection the digit's own mirror makes. No row, reading or pass condition belongs to the other side; its frames check the mirror only.
 

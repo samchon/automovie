@@ -10,6 +10,7 @@ import type {
 
 import { AutoMovieHumanF1 } from "../../native-body/f1/AutoMovieHumanF1";
 import { AutoMovieHumanF1NativeCalibration } from "../../native-body/f1/AutoMovieHumanF1NativeCalibration";
+import { HUMAN_F1_CONSTRUCTION_PARAMS } from "../../native-body/f1/HUMAN_F1_CONSTRUCTION_PARAMS";
 import { humanConicLoftPart } from "../../conic/conic-loft/humanConicLoftPart";
 import type { IHumanJawRig } from "../../skin-rig/IHumanJawRig";
 import { deriveHumanJawRig } from "../../skin-rig/deriveHumanJawRig";
@@ -63,6 +64,7 @@ const f1ParametricDriver: IWarmArchiveParametricDriver = {
       AutoMovieHumanParametricShape.prepare({
         master,
         native: {
+          eyeParams: HUMAN_F1_CONSTRUCTION_PARAMS.head.eye,
           original: originalAssembly,
           zero: zeroFields,
         },

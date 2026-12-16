@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
-import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams";
+import type { IHumanEyeGlobeParams } from "./IHumanEyeGlobeParams";
 import type { IHumanEyePlacement } from "./IHumanEyePlacement";
 import { buildHumanEyeGlobes } from "./buildHumanEyeGlobes";
 
 /** Realize the positive globe independently of the eyelid pocket cuts. */
 export function realizeHumanEyeGlobe(
   placed: Pick<IHumanEyePlacement, "frames">,
-  params: IHumanEyeConstructionParams,
+  params: IHumanEyeGlobeParams,
   chord: number,
   profile?: IHumanConstructionProfile,
   grid?: ReadonlyMap<string, IAutoMovieConstructionRealization.IFaceGrid>,

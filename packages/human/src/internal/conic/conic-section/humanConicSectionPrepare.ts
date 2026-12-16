@@ -4,6 +4,7 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
+import { HUMAN_CONIC_SECTION_CORNER } from "./HUMAN_CONIC_SECTION_CORNER";
 import { humanConicSectionAlong } from "./humanConicSectionAlong";
 import { humanConicSectionBoundedShoulder } from "./humanConicSectionBoundedShoulder";
 import { humanConicSectionClamp } from "./humanConicSectionClamp";
@@ -76,7 +77,7 @@ function resolveLayout(
 
   // A guide that reaches its box's corner leaves its arc no first leg. Where one point of a section is both its forward
   // and its side extreme (a section standing like a diamond in its chart) the touch offset would do exactly that, so each
-  // guide is held inside the share CORNER of the way to the corners its two neighbouring guides set.
+  // guide is held short of the corners its two neighbouring guides set.
   if (!layout.mirror && boxed.length === 4)
     boxed.forEach((k: number, q: number): void => {
       const across: 0 | 1 = q % 2 === 0 ? 1 : 0;
@@ -84,8 +85,8 @@ function resolveLayout(
       const b: number = points[boxed[(q + 3) % 4]!]![across];
       const p: AutoMovieVector2Tuple = points[k]!;
       p[across] = Math.min(
-        CORNER * Math.max(a, b),
-        Math.max(CORNER * Math.min(a, b), p[across]),
+        HUMAN_CONIC_SECTION_CORNER * Math.max(a, b),
+        Math.max(HUMAN_CONIC_SECTION_CORNER * Math.min(a, b), p[across]),
       );
     });
 
@@ -173,11 +174,6 @@ function resolveLayout(
     }
   return { input, guides };
 }
-
-/**
- * Largest share of the way to a box corner that a guide's touch offset may take.
- */
-const CORNER: number = 0.92;
 
 interface IResolvePlaced {
   point: AutoMovieVector2Tuple;

@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanF1SegmentLengths,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
@@ -11,6 +12,7 @@ import { humanF1SegmentLengthsLocal } from "../../calibration/f1-segment-lengths
 import { humanF1SegmentLengthsReference } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsReference";
 import { humanF1SegmentLengthsStand } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsStand";
 import { humanF1SegmentLengthsStretch } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsStretch";
+import { AutoMovieHumanHipSupportPlacement } from "../../kinematics/hip-support/AutoMovieHumanHipSupportPlacement";
 
 /**
  * f1's segment lengths as working fields (#3172) and the chain they make: each length moves the joint at its segment's far end, so the
@@ -47,6 +49,21 @@ export namespace AutoMovieHumanF1SegmentLengths {
     base: readonly IAutoMovieHumanSegmentJoint[] | undefined = undefined,
   ): readonly IAutoMovieHumanSegmentJoint[] {
     return humanF1SegmentLengthsChain(fields, base);
+  }
+
+  /**
+   * The native rest chain shared by skin generation and skeleton-only reads.
+   * Place segment endpoints by their lengths first, then set the femur's
+   * lateral offset in the pelvis frame to half the bilateral hip span.
+   */
+  export function supportedChain(
+    fields: Pick<IAutoMovieHumanF1NativeLaw.IFields, "lengths" | "hipJointCentreBreadth">,
+  ): readonly IAutoMovieHumanSegmentJoint[] {
+    return AutoMovieHumanHipSupportPlacement.place(
+      fields,
+      chain(fields.lengths),
+      "femur",
+    );
   }
 
   /**

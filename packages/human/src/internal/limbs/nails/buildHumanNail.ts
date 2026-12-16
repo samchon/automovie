@@ -62,38 +62,44 @@ export function buildHumanNail(
   solver: IHumanNailSolverParams,
   grid?: IHumanNailSkinGrid,
 ): IAutoMovieHumanNail.INail {
-  if (margin <= 0) throw new Error("nail: margin must be strictly positive");
-  if (spread <= 0) throw new Error("nail: roll prior spread must be positive");
+  if (!Number.isFinite(margin) || margin <= 0)
+    throw new Error("nail: margin must be strictly positive");
+  if (!Number.isFinite(spread) || spread <= 0)
+    throw new Error("nail: roll prior spread must be positive");
   if (
-    proportions.width <= 0 ||
-    proportions.aspect <= 0 ||
-    proportions.thickness <= 0 ||
-    proportions.fold <= 0 ||
-    proportions.lunula <= 0 ||
-    proportions.wrap <= 0
+    !positive(proportions.width) ||
+    !positive(proportions.aspect) ||
+    !positive(proportions.thickness) ||
+    !positive(proportions.fold) ||
+    !positive(proportions.lunula) ||
+    !positive(proportions.wrap)
   )
     throw new Error("nail: all nail proportions must be strictly positive");
-  if (proportions.radius !== null && proportions.radius <= 0)
+  if (proportions.radius !== null && !positive(proportions.radius))
     throw new Error("nail: crown radius ratio must be positive when supplied");
-  if (solver.skinFitRmsMm <= 0)
+  if (!positive(solver.skinFitRmsMm))
     throw new Error("nail solver requires positive skinFitRmsMm");
-  if (solver.netCellPerRampHalf <= 0)
+  if (!positive(solver.netCellPerRampHalf))
     throw new Error("nail solver requires positive netCellPerRampHalf");
-  if (solver.bedDepthOverFold < 0)
+  if (!Number.isFinite(solver.bedDepthOverFold) || solver.bedDepthOverFold < 0)
     throw new Error("nail solver requires non-negative bedDepthOverFold");
-  if (solver.rampHalfOverFold <= 0)
+  if (!positive(solver.rampHalfOverFold))
     throw new Error("nail solver requires positive rampHalfOverFold");
-  if (!Number.isInteger(solver.ringSamples) || solver.ringSamples < 36)
+  if (!Number.isSafeInteger(solver.ringSamples) || solver.ringSamples < 36)
     throw new Error(
       "nail solver requires an integer ringSamples of at least 36",
     );
   if (
-    !Number.isInteger(solver.bedFrameStations) ||
+    !Number.isSafeInteger(solver.bedFrameStations) ||
     solver.bedFrameStations < 3
   )
     throw new Error(
       "nail solver requires an integer bedFrameStations of at least 3",
     );
+
+  function positive(value: number): boolean {
+    return Number.isFinite(value) && value > 0;
+  }
 
   const netScale: number = solver.netCellPerRampHalf;
   const underShare: number = solver.bedDepthOverFold;

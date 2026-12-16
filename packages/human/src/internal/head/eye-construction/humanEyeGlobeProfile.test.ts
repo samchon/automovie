@@ -11,10 +11,13 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createHumanEyePieceTask } from "../../../executable/createHumanEyePieceTask";
+import { realizeHumanPiece } from "../../../executable/realizeHumanPiece";
 import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
 import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
 import { createHumanConstructionPhaseTimer } from "../../construction-cache/createHumanConstructionPhaseTimer";
 import { createHumanConstructionProfile } from "../../construction-profile/createHumanConstructionProfile";
+import { placeHumanHeadAttachments } from "../../native-body/native-scaling/placeHumanHeadAttachments";
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
 import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams";
@@ -101,6 +104,84 @@ function syntheticPlacement(
 }
 
 describe("humanEyeGlobeProfile", () => {
+  test("the seated eye and tragion move independently without changing bone frames", (): void => {
+    const frames: Map<string, IAutoMovieHumanSegmentFrame> = new Map(
+      syntheticPlacement([25, 8, 19]).frames,
+    );
+    frames.set("ear", { axes: IDENTITY, origin: [0, 5, 45] });
+    const params: IHumanEyeConstructionParams = syntheticEyeParams(24);
+    const neutral: ReturnType<typeof placeHumanHeadAttachments> =
+      placeHumanHeadAttachments(
+        frames,
+        params,
+        (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => point,
+      );
+    assert.equal(neutral.frames, frames);
+    const widened: ReturnType<typeof placeHumanHeadAttachments> =
+      placeHumanHeadAttachments(
+        frames,
+        params,
+        ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+          x, y, z + Math.max(0, z - 20),
+        ],
+      );
+    assert.ok(vclose(toVec3(widened.earShift), toVec3([0, 0, 25]), 0));
+    assert.ok(vclose(toVec3(widened.frames.get("ear")!.origin), toVec3([0, 5, 70]), 0));
+    assert.equal(widened.frames.get("eye"), frames.get("eye"));
+    const advanced: ReturnType<typeof placeHumanHeadAttachments> =
+      placeHumanHeadAttachments(
+        frames,
+        params,
+        ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+          x > 0 ? x + 2 : x, y, z,
+        ],
+      );
+    assert.ok(vclose(toVec3(advanced.frames.get("eye")!.origin), toVec3([27, 8, 19]), 0));
+    assert.equal(advanced.frames.get("ear"), frames.get("ear"));
+    assert.equal(advanced.frames.get("head"), frames.get("head"));
+    assert.ok(vclose(toVec3(frames.get("ear")!.origin), toVec3([0, 5, 45]), 0));
+    assert.ok(vclose(toVec3(frames.get("eye")!.origin), toVec3([25, 8, 19]), 0));
+  });
+
+  test("detached eye follows the caller's axial span across interleaved heads", (): void => {
+    const frames: Map<string, IAutoMovieHumanSegmentFrame> = new Map(
+      syntheticPlacement([0, 0, 30]).frames,
+    );
+    frames.set("foot", { axes: IDENTITY, origin: [0, -900, 120] });
+    for (const diameter of [20, 26, 20]) {
+      const params: IHumanEyeConstructionParams = syntheticEyeParams(diameter);
+      const task: ReturnType<typeof createHumanEyePieceTask> = structuredClone(
+        createHumanEyePieceTask({ frames }, params, 0.001),
+      );
+      assert.equal(task.frames.size, 2);
+      assert.ok(task.frames.has("eye") && task.frames.has("head"));
+      assert.equal("eyelidPort" in task.params, false);
+      const [piece]: ReturnType<typeof realizeHumanPiece> = realizeHumanPiece(task);
+      assert.ok(piece);
+      assert.deepEqual(piece.diagnostics, []);
+      let min: number = Infinity;
+      let max: number = -Infinity;
+      for (let i: number = 0; i < piece.positions.length; i += 3) {
+        min = Math.min(min, piece.positions[i]!);
+        max = Math.max(max, piece.positions[i]!);
+      }
+      // The two poles are explicit mesh vertices. The output is in metres.
+      const expected: number = humanEyeGlobeDimensions.axialLength * diameter /
+        (2000 * humanEyeGlobeDimensions.radial);
+      assert.ok(Math.abs(max - min - expected) < 1e-9, `${max - min} vs ${expected}`);
+    }
+  });
+
+  test("rejects nonfinite or folded orbital shells before caching", (): void => {
+    for (const change of [
+      { globeDiameterMm: Infinity },
+      { capBlendMm: Infinity },
+      { equatorRecessionMm: NaN },
+      { visibleCapAdvanceMm: Infinity },
+      { apexRecessionMm: 40 },
+    ]) assert.throws((): void => { humanEyeGlobeProfile(syntheticEyeParams(24, change)); });
+  });
+
   test("scales equatorial reach and anterior chamber depth proportionally to injected diameter", () => {
     const derived: IAutoMovieHumanEyeGlobe.IDerived = humanEyeGlobeDerive();
     for (const diameter of [20, 24, 32]) {
@@ -263,7 +344,14 @@ describe("humanEyeGlobeProfile", () => {
       humanEyeGlobeProfile(baseParams);
     const second: ReturnType<typeof humanEyeGlobeProfile> =
       humanEyeGlobeProfile(cloneWithOtherPort);
-    assert.deepEqual(first, second);
+    assert.ok(nclose(first.cornealApexMm, second.cornealApexMm, 0));
+    assert.ok(nclose(first.chamberDatumMm, second.chamberDatumMm, 0));
+    assert.equal(first.sections.length, second.sections.length);
+    assert.notEqual(first.sections, second.sections);
+    for (let i: number = 0; i < first.sections.length; ++i) {
+      assert.equal(first.sections[i], second.sections[i]);
+      assert.ok(Object.isFrozen(first.sections[i]));
+    }
 
     // Mutating the caller's returned section array must not poison cached entries.
     const savedLength: number = first.sections.length;

@@ -17,6 +17,7 @@ import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import { buildHumanNail } from "./buildHumanNail";
 import { humanNailNames } from "./humanNailNames";
 import { prepareHumanNailSkinGrid } from "./prepareHumanNailSkinGrid";
+import { resolveHumanDigitNailParams } from "./resolveHumanDigitNailParams";
 import { sampleSplineLoftGrid } from "./sampleSplineLoftGrid";
 import { sampleViewPartGrid } from "./sampleViewPartGrid";
 
@@ -43,27 +44,35 @@ export function buildHumanDigitNail(
   resolver?: IHumanConicLoftResolver,
   onLoft?: () => void,
 ): IHumanDigitNailResult {
-  if (params.chordMm <= 0)
+  if (!Number.isFinite(params.chordMm) || params.chordMm <= 0)
     throw new Error("digit nail builder requires positive chordMm");
-  if (params.rollPriorSpreadRad <= 0)
+  if (
+    !Number.isFinite(params.rollPriorSpreadRad) ||
+    params.rollPriorSpreadRad <= 0
+  )
     throw new Error("digit nail builder requires positive rollPriorSpreadRad");
-  if (params.skinSampling.stationStepMm <= 0)
+  if (
+    !Number.isFinite(params.skinSampling.stationStepMm) ||
+    params.skinSampling.stationStepMm <= 0
+  )
     throw new Error("digit nail builder requires positive stationStepMm");
   if (
-    !Number.isInteger(params.skinSampling.phaseSamples) ||
+    !Number.isSafeInteger(params.skinSampling.phaseSamples) ||
     params.skinSampling.phaseSamples < 36
   )
     throw new Error(
       "digit nail builder requires an integer phaseSamples of at least 36",
     );
-  if (params.skinSampling.beforeJointMm < 0)
+  if (
+    !Number.isFinite(params.skinSampling.beforeJointMm) ||
+    params.skinSampling.beforeJointMm < 0
+  )
     throw new Error("digit nail builder requires non-negative beforeJointMm");
 
-  const row: IHumanDigitNailRow | undefined = params.rows.find(
-    (r: IHumanDigitNailRow): boolean => r.digit === family.name,
-  );
-  if (row === undefined)
-    throw new Error("nail params have no row for digit " + family.name);
+  const row: IHumanDigitNailRow =
+    params.rows.length === 1 && params.rows[0]!.digit === family.name
+      ? params.rows[0]!
+      : resolveHumanDigitNailParams(family.name, params).rows[0];
   const frame: IAutoMovieHumanSegmentFrame | undefined = frames.get(
     row.segment,
   );
@@ -102,6 +111,19 @@ export function buildHumanDigitNail(
     joint - params.skinSampling.beforeJointMm,
   );
   const count: number = Math.ceil(to - first) + 1;
+  const phaseSamples: number = params.skinSampling.phaseSamples;
+  const rows: number =
+    Math.ceil((end - first) / params.skinSampling.stationStepMm) + 1;
+  if (
+    count < 2 ||
+    rows < 2 ||
+    !Number.isSafeInteger(count) ||
+    !Number.isSafeInteger(rows * phaseSamples * 3)
+  )
+    throw new Error("digit nail requires a representable distal skin grid");
+  const pitch: number = (end - first) / (rows - 1);
+  if (!(pitch > 0 && Number.isFinite(pitch)))
+    throw new Error("digit nail requires a positive finite skin grid pitch");
   const requestedStations: number[] = Array.from(
     { length: count },
     (_: unknown, i: number): number =>
@@ -122,10 +144,6 @@ export function buildHumanDigitNail(
   const { plate, bed }: { readonly plate: string; readonly bed: string } =
     humanNailNames(family.name);
 
-  const phaseSamples: number = params.skinSampling.phaseSamples;
-  const rows: number =
-    Math.ceil((end - first) / params.skinSampling.stationStepMm) + 1;
-  const pitch: number = (end - first) / (rows - 1);
   const directNet: Float64Array | null = sampleViewPartGrid(
     part,
     first,

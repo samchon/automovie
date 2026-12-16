@@ -91,6 +91,46 @@ function build(
   };
 }
 
+test("a collapsed elbow cannot publish a nonfinite helper frame", (): void => {
+  const { rig, restBones }: IBody = build(1);
+  const wrist: IAutoMovieResolvedBone = restBones.find(
+    (bone: IAutoMovieResolvedBone): boolean => bone.bone === "rightHand",
+  )!;
+  const elbow: IAutoMovieResolvedBone = restBones.find(
+    (bone: IAutoMovieResolvedBone): boolean => bone.bone === "rightLowerArm",
+  )!;
+  assert.throws((): IHumanBodyRig => deriveHumanBodyRig({
+    bones: rig.skeleton.bones,
+    restBones: restBones.map((bone: IAutoMovieResolvedBone): IAutoMovieResolvedBone =>
+      bone === wrist ? { ...bone, worldPosition: elbow.worldPosition } : bone),
+    restFrames: rig.restFrames,
+    jointAxes: rig.jointAxes,
+    positions: [], indices: [], helpers: [], drivers: [], weights: [],
+  }), /rightLowerArm.*rightHand/);
+});
+
+test("a helper inherits the measured radius of its registered segment", (): void => {
+  const { rig, body }: IBody = build(1, 0.5, {
+    name: "UpperArmFront", metahuman: "synthetic", segment: "lowerArm",
+    parent: "bone", station: 0.5, angle: 0, depth: 0,
+    axes: [1, 0, 0, 0, 1, 0], twistSwing: null,
+  });
+  const segment: IHumanBodySegment = body.segments.right.lowerArm;
+  const positions: number[] = [];
+  for (const station of [0, segment.length])
+    for (const direction of [segment.anterior, segment.outward])
+      for (let d: number = 0; d < 3; ++d)
+        positions.push(segment.origin[d]! + station * segment.along[d]! + 0.03 * direction[d]!);
+  const { radii }: IAutoMovieMeshSkin.IStrain = deriveHumanBodyStrain(rig, body, {
+    joints: ["rightUpperArmFront"],
+    boneIndices: new Array<number>(16).fill(0),
+    weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+  }, positions, [0, 1, 2, 2, 1, 3]);
+  // The wave of length 60 mm loses half of its amplitude. The vertices
+  // lie below two metres, so 1 pm covers the local frame roundoff.
+  assert.ok(Math.abs(radii[0]! - 0.03 / Math.PI) < 1e-12);
+});
+
 test("uses one measured cross section for a family's helpers", (): void => {
   for (const scale of [1, 2]) {
     const { rig, body }: IBody = build(scale);

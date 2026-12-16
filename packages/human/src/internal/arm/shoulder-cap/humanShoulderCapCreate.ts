@@ -4,9 +4,9 @@ import type {
   IAutoMovieHumanTrunkSolve,
 } from "@automovie/interface";
 
-import "../../../generation/anatomy/AutoMovieHumanArmPrior";
 import { humanTrunkSolveQuintic } from "../../trunk/trunk-solve/humanTrunkSolveQuintic";
-import { HUMAN_SHOULDER_CAP_ABDUCTION } from "./HUMAN_SHOULDER_CAP_ABDUCTION";
+import type { IHumanArmRootCut } from "../arm-root-oval/IHumanArmRootCut";
+import { humanArmRootCut } from "../arm-root-oval/humanArmRootCut";
 import { humanShoulderCapExtreme } from "./humanShoulderCapExtreme";
 
 /**
@@ -22,10 +22,18 @@ export function humanShoulderCapCreate(
   shoulderY: number,
   edge: IAutoMovieHumanShoulderCap.IEdge,
 ): IAutoMovieHumanShoulderOutline {
-  // The edge is straight: z falls by the abduction's tangent per mm of height.
+  if (
+    !(shoulderY > edge.y) ||
+    !Number.isFinite(shoulderY - edge.y) ||
+    !Number.isFinite(line.value) ||
+    !Number.isFinite(line.slope) ||
+    !Number.isFinite(line.curvature)
+  )
+    throw new RangeError("The shoulder needs a finite outline jet above the humeral centre");
+  const cut: IHumanArmRootCut = humanArmRootCut(edge.humerus);
   const low: IAutoMovieHumanTrunkSolve.IJet = {
-    value: humanShoulderCapExtreme(edge),
-    slope: -Math.tan(HUMAN_SHOULDER_CAP_ABDUCTION),
+    value: humanShoulderCapExtreme(edge, cut),
+    slope: cut.lateral === 0 ? 0 : -cut.lateral,
     curvature: 0,
   };
 

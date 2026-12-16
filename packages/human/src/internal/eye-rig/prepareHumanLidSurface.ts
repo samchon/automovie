@@ -31,6 +31,7 @@ import { prepareHumanLidTurn } from "./prepareHumanLidTurn";
  * @param mesh Rest skin and material charts.
  * @param boundary Vertices on strip triangles, including their skin edge.
  * @param coincident Canonical skin vertices.
+ * @param indices Ordered incident triangles, including welded copies.
  * @returns Projection of one pose-space key or undefined without a port.
  */
 export function prepareHumanLidSurface(
@@ -40,10 +41,11 @@ export function prepareHumanLidSurface(
   boundary: ReadonlyMap<number, number>,
   coincident: Int32Array,
   harmonicProfile?: IHumanHarmonicProfile,
+  indices: readonly number[] = mesh.indices,
 ): IHumanLidRig.ISide["surface"] {
   const margins: IHumanLidRig.ISide["margins"] = side.margins;
   if (margins === undefined || mesh.indices.length === 0) return undefined;
-  const { positions, coordinates, indices, owners }: typeof mesh = mesh;
+  const { positions, coordinates, owners }: typeof mesh = mesh;
   const points: Map<number, IHumanLidPoint> = new Map();
   const host: Set<number> = new Set();
   const columns: Map<number, number[]> = new Map();

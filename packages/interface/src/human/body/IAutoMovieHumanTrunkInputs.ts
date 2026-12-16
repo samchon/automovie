@@ -8,6 +8,9 @@
  * `docs/sources/iso-8559-1-2017-landmarks.md`.
  */
 export interface IAutoMovieHumanTrunkInputs {
+  /** Bind direction from shoulder to elbow in the canonical half trunk, +X anterior, +Y up, +Z lateral. Y must be negative. */
+  humerus: readonly [number, number, number];
+
   /** Hip tape: the girth at the buttock point. */
   hip: number;
 
