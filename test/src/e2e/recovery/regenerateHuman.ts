@@ -15,7 +15,7 @@ export function regenerateHuman(
   try {
     drawing.object.updateMatrixWorld(true);
     const parts: Record<string, number[]> = {};
-    const rig: IRegeneration["rig"] = exportRig ? { skeleton: body.skeleton, modules: {} } : undefined;
+    const rig: IRegeneration["rig"] = exportRig ? { skeleton: body.skeleton, modules: {}, bent: {} } : undefined;
     const carriers = rig && new Map(body.joints.map(({ bone, carrier }) => [bone, carrier]));
     const point = new THREE.Vector3();
     for (const [id, mesh] of drawing.parts) {
@@ -31,6 +31,22 @@ export function regenerateHuman(
         const index = mesh.geometry.getIndex();
         assert.ok(carrier && index, id);
         rig.modules[id] = { carrier, indices: Array.from(index.array) };
+      }
+    }
+    if (rig) {
+      drawing.setPose(Body.display(body, {
+        skeleton: body.skeleton.id, root: null,
+        joints: [{ bone: "leftLowerArm", flexion: 90, abduction: null, twist: null }],
+      }));
+      drawing.object.updateMatrixWorld(true);
+      for (const [id, mesh] of drawing.parts) {
+        const attribute = mesh.geometry.getAttribute("position");
+        const vertices: number[] = [];
+        for (let i = 0; i < attribute.count; ++i) {
+          point.fromBufferAttribute(attribute, i).applyMatrix4(mesh.matrixWorld);
+          vertices.push(point.x, point.y, point.z);
+        }
+        rig.bent[id] = vertices;
       }
     }
     const spine = body.joints.find(({ bone }) => bone === "spine");

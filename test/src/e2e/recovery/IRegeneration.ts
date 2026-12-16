@@ -21,5 +21,7 @@ export interface IRegeneration {
   rig?: {
     skeleton: IAutoMovieSkeleton;
     modules: Record<string, { carrier: AutoMovieHumanoidBone; indices: number[] }>;
+    /** Registered coordinates with 90 degrees of left elbow flexion. */
+    bent: Record<string, number[]>;
   };
 }
