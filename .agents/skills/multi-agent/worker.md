@@ -1,4 +1,4 @@
-# Subagent
+# Worker
 
 Own the assigned result through integration, documentation, cost checks and repairs. Do the work yourself unless the brief explicitly authorizes delegation.
 

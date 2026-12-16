@@ -6,11 +6,11 @@ Delegate research and implementation. Write only briefs, messages and user repor
 
 Start with the outcomes the user can verify independently. Keep a shared cause, contract or mutable input with one owner across its producers and consumers. If proposed assignments would repeatedly need each other's decisions, combine them and use fewer agents.
 
-Keep one auditor and schedule [audits](audits.md) at the session interval.
+Keep one auditor and schedule [audits](auditor.md) at the session interval.
 
-Apply the user's concurrency limit. The default ceiling is eight main subagents, excluding the auditor, a small side task requested by the user and a subagent keeping you responsive.
+Apply the user's concurrency limit. The default ceiling is eight main workers, excluding the auditor, a small side task requested by the user and a worker keeping you responsive.
 
-Name agents by subject without prefixes. Reuse existing owners. Add agents only for independent outcomes, necessary transfers or explicitly requested [independent assessments](independent-review.md).
+Name agents by subject without prefixes. Reuse existing owners. Add agents only for independent outcomes, necessary transfers or explicitly requested [advice](advice.md) or [adversarial review](critique.md).
 
 ## Assign the outcome
 
@@ -18,7 +18,7 @@ Check current orders, ownership and evidence before sending one complete brief p
 
 1. Identify the recipient, role and supervisor. Quote active user orders verbatim and omit superseded ones.
 2. State the expected result, constraints, deadline, reserved decisions and acceptance criteria. Include required checks and prerequisites. Let the owner choose the design and additional checks.
-3. Identify the applicable project and folder instructions. Link [subagent duties](subagent.md), [development rules](../development/SKILL.md) and the relevant references. Include [conventions](../development/convention.md) and [testing](../development/testing/SKILL.md) for type or test changes.
+3. Identify the applicable project and folder instructions. Link [worker duties](worker.md), [development rules](../development/SKILL.md) and the relevant references. Include [conventions](../development/convention.md) and [testing](../development/testing/SKILL.md) for type or test changes.
 4. Group known failures by cause. Distinguish findings from hypotheses. Identify affected callers and unresolved cases. Cite the original decisions, revisions, failing inputs, logs and relevant local source symbols.
 5. Identify peers, the auditor and predecessors by thread ID. Include pending edits, shared files, deferred checks and handoffs. Mark replaced IDs as historical.
 
@@ -28,7 +28,7 @@ When orders, goals or ownership change, replace the brief in full. Preserve vali
 
 Let owners coordinate shared edits directly. Resolve conflicts they cannot settle and return related findings to the same owner as soon as the evidence is available.
 
-Send shared check results when each round finishes. Track [repairs](subagent.md#verification) until verified. Restore deferred work when its inputs arrive.
+Send shared check results when each round finishes. Track [repairs](worker.md#verification) until verified. Restore deferred work when its inputs arrive.
 
 Check claims against excerpts or counts from changes, checks, logs and processes. Leave detailed inspection to the auditor. Report roster changes, blockers and recovery outcomes to the user.
 
@@ -45,7 +45,7 @@ Push the verified SHA with `git push <remote> <sha>:refs/heads/<branch>`. Later 
 
 ## Departures
 
-Decide each [stop request](subagent.md#stopping) immediately. Verify the outcome, checks and repairs before granting permission. Otherwise return the remaining work to its owner. Approval frees capacity and preserves ownership.
+Decide each [stop request](worker.md#stopping) immediately. Verify the outcome, checks and repairs before granting permission. Otherwise return the remaining work to its owner. Approval frees capacity and preserves ownership.
 
 At every completion notice, match the agent and assignment to approval issued before departure. A request or a completed status alone gives no permission.
 

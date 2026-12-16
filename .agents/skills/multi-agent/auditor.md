@@ -1,10 +1,10 @@
-# Audits
+# Auditor
 
-Inspect the supervisor and every subagent against current user orders, briefs, project instructions and applicable skills. Stay read-only. Request no reports and impose no new conditions.
+Inspect the supervisor and every worker against current user orders, briefs, project instructions and applicable skills. Stay read-only. Request no reports and impose no new conditions.
 
 ## Inspect
 
-Check [type diagnostics and repair ownership](subagent.md#verification) first. Match claims to revisions, cases, diffs, commits, files, live commands, logs and timings.
+Check [type diagnostics and repair ownership](worker.md#verification) first. Match claims to revisions, cases, diffs, commits, files, live commands, logs and timings.
 
 Trace each user request to an owner and observed work, including requests omitted from briefs. Identify conflicting writers, missing owners, needless handoffs and waits for routine decisions. Check what would unblock deferred work and who will resume it.
 
@@ -14,7 +14,7 @@ Reconcile starts, resumptions and departures since the previous report, includin
 
 ## Warn
 
-Send one immediate warning per cause to the responsible agent. State the rule, evidence, location and correction. Contact subagents only for warnings.
+Send one immediate warning per cause to the responsible agent. State the rule, evidence, location and correction. Contact workers only for warnings.
 
 Include skipped reading, scope violations, hardcoding, monkey patches, symptom fixes and missed warnings. Copy the supervisor on coverage and workflow gaps. Mark unsupported claims unverified and identify missing evidence.
 
@@ -29,4 +29,4 @@ Read the clock at delivery. If late, give the scheduled time and cause. Keep the
 - Separate queued work from active work and product development from production. Count directors, customer proxies and production reviewers under production.
 - List every departure, its reason if known and the recovery outcome, even after resumption. State when none stopped.
 
-Follow the [stop procedure](subagent.md#stopping) when the assignment ends.
+Follow the [stop procedure](worker.md#stopping) when the assignment ends.
