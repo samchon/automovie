@@ -8,6 +8,7 @@ import type {
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
+import type { ISolidMeshPlanSortedVertices } from "./ISolidMeshPlanSortedVertices";
 import { solidMeshConstraintsImages } from "./solidMeshConstraintsImages";
 
 /** Refuse third vertices, edge crossings and coincident diagonals. */
@@ -17,11 +18,7 @@ export function solidMeshPlanClear(
   candidate: IAutoMovieSolidMeshConstraints.ISegment,
   period: number | undefined,
   edgeIndex?: ISolidMeshProbeIndex,
-  sortedVertices?: {
-    readonly ids: Int32Array;
-    readonly u: Float64Array;
-    readonly v: Float64Array;
-  },
+  sortedVertices?: ISolidMeshPlanSortedVertices,
 ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
   const a: Readonly<AutoMovieVector2Tuple> = vertices.get(candidate.a)!;
   const stored: Readonly<AutoMovieVector2Tuple> = vertices.get(candidate.b)!;
