@@ -3,6 +3,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import type { IQuadrupedForeSolution } from "../quadruped-anatomy/IQuadrupedForeSolution";
 import type { IQuadrupedForeRootFit } from "./IQuadrupedForeRootFit";
 import type { IQuadrupedRidePoseTypesSettled } from "./IQuadrupedRidePoseTypesSettled";
+import type { IQuadrupedSupportKey } from "./IQuadrupedSupportKey";
 import type { QuadrupedPosePlanGoals } from "./QuadrupedPosePlanGoals";
 import type { QuadrupedRidePoseTypesTarget } from "./QuadrupedRidePoseTypesTarget";
 
@@ -13,4 +14,5 @@ export interface IQuadrupedRidePoseSelection {
   frame: IAutoMovieTransform;
   axial: QuadrupedPosePlanGoals;
   pelvis: number;
+  guide?: IQuadrupedSupportKey;
 }

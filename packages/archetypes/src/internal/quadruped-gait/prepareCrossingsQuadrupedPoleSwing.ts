@@ -45,7 +45,7 @@ export function prepareCrossingsQuadrupedPoleSwing(
     (_unused: unknown, index: number): IQuadrupedPoleSwingKnot => {
       const share: number = (index + 1) / QUADRUPED_POLE_SWING_SHARES;
       const row: AutoMovieArchetypeQuadrupedMotion.ISwingResult = swing(share);
-      return { share, ...row, weight: weightQuadrupedSwingChord(row.along) };
+      return { share, ...row, weight: weightQuadrupedSwingChord(share) };
     },
   ).filter((knot: IQuadrupedPoleSwingKnot): boolean => knot.rise > 0);
   return (

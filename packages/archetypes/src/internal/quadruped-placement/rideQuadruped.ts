@@ -72,6 +72,7 @@ import { admitQuadrupedRideAdmission } from "./admitQuadrupedRideAdmission";
 import { createQuadrupedRideClock } from "./createQuadrupedRideClock";
 import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
 import { prepareQuadrupedRidePose } from "./prepareQuadrupedRidePose";
+import { prepareQuadrupedSupportCourse } from "./prepareQuadrupedSupportCourse";
 import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
 
 /**
@@ -555,6 +556,13 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       trial
         ? undefined
         : prepareCrossingsQuadrupedPoleSwing(ground, animal.parts, shown);
+    const events = !worldAnchors && ground === undefined && footwork.instants.length === 0 && strides.total > 0
+      ? new Map<number, number>([[0, strides.secondsAt(0)], [strides.total, strides.secondsAt(strides.total)]])
+      : undefined;
+    const supportPhase = events === undefined ? undefined : (phase: number): void => {
+      if (phase > 0 && phase < strides.total && !events.has(phase))
+        events.set(phase, strides.secondsAt(phase));
+    };
     function prepareGoal(limb: AutoMovieArchetypeQuadrupedBody.Limb): ReturnType<typeof quadrupedSwingGoalPrepare> {
       const rest: readonly IAutoMovieVector3[] = rig.limbs[limb];
       return quadrupedSwingGoalPrepare(
@@ -582,12 +590,30 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           goal: terrain.goal[limb],
           tuck: tucks[limb],
         },
+        supportPhase,
       );
     }
     const leftFore = prepareGoal("leftFore");
     const rightFore = prepareGoal("rightFore");
     const leftHind = prepareGoal("leftHind");
     const rightHind = prepareGoal("rightHind");
+    if (events !== undefined) {
+      const known = new Set(instants.map(({ time }) => time));
+      for (const time of events.values())
+        if (time > 0 && time < plan.end && !known.has(time)) {
+          instants.push({ time, label: "supportKey" });
+          known.add(time);
+        }
+    }
+    const course = events === undefined ? undefined
+      : prepareQuadrupedSupportCourse(events, (phase: number, seconds: number) => {
+          const state = carriage(plan.at(seconds), seconds);
+          const goals = aims({ ...state, phase }, seconds, (finding) => {
+            if (finding.severity !== "warning") throw new RangeError(finding.reason);
+          });
+          if (goals === null) throw new RangeError("The stride has an uncovered support key");
+          return pose(goals, state.nod, -state.sink).key();
+        });
 
     /**
      * The hindquarters' displayed world frame at a second: the displayed
@@ -610,7 +636,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       if (asked.aims === null || errors.length !== 0)
         return { success: false, value: null, errors, warnings };
       try {
-        const motion: AutoMovieArchetypeFrame.IMotion = pose(asked.aims, asked.nod, -asked.sink).quarters();
+        const motion: AutoMovieArchetypeFrame.IMotion = pose(
+          asked.aims, asked.nod, -asked.sink, course?.(strides.phaseAt(seconds)),
+        ).quarters();
         const value: IAutoMovieTransform = worldQuarters(
           asked.placement,
           motion,
@@ -816,7 +844,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       function placed(): ReturnType<typeof pose> | null {
         if (supported === undefined) {
           const goals: IDemand["aims"] = aims(carrying, seconds, notice);
-          supported = goals === null ? null : pose(goals, nod, -sink);
+          supported = goals === null ? null : pose(goals, nod, -sink, course?.(carrying.phase));
         }
         return supported;
       }

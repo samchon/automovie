@@ -32,6 +32,34 @@ describe("prepareQuadrupedRidePose", (): void => {
     rightHind: { z: source.limbs.rightHind[4]!.z, lift: 0, fold: 0 },
   };
 
+  test("keeps the branch across adjacent fore targets and closes a trailing hind", (): void => {
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE }, 41));
+    const rig = readQuadrupedJoints(dog);
+    const solve = requireArchetypeFixture(prepareQuadrupedRidePose(
+      dog, ofQuadrupedCarriage(dog, speciesQuadrupedArchetype(dog)), rig,
+    ));
+    const rest = {
+      leftFore: { z: rig.limbs.leftFore[4]!.z, lift: 0, fold: 0 },
+      rightFore: { z: rig.limbs.rightFore[4]!.z, lift: 0, fold: 0 },
+      leftHind: { z: rig.limbs.leftHind[4]!.z, lift: 0, fold: 0 },
+      rightHind: { z: rig.limbs.rightHind[4]!.z, lift: 0, fold: 0 },
+    };
+    for (const [z, lift, fold] of [[0.14633606280738867, 0, 0], [0.1575762377261195, 0.06, 25]] as const) {
+      // The binary64 spacing throughout [1/8, 1/4) is 2^-55 metres.
+      const read = (at: number) => readQuadrupedJoints(
+        solve({ ...rest, leftFore: { z: at, lift, fold } }, 0, 0).sample(),
+      ).limbs;
+      const before = read(z);
+      const after = read(z + 2 ** -55);
+      for (const id of ["leftFore", "rightFore", "leftHind", "rightHind"] as const)
+        for (const [index, point] of before[id].entries())
+          assert.ok(AutoMovieCoreVector3.distance(point, after[id][index]!) < 1e-9, id);
+    }
+    const z: number = rest.leftHind.z - 0.25;
+    const hind = solve({ ...rest, leftHind: { z, lift: 0, fold: 0 } }, 0, 0).sample();
+    assert.ok(Math.abs(readQuadrupedJoints(hind).limbs.leftHind[4]!.z - z) < 1e-9);
+  });
+
   test("emits a posed archetype matching the neutral seat frame and hindquarters motion", (): void => {
     const sample = prepared(neutralGoals, 0, 0);
     const posed = sample.sample();

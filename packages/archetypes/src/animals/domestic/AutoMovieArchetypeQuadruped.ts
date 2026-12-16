@@ -370,7 +370,9 @@ export namespace AutoMovieArchetypeQuadruped {
    * route pause holds the hoof clock and emits no new touchdown inside its
    * stationary interval. The ride adds an instant for every landing,
    * `leftForeOn`, `rightHindOn` and so on, which a rider's rising trot or a
-   * walker's step beside the animal locks to. The tack rides the trunk, so
+   * walker's step beside the animal locks to. A straight ride with prepared
+   * support keys adds `supportKey` instants at the remaining changes of
+   * interval, so curve exporters can retain those times. The tack rides the trunk, so
    * `frame("seat", seconds)` is the moving support a rider sits on and
    * `frame("hitch", seconds)` the one a cart is drawn from; the species'
    * nodding parts turn with the head.

@@ -1,11 +1,13 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreFilmTolerance, AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 
+import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
+import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
 import { planArchetypeTrajectoryTimed } from "../trajectory/planArchetypeTrajectoryTimed";
@@ -18,6 +20,134 @@ function sameRotation(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean
 
 describe("rideQuadruped", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
+
+  test("pins a trotting paw in world space and keeps both swing branches continuous", (): void => {
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE }, 1));
+    const ride = requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(dog, {
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{ kind: "straight", length: 20 }],
+      cruise: 2.69, startSpeed: 2.69, endSpeed: 2.69,
+    }, "trot"));
+    const support = ride.instants.filter(({ label }) => label === "supportKey");
+    // The 570 ms stride has 210 ms hind and 230 ms fore support.
+    // A diagonal landing already names the opposite pair's touchdown.
+    for (const seconds of [0.105, 0.115, 0.21, 0.23, 0.39, 0.4])
+      assert.ok(support.some(({ time }) => Math.abs(time - seconds) < 1e-12));
+    assert.ok(!support.some(({ time }) => Math.abs(time - 0.285) < 1e-12));
+    function read(seconds: number) {
+      const placed = ride.at(seconds);
+      const result = placed.articulation;
+      assert.ok(result !== undefined);
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      assert.equal(placed.archetype, result.value);
+      return { placement: placed.placement, rig: readQuadrupedJoints(result.value) };
+    }
+    const first = read(0.4);
+    // A straightened two-bar chain has an unbounded inverse derivative.
+    // The free diagonal pair has room for its resting bend even between
+    // adjacent binary32 keys found by an adaptive curve exporter.
+    const neutral = readQuadrupedJoints(dog).limbs;
+    for (const t of [
+      0.2099902331829071, 0.20999999344348907,
+      0.22228378057479858, 0.22228392958641052,
+      0.22999998927116394, 0.23000021278858185,
+      0.28327053785324097, 0.2832707464694977,
+    ]) {
+      const current = read(t).rig.limbs;
+      for (const id of ["leftHind", "rightFore"] as const) {
+        const rest = neutral[id];
+        const limb = current[id];
+        const reach: number = AutoMovieCoreVector3.distance(rest[0]!, rest[2]!);
+        assert.ok(AutoMovieCoreVector3.distance(limb[0]!, limb[2]!) <= reach + 1e-12, `${id} at ${t} s`);
+      }
+    }
+    const timed = requireArchetypeFixture(planArchetypeTrajectoryTimed("dog", [
+      { time: 0, x: 0, z: 0 },
+      { time: 20 / 2.69, x: 0, z: 20 },
+    ]));
+    const byTime = requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(dog, timed, "trot"));
+    for (const t of [0.4, 0.338172972, 0.23 + 1e-8, 0.23 - 1e-8, 0.2, 0]) {
+      const timedSample = byTime.at(t).articulation;
+      assert.ok(timedSample !== undefined);
+      if (!timedSample.success) assert.fail(JSON.stringify(timedSample.errors));
+      const timedRig = readQuadrupedJoints(timedSample.value);
+      const expected = read(t).rig.limbs;
+      for (const id of ["leftFore", "rightFore", "leftHind", "rightHind"] as const)
+        for (const [index, point] of expected[id].entries())
+          assert.ok(vclose(point, timedRig.limbs[id][index]!, 0.00025), `${id} at ${t} s`);
+    }
+    const touchdown = read(0).rig.limbs.leftFore;
+    for (const seconds of [0.2, 0.15, 0.1, 0.05]) {
+      const { placement, rig } = read(seconds);
+      for (const index of [3, 4]) {
+        const point = rig.limbs.leftFore[index]!;
+        assert.ok(vclose({
+          x: point.x, y: point.y, z: point.z + placement.translation.z,
+        }, touchdown[index]!, 1e-9));
+      }
+    }
+    // Adaptive export found transitions on successive left and right strides.
+    // The 20 ns neighbourhood must remain inside the 0.25 mm position budget.
+    for (const t of [0.208525553, 0.212229744, 0.242773956, 0.338172972, 0.51762993, 0.62317297, 0.80262994]) {
+      const after = read(t + 1e-8).rig.limbs;
+      const before = read(t - 1e-8).rig.limbs;
+      for (const id of ["leftFore", "rightFore", "leftHind", "rightHind"] as const)
+        for (const [index, point] of before[id].entries())
+          assert.ok(vclose(point, after[id][index]!, 0.00025), `${id} at ${t} s`);
+    }
+    assert.deepEqual(read(0.4).rig.limbs, first.rig.limbs);
+  });
+
+  test("crosses the shoulder and carpal limits without skipping a fold", (): void => {
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE }, 1));
+    for (const [gait, speed, changes] of [
+      ["walk", 0.9, [0.6916636, 0.69175645]],
+      ["gallop", 4.34, [0.137485, 0.1375, 0.13958, 0.44076285, 0.57953512, 0.58125, 0.58189705]],
+    ] as const) {
+      const ride = requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(dog, {
+        start: { x: 0, z: 0, heading: 0 },
+        legs: [{ kind: "straight", length: 20 }],
+        cruise: speed, startSpeed: speed, endSpeed: speed,
+      }, gait));
+      function read(seconds: number) {
+        const result = ride.at(seconds).articulation;
+        assert.ok(result !== undefined);
+        if (!result.success) assert.fail(JSON.stringify(result.errors));
+        return readQuadrupedJoints(result.value).limbs;
+      }
+      for (const t of changes) {
+        const after = read(t + 1e-7);
+        const before = read(t - 1e-7);
+        for (const id of ["leftFore", "rightFore"] as const)
+          for (const [index, point] of before[id].entries())
+            assert.ok(vclose(point, after[id][index]!, 0.00025), `${id} at ${t} s`);
+      }
+    }
+  });
+
+  test("keeps equine support between events when the elbow cannot straighten", (): void => {
+    for (const [gait, speed, times] of [
+      ["walk", 2, [0, 0.0124665953724239, 0.0249331907448478, 0.0498663814896956]],
+      ["gallop", 8, [0.4895824899485642, 0.497505164761317, 0.5]],
+    ] as const) {
+      const ride = requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(horse, {
+        start: { x: 0, z: 0, heading: 0 },
+        legs: [{ kind: "straight", length: 20 }],
+        cruise: speed, startSpeed: speed, endSpeed: speed,
+      }, gait));
+      let planted: number | undefined;
+      for (const time of times) {
+        const sample = ride.at(time);
+        const result = sample.articulation;
+        assert.ok(result !== undefined);
+        if (!result.success) assert.fail(JSON.stringify(result.errors));
+        const tip = readQuadrupedJoints(result.value).limbs.leftFore[4]!;
+        const z: number = tip.z + sample.placement.translation.z;
+        planted ??= z;
+        assert.ok(Math.abs(z - planted) < 1e-9, gait);
+      }
+    }
+  });
 
   test("returns the source carriage finding before reading the malformed rig", (): void => {
     const absent = "rightHindCannon";

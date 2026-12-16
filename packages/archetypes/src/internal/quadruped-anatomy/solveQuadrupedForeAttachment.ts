@@ -30,7 +30,7 @@ import { turnsQuadrupedForeFlexion } from "./turnsQuadrupedForeFlexion";
  */
 export function solveQuadrupedForeAttachment(
   input: IQuadrupedForeAttachment,
-  solve: (shoulder: IAutoMovieVector3) => readonly IAutoMovieVector3[] | undefined,
+  solve: (shoulder: IAutoMovieVector3, turn: number) => readonly IAutoMovieVector3[] | undefined,
 ): IQuadrupedForeSolution | undefined {
   const { joint, target, height, reach, margin, upper, flexion } = input;
   const lateral: number = target.x - joint.glenoid.x;
@@ -139,7 +139,7 @@ export function solveQuadrupedForeAttachment(
     const points: readonly IAutoMovieVector3[] | undefined = solve({
       ...shoulder,
       y: shoulder.y + height,
-    });
+    }, turn);
     if (points === undefined) return undefined;
     const y: number = points[1]!.y - points[0]!.y;
     const z: number = points[1]!.z - points[0]!.z;
