@@ -1,11 +1,11 @@
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple, IAutoMovieRecoveryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
-import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { checkPhotoRotation } from "../photo-recovery/checkPhotoRotation";
 import type { IRecoveryPhotoLens } from "../photo-recovery/IRecoveryPhotoLens";
+import { preparePhotoChart } from "../photo-recovery/preparePhotoChart";
 import { sampleRecoveryPhotoLens } from "../photo-recovery/sampleRecoveryPhotoLens";
 
 /** Score the observation's visible set, never the intersection of the two site sets. */
@@ -16,13 +16,9 @@ export function projectHumanPhoto(
   function refuse(path: string, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {
     return { success: false, value: null, errors: [recoveryFinding(path, "refused", reason)] };
   }
-  const { width, height, pose, camera, mask } = view;
+  const { width, height, pose, mask } = view;
   const size: number = width * height;
-  if (![width, height, size].every((n: number): boolean => Number.isSafeInteger(n) && n > 0))
-    return refuse("$input.view", "Use a positive, representable image extent.");
-  if (camera.uncertaintyPx !== null && !(Number.isFinite(camera.uncertaintyPx) && camera.uncertaintyPx >= 0))
-    return refuse("$input.view.camera.uncertaintyPx", "Supply a finite nonnegative uncertainty or null.");
-  const chart = createRecoveryCameraChart(view, "$input.view.camera");
+  const chart: ReturnType<typeof preparePhotoChart> = preparePhotoChart(view);
   if (!chart.success) return chart;
   const problem: string | null = checkPhotoRotation(pose.rotation);
   if (problem) return refuse("$input.view.pose.rotation", problem);

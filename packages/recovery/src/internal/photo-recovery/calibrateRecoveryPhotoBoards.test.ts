@@ -3,6 +3,8 @@ import type { AutoMovieVector2Tuple, IAutoMovieRecoveryCameraMapBudget } from "@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
+import { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { recoveryStereoChart } from "../test/recovery/recoveryStereoChart";
 import type { IRecoveryPhotoBoard } from "./IRecoveryPhotoBoard";
@@ -112,6 +114,60 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
       assert.ok(nclose(value, lens.distortion![i]!, 1e-6));
     for (const [i, value] of found.lens.matrix.entries())
       assert.ok(nclose(value, lens.matrix[i]!, policy.tolerancePx));
+  });
+
+  test("corrects an independent subject point without assigning it a scale or a sensor uncertainty", (): void => {
+    const input: Calibration.IInput = {
+      mode: "board-native", width: 1280, height: 960, boards: sequence(lens.distortion), budget,
+      policy: { ...policy, model: "brown" }, tolerancePx: 1e-9, maxIterations: 32,
+    };
+    const prepared: Calibration.IPrepared = requireRecoveryValue(Calibration.prepare(input));
+    assert.equal(prepared.camera.uncertaintyPx, null);
+    assert.ok(!prepared.correct(input, [0, 0]).success);
+    assert.ok(!prepared.correct(input, [-1, 400]).success);
+    assert.ok(!prepared.correct({ ...input, mode: "cropped" }, [645, 473]).success);
+    assert.ok(!prepared.correct({ ...input, width: 960, height: 1280 }, [645, 473]).success);
+    // Independent ray (0.1, -0.05), squared radius 0.0125, Brown radial
+    // scale 0.999625625 and tangential displacement (-58.75, 32.5) / 1e6.
+    const u: number = 0.1 * 0.999625625 - 58.75e-6;
+    const v: number = -0.05 * 0.999625625 + 32.5e-6;
+    const pixel: AutoMovieVector2Tuple = requireRecoveryValue(prepared.correct(input, [1200 * u + 3 * v + 645, 1110 * v + 473]));
+    assert.ok(Math.hypot(pixel[0] - 764.85, pixel[1] - 417.5) < policy.tolerancePx);
+    for (const scale of [1, 1000]) {
+      const score: Photo.IProjection = requireRecoveryValue(Photo.project({
+        width: prepared.width, height: prepared.height, camera: prepared.camera,
+        pose: { rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], translation: [0, 0, 2 * scale] },
+        visible: new Map([["site", { pixel, confidence: null }]]),
+      }, { visible: new Map([["site", [0.2 * scale, -0.1 * scale, 0] as const]]) }));
+      assert.ok(score.rmsPx !== null && score.rmsPx < policy.tolerancePx);
+    }
+    assert.ok(!Calibration.prepare({ ...input, maxIterations: 0 }).success);
+    assert.ok(!Calibration.prepare({ ...input, boards: input.boards.slice(0, 4) }).success);
+    // At (945,473) the normalized ray is (0.25,0). The Brown model
+    // moves the horizontal pixel 0.895 px left. Pull from column 944.
+    const labels = new Uint8Array(input.width * input.height);
+    const mid: number = 473 * input.width;
+    labels[mid + 944] = 1;
+    labels[mid + 645] = 255;
+    const observed: Photo.IProjectionView = requireRecoveryValue(Calibration.observe(prepared, {
+      capture: input, mask: labels,
+      visible: new Map([["eye", { pixel: [1200 * u + 3 * v + 645, 1110 * v + 473], confidence: 0.4 }]]),
+      pose: { rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], translation: [0, 0, 2] },
+    }));
+    const corrected: Uint8Array = observed.mask!;
+    assert.equal(corrected[mid + 945], 1);
+    assert.equal(corrected[mid + 944], 0);
+    assert.equal(corrected[mid + 645], 255);
+    assert.equal(corrected[0], 255);
+    assert.ok(!prepared.mask({ ...input, mode: "resized" }, labels).success);
+    labels.fill(0);
+    labels[mid + 945] = 1;
+    const score: Photo.IProjection = requireRecoveryValue(Photo.project(observed, {
+      visible: new Map([["eye", [0.2, -0.1, 0] as const]]), mask: labels,
+    }));
+    assert.equal(score.iou, 1);
+    assert.equal(score.sites.get("eye")?.confidence, 0.4);
+    assert.ok(score.rmsPx !== null && score.rmsPx < policy.tolerancePx);
   });
 
   test("requires independent views even with subpixel detector noise", (): void => {

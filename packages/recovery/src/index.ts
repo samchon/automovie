@@ -30,6 +30,7 @@ export {
 } from "./observation";
 export * as AutoMovieRecoveryPhoto from "./photo";
 export { AutoMovieRecoveryHumanPhoto } from "./photo/AutoMovieRecoveryHumanPhoto";
+export { AutoMovieRecoveryPhotoCalibration } from "./photo/AutoMovieRecoveryPhotoCalibration";
 export {
   AutoMovieRecoveryOpenContinuation,
   AutoMovieRecoveryOpenRun,

@@ -1,4 +1,5 @@
 export { AutoMovieRecoveryHumanPhoto } from "./AutoMovieRecoveryHumanPhoto";
+export { AutoMovieRecoveryPhotoCalibration } from "./AutoMovieRecoveryPhotoCalibration";
 export { observe } from "./observe";
 export { fitObservations as fit } from "./fitObservations";
 export { recover } from "./recover";

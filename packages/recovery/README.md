@@ -71,6 +71,12 @@ A correct width can occur at the wrong height. For a waist span with a floor mar
 
 For a held-out perspective view, call `AutoMovieRecoveryHumanPhoto.project(view, candidate)` with corrected pixels, camera calibration and a fixed pose. Use the same units for translation and posed 3D sites. Keep the observed visible sites fixed across candidates. The result gives unweighted pixel errors and optional silhouette overlap. Mark excluded pixels with 255 only on the observation. Empty point sets and empty foreground unions yield null scores.
 
+If you have board observations, call `AutoMovieRecoveryPhotoCalibration.prepare` with training and validation captures in the same mode, resolution, orientation and crop. Set `mode` to a local identifier that changes whenever these settings change. Save the original board observations locally and prepare again after reopening. The board residuals cover the tested corners only. They cannot establish subject scale, pose or sensor uncertainty.
+
+Use `correct(capture, pixel)` for the camera anchors. Pass the remaining original points, optional labelled mask and pose to `AutoMovieRecoveryPhotoCalibration.observe`. Reuse its corrected view with `project` for every candidate. The mask sampler pulls from the nearest original cell and excludes pixels outside the verified region. A failed point correction rejects the observation set so a candidate cannot benefit from a missing point.
+
+With an independently known camera orientation, `AutoMovieRecoveryPhotoCalibration.locate` estimates translation from two corresponding 3D sites and corrected pixels. Supply a third site away from their common line to check orientation. Use `suppliedDistance: null` when scale is unknown. For a measured distance, supply its provenance, value in metres, uncertainty if known and local measurement revision. Refit after changing a measurement. The result is conditional on the supplied orientation and scale. Reserve other sites for evaluating the regenerated subject.
+
 ## Example
 
 Recover curves from a mesh and rebuild the model.

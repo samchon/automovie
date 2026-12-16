@@ -18,7 +18,7 @@ export function solveRecoveryMapDesign(
   right: readonly number[],
   minimumRatio: number,
   damping: number,
-  budget: IAutoMovieRecoveryCameraMapBudget,
+  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps" | "maxLinearEntries">,
 ): IAutoMovieRecoveryMapDesignFit {
   if (damping < 0)
     throw new Error(
