@@ -70,15 +70,35 @@ jobs:
           $blender = "blender-5.2.6-linux-x64"
           $godot = "Godot_v4.8-stable_linux.x86_64"
           # Publisher SHA256 manifest and GitHub release asset digest.
-          Invoke-WebRequest "https://download.blender.org/release/Blender5.2/$blender.tar.xz" -OutFile "$blender.tar.xz"
-          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.8-stable/$godot.zip" -OutFile "$godot.zip"
-          if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$blender.tar.xz").Hash -ne "cb46b4a3f2cb033e4a1813d024ca5b184bd8738194e5aca8e6d313cd8a4cde4e") {
-            throw "Blender distribution checksum mismatch"
+          $blenderHash = "cb46b4a3f2cb033e4a1813d024ca5b184bd8738194e5aca8e6d313cd8a4cde4e"
+          $blenderArchive = $null
+          foreach ($mirror in @(
+            "https://download.blender.org",
+            "https://mirrors.ocf.berkeley.edu/blender",
+            "https://ftp.halifax.rwth-aachen.de/blender"
+          )) {
+            $candidate = "$blender-$(([uri]$mirror).Host).tar.xz"
+            try {
+              Invoke-WebRequest -Uri "$mirror/release/Blender5.2/$blender.tar.xz" -OutFile $candidate -MaximumRedirection 0 -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 120
+            } catch {
+              Write-Warning "Blender download failed at $mirror ($($_.Exception.GetType().Name) $($_.Exception.Response.StatusCode))"
+              continue
+            }
+            $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash
+            if ($digest -ne $blenderHash) {
+              Write-Warning "Rejected Blender archive from $mirror (SHA256 $digest)"
+              continue
+            }
+            $blenderArchive = $candidate
+            Write-Host "Verified $blender.tar.xz from $mirror"
+            break
           }
+          if (!$blenderArchive) { throw "No source supplied $blender.tar.xz with SHA256 $blenderHash" }
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.8-stable/$godot.zip" -OutFile "$godot.zip"
           if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$godot.zip").Hash -ne "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893") {
             throw "Godot distribution checksum mismatch"
           }
-          tar -xJf "$blender.tar.xz"
+          tar -xJf $blenderArchive
           if ($LASTEXITCODE -ne 0) { throw "Blender extraction failed" }
           Expand-Archive -LiteralPath "$godot.zip" -DestinationPath "godot"
           chmod +x "godot/$godot"
