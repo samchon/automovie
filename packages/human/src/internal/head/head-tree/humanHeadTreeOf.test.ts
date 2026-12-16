@@ -11,6 +11,18 @@ import { humanHeadFeaturesPrepare } from "../head-features/humanHeadFeaturesPrep
 import { humanHeadTreeLeaf } from "./humanHeadTreeLeaf";
 import { humanHeadTreeOf } from "./humanHeadTreeOf";
 
+test.each([M_AVERAGE, F_AVERAGE])("projecting the facial groove anchors onto the original skin leaves them fixed", (person) => {
+  const head = AutoMovieHumanBodyLaw.prepareSources(person.params).headSource();
+  assert.ok(head.success);
+  const names = ["philtrum", "sulcus.mentolabial"];
+  const originals = head.value.originals(names);
+  for (const name of names) {
+    const attempt = originals.attachments.find((entry) => entry.name === name);
+    assert.ok(attempt?.attachment);
+    assert.ok(Math.hypot(...attempt.attachment.point.map((v, i) => v - attempt.point[i]!)) < 1e-8, name);
+  }
+});
+
 test.each([M_AVERAGE, F_AVERAGE, null])("the alae and nostrils retain their original parents", (person) => {
   const params = structuredClone((person ?? M_AVERAGE).params);
   if (person === null) {

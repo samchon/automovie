@@ -1,7 +1,7 @@
 import type { AutoMovieScalarJet2 } from "@automovie/interface";
 
 /** Product: `(fg)'' = f''g + 2f'g' + fg''`. */
-export function humanArmJetMul(
+export function humanJetMul(
   a: AutoMovieScalarJet2,
   b: AutoMovieScalarJet2,
 ): AutoMovieScalarJet2 {

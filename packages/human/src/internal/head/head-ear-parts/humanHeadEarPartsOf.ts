@@ -159,22 +159,39 @@ export function humanHeadEarPartsOf(
     );
     const junction: IAutoMovieHumanHeadEarRidge.IPort =
       humanHeadEarRidgePort(antihelix, `ear.fork.${side}`);
+    // These are hidden pole and spline guides, not measured landmarks.
+    // The plate has equal anterior and posterior semi-axes. Its centre
+    // maximizes the smaller rim clearance for a buried superior pole.
+    const superior: number = high - prior.helix[1]! * s;
     ridge(
       "ear.crus.superior",
       [
         forkPoint,
         inner((fork + high) / 2, offset),
-        inner(high - prior.helix[1]! * s, offset),
+        plate.section(superior).frame.origin,
       ],
       prior.antihelix,
       { start: junction },
     );
+    // Route the inferior branch through the anterior half. Each midpoint
+    // maximizes the smaller gap to its two bounds, first in height between
+    // fork and attachment, then across between the anterior rim and axis.
+    // At the attachment reserve the two projected half-widths in series.
+    // The prior stores diameters in calibration units.
+    const level: number = (fork + plate.attachment) / 2;
+    const section: IAutoMovieHumanHeadEarPlate.ISection = plate.section(level);
+    const inset: number = ((prior.helix[2]! + prior.antihelix[2]!) * s) / 2;
     ridge(
       "ear.crus.inferior",
       [
         forkPoint,
-        inner(plate.attachment, offset + prior.helix[1]! * s),
-        plate.point(plate.attachment, false),
+        section.frame.origin.map(
+          (v: number, i: number): number =>
+            v - (section.inputs.extents[2] * plate.across[i]!) / 2,
+        ) as [number, number, number],
+        plate.point(plate.attachment, false).map(
+          (v: number, i: number): number => v + inset * plate.across[i]!,
+        ) as [number, number, number],
       ],
       prior.antihelix,
       { start: junction },
@@ -237,6 +254,7 @@ export function humanHeadEarPartsOf(
         HUMAN_HEAD_EAR_PARTS_INSET + depth,
         2,
         rim,
+        prior.rim * s,
         plate.part,
         attempts,
       ),
@@ -378,7 +396,8 @@ function part(
   height: number,
   profile: number,
   seed: [number, number, number],
-  host?: IAutoMovieViewPart,
+  rimThickness: number,
+  host: IAutoMovieViewPart,
   attempts?: IAutoMovieHumanHeadDome.IAttempt[],
 ): IAutoMovieHumanHeadFeatures.IFeature[] {
   const h: number = Math.max(HUMAN_HEAD_EAR_PARTS_INSET + 0.5, height);
@@ -414,10 +433,11 @@ function part(
               : source.stations.at(-1)! - h + source.attachment.parameter,
           size: {
             height: h - HUMAN_HEAD_EAR_PARTS_INSET,
-            halfExtent: Math.min(...e),
+            // The fillet must fit the rim as well as the cavity.
+            halfExtent: Math.min(...e, rimThickness),
           },
           parent,
-          ...(host === undefined ? {} : { material: host }),
+          material: host,
           ...(source.attachment === null
             ? {}
             : { attachment: source.attachment }),

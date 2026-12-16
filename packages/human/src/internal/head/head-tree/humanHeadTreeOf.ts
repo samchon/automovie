@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
+import { HUMAN_HEAD_INNER_PARTS_INSET } from "../head-inner-parts/HUMAN_HEAD_INNER_PARTS_INSET";
 import { HUMAN_MOUTH_PITCH } from "../mouth/HUMAN_MOUTH_PITCH";
 import { HUMAN_HEAD_TREE_COUNT } from "./HUMAN_HEAD_TREE_COUNT";
 import { HUMAN_HEAD_TREE_END } from "./HUMAN_HEAD_TREE_END";
@@ -78,10 +79,15 @@ function join(
       from: 0,
       to: 1,
     };
+  // The nasal tip, wing and opening meet within the same strip of skin.
+  // Bound their adjoining fillets by the overlap reserved at the root.
+  const halfExtent: number = feature.part.name.startsWith("nose.")
+    ? Math.min(feature.size.halfExtent, HUMAN_HEAD_INNER_PARTS_INSET)
+    : feature.size.halfExtent;
   const width: IAutoMovieConstructionCurvatureWidth = {
     type: "curvature",
     share: HUMAN_HEAD_TREE_SHARE,
-    cap: humanSeamUnionWidth(height, feature.size.halfExtent) * HUMAN_HEAD_TREE_METRES,
+    cap: humanSeamUnionWidth(height, halfExtent) * HUMAN_HEAD_TREE_METRES,
     end: HUMAN_HEAD_TREE_END,
   };
   return {

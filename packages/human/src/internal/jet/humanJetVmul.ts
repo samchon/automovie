@@ -3,16 +3,16 @@ import type {
   AutoMovieVector3Jet2,
 } from "@automovie/interface";
 
-import { humanArmJetMul } from "./humanArmJetMul";
+import { humanJetMul } from "./humanJetMul";
 
 /** A vector jet times a scalar jet. */
-export function humanArmJetVmul(
+export function humanJetVmul(
   a: AutoMovieVector3Jet2,
   s: AutoMovieScalarJet2,
 ): AutoMovieVector3Jet2 {
   return [
-    humanArmJetMul(a[0], s),
-    humanArmJetMul(a[1], s),
-    humanArmJetMul(a[2], s),
+    humanJetMul(a[0], s),
+    humanJetMul(a[1], s),
+    humanJetMul(a[2], s),
   ];
 }

@@ -1,15 +1,15 @@
 import type { AutoMovieVector3Jet2 } from "@automovie/interface";
 
-import { humanArmJetSub } from "./humanArmJetSub";
+import { humanJetSub } from "./humanJetSub";
 
 /** Vector difference. */
-export function humanArmJetVsub(
+export function humanJetVsub(
   a: AutoMovieVector3Jet2,
   b: AutoMovieVector3Jet2,
 ): AutoMovieVector3Jet2 {
   return [
-    humanArmJetSub(a[0], b[0]),
-    humanArmJetSub(a[1], b[1]),
-    humanArmJetSub(a[2], b[2]),
+    humanJetSub(a[0], b[0]),
+    humanJetSub(a[1], b[1]),
+    humanJetSub(a[2], b[2]),
   ];
 }

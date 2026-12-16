@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadDomeHostContact } from "../head-dome-host/humanHeadDomeHostContact";
+import { humanHeadNoseAlaPart } from "../head-nose-ala/humanHeadNoseAlaPart";
 import { humanHeadDomeOf } from "./humanHeadDomeOf";
 
 /**
@@ -17,6 +18,7 @@ import { humanHeadDomeOf } from "./humanHeadDomeOf";
  * @param point Original source placement anchor, world mm.
  * @param attempts Explicit inspection sink; its composer must reject
  *   aggregate failure.
+ * @param alarRoot Medial pole of a transverse alar section family.
  * @returns Actual original part, or null only in explicit failure collection
  *   mode.
  */
@@ -25,6 +27,7 @@ export function humanHeadDomeAttempt(
   parent: IAutoMovieViewPart | undefined,
   point: AutoMovieVector3Tuple,
   attempts?: IAutoMovieHumanHeadDome.IAttempt[],
+  alarRoot?: AutoMovieVector3Tuple,
 ): IAutoMovieHumanHeadDome.IPart | null {
   let host: IAutoMovieHumanHeadDomeHost.IHost | null = null;
   function record(error: string | null): void {
@@ -46,7 +49,9 @@ export function humanHeadDomeAttempt(
   try {
     host = parent === undefined ? null : humanHeadDomeHostContact(parent, dome);
     const part: IAutoMovieHumanHeadDome.IPart = {
-      ...humanHeadDomeOf({ ...dome, ...(host === null ? {} : { host }) }),
+      ...(alarRoot === undefined
+        ? humanHeadDomeOf({ ...dome, ...(host === null ? {} : { host }) })
+        : humanHeadNoseAlaPart(dome, alarRoot)),
       attachment: host,
     };
     record(null);

@@ -1,7 +1,7 @@
 import type { AutoMovieScalarJet2 } from "@automovie/interface";
 
 /** A jet times a constant. */
-export function humanArmJetScale(
+export function humanJetScale(
   a: AutoMovieScalarJet2,
   k: number,
 ): AutoMovieScalarJet2 {

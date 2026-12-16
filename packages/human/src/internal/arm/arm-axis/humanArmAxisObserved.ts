@@ -11,11 +11,11 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import { humanArmJetCross } from "../arm-jet/humanArmJetCross";
-import { humanArmJetFirst } from "../arm-jet/humanArmJetFirst";
-import { humanArmJetSecond } from "../arm-jet/humanArmJetSecond";
-import { humanArmJetUnit } from "../arm-jet/humanArmJetUnit";
-import { humanArmJetValue } from "../arm-jet/humanArmJetValue";
+import { humanJetCross } from "../../jet/humanJetCross";
+import { humanJetFirst } from "../../jet/humanJetFirst";
+import { humanJetSecond } from "../../jet/humanJetSecond";
+import { humanJetUnit } from "../../jet/humanJetUnit";
+import { humanJetValue } from "../../jet/humanJetValue";
 
 /**
  * Keep the original section planes at their archived stations. Natural
@@ -75,19 +75,19 @@ export function humanArmAxisObserved(
    * Orthonormalize the continued frame and retain its analytic derivatives.
    */
   function frame(s: number): IObservedFrameResult {
-    const u: AutoMovieVector3Jet2 = humanArmJetUnit(across(s));
-    const normal: AutoMovieVector3Jet2 = humanArmJetUnit(
-      humanArmJetCross(up(s), u),
+    const u: AutoMovieVector3Jet2 = humanJetUnit(across(s));
+    const normal: AutoMovieVector3Jet2 = humanJetUnit(
+      humanJetCross(up(s), u),
     );
-    return { origin: origin(s), u, v: humanArmJetCross(u, normal) };
+    return { origin: origin(s), u, v: humanJetCross(u, normal) };
   }
   return {
     at: (s: number): ReturnType<IAutoMovieViewAxis.IAxis["at"]> => {
       const f: ReturnType<typeof frame> = frame(s);
       return {
-        origin: humanArmJetValue(f.origin),
-        u: humanArmJetValue(f.u),
-        v: humanArmJetValue(f.v),
+        origin: humanJetValue(f.origin),
+        u: humanJetValue(f.u),
+        v: humanJetValue(f.v),
       };
     },
     jet: (
@@ -125,19 +125,19 @@ export function humanArmAxisObserved(
       const v: AutoMovieVector3Jet2 = derivatives(f.v);
       return {
         value: {
-          origin: humanArmJetValue(origin),
-          u: humanArmJetValue(u),
-          v: humanArmJetValue(v),
+          origin: humanJetValue(origin),
+          u: humanJetValue(u),
+          v: humanJetValue(v),
         },
         first: {
-          origin: humanArmJetFirst(origin),
-          u: humanArmJetFirst(u),
-          v: humanArmJetFirst(v),
+          origin: humanJetFirst(origin),
+          u: humanJetFirst(u),
+          v: humanJetFirst(v),
         },
         second: {
-          origin: humanArmJetSecond(origin),
-          u: humanArmJetSecond(u),
-          v: humanArmJetSecond(v),
+          origin: humanJetSecond(origin),
+          u: humanJetSecond(u),
+          v: humanJetSecond(v),
         },
       };
     },
