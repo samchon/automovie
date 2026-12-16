@@ -164,14 +164,19 @@ export function humanBodyLaneDefine(
               : distance,
           );
         }
-        tree = humanBodyTreeJoin(
+          // A distant neighbour cannot make the web deeper than its
+          // own digit. A quarter-circle fillet runs one radius along
+          // each wall. Keep the tangent run within that footprint even
+          // at an acute cleft, where R tan(turn / 2) exceeds the radius.
+          const gap = nearest === Infinity ? branch.fold.radius : nearest / 2;
+          tree = humanBodyTreeJoin(
           tree,
           fold(
             digit,
             digit.name,
             host.name,
             branch.fold,
-            nearest === Infinity ? branch.fold.radius : nearest / 2,
+              branch.type === "digit" ? Math.min(gap, branch.fold.radius) : gap,
           ),
           limits,
         );

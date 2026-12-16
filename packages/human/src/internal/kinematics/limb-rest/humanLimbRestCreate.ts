@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmBonesPlace } from "../../arm/arm-bones/humanArmBonesPlace";
+import { humanArmLawDirection } from "../../arm/arm-law/humanArmLawDirection";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanFootBonesOf } from "../../foot/foot-bones/humanFootBonesOf";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
@@ -55,8 +56,8 @@ export function humanLimbRestCreate(
       const original: IAutoMovieHumanArmBones.IBones =
         humanArmBonesPlace(
           attachment.glenohumeral,
-          unit(prior.upper),
-          unit(prior.lower),
+          humanArmLawDirection(prior.upper),
+          humanArmLawDirection(prior.lower),
           input.arms.upper,
           input.arms.lower,
           attachment.shoulder[1] - attachment.glenohumeral[1],
@@ -148,18 +149,4 @@ function leg(
     ankle: reflect(joints.ankle),
     shift: [joints.ankle[0], sign * joints.ankle[2]],
   };
-}
-
-/**
- * Normalize the original observed bind directions.
- */
-function unit(direction: readonly number[]): AutoMovieVector3Tuple {
-  const length: number = Math.hypot(...direction);
-  if (length <= 0)
-    throw new Error("An arm bind direction must have positive length");
-  return [
-    direction[0]! / length,
-    direction[1]! / length,
-    direction[2]! / length,
-  ];
 }
