@@ -1,4 +1,4 @@
-import { createRigSubject } from "./createExportRig";
+import { createRigSubject } from "./createRigSubject";
 
 /** Share the edited native recipient fixture with both SDK hosts and the CLI. */
-export const { exportRequest, exportSource } = createRigSubject("glb", "expression");
+export const exportExpression: ReturnType<typeof createRigSubject> = createRigSubject("glb", "expression");

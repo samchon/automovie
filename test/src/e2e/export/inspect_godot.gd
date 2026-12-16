@@ -82,9 +82,12 @@ func _observe() -> void:
 				var skeleton := node.get_node(node.skeleton) as Skeleton3D
 				var skin: Skin = node.skin
 				var palettes := []
+				var mixes := []
 				player.play("slide")
 				for seconds in [0.0, 0.5, 1.0]:
 					player.seek(seconds, true)
+					if node.get_blend_shape_count():
+						mixes.append(_bake_positions(node))
 					var palette := []
 					for slot in range(skin.get_bind_count()):
 						var joint := skin.get_bind_bone(slot)
@@ -99,12 +102,9 @@ func _observe() -> void:
 				var shapes := []
 				for index in range(node.get_blend_shape_count()):
 					node.set_blend_shape_value(index, 0.5)
-					var baked: ArrayMesh = node.bake_mesh_from_current_blend_shape_mix()
-					var positions := []
-					for position in baked.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-						positions.append([position.x, position.y, position.z])
+					mixes.append(_bake_positions(node))
 					shapes.append({
-						"positions": positions,
+						"mixes": mixes,
 						"normalized": (mesh as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED,
 					})
 				# Recover the stored UNORM16 values before JSON decimal formatting.
@@ -148,3 +148,11 @@ func _observe() -> void:
 	else:
 		scene.free()
 	quit()
+
+
+func _bake_positions(instance: MeshInstance3D) -> Array:
+	var baked := instance.bake_mesh_from_current_blend_shape_mix()
+	var positions := []
+	for position in baked.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		positions.append([position.x, position.y, position.z])
+	return positions

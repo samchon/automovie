@@ -89,7 +89,7 @@ interface IBlenderRig {
 }
 
 interface IGodotRig extends IMesh {
-  shapes: { normalized: boolean; positions: number[][] }[];
+  shapes: { normalized: boolean; mixes: number[][][] }[];
   groups: number;
   palettes: number[][][][];
   packedWeights: number[];
@@ -213,6 +213,7 @@ async function inspectRig(
         ? bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)) : bytes.toString("utf8"));
       const position: number = json.meshes[0]!.primitives[0]!.targets[0]!.POSITION;
       assert.equal(json.accessors[position]!.sparse?.count, 1);
+      assert.deepEqual(json.nodes.find((node: IExpressionAsset["nodes"][number]): boolean => node.mesh === 0)?.weights, [0.25]);
     }
     const validated: IValidation = await validator.validateBytes(bytes, {
       uri: files[0]!.name, maxIssues: 0, writeTimestamp: false,
@@ -282,14 +283,15 @@ async function inspectRig(
       if (edit) {
         const shape: IGodotRig["shapes"][number] = data.shapes[0]!;
         assert.ok(shape.normalized);
-        assert.equal(shape.positions.length, data.vertices.length);
+        assert.equal(shape.mixes.length, 4);
+        for (const mix of shape.mixes) assert.equal(mix.length, data.vertices.length);
         frames.push(data.palettes[2]!);
       }
       const rig: IRig = {
         groups: data.groups, faces: data.faces,
         poses: frames.map((palette: number[][][], frame: number): number[][] => data.vertices.map((point: number[], vertex: number): number[] => {
           // Godot baked the edited surface in bind space before skinning.
-          if (frame === 3) point = data.shapes[0]!.positions[vertex]!;
+          if (edit) point = data.shapes[0]!.mixes[frame]![vertex]!;
           const result: number[] = [0, 0, 0];
           const contributing: Set<number> = new Set();
           let sum: number = 0;
@@ -332,6 +334,12 @@ async function inspectRig(
           const moving: [number, number] = frame === 3 ? [4, 0.25] : kind === "turn"
             ? [2 + frame / 2 - Math.cos(angle) + Math.sin(angle), 1 - Math.sin(angle) - Math.cos(angle)]
             : frame === 0 ? [1, 0] : frame === 1 ? [2.5, 1 - Math.SQRT2] : [4, 0];
+          // The opening 1/8 m offset halves at 45 degrees and vanishes at 90.
+          if (edit && frame === 0) moving[0] += 1 / 8;
+          if (edit && frame === 1) {
+            moving[0] += Math.SQRT1_2 / 16;
+            moving[1] += Math.SQRT1_2 / 16;
+          }
           // Godot truncates each skin weight to UNORM16 independently. The
           // second bank contributes the only translation, without renormalizing.
           const total: number = imported === rig ? (7 * 4095 + 36863) / 65535 : 1;
@@ -381,6 +389,7 @@ interface IExportTimeline {
 }
 
 interface IExpressionAsset {
+  nodes: { mesh?: number; weights?: number[] }[];
   meshes: { primitives: { targets: { POSITION: number }[] }[] }[];
   accessors: { sparse?: { count: number } }[];
 }

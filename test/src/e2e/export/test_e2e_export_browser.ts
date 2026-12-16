@@ -29,7 +29,7 @@ export async function test_e2e_export_browser(): Promise<void> {
     })).outputFiles[0]!.text;
     // The detached production has no node_modules. Include its shape capture dependency.
     const expression: Uint8Array = (await build({
-      entryPoints: [path.join(__dirname, "exportExpression.ts")],
+      entryPoints: [path.join(__dirname, "expressionModule.ts")],
       platform: "node", format: "esm", bundle: true, write: false,
     })).outputFiles[0]!.contents;
     for (const format of ["glb", "gltf"] as const) {

@@ -55,6 +55,7 @@ for obj in objects:
             poses.append([list(posed.matrix_world @ vertex.co) for vertex in posed.data.vertices])
         if obj.data.shape_keys:
             basis, control = obj.data.shape_keys.key_blocks
+            obj.data.shape_keys.animation_data_clear()
             control.value = 0.5
             bpy.context.view_layer.update()
             posed = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
