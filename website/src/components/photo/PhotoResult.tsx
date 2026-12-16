@@ -66,9 +66,12 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
   const revision = useRef(0);
   const [head, setHead] = useState<IHead>(heads[0]!);
   const [text, setText] = useState("");
-  const [preview, setPreview] = useState<IPreview>();
+  const [accepted, setAccepted] = useState<IPreview>();
   const [problem, setProblem] = useState("");
   const [working, setWorking] = useState(false);
+  // Keep the last accepted body available for recovery, but never offer it
+  // as the result of a pending or refused survey import.
+  const preview = working || problem ? undefined : accepted;
   const [ageYears, setAge] = useState<number>();
   const [massKg, setMass] = useState<number>();
   const fronts = photos.filter((p) => p.type === "front");
@@ -101,14 +104,14 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
   function edit(next: string): void {
     ++revision.current;
     setText(next);
-    setPreview(undefined);
+    setAccepted(undefined);
     setProblem("");
   }
 
   async function resolve(input: File | string | IProposal, evidence?: File): Promise<void> {
     const requested = ++revision.current;
     setWorking(true);
-    if (!evidence) setPreview(undefined);
+    if (!evidence) setAccepted(undefined);
     setProblem("");
     try {
       const data: string | IProposal = input instanceof File ? await input.text() : input;
@@ -121,7 +124,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
         return;
       }
       setText(JSON.stringify(result.author.parameters, null, 2));
-      setPreview(result);
+      setAccepted(result);
     } catch {
       if (requested === revision.current)
         setProblem("Could not read the parameters. Check the file and try again.");
@@ -207,7 +210,12 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
         onChange={(event): void => edit(event.currentTarget.value)} />
     </label>}
     {working && <p role="status">Resolving body measurements…</p>}
-    {problem && <p role="alert">{problem}</p>}
+    {problem && <p role="alert">
+      {accepted && "Survey evidence was not applied. "}{problem}
+    </p>}
+    {problem && accepted && <button type="button" onClick={() => setProblem("")}>
+      Return to the previous result
+    </button>}
     {text && <div className="am-photo-actions">
       <button type="button" disabled={working} onClick={() => resolve(text)}>Apply edits</button>
       <button className="am-button am-button-primary" type="button" disabled={!preview || working} onClick={(): void => savePhotoFile(text, "human.json")}>

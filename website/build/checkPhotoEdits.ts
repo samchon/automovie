@@ -49,10 +49,25 @@ export async function checkPhotoEdits(page: Page, timeout: number): Promise<void
   await evidence.selectOption("surface");
   await measure.click();
   await waist.getByText(/280\.0 mm/).waitFor({ timeout });
+  await page.getByLabel("Age (years)").fill("30");
+  await page.getByLabel("Mass (kg)").fill("64");
   await generate.click();
   await text.waitFor({ timeout });
-  const direct: IAutoMovieHumanParameters = JSON.parse(await text.inputValue());
+  const accepted: string = await text.inputValue();
+  const direct: IAutoMovieHumanParameters = JSON.parse(accepted);
   assert.ok(Math.abs(direct.body.anatomy.waistBreadth! - 280) < 1e-9);
+  const survey: Locator = page.getByRole("button", { name: "Save survey evidence" });
+  await survey.waitFor({ timeout });
+  await page.getByLabel("Open survey evidence for this body").setInputFiles({
+    name: "neutral.json", mimeType: "application/json", buffer: Buffer.from(accepted),
+  });
+  await page.getByRole("alert").filter({ hasText: "Survey evidence was not applied" }).waitFor({ timeout });
+  assert.equal(await survey.count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Save versioned Human record" }).count(), 0);
+  assert.ok(await page.getByRole("button", { name: "Save Human JSON" }).isDisabled());
+  await page.getByRole("button", { name: "Return to the previous result" }).click();
+  await survey.waitFor({ timeout });
+  assert.equal(await text.inputValue(), accepted);
   await row.fill("51");
   assert.equal(await left.inputValue(), "");
   assert.equal(await right.inputValue(), "");
