@@ -36,6 +36,23 @@ describe("solidRailSolveOffset", () => {
     assert.ok(Math.abs(rail(offset).p[0] - 1) < 1e-12);
   });
 
+  test("checks the last Newton correction before replacing a valid station", () => {
+    // Both increasing charts end at 1 + 1/64. The shallow end speeds
+    // propose l=1/2 (too short) and l=-1 (outside the forward bracket).
+    for (const q of [1, 1 + 3 / 128]) {
+      const rail = (l: number): IAutoMovieSolidSurface.IJet => {
+        assert.ok(l >= 0 && l <= 1);
+        return {
+          ...line(l),
+          p: [l + l * l * (1 / 64 + q * (1 - l)), 0, 0],
+          u: [1 + l / 32 + q * l * (2 - 3 * l), 0, 0],
+          uu: [1 / 32 + q * (2 - 6 * l), 0, 0],
+        };
+      };
+      assert.equal(solidRailSolveOffset(rail, [1, 0], [0, 0, 0], 1, 1, 1 / 64), 1);
+    }
+  });
+
   test("solves the chart distance whose chord reaches the width", () => {
     // A chord w on the unit circle subtends 2 asin(w / 2).
     const l = solidRailSolveOffset(circle, [1, 0], [1, 0, 0], 1, 40, 1e-12);

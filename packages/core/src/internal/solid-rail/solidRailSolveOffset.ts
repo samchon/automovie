@@ -29,12 +29,13 @@ export function solidRailSolveOffset(
   if (!(tolerance >= 0 && Number.isFinite(tolerance))) return null;
   let lower: number = 0;
   let upper: number = Infinity;
-  for (let step: number = 0; step < steps; step++) {
+  let accepted: number | null = null;
+  for (let step: number = 0; step < steps || accepted !== null; step++) {
     const j: ISolidSurfaceJet1 | null = along(l);
-    if (j === null) return null;
+    if (j === null) return accepted;
     const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(j.p, from);
     const chord: number = AutoMovieCoreSolidVector.norm(r);
-    if (!(chord > 0 && Number.isFinite(chord))) return null;
+    if (!(chord > 0 && Number.isFinite(chord))) return accepted;
     const miss: number = chord - width;
     const rate: number =
       AutoMovieCoreSolidVector.dot(
@@ -44,14 +45,20 @@ export function solidRailSolveOffset(
           [d[1], j.v],
         ]),
       ) / chord;
-    if (!(rate > 0 && Number.isFinite(rate))) return null;
-    if (Math.abs(miss) <= tolerance) return l;
+    if (!(rate > 0 && Number.isFinite(rate))) return accepted;
+    if (accepted !== null) return Math.abs(miss) <= tolerance ? l : accepted;
     // The chord grows along the forward ray. Once it crosses the target,
     // bisect whenever Newton would leave the remaining interval.
     if (miss < 0) lower = l;
     else upper = l;
     const next: number = l - miss / rate;
-    if (next > lower && next < upper) l = next;
+    if (Math.abs(miss) <= tolerance) {
+      // The last Newton correction determines shared seam coordinates.
+      // Keep the tested point if that correction cannot be certified.
+      if (!(next > lower && next < upper)) return l;
+      accepted = l;
+      l = next;
+    } else if (next > lower && next < upper) l = next;
     else if (upper === Infinity) return null;
     else l = lower + (upper - lower) / 2;
   }
