@@ -243,6 +243,28 @@ export function prepareQuadrupedDistalFit(
       // carpal limit circles. Only an airborne foot may shift along it.
       const forward: number = c * Math.sin(preferred);
       const drop: number = down - c * Math.cos(preferred);
+      if (!canLock && fixedCannon === "guided" && drop > 0) {
+        // A horizontal cut of the reach disk shrinks as sqrt(gap) at
+        // its bottom. Join the positive gap to zero with a quadratic
+        // matching both slopes, so the permitted half-width closes
+        // linearly. Use only the available cannon rise and bend reserve.
+        const gap: number = extension - drop;
+        const width: number = Math.min(c * (1 - Math.cos(preferred)), extension - neutralReach);
+        const wrist: number = z - forward;
+        if (Math.abs(gap) < width && Math.hypot(wrist, drop) > extension) {
+          const rise: number = (gap + width) ** 2 / (4 * width);
+          const half: number = Math.sqrt(rise * (2 * extension - rise));
+          const x: number = Math.max(-half, Math.min(half, wrist));
+          // Keep the ankle height exact. The wrist stays on the clinical
+          // reach circle, and the free cannon supplies the remaining drop.
+          const cosine: number = (down - Math.sqrt((extension - x) * (extension + x))) / c;
+          if (Math.abs(cosine) <= 1) {
+            const angle: number = Math.sign(preferred) * Math.acos(cosine);
+            admit(angle, x + c * Math.sin(angle) - z);
+            if (best !== undefined) return best;
+          }
+        }
+      }
       // The two horizontal projections inside the shoulder-stop circle
       // are disconnected. Keep wrist Z, place it on the lower arc, and
       // rotate the cannon to recover the requested lift. This joins both
