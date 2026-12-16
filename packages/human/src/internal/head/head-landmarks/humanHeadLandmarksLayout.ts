@@ -1,4 +1,5 @@
 import {
+  AutoMovieCoreIllinois,
   AutoMovieCoreMath,
   AutoMovieCoreNaturalSpline,
 } from "@automovie/core";
@@ -378,23 +379,60 @@ function canthi(
   let hi: number = -Infinity;
   let inner: number = 0;
   let outer: number = 0;
+  const step: number = (2 * Math.PI) / 720;
+  const z: readonly number[] = face.margin[2]!;
   for (let i: number = 0; i < 720; i++) {
-    const t: number = (2 * Math.PI * i) / 720;
-    const z: number = series(face.margin[2]!, t);
-    if (z < lo) {
-      lo = z;
+    const t: number = step * i;
+    const value: number = series(z, t);
+    if (value < lo) {
+      lo = value;
       inner = t;
     }
-    if (z > hi) {
-      hi = z;
+    if (value > hi) {
+      hi = value;
       outer = t;
     }
   }
+  // The grid separates the extrema. Solve the lateral derivative on the
+  // neighbouring phases so the contacts lie on the continuous margin.
+  const dz: number[] = [z[1]!, -z[0]!, 2 * z[3]!, -2 * z[2]!, 3 * z[5]!, -3 * z[4]!];
+  const tolerance: number = 32 * Number.EPSILON * (hi - lo);
+  function stationary(t: number): number {
+    const result: number | null = AutoMovieCoreIllinois.root(
+      (phase: number): number => series(dz, phase),
+      t - step, t + step, tolerance, 64,
+    );
+    if (result === null) throw new Error("Unresolved lateral lid extremum");
+    return result;
+  }
+  inner = stationary(inner);
+  outer = stationary(outer);
+  lo = series(z, inner);
+  hi = series(z, outer);
+  // The pupil lies on the globe axis, at zero lateral offset from place.
+  // Its two intersections with the normalized margin survive both scaling
+  // and reflection. Their vertical separation need not be two amplitudes.
+  if (!(lo < 0 && hi > 0))
+    throw new Error("The lid margin must straddle the pupil");
+  const start: number = Math.min(inner, outer);
+  const end: number = Math.max(inner, outer);
+  function ordinate(a: number, b: number): number {
+    const phase: number | null = AutoMovieCoreIllinois.root(
+      (t: number): number => series(z, t),
+      a, b, tolerance, 64,
+    );
+    if (phase === null) throw new Error("Unresolved pupil crossing");
+    return series(face.margin[1]!, phase);
+  }
+  const opening: number = Math.abs(ordinate(start, end) - ordinate(end, start + 2 * Math.PI));
+  if (!(opening > 0))
+    throw new Error("The lid margin has no vertical opening at the pupil");
   const dx: number = plan.scale * (series(face.margin[0]!, outer) - series(face.margin[0]!, inner));
-  const dy: number = (series(face.margin[1]!, outer) - series(face.margin[1]!, inner)) / 2;
+  const dy: number = series(face.margin[1]!, outer) - series(face.margin[1]!, inner);
   for (const side of ["left", "right"] as const) {
     const eye: IAutoMovieHumanHeadEyeOpening = plan[side];
-    const fixed: number = Math.hypot(dx, dy * eye.height);
+    eye.verticalSpan = eye.height / opening;
+    const fixed: number = Math.hypot(dx, dy * eye.verticalSpan);
     if (!(eye.length > fixed && hi > lo))
       throw new Error("Fissure length cannot span the lid margin's fixed chord components");
     eye.span = Math.sqrt((eye.length - fixed) * (eye.length + fixed)) / (hi - lo);

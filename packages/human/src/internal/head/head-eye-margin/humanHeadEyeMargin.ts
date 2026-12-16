@@ -34,7 +34,7 @@ export function humanHeadEyeMargin(
         face.margin[0]!,
         plan.scale,
       ),
-      ...row(plan.eye, face.margin[1]!, o.height / 2),
+      ...row(plan.eye, face.margin[1]!, o.verticalSpan ?? o.height / 2),
       ...row(sign * o.place, face.margin[2]!, sign * o.span),
     ],
     forward: [1, 0, 0],

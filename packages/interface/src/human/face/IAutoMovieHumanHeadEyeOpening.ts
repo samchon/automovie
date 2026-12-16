@@ -21,6 +21,9 @@ export interface IAutoMovieHumanHeadEyeOpening {
   /** Medial and lateral phases in radians on this side's planned lid margin. */
   canthalPhases?: readonly [number, number];
 
+  /** Vertical harmonic scale in mm that realizes the requested opening at the pupil. */
+  verticalSpan?: number;
+
   /** How far the socket falls to seat the eye. */
   seat: number;
 }
