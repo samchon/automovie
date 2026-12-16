@@ -50,17 +50,22 @@ export function fitQuadrupedSupportKey(
   function test(height: number, shift: number, preserve: boolean): void {
     const distance: number = Math.hypot(height - preferred, shift);
     if (height < floor || distance >= unchanged) return;
+    // Once a closer root is known, this candidate can only improve
+    // the witness with all four feet fixed. Check the reach disks
+    // before solving any fold, then stop at the first displaced foot.
+    const fixed: boolean = distance >= closest;
+    if (!limbs.leftFore.within(height, shift, fixed) || !limbs.rightFore.within(height, shift, fixed) ||
+      !limbs.leftHind.within(height, shift, fixed) || !limbs.rightHind.within(height, shift, fixed)) return;
     const leftFore = limbs.leftFore.read(height, shift, preserve);
-    if (leftFore === undefined) return;
+    if (leftFore === undefined || (fixed && leftFore.offset !== 0)) return;
     const rightFore = limbs.rightFore.read(height, shift, preserve);
-    if (rightFore === undefined) return;
+    if (rightFore === undefined || (fixed && rightFore.offset !== 0)) return;
     const leftHind = limbs.leftHind.read(height, shift, preserve);
-    if (leftHind === undefined) return;
+    if (leftHind === undefined || (fixed && leftHind.offset !== 0)) return;
     const rightHind = limbs.rightHind.read(height, shift, preserve);
-    if (rightHind === undefined) return;
+    if (rightHind === undefined || (fixed && rightHind.offset !== 0)) return;
     const intact: boolean = leftFore.offset === 0 && rightFore.offset === 0 &&
       leftHind.offset === 0 && rightHind.offset === 0;
-    if (distance >= closest && !intact) return;
     const key: IQuadrupedSupportKey = { height, shift, limbs: { leftFore, rightFore, leftHind, rightHind } };
     if (intact) {
       exact = key;

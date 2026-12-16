@@ -172,7 +172,21 @@ export function prepareQuadrupedDistalFit(
       for (const limit of [lower!.low, lower!.high])
         circles.push({ y: y + b * Math.cos(cannon - limit), z: z - b * Math.sin(cannon - limit), radius: a });
     }
-    return { circles, free, read };
+    // Only cull points outside the two-bar disk. Allow for cancellation
+    // when expressing the same wrist in root and joint coordinates.
+    // The clinical limits and the bend reserve still belong to read().
+    const reach: number = a + b + planeRoundoff + Number.EPSILON * (
+      Math.abs(goal.z) + Math.abs(goal.y) + Math.abs(joint.z) + Math.abs(joint.y)
+    );
+    const squared: number = reach * reach;
+    return { circles, free, read, within };
+
+    function within(height: number, shift: number, fixed: boolean): boolean {
+      const down: number = height - y;
+      // Only a free foot can slide horizontally to recover its reach.
+      const forward: number = free && !fixed ? 0 : z - shift;
+      return down * down + forward * forward <= squared;
+    }
 
     function read(height: number, shift: number, preserve: boolean) {
       if (preserve && canLock && !free && Math.hypot(height - y, z - shift) > neutralReach + planeRoundoff)
