@@ -7,12 +7,16 @@ import * as THREE from "three";
 import type { IRegeneration } from "./IRegeneration";
 
 /** Sample the stock polygon without a renderer or an inference session. */
-export function regenerateHuman({ parameters }: AutoMovieHumanParameters.IAdmission): IRegeneration {
+export function regenerateHuman(
+  { parameters }: AutoMovieHumanParameters.IAdmission, exportRig: boolean = false,
+): IRegeneration {
   const body = Body.prepare(parameters, { id: "subject", mass: 65 });
   const drawing = AutoMovieRenderHumanPolygon.build(Body.display(body));
   try {
     drawing.object.updateMatrixWorld(true);
     const parts: Record<string, number[]> = {};
+    const rig: IRegeneration["rig"] = exportRig ? { skeleton: body.skeleton, modules: {} } : undefined;
+    const carriers = rig && new Map(body.joints.map(({ bone, carrier }) => [bone, carrier]));
     const point = new THREE.Vector3();
     for (const [id, mesh] of drawing.parts) {
       const position = mesh.geometry.getAttribute("position");
@@ -22,13 +26,19 @@ export function regenerateHuman({ parameters }: AutoMovieHumanParameters.IAdmiss
         vertices.push(point.x, point.y, point.z);
       }
       parts[id] = vertices;
+      if (rig && carriers) {
+        const carrier = carriers.get(id);
+        const index = mesh.geometry.getIndex();
+        assert.ok(carrier && index, id);
+        rig.modules[id] = { carrier, indices: Array.from(index.array) };
+      }
     }
     const spine = body.joints.find(({ bone }) => bone === "spine");
     const chest = body.joints.find(({ bone }) => bone === "chest");
     assert.ok(spine && chest);
     return {
       parameters, joints: body.joints.flatMap((joint) => joint.position),
-      spineHeight: spine.position[1], chestHeight: chest.position[1], parts,
+      spineHeight: spine.position[1], chestHeight: chest.position[1], parts, rig,
     };
   } finally {
     drawing.dispose();
@@ -41,7 +51,7 @@ if (require.main === module) {
     const admitted = AutoMovieHumanParameters.restore(identity);
     if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
     assert.equal(admitted.value.identity, identity);
-    return regenerateHuman(admitted.value);
+    return regenerateHuman(admitted.value, admitted.value.parameters.body.anatomy.stature !== undefined);
   });
   process.stdout.write(JSON.stringify(restored));
 }

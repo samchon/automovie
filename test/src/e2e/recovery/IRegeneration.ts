@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanParameters } from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieHumanParameters, IAutoMovieSkeleton } from "@automovie/interface";
 
 /** Editable measurements and the geometry regenerated from them. */
 export interface IRegeneration {
@@ -16,4 +16,10 @@ export interface IRegeneration {
 
   /** World XYZ triples in metres in each polygon part's vertex order. */
   parts: Record<string, number[]>;
+
+  /** Rest rig and triangle order for exporting the regenerated modules. */
+  rig?: {
+    skeleton: IAutoMovieSkeleton;
+    modules: Record<string, { carrier: AutoMovieHumanoidBone; indices: number[] }>;
+  };
 }

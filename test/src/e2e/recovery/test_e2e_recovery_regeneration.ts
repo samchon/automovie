@@ -9,6 +9,7 @@ import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 import type { IRegeneration } from "./IRegeneration";
 import { checkEditedExport } from "./checkEditedExport";
 import { checkObliqueProjection } from "./checkObliqueProjection";
+import { checkPolygonExport } from "./checkPolygonExport";
 import { checkPolygonMarks } from "./checkPolygonMarks";
 import { checkWaistProjection } from "./checkWaistProjection";
 import { createRecoveryPortrait } from "./createRecoveryPortrait";
@@ -118,6 +119,7 @@ export async function test_e2e_recovery_regeneration(): Promise<void> {
       assert.ok(nclose(anatomy.chestDepth!, 240, 1e-9));
       checkChestContour(anatomy.chestDepth!, anatomy.chestBreadth!);
       checkPolygonMarks(restored[index]!);
+      await checkPolygonExport(restored[index]!);
       checkWaistProjection(parameters);
     } else {
       assert.equal(anatomy.stature, undefined);
