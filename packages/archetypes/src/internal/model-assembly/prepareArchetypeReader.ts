@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { ArchetypePartMassReader } from "./ArchetypePartMassReader";
 
 /**
  * Publish only successful edits and retain no history of earlier snapshots.
@@ -21,6 +22,7 @@ export function prepareArchetypeReader<Params, Fields, Snapshot extends object, 
     candidate: Snapshot,
     fields: Fields,
     request: AutoMovieArchetype.IRequest<Id, K>,
+    partMass: ArchetypePartMassReader,
   ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype.IOutputs<Id, D>[K]>,
 ): AutoMovieArchetype.IReader<Params, Id, D> {
   let revision: number = 0;
@@ -47,6 +49,9 @@ export function prepareArchetypeReader<Params, Fields, Snapshot extends object, 
       const ordinal: number = ++revision;
       const fields: Fields = capture(params);
       let selected: Snapshot | undefined;
+      // This view owns its admitted scalars. No mutable map crosses a
+      // snapshot fork or survives a change of generation in the reader.
+      let parts: Map<string, number> | undefined;
       // Admission depends only on the captured edit. An output-specific
       // refusal must still leave unrelated requests available.
       let refusal: Extract<AutoMovieArchetype.IAdmission<Snapshot>, { success: false }> | undefined;
@@ -73,11 +78,24 @@ export function prepareArchetypeReader<Params, Fields, Snapshot extends object, 
           }
           const base: Snapshot = selected;
           const candidate: Snapshot = { ...base };
-          const output: AutoMovieArchetype.IAdmission<AutoMovieArchetype.IOutputs<Id, D>[K]> = evaluate(candidate, fields, request);
+          let staged: { part: string; value: number } | undefined;
+          const partMass: ArchetypePartMassReader = (part, resolve) => {
+            const value: number | undefined = parts?.get(part);
+            if (value !== undefined) return { success: true, value };
+            const result = resolve(part);
+            if (result.success && result.warnings === undefined && typeof part === "string")
+              staged = { part, value: result.value };
+            return result;
+          };
+          const output: AutoMovieArchetype.IAdmission<AutoMovieArchetype.IOutputs<Id, D>[K]> = evaluate(candidate, fields, request, partMass);
           // A request getter may have published a newer snapshot on this very
           // view. Never replace it with an extension of the obsolete base.
           if (output.success && selected === base) {
             selected = candidate;
+            if (staged !== undefined) {
+              parts ??= new Map();
+              parts.set(staged.part, staged.value);
+            }
             if (ordinal >= accepted) {
               accepted = ordinal;
               prior = candidate;

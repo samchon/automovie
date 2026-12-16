@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeSite } from "../../core/AutoMovieArchetypeSite";
 import type { AutoMovieArchetypeTable as Table } from "../../furniture/AutoMovieArchetypeTable";
+import type { ArchetypePartMassReader } from "../model-assembly/ArchetypePartMassReader";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import type { ITableDraw } from "./ITableDraw";
@@ -19,6 +20,7 @@ export function readTableOutput<K extends keyof Table.IOutputs>(
   candidate: ITableSnapshot,
   fields: { id?: string },
   request: Table.IRequest<K>,
+  partMass?: ArchetypePartMassReader,
 ): AutoMovieArchetype.IAdmission<Table.IOutputs[K]> {
   const table: ITableDraw = candidate.table;
   function missing(site: string) {
@@ -34,6 +36,9 @@ export function readTableOutput<K extends keyof Table.IOutputs>(
   }
   const type: K = request?.type;
   let top: ITableTopFace | undefined = candidate.top;
+  function selectedMass(part: string): AutoMovieArchetype.IAdmission<number> {
+    return readTableMass(candidate, top!).part(part);
+  }
   const handlers: {
     [P in keyof Table.IOutputs]: (input: Table.IRequest<P>) =>
       AutoMovieArchetype.IAdmission<Table.IOutputs[P]>;
@@ -45,7 +50,8 @@ export function readTableOutput<K extends keyof Table.IOutputs>(
     totalMass: () => ({ success: true, value: table.mass }),
     properties: () => ({ success: true, value: readTableMass(candidate, top!).properties() }),
     centerOfMass: () => ({ success: true, value: readTableMass(candidate, top!).centre() }),
-    partMass: ({ part }) => readTableMass(candidate, top!).part(part),
+    partMass: ({ part }) => partMass === undefined || candidate.binding?.slots.has("resolved")
+      ? selectedMass(part) : partMass(part, selectedMass),
     affordance: ({ id: site }) => TABLE_AFFORDANCES.includes(site)
       ? { success: true, value: tableAffordance(top!, site) }
       : missing(site),

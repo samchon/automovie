@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeSite } from "../../core/AutoMovieArchetypeSite";
 import type { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovieArchetypeCar";
+import type { ArchetypePartMassReader } from "../model-assembly/ArchetypePartMassReader";
 import { ratioArchetypeMassArithmetic } from "../physical-properties/ratioArchetypeMassArithmetic";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { CAR_DOOR_CONTACTS } from "./CAR_DOOR_CONTACTS";
@@ -28,8 +29,20 @@ export function readCarOutput<K extends keyof Car.IOutputs>(
   candidate: ICarSnapshot,
   fields: ICarDraw["fields"],
   request: Car.IRequest<K>,
+  partMass?: ArchetypePartMassReader,
 ): AutoMovieArchetype.IAdmission<Car.IOutputs[K]> {
   const car: ICarDraw = candidate.car;
+  function selectedMass(part: string): AutoMovieArchetype.IAdmission<number> {
+    const binding: CarPlanBinding = prepareCarPlan(candidate, "mass", "normalization");
+    const { parts } = binding.read("inventory");
+    const index: number = parts.findIndex(({ id }) => id === part);
+    if (index < 0) return refuseArchetypeVariant("car", "part", part, parts.map(({ id }) => id));
+    const { scale, total } = binding.read("normalization");
+    return {
+      success: true,
+      value: ratioArchetypeMassArithmetic(car.d.mass!, binding.read("weights")[index]!, scale, total),
+    };
+  }
   function mass(): NonNullable<ICarSnapshot["mass"]> {
     candidate.mass ??= prepareCarPlan(candidate, "mass").read("mass");
     return candidate.mass;
@@ -79,17 +92,8 @@ export function readCarOutput<K extends keyof Car.IOutputs>(
       return { success: true, value: { ...centre } };
     },
     partMass: ({ part }) => {
-      if (candidate.mass === undefined) {
-        const binding: CarPlanBinding = prepareCarPlan(candidate, "mass", "normalization");
-        const { parts } = binding.read("inventory");
-        const index: number = parts.findIndex(({ id }) => id === part);
-        if (index < 0) return refuseArchetypeVariant("car", "part", part, parts.map(({ id }) => id));
-        const { scale, total } = binding.read("normalization");
-        return {
-          success: true,
-          value: ratioArchetypeMassArithmetic(car.d.mass!, binding.read("weights")[index]!, scale, total),
-        };
-      }
+      if (candidate.mass === undefined)
+        return partMass === undefined ? selectedMass(part) : partMass(part, selectedMass);
       const masses: NonNullable<ICarSnapshot["mass"]>["masses"] = mass().masses;
       return Object.hasOwn(masses, part)
         ? { success: true, value: masses[part]! }

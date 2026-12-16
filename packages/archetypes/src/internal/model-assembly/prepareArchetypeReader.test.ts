@@ -10,6 +10,47 @@ import { readTableOutput } from "../table-geometry/readTableOutput";
 import { prepareArchetypeReader } from "./prepareArchetypeReader";
 import { readArchetypeBatch } from "./readArchetypeBatch";
 
+test("publishes only requested part masses on a successful read of this edit", (): void => {
+  const calls: string[] = [];
+  let fail: boolean = true;
+  const reader = prepareArchetypeReader<Table.IParams, Table.IParams, ITableSnapshot, Table.Affordance, Table.Dimension>(
+    (params) => ({ ...params }),
+    prepareTableSnapshot,
+    (candidate, fields, request, partMass) => {
+      const result = readTableOutput(candidate, fields, request, (part, resolve) =>
+        partMass(part, (name) => {
+          calls.push(name);
+          return resolve(name);
+        }));
+      if (fail) throw new Error("publication");
+      return result;
+    },
+  );
+  const view = reader.edit({ kind: "dining", mass: 30 }, 42);
+  let reads: number = 0;
+  const top: Table.IRequest<"partMass"> = {
+    type: "partMass",
+    get part(): string { ++reads; return "top"; },
+  };
+  assert.throws(() => view.read(top), /publication/);
+  fail = false;
+  const first = view.read(top);
+  assert.ok(first.success);
+  const expected: number = first.value;
+  Object.assign(first, { value: -1 });
+  assert.equal(view.read(top).value, expected);
+  assert.deepEqual(calls, ["top", "top"]);
+  for (let i: number = 0; i < 2; ++i)
+    assert.equal(view.read({ type: "partMass", part: "absent" }).success, false);
+  const next = reader.edit({ kind: "dining", mass: 31 }, 42);
+  const changed = next.read(top);
+  assert.ok(changed.success && changed.value !== expected);
+  assert.equal(view.read(top).value, expected);
+  assert.equal(next.read(top).value, changed.value);
+  assert.equal(reads, 6);
+  assert.deepEqual(calls, ["top", "top", "absent", "absent", "top"]);
+});
+
 test("interleaved readers keep separate generations and admit a rejected edit once", (): void => {
   const previous: (ITableSnapshot | undefined)[] = [];
   function create(): Table.IReader {
