@@ -1,3 +1,4 @@
+import type { IHumanStandFoot } from "../../foot-support/IHumanStandFoot";
 import type { IInputs } from "./IInputs";
 import { sameInputsDigit as digit } from "./sameInputsDigit";
 import { sameInputsJoint as joint } from "./sameInputsJoint";
@@ -27,6 +28,9 @@ export function sameInputs(first: IInputs, second: IInputs): boolean {
   const l: IInputs["lowering"] = first.lowering;
   const m: IInputs["lowering"] = second.lowering;
   return (
+    vector(first.palmRoot, second.palmRoot) &&
+    foot(l.stance.left, m.stance.left) &&
+    foot(l.stance.right, m.stance.right) &&
     Object.is(a.descent, b.descent) &&
     Object.is(a.contact, b.contact) &&
     Object.is(a.duration, b.duration) &&
@@ -63,4 +67,20 @@ export function sameInputs(first: IInputs, second: IInputs): boolean {
     optional(first.palm.digits, second.palm.digits, (p, q) => record(p, q, digit)) &&
     Object.is(first.palm.compression, second.palm.compression)
   );
+}
+
+// The same flat ankle can be reached by rolling about different sockets.
+function foot(a: IHumanStandFoot, b: IHumanStandFoot): boolean {
+  if (a.type === "placed")
+    return b.type === "placed" &&
+      vector(a.placement.ankle, b.placement.ankle) &&
+      quaternion(a.placement.rotation, b.placement.rotation) &&
+      vector(a.contact, b.contact);
+  return b.type === "planted" &&
+    a.pivot.socket === b.pivot.socket &&
+    vector(a.pivot.point, b.pivot.point) &&
+    Object.is(a.heading, b.heading) &&
+    Object.is(a.pitch, b.pitch) &&
+    Object.is(a.roll, b.roll) &&
+    Object.is(a.toes, b.toes);
 }

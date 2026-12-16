@@ -926,44 +926,25 @@ export function prepare(
   warnings.push(...(balance.warnings ?? []));
   const { clock, window, travel } = balance.value;
 
-  // The legs planned once over the sit, and when each hand leaves its hang
-  // and rests on the thighs they place (`sitHandSpans`).
-  const scheduled: ReturnType<typeof prepareSitHandSpans> = prepareSitHandSpans(
-    {
-      body,
-      lowered: (t: number): IAutoMovieMotionHumanPosture =>
-        lowered(t, travel(t)),
-      entry: entryPose,
-      releasing,
-      armrest: (side: AutoMovieHumanSide): boolean => !unbraced(side),
-      contact,
-      descent,
-      duration,
-      reaching: HUMAN_SEATING_REACHING,
-    },
-  );
-  if (!scheduled.success) return interrupted(scheduled);
-  warnings.push(...(scheduled.warnings ?? []));
-  const spans: ISitHandSpansSpans = scheduled.value;
-  const clearance: ReturnType<typeof readHumanValidation<ReturnType<typeof readHeldClearance>>> =
-    readHumanValidation(context, readHeldClearance);
-  if (!clearance.success) return interrupted(clearance);
-  const heldClearance: Partial<Record<AutoMovieHumanSide, number>> = clearance.value;
-  const armrests: Readonly<Record<AutoMovieHumanSide, HumanSeatingArmGoal | undefined>> = {
-    left: armrest("left"),
-    right: armrest("right"),
-  };
-  const supports: IAutoMovieMotionHumanContactWindow["support"][] = contacts.map(
-    ({ support }: IAutoMovieMotionHumanContactWindow): IAutoMovieMotionHumanContactWindow["support"] =>
-      support,
-  );
+  // The arm path consumes the fitted seat point and rests in the entry
+  // frame. Rebuild the bearing windows and the carrier map on each plan.
+  // Only the feet constrain the lowering before the seat takes the weight.
+  const supports: IAutoMovieMotionHumanContactWindow["support"][] = contacts
+    .filter(({ part }) => part === "leftFoot" || part === "rightFoot")
+    .map(({ support }) => support);
+  function group(): IAutoMovieMotionHumanArmPlanned.ITogether {
+    return humanArmPlannedTogether(
+      context.handover,
+      timing === undefined,
+      context.tempo,
+    );
+  }
   const stage: ReturnType<NonNullable<typeof admission>> =
     admission !== undefined &&
     !leftHeld &&
     !rightHeld &&
     context.carrier === undefined &&
     context.stops === undefined &&
-    seat.carrier === undefined &&
     adjusted === undefined &&
     window === null &&
     supports.every(
@@ -973,6 +954,7 @@ export function prepare(
         support?.kind === "ground",
     )
       ? admission(body, {
+          palmRoot,
           clock: {
             descent,
             contact,
@@ -981,6 +963,7 @@ export function prepare(
             tempo: context.tempo,
           },
           lowering: {
+            stance,
             start,
             goal,
             feet,
@@ -997,16 +980,40 @@ export function prepare(
           palm,
         })
       : undefined;
+  // The legs planned once over the sit, and when each hand leaves its hang
+  // and rests on the thighs they place (`sitHandSpans`).
+  const scheduled: ReturnType<typeof prepareSitHandSpans> =
+    stage?.earlier?.scheduled ?? prepareSitHandSpans({
+      body,
+      lowered: (t: number): IAutoMovieMotionHumanPosture =>
+        lowered(t, travel(t)),
+      entry: entryPose,
+      releasing,
+      armrest: (side: AutoMovieHumanSide): boolean => !unbraced(side),
+      contact,
+      descent,
+      duration,
+      reaching: HUMAN_SEATING_REACHING,
+    });
+  if (!scheduled.success) return interrupted(scheduled);
+  warnings.push(...(scheduled.warnings ?? []));
+  const admitted = scheduled;
+  const spans: ISitHandSpansSpans = admitted.value;
+  const clearance: ReturnType<typeof readHumanValidation<ReturnType<typeof readHeldClearance>>> =
+    readHumanValidation(context, readHeldClearance);
+  if (!clearance.success) return interrupted(clearance);
+  const heldClearance: Partial<Record<AutoMovieHumanSide, number>> = clearance.value;
+  const armrests: Readonly<Record<AutoMovieHumanSide, HumanSeatingArmGoal | undefined>> = {
+    left: armrest("left"),
+    right: armrest("right"),
+  };
+  const initial: IAutoMovieMotionHumanArmPlanned.ITogether = group();
   function compose(
     hanging: boolean,
     replay?: IStationarySeatAdmissionPath["arms"],
   ): ReturnType<typeof composeMotionHumanAction> {
     const together: IAutoMovieMotionHumanArmPlanned.ITogether =
-      humanArmPlannedTogether(
-        context.handover,
-        timing === undefined,
-        context.tempo,
-      );
+      hanging ? group() : initial;
     // Each free arm tests its own clearance against the original posture.
     // Both tests can start from the same resolved pose of that prefix.
     const readHangingBase: ReturnType<typeof prepareHangingBase> | undefined =
@@ -1043,10 +1050,12 @@ export function prepare(
       ],
       contact: "seatContact",
     });
-    if (!plan.success) return plan;
-    if (replay !== undefined) stage?.remember({ hanging, arms: replay });
+    if (!plan.success || plan.warnings?.length) return plan;
+    if (replay !== undefined) stage?.remember(earlier!);
     else if (paths.left !== undefined && paths.right !== undefined)
       stage?.remember({
+        ordinal: initial.ordinal,
+        scheduled: admitted,
         hanging,
         arms: { left: paths.left, right: paths.right },
       });
@@ -1065,9 +1074,9 @@ export function prepare(
       return last.pose;
     };
   }
-  const earlier: IStationarySeatAdmissionPath | undefined = stage?.earlier;
-  // The optional attempt reserved a group before the hanging path did.
-  if (earlier?.hanging === true) context.handover!.next();
+  const earlier: IStationarySeatAdmissionPath | undefined =
+    stage?.earlier?.ordinal === initial.ordinal ? stage?.earlier : undefined;
+  // The optional attempt always reserves the initial group.
   const first = earlier === undefined
     ? compose(false)
     : compose(earlier.hanging, earlier.arms);
