@@ -3,8 +3,8 @@ import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVe
 /**
  * A face's anthropometric landmarks from its construction, millimetres in the
  * registered figure frame: +X forward, +Y up and +Z anatomical right.
- * Bilateral landmarks are the person's right ones; the left ones mirror them
- * across the median plane.
+ * Bilateral landmarks use the right side. The other side mirrors them across
+ * the median plane unless independently registered.
  *
  * The thin-plate spline that carries MakeHuman's face targets onto the face
  * registers HM08's same landmarks onto these (#5089).
@@ -45,6 +45,9 @@ export interface IAutoMovieHumanFaceLandmarks {
 
   /** Exocanthion, the right eye fissure's outer commissure. */
   exocanthion: AutoMovieVector3Tuple;
+
+  /** Independent left eye in world millimetres, anatomical left toward -Z. */
+  leftEye?: Pick<IAutoMovieHumanFaceLandmarks, "globe" | "endocanthion" | "exocanthion">;
 
   /** Cheilion, the mouth's right corner. */
   cheilion: AutoMovieVector3Tuple;

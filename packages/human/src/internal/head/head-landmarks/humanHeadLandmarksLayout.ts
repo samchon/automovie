@@ -1,7 +1,6 @@
 import {
   AutoMovieCoreMath,
   AutoMovieCoreNaturalSpline,
-  AutoMovieCoreSolidVector,
 } from "@automovie/core";
 import type {
   IAutoMovieHumanHeadCompiled,
@@ -352,57 +351,56 @@ export function humanHeadLandmarksLayout(
     },
     profile,
   };
-  for (const side of ["left", "right"] as const)
-    [plan[side].span, plan[side].place] = canthi(
-      plan[side],
-      prior.face,
-      plan.scale,
-    );
+  canthi(plan, prior.face);
   return plan;
 }
 
 /**
- * The lid margin's lateral half-span that stands its canthi, the margin's
- * medial and lateral extremes, the fissure length apart in 3D, and the
- * fissure's centre that puts the medial canthus half the intercanthal width off
- * the midline: `[span, place]`.
+ * A positive span and translation preserve the lateral extrema. Locate
+ * both once on the normalized margin, then solve each 3D chord by removing
+ * its fixed sagittal and vertical components.
  */
 function canthi(
-  o: IAutoMovieHumanHeadEyeOpening,
+  plan: IHumanHeadLayout,
   face: IAutoMovieHumanHeadPrior.IFace,
-  scale: number,
-): [number, number] {
-  function series(h: readonly number[], unit: number, t: number): number {
+): void {
+  function series(h: readonly number[], t: number): number {
     return (
-      unit *
-      (h[0]! * Math.cos(t) +
-        h[1]! * Math.sin(t) +
-        h[2]! * Math.cos(2 * t) +
-        h[3]! * Math.sin(2 * t) +
-        h[4]! * Math.cos(3 * t) +
-        h[5]! * Math.sin(3 * t))
+      h[0]! * Math.cos(t) +
+      h[1]! * Math.sin(t) +
+      h[2]! * Math.cos(2 * t) +
+      h[3]! * Math.sin(2 * t) +
+      h[4]! * Math.cos(3 * t) +
+      h[5]! * Math.sin(3 * t)
     );
   }
-  let span: number = o.length / 2;
-  let medial: number = -span;
-  for (let pass: number = 0; pass < 4; pass++) {
-    let lo: Vec3 = [0, 0, Infinity];
-    let hi: Vec3 = [0, 0, -Infinity];
-    for (let i: number = 0; i < 720; i++) {
-      const t: number = (2 * Math.PI * i) / 720;
-      const p: Vec3 = [
-        series(face.margin[0]!, scale, t),
-        series(face.margin[1]!, o.height / 2, t),
-        series(face.margin[2]!, span, t),
-      ];
-      if (p[2] < lo[2]) lo = p;
-      if (p[2] > hi[2]) hi = p;
+  let lo: number = Infinity;
+  let hi: number = -Infinity;
+  let inner: number = 0;
+  let outer: number = 0;
+  for (let i: number = 0; i < 720; i++) {
+    const t: number = (2 * Math.PI * i) / 720;
+    const z: number = series(face.margin[2]!, t);
+    if (z < lo) {
+      lo = z;
+      inner = t;
     }
-    const f: number = o.length / AutoMovieCoreSolidVector.distance(lo, hi);
-    span *= f;
-    medial = lo[2] * f;
+    if (z > hi) {
+      hi = z;
+      outer = t;
+    }
   }
-  return [span, o.inner - medial];
+  const dx: number = plan.scale * (series(face.margin[0]!, outer) - series(face.margin[0]!, inner));
+  const dy: number = (series(face.margin[1]!, outer) - series(face.margin[1]!, inner)) / 2;
+  for (const side of ["left", "right"] as const) {
+    const eye: IAutoMovieHumanHeadEyeOpening = plan[side];
+    const fixed: number = Math.hypot(dx, dy * eye.height);
+    if (!(eye.length > fixed && hi > lo))
+      throw new Error("Fissure length cannot span the lid margin's fixed chord components");
+    eye.span = Math.sqrt((eye.length - fixed) * (eye.length + fixed)) / (hi - lo);
+    eye.place = eye.inner - lo * eye.span;
+    eye.canthalPhases = side === "left" ? [inner, outer] : [-inner, -outer];
+  }
 }
 
 /**
@@ -414,8 +412,3 @@ type P2 = [number, number];
  * The public eye.
  */
 type PublicEye = IAutoMovieHumanHeadIdentity["face"]["eyePair"]["left"];
-
-/**
- * A point.
- */
-type Vec3 = [number, number, number];

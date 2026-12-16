@@ -16,6 +16,7 @@ import { digestHumanSkin } from "../../internal/skin-rig/archive/digestHumanSkin
 import { digestHumanSkinSpec } from "../../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../../internal/skin-rig/archive/encodeHumanSkin";
 import { prepareHumanSkin } from "../../internal/skin-rig/prepareHumanSkin";
+import { registerHumanBodyFace } from "../../internal/skin-rig/registerHumanBodyFace";
 import { registerHumanBodyFrames } from "../../internal/skin-rig/registerHumanBodyFrames";
 import { registerHumanBodyMesh } from "../../internal/skin-rig/registerHumanBodyMesh";
 
@@ -56,6 +57,18 @@ export namespace AutoMovieHumanPreparedSkin {
     leftFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
   } {
     return registerHumanBodyFrames(body);
+  }
+
+  /**
+   * Register both eye margins, facial landmarks and closed oral anatomy from
+   * the same preparation as bodyFrames. Spread the result into prepare options.
+   * The crease locations estimate the deepest profile recess between landmarks.
+   * This does not build a mouth opening, lining or independent eye meshes.
+   */
+  export function bodyFace(
+    body: IAutoMovieHumanBodyPreparation.IOutput,
+  ): Pick<IPrepareOptions, "mouth" | "faceLandmarks"> {
+    return registerHumanBodyFace(body);
   }
 
   /**

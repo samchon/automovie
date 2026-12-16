@@ -18,6 +18,9 @@ export interface IAutoMovieHumanHeadEyeOpening {
    */
   span: number;
 
+  /** Medial and lateral phases in radians on this side's planned lid margin. */
+  canthalPhases?: readonly [number, number];
+
   /** How far the socket falls to seat the eye. */
   seat: number;
 }
