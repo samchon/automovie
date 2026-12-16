@@ -77,10 +77,14 @@ export namespace AutoMovieRecoveryHumanPhoto {
   /** Human admission keeps missing values absent in the editable record. */
   export interface IAdmission {
     parameters: Readonly<IAutoMovieHumanParameters>;
+    /** Versioned author document when the host supports neutral identity. */
+    identity?: string;
   }
 
   /** Resolved defaults stay separate from the editable parameters. */
   export interface IPreview<Estimate> extends IAdmission {
+    /** Original author fields before any survey predictions. */
+    author?: IAdmission;
     measures: IAutoMovieHumanBodyMeasures;
     estimate?: Estimate;
   }
@@ -89,7 +93,12 @@ export namespace AutoMovieRecoveryHumanPhoto {
   export interface IHuman<Estimate> {
     AutoMovieHumanParameters: {
       admit(input: IAutoMovieHumanParameters): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
-      decode(text: string): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
+      decode(text: string, format?: "auto"): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
+      /** Preserve author identity when resolving the full neutral record. */
+      resolve?(
+        parameters: IAutoMovieHumanParameters,
+        prior: IAutoMovieHumanSurveyPrior,
+      ): IAutoMovieResult<IPreview<Estimate>, IAutoMovieHumanError, null>;
     };
     AutoMovieHumanBodyAnatomy: {
       resolve(input: IAutoMovieHumanParameters): IAutoMovieHumanBodyMeasures;
@@ -112,8 +121,9 @@ export namespace AutoMovieRecoveryHumanPhoto {
   }
 
   /**
-   * Admit a proposal or decode an edited JSON document. Survey estimation
-   * precedes appearance checks. Human reports findings in admission order.
+   * Admit a proposal or decode a plain or versioned neutral document.
+   * Save author.identity separately from the optional survey estimate.
+   * Human reports findings in admission order.
    */
   export function resolve<Estimate>(
     input: IResolution | string,

@@ -1,6 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieCoreViewChain } from "@automovie/core";
-import { AutoMovieHumanConicSection } from "@automovie/human";
+import { AutoMovieHumanConicSection, AutoMovieHumanParameters } from "@automovie/human";
 import { AutoMovieRecoveryHumanPhoto as HumanPhoto, AutoMovieRecoveryPhoto as Photo } from "@automovie/recovery";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -57,7 +57,9 @@ function fitSubjects() {
       }
     }
     proposals.push({ baseline: { head: parameters.head }, measurement });
-    originals.push(regenerateHuman(parameters));
+    const admission = AutoMovieHumanParameters.admit(parameters);
+    if (!admission.success) assert.fail(JSON.stringify(admission.errors));
+    originals.push(regenerateHuman(admission.value));
   }
   return { input: JSON.stringify(proposals), originals };
 }
@@ -89,12 +91,23 @@ function compare(actual: number[], expected: number[], label: string): void {
 /** A fresh Node process receives neither the observations nor the parent geometry. */
 export async function test_e2e_recovery_regeneration(): Promise<void> {
   const { input, originals } = fitSubjects();
+  const saved = execFileSync(process.execPath, [require.resolve("./saveRecoveryIdentities")], {
+    input, encoding: "utf8",
+  });
+  const identities: string[] = JSON.parse(saved);
+  assert.equal(identities.length, originals.length);
+  for (const [index, identity] of identities.entries()) {
+    const document: { schema: number; parameters: IRegeneration["parameters"] } = JSON.parse(identity);
+    assert.deepEqual(new Set(Object.keys(document)), new Set(["parameters", "schema"]));
+    assert.deepEqual(document.parameters, originals[index]!.parameters);
+  }
   const restored: IRegeneration[] = JSON.parse(execFileSync(process.execPath, [require.resolve("./regenerateHuman")], {
-    input, encoding: "utf8", maxBuffer: 16 * 1024 * 1024,
+    input: saved, encoding: "utf8", maxBuffer: 16 * 1024 * 1024,
   }));
   assert.equal(restored.length, originals.length);
   for (const [index, original] of originals.entries()) {
     const { parameters, joints, parts } = restored[index]!;
+    assert.deepEqual(parameters, original.parameters);
     const { anatomy } = parameters.body;
     if (index === 0) {
       // Front and profile scales are 2 and 4 mm/px respectively.

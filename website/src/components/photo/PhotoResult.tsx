@@ -105,22 +105,22 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     setProblem("");
   }
 
-  async function resolve(input: File | string | IProposal): Promise<void> {
+  async function resolve(input: File | string | IProposal, evidence?: File): Promise<void> {
     const requested = ++revision.current;
     setWorking(true);
-    setPreview(undefined);
+    if (!evidence) setPreview(undefined);
     setProblem("");
     try {
       const data: string | IProposal = input instanceof File ? await input.text() : input;
       if (requested !== revision.current) return;
-      if (typeof data === "string") setText(data);
-      const result = await resolvePhotoParameters(data);
+      if (!evidence && typeof data === "string") setText(data);
+      const result = await resolvePhotoParameters(data, await evidence?.text());
       if (requested !== revision.current) return;
       if (typeof result === "string") {
         setProblem(result);
         return;
       }
-      setText(JSON.stringify(result.parameters, null, 2));
+      setText(JSON.stringify(result.author.parameters, null, 2));
       setPreview(result);
     } catch {
       if (requested === revision.current)
@@ -210,13 +210,23 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     {problem && <p role="alert">{problem}</p>}
     {text && <div className="am-photo-actions">
       <button type="button" disabled={working} onClick={() => resolve(text)}>Apply edits</button>
-      <button className="am-button am-button-primary" type="button" disabled={!preview} onClick={(): void => savePhotoFile(text, "human.json")}>
+      <button className="am-button am-button-primary" type="button" disabled={!preview || working} onClick={(): void => savePhotoFile(text, "human.json")}>
         Save Human JSON
       </button>
+      {preview && <button type="button" disabled={working} onClick={(): void =>
+        savePhotoFile(preview.author.identity, "human.identity.json")}>Save versioned Human record</button>}
     </div>}
     {preview && <>
       {measurement && <PhotoComparison views={photos} preview={preview} stature={measurement.anatomy.stature} />}
-      <p role="status">Parameters accepted. The Human JSON contains the edited parameters. Clothing coverage requires a separate check on the posed model.</p>
+      <p role="status">Parameters accepted. Both files keep the edited values and omit survey predictions.
+        Use the versioned record to check compatibility when reopening the file.</p>
+      <label>Open survey evidence for this body
+        <input type="file" disabled={working} accept=".json,application/json" onChange={(event): void => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) void resolve(preview.author.identity, file);
+        }} />
+      </label>
       {preview.estimate && <div className="am-photo-actions">
         <p>Save survey evidence separately to distinguish predictions after reloading or editing the file.</p>
         <button type="button" onClick={(): void => savePhotoFile(preview.estimate!.identity, "survey-evidence.json")}>Save survey evidence</button>

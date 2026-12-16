@@ -1,6 +1,4 @@
 import { AutoMovieHumanCanonicalBody as Body, AutoMovieHumanParameters } from "@automovie/human";
-import type { IAutoMovieHumanParameters } from "@automovie/interface";
-import { AutoMovieRecoveryHumanPhoto as HumanPhoto } from "@automovie/recovery";
 import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,10 +7,8 @@ import * as THREE from "three";
 import type { IRegeneration } from "./IRegeneration";
 
 /** Sample the stock polygon without a renderer or an inference session. */
-export function regenerateHuman(parameters: IAutoMovieHumanParameters): IRegeneration {
-  const admitted = AutoMovieHumanParameters.admit(parameters);
-  if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
-  const body = Body.prepare(admitted.value.parameters, { id: "subject", mass: 65 });
+export function regenerateHuman({ parameters }: AutoMovieHumanParameters.IAdmission): IRegeneration {
+  const body = Body.prepare(parameters, { id: "subject", mass: 65 });
   const drawing = AutoMovieRenderHumanPolygon.build(Body.display(body));
   try {
     drawing.object.updateMatrixWorld(true);
@@ -30,7 +26,7 @@ export function regenerateHuman(parameters: IAutoMovieHumanParameters): IRegener
     const spine = body.joints.find(({ bone }) => bone === "spine");
     assert.ok(spine);
     return {
-      parameters: admitted.value.parameters, joints: body.joints.flatMap((joint) => joint.position),
+      parameters, joints: body.joints.flatMap((joint) => joint.position),
       spineHeight: spine.position[1], parts,
     };
   } finally {
@@ -39,6 +35,12 @@ export function regenerateHuman(parameters: IAutoMovieHumanParameters): IRegener
 }
 
 if (require.main === module) {
-  const proposals: HumanPhoto.IProposal[] = JSON.parse(readFileSync(0, "utf8"));
-  process.stdout.write(JSON.stringify(proposals.map((proposal) => regenerateHuman(HumanPhoto.parameters(proposal)))));
+  const identities: string[] = JSON.parse(readFileSync(0, "utf8"));
+  const restored = identities.map((identity: string): IRegeneration => {
+    const admitted = AutoMovieHumanParameters.restore(identity);
+    if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
+    assert.equal(admitted.value.identity, identity);
+    return regenerateHuman(admitted.value);
+  });
+  process.stdout.write(JSON.stringify(restored));
 }

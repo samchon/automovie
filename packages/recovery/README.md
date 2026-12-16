@@ -59,7 +59,9 @@ Set `portrait: { index: 0, region: { left, top, width, height } }` to fit the ne
 
 For an existing detector or a non-browser host, pass an `IPhotoReader` in `reader`. Its `read` method receives the blob, optional face crop and abort signal. The caller owns that reader and its resources. With confirmed marks alone, call `measureMarks(views, stature)` to skip detection and asset installation.
 
-To validate saved JSON and inspect resolved defaults, install `@automovie/human` and call `AutoMovieRecoveryHumanPhoto.resolve(json, await import("@automovie/human"))` from the photo entry. Pass a proposal with `baseline`, `measurement` and `prior` instead of JSON to estimate missing fields from survey data. Save the returned estimate separately from the measurements.
+To validate a plain or versioned document and inspect resolved defaults, install `@automovie/human` and call `AutoMovieRecoveryHumanPhoto.resolve(json, await import("@automovie/human"))` from the photo entry. Pass a proposal with `baseline`, `measurement` and `prior` to estimate missing fields from survey data.
+
+Keep `value.author.identity` as the editable record. Save `value.estimate.identity` separately when a survey estimate exists. Call `AutoMovieHumanParameters.replay(authorIdentity, estimateIdentity)` to check the measurements and regenerate predictions. An edit to a survey measurement invalidates the old evidence. Saving the resolved `value.parameters` as the editable record would turn predicted measurements into author inputs.
 
 ## Example
 

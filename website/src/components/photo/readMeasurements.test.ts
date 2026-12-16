@@ -40,6 +40,21 @@ test("face and hair edits survive Human admission and JSON reload with and witho
     const resolved = await resolvePhotoParameters(input);
     if (typeof resolved === "string") assert.fail(resolved);
     assert.equal(!!resolved.estimate, !!input.prior);
+    const neutral = await resolvePhotoParameters(resolved.author.identity);
+    if (typeof neutral === "string") assert.fail(neutral);
+    assert.equal(neutral.author.identity, resolved.author.identity);
+    assert.deepEqual(neutral.parameters, resolved.author.parameters);
+    assert.equal(neutral.estimate, undefined);
+    assert.equal(neutral.parameters.appearance?.hair.color, "auburn");
+    assert.doesNotMatch(neutral.author.identity, /local\.jpg|silhouette|faceFindings|readings/);
+    if (resolved.estimate) {
+      const replay = await resolvePhotoParameters(neutral.author.identity, resolved.estimate.identity);
+      if (typeof replay === "string") assert.fail(replay);
+      assert.deepEqual(replay.parameters, resolved.parameters);
+      assert.equal(replay.estimate?.identity, resolved.estimate.identity);
+      for (const prediction of resolved.estimate.inferred)
+        assert.ok(!Object.hasOwn(neutral.parameters.body.anatomy, prediction.key));
+    }
     const saved = await resolvePhotoParameters(JSON.stringify(resolved.parameters));
     if (typeof saved === "string") assert.fail(saved);
     assert.equal(saved.parameters.appearance?.hair.color, "auburn");
@@ -125,6 +140,11 @@ test("compact conversion keeps photo heights and round-trips the edited Human do
   }));
   if (typeof edited === "string") assert.fail(edited);
   assert.ok(Math.abs(edited.measures.waistHeight - 980) < 1e-9);
+  const stale = await resolvePhotoParameters(edited.author.identity, result.estimate!.identity);
+  assert.equal(typeof stale, "string", "Different body measurements cannot reuse the same survey evidence.");
+  const version = JSON.parse(result.author.identity);
+  ++version.schema;
+  assert.equal(typeof await resolvePhotoParameters(JSON.stringify(version)), "string");
   const comparison = compareMarks([sheet("front", front), sheet("side", side)],
     edited.measures, measurement.anatomy.stature);
   assert.ok(comparison.success);
