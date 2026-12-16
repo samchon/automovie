@@ -73,7 +73,7 @@ export function buildHumanCaptureLashMatrix(input: IHumanVisemeScene): IHumanCap
         console.info("human.lash.stage " + JSON.stringify({
           frame: index, representation,
           pair: lashPair === undefined ? null : [lashPair.left.length, lashPair.right.length, lashPair.left.color],
-          sets: outcome.value.map((set: IHumanLashSet): [string, number, number, number] =>
+          setDetails: outcome.value.map((set: IHumanLashSet): [string, number, number, number] =>
             [set.side, set.rows[0].roots.length, set.rows[1].roots.length, set.rows[0].central]),
           diagnostics: outcome.success ? [] : outcome.diagnostics,
           ...mount.profile,
