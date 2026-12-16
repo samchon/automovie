@@ -22,9 +22,9 @@ import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surfac
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 
-import { humanF1NativeCalibrationRatio } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
+import { humanCaliperRatios } from "../native-scaling/humanCaliperRatios";
 import { humanF1NativeCalibrationSame } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationSame";
-import { humanF1NativeCalibrationTranslated } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationTranslated";
+import { translateHumanViewAxis } from "../native-scaling/translateHumanViewAxis";
 import { readHumanExtremityAxes } from "../segment-lengths/readHumanExtremityAxes";
 import { humanNativeFeatureLawResolve } from "../../calibration/native-feature-law/humanNativeFeatureLawResolve";
 import { planHumanBreastAttachment } from "../../trunk-connections/breast-projection/planHumanBreastAttachment";
@@ -48,7 +48,7 @@ import { humanF1TrunkLengthReading } from "../../trunk/f1-trunk-length/humanF1Tr
 import { buildHumanNeckLengthReliefs } from "../../trunk-connections/trunk-length/buildHumanNeckLengthReliefs";
 import { buildHumanTrunkLengthMap } from "../../trunk-connections/trunk-length/buildHumanTrunkLengthMap";
 
-import { humanF1NativePathCreate } from "../f1-native-path/humanF1NativePathCreate";
+import { mapHumanMaterialAxis } from "../native-scaling/mapHumanMaterialAxis";
 import { humanMaterialPathCreate } from "../../kinematics/material-path/humanMaterialPathCreate";
 import { resolveHumanPlacementFrame } from "../placement/resolveHumanPlacementFrame";
 
@@ -123,7 +123,7 @@ export function buildHumanF1Native(
     ([name, station]: readonly [keyof IFields["wall"], number]): readonly [
       number,
       AutoMovieVector2Tuple,
-    ] => [station, humanF1NativeCalibrationRatio(fields.wall[name], zero.wall[name])],
+    ] => [station, humanCaliperRatios(fields.wall[name], zero.wall[name])],
   );
   // At the shoulder's joint the trunk is as broad as the joints stand apart: its wall there is the girdle's, not the chest's tissue.
   // MakeHuman's weight targets hold it so: from the average to the greatest weight the trunk's side moves 4.5 to 6 % at the chest and
@@ -426,7 +426,7 @@ export function buildHumanF1Native(
       identity,
     );
   const handPath: IAutoMovieViewAxis.IAxis =
-    humanF1NativePathCreate(original.body.hand, bone.body.hand);
+    mapHumanMaterialAxis(original.body.hand, bone.body.hand);
   generated.set(
     "hand",
     make(
@@ -444,21 +444,21 @@ export function buildHumanF1Native(
   const { frames, eyeShift, earShift }: ReturnType<typeof placeHumanHeadAttachments> =
     placeHumanHeadAttachments(bone.frames, eyeParams, personSkinPoint);
   const headScale: AutoMovieVector2Tuple =
-    humanF1NativeCalibrationRatio(fields.wall.headSkin, zero.wall.headSkin);
+    humanCaliperRatios(fields.wall.headSkin, zero.wall.headSkin);
   generated.set(
     "ear",
     make(
       original.body.ear,
       bone.body.ear,
       (): AutoMovieVector2Tuple => headScale,
-      humanF1NativeCalibrationTranslated(
+      translateHumanViewAxis(
         humanConicLoftAxis(bone.body.ear),
         earShift,
       ),
     ),
   );
   const nostrilScale: AutoMovieVector2Tuple =
-    humanF1NativeCalibrationRatio(fullFields.roots.nose, zero.roots.nose);
+    humanCaliperRatios(fullFields.roots.nose, zero.roots.nose);
   const [noseDepth, noseBreadth]: AutoMovieVector2Tuple = nostrilScale;
   const noseDepthExcess: number = Math.max(0, noseDepth - noseBreadth);
   const cutterAxis: IAutoMovieViewAxis.IAxis = rootPrepared
@@ -476,7 +476,7 @@ export function buildHumanF1Native(
     original.nostril,
     bone.nostril,
     (): AutoMovieVector2Tuple => nostrilScale,
-    humanF1NativeCalibrationTranslated(
+    translateHumanViewAxis(
       cutterAxis,
       AutoMovieCoreSolidVector.scale(
         resolveHumanPlacementFrame("head", bone.frames).axes[0],
@@ -498,13 +498,13 @@ export function buildHumanF1Native(
     ): IAutoMovieHumanF1.IDigit => {
       let size: AutoMovieVector2Tuple;
       if (digit.limb === "arm") {
-        fingerRatio ??= humanF1NativeCalibrationRatio(
+        fingerRatio ??= humanCaliperRatios(
           fullFields.extremities.finger,
           zero.extremities.finger,
         );
         size = fingerRatio;
       } else {
-        toeRatio ??= humanF1NativeCalibrationRatio(
+        toeRatio ??= humanCaliperRatios(
           fullFields.extremities.toe,
           zero.extremities.toe,
         );
@@ -532,7 +532,7 @@ export function buildHumanF1Native(
           original.digits[k]!.family,
           digit.family,
           (): AutoMovieVector2Tuple => size,
-          humanF1NativePathCreate(
+          mapHumanMaterialAxis(
             original.digits[k]!.family,
             digit.family,
           ),
@@ -558,7 +558,7 @@ export function buildHumanF1Native(
   // The seam's along coordinate belongs to the AP chord, not the trunk's
   // station map. Its normalized original controls use that same root depth;
   // its new vertical rise is an explicit total-tissue geometric-mean prior.
-  const hip: AutoMovieVector2Tuple = humanF1NativeCalibrationRatio(
+  const hip: AutoMovieVector2Tuple = humanCaliperRatios(
     fields.wall.hipSkin,
     zero.wall.hipSkin,
   );

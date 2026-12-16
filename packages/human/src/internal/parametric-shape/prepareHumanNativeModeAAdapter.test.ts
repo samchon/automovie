@@ -21,14 +21,14 @@ import { AutoMovieHumanConicSection } from "../../generation/body/surface/AutoMo
 import { AutoMovieHumanParametricShape } from "../../skeleton/body/AutoMovieHumanParametricShape";
 import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
 import { makeCylinderPart } from "../test/geometry/makeCylinderPart";
-import { humanF1NativeCalibrationRatio } from "../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
+import { humanCaliperRatios } from "../native-body/native-scaling/humanCaliperRatios";
 import { humanNativeCalipersRead } from "../calibration/native-calipers/humanNativeCalipersRead";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftPartReflect } from "../conic/conic-loft/humanConicLoftPartReflect";
 import { humanConicLoftSource } from "../conic/conic-loft/humanConicLoftSource";
 import { humanNativeSourceLawCreate } from "../conic/native-source-law/humanNativeSourceLawCreate";
 import type { IHumanEyeConstructionParams } from "../head/eye-construction/IHumanEyeConstructionParams";
-import { humanF1NativePathCreate } from "../native-body/f1-native-path/humanF1NativePathCreate";
+import { mapHumanMaterialAxis } from "../native-body/native-scaling/mapHumanMaterialAxis";
 import { humanF1NativePathTrunk } from "../native-body/f1-native-path/humanF1NativePathTrunk";
 import { buildHumanWallScaleProfile } from "../native-body/native-scaling/buildHumanWallScaleProfile";
 import { reflectHumanViewAxis } from "../native-body/native-scaling/reflectHumanViewAxis";
@@ -870,7 +870,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     const oracleWallScale = buildHumanWallScaleProfile(
       SYNTHETIC_CALIBRATION.wall!.map(([k, s]): [number, AutoMovieVector2Tuple] => [
         s,
-        humanF1NativeCalibrationRatio(editedFields.wall[k], zero.wall[k]),
+        humanCaliperRatios(editedFields.wall[k], zero.wall[k]),
       ]),
       shoulderStation,
       shoulderRatio,
@@ -889,12 +889,12 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       armUpdate.axis,
       humanNativeScaleProfileHandoff(
         humanNativeScaleProfileConstant(
-          humanF1NativeCalibrationRatio(editedFields.roots.arm, zero.roots.arm),
+          humanCaliperRatios(editedFields.roots.arm, zero.roots.arm),
         ),
         humanNativeScaleProfileCreate(
           SYNTHETIC_CALIBRATION.arm!.map(([k, s]): [number, AutoMovieVector2Tuple] => [
             k === "wrist" ? SYNTHETIC_CALIBRATION.armEndMm! : s,
-            humanF1NativeCalibrationRatio(editedFields.arm[k], zero.arm[k]),
+            humanCaliperRatios(editedFields.arm[k], zero.arm[k]),
           ]),
         ),
         original.body.arm.knots[1]! + 12,
@@ -907,15 +907,15 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     );
     const oracleHandPart: IAutoMovieViewPart = humanNativeSourceLawCreate(
       handPart,
-      humanF1NativePathCreate(
+      mapHumanMaterialAxis(
         original.body.hand,
         reposeSyntheticFamily(original.body.hand, adapted.frames, editedFields),
       ),
       humanNativeScaleProfileCreate([
-        [480, humanF1NativeCalibrationRatio(editedFields.arm.wrist, zero.arm.wrist)],
+        [480, humanCaliperRatios(editedFields.arm.wrist, zero.arm.wrist)],
         [
           540,
-          humanF1NativeCalibrationRatio(
+          humanCaliperRatios(
             editedFields.extremities.hand,
             zero.extremities.hand,
           ),
@@ -928,16 +928,16 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       legUpdate.axis,
       humanNativeScaleProfileHandoff(
         humanNativeScaleProfileConstant(
-          humanF1NativeCalibrationRatio(editedFields.roots.leg, zero.roots.leg),
+          humanCaliperRatios(editedFields.roots.leg, zero.roots.leg),
         ),
         humanNativeScaleProfileCreate([
           ...SYNTHETIC_CALIBRATION.leg!.map(([k, s]): [number, AutoMovieVector2Tuple] => [
             s,
-            humanF1NativeCalibrationRatio(editedFields.leg[k], zero.leg[k]),
+            humanCaliperRatios(editedFields.leg[k], zero.leg[k]),
           ]),
           [
             840,
-            humanF1NativeCalibrationRatio(
+            humanCaliperRatios(
               editedFields.extremities.foot,
               zero.extremities.foot,
             ),

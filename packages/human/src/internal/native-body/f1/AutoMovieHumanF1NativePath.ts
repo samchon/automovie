@@ -4,7 +4,7 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import { humanF1NativePathCreate } from "../f1-native-path/humanF1NativePathCreate";
+import { mapHumanMaterialAxis } from "../native-scaling/mapHumanMaterialAxis";
 import { humanF1NativePathTrunk } from "../f1-native-path/humanF1NativePathTrunk";
 import { humanF1NativePathUnchanged } from "../f1-native-path/humanF1NativePathUnchanged";
 import type { AutoMovieHumanMaterialPath } from "../../../generation/body/surface/AutoMovieHumanMaterialPath";
@@ -27,7 +27,7 @@ export namespace AutoMovieHumanF1NativePath {
    * @param hold The root its host owns (`AutoMovieHumanMaterialPath.IHold`); absent, the first run stretches from its first centre.
    */
   export function create(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily, hold?: AutoMovieHumanMaterialPath.IHold): IAutoMovieViewAxis.IAxis {
-    return humanF1NativePathCreate(prior, placed, hold);
+    return mapHumanMaterialAxis(prior, placed, hold);
   }
 
   /**

@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanPathRuns } from "../../generation/body/surface/AutoMovieHumanPathRuns";
-import { humanF1NativeCalibrationRatio } from "../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
+import { humanCaliperRatios } from "../native-body/native-scaling/humanCaliperRatios";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
 import { humanPathRunsIdentity } from "../kinematics/path-runs/humanPathRunsIdentity";
 import { humanSegmentFrameUnit } from "../kinematics/segment-frame/humanSegmentFrameUnit";
@@ -74,7 +74,7 @@ export function prepareHumanNativeWall(
             wallSites.map(
               ([name, station]): readonly [number, AutoMovieVector2Tuple] => [
                 station,
-                humanF1NativeCalibrationRatio(
+                humanCaliperRatios(
                   fields.wall[name],
                   zero.wall[name],
                 ),

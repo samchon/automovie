@@ -15,7 +15,7 @@ import { humanMaterialPathMap } from "../../kinematics/material-path/humanMateri
  * @param placed The same family placed on the person's chain: its centres at the person, its turns' half lengths keeping their set-backs.
  * @param hold The root its host owns (`AutoMovieHumanMaterialPath.IHold`); absent, the first run stretches from its first centre.
  */
-export function humanF1NativePathCreate(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily, hold?: AutoMovieHumanMaterialPath.IHold): IAutoMovieViewAxis.IAxis {
+export function mapHumanMaterialAxis(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily, hold?: AutoMovieHumanMaterialPath.IHold): IAutoMovieViewAxis.IAxis {
   return humanMaterialPathCreate(
     humanConicLoftAxis(placed),
     humanMaterialPathMap(prior, placed, hold),

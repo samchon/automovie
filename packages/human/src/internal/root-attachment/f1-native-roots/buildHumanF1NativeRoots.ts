@@ -21,8 +21,8 @@ import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surfac
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 
-import { humanF1NativeCalibrationRatio } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
-import { humanF1NativeCalibrationTranslated } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationTranslated";
+import { humanCaliperRatios } from "../../native-body/native-scaling/humanCaliperRatios";
+import { translateHumanViewAxis } from "../../native-body/native-scaling/translateHumanViewAxis";
 import { humanNativeControlLawRoot } from "../../calibration/native-control-law/humanNativeControlLawRoot";
 import { humanNativeControlLawSkinPath } from "../../calibration/native-control-law/humanNativeControlLawSkinPath";
 import { humanNativeFeatureLawResolve } from "../../calibration/native-feature-law/humanNativeFeatureLawResolve";
@@ -33,7 +33,7 @@ import { humanNativeFamilyCreate } from "../../conic/native-family/humanNativeFa
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import { humanPathRunsJoints } from "../../kinematics/path-runs/humanPathRunsJoints";
 import type { HumanF1NativeBuildRequest } from "../../native-body/f1-native-build/HumanF1NativeBuildRequest";
-import { humanF1NativePathCreate } from "../../native-body/f1-native-path/humanF1NativePathCreate";
+import { mapHumanMaterialAxis } from "../../native-body/native-scaling/mapHumanMaterialAxis";
 
 import { humanNativeScaleProfileConstant } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
 import { humanNativeScaleProfileCreate } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
@@ -95,7 +95,7 @@ export function buildHumanF1NativeRoots(
           AutoMovieVector2Tuple,
         ] => [
           name === "wrist" ? preset.armEndMm : station,
-          humanF1NativeCalibrationRatio(complete().arm[name], zero.arm[name]),
+          humanCaliperRatios(complete().arm[name], zero.arm[name]),
         ],
       ),
     );
@@ -111,12 +111,12 @@ export function buildHumanF1NativeRoots(
           AutoMovieVector2Tuple,
         ] => [
           station,
-          humanF1NativeCalibrationRatio(complete().leg[name], zero.leg[name]),
+          humanCaliperRatios(complete().leg[name], zero.leg[name]),
         ],
       ),
       [
         preset.extremities.foot,
-        humanF1NativeCalibrationRatio(complete().extremities.foot, zero.extremities.foot),
+        humanCaliperRatios(complete().extremities.foot, zero.extremities.foot),
       ],
     ]);
   }
@@ -213,7 +213,7 @@ export function buildHumanF1NativeRoots(
    * The root's caliper ratio, with the wall's stretch along the trunk.
    */
   function rootScale(name: keyof IFields["roots"]): AutoMovieVector2Tuple {
-    const r: AutoMovieVector2Tuple = humanF1NativeCalibrationRatio(
+    const r: AutoMovieVector2Tuple = humanCaliperRatios(
       rootField(name),
       zero.roots[name],
     );
@@ -291,7 +291,7 @@ export function buildHumanF1NativeRoots(
       const legRelease: number =
         originalMaximum +
         Math.sqrt(rootField(name).depth * rootField(name).breadth) / 2;
-      const boneAxis: IAutoMovieViewAxis.IAxis = humanF1NativePathCreate(
+      const boneAxis: IAutoMovieViewAxis.IAxis = mapHumanMaterialAxis(
         prior,
         placed,
         name === "leg"
@@ -306,7 +306,7 @@ export function buildHumanF1NativeRoots(
       const skin: IAutoMovieViewAxis.IAxis =
         name === "arm" || name === "breast"
           ? boneAxis
-          : (prepared?.axis ?? humanF1NativeCalibrationTranslated(priorAxis, rootMove));
+          : (prepared?.axis ?? translateHumanViewAxis(priorAxis, rootMove));
 
       // The part's own scale past its root, as a station function with its jet (the native source applies it
       // to the source function, not at knots): the limb's site profile, or the root ratio for a rigid part.
@@ -417,7 +417,7 @@ export function buildHumanF1NativeRoots(
           ? preset.arm.filter(([key]): boolean => key !== "wrist").map(
               ([key, s]): readonly [number, AutoMovieVector2Tuple] => [
                 s,
-                humanF1NativeCalibrationRatio(complete().arm[key], zero.arm[key]),
+                humanCaliperRatios(complete().arm[key], zero.arm[key]),
               ],
             )
           : name === "leg"
@@ -425,12 +425,12 @@ export function buildHumanF1NativeRoots(
                 ...preset.leg.map(
                   ([key, s]): readonly [number, AutoMovieVector2Tuple] => [
                     s,
-                    humanF1NativeCalibrationRatio(complete().leg[key], zero.leg[key]),
+                    humanCaliperRatios(complete().leg[key], zero.leg[key]),
                   ],
                 ),
                 [
                   preset.extremities.foot,
-                  humanF1NativeCalibrationRatio(
+                  humanCaliperRatios(
                     complete().extremities.foot,
                     zero.extremities.foot,
                   ),

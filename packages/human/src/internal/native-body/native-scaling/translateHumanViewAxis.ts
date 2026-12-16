@@ -6,13 +6,11 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import "../../native-body/f1/AutoMovieHumanF1NativeSites";
-
 /**
  * A fixed translation of an original datum-defined path; directions and
  * total2 are retained.
  */
-export function humanF1NativeCalibrationTranslated(
+export function translateHumanViewAxis(
   axis: IAutoMovieViewAxis.IAxis,
   delta: AutoMovieVector3Tuple,
 ): IAutoMovieViewAxis.IAxis {

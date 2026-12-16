@@ -11,13 +11,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanNativeScaleProfile } from "../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
-import { humanF1NativeCalibrationRatio } from "../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
-import { humanF1NativeCalibrationTranslated } from "../calibration/f1-native-calibration/humanF1NativeCalibrationTranslated";
+import { humanCaliperRatios } from "../native-body/native-scaling/humanCaliperRatios";
+import { translateHumanViewAxis } from "../native-body/native-scaling/translateHumanViewAxis";
 import { humanNativeControlLawRoot } from "../calibration/native-control-law/humanNativeControlLawRoot";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
 import type { IHumanEyeConstructionParams } from "../head/eye-construction/IHumanEyeConstructionParams";
 import { humanPathRunsJoints } from "../kinematics/path-runs/humanPathRunsJoints";
-import { humanF1NativePathCreate } from "../native-body/f1-native-path/humanF1NativePathCreate";
+import { mapHumanMaterialAxis } from "../native-body/native-scaling/mapHumanMaterialAxis";
 import { measureHumanShoulderReach } from "../native-body/native-scaling/measureHumanShoulderReach";
 import { resolveHumanPlacementFrame } from "../native-body/placement/resolveHumanPlacementFrame";
 import { carryHumanToeCalipers } from "../native-body/native-scaling/carryHumanToeCalipers";
@@ -53,13 +53,13 @@ const SEARCH_DOMAIN_PAD_MM: number = 2;
  * `buildHumanF1NativeRoots.ts` call for call without generating conic source
  * laws or lofting B-rep geometry):
  * - Trunk wall: `humanF1NativePathTrunk` + shoulder-pinned `buildHumanWallScaleProfile`.
- * - Arm & `.mirror`: held shoulder turn `humanF1NativePathCreate` + root-to-limb
+ * - Arm & `.mirror`: held shoulder turn `mapHumanMaterialAxis` + root-to-limb
  *   `humanNativeScaleProfileHandoff` over upperArm/elbow/forearm/wrist sites.
  * - Leg & `.mirror`: pelvis-translated proximal skin root handed off to
- *   `humanF1NativePathCreate` via `humanNativeControlLawRoot` + root-to-limb
+ *   `mapHumanMaterialAxis` via `humanNativeControlLawRoot` + root-to-limb
  *   `humanNativeScaleProfileHandoff` over knee/calf/ankle/foot sites.
- * - Hand & `.mirror`: `humanF1NativePathCreate` + wrist-to-hand scale profile.
- * - Digits & `.mirror`: `humanF1NativePathCreate` + finger/toe caliper scale,
+ * - Hand & `.mirror`: `mapHumanMaterialAxis` + wrist-to-hand scale profile.
+ * - Digits & `.mirror`: `mapHumanMaterialAxis` + finger/toe caliper scale,
  *   carrying toes with the foot sole-plane stretch (`stretchHumanFootDirection`).
  * - Eye frame: posterior-bound cranial-wall orbital chamber shift
  *   (`readHumanEyeChamberLandmarks` + `computeHumanEyeChamberShift`) so
@@ -331,7 +331,7 @@ export function prepareHumanNativeModeAAdapter(
     if (serveArm || serveArmMirror) {
       const armAxis: IAutoMovieViewAxis.IAxis = skeletonSame
         ? armRefAxis
-        : humanF1NativePathCreate(
+        : mapHumanMaterialAxis(
             armPrior,
             repose(armPrior),
             armHold,
@@ -340,13 +340,13 @@ export function prepareHumanNativeModeAAdapter(
         ? unityScale
         : ((): AutoMovieHumanNativeScaleProfile.IScale => {
             const rootRatio: AutoMovieVector2Tuple =
-              humanF1NativeCalibrationRatio(fields.roots.arm, zero.roots.arm);
+              humanCaliperRatios(fields.roots.arm, zero.roots.arm);
             const ownArm: AutoMovieHumanNativeScaleProfile.IScale =
               humanNativeScaleProfileCreate(
                 armSites.map(
                   ([key, station]): readonly [number, AutoMovieVector2Tuple] => [
                     key === "wrist" ? armEndMm : station,
-                    humanF1NativeCalibrationRatio(
+                    humanCaliperRatios(
                       fields.arm[key],
                       zero.arm[key],
                     ),
@@ -375,7 +375,7 @@ export function prepareHumanNativeModeAAdapter(
     if (serveHand || serveHandMirror) {
       const handAxis: IAutoMovieViewAxis.IAxis = skeletonSame
         ? handRefAxis
-        : humanF1NativePathCreate(
+        : mapHumanMaterialAxis(
             handPrior,
             repose(handPrior),
           );
@@ -404,7 +404,7 @@ export function prepareHumanNativeModeAAdapter(
         ? legRefAxis
         : ((): IAutoMovieViewAxis.IAxis => {
             const placedLeg: IAutoMovieHumanConicLoft.IFamily = repose(legPrior);
-            const boneAxis: IAutoMovieViewAxis.IAxis = humanF1NativePathCreate(
+            const boneAxis: IAutoMovieViewAxis.IAxis = mapHumanMaterialAxis(
               legPrior,
               placedLeg,
               {
@@ -418,7 +418,7 @@ export function prepareHumanNativeModeAAdapter(
                 originalPelvisOrigin,
               );
             const skinAxis: IAutoMovieViewAxis.IAxis =
-              humanF1NativeCalibrationTranslated(legRefAxis, rootMove);
+              translateHumanViewAxis(legRefAxis, rootMove);
             return humanNativeControlLawRoot(
               skinAxis,
               boneAxis,
@@ -430,13 +430,13 @@ export function prepareHumanNativeModeAAdapter(
         ? unityScale
         : ((): AutoMovieHumanNativeScaleProfile.IScale => {
             const rootRatio: AutoMovieVector2Tuple =
-              humanF1NativeCalibrationRatio(fields.roots.leg, zero.roots.leg);
+              humanCaliperRatios(fields.roots.leg, zero.roots.leg);
             const ownLeg: AutoMovieHumanNativeScaleProfile.IScale =
               humanNativeScaleProfileCreate([
                 ...legSites.map(
                   ([key, station]): readonly [number, AutoMovieVector2Tuple] => [
                     station,
-                    humanF1NativeCalibrationRatio(
+                    humanCaliperRatios(
                       fields.leg[key],
                       zero.leg[key],
                     ),
@@ -444,7 +444,7 @@ export function prepareHumanNativeModeAAdapter(
                 ),
                 [
                   extremitiesSites.foot,
-                  humanF1NativeCalibrationRatio(
+                  humanCaliperRatios(
                     fields.extremities.foot,
                     zero.extremities.foot,
                   ),
@@ -469,14 +469,14 @@ export function prepareHumanNativeModeAAdapter(
     const fingerScale: AutoMovieHumanNativeScaleProfile.IScale = !serveFingers || fingerSame
       ? unityScale
       : humanNativeScaleProfileConstant(
-          humanF1NativeCalibrationRatio(
+          humanCaliperRatios(
             fields.extremities.finger,
             zero.extremities.finger,
           ),
         );
     const toeBaseRatio: AutoMovieVector2Tuple | undefined =
       serveToes && !toeSame
-        ? humanF1NativeCalibrationRatio(fields.extremities.toe, zero.extremities.toe)
+        ? humanCaliperRatios(fields.extremities.toe, zero.extremities.toe)
         : undefined;
     const footFrame: IAutoMovieHumanSegmentFrame | undefined =
       toeBaseRatio !== undefined &&
@@ -492,7 +492,7 @@ export function prepareHumanNativeModeAAdapter(
         : repose(prior);
       const digitAxis: IAutoMovieViewAxis.IAxis = skeletonSame
         ? spec.refAxis
-        : humanF1NativePathCreate(prior, placedDigit);
+        : mapHumanMaterialAxis(prior, placedDigit);
       let digitScale: AutoMovieHumanNativeScaleProfile.IScale;
       if (spec.digit.limb === "arm") {
         digitScale = fingerScale;

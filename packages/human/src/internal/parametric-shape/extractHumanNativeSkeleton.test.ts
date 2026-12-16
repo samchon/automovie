@@ -17,7 +17,7 @@ import { describe, test } from "vitest";
 import { AutoMovieHumanConicSection } from "../../generation/body/surface/AutoMovieHumanConicSection";
 import { AutoMovieHumanF1 } from "../native-body/f1/AutoMovieHumanF1";
 import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_WALL";
-import { humanF1NativeCalibrationRatio } from "../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
+import { humanCaliperRatios } from "../native-body/native-scaling/humanCaliperRatios";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
 import type { IHumanEyeConstructionParams } from "../head/eye-construction/IHumanEyeConstructionParams";
 import { readHumanEyeChamberLandmarks } from "../head/eye-construction/readHumanEyeChamberLandmarks";
@@ -219,7 +219,7 @@ function oracleEyeShiftedFrames(
       HUMAN_F1_NATIVE_CALIBRATION_WALL.map(
         ([name, station]): readonly [number, AutoMovieVector2Tuple] => [
           station,
-          humanF1NativeCalibrationRatio(fields.wall[name], zero.wall[name]),
+          humanCaliperRatios(fields.wall[name], zero.wall[name]),
         ],
       ),
       shoulderStation,
