@@ -25,4 +25,3 @@ export function summarizeHumanWorkerSlices(
   }
   return { activeMs, cpuMs, outputBytes, failures };
 }
-
