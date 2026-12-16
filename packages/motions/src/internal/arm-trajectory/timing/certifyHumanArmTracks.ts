@@ -51,6 +51,7 @@ export function certifyHumanArmTracks(
       context,
       undefined,
       HUMAN_ARM_TRAJECTORY_TOLERANCE,
+      "bounded",
     );
   const coordinates: number[][][] = tracks.map((track, arm): number[][] =>
     context.times.map((t, index): number[] =>
@@ -61,10 +62,11 @@ export function certifyHumanArmTracks(
           : ranged[arm]!(encode[arm]!(track(t))),
     ),
   );
-  if (evaluate(coordinates).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
+  const reading = evaluate(coordinates);
+  if (reading.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
     return undefined;
   keep?.({ times: context.times, x: coordinates, penalty: 0 });
-  const rates: IHumanArmTrajectoryKnotRates = prepareBoundedHumanArmKnotRates(context)(
+  const rates: IHumanArmTrajectoryKnotRates = reading.materialRates ?? prepareBoundedHumanArmKnotRates(context)(
     coordinates,
   );
   return tracks.map((_, arm) =>

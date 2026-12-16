@@ -47,6 +47,9 @@ import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
 import { HUMAN_ARM_TRAJECTORY_ACCELERATION } from "../timing/HUMAN_ARM_TRAJECTORY_ACCELERATION";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
+import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
+import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
+import { prepareHumanArmKnotPositions } from "../timing/prepareHumanArmKnotPositions";
 import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
 import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
 import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
@@ -88,6 +91,9 @@ import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
  * Parameter c: The context.
  * Parameter contact: The waypoints the clearance is read at, `contact[k]` true: an
  * optimiser's knots; absent, every waypoint.
+ * Parameter materialPath: Free spline for an optimisation iterate, bounded
+ * rates when admitting a path to playback. An explicit knot reader takes
+ * precedence when playback and the clearance grid have different clocks.
  * Returns: The reader, at each arm's coordinates at each waypoint, an earlier
  * reading of the same context and the waypoints whose coordinates changed since
  * it (`laid[k]` true), every other waypoint's coordinates being those that
@@ -101,14 +107,18 @@ export function prepareHumanArmTrajectoryEvaluate(
   c: IHumanArmTrajectoryModelContext,
   contact?: readonly boolean[],
   cut: number = HUMAN_ARM_TRAJECTORY_CHECK,
+  materialPath: "free" | "bounded" = "free",
 ): (
   x: readonly (readonly number[])[][],
   kept?: IHumanArmTrajectoryEvaluateKept,
   fixed?: FixedPlacements,
+  played?: (arm: number) => ReturnType<ReturnType<typeof prepareHumanArmKnotPositions>>,
 ) => IHumanArmTrajectoryModelEvaluation {
   const n: number = c.n;
   const times: readonly number[] = c.times;
   let hermite: ReturnType<typeof prepareHumanArmHermite> | undefined;
+  let bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> | undefined;
+  let positions: ReturnType<typeof prepareHumanArmKnotPositions> | undefined;
   // Whether each waypoint's clearance is read.
   const reads: readonly boolean[] = times.map(
     (_: number, k: number): boolean =>
@@ -327,7 +337,9 @@ export function prepareHumanArmTrajectoryEvaluate(
     x: readonly (readonly number[])[][],
     kept?: IHumanArmTrajectoryEvaluateKept,
     fixed?: FixedPlacements,
+    played?: (arm: number) => ReturnType<ReturnType<typeof prepareHumanArmKnotPositions>>,
   ): IHumanArmTrajectoryModelEvaluation => {
+    let materialRates: IHumanArmTrajectoryKnotRates | undefined;
     // Whether a waypoint's reading is the earlier one's.
     function same(k: number, arm?: number): boolean {
       return kept !== undefined &&
@@ -745,6 +757,14 @@ export function prepareHumanArmTrajectoryEvaluate(
         type Curve = ReturnType<ReturnType<typeof prepareHumanArmHermite>>;
         let curve: Curve | undefined;
         function readCurve(): Curve {
+          if (curve !== undefined) return curve;
+          if (played !== undefined) return (curve = played(a));
+          if (materialPath === "bounded") {
+            bounded ??= prepareBoundedHumanArmKnotRates(c);
+            materialRates ??= bounded(x);
+            positions ??= prepareHumanArmKnotPositions(times);
+            return (curve = positions(arm, materialRates.velocities[a]!, materialRates.accelerations[a]!));
+          }
           return (curve ??= (hermite ??= prepareHumanArmHermite(times))(arm));
         }
         for (let k: number = 0; k + 1 < n; ++k) {
@@ -837,6 +857,7 @@ export function prepareHumanArmTrajectoryEvaluate(
       lifts,
       witnesses,
       swept,
+      ...(materialRates === undefined ? {} : { materialRates }),
       ...(chords === undefined ? {} : { chords }),
       crossing,
     };

@@ -30,7 +30,10 @@ import type { ISwept } from "../human-arm-trajectory-sweep/ISwept";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
 import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
+import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
+import { prepareReadHumanArmKnots } from "../timing/prepareReadHumanArmKnots";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTrajectoryAdmission";
 import { readHumanArmTrajectoryChanges } from "./readHumanArmTrajectoryChanges";
 import { prepareHumanArmTrajectoryInvalid } from "./prepareHumanArmTrajectoryInvalid";
 import { prepareHumanArmTrajectoryJacobians } from "./prepareHumanArmTrajectoryJacobians";
@@ -565,6 +568,22 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
     assert.deepStrictEqual([before.swept[0]![1]!.length, fresh.swept[0]![1]!.length], [2, 1], "a remote turn clears only the native material encounter");
     assert.deepStrictEqual(kept.swept[0]![1]!.length, fresh.swept[0]![1]!.length, "retaining the first interior edge still recomputes its material");
     assert.deepStrictEqual(witnessTipReads, 0, "material witnesses leave the unrelated axis tip unread");
+
+    // Admission uses the actual path, whose equal rows pin both derivatives.
+    // The late turn cannot lift the corner off either moving sphere on this
+    // path even though it clears both on the free spline above.
+    const path = [turningWrist];
+    const rates = prepareBoundedHumanArmKnotRates(context)(path);
+    const samples = prepareReadHumanArmKnots(times, [1.5, 2.5])(path, rates);
+    assert.deepEqual(samples[0]!.map((row) => row[6]), [0, 0]);
+    const played = prepareReadHumanArmTrajectoryAdmission(context, times, evaluate)(path, rates);
+    assert.deepEqual(played.evaluation.swept[0]!.slice(1, 3).map((rows) => rows.length),
+      [2, 2], "both material contacts persist on the projected wrist");
+    const direct = prepareHumanArmTrajectoryEvaluate(context, undefined, undefined, "bounded");
+    const admitted = direct(path, { reading: before, laid });
+    assert.deepEqual(admitted.materialRates, rates);
+    assert.deepEqual(admitted.swept, played.evaluation.swept);
+    assert.equal(witnessSeconds.length, 10, "each admission reads each material witness once");
   }
 });
 

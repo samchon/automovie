@@ -188,6 +188,7 @@ export function prepareLaidHumanArmTrajectory(
       context,
       undefined,
       HUMAN_ARM_TRAJECTORY_TOLERANCE,
+      "bounded",
     );
 
   // The earlier reading shares this exact clock, pace and geometry. Mark
@@ -287,7 +288,7 @@ export function prepareLaidHumanArmTrajectory(
   }
   const worst: IHumanArmTrajectoryModelEvaluation["worst"] = reading.worst;
   const played: number[][][] = x;
-  let rates: IHumanArmTrajectoryKnotRates | undefined;
+  let rates: IHumanArmTrajectoryKnotRates | undefined = reading.materialRates;
   let trajectories: IAdmittedHumanArmTrajectory["trajectories"] | undefined;
   function prepareRates(): IHumanArmTrajectoryKnotRates {
     return (rates ??= prepareBoundedHumanArmKnotRates(context)(played));

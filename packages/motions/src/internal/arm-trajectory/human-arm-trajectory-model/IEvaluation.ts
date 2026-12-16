@@ -4,6 +4,7 @@ import type { IHumanArmSurfaceLiftReading } from "../../arm-contact/surface/IHum
 import type { ICrossing as IHumanArmTrajectoryOverlapCrossing } from "../human-arm-trajectory-overlap/ICrossing";
 import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
 import type { IHumanArmTrajectoryLimitsRead } from "../solver/IHumanArmTrajectoryLimitsRead";
+import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
 import type { IPairsItemItem } from "./IPairsItemItem";
 import type { IStepLimit } from "./IStepLimit";
 import type { IWorst as IHumanArmTrajectoryModelWorst } from "./IWorst";
@@ -12,6 +13,8 @@ import type { IWorst as IHumanArmTrajectoryModelWorst } from "./IWorst";
  * An iterate's reading.
  */
 export interface IEvaluation {
+  /** Projected rates already computed for material witnesses on this grid. */
+  materialRates?: IHumanArmTrajectoryKnotRates;
   /**
    * Each arm placed at each waypoint.
    */
