@@ -36,6 +36,26 @@ describe("solidRailSolveOffset", () => {
     assert.ok(Math.abs(rail(offset).p[0] - 1) < 1e-12);
   });
 
+  test("publishes the checked refinement at the last step and retains its valid predecessor on failure", () => {
+    // x = 2l reaches width 2 exactly at l = 1. Its next binary64
+    // neighbour is admissible but would produce different seam bytes.
+    const start: number = 1 + Number.EPSILON;
+    const solve = (candidate: IAutoMovieSolidSurface.IJet | null): number | null =>
+      solidRailSolveOffset(
+        (l) => l === 1 ? candidate : line(l),
+        [1, 0], [0, 0, 0], 2, 1, 1e-12, 2 * start,
+      );
+    const exact = line(1);
+    assert.equal(solve(exact), 1);
+    // A failed optional probe cannot invalidate the already verified
+    // forward solution. Never publish that failed probe.
+    assert.equal(solve(null), start);
+    for (const x of [0, Number.NaN, Infinity, 3])
+      assert.equal(solve({ ...exact, p: [x, 0, 0] }), start);
+    for (const rate of [0, -1, Number.NaN, Infinity])
+      assert.equal(solve({ ...exact, u: [rate, 0, 0] }), start);
+  });
+
   test("checks the last Newton correction before replacing a valid station", () => {
     // Both increasing charts end at 1 + 1/64. The shallow end speeds
     // propose l=1/2 (too short) and l=-1 (outside the forward bracket).
