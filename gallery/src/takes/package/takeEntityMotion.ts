@@ -179,6 +179,7 @@ export function takeEntityMotion(
       });
   }
   let cloth: ((seconds: number) => IAutoMovieRenderSoftPropFrame) | undefined;
+  let garment: ITake.IGarment | undefined;
   if (motion.cloth?.name === "AutoMovieMotionCloth.capsuleExchange") {
     const { subject, capsule, name, velocity } = motion.cloth;
     const textile = entityFor(subject, "entityMotion.cloth.subject");
@@ -209,7 +210,7 @@ export function takeEntityMotion(
       warnings.push(...(setup.warnings ?? []));
       if (!setup.success) errors.push(...setup.errors);
       else {
-        cloth = setup.value;
+        garment = setup.value;
         addTrack(name, subject, 0, motion.end);
       }
     }
@@ -284,18 +285,25 @@ export function takeEntityMotion(
   const props = objects.map(({ subject }) => subject);
   const prepared: number = observe === undefined ? 0 : performance.now();
   enter?.("recording");
-  const { orders, packed, packedMs, end } = SceneTrack.record(
-    count,
-    (_frame: number, seconds: number): SceneTrack.IPlacement[][] => {
-      if (waterReaders.length !== 0 || cloth !== undefined) times.push(seconds);
-      const groups = readers.map((read) => read(seconds));
-      for (const [hull, path] of paths) path.push(groups[hull]![0]!.position);
-      return groups;
-    },
-    { subjects: props, time },
-    [],
-    observe !== undefined,
-  );
+  // A garment-only take has no rigid samples or fluid clock to record.
+  const { orders, packed, packedMs, end }: SceneTrack.IRecording =
+    garment && readers.length === 0 && waterReaders.length === 0
+      ? {
+        orders: [], packedMs: 0, end: time(count - 1),
+        packed: { success: true, value: { frames: count, values: new Int16Array(0) } },
+      }
+      : SceneTrack.record(
+        count,
+        (_frame: number, seconds: number): SceneTrack.IPlacement[][] => {
+          if (waterReaders.length !== 0 || cloth !== undefined) times.push(seconds);
+          const groups = readers.map((read) => read(seconds));
+          for (const [hull, path] of paths) path.push(groups[hull]![0]!.position);
+          return groups;
+        },
+        { subjects: props, time },
+        [],
+        observe !== undefined,
+      );
   if (!packed.success) errors.push(...packed.errors);
   if (packed.value === null || (!preview && !packed.success))
     return { success: false, value: null, errors, warnings };
@@ -363,6 +371,7 @@ export function takeEntityMotion(
     props,
     ...(water.length === 0 ? {} : { water }),
     ...(fabric === undefined ? {} : { cloth: fabric }),
+    ...(garment === undefined ? {} : { garment }),
     ...(displayedFractures.length === 0 ? {} : { fractures: displayedFractures }),
     timeline: { duration: end, tracks: displayedTracks },
     ...(warnings.length === 0 ? {} : { warnings }),

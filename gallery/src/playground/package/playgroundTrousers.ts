@@ -1,9 +1,10 @@
 import { AutoMovieArchetypeTrousers as Trousers } from "@automovie/archetypes";
 import { AutoMovieCoreGarmentContact } from "@automovie/core";
-import type { IAutoMovieError, IAutoMovieRenderSoftPropFrame, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieMotionGarmentPose as Pose } from "@automovie/motions";
-import { AutoMovieRenderGarment } from "@automovie/render";
 
+import { BakedGarment } from "../../baked/BakedGarment";
+import type { ITake } from "../../takes/structures/ITake";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
@@ -11,9 +12,9 @@ import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 export function playgroundTrousers(
   law: IPlaygroundComposition.ITrouserBend | IPlaygroundComposition.ITrouserLift,
   end: number,
-): IAutoMovieResult<(seconds: number) => IAutoMovieRenderSoftPropFrame, IAutoMovieError, null> {
+): IAutoMovieResult<ITake.IGarment, IAutoMovieError, null> {
   const { subject } = law;
-  const lift: boolean = law.name === "AutoMovieMotionGarmentPose.carry";
+
   if (law.name === "AutoMovieMotionGarmentPose.carry" && !(law.lift > 0 && Number.isFinite(law.lift)))
     return PlaygroundConstraintRefusal.unavailable(
       subject, "entityMotion.cloth.lift", law.lift, "The cut must rise.", "Give a finite positive lift in metres.",
@@ -24,46 +25,87 @@ export function playgroundTrousers(
       "Give a backward bend between zero and 180 degrees, excluding both endpoints.",
     );
   const leg: Trousers.ILeg = { thigh: 0.5, ease: 0.08, inseam: 0.72, knee: 0.34 };
+  const waist = { x: 0, y: 1.1, z: 0 };
+  const rise = 0.32;
   const cut = Trousers.prepare({
-    waist: 0.76, seat: 0.92, seatEase: 0.04, rise: 0.32, depth: 0.17, band: 0.035,
+    waist: 0.76, seat: 0.92, seatEase: 0.04, rise, depth: 0.17, band: 0.035,
     frontShare: 0.36, left: leg, right: leg, segments: 8,
   });
   if (!cut.success) return cut;
   const { topology, fit } = cut.value;
   const indices: number[] = topology.indices.map((i: number): number => topology.particles[i]!);
   const down: Trousers.IBend = { thigh: 0, shin: 0, offset: 0.102 };
-  const track: Pose.ITrack = {
+  const motion: ITake.IGarment["motion"] = law.name === "AutoMovieMotionGarmentPose.carry"
+    ? { type: "lift", metres: law.lift }
+    : {
+      type: "bend", knee: waist.y - rise - leg.knee,
+      radians: law.bend * Math.PI / 180, ...cut.value.sections("left"),
+    };
+  let entry: number[] = [];
+  const track: Omit<Pose.ITrack, "check"> = {
     subject, item: subject, cut: "trousers", material: "indigo", topology,
     limit: { bytes: 1e6, observations: 1e5 },
     boundaries: [{ time: 0, support: "form" }, { time: end, support: "form" }],
     fit({ time }) {
       const left: Trousers.IBend = time === 0 || law.name === "AutoMovieMotionGarmentPose.carry"
         ? down : { ...down, shin: -law.bend };
-      return fit({ waist: { x: 0, y: 1.1, z: 0 }, left, right: down });
-    },
-    check(_a, _b, start, finish) {
-      // During a lift all particles share one displacement. Their relative positions are constant.
-      return AutoMovieCoreGarmentContact.check({
-        cloth: { start, end: lift ? start : finish, indices, deviation: 0 },
-        clearance: 0, selfClearance: 0.0001, activation: 0, timeTolerance: 1e-6, budget: 128,
-      });
+      return fit({ waist, left, right: down });
     },
   };
-  const history = law.name === "AutoMovieMotionGarmentPose.prepare"
-    ? Pose.prepare(track)
+  function check(
+    start: ArrayLike<number>,
+    finish: ArrayLike<number>,
+    envelope: Pick<AutoMovieCoreGarmentContact.IMotion, "deviation" | "vertexDeviations">,
+  ) {
+    return AutoMovieCoreGarmentContact.check({
+      cloth: { start, end: finish, indices, ...envelope },
+      clearance: 0, selfClearance: 0.0001, activation: 0, timeTolerance: 1e-6, budget: 128,
+    });
+  }
+  const history = motion.type === "bend"
+    ? Pose.prepare({
+      ...track,
+      admit(_a, _b, start, finish) {
+        entry = Array.from(start);
+        const bend = BakedGarment.bend(entry, motion, end);
+        const angle = motion.radians;
+        // All moving sections follow one monotone angle. There is no external
+        // obstacle, so a sweep over that angle covers the entire motion.
+        function inspect(a: number, b: number, left: ArrayLike<number>, right: ArrayLike<number>): AutoMovieCoreGarmentContact.Result {
+          const result = check(left, right, bend.envelope(a, b));
+          if (result.success || result.value?.first?.kind !== "unresolved" ||
+              b - a <= angle * 1e-6) return result;
+          const mid = (a + b) / 2;
+          const half = bend.turn(mid);
+          const first = inspect(a, mid, left, half);
+          return first.success ? inspect(mid, b, half, right) : first;
+        }
+        const result = inspect(0, motion.radians, start, finish);
+        return result.success ? { success: true, value: bend.at } : { ...result, value: null };
+      },
+    })
     : Pose.carry({
       ...track, shape: "minimumJerk",
+      check(_a, _b, start) {
+        entry = Array.from(start);
+        // All particles share the displacement. Their relative positions are constant.
+        return check(start, start, { deviation: 0 });
+      },
       boundaries: track.boundaries.map((key) => ({
-        ...key, offset: { x: 0, y: key.time === 0 ? 0 : law.lift, z: 0 },
+        ...key, offset: { x: 0, y: key.time === 0 ? 0 : motion.metres, z: 0 },
       })),
     });
   if (!history.success) return { ...history, value: null };
-  const sample = AutoMovieRenderGarment.prepare([{
-    history: history.value,
+  return { success: true, value: {
+    subject, duration: end,
+    // JSON has a single zero, including at the mirrored edge of a material chart.
+    topology: { ...topology, flat: topology.flat.map(({ x, y }) => ({
+      x: x === 0 ? 0 : x, y: y === 0 ? 0 : y,
+    })) },
+    start: entry, motion,
     finish: {
       id: track.material, baseColor: { r: 0.05, g: 0.1, b: 0.24, a: 1, hex: null },
       roughness: 0.8, metallic: 0,
     },
-  }]);
-  return { success: true, value: (seconds: number) => sample(seconds)[0]! };
+  } };
 }

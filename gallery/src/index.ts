@@ -7,6 +7,7 @@
 export * from "./archetypes/ArchetypeFamilyExports.generated";
 export * from "./archetypes/ArchetypeRegistry";
 export * from "./baked/BakedTake";
+export * from "./baked/BakedGarment";
 export * from "./playground/PlaygroundAddress";
 export * from "./playground/package/playgroundRefusal";
 export * from "./playground/structures/IPlaygroundComposition";

@@ -114,5 +114,18 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
       ({ ...s, a: s.a.map(remap), b: s.b.map(remap) })),
     rims: source.rims.map((rim) => ({ ...rim, particles: rim.particles.map((i: number): number => physical.get(i)!) })),
   };
-  return { success: true, value: { topology, pattern, seams, fit: (pose) => fitTrousers(p, stations, pose) } };
+  return { success: true, value: {
+    topology, pattern, seams,
+    fit: (pose) => fitTrousers(p, stations, pose),
+    sections(side): Trousers.ISections {
+      const ring: number[] = [];
+      const shin: number[] = [];
+      for (const [i, station] of stations.entries()) {
+        if (station.side !== side) continue;
+        if (-station.height === p[side].knee) ring.push(i);
+        else if (-station.height > p[side].knee) shin.push(i);
+      }
+      return { ring, shin };
+    },
+  } };
 }

@@ -207,6 +207,30 @@ function takeCost(take: ITake): number {
     for (const spray of track.spray ?? [])
       bytes += (spray?.particles.length ?? 0) * 96;
   }
+  if (take.garment) {
+    const { topology, start, motion } = take.garment;
+    add(start);
+    if (motion.type === "bend") {
+      add(motion.ring);
+      add(motion.shin);
+    }
+    add(topology.flat, 32 + 2 * 8);
+    add(topology.panels);
+    add(topology.masses);
+    add(topology.indices);
+    add(topology.particles);
+    add(topology.seams, 32 + 4 * 8);
+    for (const seam of topology.seams) {
+      add(seam.a);
+      add(seam.b);
+      add(seam.notches);
+    }
+    add(topology.rims, 32 + 2 * 8);
+    for (const rim of topology.rims) {
+      add(rim.particles);
+      add(rim.names);
+    }
+  }
   const softTracks = take.cloth === undefined
     ? take.textiles ?? []
     : [take.cloth, ...(take.textiles ?? [])];

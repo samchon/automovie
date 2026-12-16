@@ -12,6 +12,7 @@ import * as THREE from "three";
 
 import { BakedClient } from "../../baked/BakedClient";
 import {
+  BakedGarment,
   SceneTrack,
   SceneArchetype,
   playgroundRefusal,
@@ -115,11 +116,12 @@ export namespace ScenePlayer {
           track.frames !==
             AutoMovieRenderFrameGrid.last(take.duration, track.fps) + 1)) ||
       // A sewn surface can animate without a rigid group. Its own track must be complete.
-      (width === 0 && (
+      (width === 0 && take.garment === undefined && (
         take.cloth?.frames.length !== track.frames ||
         !take.cloth.topology.indices?.length ||
         take.cloth.frames.some(({ mesh }) => mesh.positions.length < 9)
       )) ||
+      (take.garment !== undefined && (take.garment.duration < take.duration || take.cloth !== undefined)) ||
       track.orders.length !== take.figures.length + take.props.length ||
       track.orders.some((order: string[]): boolean => order.length === 0) ||
       track.values.length !== track.frames * width
@@ -183,12 +185,13 @@ export namespace ScenePlayer {
       hiddenParts.set(textile.subject, textile.part);
       if (textile.staff !== undefined) hiddenParts.set(textile.staff, "panel");
     }
-    const clothDrape = softTracks.length === 0
+    const garment = take.garment && BakedGarment.prepare(take.garment);
+    const clothDrape = softTracks.length === 0 && garment === undefined
       ? undefined
       : AutoMovieRenderSceneLayout.buildSoftProps(scene);
     let drawnCloth: number = 0;
-    function softFrame(index: number): IAutoMovieRenderSoftPropFrame[] {
-      return softTracks.flatMap(({ subject, status, topology, frames, cordRadius, finish }) => {
+    function softFrame(index: number, seconds: number): IAutoMovieRenderSoftPropFrame[] {
+      const surfaces: IAutoMovieRenderSoftPropFrame[] = softTracks.flatMap(({ subject, status, topology, frames, cordRadius, finish }) => {
         const frame = frames[index];
         return frame === undefined ? [] : [{
           subject,
@@ -198,9 +201,11 @@ export namespace ScenePlayer {
           ...(cordRadius === undefined ? {} : { cordRadius }),
         }];
       });
+      if (garment) surfaces.push(garment(seconds));
+      return surfaces;
     }
     if (clothDrape !== undefined) {
-      clothDrape.update(softFrame(0));
+      clothDrape.update(softFrame(0, 0));
       disposers.push(clothDrape.dispose);
     }
     const drawWater: ((frame: number) => void) | undefined =
@@ -281,6 +286,7 @@ export namespace ScenePlayer {
     };
     let filmTime: number = 0;
     function seek(seconds: number): void {
+      const moved: boolean = seconds !== filmTime;
       filmTime = seconds;
       reader.seek(seconds);
       poseSceneFigures(reader, figures);
@@ -291,8 +297,8 @@ export namespace ScenePlayer {
           seconds, take.duration, track.fps, track.frames - 1,
         );
         drawWater?.(frame);
-        if (clothDrape !== undefined && frame !== drawnCloth) {
-          clothDrape.update(softFrame(frame));
+        if (clothDrape !== undefined && (frame !== drawnCloth || (garment && moved))) {
+          clothDrape.update(softFrame(frame, seconds));
           drawnCloth = frame;
         }
       }
@@ -310,6 +316,27 @@ export namespace ScenePlayer {
       reflect,
     );
     const point: THREE.Vector3 = new THREE.Vector3();
+    if (take.garment) {
+      const { motion, start } = take.garment;
+      const last = BakedGarment.positions(take.garment)(take.duration);
+      for (let i = 0; i < last.length; i += 3)
+        box.expandByPoint(point.set(last[i]!, last[i + 1]!, last[i + 2]!));
+      // The miter moves monotonically. The rotating cuff can reach its
+      // lowest or rearmost point strictly inside the half-turn.
+      if (motion.type === "bend")
+        for (const id of motion.shin) {
+          const i = 3 * id;
+          const y = start[i + 1]! - motion.knee;
+          const z = start[i + 2]!;
+          const r = Math.hypot(y, z);
+          if (z > 0 && last[i + 2]! < 0)
+            box.expandByPoint(point.set(start[i]!, motion.knee - r, 0));
+          if (z < 0 && last[i + 2]! > 0)
+            box.expandByPoint(point.set(start[i]!, motion.knee + r, 0));
+          if (y < 0 && last[i + 1]! > motion.knee)
+            box.expandByPoint(point.set(start[i]!, motion.knee, -r));
+        }
+    }
     for (const water of take.water ?? []) {
       for (const { bounds } of water.surfaces)
         if (bounds !== null) {

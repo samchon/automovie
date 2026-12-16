@@ -3,6 +3,7 @@ import type {
   IScene,
   ITake,
 } from "@automovie/gallery";
+import { Color } from "three";
 import { FigureProjection } from "./FigureProjection";
 import type { PropShapes } from "./PropShapes";
 
@@ -109,26 +110,43 @@ export namespace FigurePoster {
 
     // Sample the take at its own rate from the first drawn second.
     const sample: ReturnType<typeof FigureProjection.prepare> = FigureProjection.prepare(take, camera);
-    const frames: FigureProjection.IFrame[] = [];
-    for (let k: number = 0; k < take.track.frames; k++) {
-      const seconds: number = Math.min(take.duration, k / take.track.fps);
-      if (seconds + 1e-9 >= from)
-        frames.push(sample(seconds));
+    const cut = take.garment;
+    const colour = (cut?.finish ?? take.cloth?.finish)?.baseColor;
+    const triangles = cut
+      ? cut.topology.indices.map((i) => cut.topology.particles[i]!)
+      : take.cloth?.topology.physicalVertices && take.cloth.topology.indices;
+    const garment = {
+      colour: colour ? "#" + new Color(colour.r, colour.g, colour.b).getHexString() : "#855b3e",
+      ...(triangles ? { triangles } : {}),
+    };
+    const time = (k: number): number => Math.min(take.duration, k / take.track.fps);
+    let first: number = 0;
+    let limit: number = take.track.frames;
+    while (first < limit) {
+      const mid: number = Math.floor((first + limit) / 2);
+      if (time(mid) + 1e-9 >= from) limit = mid;
+      else first = mid + 1;
     }
-    if (frames.length === 0)
-      frames.push(sample(from));
+    const count: number = Math.max(1, take.track.frames - first);
+    const read = (index: number): FigureProjection.IFrame =>
+      sample(first === take.track.frames ? from : time(first + index));
+    // Only limb extrema and paths require the whole span. An actorless study
+    // already knows its midpoint and needs only the displayed silhouettes.
+    const frames: FigureProjection.IFrame[] = take.figures.length === 0
+      ? []
+      : Array.from({ length: count }, (_, index) => read(index));
 
     // The key frame is where the limbs reach farthest from the trunk; the
     // ghosts and paths cover the window around it.
-    const key: number = take.figures.length === 0 ? Math.floor(frames.length / 2) : extreme(frames);
+    const key: number = take.figures.length === 0 ? Math.floor(count / 2) : extreme(frames);
     const half: number =
       options.window === undefined
-        ? frames.length
+        ? count
         : Math.round((options.window * take.track.fps) / 2);
     const lo: number = Math.max(0, key - half);
-    const hi: number = Math.min(frames.length - 1, key + half);
+    const hi: number = Math.min(count - 1, key + half);
     const span: FigureProjection.IFrame[] = frames.slice(lo, hi + 1);
-    const chosen: number[] = spread(span.length, key - lo, ghosts).map(
+    const chosen: number[] = spread(hi - lo + 1, key - lo, ghosts).map(
       (k: number): number => k + lo,
     );
 
@@ -142,9 +160,10 @@ export namespace FigurePoster {
     const shapes: readonly PropShapes.IShape[] = options.props ?? [];
     const drawn: Map<number, IOutline[]> = new Map();
     for (const index of new Set([...chosen, key])) {
+      frames[index] ??= read(index);
       for (const figure of frames[index]!.figures)
         for (const point of Object.values(figure)) grow(box, point);
-      const geometry: IOutline[] = outlines(frames[index]!, shapes, camera, take.cloth);
+      const geometry: IOutline[] = outlines(frames[index]!, shapes, camera, garment);
       drawn.set(index, geometry);
       for (const polygon of geometry)
         for (const point of polygon.points) grow(box, point);
@@ -257,7 +276,7 @@ export namespace FigurePoster {
     frame: FigureProjection.IFrame,
     shapes: readonly PropShapes.IShape[],
     camera: FigureProjection.ICamera,
-    cloth: ITake.ICloth | undefined,
+    garment: { colour: string; triangles?: readonly number[] },
   ): IOutline[] {
     const out: IOutline[] = [];
     shapes.forEach((shape: PropShapes.IShape, i: number): void => {
@@ -299,10 +318,8 @@ export namespace FigurePoster {
     const surfaces: { positions: readonly number[]; colour: string; opacity: number; triangles?: readonly number[] }[] =
       frame.water.map((positions) => ({ positions, colour: "#439dc6", opacity: 0.42 }));
     if (frame.cloth !== undefined) {
-      const triangles = cloth?.topology.physicalVertices && cloth.topology.indices;
       surfaces.push({
-        positions: frame.cloth, colour: cloth?.finish ? COLOUR.figures[1]! : "#855b3e", opacity: 1,
-        ...(triangles ? { triangles } : {}),
+        positions: frame.cloth, opacity: 1, ...garment,
       });
     }
     for (const positions of frame.textiles)
@@ -446,7 +463,7 @@ export namespace FigurePoster {
     px: (p: FigureProjection.IPoint) => [string, string],
   ): string {
     const out: string[] = [];
-    const count: number = span[0]!.figures.length;
+    const count: number = span[0]?.figures.length ?? 0;
     for (let f: number = 0; f < count; f++)
       for (const bone of PATHS) {
         const points: string[] = span

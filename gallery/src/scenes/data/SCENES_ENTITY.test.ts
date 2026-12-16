@@ -64,6 +64,26 @@ test("entity studies stay intact across the playground address", (): void => {
   }
 });
 
+test("a supported trouser bend must hold the waist and reach the declared angle", (): void => {
+  const composition = SCENES_ENTITY.find(({ id }) => id === "entity-trouser-bend")!.composition!;
+  const motion = composition.entityMotion!;
+  const law = motion.cloth;
+  assert.ok(law?.name === "AutoMovieMotionGarmentPose.prepare");
+  const take = TakeCompute.take(composition, 12);
+  assert.ok("track" in take);
+  const cut = take.garment;
+  assert.ok(cut?.motion.type === "bend");
+  const check = (request: IPlaygroundComposition.IEntityMotion): void =>
+    checkEntityTake(request, take, BakedTake.decode(BakedTake.encode(take)));
+  check(motion);
+  assert.throws(() => check({ ...motion, cloth: { ...law, bend: law.bend * 2 } }), /cuff angle|knee miter/);
+  const height = Math.max(...cut.start.filter((_, i) => i % 3 === 1));
+  const waist = cut.start.findIndex((y, i) => i % 3 === 1 && y === height && cut.start[i - 1]! > 0);
+  assert.ok(waist > 0);
+  cut.motion = { ...cut.motion, shin: [...cut.motion.shin, (waist - 1) / 3] };
+  assert.throws(() => check(motion), /waist/);
+});
+
 /** The take response carries a positioned SDK refusal. */
 test("a refused stock pose names the placed animal and authored key", (): void => {
   const scene = SCENES_ENTITY.find(({ id }) => id === "entity-quadruped-pose");

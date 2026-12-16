@@ -79,8 +79,16 @@ export namespace AutoMovieArchetypeTrousers {
 
   export interface IPrepared extends IDraft {
     readonly topology: IAutoMovieGarmentTopology;
+    /** Physical stations of the moving sections, before material chart splits. */
+    readonly sections: (side: "left" | "right") => ISections;
     /** Supported kinematic placement in physical particle order. */
     readonly fit: (pose: IPose) => IAutoMovieResult<IFit, IAutoMovieError, null>;
+  }
+
+  /** The angle bisector cuts the knee ring. Lower stations rotate with the shin. */
+  export interface ISections {
+    readonly ring: readonly number[];
+    readonly shin: readonly number[];
   }
 
   export interface IFit {
