@@ -9,6 +9,7 @@ import { chromium, type Browser, type Page, type Route } from "playwright";
 
 import { createExportCard } from "./createExportCard";
 import { createExportCoat } from "./createExportCoat";
+import { createExportTimeline } from "./createExportTimeline";
 import { damageExportFiles } from "./damageExportFiles";
 import { writeExportSubject } from "./writeExportSubject";
 
@@ -35,6 +36,7 @@ export async function test_e2e_export_browser(): Promise<void> {
       entryPoints: [path.join(__dirname, "expressionModule.ts")],
       platform: "node", format: "esm", bundle: true, write: false,
     })).outputFiles[0]!.contents;
+    const coat = createExportCoat();
     for (const format of ["glb", "gltf"] as const) {
       const card: readonly IAutoMovieExportFile[] = await createExportCard(format, "Three r187", true);
       let files: readonly IReceived[] = card;
@@ -92,16 +94,45 @@ export async function test_e2e_export_browser(): Promise<void> {
         // Eight binary32 steps at two metres cover the combined transform.
         assert.ok(Math.hypot(pose[0]! - x, pose[1]! - y, pose[2]!) <= 8 * 2 ** -22, JSON.stringify({ time, pose }));
       }
-      const coat: Awaited<ReturnType<typeof createExportCoat>> = await createExportCoat(format);
-      files = coat.files;
+      const bound = await coat.deliver(format, false);
+      files = bound;
       const read: string = `Reader.readExportCoat("moved/scene.${format}")`;
       const error: number = coatError(coat.vertices, await page.evaluate<number[]>(read));
       // The metre-scale model and inverse bind components both pass through binary32.
       assert.ok(error <= 1e-6, JSON.stringify({ format, error }));
-      files = damageExportFiles(coat.files, "bind");
+      files = damageExportFiles(bound, "bind");
       const damaged: number = coatError(coat.vertices, await page.evaluate<number[]>(read));
       assert.ok(damaged > 1e-6, "The receiver ignored the damaged bind.");
       console.log({ format, vertices: coat.vertices.length / 3, error, damaged });
+      files = await coat.deliver(format, true);
+      const moving = await page.evaluate<number[]>(
+        `Reader.readExportCoat("moved/scene.${format}", ${JSON.stringify(coat.probes)})`,
+      );
+      const deviation = coatError(coat.moving, moving);
+      // Test deformed vertices independently of local channel budgets.
+      // Half a millimetre is less than 1/1000 of the dog's body length.
+      assert.ok(deviation <= 0.0005, JSON.stringify({ format, deviation }));
+      assert.deepEqual(moving.slice(0, coat.vertices.length), moving.slice(-coat.vertices.length));
+      console.log({ format, probes: coat.probes, deviation });
+      files = await createExportTimeline(format, "Three r187");
+      for (const [shot, x] of [[1, 3], [5, 7]] as const) {
+        const samples = await page.evaluate<number[][]>(
+          `Reader.readExportLight("moved/shot-${shot}/scene.${format}", ${x})`,
+        );
+        // Lambert radiance is I cos(theta) / (pi r^2). The last ray
+        // follows a 3-4-5 triangle with cosine 4/5 at the receiver.
+        assert.equal(samples.length, 3);
+        for (const [i, factor] of [1 / 16, 1 / 64, 4 / 125].entries()) {
+          const sample = samples[i]!;
+          assert.equal(sample[3], 255);
+          for (const [channel, intensity] of [30, 15, 7.5].entries()) {
+            const expected = 255 * intensity * factor / Math.PI;
+            // Allow one UNORM8 level for shader arithmetic and quantization.
+            assert.ok(Math.abs(sample[channel]! - expected) <= 1, JSON.stringify({ shot, i, sample, expected }));
+          }
+        }
+        console.log({ format, shot, samples });
+      }
       await page.close();
     }
   } finally {
