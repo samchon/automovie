@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import * as path from "node:path";
+import { BroadcastChannel } from "node:worker_threads";
 import { describe, test } from "vitest";
 
 import esbuild from "esbuild";
@@ -604,43 +606,61 @@ describe("createHumanSkinContactWorkerPool", (): void => {
 
   for (const missing of [0, 1])
     test(`a detached group needs lane zero with lane ${missing} offline`, async (): Promise<void> => {
-      // The healthy lane announces twice. Neither message certifies the other lane.
+      // The healthy lane announces twice. Neither message certifies the other
+      // lane. It then signals this thread, so each startup deadline below
+      // starts after its bundle evaluation and expires only for the offline lane.
       const script: string = await buildWorkerScript();
-      const pool: IHumanSkinContactWorkerPool = await createHumanSkinContactWorkerPool({
-        workerCount: 2,
-        workerScript: [
-          'const threads = require("node:worker_threads");',
-          `if (threads.workerData.workerId === ${missing}) {`,
-          '  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);',
-          '}',
-          script,
-          'threads.parentPort.postMessage({type: "ready"});',
-        ].join("\n"),
-        eval: true,
-        deferSpawn: true,
-        startupTimeoutMs: 2_000,
-        timeoutMs: 2_000,
-        createFallbackDispatch: createSyntheticDispatch,
-      });
+      const channel: string = `automovie-contact-lane-${randomUUID()}`;
+      const announcements: BroadcastChannel = new BroadcastChannel(channel);
       try {
-        let bodies: number = 0;
-        const progress: Int32Array = new Int32Array(new SharedArrayBuffer(4));
-        const execute = (): [number, unknown[]] => pool.runPieces!(
-          [{ value: 7, progress }],
-          (): number => ++bodies,
+        const healthy: Promise<unknown> = new Promise<unknown>(
+          (resolve: (lane: unknown) => void): void => {
+            announcements.onmessage = (
+              event: Parameters<BroadcastChannel["onmessage"]>[0],
+            ): void => resolve(event.data);
+          },
         );
-        if (missing === 0) {
-          assert.throws(execute, /did not become ready/u);
-          assert.equal(bodies, 0);
-        } else {
-          assert.deepEqual(execute(), [1, [49]]);
-          assert.throws(
-            (): void => pool.runContact((): void => undefined),
-            /did not become ready/u,
+        const pool: IHumanSkinContactWorkerPool = await createHumanSkinContactWorkerPool({
+          workerCount: 2,
+          workerScript: [
+            'const threads = require("node:worker_threads");',
+            `if (threads.workerData.workerId === ${missing}) {`,
+            '  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);',
+            '}',
+            script,
+            'threads.parentPort.postMessage({type: "ready"});',
+            `new threads.BroadcastChannel(${JSON.stringify(channel)}).postMessage(threads.workerData.workerId);`,
+          ].join("\n"),
+          eval: true,
+          deferSpawn: true,
+          startupTimeoutMs: 2_000,
+          timeoutMs: 2_000,
+          createFallbackDispatch: createSyntheticDispatch,
+        });
+        try {
+          pool.prepare!();
+          assert.equal(await healthy, 1 - missing);
+          let bodies: number = 0;
+          const progress: Int32Array = new Int32Array(new SharedArrayBuffer(4));
+          const execute = (): [number, unknown[]] => pool.runPieces!(
+            [{ value: 7, progress }],
+            (): number => ++bodies,
           );
+          if (missing === 0) {
+            assert.throws(execute, /did not become ready/u);
+            assert.equal(bodies, 0);
+          } else {
+            assert.deepEqual(execute(), [1, [49]]);
+            assert.throws(
+              (): void => pool.runContact((): void => undefined),
+              /did not become ready/u,
+            );
+          }
+        } finally {
+          await pool.close();
         }
       } finally {
-        await pool.close();
+        announcements.close();
       }
     });
 
