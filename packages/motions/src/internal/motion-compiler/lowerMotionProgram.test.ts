@@ -49,6 +49,31 @@ test("only a repeated live return feeds a fixed input on the next iteration", ()
       outputs: [2, 0],
     },
   };
+  const dynamic: ReturnType<typeof compileMotionProgram> = compileMotionProgram({ roots: [{
+    name: "variable loop", parameters: [{ type: "scalar", name: "seed" }, { type: "opaque", name: "sample" },
+      { type: "scalar", name: "count" }],
+    commands: [{ type: "read", source: "count", input: "count" },
+      { type: "repeat", source: "advance", count: { type: "slot", slot: 0 }, carry: "state", body }],
+    outputs: [1],
+  }] });
+  assert.ok(dynamic.success);
+  let observed: number = 0;
+  for (const count of [2, 1, 2, 1]) {
+    const before: number = observed;
+    const bound: ReturnType<typeof dynamic.value.bind> = dynamic.value.bind([
+      { type: "scalar", name: "seed", value: 2 }, { type: "scalar", name: "count", value: count },
+      { type: "opaque", name: "sample", read: (): number => ++observed },
+    ]);
+    if (count === 2) {
+      assert.ok(!bound.success);
+      assert.equal(bound.errors[0]?.path, "roots[0].commands[1].carry");
+      assert.equal(observed, before);
+    } else {
+      assert.ok(bound.success && bound.value[0]?.type === "scalar");
+      assert.equal(bound.value[0].value, 3 + before);
+      assert.equal(observed, before + 1);
+    }
+  }
   for (const [count, port] of [[1, 0], [2, 1], [2, 0]] as const) {
     const result: ReturnType<typeof compileMotionProgram> = compileMotionProgram({ roots: [{
       name: "loop", parameters: [{ type: "scalar", name: "seed" }, { type: "opaque", name: "sample" }],
@@ -68,6 +93,47 @@ test("only a repeated live return feeds a fixed input on the next iteration", ()
       assert.ok(bound.success && bound.value[0]?.type === "scalar");
       assert.equal(bound.value[0].value, port === 0 ? 4 : 3);
       assert.equal(reads, count);
+    }
+  }
+});
+
+test("a received movement controls only the port that branches on its outcome", (): void => {
+  function constant(value: number): IAutoMovieMotionCall {
+    return { type: "call", source: "duration", port: 0, bindings: [],
+      definition: { name: "fixed", parameters: [], commands: [
+        { type: "compute", source: "duration", operator: "add",
+          left: { type: "value", value }, right: { type: "value", value: 0 } },
+      ], outputs: [0] } };
+  }
+  const child: IAutoMovieMotionDefinition = {
+    name: "route", parameters: [{ type: "ackermannDrive", name: "trip" }],
+    commands: [
+      { type: "receive", kind: "ackermannDrive", input: "trip", source: "caller" },
+      { type: "choice", source: "duration", selector: { type: "outcome", slot: 0 }, labels: ["accepted", "refused"],
+        cases: [{ label: "accepted", call: constant(4) }, { label: "refused", call: constant(1) }] },
+      constant(3),
+    ], outputs: [1, 2],
+  };
+  for (const port of [0, 1]) {
+    const plan: ReturnType<typeof compileMotionProgram> = compileMotionProgram({ roots: [{
+      name: "drive", parameters: [{ type: "ackermannVehicle", name: "car" }, { type: "vehicleCourse", name: "road" }],
+      commands: [
+        { type: "solve", source: "drive", law: { type: "ackermannDrive", vehicle: "car", course: "road" } },
+        { type: "call", source: "branch", port, definition: child, bindings: [{ type: "slot", slot: 0, target: "trip" }] },
+        { type: "call", source: "consumer", port: 0, bindings: [{ type: "slot", slot: 1, target: "x" }],
+          definition: { name: "static", parameters: [{ type: "scalar", name: "x" }],
+            commands: [{ type: "read", source: "read", input: "x" }], outputs: [0] } },
+      ], outputs: [2],
+    }] });
+    if (port === 0) {
+      assert.ok(!plan.success);
+      assert.deepEqual(plan.errors.map((error: IAutoMovieMotionProgramError): string => error.path),
+        ["roots[0].commands[2].bindings[0].slot"]);
+    } else {
+      assert.ok(plan.success);
+      const fixed: ReturnType<typeof plan.value.bind> = plan.value.bind([]);
+      assert.ok(fixed.success && fixed.value[0]?.type === "scalar");
+      assert.equal(fixed.value[0].value, 3);
     }
   }
 });

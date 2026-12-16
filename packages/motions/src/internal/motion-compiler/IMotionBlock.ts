@@ -15,6 +15,8 @@ export interface IMotionBlock extends IMotionOrder {
   readonly requested: ReadonlySet<number>;
   /** Movement and track results with an internal frame consumer. */
   readonly frameInputs?: ReadonlySet<number>;
+  /** A live body result can be returned once but cannot become the next fixed input. */
+  readonly singlePass?: ReadonlySet<number>;
   /** Admitted composition bodies by command slot. */
   readonly humans: ReadonlyMap<number, IHumanCompositionPlan<string, string>>;
   /** Present only if a subscription can introduce more demand. */

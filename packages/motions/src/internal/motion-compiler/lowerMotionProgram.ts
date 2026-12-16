@@ -118,9 +118,11 @@ export function lowerMotionProgram(
   if (errors.length !== 0) return { success: false, value: null, errors };
   const order: ReturnType<typeof graph.value.select> = graph.value.select([...index.values()]);
   if (!order.success) throw new Error("The admitted definition graph lost a declared root.");
+  let singlePass: Map<number, Set<number>> | undefined;
   if (observations) {
-    // A live verdict controls which port is returned. Follow its data edge,
-    // but keep unrelated mandatory observations out of other return ports.
+    // Fixed child arguments can be projected before the child's first effect.
+    // A live verdict must stay after its own observation even when it selects
+    // constants. Follow that edge without tainting independent return ports.
     const live: Map<IAutoMovieMotionDefinition, Set<number>> = new Map();
     for (const index of order.value) {
       const definition: IAutoMovieMotionDefinition = definitions[index]!;
@@ -134,13 +136,17 @@ export function lowerMotionProgram(
         for (const [i, call] of (signature.children ?? []).entries()) {
           if (call.port !== undefined && live.get(call.definition)?.has(call.definition.outputs[call.port]!)) {
             observed = true;
-            if (command.type === "repeat" && command.carry !== undefined &&
-                (command.count.type === "slot" || command.count.value > 1))
-              errors.push(motionProgramError(
+            if (command.type === "repeat" && command.carry !== undefined) {
+              if (command.count.type === "slot") {
+                const guarded: Set<number> = singlePass?.get(index) ?? new Set();
+                guarded.add(slot);
+                (singlePass ??= new Map()).set(index, guarded);
+              } else if (command.count.value > 1) errors.push(motionProgramError(
                 `${paths[index]}.commands[${slot}].carry`, command.source, command.carry,
                 "A live return cannot supply the next iteration's fixed scalar argument.",
                 "Carry a fixed scalar port or read the observation inside each iteration.",
               ));
+            }
           }
           if (slots === undefined) continue;
           for (const [j, pair] of call.bindings.entries()) {
@@ -151,7 +157,7 @@ export function lowerMotionProgram(
             errors.push(motionProgramError(
               `${paths[index]}.commands[${slot}]${stem}.bindings[${j}].slot`, command.source, pair.slot,
               "A live observation cannot supply a fixed scalar argument.",
-              "Bind a fixed scalar or pass the observation as an opaque input.",
+              "Bind a fixed scalar or move the consumer into each selected branch.",
             ));
           }
         }
@@ -163,7 +169,9 @@ export function lowerMotionProgram(
   }
   for (const slot of order.value) {
     const definition: IAutoMovieMotionDefinition = definitions[slot]!;
-    blocks.set(definition, lowerMotionBlock(definition, signatures[slot]!, blocks, selectable.has(definition), scope));
+    const block: IMotionBlock = lowerMotionBlock(definition, signatures[slot]!, blocks, selectable.has(definition), scope);
+    const guarded: Set<number> | undefined = singlePass?.get(slot);
+    blocks.set(definition, guarded === undefined ? block : { ...block, singlePass: guarded });
   }
   return { success: true, value: { roots, blocks } };
 }

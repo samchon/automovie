@@ -567,6 +567,11 @@ export function executeMotionBlock(
               refuse(slot, count, "The repeat needs a positive count.", "Use a positive safe integer.", ".count");
               break;
             }
+            if (count > 1 && block.singlePass?.has(slot)) {
+              refuse(slot, command.carry, "A live return cannot supply the next iteration's fixed scalar argument.",
+                "Carry a fixed scalar port or read the observation inside each iteration.", ".carry");
+              break;
+            }
             const body: IMotionBlock = run.blocks.get(command.body.definition)!;
             const active: boolean = body.effects.order.length !== 0 ||
               (run.onEvent !== undefined && body.observed !== undefined);
