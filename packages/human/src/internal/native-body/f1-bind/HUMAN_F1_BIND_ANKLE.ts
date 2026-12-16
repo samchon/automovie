@@ -1,8 +1,6 @@
 import type { AutoMovieHumanF1Bind } from "../f1/AutoMovieHumanF1Bind";
-
-/** The leg's own skin below the trunk: the leg, the toes and their blends. */
-const FOOT: RegExp =
-  /^(leg|toe\.\w+|root\.toe\.\w+)(\.mirror)?$/;
+import { HUMAN_F1_BIND_FOOT_CHAIN } from "./HUMAN_F1_BIND_FOOT_CHAIN";
+import { HUMAN_F1_BIND_LEG_CHAINS } from "./HUMAN_F1_BIND_LEG_CHAINS";
 
 /**
  * The ankle: the foot's chain against the shank, over the leg's own skin. Fit
@@ -10,9 +8,9 @@ const FOOT: RegExp =
  */
 export const HUMAN_F1_BIND_ANKLE: AutoMovieHumanF1Bind.IJoint = {
   name: "foot",
-  chain: ["foot", "footBall", "footEnd"],
-  rivals: [["thigh", "calf", "foot"]],
-  owners: FOOT,
+  chain: [...HUMAN_F1_BIND_FOOT_CHAIN],
+  rivals: [[...HUMAN_F1_BIND_LEG_CHAINS[0]]],
+  owners: /^(leg|toe\.\w+|root\.toe\.\w+)(\.mirror)?$/,
   contest: { at: -1.16, half: 1.91 },
   along: { at: -1.42, half: 0.72 },
 };

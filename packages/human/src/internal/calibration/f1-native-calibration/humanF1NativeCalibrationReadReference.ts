@@ -1,3 +1,4 @@
+import type { IHumanNativeBuildParams } from "../../native-body/native-scaling/IHumanNativeBuildParams";
 import type {
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
@@ -7,17 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanF1NativeCalibration } from "../../native-body/f1/AutoMovieHumanF1NativeCalibration";
-import "../../native-body/f1/AutoMovieHumanF1NativeSites";
+import { HUMAN_F1_NATIVE_BUILD_PARAMS } from "../../native-body/f1/HUMAN_F1_NATIVE_BUILD_PARAMS";
 import { humanNativeProjectionPathPrepare } from "../../attachment/native-projection-path/humanNativeProjectionPathPrepare";
 import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
-import { HUMAN_F1_CALIBRATION_SITES } from "../f1-native-calibration-data/HUMAN_F1_CALIBRATION_SITES";
-import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "../f1-segment-lengths/HUMAN_F1_SEGMENT_LENGTHS_F1";
+
+import { resolveHumanDigitCaliper } from "../../native-body/native-scaling/resolveHumanDigitCaliper";
 import { humanNativeCalipersRead } from "../native-calipers/humanNativeCalipersRead";
-import { HUMAN_F1_NATIVE_CALIBRATION_ARM } from "./HUMAN_F1_NATIVE_CALIBRATION_ARM";
-import { HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES } from "./HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES";
-import { HUMAN_F1_NATIVE_CALIBRATION_LEG } from "./HUMAN_F1_NATIVE_CALIBRATION_LEG";
-import { HUMAN_F1_NATIVE_CALIBRATION_RAIL } from "./HUMAN_F1_NATIVE_CALIBRATION_RAIL";
-import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "./HUMAN_F1_NATIVE_CALIBRATION_WALL";
 
 /**
  * Prepare calipers and their source-bound projection owner; its endpoint
@@ -27,6 +23,7 @@ export function humanF1NativeCalibrationReadReference(
   figure: IAutoMovieHumanF1.IAssembly,
   originals: ReadonlyMap<string, IAutoMovieViewPart>,
   onRead?: () => void,
+  preset: IHumanNativeBuildParams = HUMAN_F1_NATIVE_BUILD_PARAMS,
 ): IReference {
   /**
    * Count attempts immediately before the same actual complete-source caliper
@@ -47,7 +44,7 @@ export function humanF1NativeCalibrationReadReference(
   function root(name: keyof IAutoMovieHumanF1NativeLaw.IFields["roots"]): IAutoMovieHumanF1NativeLaw.ISize {
     return size(
       figure.body[name].name,
-      figure.body[name].knots[0]! + HUMAN_F1_NATIVE_CALIBRATION_RAIL[name],
+      figure.body[name].knots[0]! + preset.rail[name],
     );
   }
   const femur: IAutoMovieHumanSegmentFrame | undefined =
@@ -56,54 +53,13 @@ export function humanF1NativeCalibrationReadReference(
     figure.frames.get("pelvis");
   if (femur === undefined || pelvis === undefined)
     throw new Error("F1 support calibration needs pelvis/femur frames");
-  const finger: IAutoMovieHumanF1.IDigit | undefined = figure.digits.find(
-    (digit: IAutoMovieHumanF1.IDigit): boolean =>
-      digit.limb === "arm" && digit.knuckle,
-  );
-  const toe: IAutoMovieHumanF1.IDigit | undefined = figure.digits.find(
-    (digit: IAutoMovieHumanF1.IDigit): boolean =>
-      digit.limb === "leg" && digit.knuckle,
-  );
-  if (finger === undefined || toe === undefined)
-    throw new Error(
-      "F1 authored-root calibration needs retained digit families",
-    );
-
-  // A digit's caliper stands at its site by definition (the site owner's `digits`), on the digit the site was read on. A first knot
-  // is where a digit's fitted skin begins, which is no joint and moves with every refit of its root.
-  function digitSite(
-    kind: "finger" | "toe",
-    family: IAutoMovieHumanF1.IDigit["family"],
-  ): number {
-    const site: import("../../native-body/f1/AutoMovieHumanF1NativeSites").AutoMovieHumanF1NativeSites.IDigitSite =
-      HUMAN_F1_CALIBRATION_SITES.digits[kind];
-    if (site.family !== family.name)
-      throw new Error(
-        "the " +
-          kind +
-          "'s caliper site was read on " +
-          site.family +
-          ", not on " +
-          family.name,
-      );
-    if (
-      site.station < family.knots[0]! ||
-      site.station > family.knots.at(-1)!
-    )
-      throw new Error(
-        "the " +
-          kind +
-          "'s caliper site at " +
-          site.station +
-          " mm lies outside " +
-          family.name +
-          "'s fitted stations",
-      );
-    return site.station;
-  }
+  const finger: IHumanNativeBuildParams["digits"]["finger"] =
+    resolveHumanDigitCaliper(figure.digits, "finger", preset.digits);
+  const toe: IHumanNativeBuildParams["digits"]["toe"] =
+    resolveHumanDigitCaliper(figure.digits, "toe", preset.digits);
 
   // One immutable-original world metric is shared with every generated projection candidate.
-  const breastRail: number = figure.body.breast.knots[0]! + HUMAN_F1_NATIVE_CALIBRATION_RAIL.breast;
+  const breastRail: number = figure.body.breast.knots[0]! + preset.rail.breast;
   const breastSource: IAutoMovieViewPart | undefined = originals.get(
     figure.body.breast.name,
   );
@@ -115,8 +71,8 @@ export function humanF1NativeCalibrationReadReference(
     hipJointCentreBreadth:
       2 * humanSegmentFrameToLocal(pelvis, femur.origin)[2],
     wall: Object.fromEntries(
-      HUMAN_F1_NATIVE_CALIBRATION_WALL.map(
-        ([name, station]: [keyof IAutoMovieHumanF1NativeLaw.IFields["wall"], number]): [
+      preset.wall.map(
+        ([name, station]: readonly [keyof IAutoMovieHumanF1NativeLaw.IFields["wall"], number]): [
           keyof IAutoMovieHumanF1NativeLaw.IFields["wall"],
           IAutoMovieHumanF1NativeLaw.ISize,
         ] => [name, size(figure.body.trunk.name, station)],
@@ -130,8 +86,8 @@ export function humanF1NativeCalibrationReadReference(
     },
     breastProjection: projectionOwner.projection,
     arm: Object.fromEntries(
-      HUMAN_F1_NATIVE_CALIBRATION_ARM.map(
-        ([name, station]: [keyof IAutoMovieHumanF1NativeLaw.IFields["arm"], number]): [
+      preset.arm.map(
+        ([name, station]: readonly [keyof IAutoMovieHumanF1NativeLaw.IFields["arm"], number]): [
           keyof IAutoMovieHumanF1NativeLaw.IFields["arm"],
           IAutoMovieHumanF1NativeLaw.ISize,
         ] => [
@@ -144,22 +100,21 @@ export function humanF1NativeCalibrationReadReference(
       ),
     ) as IAutoMovieHumanF1NativeLaw.IFields["arm"],
     leg: Object.fromEntries(
-      HUMAN_F1_NATIVE_CALIBRATION_LEG.map(
-        ([name, station]: [keyof IAutoMovieHumanF1NativeLaw.IFields["leg"], number]): [
+      preset.leg.map(
+        ([name, station]: readonly [keyof IAutoMovieHumanF1NativeLaw.IFields["leg"], number]): [
           keyof IAutoMovieHumanF1NativeLaw.IFields["leg"],
           IAutoMovieHumanF1NativeLaw.ISize,
         ] => [name, size(figure.body.leg.name, station)],
       ),
     ) as IAutoMovieHumanF1NativeLaw.IFields["leg"],
     extremities: {
-      hand: size(figure.body.hand.name, HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES.hand),
-      foot: size(figure.body.leg.name, HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES.foot),
-      finger: size(finger.family.name, digitSite("finger", finger.family)),
-      toe: size(toe.family.name, digitSite("toe", toe.family)),
+      hand: size(figure.body.hand.name, preset.extremities.hand),
+      foot: size(figure.body.leg.name, preset.extremities.foot),
+      finger: size(finger.family, finger.station),
+      toe: size(toe.family, toe.station),
     },
 
-    // f1's own joint-centre lengths, read from her stored chain: the reference every length ratio is taken against.
-    lengths: HUMAN_F1_SEGMENT_LENGTHS_F1,
+    lengths: preset.lengths,
   };
   return { fields, projectionOwner };
 }

@@ -33,6 +33,10 @@ export interface IHumanNeutralShoulderParams {
    * @minimum 0
    */
   readonly clearanceGapMm: number;
-  /** Uniform phase samples per lofted skin ring (integer >= 8). */
+  /**
+   * Integer count of uniformly spaced phase samples per lofted skin ring.
+   *
+   * @minimum 8
+   */
   readonly ringPhases: number;
 }

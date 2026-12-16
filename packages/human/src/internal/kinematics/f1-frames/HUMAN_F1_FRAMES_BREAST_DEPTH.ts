@@ -1,2 +1,5 @@
-/** How far the breast's path root stands inside the chest behind the dome's top along its normal, mm (`AutoMovieHumanF1Joints.breastRoot`). */
-export const HUMAN_F1_FRAMES_BREAST_DEPTH: number = 30;
+import { HUMAN_F1_SEGMENT_FRAME_PARAMS } from "../../native-body/f1/HUMAN_F1_SEGMENT_FRAME_PARAMS";
+
+/** Axial distance from the interior path root to the dome apex, mm. */
+export const HUMAN_F1_FRAMES_BREAST_DEPTH: number =
+  HUMAN_F1_SEGMENT_FRAME_PARAMS.breastOriginDepthMm;

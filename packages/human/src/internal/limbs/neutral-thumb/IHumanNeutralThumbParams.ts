@@ -18,9 +18,17 @@
  * compliance or passive CMC ligamentous equilibrium bounds.
  */
 export interface IHumanNeutralThumbParams {
-  /** Tangential convergence tolerance for stationary-foot projection onto the hand skin, mm (`> 0`). */
+  /**
+   * Tangential convergence tolerance for projection onto the hand skin in mm.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly footToleranceMm: number;
-  /** Minimum required signed outward clearance between distal thumb skin and hand skin, mm (`>= 0`). */
+  /**
+   * Required signed outward clearance between distal thumb and hand in mm.
+   *
+   * @minimum 0
+   */
   readonly clearanceMm: number;
   /** Digit family name identifying the thumb in an assembly. */
   readonly thumbDigitName: string;

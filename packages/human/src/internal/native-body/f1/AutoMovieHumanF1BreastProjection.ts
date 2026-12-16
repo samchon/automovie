@@ -2,19 +2,18 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
   IAutoMovieLoftRelief,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { HUMAN_F1_BREAST_PROJECTION_MARGIN } from "../../chest/f1-breast-projection/HUMAN_F1_BREAST_PROJECTION_MARGIN";
-import { humanF1BreastProjectionAttachment } from "../../chest/f1-breast-projection/humanF1BreastProjectionAttachment";
-import { humanF1BreastProjectionPlace } from "../../chest/f1-breast-projection/humanF1BreastProjectionPlace";
-import { humanF1BreastProjectionPrepare } from "../../chest/f1-breast-projection/humanF1BreastProjectionPrepare";
-import { humanF1BreastProjectionReliefs } from "../../chest/f1-breast-projection/humanF1BreastProjectionReliefs";
-import { humanF1BreastProjectionShift } from "../../chest/f1-breast-projection/humanF1BreastProjectionShift";
 import type { IHumanBreastAttachmentParams } from "../../trunk-connections/breast-projection/IHumanBreastAttachmentParams";
+import type { IHumanBreastProjectionAssembly } from "../../trunk-connections/breast-projection/IHumanBreastProjectionAssembly";
 import type { IHumanBreastProjectionParams } from "../../trunk-connections/breast-projection/IHumanBreastProjectionParams";
+import { buildHumanBreastProjectionReliefs } from "../../trunk-connections/breast-projection/buildHumanBreastProjectionReliefs";
+import { computeHumanBreastProjectionShift } from "../../trunk-connections/breast-projection/computeHumanBreastProjectionShift";
+import { placeHumanBreastMound } from "../../trunk-connections/breast-projection/placeHumanBreastMound";
+import { planHumanBreastAttachment } from "../../trunk-connections/breast-projection/planHumanBreastAttachment";
+import { prepareHumanBreastProjection } from "../../trunk-connections/breast-projection/prepareHumanBreastProjection";
 import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "./HUMAN_F1_BREAST_PROJECTION_PARAMS";
 
 /**
@@ -27,7 +26,7 @@ export namespace AutoMovieHumanF1BreastProjection {
    * How far outside the port loop the trunk's move fades, as a share of the
    * loop's own radius at each clock: 28 mm along the station on F1.
    */
-  export const MARGIN: number = HUMAN_F1_BREAST_PROJECTION_MARGIN;
+  export const MARGIN: number = HUMAN_F1_BREAST_PROJECTION_PARAMS.margin;
 
   /**
    * One side's unit field: the relief at `lambda - 1 = 1`, in the reference
@@ -46,15 +45,15 @@ export namespace AutoMovieHumanF1BreastProjection {
    * Read the chest wall's foot and the trunk's unit field once from the
    * original sources using injected parameters (defaulting to F1 preset).
    */
-  export function prepare(
-    original: IAutoMovieHumanF1.IAssembly,
+  export function prepare<Assembly extends IHumanBreastProjectionAssembly>(
+    original: Assembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
     params: Pick<
       IHumanBreastProjectionParams,
       "margin" | "netStationMm" | "netPhaseRad"
     > = HUMAN_F1_BREAST_PROJECTION_PARAMS,
   ): IPrepared {
-    return humanF1BreastProjectionPrepare(original, originals, params);
+    return prepareHumanBreastProjection(original, originals, params);
   }
 
   /**
@@ -65,7 +64,7 @@ export namespace AutoMovieHumanF1BreastProjection {
     lambda: number,
     axis: AutoMovieVector3Tuple,
   ): IAutoMovieLoftRelief[] {
-    return humanF1BreastProjectionReliefs(prepared, lambda, axis);
+    return buildHumanBreastProjectionReliefs(prepared, lambda, axis);
   }
 
   /**
@@ -80,8 +79,8 @@ export namespace AutoMovieHumanF1BreastProjection {
       IHumanBreastProjectionParams,
       "margin" | "netStationMm" | "netPhaseRad" | "attachment"
     > = HUMAN_F1_BREAST_PROJECTION_PARAMS,
-  ): ReturnType<typeof humanF1BreastProjectionAttachment> {
-    return humanF1BreastProjectionAttachment(
+  ): ReturnType<typeof planHumanBreastAttachment> {
+    return planHumanBreastAttachment(
       original,
       current,
       underbust,
@@ -99,7 +98,7 @@ export namespace AutoMovieHumanF1BreastProjection {
       "proximalTaperShare" | "proximalPitchMm"
     > = HUMAN_F1_BREAST_PROJECTION_PARAMS.attachment,
   ): IAutoMovieHumanConicLoft.IFamily {
-    return humanF1BreastProjectionPlace(family, rail, advance, params);
+    return placeHumanBreastMound(family, rail, advance, params);
   }
 
   /** The measured chest and mound sources at one mammary port. */
@@ -123,6 +122,6 @@ export namespace AutoMovieHumanF1BreastProjection {
     lambda: number,
     axis: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return humanF1BreastProjectionShift(prepared, lambda, axis);
+    return computeHumanBreastProjectionShift(prepared, lambda, axis);
   }
 }

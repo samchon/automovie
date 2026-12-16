@@ -1,11 +1,11 @@
 import type {
   IAutoMovieConstructionNode,
-  IAutoMovieHumanF1,
   IAutoMovieSolidSurface,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IHumanEyePlacement } from "../../head/eye-construction/IHumanEyePlacement";
 import type { IHumanEyelidPortParams } from "../../head/eyelid-port/IHumanEyelidPortParams";
 import { attachHumanEyelidPort } from "../../head/eyelid-port/attachHumanEyelidPort";
 import { humanEyelidPortBand } from "../../head/eyelid-port/humanEyelidPortBand";
@@ -25,7 +25,7 @@ export namespace AutoMovieHumanF1EyelidPort {
    * between the head wall and the orbital pockets.
    */
   export function attach(
-    placed: IAutoMovieHumanF1.IAssembly,
+    placed: IHumanEyePlacement,
     host: IAutoMovieConstructionNode,
     trunk: IAutoMovieViewPart,
     pockets: readonly [IAutoMovieViewPart, IAutoMovieViewPart],

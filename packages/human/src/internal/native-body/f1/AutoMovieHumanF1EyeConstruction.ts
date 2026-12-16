@@ -1,13 +1,14 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionNode,
-  IAutoMovieHumanF1,
   IAutoMovieSolidSurface,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
+import type { IHumanEyeGlobeParams } from "../../head/eye-construction/IHumanEyeGlobeParams";
+import type { IHumanEyePlacement } from "../../head/eye-construction/IHumanEyePlacement";
 import { buildHumanEyeGlobes } from "../../head/eye-construction/buildHumanEyeGlobes";
 import { cutHumanEyeOrbit } from "../../head/eye-construction/cutHumanEyeOrbit";
 import { readHumanEyeChamberLandmarks } from "../../head/eye-construction/readHumanEyeChamberLandmarks";
@@ -23,7 +24,7 @@ export namespace AutoMovieHumanF1EyeConstruction {
    * pockets grown from the seated globe by `params.conjunctivalGapMm`.
    */
   export function cut(
-    placed: IAutoMovieHumanF1.IAssembly,
+    placed: IHumanEyePlacement,
     host: IAutoMovieConstructionNode,
     hostFace: string,
     sources: Map<string, IAutoMovieViewPart>,
@@ -46,15 +47,15 @@ export namespace AutoMovieHumanF1EyeConstruction {
 
   /** Paired closed conic globe lofts seated in neutral gaze. */
   export function globes(
-    placed: IAutoMovieHumanF1.IAssembly,
-    params: IHumanEyeConstructionParams,
+    placed: Pick<IHumanEyePlacement, "frames">,
+    params: IHumanEyeGlobeParams,
   ): IAutoMovieViewPart[] {
     return buildHumanEyeGlobes(placed, params);
   }
 
   /** Positive-side corneal apex and chamber datum in the assembly frame, mm. */
   export function chamberLandmarks(
-    placed: IAutoMovieHumanF1.IAssembly,
+    placed: Pick<IHumanEyePlacement, "frames">,
     params: IHumanEyeConstructionParams,
   ): readonly [apex: AutoMovieVector3Tuple, lens: AutoMovieVector3Tuple] {
     return readHumanEyeChamberLandmarks(placed, params);

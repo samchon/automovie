@@ -6,10 +6,11 @@ import { HUMAN_F1_LEG } from "../../leg/f1-leg/HUMAN_F1_LEG";
 import { AutoMovieHumanF1RootRails } from "./AutoMovieHumanF1RootRails";
 import { HUMAN_F1_ARM } from "../../arm/f1-arm/HUMAN_F1_ARM";
 import { HUMAN_F1_ARM_ROOT } from "./HUMAN_F1_ARM_ROOT";
-import { AutoMovieHumanF1Auricle } from "./AutoMovieHumanF1Auricle";
+import { HUMAN_F1_AURICLE } from "../../head/HUMAN_F1_AURICLE";
 import { AutoMovieHumanF1Breast } from "./AutoMovieHumanF1Breast";
-import { AutoMovieHumanF1Nose } from "./AutoMovieHumanF1Nose";
-import { AutoMovieHumanF1Nostril } from "./AutoMovieHumanF1Nostril";
+import { HUMAN_F1_NOSE } from "../../head/HUMAN_F1_NOSE";
+import { HUMAN_F1_NOSTRIL } from "../../head/HUMAN_F1_NOSTRIL";
+import { createHumanNasalFamily } from "../placement/createHumanNasalFamily";
 import { AutoMovieHumanF1RootControls } from "./AutoMovieHumanF1RootControls";
 import { AutoMovieHumanF1Trunk } from "./AutoMovieHumanF1Trunk";
 import { HUMAN_F1_PLACING_TABLE } from "./HUMAN_F1_PLACING_TABLE";
@@ -28,12 +29,20 @@ export const HUMAN_F1_ASSEMBLY_SOURCE: IHumanAssemblySource = {
       arm: HUMAN_F1_ARM,
       hand: HUMAN_F1_HAND,
       leg: HUMAN_F1_LEG,
-      ear: AutoMovieHumanF1Auricle,
-      nose: AutoMovieHumanF1Nose,
+      ear: HUMAN_F1_AURICLE,
+      nose: createHumanNasalFamily(
+        HUMAN_F1_NOSE,
+        HUMAN_F1_PLACING_TABLE,
+        HUMAN_F1_PLACEMENT_REFERENCE,
+      ),
       breast: AutoMovieHumanF1Breast,
     },
     digits: HUMAN_F1_DIGITS,
-    nostril: AutoMovieHumanF1Nostril,
+    nostril: createHumanNasalFamily(
+      HUMAN_F1_NOSTRIL,
+      HUMAN_F1_PLACING_TABLE,
+      HUMAN_F1_PLACEMENT_REFERENCE,
+    ),
     roots: AutoMovieHumanF1RootControls,
     crotchProfile: HUMAN_F1_CONSTRUCTION_PARAMS.crotch.profile,
   },

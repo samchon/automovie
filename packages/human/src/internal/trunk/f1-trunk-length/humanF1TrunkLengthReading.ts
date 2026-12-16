@@ -4,8 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "../../native-body/f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";
-import { humanF1PlacementFrame } from "../../native-body/f1-placement/humanF1PlacementFrame";
-import { humanF1PlacementPoint } from "../../native-body/f1-placement/humanF1PlacementPoint";
+import { resolveHumanPlacementFrame } from "../../native-body/placement/resolveHumanPlacementFrame";
+import { HUMAN_F1_PLACING_TABLE } from "../../native-body/f1/HUMAN_F1_PLACING_TABLE";
+import type { IHumanPlacingTable } from "../../native-body/placement/IHumanPlacingTable";
+import { resolveHumanPlacementPoint } from "../../native-body/placement/resolveHumanPlacementPoint";
 import type { IHumanTrunkAxis } from "../../trunk-connections/trunk-length/IHumanTrunkAxis";
 import type { IHumanTrunkLengthParams } from "../../trunk-connections/trunk-length/IHumanTrunkLengthParams";
 import { measureHumanTrunkAxis } from "../../trunk-connections/trunk-length/measureHumanTrunkAxis";
@@ -17,13 +19,14 @@ export function humanF1TrunkLengthReading(
   frames: IAutoMovieHumanF1Placement.IFrames,
   vertex?: AutoMovieVector3Tuple,
   reference: IHumanTrunkLengthParams = HUMAN_F1_TRUNK_LENGTH_PARAMS,
+  placing: IHumanPlacingTable = HUMAN_F1_PLACING_TABLE,
 ): IHumanF1TrunkLengthReading {
   const axis: IHumanTrunkAxis = measureHumanTrunkAxis(
-    humanF1PlacementPoint("axisFloor", frames),
-    vertex ?? humanF1PlacementPoint("axisCrown", frames),
-    humanF1PlacementFrame("pelvis", frames).origin,
-    humanF1PlacementFrame("thorax", frames).origin,
-    humanF1PlacementFrame("head", frames).origin,
+    resolveHumanPlacementPoint(placing, "axisFloor", frames),
+    vertex ?? resolveHumanPlacementPoint(placing, "axisCrown", frames),
+    resolveHumanPlacementFrame("pelvis", frames).origin,
+    resolveHumanPlacementFrame("thorax", frames).origin,
+    resolveHumanPlacementFrame("head", frames).origin,
   );
   return {
     tangent: axis.tangent,

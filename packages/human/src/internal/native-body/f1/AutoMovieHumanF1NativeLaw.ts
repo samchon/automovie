@@ -1,23 +1,39 @@
+import type { IHumanNativeBuildParams } from "../native-scaling/IHumanNativeBuildParams";
 import type {
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
+import type { IHumanBreastProjectionParams } from "../../trunk-connections/breast-projection/IHumanBreastProjectionParams";
 import { humanF1NativeLawApply } from "../f1-native-law/humanF1NativeLawApply";
 import { humanF1NativeLawPrepare } from "../f1-native-law/humanF1NativeLawPrepare";
 import { humanF1NativeLawTapeFamilies } from "../f1-native-law/humanF1NativeLawTapeFamilies";
+import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostrilAdvanceParams";
 
 /** Public qualified F1 field/calibration/native-source entries, sharing one original invocation. */
 export namespace AutoMovieHumanF1NativeLaw {
   /**
-   * Resolve the actual F1 calibration once for this original assembly/source-bank lifetime.
+   * Resolve the original calibration once. Both scopes use the same supplied
+   * construction parameters, with omitted inputs taken from the F1 preset.
    */
   export function prepare(
     original: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
+    eyeParams?: IHumanEyeConstructionParams,
+    nostrilAdvance?: IHumanNostrilAdvanceParams,
+    projectionParams?: IHumanBreastProjectionParams,
+    preset?: IHumanNativeBuildParams,
   ): IAutoMovieHumanF1NativeLaw.IPrepared {
-    return humanF1NativeLawPrepare(original, originals);
+    return humanF1NativeLawPrepare(
+      original,
+      originals,
+      eyeParams,
+      nostrilAdvance,
+      projectionParams,
+      preset,
+    );
   }
 
   /**

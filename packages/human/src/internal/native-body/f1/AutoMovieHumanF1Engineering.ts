@@ -3,7 +3,9 @@ import type {
   IAutoMovieHumanF1NativeLaw,
 } from "@automovie/interface";
 
-import { humanF1EngineeringResolve } from "../f1-engineering/humanF1EngineeringResolve";
+import type { IHumanEngineeringParams } from "../engineering-cases/IHumanEngineeringParams";
+import { resolveHumanEngineeringCases } from "../engineering-cases/resolveHumanEngineeringCases";
+import { HUMAN_F1_ENGINEERING_PARAMS } from "./HUMAN_F1_ENGINEERING_PARAMS";
 
 /** Shared source-field conversion for the campaign's explicit engineering falsifiers. */
 export namespace AutoMovieHumanF1Engineering {
@@ -21,7 +23,8 @@ export namespace AutoMovieHumanF1Engineering {
     baseline: IAutoMovieHumanF1Engineering.IReading | null,
     measure: (fields: IAutoMovieHumanF1NativeLaw.IFields) => IAutoMovieHumanF1Engineering.IReading,
     tolerance: number,
+    params: IHumanEngineeringParams = HUMAN_F1_ENGINEERING_PARAMS,
   ): IAutoMovieHumanF1Engineering.IResolvedCase[] {
-    return humanF1EngineeringResolve(base, baseline, measure, tolerance);
+    return resolveHumanEngineeringCases(base, baseline, measure, tolerance, params);
   }
 }

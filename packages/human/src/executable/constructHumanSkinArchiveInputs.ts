@@ -14,6 +14,7 @@ import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinS
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { AutoMovieHumanF1EyelidPort } from "../internal/native-body/f1/AutoMovieHumanF1EyelidPort";
 import { realizeHumanEyePieces } from "../internal/head/eye-construction/realizeHumanEyePieces";
+import { humanMouthPartChord } from "../internal/head/mouth-construction/humanMouthPartChord";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
 import type { IHumanPieceTask } from "./IHumanPieceTask";
 import { createHumanEyePieceTask } from "./createHumanEyePieceTask";
@@ -130,12 +131,13 @@ export function constructHumanSkinArchiveInputs(
   let groups: ReturnType<typeof readHumanPieceGroups> | undefined;
   if (hooks?.runPieces !== undefined && profile === undefined) {
     const tasks: IHumanPieceTask[] = [];
+    const oralChord: number = spec.mouthLod?.chord ?? humanMouthPartChord(oral);
     for (const group of ["upper", "lower", "tongue"] as const)
       tasks.push({
         group,
         mouth,
         partStepMm: oral.partStepMm,
-        chord: spec.mouthLod?.chord ?? oral.partChordMm / 1000,
+        chord: oralChord,
         ...(spec.mouthLod === undefined ? {} : { lod: spec.mouthLod }),
       });
     tasks.push(createHumanEyePieceTask(placed, eye, spec.piecesChord, eyeGrid));

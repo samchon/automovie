@@ -1,9 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-/**
- * The auricle's plane normal, from the least-squares plane `z = 26.36 - 0.651 x + 0.041 y` of the auricle read by
- * `FamilyConicScan.ts helix 79 7 ridges` (recorded on `AutoMovieHumanF1Joints.antihelix`): `(0.651, -0.041, 1)`, pointing out (+Z).
- */
+import { HUMAN_F1_SEGMENT_FRAME_PARAMS } from "../../native-body/f1/HUMAN_F1_SEGMENT_FRAME_PARAMS";
+
+/** Keep the mutable inspection tuple separate from the construction preset. */
 export const HUMAN_F1_FRAMES_AURICLE: AutoMovieVector3Tuple = [
-  0.651, -0.041, 1,
+  ...HUMAN_F1_SEGMENT_FRAME_PARAMS.auriclePlaneNormal,
 ];

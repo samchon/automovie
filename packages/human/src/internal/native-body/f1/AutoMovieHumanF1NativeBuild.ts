@@ -1,3 +1,5 @@
+import type { IHumanNativeBuildParams } from "../native-scaling/IHumanNativeBuildParams";
+import { HUMAN_F1_NATIVE_BUILD_PARAMS } from "./HUMAN_F1_NATIVE_BUILD_PARAMS";
 import type {
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
@@ -13,11 +15,13 @@ import type { HumanF1NativeBuildResult } from "../f1-native-build/HumanF1NativeB
 import { buildHumanF1Native } from "../f1-native-build/buildHumanF1Native";
 import { HUMAN_F1_NOSTRIL_ADVANCE_PARAMS } from "./HUMAN_F1_NOSTRIL_ADVANCE_PARAMS";
 import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostrilAdvanceParams";
-import type { AutoMovieHumanF1BreastProjection } from "./AutoMovieHumanF1BreastProjection";
+import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "./HUMAN_F1_BREAST_PROJECTION_PARAMS";
+import type { IHumanBreastProjectionParams } from "../../trunk-connections/breast-projection/IHumanBreastProjectionParams";
+import type { IHumanBreastProjectionPrepared } from "../../trunk-connections/breast-projection/IHumanBreastProjectionPrepared";
 
 /**
  * Qualified native field/source construction delegating to the single internal
- * builder with injectable eye and nostril-advance parameters (defaulting to
+ * builder with injectable eye, nostril and projection parameters (defaulting to
  * the F1 specimen parameter presets).
  */
 export namespace AutoMovieHumanF1NativeBuild {
@@ -45,9 +49,11 @@ export namespace AutoMovieHumanF1NativeBuild {
     zero: IAutoMovieHumanF1NativeLaw.IFields,
     rootCalibrations: Map<string, IAutoMovieHumanF1NativeRoot.ICalibration>,
     projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner,
-    breastProjection: AutoMovieHumanF1BreastProjection.IPrepared,
+    breastProjection: IHumanBreastProjectionPrepared,
     eyeParams: IHumanEyeConstructionParams = HUMAN_F1_CONSTRUCTION_PARAMS.head.eye,
     nostrilAdvance: IHumanNostrilAdvanceParams = HUMAN_F1_NOSTRIL_ADVANCE_PARAMS,
+    projectionParams: IHumanBreastProjectionParams = HUMAN_F1_BREAST_PROJECTION_PARAMS,
+    preset: IHumanNativeBuildParams = HUMAN_F1_NATIVE_BUILD_PARAMS,
   ): Result {
     return buildHumanF1Native(
       request,
@@ -60,6 +66,8 @@ export namespace AutoMovieHumanF1NativeBuild {
       breastProjection,
       eyeParams,
       nostrilAdvance,
+      projectionParams,
+      preset,
     );
   }
 }

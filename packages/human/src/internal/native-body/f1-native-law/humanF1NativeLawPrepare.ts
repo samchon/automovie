@@ -1,3 +1,5 @@
+import type { IHumanNativeBuildParams } from "../native-scaling/IHumanNativeBuildParams";
+import { HUMAN_F1_NATIVE_BUILD_PARAMS } from "../f1/HUMAN_F1_NATIVE_BUILD_PARAMS";
 import type {
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
@@ -5,10 +7,12 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1BreastProjection } from "../f1/AutoMovieHumanF1BreastProjection";
+import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
+import type { IHumanBreastProjectionParams } from "../../trunk-connections/breast-projection/IHumanBreastProjectionParams";
+import type { IHumanBreastProjectionPrepared } from "../../trunk-connections/breast-projection/IHumanBreastProjectionPrepared";
 import type { AutoMovieHumanF1NativeCalibration } from "../f1/AutoMovieHumanF1NativeCalibration";
 import { humanF1NativeCalibrationReadReference } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationReadReference";
-import { humanF1BreastProjectionPrepare } from "../../chest/f1-breast-projection/humanF1BreastProjectionPrepare";
+import { prepareHumanBreastProjection } from "../../trunk-connections/breast-projection/prepareHumanBreastProjection";
 import { HUMAN_F1_CONSTRUCTION_PARAMS } from "../f1/HUMAN_F1_CONSTRUCTION_PARAMS";
 import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
 import type { HumanF1NativeBuildResult } from "../f1-native-build/HumanF1NativeBuildResult";
@@ -24,6 +28,8 @@ export function humanF1NativeLawPrepare(
   originals: ReadonlyMap<string, IAutoMovieViewPart>,
   eyeParams: IHumanEyeConstructionParams = HUMAN_F1_CONSTRUCTION_PARAMS.head.eye,
   nostrilAdvance: IHumanNostrilAdvanceParams = HUMAN_F1_NOSTRIL_ADVANCE_PARAMS,
+  projectionParams: IHumanBreastProjectionParams = HUMAN_F1_BREAST_PROJECTION_PARAMS,
+  preset: IHumanNativeBuildParams = HUMAN_F1_NATIVE_BUILD_PARAMS,
 ): IAutoMovieHumanF1NativeLaw.IPrepared {
   const began: number = performance.now();
   let nativeSourceReadAttempts: number = 0;
@@ -33,9 +39,9 @@ export function humanF1NativeLawPrepare(
   }: AutoMovieHumanF1NativeCalibration.IReference =
     humanF1NativeCalibrationReadReference(original, originals, (): void => {
       nativeSourceReadAttempts++;
-    });
-  const breastProjection: AutoMovieHumanF1BreastProjection.IPrepared =
-    humanF1BreastProjectionPrepare(original, originals);
+    }, preset);
+  const breastProjection: IHumanBreastProjectionPrepared =
+    prepareHumanBreastProjection(original, originals, projectionParams);
   const rootCalibrations: Map<
     string,
     IAutoMovieHumanF1NativeRoot.ICalibration
@@ -63,6 +69,8 @@ export function humanF1NativeLawPrepare(
           breastProjection,
           eyeParams,
           nostrilAdvance,
+          projectionParams,
+          preset,
         );
       if (result.scope !== "all")
         throw new Error("complete native builder returned another scope");
@@ -83,6 +91,8 @@ export function humanF1NativeLawPrepare(
           breastProjection,
           eyeParams,
           nostrilAdvance,
+          projectionParams,
+          preset,
         );
       if (result.scope !== "tapes")
         throw new Error("tape native builder returned another scope");

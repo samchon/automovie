@@ -10,15 +10,16 @@ import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
 import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
-import { humanF1CentresDescribe } from "./humanF1CentresDescribe";
+import { humanF1CentresBones } from "./humanF1CentresBones";
 import { humanF1CentresSection } from "./humanF1CentresSection";
 
 /**
  * How far a family's path stands from its sections' own centres and from its bone line, at every knot.
  */
-export function humanF1CentresOffsets(family: IAutoMovieHumanConicLoft.IFamily): IOffset[] {
-  const names: readonly string[] =
-    BONES[family.name] ?? (HUMAN_F1_PLACING_PATHS[family.name] ?? []).filter((name: string): boolean => humanF1CentresDescribe(name).kind === "joint");
+export function humanF1CentresOffsets(
+  family: IAutoMovieHumanConicLoft.IFamily,
+): AutoMovieHumanF1Centres.IOffset[] {
+  const names: readonly string[] = humanF1CentresBones(HUMAN_F1_PLACING_PATHS[family.name] ?? []);
   const bones: AutoMovieVector3Tuple[] = names.map(
     (name: string): AutoMovieVector3Tuple => humanF1PlacementPoint(name),
   );
@@ -38,7 +39,7 @@ export function humanF1CentresOffsets(family: IAutoMovieHumanConicLoft.IFamily):
     );
     return [Math.hypot(q[0], q[1], q[2]), share];
   }
-  return family.knots.map((station: number): IOffset => {
+  return family.knots.map((station: number): AutoMovieHumanF1Centres.IOffset => {
     const o: readonly number[] = axis.at(station).origin;
     const p: AutoMovieVector3Tuple = [o[0]!, o[1]!, o[2]!];
     let bone: number | null = null;
@@ -60,14 +61,3 @@ export function humanF1CentresOffsets(family: IAutoMovieHumanConicLoft.IFamily):
     };
   });
 }
-
-type IOffset = AutoMovieHumanF1Centres.IOffset;
-
-/**
- * The bone line of a path: the joint centres its segments run between, by their names in the placing table. The arm's and the hand's
- * shared path starts at two thorax datums, so its bone line starts at the glenohumeral centre instead.
- */
-const BONES: Readonly<Record<string, readonly string[]>> = {
-  arm: ["upperarm", "lowerarm", "hand", "middle1"],
-  hand: ["upperarm", "lowerarm", "hand", "middle1"],
-};
