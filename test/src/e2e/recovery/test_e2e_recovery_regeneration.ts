@@ -64,6 +64,26 @@ function fitSubjects() {
     if (!admission.success) assert.fail(JSON.stringify(admission.errors));
     originals.push(regenerateHuman(admission.value));
   }
+  // Trial statures stay outside the saved observations. A 5% or 10%
+  // increase changes the physical waist but cannot change its fraction
+  // of a standing height in either orthographic view.
+  for (const stature of [1680, 1760]) {
+    const trial = Photo.fit({ ...request, stature });
+    if (!trial.success) assert.fail(JSON.stringify(trial.errors));
+    const admitted = AutoMovieHumanParameters.admit(trial.value.parameters);
+    if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
+    const regenerated: IRegeneration = regenerateHuman(admitted.value);
+    checkPolygonMarks(regenerated, stature / 1600);
+    const comparison = Photo.compareMarks(request.views, regenerated.parameters.body.anatomy);
+    if (!comparison.success) assert.fail(JSON.stringify(comparison.errors));
+    const waist = comparison.value.filter(({ field }) => field === "waistBreadth" || field === "waistDepth");
+    assert.deepEqual(waist.map(({ observed }) => observed), [140, 50]);
+    for (const row of waist) {
+      assert.equal(row.scale, "relative");
+      assert.ok(Math.abs(row.residual) < 1e-9);
+      assert.ok(row.rowResidual !== null && Math.abs(row.rowResidual) < 1e-9);
+    }
+  }
   return { input: JSON.stringify(proposals), originals };
 }
 
