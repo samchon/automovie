@@ -141,7 +141,9 @@ export function humanArmSourcesCreate(
       digit,
       definition: humanDigitWalkDefine(digit),
       fold: {
-        search: { phi: 0, from: 0, to: 0.5 },
+        // The two palm-facing webs can admit opposite lateral rays on
+        // mirrored hands when the dorsal ray misses the attachment.
+        search: { phi: 0, phases: 4, from: 0, to: 0.5 },
         radius: walk.law("base").breadth / 2,
       },
     };

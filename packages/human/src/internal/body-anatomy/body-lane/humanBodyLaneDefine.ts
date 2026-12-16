@@ -79,7 +79,12 @@ export function humanBodyLaneDefine(
       part,
       partFace,
       hostFace,
-      search: { phase: f.search.phi, from: f.search.from, to: f.search.to },
+      search: {
+        phase: f.search.phi,
+        from: f.search.from,
+        to: f.search.to,
+        ...(f.search.phases === undefined ? {} : { phases: f.search.phases }),
+      },
       radius: f.radius,
       cap: f.cap ?? cap,
     };

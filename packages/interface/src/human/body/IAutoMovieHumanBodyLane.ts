@@ -49,6 +49,8 @@ export namespace IAutoMovieHumanBodyLane {
 
   /** The search object of {@link IFold}. */
   export interface IFoldSearch {
+    /** Equally spaced section rays to try, starting at phi. */
+    phases?: number;
     /**
      * Section phase in radians, increasing according to the source curve's
      * orientation.
