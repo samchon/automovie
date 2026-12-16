@@ -1,9 +1,10 @@
 import {
   AutoMovieCoreGarmentContact,
+  AutoMovieCoreGarmentSurface,
   AutoMovieCoreSoftMaxIterations,
   AutoMovieCoreSoftMaxSteps,
 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import type { ISkirtEdge } from "./ISkirtEdge";
@@ -54,6 +55,9 @@ export function fitSkirt(
     errors.push(skirtError("initial", initial.length, "one XYZ triple per particle"));
   if (errors.length) return { success: false, value: null, errors };
 
+  const axis: Skirt.Result<IAutoMovieVector3> = AutoMovieCoreGarmentSurface.leftAxis(wearer?.joints ?? {});
+  if (!axis.success) return axis;
+  const left: IAutoMovieVector3 = axis.value;
   const columns: number = topology.rims[0]!.particles.length;
   const p: Float64Array = new Float64Array(angles.length * 3);
   // Allow for dot products and translation roundoff and recheck in world space.
@@ -63,12 +67,14 @@ export function fitSkirt(
     const radius: number = arc / (2 * Math.PI);
     for (let j: number = 0; j < columns; ++j) {
       const i: number = row * columns + j;
-      p[3 * i] = radius * Math.sin(angles[i]!);
+      const lateral: number = radius * Math.sin(angles[i]!);
+      const forward: number = radius * Math.cos(angles[i]!);
+      p[3 * i] = left.x * lateral - left.z * forward;
       p[3 * i + 1] = -drops[row]!;
-      p[3 * i + 2] = radius * Math.cos(angles[i]!);
+      p[3 * i + 2] = left.z * lateral + left.x * forward;
     }
   }
-  const planes: ISkirtPlane[] | null = wearer ? skirtPlanes(cut, waist, wearer, clearance, p) : [];
+  const planes: ISkirtPlane[] | null = wearer ? skirtPlanes(cut, waist, wearer, left, clearance, p) : [];
   if (!planes) return { success: false, value: null, errors: [skirtError("wearer", waist,
     "an indexed wearer encircling the supplied waist centre")] };
   // Solve the incident separating inequalities on each radial ray. This

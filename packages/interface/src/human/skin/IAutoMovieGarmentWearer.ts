@@ -20,6 +20,8 @@ export interface IAutoMovieGarmentWearer {
   /**
    * Joint centres in the surface frame. Underwear uses both upper legs,
    * lower legs and upper arms to locate the hips, knees and shoulders.
+   * Level sections and skirts use the horizontal direction from the
+   * right hip to the left. Omitting both hips declares +X left and +Z front.
    */
   readonly joints: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieVector3>>>;
 

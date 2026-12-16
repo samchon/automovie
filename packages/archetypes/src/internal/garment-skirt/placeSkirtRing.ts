@@ -1,10 +1,10 @@
 import { AutoMovieCorePlanarHull } from "@automovie/core";
-import type { IAutoMovieVector2 } from "@automovie/interface";
+import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 
 /**
- * Walk the convex skin tape from the front sagittal crossing toward +X.
+ * Walk the convex skin tape from the front sagittal crossing toward the left hip.
  * Distribute the row's ease uniformly by arclength before applying clearance.
  * Keep the circular arrangement below an absent or off-axis section.
  */
@@ -12,6 +12,7 @@ export function placeSkirtRing(
   cut: Skirt.ICut,
   row: number,
   section: readonly IAutoMovieVector2[],
+  left: IAutoMovieVector3,
   p: Float64Array,
 ): boolean {
   const columns: number = cut.topology.rims[0]!.particles.length;
@@ -22,9 +23,11 @@ export function placeSkirtRing(
   for (const [i, a] of section.entries()) {
     const b: IAutoMovieVector2 = section[(i + 1) % section.length]!;
     if (!(a.y * b.x - a.x * b.y > 0)) return false;
-    if (a.x <= 0 && b.x > 0) {
+    const from: number = a.x * left.x + a.y * left.z;
+    const to: number = b.x * left.x + b.y * left.z;
+    if (from <= 0 && to > 0) {
       first = i;
-      offset = -a.x / (b.x - a.x) * Math.hypot(b.x - a.x, b.y - a.y);
+      offset = -from / (to - from) * Math.hypot(b.x - a.x, b.y - a.y);
     }
   }
   if (first < 0) return false;

@@ -27,6 +27,27 @@ it("splits an asymmetric rectangular torso at anatomical planes", () => {
   assert.ok(!Wearer.section(wearer,{x:0.3,y:0.5,z:0}).success);
 });
 
+it("keeps anatomical arcs on a translated torso facing along +X", () => {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const y of [0, 1]) positions.push(1.92,y,3.1, 1.92,y,2.8, 2.12,y,2.8, 2.12,y,3.1);
+  for (let i: number = 0; i < 4; ++i) {
+    const j: number = (i + 1) % 4;
+    indices.push(i,i + 4,j,j,i + 4,j + 4);
+  }
+  const center = { x: 2, y: 0.5, z: 3 };
+  const leftUpperLeg = { x: 2, y: 0.15, z: 2.9 };
+  const rightUpperLeg = { x: 2, y: 0.16, z: 3.1 };
+  const result = Wearer.section({ positions, indices, joints: { leftUpperLeg, rightUpperLeg } }, center);
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.frontLeft, 0.32, 1e-12));
+  assert.ok(nclose(result.value.frontRight, 0.22, 1e-12));
+  assert.ok(nclose(result.value.backLeft, 0.28, 1e-12));
+  assert.ok(nclose(result.value.backRight, 0.18, 1e-12));
+  for (const joints of [{ leftUpperLeg }, { leftUpperLeg, rightUpperLeg: leftUpperLeg }])
+    assert.ok(!Wearer.section({ positions, indices, joints }, center).success);
+});
+
 it("keeps a prior posed snapshot and rejects stale pose and skin generations", () => {
   const skin = prepareHumanGarmentTube();
   const bound = Wearer.prepare(skin);

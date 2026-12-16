@@ -171,6 +171,23 @@ test("the waistband follows the skin contour of an oval wearer", () => {
   assert.ok(worn.positions[2]! < 0.103);
 });
 
+test("the front seam and both side darts rotate with the wearer", () => {
+  const cut: Skirt.ICut = admitted(Skirt.draft(input));
+  const body: IAutoMovieGarmentWearer = wearer(0, 0.103, 1.2);
+  const original: Skirt.IFit = admitted(Skirt.fit(cut, { ...hanger, wearer: body }, settings));
+  const positions: number[] = [];
+  for (let i: number = 0; i < body.positions.length; i += 3)
+    positions.push(body.positions[i + 2]!, body.positions[i + 1]!, -body.positions[i]!);
+  const joints = { leftUpperLeg: { x: 0, y: 0.8, z: -0.08 }, rightUpperLeg: { x: 0, y: 0.8, z: 0.08 } };
+  const turned: Skirt.IFit = admitted(Skirt.fit(cut, {
+    ...hanger, wearer: { ...body, positions, joints },
+  }, settings));
+  for (const v of cut.topology.rims[0]!.particles) {
+    assert.ok(nclose(turned.positions[3 * v]!, original.positions[3 * v + 2]!, 1e-12));
+    assert.ok(nclose(turned.positions[3 * v + 2]!, -original.positions[3 * v]!, 1e-12));
+  }
+});
+
 test("refuse impossible support, inverted start, exhausted steps and invalid draft", () => {
   const cut: Skirt.ICut = admitted(Skirt.draft(input));
   const wide: Skirt.Result<Skirt.IFit> = Skirt.fit(cut, { ...hanger, wearer: wearer(0, 0.18) }, settings);

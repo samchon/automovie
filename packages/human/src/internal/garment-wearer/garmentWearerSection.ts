@@ -1,4 +1,4 @@
-import { AutoMovieCorePlanarGeometry as Planar } from "@automovie/core";
+import { AutoMovieCoreGarmentSurface, AutoMovieCorePlanarGeometry as Planar } from "@automovie/core";
 import type { IAutoMovieGarmentSection, IAutoMovieGarmentWearer, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
@@ -14,6 +14,9 @@ export function garmentWearerSection(wearer: IAutoMovieGarmentWearer, center: IA
   const {positions,indices,accepts} = wearer;
   if (![center.x,center.y,center.z].every(Number.isFinite) || indices.length % 3 || positions.length % 3)
     return refuseGarmentWearer("center",center,"Invalid measurement frame or triangle layout.");
+  const axis: Wearer.Result<IAutoMovieVector3> = AutoMovieCoreGarmentSurface.leftAxis(wearer.joints);
+  if (!axis.success) return axis;
+  const left: IAutoMovieVector3 = axis.value;
   const points: IAutoMovieVector2[] = [];
   const neighbors: number[][] = [];
   const lookup: Map<string,number> = new Map();
@@ -26,7 +29,8 @@ export function garmentWearerSection(wearer: IAutoMovieGarmentWearer, center: IA
     if (prior !== undefined) return prior;
     const id: number = points.length;
     lookup.set(key,id);
-    points.push({x,y});
+    // Forward is left cross up in the right-handed wearer frame.
+    points.push({ x: left.x * x + left.z * y, y: left.x * y - left.z * x });
     neighbors.push([]);
     return id;
   }

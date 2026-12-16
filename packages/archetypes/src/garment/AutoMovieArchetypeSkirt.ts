@@ -141,7 +141,7 @@ export namespace AutoMovieArchetypeSkirt {
     return draftSkirt(input);
   }
 
-  /** Make a new cut from two level sections of one wearer, +X left and +Z front. */
+  /** Make a new cut from two level sections of one wearer in the same anatomical frame. */
   export function fromSections(
     waist: IAutoMovieGarmentSection,
     hip: IAutoMovieGarmentSection,

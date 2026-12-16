@@ -20,6 +20,7 @@ export function skirtPlanes(
   cut: Skirt.ICut,
   waist: IAutoMovieVector3,
   wearer: IAutoMovieGarmentWearer,
+  left: IAutoMovieVector3,
   clearance: number,
   p: Float64Array,
 ): ISkirtPlane[] | null {
@@ -31,7 +32,7 @@ export function skirtPlanes(
   if (!sections) return null;
   const top: IAutoMovieVector2[] = sections.pop()!;
   for (const [row, section] of sections.entries())
-    if (!placeSkirtRing(cut, row, section, p) && row === 0) return null;
+    if (!placeSkirtRing(cut, row, section, left, p) && row === 0) return null;
   for (const point of top) points.push(point.x, clearance, point.y);
   const planes: ISkirtPlane[] = [];
   for (let row: number = 1; row < drops.length; ++row)
