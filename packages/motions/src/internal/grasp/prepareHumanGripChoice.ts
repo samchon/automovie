@@ -322,6 +322,7 @@ export function prepareHumanGripChoice(
         : nearest
           ? {
               carryTolerance: tolerance,
+              ...(priority?.openingMiss === undefined ? {} : { openingMiss: priority.openingMiss }),
               ...(carryTier === undefined ? {} : { carryTier }),
             }
           : undefined,
@@ -409,8 +410,22 @@ export function prepareHumanGripChoice(
       if (d < minReach) return 1000 * (minReach - d);
       return 0;
     }
+    // A rigid two-link arm cannot leave its shoulder annulus. Only the
+    // opening shoulder bounds the grasp score. Other shoulders and rides
+    // rank the search and must never prune an opening wrist.
+    const misses: WeakMap<IAutoMovieMotionHumanHand.IWrist, number> | undefined =
+      props.course === undefined && props.stances === undefined &&
+      body.chains[leftSide ? "leftArm" : "rightArm"] !== undefined
+        ? new WeakMap() : undefined;
+    function opening(wrist: IAutoMovieMotionHumanHand.IWrist): number {
+      const known: number | undefined = misses?.get(wrist);
+      if (known !== undefined) return known;
+      const value: number = pointMissMm(wrist.point);
+      misses?.set(wrist, value);
+      return value;
+    }
     function reaches(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
-      if (pointMissMm(wrist.point) > tolerance) return false;
+      if (opening(wrist) > tolerance) return false;
       if (props.shoulders !== undefined)
         for (const root of props.shoulders)
           if (pointMissMm(wrist.point, root) > tolerance) return false;
@@ -423,7 +438,14 @@ export function prepareHumanGripChoice(
       }
       return true;
     }
-    return { reaches, thetaStar };
+    return {
+      reaches, thetaStar,
+      // Leave a full site tolerance for FK roundoff at the boundary.
+      ...(misses === undefined ? {} : {
+        openingMiss: (wrist: IAutoMovieMotionHumanHand.IWrist): number =>
+          Math.max(0, opening(wrist) - 1000 * AutoMovieCoreFilmTolerance.SITE),
+      }),
+    };
   }
   const initial: IHumanGraspPlacement | undefined =
     prepareUse === undefined && stroke === undefined

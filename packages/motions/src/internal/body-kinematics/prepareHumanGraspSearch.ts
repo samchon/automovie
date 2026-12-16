@@ -354,13 +354,33 @@ export function prepareHumanGraspSearch(
         tolerance: number,
       ): IBest {
         const fitted: Map<IHumanGraspPlacement, ICandidate> = new Map();
+        const deferred: Map<IHumanGraspPlacement, number> = new Map();
         for (const placement of orderCarryGrasps(choices, stages?.carryTier)) {
           if (admits !== undefined && !admits(placement.wrist)) continue;
+          const lower: number = stages?.openingMiss?.(placement.wrist) ?? 0;
+          if (lower > tolerance) {
+            deferred.set(placement, lower);
+            continue;
+          }
           const next: ICandidate = candidate(placement);
           fitted.set(placement, next);
           if (next.grasp.miss > tolerance) continue;
           const full: IBest = better(start, next, tolerance);
           if (full.reach !== undefined && full.reach.miss <= tolerance) return full;
+        }
+        // The nearest pass cannot use an out-of-reach wrist, but the
+        // unrestricted fallback can. Merge deferred fits in stable floor
+        // order before resuming any suspended stroke.
+        if (deferred.size > 0) {
+          let best: IBest = start;
+          for (const next of rankFixedGrasps(
+            choices.filter((item: IHumanGraspPlacement): boolean =>
+              fitted.has(item) || deferred.has(item)),
+            (item: IHumanGraspPlacement): ICandidate => fitted.get(item) ?? candidate(item),
+            (): number => best.least,
+            deferred,
+          )) best = better(best, next);
+          return best;
         }
         if (fitted.size === 0) return fixed(choices);
         const ranked: ICandidate[] = [];
