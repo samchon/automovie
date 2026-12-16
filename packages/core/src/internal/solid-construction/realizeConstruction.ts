@@ -73,6 +73,7 @@ import { createConstructionSharedLoop } from "./createConstructionSharedLoop";
 import { createConstructionWidths } from "./createConstructionWidths";
 import { createRealizationProfiler } from "./createRealizationProfiler";
 import { detachConstructionFinding } from "./detachConstructionFinding";
+import { extendConstructionPoleGrid } from "./extendConstructionPoleGrid";
 import { parameterConstructionViews } from "./parameterConstructionViews";
 import { partConstructionViews } from "./partConstructionViews";
 import { pointConstructionViews } from "./pointConstructionViews";
@@ -1078,6 +1079,15 @@ export function realizeConstruction(
           );
       }
       bisectRings?.clear();
+    }
+    // Joins and optional grid thinning have settled. Only now are the
+    // extreme retained trim stations known on each capped loft.
+    for (const face of body.faces) {
+      const chain = state.chains.get(face.surface.name);
+      if (chain?.pole === undefined) continue;
+      const bottom = chain.pole.end === "bottom" ? chain.pole : chain.opposite;
+      const top = chain.pole.end === "top" ? chain.pole : chain.opposite;
+      extendConstructionPoleGrid(face, bottom?.source?.station, top?.source?.station);
     }
     // Rollbacks finished before this private mesh enters face publication.
     const drawn: ReturnType<typeof AutoMovieCoreSolidBody.draw> =
