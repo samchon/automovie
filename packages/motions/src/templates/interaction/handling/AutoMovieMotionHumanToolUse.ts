@@ -1,4 +1,6 @@
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
@@ -7,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { useTool as toolUseUseTool } from "../../../internal/tool-use/useTool";
+import { prepareStirDemand } from "../../../internal/tool-use/prepareStirDemand";
 
 /**
  * Working with a tool held in one hand.
@@ -45,5 +48,21 @@ export namespace AutoMovieMotionHumanToolUse {
     IAutoMovieMotionHumanPrepared | null
   > {
     return toolUseUseTool(context);
+  }
+
+  /** Project a fixed stirring circle onto the hand that takes the tool. */
+  export function useToolPlaying(
+    params: IAutoMovieMotionHumanUseTool.IParams,
+  ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanUseTool.IParams> {
+    const hands: readonly AutoMovieHumanSide[] =
+      params.hand === undefined ? ["left", "right"] : [params.hand];
+    return {
+      name: "useTool",
+      template: useTool,
+      params,
+      ...(params.tool === "stir" ? {
+        demands: hands.map((side) => prepareStirDemand(params, side)),
+      } : {}),
+    };
   }
 }

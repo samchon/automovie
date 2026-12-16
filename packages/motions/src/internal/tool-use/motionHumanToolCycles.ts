@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanToolWork,
@@ -37,10 +36,6 @@ import { prepareMotionHumanTiming } from "../authored-motion-timing/prepareMotio
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
-import type { HumanHandAxis } from "../hand-kinematics/HumanHandAxis";
-import {
-  prepareHumanHandAlignment,
-} from "../hand-kinematics/prepareHumanHandAlignment";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import {
   preparePlaceHumanHandSurface,
@@ -60,6 +55,7 @@ import { DOWN as PALM } from "../reference-frames/DOWN";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
 import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 import type { IHumanToolWork } from "./IHumanToolWork";
@@ -73,13 +69,16 @@ import type { IPlanFace } from "./motion-human-tool-cycles/IPlanFace";
 import { prepareSameFrame } from "./prepare-tool-playback/prepareSameFrame";
 import { prepareHumanToolTurn } from "./prepareHumanToolTurn";
 import { prepareHumanToolWork } from "./prepareHumanToolWork";
+import { prepareStirTurn } from "./prepareStirTurn";
 import { prepareToolKnotBend } from "./prepareToolKnotBend";
 import { prepareToolKnots } from "./prepareToolKnots";
 import { prepareToolPlayback } from "./prepareToolPlayback";
+import { prepareToolPosed } from "./prepareToolPosed";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
 import { KNOTS } from "./prepare-use-tool-target/KNOTS";
 import { prepareUseToolCycle } from "./prepareUseToolCycle";
 import { prepareUseToolTarget } from "./prepareUseToolTarget";
+import { toolTangent } from "./toolTangent";
 import { useToolClock } from "./useToolClock";
 import { useToolPose } from "./useToolPose";
 
@@ -113,7 +112,6 @@ export function motionHumanToolCycles(
   const forward: IAutoMovieVector3 = axes({ x: 0, y: 0, z: 1 });
   const left: IAutoMovieVector3 = axes({ x: 1, y: 0, z: 0 });
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     left,
     side === "left" ? -1 : 1,
@@ -188,32 +186,22 @@ export function motionHumanToolCycles(
   const keyed: boolean =
     (kind === "hammer" || kind === "saw") &&
     Math.abs(AutoMovieCoreVector3.dot(face.direction, line)) < 0.95;
-  const align: (
-    world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
-  ) => IAutoMovieQuaternion = prepareHumanHandAlignment({
-    normal: line,
+  const toolPosed = kind === "stir" ? undefined : prepareToolPosed({
+    line,
     // A shaft along the palm normal takes its roll from the hand's forward axis.
-    forward: keyed ? face.direction : tangent(PALM, line, FORWARD),
+    guide: keyed ? face.direction : toolTangent(PALM, line, FORWARD),
+    tip: face.point,
+    on,
+    forward,
   });
   const surface: IAutoMovieVector3 = work.normal ?? up;
   const intoWork: IAutoMovieVector3 = AutoMovieCoreVector3.scale(surface, -1);
   const alongWork: IAutoMovieVector3 = work.normal === undefined
     ? forward
-    : tangent(forward, surface, up);
+    : toolTangent(forward, surface, up);
   const turned: IAutoMovieVector3 = keyed ? intoWork : inward;
   function posed(axis: IAutoMovieVector3): IToolWork {
-    const rotation: IAutoMovieQuaternion = align({
-      normal: axis,
-      forward: tangent(turned, axis, forward),
-    });
-    return {
-      axis,
-      grip: AutoMovieCoreVector3.subtract(
-        on,
-        AutoMovieCoreQuaternion.rotateVector(rotation, face.point),
-      ),
-      rotation,
-    };
+    return toolPosed!(axis, turned);
   }
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(body)(
@@ -252,16 +240,38 @@ export function motionHumanToolCycles(
       strain: strainOf(goal, bend),
     };
   }
-  const { pose: neutral, fit: sawFit }: ReturnType<typeof useToolPose> = kind === "screwdriver" && work.normal !== undefined
-    ? { pose: posed(intoWork) }
-    : useToolPose({
-        kind,
-        posed,
-        forward: alongWork,
-        down,
-        up: surface,
-        fit,
-      });
+  // A stir holds the spoon upright from the half turn its knots fit, judged
+  // as the pickup judged the grip for it.
+  let chosen: ReturnType<typeof useToolPose>;
+  if (kind === "stir") {
+    const spoon: ReturnType<typeof readStrikingHeldFrame> = readStrikingHeldFrame(
+      held,
+      { tip: "face", from: "grip" },
+      context.offset,
+    );
+    if (!spoon.success)
+      return withContactWarnings(spoon, admitted, manner, custody, faceSite, gripSite, task);
+    chosen = {
+      pose: prepareStirTurn(body, side)({
+        posture,
+        tool: spoon.value,
+        work,
+        forward,
+        left,
+        inward,
+      }).pose,
+    };
+  } else
+    chosen = kind === "screwdriver" && work.normal !== undefined
+      ? { pose: posed(intoWork) }
+      : useToolPose({
+          kind,
+          posed,
+          forward: alongWork,
+          up: surface,
+          fit,
+        });
+  const { pose: neutral, fit: sawFit }: ReturnType<typeof useToolPose> = chosen;
 
   // A round driver can begin at any roll about the screw axis. Keep the
   // preferred roll if the elbow admits both extremes and the midpoint.
@@ -407,8 +417,10 @@ export function motionHumanToolCycles(
         bend: bends[KNOTS / 2]!,
         contact: gripOffset,
       }, ["left", "right"]).pose);
-      const { elbow, wrist, tip } = arcs(context.entry.pose, previous, next);
-      transport = Math.max(transport, KNOTS * Math.max(elbow, wrist, tip) / ENVELOPE);
+      // A quarter's mean speed misses the peak when the elbow turns back.
+      // Reserve a rest-to-rest blend for each equal-time subarc, using the
+      // same probe envelope as for the work phases. Playback need not stop.
+      transport = Math.max(transport, KNOTS * seconds(previous, next));
       previous = next;
     }
     travel = Math.max(
@@ -673,26 +685,4 @@ export function motionHumanToolCycles(
     return { ...movement, value: playback };
   }
   return { ...movement, value: plan };
-}
-
-/** A tangent closest to a requested direction, with another axis at a pole. */
-function tangent(
-  direction: IAutoMovieVector3,
-  normal: IAutoMovieVector3,
-  guide: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const rejected: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-    direction,
-    normal,
-    -AutoMovieCoreVector3.dot(direction, normal),
-  );
-  if (AutoMovieCoreVector3.length(rejected) > Number.EPSILON)
-    return AutoMovieCoreVector3.normalize(rejected);
-  return AutoMovieCoreVector3.normalize(
-    AutoMovieCoreVector3.addScaled(
-      guide,
-      normal,
-      -AutoMovieCoreVector3.dot(guide, normal),
-    ),
-  );
 }
