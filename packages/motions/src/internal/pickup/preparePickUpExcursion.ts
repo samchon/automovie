@@ -31,14 +31,18 @@ export function preparePickUpExcursion(
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const weight: number = time === summit ? 1 : jerk.share(time < summit
     ? (time - start) / (summit - start) : (end - time) / (end - summit));
-  const scale: number = shorter * weight / jerk.rate(0.5);
-  const limits = {
-    swivel: Math.PI * weight,
-    twist: rates.twist * scale,
-    position: rates.position * scale,
-  };
+  const swivel: number = Math.PI * weight;
+  // A correction can brake an existing motion. Its speed is bounded by
+  // the sum of the original and admissible peaks, by the triangle
+  // inequality. Integrating from the nearer fixed endpoint bounds the
+  // fitted offset even when a neighbouring summit carries the pulse.
+  function travel(channel: keyof typeof rates, curve: IAutoMovieMotionHumanPreparedCurve): number {
+    const speed: number = pickUpCurveSpeed(curve, start, end, 0, solve);
+    const span: number = Math.min(time - start, time === end ? Infinity : end - time);
+    return span * (speed + Math.max(speed, rates[channel]));
+  }
   function prepare(
-    channel: keyof typeof limits,
+    channel: keyof typeof rates | "swivel",
     curve: IAutoMovieMotionHumanPreparedCurve,
     bend: ReturnType<typeof preparePickUpBend> =
       preparePickUpBend(curve, start, summit, end, false),
@@ -50,7 +54,7 @@ export function preparePickUpExcursion(
       change: readonly number[],
       observe?: (excess: (probe: IAutoMovieMotionHumanPreparedCurve) => number) => void,
     ): IAutoMovieMotionHumanPreparedCurve | undefined => {
-      if (Math.hypot(...change) > limits[channel]) return undefined;
+      if (channel === "swivel" && Math.hypot(...change) > swivel) return undefined;
       const bent: IAutoMovieMotionHumanPreparedCurve = bend(
         weight === 1 ? change : change.map((value: number): number => value / weight),
       );
@@ -67,5 +71,5 @@ export function preparePickUpExcursion(
       return undefined;
     };
   }
-  return { step, limits, prepare };
+  return { step, swivel, travel, prepare };
 }

@@ -257,6 +257,23 @@ export function preparePickUpClearance(
             }
           }
         }
+        // A coarse key can precede the deepest crossing by a few milliseconds.
+        // Pinning it first leaves too little time to correct the residual at
+        // the next key. Fit the peak of this connected run on the same grid
+        // that will verify playback. Only local tracks admit reordered reads.
+        if (independent) {
+          const run: IPickUpSweepRun | IPickUpSweepUnread | undefined =
+            sweep(instants, bonesOf(sample), undefined, start, until);
+          if (run?.type === "run" && run.first <= peak.time && peak.time <= run.last &&
+              run.degrees > hit.degrees) {
+            const next: ReturnType<typeof inspect> = inspect(run.time);
+            if (!next.success) return next;
+            if (next.value.hit !== undefined) {
+              peak = next.value;
+              hit = next.value.hit;
+            }
+          }
+        }
       }
       const { time, at, posture: shown, bones } = peak;
       const rejected = { bounds: 0, reach: 0, collision: 0, speed: 0, prior: 0, playback: 0, interval: 0 };

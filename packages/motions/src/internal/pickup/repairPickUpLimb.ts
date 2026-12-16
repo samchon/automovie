@@ -95,7 +95,7 @@ export function repairPickUpLimb(
   const solve: ReturnType<typeof preparePickUpPeak> = preparePickUpPeak();
   const fixed: boolean = independent && !("work" in context);
   function excursion(summit: number) {
-    const { step, limits, prepare } = preparePickUpExcursion(start, time, end, summit, solve);
+    const { step, swivel, travel, prepare } = preparePickUpExcursion(start, time, end, summit, solve);
     const { swivel: spin, twist: roll, position: shift } = track;
     const swivelBend: ReturnType<typeof preparePickUpBend> =
       preparePickUpBend(spin, start, summit, end, fixed);
@@ -104,14 +104,19 @@ export function repairPickUpLimb(
     const positionBend: ReturnType<typeof preparePickUpBend> =
       preparePickUpBend(shift, start, summit, end, fixed);
     return {
-      summit, step, limits, swivelBend, twistBend, positionBend,
+      summit, step, swivel, travel, swivelBend, twistBend, positionBend,
       bendSwivel: prepare("swivel", spin, swivelBend),
       bendTwist: prepare("twist", roll, twistBend),
       bendPosition: prepare("position", shift, positionBend),
     };
   }
   const direct: ReturnType<typeof excursion> = excursion(time);
-  const { step, limits } = direct;
+  const { step } = direct;
+  const limits = {
+    swivel: direct.swivel,
+    twist: direct.travel("twist", track.twist),
+    position: direct.travel("position", track.position),
+  };
   const pivot: IAutoMovieVector3 | undefined = track.pivot === undefined
     ? undefined : AutoMovieCoreQuaternion.rotateVector(requested.rotation, track.pivot);
   let neighbours: ReturnType<typeof excursion>[] | undefined;
