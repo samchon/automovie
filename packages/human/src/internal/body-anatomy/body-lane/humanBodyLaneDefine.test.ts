@@ -88,13 +88,22 @@ test.each([
     }
     assert.equal(realized.joins.filter((j) => j.partFace === `gluteal.${side}`).length, 1);
   }
-  for (const part of defined.value.head.source.parts)
-    assert.ok(realized.joins.some((j) => j.partFace === part.feature.part.name), part.feature.part.name);
-
   const incidence: Set<string>[] = realized.body.points.map(() => new Set<string>());
   for (const face of realized.body.faces)
     for (const cycle of [...face.cycles, ...(face.domainLoops ?? [])])
       for (const point of cycle.points) incidence[point]!.add(face.chain);
+  for (const { feature } of defined.value.head.source.parts) {
+    const name = feature.part.name;
+    if (!name.startsWith("auricle.")) {
+      assert.ok(realized.joins.some((j) => j.partFace === name), name);
+      continue;
+    }
+    assert.equal(typeof feature.join, "object");
+    const band = incidence.filter((faces) => faces.has("band." + name));
+    assert.ok(band.some((faces) => faces.has(name)), name + " ear rail");
+    assert.ok(band.some((faces) => faces.has("head.mass")), name + " scalp rail");
+    assert.ok(band.every((faces) => faces.size >= 2), name + " unshared rail");
+  }
   for (const { name, partFace, hostFace } of realized.joins) {
     const shared: Set<string>[] = incidence.filter((faces) => faces.has(name));
     assert.ok(shared.some((faces) => faces.has(partFace)), `${name} part`);

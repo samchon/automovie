@@ -19,7 +19,6 @@ import type {
 import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { humanResultReason } from "../../result/humanResultReason";
 import { humanHeadMassPartSideAt } from "../head-mass-part/humanHeadMassPartSideAt";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
 import { humanHeadTreeSource } from "../head-tree/humanHeadTreeSource";
 
@@ -52,7 +51,7 @@ export function humanHeadEarPlateOf(
   const low: number = f.bottom;
   const high: number = f.top;
   const attachment: number =
-    high - HUMAN_HEAD_PRIOR_PRIOR.ear.topFree * (high - low);
+    high - f.attachmentDrop * f.a[1];
   const posterior: number = attachment + f.breadth * q[1];
   const tragion: number = plan.landmarks.tragion[1];
   function rootX(y: number): number {
@@ -151,7 +150,7 @@ export function humanHeadEarPlateOf(
   for (let i: number = 1; i < 24; i++)
     sites.add(low + (high - low) * Math.sin((Math.PI * i) / 48) ** 2);
   const thickness: number =
-    HUMAN_HEAD_PRIOR_PRIOR.ear.rim * f.scale * plan.scale;
+    f.plateThickness / 2;
   const outward: number = normal.reduce(
     (sum: number, v: number, i: number): number => sum + v * f.n[i]!,
     0,
@@ -173,13 +172,13 @@ export function humanHeadEarPlateOf(
       positive: source((y: number): number =>
         y === low || y === high
           ? 0
-          : (thickness + (outward > 0 ? 0 : 9.65 * plan.scale)) *
+          : (thickness + (outward > 0 ? 0 : f.conchaDepth + thickness)) *
             Math.sin(theta(y)),
       ),
       negative: source((y: number): number =>
         y === low || y === high
           ? 0
-          : -(thickness + (outward < 0 ? 0 : 9.65 * plan.scale)) *
+          : -(thickness + (outward < 0 ? 0 : f.conchaDepth + thickness)) *
             Math.sin(theta(y)),
       ),
     },

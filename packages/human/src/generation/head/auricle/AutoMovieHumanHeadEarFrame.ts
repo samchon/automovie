@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HEAD_EAR_FRAME_LEAN } from "../../../internal/head/head-ear-frame/HUMAN_HEAD_EAR_FRAME_LEAN";
-import { HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH } from "../../../internal/head/head-ear-frame/HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH";
 import { humanHeadEarFrameOf } from "../../../internal/head/head-ear-frame/humanHeadEarFrameOf";
 
 /**
@@ -14,15 +13,12 @@ import { humanHeadEarFrameOf } from "../../../internal/head/head-ear-frame/human
  * The retained 17.5-degree sagittal lean is projected into the side-outline
  * tangent plane at the selected tragion height. That height is fixed before
  * placing the endpoints; changing the ear's centre cannot change this normal.
- * The plate uses horizontal section planes, independently of this tilted
- * sa-sba chord, so its highest/lowest points can own the global Y extrema.
+ * The ring family places the tilted outline's upper support at the
+ * supplied height and uses the two scalp observations to orient its rim.
  */
 export namespace AutoMovieHumanHeadEarFrame {
   /** Retained 17.5-degree sagittal lean within Banks/Cheney's 15-20 range. */
   export const LEAN = HUMAN_HEAD_EAR_FRAME_LEAN;
-
-  /** Original relief-row breadth, world mm. */
-  export const PRIOR_BREADTH = HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH;
 
   /**
    * Orient once at tragion and place the chosen highest/lowest endpoints.

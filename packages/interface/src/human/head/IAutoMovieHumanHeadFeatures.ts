@@ -1,4 +1,5 @@
 import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
+import type { IAutoMovieConstructionPort } from "../../construction/port/IAutoMovieConstructionPort";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { IAutoMovieHumanHeadDomeHost } from "./IAutoMovieHumanHeadDomeHost";
 
@@ -24,8 +25,9 @@ export namespace IAutoMovieHumanHeadFeatures {
      */
     view?: IAutoMovieConstructionView;
 
-    /** Added to the head mass, or cut from it. */
-    join: "merge" | "diff";
+    /** Merge or subtract a volume, or attach a folded sheet at a closed root. */
+    join: "merge" | "diff" |
+      Pick<IAutoMovieConstructionPort, "type" | "loop" | "rail" | "count" | "rows">;
 
     /**
      * Original anatomical or conventional placement anchor, world mm,

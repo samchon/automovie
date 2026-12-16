@@ -6,6 +6,22 @@ import { test } from "vitest";
 import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 
+test("keeps the measured folds and bowl on their own side across a neutral save", (): void => {
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  Object.assign(input.head.earPair.left, {
+    attachmentDrop: 12, lobuleLength: 21, conchaLength: 25, conchaBreadth: 18,
+    conchaDepth: 9, helixWidth: 3, antihelixWidth: 4, scaphaWidth: 3.5, plateThickness: 3.4,
+  });
+  const admitted = AutoMovieHumanParameters.admit(input);
+  assert.ok(admitted.success);
+  const restored = AutoMovieHumanParameters.restore(admitted.value.identity);
+  assert.ok(restored.success);
+  assert.deepEqual(restored.value.parameters.head.earPair, input.head.earPair);
+  assert.equal(Object.hasOwn(restored.value.parameters.head.earPair.right, "conchaDepth"), false);
+  input.head.earPair.left.conchaDepth = 0;
+  assert.equal(AutoMovieHumanParameters.admit(input).success, false);
+});
+
 test("admits independent pigmentation and appearance without losing a fractional expected count", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.pigmentation = { melanin: 0.2, eumelaninShare: 0.4, haemoglobin: 0.012, iris: "green" };

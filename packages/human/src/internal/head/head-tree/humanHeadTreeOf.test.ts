@@ -123,7 +123,7 @@ test.each([M_AVERAGE, F_AVERAGE])("the nasal tip and lips trace closed joins on 
     })),
   });
   const result = AutoMovieCoreConstruction.realize(tree, {
-    chord: 0.00005, skin: false, sources: originals.sources,
+    chord: 0.00005, skin: true, sources: originals.sources,
   });
   assert.deepEqual(result.diagnostics.map((d) => [d.node, d.contract, d.detail.slice(0, 150)]), []);
   for (const name of names)

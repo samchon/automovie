@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstruction,
   IAutoMovieConstructionCurvatureWidth,
-  IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
   IAutoMovieHumanHeadComposer,
   IAutoMovieHumanHeadFeatures,
@@ -27,27 +26,27 @@ import { HUMAN_HEAD_TREE_TOLERANCE } from "./HUMAN_HEAD_TREE_TOLERANCE";
 export function humanHeadTreeOf(
   composed: Pick<IAutoMovieHumanHeadComposer.IOutput, "massView" | "parts">,
 ): IAutoMovieConstruction {
-  // Each part's subtree: its own view, joined in order by its inner parts.
-  const subtree: Map<string, IAutoMovieConstructionNode> = new Map();
-  for (const placed of composed.parts)
-    subtree.set(placed.feature.part.name, placed.view);
+  // The wing crosses the dorsal wall, its root fillet and the cheek.
+  // Trace children on that assembled atlas. Joining them to the isolated
+  // nose first leaves their cuts crossing the later root trim.
+  const children = new Map<string, IAutoMovieHumanHeadComposer.IPlaced[]>();
   for (const placed of composed.parts) {
-    if (placed.feature.parent === "head.mass") continue;
-    const parent: IAutoMovieConstructionNode | undefined = subtree.get(
-      placed.feature.parent,
-    );
-    if (parent !== undefined)
-      subtree.set(
-        placed.feature.parent,
-        join(placed, parent, subtree.get(placed.feature.part.name)!),
-      );
+    const parent = placed.feature.parent;
+    const group = children.get(parent);
+    if (group === undefined) children.set(parent, [placed]);
+    else group.push(placed);
   }
-
-  // The head: the mass, every part straight on it joined in turn.
   let root: IAutoMovieConstructionNode = composed.massView;
-  for (const placed of composed.parts)
-    if (placed.feature.parent === "head.mass")
-      root = join(placed, root, subtree.get(placed.feature.part.name)!);
+  function attach(parent: string): void {
+    const group = children.get(parent);
+    if (group === undefined) return;
+    children.delete(parent);
+    for (const placed of group) {
+      root = join(placed, root, placed.view);
+      attach(placed.feature.part.name);
+    }
+  }
+  attach("head.mass");
   return { name: "head", root };
 }
 
@@ -58,8 +57,21 @@ function join(
   placed: IAutoMovieHumanHeadComposer.IPlaced,
   host: IAutoMovieConstructionNode,
   part: IAutoMovieConstructionNode,
-): IAutoMovieConstructionJoin {
+): IAutoMovieConstructionNode {
   const feature: IAutoMovieHumanHeadFeatures.IFeature = placed.feature;
+  if (typeof feature.join === "object")
+    return {
+      ...feature.join,
+      name: "port." + feature.part.name,
+      band: "band." + feature.part.name,
+      host,
+      hostFace: feature.parent,
+      part,
+      partFace: feature.part.name,
+      partEnd: "bottom",
+      correspondence: "length",
+      ribbons: "common",
+    };
   // At the midline each section centre bisects the chord from stomion to
   // labrale. Its outer end gives a regular seed away from the oral slit.
   const upper: boolean = feature.part.name === "lip.upper";
@@ -117,9 +129,16 @@ function join(
     parameter:
       feature.elongated === true ? { type: "arc" } : { type: "phase" },
     partWidth: width,
-    hostWidth: width,
+    // The lateral wing spans an internal G2 seam. There the distance
+    // to a chart end vanishes even though the host continues. Keep the
+    // physical curvature and clearance limits across the entire atlas.
+    hostWidth: feature.part.name.startsWith("nose.ala.")
+      ? { ...width, end: null }
+      : width,
     continuity: "G2",
-    count: HUMAN_HEAD_TREE_COUNT,
+    // Resolve the root seam also at each half-step: the wing traces
+    // across its chords, whose sag falls quadratically with the step.
+    count: feature.part.name === "nose" ? 2 * HUMAN_HEAD_TREE_COUNT : HUMAN_HEAD_TREE_COUNT,
     rows: HUMAN_HEAD_TREE_ROWS,
     tolerance: HUMAN_HEAD_TREE_TOLERANCE * HUMAN_HEAD_TREE_METRES,
     grazing: HUMAN_HEAD_TREE_GRAZING,

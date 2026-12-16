@@ -1,7 +1,7 @@
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../../../internal/head/head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 
 /**
- * Named constants of the head and ear construction, shared by every person and
+ * Named constants of the head construction, shared by every person and
  * both sides.
  *
  * The head is built from Farkas landmarks placed by their published

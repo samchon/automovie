@@ -20,6 +20,7 @@ import type { IHumanTragionFrame } from "../head-layout/IHumanTragionFrame";
 import { humanHeadMathCrownShare } from "../head-math/humanHeadMathCrownShare";
 import { HUMAN_HEAD_NOSE_NOSE } from "../head-nose/HUMAN_HEAD_NOSE_NOSE";
 import { HUMAN_HEAD_LANDMARKS_NONE } from "./HUMAN_HEAD_LANDMARKS_NONE";
+import { humanHeadGonion } from "./humanHeadGonion";
 import { humanHeadTragionDepth } from "./humanHeadTragionDepth";
 
 /**
@@ -224,7 +225,7 @@ export function humanHeadLandmarksLayout(
   // Beside the midline: the tragion the upper facial depth behind the
   // nasion at the cranial base's half width; the zygion on the arch in
   // front of it; the frontotemporale on the forehead; the gonion on the
-  // mandibular plane, a fixed distance ahead of the ears' line.
+  // mandibular plane where it meets the ascending ramus.
   const tragionY: number = head.tragionTopOfHead === undefined
     ? eye - fr.tragionDrop * FH
     : vertex - head.tragionTopOfHead * k;
@@ -246,13 +247,7 @@ export function humanHeadLandmarksLayout(
   const tragion: P2 = [nx - depth, tragionY];
   const zygion: P2 = [tragion[0] + fr.arch * depth, eye - fr.zygion * FH];
   const frontal: P2 = [gx - fr.frontal * L, g];
-  const ear: number = centre + prior.ear.forward * k;
-  const goX: number = ear + prior.mandible.gonion * k;
-  const plane: number =
-    ((prior.mandible.plane[0]! + prior.mandible.plane[1]! * inputs.sex) *
-      Math.PI) /
-    180;
-  const gonion: P2 = [goX, menton + (pgx - turn - goX) * Math.tan(plane)];
+  const gonion: P2 = humanHeadGonion([pgx - turn, menton], tragion, prior.mandible, inputs.sex);
 
   function opening(e: PublicEye): IAutoMovieHumanHeadEyeOpening {
     const inner: number = (head.face.intercanthalWidth * k) / 2;
@@ -279,6 +274,7 @@ export function humanHeadLandmarksLayout(
       1 / HUMAN_HEAD_NOSE_NOSE,
     );
   const plan: IHumanHeadLayout = {
+    mandibularAngles: prior.mandible,
     tragionFrame,
     scale: k,
     sex: inputs.sex,

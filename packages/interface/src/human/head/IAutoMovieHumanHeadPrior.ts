@@ -129,9 +129,6 @@ export namespace IAutoMovieHumanHeadPrior {
 
     /** The jaw. */
     mandible: IMandible;
-
-    /** Auricle. */
-    ear: IEar;
   }
 
   /** Ratios from public inputs to places the inputs do not define. */
@@ -307,9 +304,6 @@ export namespace IAutoMovieHumanHeadPrior {
     /** Gonial angle, degrees, and per unit of the masculine-feminine control. */
     angle: readonly number[];
 
-    /** Gonion ahead of the ear's line, millimetres. */
-    gonion: number;
-
     /**
      * Lower face-throat angle, degrees: the skin under the chin leaves the
      * gnathion this far round from the line to the subnasale (Legan and
@@ -350,80 +344,5 @@ export namespace IAutoMovieHumanHeadPrior {
      * cervicomental angle, which the sections cross nearly along that skin.
      */
     throat: number;
-  }
-
-  /** The auricle. */
-  export interface IEar {
-    /** Length along the ear per the ear length input. */
-    lengthRatio: number;
-
-    /** Chord per the breadth input. */
-    breadthRatio: number;
-
-    /** Ear's centre below eye level, in ear lengths. Observed. */
-    drop: number;
-
-    /**
-     * Ear's line behind the skull centre at its own centre, millimetres.
-     * Observed.
-     */
-    forward: number;
-
-    /** Lean of the ear's line back from the vertical, radians. */
-    lean: number;
-
-    /** Egg's wider top: chord growth per unit height along the ear. */
-    egg: number;
-
-    /** Stand off the head, in protrusions, as a quadratic along the ear. */
-    stand: readonly number[];
-
-    /** Free end of the lobe, in ear lengths. */
-    lobeFree: number;
-
-    /** Free end of the helix, in ear lengths. */
-    topFree: number;
-
-    /** Below the top, where the section splits round the pocket, in ear lengths. */
-    splitFree: number;
-
-    /** Below the top, where the pocket closes, in ear lengths. */
-    roofFree: number;
-
-    /** Posterior root behind the anterior root, in chords. */
-    root: number;
-
-    /** Helix tube's half thickness, millimetres for a 31 mm ear. */
-    rim: number;
-
-    /** Where rings start along the ear, from its bottom. */
-    lobeFrom: number;
-
-    /** Over how much of the ear the rings fade in. */
-    lobeBlend: number;
-
-    /** Chord fraction where the rim starts, behind the helix root. */
-    frontRim: number;
-
-    /**
-     * Rings: height, distance in from the rim, width, millimetres for a 31 mm
-     * ear.
-     */
-    helix: readonly number[];
-
-    /** See {@link helix}. */
-    scapha: readonly number[];
-
-    /** See {@link helix}. */
-    antihelix: readonly number[];
-
-    /** Bumps: height, place along the chord, place along the ear, widths. */
-    concha: readonly number[];
-
-    /** See {@link concha}. */
-    tragus: readonly number[];
-
-    /** See {@link concha}. */
-    antitragus: readonly number[];
   }
 }

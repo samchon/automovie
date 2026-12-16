@@ -57,10 +57,12 @@ export function humanHeadAnatomyResolve(
   function ear(
     side: Partial<IAutoMovieHumanEar> | undefined,
   ): IAutoMovieHumanEar {
+    const { length, breadth, protrusion, ...detail } = side ?? {};
     return ({
-      length: side?.length ?? of(HUMAN_HEAD_ANATOMY_EAR.length),
-      breadth: side?.breadth ?? of(HUMAN_HEAD_ANATOMY_EAR.breadth),
-      protrusion: side?.protrusion ?? of(HUMAN_HEAD_ANATOMY_EAR.protrusion),
+      length: length ?? of(HUMAN_HEAD_ANATOMY_EAR.length),
+      breadth: breadth ?? of(HUMAN_HEAD_ANATOMY_EAR.breadth),
+      protrusion: protrusion ?? of(HUMAN_HEAD_ANATOMY_EAR.protrusion),
+      ...detail,
     });
   }
   return {
