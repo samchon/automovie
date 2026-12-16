@@ -181,7 +181,8 @@ export function preparePickUpSearch(
   const floor: number | undefined =
     floors.length === 0 ? undefined : Math.min(...floors);
   const bound: ReturnType<typeof prepareSphereGrip> = closure === undefined
-    ? prepareSphereGrip(body, side, authored, floor, () => handAt(authored))
+    ? prepareSphereGrip(body, side, authored, floor, () => handAt(authored),
+        declared.length > 1 || tilted.length > 1)
     : undefined;
   if (bound === null)
     return refuseHumanMotion({

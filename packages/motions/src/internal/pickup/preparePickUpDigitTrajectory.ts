@@ -352,6 +352,18 @@ export function preparePickUpDigitTrajectory(
     });
     if (!clear) return undefined;
     const initial = coordinates(closed);
+    // The opening model predicts an approach peak. On a large sphere
+    // opposing pads can already seat much closer than that diameter.
+    // Use their measured closure when every displayed segment clears.
+    if (collider.shape.kind === "sphere") {
+      const sample: number[] = evaluate(initial);
+      if (sample[0]! < peak && closes(sample)) {
+        const posed: IShape = normalized(shape(initial), moving);
+        if (floor === undefined || aboveFloor(capsules(
+          bindMoving(posed)({ skeleton: body.skeleton.id, root: null }), moving,
+        ))) return { ...closed, ...posed };
+      }
+    }
     const probes = [
       initial,
       // At a spherical contact the thumb can oppose the little finger from

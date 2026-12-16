@@ -32,6 +32,7 @@ export function prepareSphereGrip(
   target: IAutoMovieMotionHumanGrasp.ITarget,
   floor: number | undefined,
   reference: () => IAutoMovieMotionHumanHand.IWrist,
+  rotates: boolean = false,
 ): ISphereGrip | null | undefined {
   const collider = target.colliders[0];
   if (target.grip !== "power" || target.colliders.length !== 1 ||
@@ -108,12 +109,22 @@ export function prepareSphereGrip(
     }
     return AutoMovieCoreVector3.addScaled(station, palm.normal, outside);
   }
+  // A small sphere can still miss the shortest finger under the midpoint.
+  // The little MCP bounds the remaining support in that direction. Keep
+  // the original station first, then bisect toward that MCP only on a miss.
+  const outer: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(little, row), across,
+  );
   let lower: number = 0;
-  let upper: number = 1;
+  let upper: number = span;
+  let extended: boolean = false;
   do {
-    const share: number = (lower + upper) / 2;
-    const local: IAutoMovieVector3 | undefined = seat(share * span);
-    if (local === undefined) return null;
+    const shift: number = (lower + upper) / 2;
+    const local: IAutoMovieVector3 | undefined = seat(shift);
+    if (local === undefined) {
+      upper = shift;
+      continue;
+    }
     function at(rotation: IAutoMovieQuaternion): IAutoMovieMotionHumanHand.IWrist {
       return {
         rotation,
@@ -122,17 +133,25 @@ export function prepareSphereGrip(
     }
     const wrist: IAutoMovieMotionHumanHand.IWrist = at(rotation);
     const contact = close(wrist, target.colliders);
-    if (contact.gaps.Little !== undefined && contact.gaps.Little > 0.002) lower = share;
-    else {
-      const joints = model.close(wrist, contact.joints, peak, floor);
+    if (contact.gaps.Little !== undefined && contact.gaps.Little > 0.002) {
+      lower = shift;
+      if (!extended && upper === span && Math.abs(upper - lower) <= 1e-7 &&
+          (outer - span) * span >= 0) {
+        upper = outer;
+        extended = true;
+      }
+    } else {
+      // A fixed approach must clear its support here. A rotating family
+      // tests the floor separately at every actual wrist orientation.
+      const joints = model.close(wrist, contact.joints, peak, rotates ? undefined : floor);
       if (joints !== undefined)
         return {
           at, joints, model, floor,
           clears: floor === undefined ? () => true : model.prepareFloor(joints, floor),
         };
-      upper = share;
+      upper = shift;
     }
-  } while (Math.abs(span) * (upper - lower) > 1e-7);
+  } while (Math.abs(upper - lower) > 1e-7);
   return null;
 }
 

@@ -37,6 +37,7 @@ import { prepareHumanGripChain } from "../../internal/grasp/prepareHumanGripChai
 import { prepareHumanGripRestOverlap } from "../../internal/grasp/prepareHumanGripRestOverlap";
 import { prepareHumanGripBones } from "../../internal/pickup/prepareHumanGripBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareCuppedFinger } from "./prepareCuppedFinger";
 
 /**
  * Close a hand's digits on an object. On a box thinner than the digits'
@@ -196,6 +197,8 @@ export function prepareCloseHumanGrip(
     // folds through a neighbour (a ring finger through the middle finger's
     // base, a tucked finger through a closed one).
     let joints: IAutoMovieMotionHumanPosture["joints"] = start(moved, from);
+    const sphere: number | undefined = joints !== from && moved.length === 1 &&
+      moved[0]!.shape.kind === "sphere" ? moved[0]!.shape.radius : undefined;
     const gaps: [IAutoMovieMotionHumanGrip.Digit, number][] = [];
     const hasBar: boolean = barColliders.length > 0;
     // A digit's gap is to the object alone (`prepareObjectGap`): one stopped
@@ -221,6 +224,7 @@ export function prepareCloseHumanGrip(
         prior,
         barFixed,
         hasBar,
+        sphere,
       );
       if (row.overlap !== undefined && neighbour !== undefined)
         prior[proximal] = neighbour;
@@ -276,6 +280,7 @@ function prepareRows(
         : prepareHumanGripRestOverlap(chain, previous)(neutral);
     const grips: boolean = place < closing.length;
     const curl: Curl = prepareCurl(body, chain);
+    let cup: ReturnType<typeof prepareCuppedFinger> | undefined;
     const missed: Missed =
       digit === "Thumb"
         ? prepareOpened(body, side)
@@ -303,15 +308,20 @@ function prepareRows(
         priorPhalanges: readonly IAutoMovieCurlChainUntilContact.ICollider[],
         barFixed?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
         hasBar?: boolean,
+        sphere?: number,
       ): IAutoMovieCurlChainUntilContact.IResult => {
         let colliders: IAutoMovieCurlChainUntilContact.ICollider[] = [
           ...fixed,
           ...priorPhalanges,
         ];
-        let result: IAutoMovieCurlChainUntilContact.IResult = curl(
-          joints,
-          colliders,
-        );
+        const start = sphere === undefined || digit === "Thumb" ? joints
+          : (cup ??= prepareCuppedFinger(body, chain))(joints, sphere);
+        let result: IAutoMovieCurlChainUntilContact.IResult = curl(start, colliders);
+        // A tangent seed may already be inside another finger or miss the
+        // sphere on a short ray. Keep the open start available in either case.
+        if (start !== joints && (result.chains[0]!.gap < 0 ||
+            result.chains[0]!.gap > AutoMovieCoreFilmTolerance.REFINEMENT))
+          result = curl(joints, colliders);
         if (result.chains[0]!.gap < 0)
           result = missed(joints, colliders, result, curl);
         // When a non-handle part (such as a shield board or boss) intersects
@@ -1296,6 +1306,7 @@ interface IRow {
     priorPhalanges: readonly IAutoMovieCurlChainUntilContact.ICollider[],
     barFixed?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
     hasBar?: boolean,
+    sphere?: number,
   ) => IAutoMovieCurlChainUntilContact.IResult;
 }
 
