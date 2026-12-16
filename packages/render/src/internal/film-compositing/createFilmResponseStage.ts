@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import type { IFilmMediumPass } from "../volumetric-lighting/IFilmMediumPass";
 import { createFilmMediumPass } from "../volumetric-lighting/createFilmMediumPass";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
@@ -82,7 +83,7 @@ export function createFilmResponseStage(): IFilmResponseStage {
     },
   );
   const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(new THREE.PlaneGeometry(2, 2), final);
+    new THREE.Mesh(createScreenPlane("uv"), final);
   quad.frustumCulled = false;
   frame.add(quad);
   return {

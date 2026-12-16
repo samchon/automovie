@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/viewer/IAutoMovieRenderFramebufferRenderer";
 import { copyDisplayToTexture } from "../film-compositing/copyDisplayToTexture";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
+import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IDrawDownsampler } from "./IDrawDownsampler";
 import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
@@ -86,7 +87,7 @@ export function downsampleDrawCanvas(
     downsampler.scene === undefined ||
     downsampler.camera === undefined
   ) {
-    downsampler.geometry = new THREE.PlaneGeometry(2, 2);
+    downsampler.geometry = createScreenPlane("position");
     downsampler.material = new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3,
       uniforms: {

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import type { IFilmSampleSum } from "./IFilmSampleSum";
 
@@ -23,7 +24,7 @@ export function createFilmSampleSum(): IFilmSampleSum {
     depthWrite: false,
   });
   const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    new THREE.Mesh(createScreenPlane("uv"), material);
   quad.frustumCulled = false;
   const frame: THREE.Scene = new THREE.Scene();
   frame.add(quad);
