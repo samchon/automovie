@@ -77,7 +77,7 @@ export function prepareExportProduction<State>(
   else if (clock && frames > 0 && entries.length === timeline.entries.length
     && !(seconds > clock.seconds(frames - 1) && seconds < clock.seconds(frames + 1)))
     reject("timeline.runtime", seconds, "A closing instant distinguishable from neighbouring output frames");
-  if (errors.length || rate === null) return { success: false, value: null, errors };
+  if (errors.length || rate === null || clock === null) return { success: false, value: null, errors };
   const pin: typeof props.acquire = props.acquire.bind(props);
   return {
     success: true,
@@ -85,7 +85,7 @@ export function prepareExportProduction<State>(
       acquire(request: IAutoMovieExportRequest): IAutoMovieExportSource.IGeneration | null {
         if (request.type !== "production" || request.production !== id || request.revision !== revision)
           return null;
-        return captureExportProduction(request, pin, entries, rate, frames);
+        return captureExportProduction(request, pin, entries, rate, frames, clock);
       },
     },
   };

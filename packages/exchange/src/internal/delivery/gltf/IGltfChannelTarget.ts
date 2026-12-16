@@ -1,9 +1,5 @@
-import type { IAutoMovieExportSource } from "@automovie/interface";
+import type { IGltfNodeTarget } from "./IGltfNodeTarget";
+import type { IGltfPointerTarget } from "./IGltfPointerTarget";
 
-/** A node in the common hierarchy and an animatable property. */
-export interface IGltfChannelTarget {
-  /** Index into the node table. */
-  readonly node: number;
-  /** Target glTF animation path. */
-  readonly path: IAutoMovieExportSource.IChannel["path"];
-}
+/** Exactly one glTF node address or KHR_animation_pointer address. */
+export type IGltfChannelTarget = IGltfNodeTarget | IGltfPointerTarget;

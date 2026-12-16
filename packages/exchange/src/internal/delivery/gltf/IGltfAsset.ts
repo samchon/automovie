@@ -1,3 +1,5 @@
+import type { IAutoMovieDeliveryCrop } from "@automovie/interface";
+
 import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IGltfAnimation } from "./IGltfAnimation";
 import type { IGltfCamera } from "./IGltfCamera";
@@ -45,6 +47,9 @@ export interface IGltfAsset {
 
   /** Selected staged camera in source identity space. */
   activeCamera?: string;
+
+  /** Validated nontrivial display crop shared by the active camera and shot. */
+  crop?: IAutoMovieDeliveryCrop;
 
   /** Cameras in source order. */
   readonly cameras: IGltfCamera[];

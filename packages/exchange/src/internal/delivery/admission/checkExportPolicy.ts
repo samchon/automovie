@@ -46,7 +46,8 @@ export function checkExportPolicy(
       if (localTracks && feature === "animation" && evidence.length === 1
         && evidence[0]!.type === "measured" && budget.metric !== evidence[0]!.metric
         && (budget.metric === "position-m" || budget.metric === "angle-rad"
-          || budget.metric === "scale" || budget.metric === "weight")) continue;
+          || budget.metric === "scale" || budget.metric === "weight" || budget.metric === "linear-rgb"
+          || budget.metric === "intensity-cd" || budget.metric === "illuminance-lux")) continue;
       const metric: (typeof evidence)[number] | null | undefined = seen.get(budget.metric);
       if (metric === null) continue;
       const value: number | null = metric?.type !== "measured"

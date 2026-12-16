@@ -29,12 +29,17 @@ export function prepareGltfGeometry(
   if (!result.success || !result.value.complete)
     return refuse("The surface could not be tessellated completely.");
   const mesh: IAutoMovieMesh = result.value.mesh;
-  if ((mesh.skin && mesh.partSkin) || mesh.reliefWeights || mesh.contact)
-    return refuse("The part requires additional material or deformation bindings.");
+  if (mesh.skin && mesh.partSkin)
+    return refuse("The part cannot use skeletal and part skinning together.");
   const attributes: Record<string, number> = {};
   const evidence: IAutoMovieExportObservation[] = [];
   let indices: number | undefined;
   const count: number = mesh.positions.length / 3;
+  if (mesh.reliefWeights && (mesh.reliefWeights.length !== count ||
+    mesh.reliefWeights.some((weight: number): boolean => !Number.isFinite(weight) || weight < 0)))
+    return refuse("Relief requires a finite nonnegative slope factor per vertex.");
+  if (mesh.contact && (!mesh.skin || mesh.contact.vertexRegions.length !== count))
+    return refuse("Contact requires a skeletal skin and matching per-vertex region slots.");
   if (mesh.indices === null && count % 3 !== 0)
     return refuse("The unindexed mesh has a partial triangle.");
   const position: number | IAutoMovieExportError =

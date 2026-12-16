@@ -1,3 +1,4 @@
+import type { AutoMovieCoreFrameClock } from "@automovie/core";
 import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportProduction,
@@ -7,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
+import { appendExportTrackLosses } from "./appendExportTrackLosses";
 
 /** Carry continuity through omitted prefixes, never evaluating an omitted suffix. */
 export function captureExportProduction<State>(
@@ -15,6 +17,7 @@ export function captureExportProduction<State>(
   entries: readonly AutoMovieRenderExport.IEntry[],
   frameRate: IAutoMovieProductionFrameRate,
   frames: number,
+  clock: AutoMovieCoreFrameClock.IPlayback,
 ): IAutoMovieExportSource.IGeneration | null {
   const { evaluation, production, revision }: typeof request = request;
   const start: number = evaluation.type === "frame" ? evaluation.frame : evaluation.start;
@@ -38,15 +41,20 @@ export function captureExportProduction<State>(
           const stage: AutoMovieRenderExport.IStage = lease.stage(entry, opening);
           scenes.add(stage.scene);
           if (stage.clip !== null) clips.add(stage.clip);
+          const begin: number = Math.max(start, entry.origin);
+          const stop: number = Math.min(end, entry.end);
           segments.push({
-            scene: stage.scene.id, start: Math.max(start, entry.origin), end: Math.min(end, entry.end),
+            scene: stage.scene.id, start: begin, end: stop,
             binding: {
               shot: entry.shot, origin: entry.origin, outputStartSeconds: entry.outputStartSeconds,
               sourceStartSeconds: entry.sourceStartSeconds,
               rate: entry.rate, camera: stage.camera, aspectRatio: stage.aspectRatio,
+              ...(stage.crop === undefined ? {} : { crop: stage.crop }),
               clip: stage.clip?.id ?? null, topology: stage.topology,
             },
           });
+          if (stage.omitted)
+            appendExportTrackLosses(stage.omitted, entry, begin, stop, clock, outcomes);
           for (const outcome of stage.outcomes)
             outcomes.push({ ...outcome, source: ["shot", String(entry.origin), ...outcome.source] });
         }

@@ -7,10 +7,12 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMatrix4 } from "@automovie/core";
+import { AutoMovieCoreMatrix4, AutoMovieCoreProjection } from "@automovie/core";
 import { exportError } from "../admission/exportError";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfLight } from "./IGltfLight";
+import { fitsGltfProjection } from "./fitsGltfProjection";
+import { fitsGltfSpot } from "./fitsGltfSpot";
 
 /**
  * Preserve the staged camera and punctual-light frames in source order.
@@ -32,6 +34,20 @@ export function prepareGltfScene(
 ): void {
   const file: string = `scene.${request.target.format}`;
   const aspect: number | undefined = request.aspectRatio;
+  if (request.crop) {
+    try {
+      if (!AutoMovieCoreProjection.deliveryCropNdc(request.crop).whole) {
+        const { left, top, right, bottom } = request.crop;
+        asset.crop = { left, top, right, bottom };
+      }
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      errors.push(exportError("binding", "crop", scene.id, "A normalized display window",
+        error.message, "Provide the ordered edges of a nonempty window."));
+    }
+    if (asset.crop) omit("crop", ["scene", scene.id, "crop"],
+      "Standard glTF displays the full projection. Apply the display crop separately.");
+  }
   asset.activeCamera = request.camera ?? scene.cameras[0]?.id;
   if (request.camera !== undefined && !scene.cameras.some((camera: IAutoMovieScene["cameras"][number]): boolean => camera.id === request.camera))
     errors.push(exportError("binding", "camera", request.camera, "A staged camera",
@@ -53,6 +69,9 @@ export function prepareGltfScene(
     if (!(radians > 0 && radians < Math.PI))
       errors.push(exportError("binding", "camera.fovY", camera.id, "A field of view between zero and pi",
         "The perspective projection degenerates at recipient precision.", "Choose a representable field of view."));
+    if (framed && before === errors.length && !fitsGltfProjection(radians, ratio, near, far))
+      errors.push(exportError("binding", "camera.projection", camera.id, "A finite perspective matrix",
+        "Projection coefficients overflow or collapse.", "Adjust the field of view or clipping distances."));
     const matrix: number[] | null = frame(camera.transform, "camera.transform", camera.id);
     if (!matrix || !framed || aspect === undefined || before !== errors.length) continue;
     const index: number = asset.nodes.length;
@@ -60,6 +79,7 @@ export function prepareGltfScene(
     asset.nodes.push({ name: `c${index}`, camera: asset.cameras.length, matrix });
     asset.cameras.push({
       type: "perspective",
+      extras: asset.crop && camera.id === asset.activeCamera ? { crop: asset.crop } : undefined,
       perspective: {
         aspectRatio: aspect, yfov, znear: camera.near, zfar: camera.far,
       },
@@ -82,6 +102,10 @@ export function prepareGltfScene(
     }
     const before: number = errors.length;
     const matrix: number[] | null = frame(light.transform, "light.transform", light.id);
+    const color: number[] = [light.color.r, light.color.g, light.color.b];
+    if (!color.every((value: number): boolean => value === 0 || (value <= 1 && positive(value))))
+      errors.push(exportError("binding", "light.color", light.id, "Representable linear RGB",
+        "The light color is outside the recipient domain.", "Use linear components from zero to one."));
     if (light.type !== "directional" && light.range !== 0 && !positive(light.range))
       errors.push(exportError("binding", "light.range", light.id, "Zero or a positive representable range",
         "A finite cutoff could become an unlimited light.", "Supply a representable range in metres."));
@@ -101,8 +125,7 @@ export function prepareGltfScene(
       }
       const outer: number = light.coneAngle * Math.PI / 180;
       const inner: number = outer * (1 - fraction);
-      if (!(outer > 0 && outer <= Math.PI / 2 && Math.fround(inner) < Math.fround(outer)
-        && Math.fround(Math.cos(inner)) > Math.fround(Math.cos(outer)))) {
+      if (!fitsGltfSpot(outer, inner)) {
         errors.push(exportError("binding", "spot", light.id,
           "Distinct inner and outer angles and cosines after narrowing",
           "The transition collapses at shader precision.", "Choose a representable cone transition."));
@@ -117,7 +140,7 @@ export function prepareGltfScene(
       extensions: { KHR_lights_punctual: { light: asset.lights.length } },
     });
     asset.lights.push({
-      type: light.type, color: [light.color.r, light.color.g, light.color.b], intensity: light.intensity,
+      type: light.type, color, intensity: light.intensity,
       range: light.type !== "directional" && light.range > 0 ? light.range : undefined,
       spot,
     });
@@ -152,7 +175,8 @@ export function prepareGltfScene(
   function frame(transform: IAutoMovieTransform, path: string, id: string): number[] | null {
     const { x, y, z } = transform.scale;
     const matrix: number[] = AutoMovieCoreMatrix4.compose(transform.translation, transform.rotation, transform.scale);
-    if (positive(x) && positive(y) && positive(z) &&
+    const q: IAutoMovieTransform["rotation"] = transform.rotation;
+    if (Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) <= 1e-6 && positive(x) && positive(y) && positive(z) &&
       matrix.every((value: number): boolean => Number.isFinite(Math.fround(value)))) return matrix;
     errors.push(exportError("binding", path, id, "A nonsingular finite recipient frame",
       "The frame collapses or overflows after conversion.", "Use a representable transform."));

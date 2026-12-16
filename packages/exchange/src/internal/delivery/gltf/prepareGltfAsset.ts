@@ -191,6 +191,18 @@ export function prepareGltfAsset(
         asset.meshes.push([{ attributes, indices: streams.indices, material, targets: streams.morphs?.attributes }]);
       }
       preserve(location, "material", `/materials/${material}`);
+      if (streams.source.contact)
+        outcomes.push({
+          source: location, feature: "contact", destination: null, status: "unsupported",
+          evidence: [{ type: "unknown", metric: "position-m",
+            reason: "A glTF skin does not project the posed surface onto its implicit contact fields." }],
+        });
+      if (streams.source.reliefWeights)
+        outcomes.push({
+          source: [...location, "reliefWeights"], feature: "material", destination: null, status: "unsupported",
+          evidence: [{ type: "unknown", metric: null,
+            reason: "A glTF normal map has no per-vertex slope multiplier." }],
+        });
       const volume: IGltfMaterialExtensions["KHR_materials_volume"] = surface.extensions?.KHR_materials_volume;
       if (volume && !(streams.closed ??= isClosedGltfVolume(streams.source, streams.positions)))
         return refuse(address, "A volume requires a closed, consistently wound manifold after narrowing.");

@@ -1,18 +1,128 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
   IAutoMovieExportProduction,
   IAutoMovieExportSource,
+  IAutoMovieJointAxes,
+  IAutoMovieModel,
+  IAutoMovieMotion,
   IAutoMoviePlaybackTimeline,
   IAutoMovieProductionFrameRate,
+  IAutoMovieResolveOutput,
+  IAutoMovieRestFrame,
   IAutoMovieResult,
   IAutoMovieScene,
+  IAutoMovieShot,
 } from "@automovie/interface";
 
+import { prepareExportClip } from "../internal/export-production/prepareExportClip";
+import { prepareExportMotion } from "../internal/export-production/prepareExportMotion";
+import { prepareExportOptics } from "../internal/export-production/prepareExportOptics";
 import { prepareExportProduction } from "../internal/export-production/prepareExportProduction";
+import type { IAutoMovieRenderModelObject } from "../scene/mesh/IAutoMovieRenderModelObject";
 
 /** Bind a film's prepared editorial timeline to its immutable delivery evaluator. */
 export namespace AutoMovieRenderExport {
+  /**
+   * Bind final world poses to a fixed export hierarchy. Each seek evaluates
+   * the selected world frame once. An unrepresentable local transform or
+   * unresolved driver stops delivery at the affected sample.
+   */
+  export function prepareClip(
+    props: IClip,
+  ): IAutoMovieResult<IAutoMovieExportSource.IClip, IAutoMovieExportError, null> {
+    return prepareExportClip(props);
+  }
+
+  /** A composed pose on one local output clock, optionally with other local tracks. */
+  export interface IClip {
+    /** Unique clip or occurrence identity in the pinned generation. */
+    readonly id: string;
+
+    /**
+     * Output duration in seconds, including the endpoint.
+     *
+     * @minimum 0
+     */
+    readonly duration: number;
+
+    /** Map local output seconds to the source clock before reading the world frame. */
+    readonly clock?: Pick<IEntry, "sourceStartSeconds" | "rate">;
+
+    /** Keep the same exported parent through attachments and releases. */
+    readonly channels: readonly IResolvedChannel[];
+
+    /**
+     * Final composition, including constraints and handoffs, by source
+     * second and requested side. A continuous Core frame resolver accepts
+     * the second alone. Supply true limits for discontinuous channels.
+     */
+    readonly read: (
+      seconds: number, side: "at" | "before" | "after",
+    ) => Pick<IAutoMovieResolveOutput, "world" | "weights" | "deferredDrivers">;
+
+    /** Independent local clips already retimed to the same output duration, in delivery order. */
+    readonly additional?: readonly IAutoMovieExportSource.IClip[];
+  }
+
+  /** One property of a final world frame expressed in the recipient hierarchy. */
+  export interface IResolvedChannel extends Pick<IAutoMovieExportSource.IChannel, "source" | "times"> {
+    /** Key in the resolver's world or target-order weights map. */
+    readonly node: string;
+
+    /** Resolver key of the exported parent, or null for world space and weights. */
+    readonly parent: string | null;
+
+    /** Local property to write. Weights follow the exported mesh target order. */
+    readonly path: "translation" | "rotation" | "scale" | "weights";
+
+    /**
+     * Final local law after composition. Default to sampled when the law
+     * is unknown. Supply all mandatory instants in the chosen time domain.
+     */
+    readonly interpolation?: "sampled" | "LINEAR" | "STEP";
+
+    /**
+     * The times default to output seconds. Choose source for authored
+     * cuts inside this occurrence. Each bound cut then reads its exact
+     * source second on both sides, even after non-integral retiming.
+     */
+    readonly timeDomain?: "source" | "output";
+  }
+
+  /**
+   * Bind one admitted native motion to an exclusive Render model. Sample
+   * the player's final joint transforms and mesh weights in clip seconds.
+   * Root travel uses translation and rotation. The player ignores pose root
+   * scale. The caller owns the model and reserves it until the lease expires.
+   */
+  export function prepareMotion(
+    props: IMotion,
+  ): IAutoMovieResult<IAutoMovieExportSource.IClip, IAutoMovieExportError, null> {
+    return prepareExportMotion(props);
+  }
+
+  /** A native clip and a dedicated model object built from the same generation. */
+  export interface IMotion {
+    /** Delivery address of the model or its staged placement. */
+    readonly source: readonly ["model", string] | readonly ["scene", string, "placement", string];
+    /** Generated model supplying the rigid hierarchy and target order. */
+    readonly model: IAutoMovieModel;
+    /** Detached, exclusively owned playback instance. */
+    readonly target: IAutoMovieRenderModelObject;
+    /** One motion cycle on its original clock. */
+    readonly motion: IAutoMovieMotion;
+    /** Clinical joint axes used by the original player. */
+    readonly jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+    /** Apply joint limits in the same order as playback. Defaults to false. */
+    readonly clampToRom?: boolean;
+    /** Clinical neutral frames of the playback instance. */
+    readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+    /** Additional mandatory contact, handoff or extremum seconds on this cycle. */
+    readonly times?: readonly number[];
+  }
+
   /**
    * Capture a hard-cut clock once, without acquiring any models or resources.
    * Refuse gaps, overlaps and subframe spans. Acquire each requested generation
@@ -86,7 +196,7 @@ export namespace AutoMovieRenderExport {
 
   /** Immutable evaluated occurrence. Share an ID only by sharing the same record. */
   export interface IStage extends Pick<IAutoMovieExportSource.IShot,
-    "camera" | "aspectRatio" | "topology"> {
+    "camera" | "aspectRatio" | "crop" | "topology"> {
     /** Stage with inherited opening state already applied. */
     readonly scene: IAutoMovieScene;
 
@@ -96,7 +206,34 @@ export namespace AutoMovieRenderExport {
      */
     readonly clip: IAutoMovieExportSource.IClip | null;
 
-    /** Report every unrepresented track. The adapter adds the shot scope. */
+    /**
+     * Omitted native tracks. The adapter reports the ones active in the
+     * selected range without publishing cue content or loading resources.
+     */
+    readonly omitted?: Pick<IAutoMovieShot,
+      "surfaceGraphics" | "practicalSurfaces" | "flames" | "polygonBodyCues" | "footfalls" | "cameraIntent">;
+
+    /** Report other unrepresented tracks. The adapter adds the shot scope. */
     readonly outcomes: readonly IAutoMovieExportOutcome[];
+  }
+
+  /**
+   * Bind admitted camera and light tracks on one non-looping occurrence.
+   * Attach the clip to the staged scene or include it in prepareClip's
+   * additional list. Static properties stay on the inherited opening scene.
+   * Supply already composed channels for looping or layered motion.
+   */
+  export function prepareOptics(
+    props: IOptics,
+  ): IAutoMovieResult<IAutoMovieExportSource.IClip, IAutoMovieExportError, null> {
+    return prepareExportOptics(props);
+  }
+
+  /** Camera and lights on a single pinned occurrence's affine playback clock. */
+  export interface IOptics extends Pick<IClip, "id" | "duration" | "clock"> {
+    /** Resolved opening stage, including inherited photometric settings. */
+    readonly scene: Pick<IAutoMovieScene, "id" | "cameras" | "lights">;
+    /** Native tracks from the same admitted shot. */
+    readonly shot: Pick<IAutoMovieShot, "camera" | "cameraMotion" | "lightMotions">;
   }
 }

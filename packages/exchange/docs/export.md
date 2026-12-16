@@ -2,6 +2,8 @@
 
 Use `AutoMovieExport.admit` from `@automovie/exchange` to check a proposed glTF or GLB delivery before resolving files or writing bytes. Browser and Node callers use `IAutoMovieExportRequest` and `IAutoMovieExportSource` from `@automovie/interface`. The source keeps the requested generation immutable until disposal.
 
+[Compare recipient formats](#compare-recipient-formats) before choosing a container, weight limit or external conversion.
+
 ## Check a staged selection
 
 This example requests rest geometry for two placements. They can share a model while keeping separate transforms. The second placement contributes only its wheel geometry. The profile permits geometry approximation with a sampled position error of at most 0.1 mm.
@@ -184,13 +186,44 @@ The recipient uses linear blend skinning. Replacing dual-quaternion blending req
 
 Imported appearances and additional surface layers need further conversion support. Choose a staged scene to include cameras and lights.
 
+### Capture a committed shape edit
+
+While the editor holds one committed revision stable, call `AutoMovieExport.captureShape({ revision, model, frame, parts, weights, captureBytes })`. Pass the immutable template as `model` and the remaining capture allowance in bytes. A failed result contains located errors and no captured shape.
+
+1. Give `frame` the edited rest positions in metres and matching normals in master vertex order. Include the changed joint-local `restTransforms` and clinical `restFrames` from the same edit.
+2. List every mesh piece of the master in `parts`. For a single complete mesh in master order, use `[{ id: partId, vertices: null }]`. Otherwise give each part a `Uint32Array` mapping its local vertices to master indices. Repeat indices at seams. All pieces must share the master's coordinate frame.
+3. Supply relative `frame.morphDeltas` in the template's target order. Use strictly increasing master indices for sparse support and `null` for dense support. Keep empty regional targets in their original slots. Supply a weight for every slot, including driven targets.
+4. On success use `value.model` instead of the template in the acquired generation. Match `value.revision`, charge `value.captureBytes` once, return `value.weights` from `morphWeights` for the edited parts and apply `value.restFrames` when binding their motion. Keep other models' and parts' own weights.
+
+The editor can reuse its evaluated frame arrays after capture. The captured model still shares unchanged template data. Keep that data and the captured values stable until the generation is released.
+
 ## Match the recipient
 
 Supply texture coordinates for every textured surface. Images, samplers and textures have separate identities, so two uses of one image can differ in wrapping or filtering. For scaled or offset UVs, declare `KHR_texture_transform` on the recipient. The current conversion rejects rotated mappings. Normal maps require a representable tangent frame, uniform placement and part scales and untransformed normal map coordinates.
 
 Declare each material extension supported by the recipient in `target.extensions`. Transmission, index of refraction, clearcoat, specular, sheen, anisotropy and volume use their respective `KHR_materials_*` extensions. A volume requires positive transmission and thickness and a consistently wound, closed manifold after conversion. A zero attenuation color channel needs a separate treatment of zero light travel and is refused.
 
-Supply the camera viewport width divided by height as `aspectRatio`. The active camera defaults to the first staged camera. Declare `KHR_lights_punctual` on recipients that support it. Point and spot lights require explicit approximation permission because near-field and cutoff behavior varies between recipients. A spot also needs `target.spotPenumbra` in (0, 1] to choose the transition fraction. A cone whose edges collapse in float32 cannot be delivered this way. Area emitters, environment maps, shadow maps, exposure and tone mapping require independent omission decisions.
+### Cameras and lights
+
+Supply the camera viewport width divided by height as `aspectRatio`. Select the active camera by ID or use the first staged camera. The source camera's vertical `fovY` is in degrees. Exchange converts it to glTF `yfov` in radians. Supply positive near and far distances in metres that remain ordered at float32 precision. The camera and aimed lights look along local −Z.
+
+For a scene or shot, specify `crop` as normalized pixel edges `{ left, top, right, bottom }` measured from the top left of the uncropped projection. A nonempty window must lie inside the full frame. A partial crop goes into the camera's `extras.crop` and, for a production, the shot entry in `timeline.json`. Standard glTF viewers still show the full projection. Allow `unsupported` for `crop` only if the recipient can apply that window separately or the uncropped view is acceptable.
+
+Declare `KHR_lights_punctual` on recipients that support it. Directional light intensity uses lux. Point and spot intensity uses candela. Set a positive range in metres or use zero for an unlimited source, which omits the glTF range. Point and spot lights require explicit approximation permission because near-field and cutoff behavior varies between recipients. A spot's static `coneAngle` is its outer half-angle in degrees. Set `target.spotPenumbra` in (0, 1] to choose the transition fraction. The inner half-angle equals the outer half-angle times `1 - spotPenumbra`. A cone whose edges collapse in float32 cannot be delivered this way.
+
+Address camera motion with `["scene", sceneId, "camera", cameraId]` and light motion with `["scene", sceneId, "light", lightId]`. Use ordinary node channels for translation and rotation. For the following properties, declare `KHR_animation_pointer` in `target.extensions` when exporting tracks. A snapshot instead bakes the selected values and needs permission to bake `animation`. Punctual lights require their extension in either case.
+
+| Channel path | Values returned by the clip sampler | Animation error metric |
+| --- | --- | --- |
+| `yfov` | One vertical field of view in radians | `angle-rad` |
+| `color` | Three linear RGB components from zero to one | `linear-rgb` |
+| `intensity` | One nonnegative intensity in the source light's units | `illuminance-lux` for directional, `intensity-cd` for point and spot |
+| `range` | One positive distance in metres for a point or spot with a finite range | `position-m` |
+| `coneAngle` | One outer spot half-angle in radians. Exchange derives the inner angle. | `angle-rad` |
+
+Use `STEP`, `LINEAR` or `sampled` for these properties. A nonlinear optical curve needs sampled evaluation. Compare projected landmarks at the centre and corners after import. Check cone edges and illumination separately. Preserving a field value cannot certify a pixel or illuminance budget. Report unsupported area emitters, environment lighting, shadows, exposure and tone mapping separately. Supply outcomes for other unrepresented effects such as focus changes and depth of field.
+
+For native shot tracks use `AutoMovieRenderExport.prepareOptics({ id, duration, clock, scene, shot })` from `@automovie/render`. Supply the resolved opening scene and one non-looping occurrence. The adapter reads camera translation and rotation and the shot's punctual light tracks. It converts spot half-angles from degrees to radians. For a changing field of view, supply a separate `yfov` channel directly. Keep unchanged parameters on the staged scene.
 
 ## Choose a clock
 
@@ -205,7 +238,7 @@ Select the evaluation on the request and provide a matching generation.
 
 Snapshots use seconds on a bound evaluation. Clip spans include the terminal sample. Give repeated spans of one clip distinct output names. Production frames count from zero and ranges exclude the end frame. Supply contiguous segments clipped to the requested output interval. A staged node with both pose and motion needs one binding removed, even when a viewer would prefer motion. Keep camera, light and placement IDs unique across the same scene, including generated joint addresses.
 
-For timed delivery, supply the bound clip's `channels` and `sample(seconds, side)`. Resolve constraints, attachments and retiming before exposing the final local translations, rotations, scales or morph weights. Use structured paths from the report to address the selected hierarchy. A rigid joint accepts translation and rotation. Use the weighted helper's separate `stretch` path for scale so rigid descendants keep their frame. A snapshot writes the evaluated pose directly on nodes and needs permission to bake `animation`.
+For timed delivery, supply the bound clip's `channels` and `sample(seconds, side)`. Resolve constraints, attachments and retiming before exposing the final local translations, rotations, scales, morph weights or [optical properties](#cameras-and-lights). Use structured paths from the report to address the selected hierarchy. A rigid joint accepts translation and rotation. Use the weighted helper's separate `stretch` path for scale so rigid descendants keep their frame. A snapshot writes the evaluated pose directly on nodes and needs permission to bake `animation`.
 
 Declare every change of law and mandatory verification time in the channel's `times`. At each such time and at the clipped endpoints, return the actual value for `at` and the corresponding one-sided limits for `before` and `after`. Use the exact supplied second for all three. For a clip with `n` distinct boundaries including both endpoints, reserve `3n - 2` evaluations for these checks. A [posed comparison of changed influences](#deliver-a-model-at-rest) also checks each intervening midpoint, adding `n - 1` evaluations. Adaptive channels can reuse those samples. Cubic derivatives and further refinement also consume `limits.samples`. One snapshot costs one evaluation. All occurrences share the limit.
 
@@ -213,7 +246,7 @@ Declare every change of law and mandatory verification time in the channel's `ti
 | --- | --- |
 | `LINEAR` | Interpolate vectors linearly and rotations along the shortest spherical arc. Add an intermediate orientation for a half-turn or if float32 rounding changes which arc is shortest. |
 | `STEP` | Hold each value up to the next key. The value at a jump owns the right side. Jump times must survive float32 encoding exactly. |
-| `CUBICSPLINE` | Supply nonrotation Hermite channels with incoming and outgoing derivatives per clip second after retiming. Times, values and rates must survive float32 encoding exactly. |
+| `CUBICSPLINE` | Supply Hermite translations, scales or morph weights with incoming and outgoing derivatives per clip second after retiming. Times, values and rates must survive float32 encoding exactly. |
 | `sampled` | Give a continuous evaluator, a sampled animation budget for each local metric and permission to bake. Sampled error cannot certify the whole interval. |
 
 At a half-turn two spherical arcs are equally short. Exchange compares the sign of the unit quaternion dot product before and after rounding the components to float32. It refuses zero and a sign change. The dot product itself uses JavaScript number precision. A reader that rounds each product or accumulates in another order can still choose a different arc near zero. Supply a key on the intended path and inspect intermediate orientations in the recipient.
@@ -221,6 +254,8 @@ At a half-turn two spherical arcs are equally short. Exchange compares the sign 
 ## Deliver a hard-cut production
 
 Use `AutoMovieRenderExport.prepareProduction` from `@automovie/render` with a prepared timeline and an evaluator that can advance inherited state from the film opening. Bind each occurrence at its original opening before trimming the requested range. Declare a held stage explicitly. Gaps, overlaps, changes in topology within a shot and transitions between simultaneous layers are unsupported.
+
+Provide the original `surfaceGraphics`, `practicalSurfaces`, `flames`, `polygonBodyCues` and `footfalls` that the stage cannot carry in `IStage.omitted`. Render reports omitted cues active in the selected range. List other unrepresented tracks in `IStage.outcomes`. Keep the occurrence prefix out of these paths. Render adds it when it binds the stage.
 
 Exchange writes `shot-{origin}/scene.glb` or `shot-{origin}/scene.gltf` and its resources for each occurrence. The origin is the original opening frame, so repeated uses of a shot have distinct paths. Read `timeline.json` for the rational frame rate, half-open frame intervals, selected camera and local sample times. The last pose holds through the final displayed frame. An unchanged STEP channel may omit a redundant terminal key when its time would round. The manifest still determines the duration. A real jump at that instant requires an exact time. A standard glTF reader opens one shot at a time. An application must read the timeline to play the cuts.
 
@@ -232,7 +267,9 @@ Check the recipient's own frame mapping. The Blender 5.2.6 glTF node importer pl
 
 Acquire an immutable lease or transfer detached data synchronously. The opaque revision must change when geometry, topology, pose, bound evaluation, frame clock, resolved detail or resource identity changes. A model ID alone cannot identify those inputs. Pair edited geometry with its matching rest data and pose. An editor that cannot isolate the generation must return `null`. Implement `generation.release` to free the pinned inputs. Exchange calls it on refusal after acquisition, on disposal or after writing.
 
-Supply admitted model and scene records. For project resources provide the approved media type, positive byte length, redistribution decision and SHA-256 digest. Use PNG or JPEG project textures with straight alpha and UV coordinate `v = 0` at the first file row. Declare the matching media type and set `texture` to `{ row: "first", premultiplied: false }`. Embedded PNGs and project resources must use distinct IDs. Repeated embedded IDs must identify the same data. Protect reports as project data because they contain source identifiers.
+Supply admitted model and scene records. If a prop is in `generation.props`, its model joins the same ID space as `generation.models`. Declare each model once. Keep placement, camera and light IDs distinct from the playback addresses generated for articulated parts.
+
+For project resources provide the approved media type, positive byte length, redistribution decision and SHA-256 digest. Use PNG or JPEG project textures with straight alpha and UV coordinate `v = 0` at the first file row. Declare the matching media type and set `texture` to `{ row: "first", premultiplied: false }`. Embedded PNGs and project resources must use distinct IDs. Repeated embedded IDs must identify the same data. Protect reports as project data because they contain source identifiers.
 
 ## Read loss decisions
 
@@ -249,3 +286,53 @@ For clip animation the witness starts with the kind of comparison and the interp
 | `observed-curve` | An additional observation gave a larger residual, for example at another joint's key or a skinned surface's midpoint. |
 
 A single sample supplies all channels. Exchange checks additional observations against the encoded curve and rejects a contradiction of the declared law even if a large approximation budget would cover the difference. Numeric limits use the full measured residual. A verification sample cannot establish accuracy throughout the interval. These animation findings have `bound: null`, so a continuous animation budget fails. If refinement runs out of samples or time precision, the error remains unresolved. Contradictory one-sided values identify an invalid playback law independently.
+
+## Compare recipient formats
+
+Choose glTF 2.0 JSON (`gltf`) or its binary container (`glb`). These are the only writers in `AutoMovieExport` and the CLI. Exchange can read VRM humanoid assignments, including legacy names. That input support gives no VRM or VRMA output capability.
+
+The first table describes the current Node and browser SDK. The CLI runs in Node. “Tested” identifies a conversion checked by an independent reader in a unit fixture. A fixture covers the named behavior only. Full character fidelity and compatibility with any particular editor remain unknown until checked in that editor.
+
+| Subject and recipient | Tested conversion | Limits and loss |
+| --- | --- | --- |
+| Static architectural prop in glTF Transform | Two nested placements share a mesh. Editing the second moves it from X = 4 to 2 metres while the first stays at −3 metres. | The recipient gets realized triangles. Construction history and parametric variants stay in the project. Check UV seams and each placement's world-space error. |
+| Humanoid rig in glTF Transform | A synthetic bend depends on the fifth of eight influences. Reducing to four would discard 25% of the total weight, so the request without permission fails. | Exchange accepts palettes of 1 to 65,536 joints and writes four or eight slots per vertex. A recipient may accept less. See [skin and corrective losses](#deliver-a-model-at-rest) before relying on morph weights, helper bones or linear blending. Humanoid roles and expression rules need a separate mapping. |
+| Part-skinned animal in glTF Transform | A mesh bound to a moving part retains the stored bind even when the joint's own surface is excluded. The fixture uses a triangle and a rigid link. | Part skins have four slots per vertex. Test the deformation against the moving link. A whole animal and its procedural gait are outside that fixture. |
+| Multi-shot production in a timeline-aware reader | The fixture reconstructs a five-frame cut at 24000/1001 fps with a one-frame opening. It reads shot animations using glTF Transform and checks the manifest separately. | Cameras belong to staged shots. Keep [the manifest](#deliver-a-hard-cut-production) for active camera, timing and repeated occurrences. A single glTF viewer has no cut list. Simultaneous transition layers are unsupported. |
+
+For any row, check [materials, textures and lights](#match-the-recipient) against the recipient's actual extension support. Preserve the report beside the files for source revision, basis, scale, resource identities and feature decisions. A file alone does not establish redistribution rights.
+
+### Candidates for a named recipient
+
+“Native” describes a representation in the cited specification or implementation. “Loss” identifies a feature the proposed route cannot preserve. All conversions in this table are unimplemented and untested in AutoMovie. Treat unmeasured recipient limits as unknown. Never infer a joint limit from a filename or assume that a second weight bank survives import.
+
+| Candidate and reason to reopen | Native fit | Loss or refusal case |
+| --- | --- | --- |
+| VRM 1.0 when an avatar application requires humanoid roles and usage metadata | One skinned humanoid with [required bone assignments](https://github.com/vrm-c/vrm-specification/blob/94e82dd346fa6cf0337c4421728640e5252dd38e/specification/VRMC_vrm-1.0/humanoid.md), [model terms](https://github.com/vrm-c/vrm-specification/blob/94e82dd346fa6cf0337c4421728640e5252dd38e/specification/VRMC_vrm-1.0/meta.md) and [expressions](https://github.com/vrm-c/vrm-specification/blob/94e82dd346fa6cf0337c4421728640e5252dd38e/specification/VRMC_vrm-1.0/expressions.md). Check morph, material and UV bindings, binary thresholds and blink, gaze and mouth overrides. | Reject a part-skinned animal without the required hierarchy. Test the avatar reader's influence count and material support, including MToon where requested. Omit scene instances, cameras and cuts only with permission. Deliver motion separately. |
+| VRMA 1.0 when a second avatar must play a transferable performance | [Humanoid animation](https://github.com/vrm-c/vrm-specification/blob/94e82dd346fa6cf0337c4421728640e5252dd38e/specification/VRMC_vrm_animation-1.0/README.md#L127-L165) over a VRM T-pose, hips translation, bone rotations, expression values and gaze. The destination supplies the avatar, skin and materials. | A clip requiring joint scale or translation of a non-hips humanoid bone cannot transfer directly. Reject a moving animal link or a camera cut as avatar motion. Check custom expression names on both avatars. Keep clip rights and source identity separately. |
+| USD and UsdSkel when a scene editor needs [references, instances and variants](https://github.com/PixarAnimationStudios/OpenUSD/blob/ab07024aeea89536be6a150ec7464fa73aaf27a2/pxr/usd/usd/prim.h) or editable rigs | Repeated props can share an asset. Map humanoid or part joints to [ordered skeletons and binds](https://github.com/PixarAnimationStudios/OpenUSD/blob/ab07024aeea89536be6a150ec7464fa73aaf27a2/pxr/usd/usdSkel/skeleton.h), [weight primvars and blend shapes](https://github.com/PixarAnimationStudios/OpenUSD/blob/ab07024aeea89536be6a150ec7464fa73aaf27a2/pxr/usd/usdSkel/bindingAPI.h#L248-L310) and [animation](https://github.com/PixarAnimationStudios/OpenUSD/blob/ab07024aeea89536be6a150ec7464fa73aaf27a2/pxr/usd/usdSkel/animation.h). Joint index and weight arrays need matching interpolation and element size. | A composed stage with animated cameras alone cannot reconstruct the film's shot choices or procedural corrective laws. Require an explicit edit mapping. Check material translation, independent overrides, joint limits, layer dependencies and source revision after composition. |
+| FBX only for a named editor and version that require it | An external Blender conversion can target a skinned character with [shape channels and sampled animation](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/scripts/addons_core/io_scene_fbx/export_fbx_bin.py). The inspected writer sets [binary version 7400](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/scripts/addons_core/io_scene_fbx/fbx_utils.py#L23). | Reject a request to retain live procedural drivers or the complete cut list through a baked take. Measure instance sharing, bone axes, bind matrices, weight counts, shape ranges, cameras, materials and key timing in the requested editor. Record the source report and converter options. |
+| OBJ and MTL when a surface tool accepts only static meshes | A [static prop](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/io/wavefront_obj/exporter/obj_export_mesh.cc) with positions, faces, normals, UVs and material assignments. Agree on units, axes and texture paths separately. | Expand instances for this route. Reject an editable skinned animal, corrective controls, cameras or animation. A frozen pose needs explicit baking permission. Check each material translation and keep unit, revision and texture provenance outside OBJ. |
+
+### Reproduce the comparisons
+
+From the repository root with the locked dependencies installed, run these focused fixtures. They operate in memory. The VRM suite checks input mapping only.
+
+```powershell
+pnpm automovie export --help
+pnpm --filter @automovie/exchange test exportGeometry.test.ts exportSkin.test.ts exportAnimation.test.ts exportStagedScene.test.ts exportProduction.test.ts vrmHumanoidBones.test.ts --maxWorkers=1
+pnpm --filter @automovie/render test src/internal/export-gltf/exportCameraLight.test.ts src/internal/export-production/exportProduction.test.ts --maxWorkers=1
+```
+
+Check that help lists only `--format glb|gltf`. The fixtures use glTF Transform 4.5.0 for reimport and Khronos glTF Validator 2.0.0-dev.3.10 for structural checks. To inspect files manually, run the [box example](#run-the-production-command) in a production. Import `figure/scene.glb` and `parts/scene.gltf` separately with their adjacent resources. Compare the local extents of 0.5, 0.25 and 1 metre in X, Y and Z and verify that the second import resolves its buffer without the first folder.
+
+For a future candidate, repeat its positive and refusal cases above. Require the consumer to name the reader version and host before conversion. Pin the converter build, source revision, executable digest, options and reader revision for each run. Recheck after any change. The following are source pins and proposed import procedures. They do not certify a binary release.
+
+| Recipient and proposed host | Independent import and redistribution checks |
+| --- | --- |
+| VRM and VRMA in a browser | Register [VRMLoaderPlugin](https://github.com/pixiv/three-vrm/blob/52e006029a3180f004a3fcbcdbfe2cb8ee193d89/packages/three-vrm/src/VRMLoaderPlugin.ts) and [VRMAnimationLoaderPlugin](https://github.com/pixiv/three-vrm/blob/52e006029a3180f004a3fcbcdbfe2cb8ee193d89/packages/three-vrm-animation/src/VRMAnimationLoaderPlugin.ts) with Three.js GLTFLoader. Open each avatar, inspect roles and metadata, then play the same clip on both and compare hips, gaze and simultaneous blink and speech. Retain [MIT notices](https://github.com/pixiv/three-vrm/blob/52e006029a3180f004a3fcbcdbfe2cb8ee193d89/LICENSE) when redistributing the reader. Verify avatar and motion permissions independently. |
+| USD on a desktop workstation | Open the stage in OpenUSD, switch variants and resolve all layers. Import the selected composition into [Blender's USD skeleton reader](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/io/usd/intern/usd_reader_skeleton.cc) and compare rest, bent joints and an active blend shape. The pinned OpenUSD source uses the [Tomorrow Open Source Technology License 1.0](https://github.com/PixarAnimationStudios/OpenUSD/blob/ab07024aeea89536be6a150ec7464fa73aaf27a2/LICENSE.txt). Check its license, modification, attribution and NOTICE requirements before distributing binaries or source. |
+| FBX through a separately installed desktop converter | Import the GLB in the pinned Blender build. Set units, axes, bake step and key simplification explicitly. Export FBX, evaluate the take with [ufbx](https://github.com/bqqbarbhg/ufbx/blob/29903ab594e6c569e41ec1bf683aff23a5356116/ufbx.h) and reopen it in the named editor. Compare joint and surface positions between keys as well as at keys. Retain the [ufbx MIT notice](https://github.com/bqqbarbhg/ufbx/blob/29903ab594e6c569e41ec1bf683aff23a5356116/LICENSE) when using that license option. |
+| OBJ through a desktop converter, read in a browser | Export the static selection and MTL together. Load the MTL and its images first, then supply those materials to [OBJLoader](https://github.com/mrdoob/three.js/blob/r187/examples/jsm/loaders/OBJLoader.js). Compare winding, seams, extents and material boundaries. Retain the [Three.js MIT notice](https://github.com/mrdoob/three.js/blob/r187/LICENSE) if distributing the reader. |
+
+Keep native converters external to Human and Core. The cited Blender exporters carry GPL-2.0-or-later notices. Keep Blender separately installed and review license and source obligations before redistributing it or its components. Clear third-party models, textures and motion rights separately. Require explicit conversion through the same admission, permissions, budgets and [loss report](#read-loss-decisions) as the original delivery. Preserve source-to-recipient identifiers and report losses from each stage. Refuse a required feature or bound that the recipient cannot verify.

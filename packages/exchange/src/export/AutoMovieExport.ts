@@ -1,13 +1,18 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
+  IAutoMovieModel,
+  IAutoMovieRestFrame,
   IAutoMovieResult,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { admitExport } from "../internal/delivery/admission/admitExport";
+import { captureEditedShape } from "../internal/delivery/shape/captureEditedShape";
 
 /** Portable delivery of admitted models and staged performances. */
 export namespace AutoMovieExport {
@@ -31,5 +36,139 @@ export namespace AutoMovieExport {
     props: IProps,
   ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
     return admitExport(props);
+  }
+
+  /** An evaluated master mesh. Its owner can reuse the arrays after capture. */
+  export interface IShapeFrame {
+    /** Packed metre-space rest coordinates in master vertex order. */
+    readonly positions: Float64Array;
+
+    /**
+     * Packed rest normals in master order. Delivery normalizes the selected
+     * directions, reports conversion residuals and refuses zero directions.
+     */
+    readonly normals: Float64Array;
+
+    /** Joint-local rest updates, including the new joint centres. */
+    readonly restTransforms?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieTransform>>;
+
+    /** Clinical angle updates for composing motion against the edited rig. */
+    readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+
+    /** Transported relative deltas, in the template's target order. */
+    readonly morphDeltas?: readonly IShapeDelta[];
+  }
+
+  /** One transported corrective or expression, before the pose and skin. */
+  export interface IShapeDelta {
+    /**
+     * Stable target identity.
+     *
+     * @minLength 1
+     */
+    readonly name: string;
+
+    /** Strictly increasing master indices, or null for dense support. */
+    readonly indices: Uint32Array | null;
+
+    /** One relative xyz displacement per supported vertex, in metres. */
+    readonly positions: Float32Array;
+
+    /** Relative normal components on the same support, null for no change. */
+    readonly normals: Float32Array | null;
+  }
+
+  /** Correspondence to an immutable mesh part of the template. */
+  export interface IShapePart {
+    /** Part ID in the template. */
+    readonly id: string;
+
+    /**
+     * Master vertex for each part vertex. Repetitions describe seams. Null
+     * means the complete master in order. Both use the same local frame.
+     */
+    readonly vertices: Uint32Array | null;
+  }
+
+  /** One coherent committed edit, captured while its producer holds it stable. */
+  export interface IShape {
+    /**
+     * Provider-owned generation covering template topology, edit and weights.
+     *
+     * @minLength 1
+     */
+    readonly revision: string;
+
+    /**
+     * Admitted immutable template. Unchanged ordinary arrays stay shared.
+     * A prepared mesh can expose lazy attributes that retire the original
+     * typed buffers on first read. Capture detaches those columns for every
+     * part, including unedited siblings, without invoking the getters.
+     */
+    readonly model: IAutoMovieModel;
+
+    /** Reusable frame, structurally compatible with the Human shape evaluator. */
+    readonly frame: IShapeFrame;
+
+    /**
+     * Every piece of this master, with the same ordered target identities.
+     *
+     * @minItems 1
+     */
+    readonly parts: readonly IShapePart[];
+
+    /**
+     * Evaluated weights for every target, including driven and empty ones.
+     * The Human evaluator writes an explicit undefined for an inactive
+     * expression. It means zero only for undriven targets. Never omit slots.
+     */
+    readonly weights: ArrayLike<number | undefined>;
+
+    /**
+     * Remaining allowance for detached numeric payloads. Count eight bytes
+     * per ordinary array entry or scalar and the actual byte length of copied
+     * typed arrays. This excludes temporary indexes and object overhead.
+     *
+     * @minimum 1
+     * @maximum 9007199254740991
+     * @multipleOf 1
+     */
+    readonly captureBytes: number;
+  }
+
+  /** Owned edits over an immutable template. Keep the result stable through delivery. */
+  export interface ICapturedShape {
+    /** The same committed generation used to compose its clips. */
+    readonly revision: string;
+
+    /** Include this model in the acquired generation instead of the template. */
+    readonly model: IAutoMovieModel;
+
+    /** Apply these clinical overrides when preparing the edited motion evaluator. */
+    readonly restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+
+    /** Supply these defaults through the generation's morphWeights for the edited parts. */
+    readonly weights: Float64Array;
+
+    /**
+     * Charge these detached numerical bytes to the generation exactly once.
+     *
+     * @minimum 1
+     * @maximum 9007199254740991
+     * @multipleOf 1
+     */
+    readonly captureBytes: number;
+  }
+
+  /**
+   * Detach an edited rest shape synchronously, before the producer evaluates
+   * another frame. Capture inside the same lease as the immutable template.
+   * Keep ordinary template inputs pinned. Delivery rebuilds inverse binds
+   * from the edited skeleton and reports any unrepresentable live drivers.
+   */
+  export function captureShape(
+    props: IShape,
+  ): IAutoMovieResult<ICapturedShape, IAutoMovieExportError, null> {
+    return captureEditedShape(props);
   }
 }

@@ -10,4 +10,5 @@ export type AutoMovieExportMetric =
   | "discarded-weight"
   | "linear-rgb"
   | "projection-px"
+  | "intensity-cd"
   | "illuminance-lux";

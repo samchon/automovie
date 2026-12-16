@@ -1,3 +1,5 @@
+import type { IAutoMovieDeliveryCrop } from "../cinematics/IAutoMovieDeliveryCrop";
+import type { IAutoMovieExportError } from "../errors/IAutoMovieExportError";
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
 import type { IAutoMovieProductionFrameRate } from "../production/timeline/IAutoMovieProductionFrameRate";
@@ -109,11 +111,13 @@ export namespace IAutoMovieExportSource {
      * Evaluate every channel at one source time. Return arrays in channel
      * order, borrowed until the next call. The two limits are distinct from
      * the value at the cut and must use the exact cut, never a time offset.
+     * Return a located export error when the selected hierarchy cannot
+     * represent the evaluated frame. This stops subsequent reads.
      */
     readonly sample?: (
       seconds: number,
       side: "before" | "at" | "after",
-    ) => readonly ArrayLike<number>[];
+    ) => readonly ArrayLike<number>[] | IAutoMovieExportError;
   }
 
   /** A prepared channel in the final hierarchy's parent frame. */
@@ -130,8 +134,17 @@ export namespace IAutoMovieExportSource {
      */
     readonly source: readonly string[];
 
-    /** Metre translation, xyzw unit quaternion, local scale or target-order weights. */
-    readonly path: "translation" | "rotation" | "scale" | "weights";
+    /**
+     * Metre translation, xyzw unit quaternion, local scale or target-order
+     * weights. A ["scene", sceneId, "camera", id] may also animate vertical
+     * yfov in radians. A ["scene", sceneId, "light", id] accepts linear RGB,
+     * intensity in lux (directional) or candela (local), finite positive
+     * range in metres or spot outer half-angle in radians. Optical properties
+     * require KHR_animation_pointer outside snapshots. Use sampled for
+     * nonlinear optical curves to check each encoded endpoint.
+     */
+    readonly path: "translation" | "rotation" | "scale" | "weights"
+      | "yfov" | "intensity" | "range" | "color" | "coneAngle";
 
     /**
      * A producer guarantee on the composed channel. STEP holds the value
@@ -264,6 +277,9 @@ export namespace IAutoMovieExportSource {
      * @exclusiveMinimum 0
      */
     readonly aspectRatio: number;
+
+    /** Normalized delivery window inside the uncropped gate. */
+    readonly crop?: IAutoMovieDeliveryCrop;
 
     /**
      * Composed binding in seconds since origin, or null to hold an already

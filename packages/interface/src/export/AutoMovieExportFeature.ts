@@ -12,6 +12,7 @@ export type AutoMovieExportFeature =
   | "material"
   | "texture"
   | "camera"
+  | "crop"
   | "light"
   | "area-light"
   | "shadow"

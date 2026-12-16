@@ -1,3 +1,4 @@
+import type { IAutoMovieDeliveryCrop } from "../cinematics/IAutoMovieDeliveryCrop";
 import type { IAutoMovieExportEvaluation } from "./IAutoMovieExportEvaluation";
 import type { IAutoMovieExportOptions } from "./IAutoMovieExportOptions";
 
@@ -15,6 +16,9 @@ export interface IAutoMovieExportScene extends IAutoMovieExportOptions {
    * @exclusiveMinimum 0
    */
   readonly aspectRatio?: number;
+
+  /** Normalized top-left display window within the full, uncropped projection. */
+  readonly crop?: IAutoMovieDeliveryCrop;
 
   /** Active camera ID, defaulting to the first staged camera. */
   readonly camera?: string;

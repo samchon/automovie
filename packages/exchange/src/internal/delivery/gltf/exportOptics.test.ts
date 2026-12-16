@@ -1,0 +1,253 @@
+import assert from "node:assert/strict";
+import type {
+  IAutoMovieExportAdmission,
+  IAutoMovieExportError,
+  IAutoMovieExportFile,
+  IAutoMovieExportOutcome,
+  IAutoMovieExportScene,
+  IAutoMovieExportSource,
+  IAutoMovieScene,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+import { describe, test } from "vitest";
+
+import { AutoMovieExport } from "../../../index";
+import { checkGltfFiles } from "../../test/export/checkGltfFiles";
+
+const request: IAutoMovieExportScene = {
+  type: "scene", scene: "studio", aspectRatio: 2, revision: "pin",
+  evaluation: { type: "clips", clips: [{ id: "take", start: 0, end: 1 }] },
+  target: { format: "gltf", recipient: "glTF Object Model",
+    extensions: ["KHR_lights_punctual", "KHR_animation_pointer"], influences: 4, spotPenumbra: 0.25 },
+  limits: { outputBytes: 16384, captureBytes: 4096, samples: 4 },
+  required: ["camera", "light", "animation"],
+  budgets: [
+    { feature: "animation", metric: "angle-rad", maximum: 1e-7, coverage: "sampled" },
+    { feature: "animation", metric: "intensity-cd", maximum: 0, coverage: "sampled" },
+    { feature: "animation", metric: "illuminance-lux", maximum: 0, coverage: "sampled" },
+    { feature: "animation", metric: "linear-rgb", maximum: 0, coverage: "sampled" },
+  ],
+  allow: [
+    { source: null, feature: "light", loss: "approximated" },
+    { source: null, feature: "animation", loss: "approximated" },
+    { source: null, feature: "animation", loss: "baked" },
+  ],
+};
+
+const camera: string[] = ["scene", "studio", "camera", "hero"];
+const spot: string[] = ["scene", "studio", "light", "lamp"];
+const sun: string[] = ["scene", "studio", "light", "sun"];
+const channels: IAutoMovieExportSource.IChannel[] = [
+  { source: camera, path: "yfov", interpolation: "LINEAR", times: [0, 1] },
+  { source: spot, path: "intensity", interpolation: "LINEAR", times: [0, 1] },
+  { source: spot, path: "color", interpolation: "LINEAR", times: [0, 1] },
+  { source: spot, path: "coneAngle", interpolation: "LINEAR", times: [0, 1] },
+  { source: spot, path: "range", interpolation: "LINEAR", times: [0, 1] },
+  { source: sun, path: "intensity", interpolation: "LINEAR", times: [0, 1] },
+];
+
+function sample(t: number): number[][] {
+  return [[(1 - t) * (Math.PI / 2) + t * (Math.PI / 3)], [4 + 4 * t], [1, t, 0.5], [0.4 + t * 0.4], [2 + 6 * t], [10 - 8 * t]];
+}
+
+async function prepare(
+  options: Partial<IAutoMovieExportScene>,
+  read: NonNullable<IAutoMovieExportSource.IClip["sample"]>,
+  tracks: readonly IAutoMovieExportSource.IChannel[] = channels,
+): ReturnType<IAutoMovieExportAdmission["prepare"]> {
+  const transform: IAutoMovieTransform = {
+    translation: { x: 0, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+  };
+  const scene: IAutoMovieScene = {
+    id: "studio", name: null, nodes: [],
+    cameras: [{ id: "hero", transform, fovY: 90, near: 1, far: 20,
+      depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.01 } }],
+    lights: [
+      { id: "sun", type: "directional", transform, intensity: 10, color: { r: 1, g: 1, b: 1, a: null, hex: null } },
+      { id: "lamp", type: "spot", transform, intensity: 4, coneAngle: 30, range: 2,
+        color: { r: 1, g: 0, b: 0.5, a: null, hex: null } },
+    ],
+  };
+  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+    request: { ...request, ...options },
+    source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
+      revision: "pin", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+      models: [], scenes: [scene], resources: [], production: null, outcomes: [],
+      clips: [{ id: "take", duration: 1, channels: tracks, sample: read }], release(): void {},
+    }) },
+  });
+  assert.ok(admitted.success, JSON.stringify(admitted));
+  return admitted.value.prepare();
+}
+
+interface IOpticsDocument {
+  extensionsRequired?: string[];
+  animations?: {
+    channels: { sampler: number; target: { path: string; extensions: { KHR_animation_pointer: { pointer: string } } } }[];
+    samplers: { input: number; output: number; interpolation: string }[];
+  }[];
+  accessors: { count: number; type: string; componentType: number; bufferView: number }[];
+  bufferViews: { byteOffset: number; byteLength: number }[];
+  cameras: { perspective: { yfov: number }; extras: { crop: unknown } }[];
+  extensions: { KHR_lights_punctual: { lights: {
+    type: string; intensity: number; range: number; color: number[];
+    spot: { outerConeAngle: number; innerConeAngle: number };
+  }[] } };
+}
+
+describe("glTF camera and photometric channels", (): void => {
+  test.each(["gltf", "glb"] as const)("decodes paired cone streams and calibrated %s properties", async (format: "gltf" | "glb"): Promise<void> => {
+    const calls: string[] = [];
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare({ target: { ...request.target, format } },
+      (t: number, side: string): number[][] => { calls.push(t + ":" + side); return sample(t); });
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(calls, ["0:at", "0:after", "1:at", "1:before"]);
+    const result: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(result.success);
+    const files: readonly IAutoMovieExportFile[] = result.value.files;
+    await checkGltfFiles(files);
+    const bytes: Uint8Array = files[0]!.bytes;
+    const stop: number = format === "glb" ? 20 + new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true) : bytes.length;
+    const json: IOpticsDocument = JSON.parse(new TextDecoder().decode(bytes.subarray(format === "glb" ? 20 : 0, stop)));
+    const body: Uint8Array = format === "glb" ? bytes.subarray(stop + 8) : files[1]!.bytes;
+    const reader: DataView = new DataView(body.buffer, body.byteOffset, body.byteLength);
+    assert.ok(json.extensionsRequired?.includes("KHR_animation_pointer"));
+    const animation: NonNullable<IOpticsDocument["animations"]>[number] = json.animations![0]!;
+    const prefix: string = "/extensions/KHR_lights_punctual/lights/";
+    const expected: Map<string, number[]> = new Map([
+      ["/cameras/0/perspective/yfov", [Math.PI / 2, Math.PI / 3]],
+      [prefix + "1/intensity", [4, 8]], [prefix + "1/color", [1, 0, 0.5, 1, 1, 0.5]],
+      [prefix + "1/spot/outerConeAngle", [0.4, 0.8]], [prefix + "1/spot/innerConeAngle", [0.3, 0.6]],
+      [prefix + "1/range", [2, 8]], [prefix + "0/intensity", [10, 2]],
+    ]);
+    assert.equal(animation.channels.length, expected.size);
+    const inputs: Set<number> = new Set();
+    for (const { sampler, target } of animation.channels) {
+      assert.equal(target.path, "pointer");
+      assert.ok(!("node" in target));
+      const address: string = target.extensions.KHR_animation_pointer.pointer;
+      const values: number[] | undefined = expected.get(address);
+      assert.ok(values, address);
+      expected.delete(address);
+      const stream: typeof animation.samplers[number] = animation.samplers[sampler]!;
+      inputs.add(stream.input);
+      assert.equal(stream.interpolation, "LINEAR");
+      read(stream.input, [0, 1]);
+      read(stream.output, values);
+    }
+    assert.equal(inputs.size, 1);
+    assert.equal(expected.size, 0);
+
+    function read(index: number, values: number[]): void {
+      const accessor: IOpticsDocument["accessors"][number] = json.accessors[index]!;
+      assert.equal(accessor.count, 2);
+      assert.equal(accessor.componentType, 5126);
+      assert.equal(accessor.type, values.length === 2 ? "SCALAR" : "VEC3");
+      const view: IOpticsDocument["bufferViews"][number] = json.bufferViews[accessor.bufferView]!;
+      assert.equal(view.byteLength, values.length * 4);
+      for (const [i, value] of values.entries())
+        assert.equal(reader.getFloat32(view.byteOffset + 4 * i, true), Math.fround(value));
+    }
+  });
+
+  test("bakes all optical siblings without a pointer extension and reports the display crop", async (): Promise<void> => {
+    const crop: NonNullable<IAutoMovieExportScene["crop"]> = { left: 0.2, right: 1, top: 0, bottom: 0.75 };
+    const calls: string[] = [];
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare({
+      evaluation: { type: "snapshot", clip: "take", seconds: 0.5 }, crop,
+      allow: [...request.allow, { feature: "crop", source: null, loss: "unsupported" }],
+      target: { ...request.target, extensions: ["KHR_lights_punctual"] },
+    }, (time: number, side: string): number[][] => { calls.push(time + ":" + side); return sample(time); });
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(calls, ["0.5:at"]);
+    const result: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(result.success);
+    await checkGltfFiles(result.value.files);
+    const json: IOpticsDocument = JSON.parse(new TextDecoder().decode(result.value.files[0]!.bytes));
+    assert.equal(json.animations, undefined);
+    assert.equal(json.extensionsRequired, undefined);
+    assert.deepEqual(json.cameras[0]!.extras.crop, crop);
+    assert.equal(json.cameras[0]!.perspective.yfov, Math.PI / 4 + Math.PI / 6);
+    const lights: IOpticsDocument["extensions"]["KHR_lights_punctual"]["lights"] = json.extensions.KHR_lights_punctual.lights;
+    assert.equal(lights[0]!.intensity, 6);
+    assert.equal(lights[1]!.intensity, 6);
+    assert.equal(lights[1]!.range, 5);
+    assert.deepEqual(lights[1]!.color, [1, 0.5, 0.5]);
+    assert.equal(lights[1]!.spot.outerConeAngle, 0.4 + 0.2);
+    assert.equal(lights[1]!.spot.innerConeAngle, (0.4 + 0.2) * 0.75);
+    assert.ok(result.value.report.outcomes.some((row: IAutoMovieExportOutcome): boolean =>
+      row.feature === "crop" && row.status === "unsupported"));
+  });
+
+  test("rejects absent pointer capability, misbound lights and invalid crops before sampling", async (): Promise<void> => {
+    let calls: number = 0;
+    function read(t: number): number[][] {
+      ++calls;
+      return sample(t);
+    }
+    const missing: Awaited<ReturnType<typeof prepare>> = await prepare({
+      target: { ...request.target, extensions: ["KHR_lights_punctual"] },
+    }, read);
+    assert.ok(!missing.success);
+    assert.deepEqual(missing.errors.map((error: IAutoMovieExportError): readonly unknown[] =>
+      [error.kind, error.path, error.value]), [
+      ["loss", JSON.stringify(camera), "yfov"],
+      ["loss", JSON.stringify(spot), "intensity"],
+      ["loss", JSON.stringify(spot), "color"],
+      ["loss", JSON.stringify(spot), "coneAngle"],
+      ["loss", JSON.stringify(spot), "range"],
+      ["loss", JSON.stringify(sun), "intensity"],
+      ["loss", "required", "animation"],
+    ]);
+    const wrong: Awaited<ReturnType<typeof prepare>> = await prepare({}, read, [{ ...channels[3]!, source: sun }]);
+    assert.ok(!wrong.success && wrong.errors[0]!.kind === "binding");
+    const crop: Awaited<ReturnType<typeof prepare>> = await prepare({
+      crop: { left: 1, right: 0, top: 0, bottom: 1 },
+    }, read);
+    assert.ok(!crop.success && crop.errors[0]!.path === "crop");
+    assert.equal(calls, 0);
+  });
+
+  test("rejects an ungranted display crop and a strict optical error budget", async (): Promise<void> => {
+    const crop: Awaited<ReturnType<typeof prepare>> = await prepare({
+      crop: { left: 0.25, right: 1, top: 0, bottom: 1 },
+    }, sample);
+    assert.ok(!crop.success && crop.errors.some((error: IAutoMovieExportError): boolean =>
+      error.kind === "loss" && error.value === "crop"));
+    const exact: Awaited<ReturnType<typeof prepare>> = await prepare({
+      budgets: [{ feature: "animation", metric: "angle-rad", maximum: 0, coverage: "sampled" }],
+    }, sample);
+    assert.ok(!exact.success);
+    assert.deepEqual(exact.errors.map((error: IAutoMovieExportError): string => error.path), [
+      JSON.stringify(["clip", "take", ...camera, "yfov"]), JSON.stringify(["clip", "take", ...spot, "coneAngle"]),
+    ]);
+  });
+
+  test("refuses a real STEP at frame 13 of 24 without reading or rounding it", async (): Promise<void> => {
+    let calls: number = 0;
+    const cut: number = 13 / 24;
+    const result: Awaited<ReturnType<typeof prepare>> = await prepare({}, (time: number): number[][] => {
+      ++calls;
+      return [[time < cut ? 4 : 8]];
+    }, [{ ...channels[1]!, interpolation: "STEP", times: [0, cut, 1] }]);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error: IAutoMovieExportError): readonly unknown[] =>
+      [error.kind, error.path, error.value]), [
+      ["interval", "clips", cut], ["loss", "required", "animation"],
+    ]);
+    assert.equal(calls, 0);
+  });
+
+  test.each([[0, 1e-40], [1, -1], [2, 2], [3, 1e-5], [4, 0], [5, Infinity]])(
+    "refuses a nonportable row in channel %i at its first sample", async (slot: number, value: number): Promise<void> => {
+      let calls: number = 0;
+      const plan: Awaited<ReturnType<typeof prepare>> = await prepare({}, (t: number): number[][] => {
+        ++calls;
+        const frame: number[][] = sample(t);
+        frame[slot]![0] = value;
+        return frame;
+      });
+      assert.ok(!plan.success && plan.errors[0]!.path === "sample" && plan.errors[0]!.value === 0);
+      assert.equal(calls, 1);
+    });
+});

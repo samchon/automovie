@@ -22,6 +22,7 @@ import { readGltfSample } from "./readGltfSample";
 import { recordGltfObservation } from "./recordGltfObservation";
 import { refineGltfTrack } from "./refineGltfTrack";
 import { resolveGltfTracks } from "./resolveGltfTracks";
+import { isGltfNodePath } from "./isGltfNodePath";
 
 /** Bind a held pose or named local animations to the same prepared hierarchy. */
 export function prepareGltfAnimation(
@@ -51,7 +52,7 @@ export function prepareGltfAnimation(
   for (const span of clips) {
     const binding: IAutoMovieExportSource.IClip = bindings.get(span.id)!;
     const grid: Set<number> | null = evaluation.type === "snapshot" ? null : new Set([span.start, span.end]);
-    const tracks: IGltfTrack[] = resolveGltfTracks(asset, binding, frames, surfaces, errors,
+    const tracks: IGltfTrack[] = resolveGltfTracks(asset, binding, frames, surfaces, request.target, !grid, errors,
       (track: IGltfTrack): void => {
         if (!grid) return;
         planGltfCuts(track, span, pending.editorial, grid, errors);
@@ -89,11 +90,13 @@ export function prepareGltfAnimation(
       const value: ReturnType<typeof sample> = sample(span.start);
       if (!Array.isArray(value)) return value;
       for (const track of tracks) {
-        asset.nodes[track.node]![track.channel.path] = value[track.slot]!;
+        if (isGltfNodePath(track.channel.path))
+          asset.nodes[track.node]![track.channel.path] = value[track.slot]!;
+        else track.optics!.apply(value[track.slot]!);
         outcomes.push({
           source: ["clip", span.id, ...track.channel.source, track.channel.path],
           feature: "animation", status: "baked",
-          destination: { file, pointer: `/nodes/${track.node}/${track.channel.path}` },
+          destination: { file, pointer: track.optics?.pointer ?? `/nodes/${track.node}/${track.channel.path}` },
           evidence: [{ type: "measured", metric: track.metric, maximum: 0, bound: 0,
             witness: ["local-second", String(span.start)] }],
         });
@@ -140,9 +143,10 @@ export function prepareGltfAnimation(
       if (++counter.calls > request.limits.samples)
         return exportError("capacity", "limits.samples", counter.calls, "A sufficient evaluation budget",
           "The hard sample limit leaves the requested verification unresolved.", "Provide sufficient samples or narrow the span.");
-      const borrowed: readonly ArrayLike<number>[] = binding.sample!(time, side);
+      const borrowed: readonly ArrayLike<number>[] | IAutoMovieExportError = binding.sample!(time, side);
       const stopped: IAutoMovieExportError | null = pending.interruption();
       if (stopped) return stopped;
+      if ("domain" in borrowed) return borrowed;
       const frame: number[][] = [];
       for (const track of tracks) {
         const value: number[] | null = readGltfSample(track, borrowed[track.slot]);

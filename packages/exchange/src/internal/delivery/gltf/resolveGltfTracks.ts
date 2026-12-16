@@ -1,12 +1,16 @@
 import { AutoMovieCoreMatrix4 } from "@automovie/core";
 import type {
   IAutoMovieExportError,
+  IAutoMovieExportOptions,
   IAutoMovieExportSource,
 } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfNode } from "./IGltfNode";
+import type { IGltfOptics } from "./IGltfOptics";
+import { isGltfNodePath } from "./isGltfNodePath";
+import { resolveGltfOptics } from "./resolveGltfOptics";
 import type { IGltfTrack } from "./IGltfTrack";
 
 /** Resolve only the current clip, rejecting duplicate bindings before sampling. */
@@ -15,6 +19,8 @@ export function resolveGltfTracks(
   clip: IAutoMovieExportSource.IClip,
   frames: ReadonlyMap<string, number>,
   surfaces: ReadonlyMap<string, number>,
+  target: IAutoMovieExportOptions["target"],
+  snapshot: boolean,
   errors: IAutoMovieExportError[],
   plan: (track: IGltfTrack) => void,
 ): IGltfTrack[] {
@@ -48,6 +54,23 @@ export function resolveGltfTracks(
     if (index === undefined || written.has(index + path)) return invalid(source);
     written.add(index + path);
     const node: IGltfNode = asset.nodes[index]!;
+    let last: number = -1;
+    for (const time of channel.times) {
+      if (!(time >= 0 && time > last && time <= clip.duration)) return invalid(source);
+      last = time;
+    }
+    if (!isGltfNodePath(path)) {
+      const optics: IGltfOptics | undefined = resolveGltfOptics(asset, node, path, target.spotPenumbra);
+      if (!optics || channel.interpolation === "CUBICSPLINE") return invalid(source);
+      if (!snapshot) {
+        if (!target.extensions.includes("KHR_animation_pointer"))
+          return exportError("loss", source, path, "KHR_animation_pointer support",
+            "Core glTF cannot animate optical properties.", "Select a compatible recipient or a snapshot.");
+        asset.required.add("KHR_animation_pointer");
+      }
+      return { channel, slot, node: index, optics, width: optics.width, metric: optics.metric,
+        keys: new Map(), cursor: 0 };
+    }
     const width: number = path === "weights" ? (node.mesh === undefined ? 0 :
       asset.meshes[node.mesh]![0]!.targets?.length ?? 0) : path === "rotation" ? 4 : 3;
     if (!width || (node.skin !== undefined && path !== "weights")) return invalid(source);
@@ -57,11 +80,6 @@ export function resolveGltfTracks(
       node.rotation = [rotation.x, rotation.y, rotation.z, rotation.w];
       node.scale = [scale.x, scale.y, scale.z];
       delete node.matrix;
-    }
-    let last: number = -1;
-    for (const time of channel.times) {
-      if (!(time >= 0 && time > last && time <= clip.duration)) return invalid(source);
-      last = time;
     }
     return {
       channel, slot, node: index, width, keys: new Map(), cursor: 0,

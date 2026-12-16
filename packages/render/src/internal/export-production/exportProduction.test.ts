@@ -156,6 +156,142 @@ test("retains the inherited opening and affine clock after trimming a repeated s
   assert.deepEqual(full.files[2], tail.files[0]);
 });
 
+test("the world evaluator delivers the same hard cuts as the analytic local channels", async (): Promise<void> => {
+  const events: string[] = [];
+  const props: AutoMovieRenderExport.IProduction<number> = film(events);
+  let broken: boolean = false;
+  const reads: number[] = [];
+  const evaluated: IAutoMovieExportSource = prepare({
+    ...props,
+    acquire(options: IAutoMovieExportProduction): AutoMovieRenderExport.IPin<number> {
+      const pin: AutoMovieRenderExport.IPin<number> = props.acquire(options)!;
+      return {
+        ...pin,
+        stage(entry: AutoMovieRenderExport.IEntry, opening: number): AutoMovieRenderExport.IStage {
+          const stage: AutoMovieRenderExport.IStage = pin.stage(entry, opening);
+          const clip: ReturnType<typeof AutoMovieRenderExport.prepareClip> = AutoMovieRenderExport.prepareClip({
+            id: String(entry.origin), clock: entry, duration: 1,
+            channels: [{
+              source: ["scene", "stage", "placement", "prop"], path: "translation",
+              node: "prop", parent: null, times: [0, 1], interpolation: "LINEAR",
+            }],
+            read(second: number): ReturnType<AutoMovieRenderExport.IClip["read"]> {
+              reads.push(entry.entry);
+              return {
+                world: new Map([["prop", [
+                  1, 0, 0, 0, broken ? 1 : 0, 1, 0, 0, 0, 0, 1, 0, opening + second, 0, 0, 1,
+                ]]]),
+                weights: new Map(), deferredDrivers: [],
+              };
+            },
+          });
+          assert.ok(clip.success);
+          return { ...stage, clip: clip.value };
+        },
+      };
+    },
+  });
+  const direct: IAutoMovieExportSource = prepare(film([]));
+  for (const evaluation of [request.evaluation, { type: "range", start: 0, end: 6 } as const]) {
+    const output: IAutoMovieExportDelivery = await deliver(evaluated, evaluation);
+    assert.deepEqual(output.files, (await deliver(direct, evaluation)).files);
+  }
+  broken = true;
+  reads.length = 0;
+  events.length = 0;
+  const result: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({ request, source: evaluated });
+  assert.ok(result.success);
+  const plan: Awaited<ReturnType<typeof result.value.prepare>> = await result.value.prepare();
+  assert.ok(!plan.success);
+  assert.equal(plan.errors.length, 1);
+  assert.equal(plan.errors[0]!.kind, "binding");
+  assert.match(plan.errors[0]!.path, /world\.prop/u);
+  result.value.dispose();
+  assert.deepEqual(reads, [1]);
+  assert.deepEqual(events, ["acquire", "advance-0", "stage-1", "release"]);
+});
+
+test("charges omitted tracks to displayed frames and keeps cue contents private", (): void => {
+  const events: string[] = [];
+  const props: AutoMovieRenderExport.IProduction<number> = film(events);
+  // Frame 3 opens the visible interval. The next frame belongs to a
+  // different trim. Time comparisons use the production's displayed clock.
+  const begin: number = 2 + 2 * (3 / (24000 / 1001) - 1001 / 24000);
+  const end: number = 2 + 2 * (4 / (24000 / 1001) - 1001 / 24000);
+  const source: IAutoMovieExportSource = prepare({
+    ...props,
+    acquire(options: IAutoMovieExportProduction): AutoMovieRenderExport.IPin<number> {
+      const pin: AutoMovieRenderExport.IPin<number> = props.acquire(options)!;
+      return {
+        ...pin,
+        stage(entry: AutoMovieRenderExport.IEntry, opening: number): AutoMovieRenderExport.IStage {
+          return {
+            ...pin.stage(entry, opening),
+            omitted: {
+              surfaceGraphics: [{
+                node: "prop", surface: "sign", keys: [
+                  { time: 0, graphic: {
+                    emission: { kind: "printed" }, background: null,
+                    layers: [{
+                      kind: "text", text: "private contents", size: 0.5, x: 0, y: 0, width: 1, height: 1,
+                      color: { r: 1, g: 1, b: 1, a: null, hex: null },
+                    }],
+                  } },
+                  { time: end, graphic: { emission: { kind: "printed" }, background: null, layers: [] } },
+                ],
+              }, {
+                node: "prop", surface: "cleared", keys: [
+                  { time: 0, graphic: {
+                    emission: { kind: "printed" }, layers: [],
+                    background: { r: 1, g: 0, b: 0, a: null, hex: null },
+                  } },
+                  { time: begin, graphic: { emission: { kind: "printed" }, background: null, layers: [] } },
+                ],
+              }, {
+                node: "prop", surface: "filled", keys: [{ time: 0, graphic: {
+                  emission: { kind: "printed" }, layers: [],
+                  background: { r: 0, g: 0, b: 1, a: null, hex: null },
+                } }],
+              }],
+              practicalSurfaces: [
+                { node: "prop", part: "solid", keys: [{ time: begin, material: "private material" }] },
+                { node: "prop", part: "late", keys: [{ time: end, material: "later" }] },
+              ],
+              flames: [
+                { id: "past", node: "prop", emitter: "a", seed: 0, size: { kind: "ember", radius: 1 },
+                  on: { start: 0, end: begin } },
+                { id: "now", node: "prop", emitter: "b", seed: 1, size: { kind: "ember", radius: 1 },
+                  on: { start: begin, end } },
+              ],
+              polygonBodyCues: [{
+                kind: "detach", subject: "performer", bone: "leftHand", at: begin, duration: 1,
+                rotation: { x: 0, y: 0, z: 0, w: 1 }, translation: { x: 0, y: 1, z: 0 },
+              }],
+              footfalls: [begin, end].map((time: number, index: number) => ({
+                id: "sound" + index, node: "performer", foot: "leftFoot" as const, time,
+                point: { x: 0, y: 0, z: 0 }, velocity: { x: 0, y: -1, z: 0 },
+              })),
+            },
+          };
+        },
+      };
+    },
+  });
+  const result: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({ request, source });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path).sort(), [
+    '["shot","1","flame","now"]',
+    '["shot","1","footfall","sound0"]',
+    '["shot","1","placement","performer","branch","leftHand"]',
+    '["shot","1","placement","prop","part","solid","material"]',
+    '["shot","1","placement","prop","surface","filled","graphics"]',
+    '["shot","1","placement","prop","surface","sign","graphics"]',
+    '["shot","1","placement","prop","surface","sign","text"]',
+  ]);
+  assert.doesNotMatch(JSON.stringify(result.errors), /private/u);
+  assert.deepEqual(events, ["acquire", "advance-0", "stage-1", "release"]);
+});
+
 test("collects independent invalid hard cuts and source clocks before pinning", (): void => {
   const events: string[] = [];
   const props: AutoMovieRenderExport.IProduction<number> = film(events);

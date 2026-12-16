@@ -5,12 +5,13 @@ export function readGltfSample(
   track: IGltfTrack,
   values: ArrayLike<number> | undefined,
 ): number[] | null {
-  if (!values || values.length !== track.width) return null;
+  if (!values || values.length !== (track.optics?.inner ? 1 : track.width)) return null;
   const result: number[] = Array.from(values);
   for (const value of result) {
     const encoded: number = Math.fround(value);
     if (!Number.isFinite(encoded) || (track.channel.path === "scale" && encoded <= 0)) return null;
   }
+  if (track.optics && !track.optics.prepare(result)) return null;
   if (track.channel.path === "rotation") {
     const norm: number = Math.hypot(...result);
     if (!(norm > 0 && Number.isFinite(norm))) return null;

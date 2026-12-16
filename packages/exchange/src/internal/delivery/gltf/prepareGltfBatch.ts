@@ -99,6 +99,7 @@ export function prepareGltfBatch(
     const local: IAutoMovieExportScene = {
       ...request, type: "scene", scene: segment.scene,
       camera: binding.camera ?? undefined, aspectRatio: binding.aspectRatio,
+      crop: binding.crop,
       limits: { ...request.limits, outputBytes: remaining },
       evaluation: !clip ? { type: "rest" } : begin === last
         ? { type: "snapshot", clip: clip.id, seconds: begin }
@@ -138,6 +139,7 @@ export function prepareGltfBatch(
     documents.push({ prefix, value });
     shots.push({
       asset: prefix + "scene." + request.target.format, camera, origin: binding.origin,
+      crop: value.crop,
       start, end, offset: start - first, sourceStartSeconds, outputStartSeconds: opening, rate, begin, last,
     });
     outcomes.push({

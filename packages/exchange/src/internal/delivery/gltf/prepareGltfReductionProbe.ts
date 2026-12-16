@@ -4,6 +4,7 @@ import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfNode } from "./IGltfNode";
 import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfTrack } from "./IGltfTrack";
+import { isGltfNodePath } from "./isGltfNodePath";
 import { measureGltfReduction } from "./measureGltfReduction";
 
 /**
@@ -33,7 +34,8 @@ export function prepareGltfReductionProbe(
   for (const track of tracks) nodes[track.node] = { ...nodes[track.node]! };
   const scratch: Float64Array = new Float64Array(length);
   return function probe(frame: readonly number[][], witness: readonly string[]): void {
-    for (const track of tracks) nodes[track.node]![track.channel.path] = frame[track.slot]!;
+    for (const track of tracks)
+      if (isGltfNodePath(track.channel.path)) nodes[track.node]![track.channel.path] = frame[track.slot]!;
     for (const index of chain) {
       const node: IGltfNode = nodes[index]!;
       const { translation: t, rotation: q, scale: s } = node;

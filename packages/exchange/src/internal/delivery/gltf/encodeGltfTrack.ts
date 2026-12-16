@@ -6,6 +6,8 @@ import type {
 import { exportError } from "../admission/exportError";
 import type { IGltfAnimation } from "./IGltfAnimation";
 import type { IGltfBuffer } from "./IGltfBuffer";
+import type { IGltfChannelTarget } from "./IGltfChannelTarget";
+import { isGltfNodePath } from "./isGltfNodePath";
 import type { IGltfTrack } from "./IGltfTrack";
 import { appendGltfAnimationStream } from "./appendGltfAnimationStream";
 import { gltfTrackError } from "./gltfTrackError";
@@ -121,12 +123,21 @@ export function encodeGltfTrack(
     if (input < 0) return capacity();
     inputs.set(signature, input);
   }
-  const output: number = appendGltfAnimationStream(buffer, data,
-    path === "weights" ? "SCALAR" : path === "rotation" ? "VEC4" : "VEC3", false);
-  if (output < 0) return capacity();
   const destination: IAutoMovieExportOutcome.IDestination = { file, pointer: pointer + "/channels/" + animation.channels.length };
-  animation.channels.push({ sampler: animation.samplers.length, target: { node: track.node, path } });
-  animation.samplers.push({ input, output, interpolation: interpolation === "sampled" ? "LINEAR" : interpolation });
+  if (isGltfNodePath(path)) {
+    if (!bind({ node: track.node, path }, data,
+      path === "weights" ? "SCALAR" : path === "rotation" ? "VEC4" : "VEC3")) return capacity();
+  } else {
+    const { pointer: property, inner } = track.optics!;
+    // Keep the paired residual and interpolation in one vector until
+    // glTF's separate scalar accessors require a split.
+    for (const [axis, address] of (inner ? [property, inner] : [property]).entries()) {
+      const values: Float32Array = inner ? new Float32Array(count) : data;
+      if (inner) for (let k: number = 0; k < count; ++k) values[k] = data[2 * k + axis]!;
+      if (!bind({ path: "pointer", extensions: { KHR_animation_pointer: { pointer: address } } },
+        values, path === "color" ? "VEC3" : "SCALAR")) return capacity();
+    }
+  }
   const sampled: boolean = interpolation === "sampled";
   const index: number = outcomes.length + 1;
   verify.push((): IAutoMovieExportError | null =>
@@ -145,6 +156,14 @@ export function encodeGltfTrack(
         "local-second", String(witness), "keys", String(count)] }],
   });
   return null;
+
+  function bind(target: IGltfChannelTarget, values: Float32Array, type: "SCALAR" | "VEC3" | "VEC4"): boolean {
+    const output: number = appendGltfAnimationStream(buffer, values, type, false);
+    if (output < 0) return false;
+    animation.channels.push({ sampler: animation.samplers.length, target });
+    animation.samplers.push({ input: input!, output, interpolation: interpolation === "sampled" ? "LINEAR" : interpolation });
+    return true;
+  }
 
   function invalidSpline(time: number): IAutoMovieExportError {
     return exportError("binding", JSON.stringify(source), time, "Exactly representable cubic data",

@@ -204,6 +204,34 @@ describe("staged file set", (): void => {
     },
   );
 
+  test("rejects a finite camera with an unrepresentable projection and invalid light data before resolving", async (): Promise<void> => {
+    const calls: string[] = [];
+    const input: IAutoMovieExportAdmission = capture("glb", (): void => { calls.push("release"); },
+      { row: "first", premultiplied: false }, {
+        request: { required: [] },
+        stage(scene: IAutoMovieScene): void {
+          const camera: IAutoMovieCamera = scene.cameras[0]!;
+          // All fields survive float32, but cot(yfov/2) and the depth offset do not.
+          camera.fovY = 1e-38;
+          scene.cameras.push({ ...camera, id: "deep", fovY: 60, near: 1e38, far: 2e38 });
+          const light: IAutoMovieLight = scene.lights[0]!;
+          light.color.r = 1.00000001;
+          light.transform = { ...light.transform, rotation: { x: 0, y: 0, z: 0, w: 0 } };
+        },
+      });
+    const result: Awaited<ReturnType<typeof input.prepare>> = await input.prepare(async (): Promise<Uint8Array> => {
+      calls.push("resolve");
+      return checker();
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error: IAutoMovieExportError): readonly unknown[] =>
+      [error.path, error.value]), [
+      ["camera.projection", "wide"], ["camera.projection", "deep"],
+      ["light.transform", "key"], ["light.color", "key"],
+    ]);
+    assert.deepEqual(calls, ["release"]);
+  });
+
   test("refuses collapsed frames and finite ranges that would become unlimited", async (): Promise<void> => {
     const calls: string[] = [];
     const input: IAutoMovieExportAdmission = capture("gltf", (): void => { calls.push("release"); },
