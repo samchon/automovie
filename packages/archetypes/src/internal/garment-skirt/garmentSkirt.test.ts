@@ -373,6 +373,23 @@ test("the skin and prescribed band share the weight of an orthotropic skirt", ()
   const refused = Skirt.wear(cut, { ...hanger, wearer: wearer(0.014) },
     { steps, iterations, speed, stretch: 0.07, fabric });
   assert.ok(!refused.success && refused.errors.some((error) => error.path === "stretch"));
+  const evidence = refused.errors.find((error) => error.path === "stretch")?.value;
+  assert.ok(evidence && typeof evidence === "object" && "strain" in evidence &&
+    "stretch" in evidence && typeof evidence.stretch === "number");
+  const { strain } = evidence;
+  assert.ok(strain && typeof strain === "object" && "faces" in strain && "required" in strain);
+  assert.ok(Array.isArray(strain.faces) && strain.faces.length === 2);
+  // A directional extension cannot exceed the maximum over all in-plane directions.
+  for (const face of strain.faces)
+    assert.ok(Number.isFinite(face.principal) && face.principal >= 1 + evidence.stretch);
+  assert.ok(Array.isArray(strain.required) && strain.required.length === 2);
+  // The free corner on this diagonal hangs clear of the skin. The pin
+  // transmits the load even when the final extension disqualifies the fit.
+  const [free, pin] = strain.required;
+  assert.ok(!free.pin && pin.pin);
+  assert.ok(Math.hypot(free.x, free.y, free.z) <=
+    masses[free.vertex]! * speed / Math.sqrt(input.length / 9.80665));
+  assert.ok(pin.y > 0);
 });
 
 test("an exhausted skin correction distinguishes the last local fit from the global budget", () => {
@@ -397,6 +414,8 @@ test("an exhausted skin correction distinguishes the last local fit from the glo
   assert.ok("gap" in last && typeof last.gap === "number" && last.gap < 0);
   assert.ok("active" in last && typeof last.active === "number" && last.active > 0);
   assert.ok("stretch" in last && typeof last.stretch === "number" && last.stretch <= stretch);
+  assert.ok("strain" in last && last.strain && typeof last.strain === "object" &&
+    "faces" in last.strain && Array.isArray(last.strain.faces) && last.strain.faces.length === 2);
   assert.ok("drift" in local && typeof local.drift === "number" && local.drift > speed);
 });
 

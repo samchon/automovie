@@ -9,6 +9,7 @@ import type { ISkirtPrediction } from "./ISkirtPrediction";
 import type { ISkirtRelaxation } from "./ISkirtRelaxation";
 import { admitSkirtFit } from "./admitSkirtFit";
 import { checkSkirtSupport } from "./checkSkirtSupport";
+import { inspectSkirtStrain } from "./inspectSkirtStrain";
 import { measureSkirtExtension } from "./measureSkirtExtension";
 import { relaxSkirtSupport } from "./relaxSkirtSupport";
 import { sameSkirtFeatures } from "./sameSkirtFeatures";
@@ -63,11 +64,14 @@ export function refineSkirtSupport(
       if (!closest || pair.gap < closest.gap) closest = pair;
       if (pair.gap <= clearance + threshold) ++active;
     }
+    const extension = measureSkirtExtension(last.fit.positions, edges);
     return {
-      iteration: last.iteration, speed: last.fit.speed, acceleration: last.fit.balance?.acceleration,
-      candidates: last.pairs.length, active, gap: closest ? closest.gap - clearance : null,
-      clothFace: closest?.cloth.face, skinFace: closest?.wearer.face,
-      ...measureSkirtExtension(last.fit.positions, edges), skin: last.skin,
+      iteration: last.iteration, gap: closest ? closest.gap - clearance : null,
+      stretch: extension.stretch, edge: extension.edge,
+      strain: inspectSkirtStrain(cut, waist, settings, last.fit.positions, extension.edge),
+      speed: last.fit.speed, acceleration: last.fit.balance?.acceleration,
+      candidates: last.pairs.length, active, clothFace: closest?.cloth.face,
+      skinFace: closest?.wearer.face, skin: last.skin,
     };
   }
   while (steps < settings.steps) {
@@ -172,7 +176,8 @@ export function refineSkirtSupport(
       clearance, selfClearance: thickness, activation: 0, timeTolerance: 1, budget: 1,
     });
     if (!final.success) continue;
-    return admitSkirtFit({ ...result.value.fit, clearance, steps, skin }, edges, settings.stretch);
+    return admitSkirtFit({ ...result.value.fit, clearance, steps, skin }, edges, settings.stretch,
+      { cut, support, settings, loads });
   }
   return { success: false, value: null, errors: [skirtError("skin",
     { budget: settings.steps, spent: steps, last: diagnose() },
