@@ -61,9 +61,11 @@ Decide [stop requests](worker.md#reports) immediately. Grant only after verifyin
 
 ### Departures
 
+On every completion or stop notification, immediately match the worker and assignment to explicit supervisor approval issued before the stop. A request to stop or a completed status alone gives no permission. Treat missing approval as an unauthorized stop.
+
 Before assignments and at audits, match IDs and all starts and stops since the last check. Verify exits against final messages, activity, commands, artifacts and exit conditions. Idle labels, missing handles, expired process IDs or failed messages alone cannot establish an exit. Retain unsettled runs and ongoing commands.
 
-Only the supervisor may resume agents. Immediately resume the same inactive owner after an unauthorized stop or when work arises, including type errors.
+Only the supervisor may resume agents. Immediately resume the same inactive owner after an unauthorized stop or when work arises, including type errors. Honor [retirements and transfers](#transfers).
 
 1. Confirm ownership, capacity and no duplicate run.
 2. Send the updated brief with [context instructions](continuing.md) for Claude Code.

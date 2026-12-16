@@ -4,6 +4,8 @@
 
 ## Principles
 
+Before starting work, read every applicable [skill](#skills).
+
 Work from evidence and fix by cause.
 
 - Research uncertainties that affect the task.
@@ -50,7 +52,9 @@ Directors, writers and reviewers pursue perfection. Each inspects the work first
 
 ## Skills
 
-Open the applicable skill and only the pages it routes you to for this task. Before changing files under a folder with its own `AGENTS.md`, such as a package, `test/` or `website/`, read that file.
+You must read each applicable `SKILL.md` and only the pages it directs you to for this task. When the scope changes, read any newly applicable skills before continuing.
+
+Before changing files under a folder with its own `AGENTS.md`, such as a package, `test/` or `website/`, read that file.
 
 | Skill | Use when |
 | --- | --- |
