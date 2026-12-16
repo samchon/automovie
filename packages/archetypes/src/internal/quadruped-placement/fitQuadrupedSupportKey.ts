@@ -10,6 +10,12 @@ import type { IQuadrupedSupportKey } from "./IQuadrupedSupportKey";
  * projection, or a vertex. Test each witness against every actual branch.
  * Keep the neutral bend as a first pass only where a limb could lock.
  * A clinical minimum bend already excludes that singular configuration.
+ *
+ * Compare two witnesses only, the closest body position and the closest
+ * one preserving every swing target. The latter wins if it does not
+ * increase the squared displacement of the root and the four feet in
+ * metres. Minimising over arbitrary partial foot corrections can switch
+ * the loaded chain to a disconnected fold between successive keys.
  */
 export function fitQuadrupedSupportKey(
   limbs: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, ReturnType<ReturnType<typeof prepareQuadrupedDistalFit>["support"]>>>,
@@ -18,10 +24,13 @@ export function fitQuadrupedSupportKey(
 ): IQuadrupedSupportKey | undefined {
   const circles: IQuadrupedRootCircle[] = Object.values(limbs).flatMap((limb) => limb.circles);
   let best: IQuadrupedSupportKey | undefined;
-  let cost: number = Infinity;
+  let closest: number = Infinity;
+  let moved: number = Infinity;
+  let exact: IQuadrupedSupportKey | undefined;
+  let unchanged: number = Infinity;
   for (const preserve of [true, false]) {
     test(Math.max(preferred, floor), 0, preserve);
-    if (cost === 0) return best;
+    if (moved === 0) return best;
     for (const [index, first] of circles.entries()) {
       const { y, z, radius } = first;
       const d: number = Math.hypot(y - preferred, z);
@@ -34,13 +43,13 @@ export function fitQuadrupedSupportKey(
       for (let i: number = 0; i < index; ++i)
         intersectQuadrupedRootCircles(first, circles[i]!, (height, shift) => test(height, shift, preserve));
     }
-    if (best !== undefined) return best;
+    if (best !== undefined) return unchanged <= moved ? exact : best;
   }
   return undefined;
 
   function test(height: number, shift: number, preserve: boolean): void {
     const distance: number = Math.hypot(height - preferred, shift);
-    if (height < floor || distance >= cost) return;
+    if (height < floor || distance >= unchanged) return;
     const leftFore = limbs.leftFore.read(height, shift, preserve);
     if (leftFore === undefined) return;
     const rightFore = limbs.rightFore.read(height, shift, preserve);
@@ -49,7 +58,20 @@ export function fitQuadrupedSupportKey(
     if (leftHind === undefined) return;
     const rightHind = limbs.rightHind.read(height, shift, preserve);
     if (rightHind === undefined) return;
-    best = { height, shift, limbs: { leftFore, rightFore, leftHind, rightHind } };
-    cost = distance;
+    const intact: boolean = leftFore.offset === 0 && rightFore.offset === 0 &&
+      leftHind.offset === 0 && rightHind.offset === 0;
+    if (distance >= closest && !intact) return;
+    const key: IQuadrupedSupportKey = { height, shift, limbs: { leftFore, rightFore, leftHind, rightHind } };
+    if (intact) {
+      exact = key;
+      unchanged = distance;
+    }
+    if (distance < closest) {
+      best = key;
+      closest = distance;
+      moved = intact ? distance : Math.hypot(
+        distance, leftFore.offset, rightFore.offset, leftHind.offset, rightHind.offset,
+      );
+    }
   }
 }

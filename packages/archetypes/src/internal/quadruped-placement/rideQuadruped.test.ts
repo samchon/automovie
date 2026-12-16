@@ -187,6 +187,71 @@ describe("rideQuadruped", (): void => {
     }
   });
 
+  test("keeps the displayed gallop rotations unambiguous within the exported contact intervals", () => {
+    // Binary32 key times from the sampled export. Each part is a child
+    // of the model, so a tibia-relative angle would miss the cannon rate.
+    const failures: string[] = [];
+    for (const [kind, speed, times] of [
+      ["pony", 7.635158948830932, [
+        [0.2864270508289337, 0.28707289695739746],
+      ]],
+      ["donkey", 6.930883553442412, [
+        [0.3431583046913147, 0.3437380790710449],
+        [0.3437380790710449, 0.34489768743515015],
+        [0.34489768743515015, 0.34547749161720276],
+        [0.34547749161720276, 0.34605729579925537],
+        [0.3493911325931549, 0.34953609108924866],
+      ]],
+    ] as const) {
+      const animal = requireArchetypeFixture(AutoMovieArchetypeQuadruped.create({ kind }, 1));
+      const ride = requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(animal, {
+        start: { x: 0, z: 0, heading: 0 }, legs: [{ kind: "straight", length: 5 }],
+        cruise: speed, startSpeed: speed, endSpeed: speed,
+      }, "gallop"));
+      function rotations(t: number): IAutoMovieQuaternion[] {
+        const sample = ride.at(t);
+        const result = sample.articulation;
+        assert.ok(result !== undefined);
+        if (!result.success) assert.fail(JSON.stringify(result.errors));
+        assert.equal(result.value, sample.archetype);
+        return result.value.parts.map((part) => part.transform!.rotation);
+      }
+      for (const [start, end] of times) {
+        let after = rotations(end);
+        let peak: number = 0;
+        const step: number = (end - start) / 16;
+        for (let i: number = 15; i >= 0; --i) {
+          const before = rotations(start + i * step);
+          for (const [index, a] of before.entries()) {
+            const b: IAutoMovieQuaternion = after[index]!;
+            const sign: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0 ? -1 : 1;
+            const chord: number = Math.hypot(a.x - sign * b.x, a.y - sign * b.y, a.z - sign * b.z, a.w - sign * b.w);
+            peak = Math.max(peak, 4 * Math.asin(chord / 2) / step);
+          }
+          after = before;
+        }
+        if (!(peak < 30 * Math.PI)) failures.push(`${kind} at ${start} s reached ${peak} rad/s`);
+      }
+    }
+    assert.deepEqual(failures, []);
+  });
+
+  test("keeps the loaded forelimb reachable when airborne targets compete for the body shift", () => {
+    for (const [animal, speed, gait, time] of [
+      [requireArchetypeFixture(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE }, 1)), 2.69, "trot", 0.21499999999999986],
+      [requireArchetypeFixture(AutoMovieArchetypeQuadruped.create({ kind: "donkey" }, 1)), 6.930883553442412, "canter", 0.011647657041061635],
+      [requireArchetypeFixture(AutoMovieArchetypeQuadruped.create({ kind: "donkey" }, 1)), 7.364063775532562, "canter", 0.010421187341589092],
+    ] as const) {
+      const ride = requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(animal, {
+        start: { x: 0, z: 0, heading: 0 }, legs: [{ kind: "straight", length: 5 }],
+        cruise: speed, startSpeed: speed, endSpeed: speed,
+      }, gait));
+      const sample = ride.at(time);
+      assert.ok(sample.articulation?.success);
+      assert.equal(sample.archetype, sample.articulation.value);
+    }
+  });
+
   test("follows the same carpal branch through overlapping stance and a slide stop", () => {
     const slide = requireArchetypeFixture(AutoMovieArchetypeQuadruped.ride(horse, {
       start: { x: 0, z: 0, heading: 0 },

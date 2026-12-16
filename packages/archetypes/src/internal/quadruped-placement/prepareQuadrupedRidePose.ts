@@ -266,6 +266,15 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         function coordinates(limb: Limb): IQuadrupedSupportKey["limbs"][Limb] {
           const points = solved[limb];
           const target = selection.settled.targets[limb];
+          // A loaded forelimb may have required the full body solve.
+          // A free hind leg with an unturned pelvis can still use the
+          // ordinary swing law at that solved root. Its target already
+          // includes the body's fore-aft shift.
+          if (target.adjustSwing && target.blade === undefined && selection.pelvis === 0) {
+            const swing = folds[limb].support(target.constraint, target.endpoint, true)
+              .read(selection.root.height, 0, true);
+            if (swing !== undefined) return swing;
+          }
           const turn: number = target.blade === undefined
             ? selection.pelvis
             : selection.root.fit.get(target)?.turn ?? 0;
