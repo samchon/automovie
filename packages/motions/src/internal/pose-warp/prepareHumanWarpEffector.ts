@@ -4,6 +4,7 @@ import {
   AutoMovieCoreMotionWarp,
   AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
+  AutoMovieCoreRomTolerance,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
@@ -26,6 +27,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -360,6 +362,10 @@ export function prepareHumanWarpEffector<Instant extends string>(
       : AutoMovieCoreFilmTolerance.REFINEMENT / 2;
     let next: IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion } =
       goal;
+    // Re-aiming one socket refines one elbow path. Sweeping again at every
+    // correction can alternate between two swivels even as the target
+    // converges. A different key starts its own search on its own base.
+    let near: IAutoMovieSwivelNear | undefined;
     let error: number = Infinity;
     for (let i: number = 0; i < FIT_ROUNDS; ++i) {
       context.work?.({
@@ -372,7 +378,7 @@ export function prepareHumanWarpEffector<Instant extends string>(
         next,
         [],
         undefined,
-        undefined,
+        near,
         context.offset + t,
       );
       if (!result.success) return result;
@@ -396,6 +402,8 @@ export function prepareHumanWarpEffector<Instant extends string>(
             }),
           },
         };
+      if (props.effector.type === "hand")
+        near = { ...fitted.seed, tolerance: AutoMovieCoreRomTolerance };
       next = {
         ...next,
         point: AutoMovieCoreVector3.add(next.point, miss),
