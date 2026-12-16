@@ -38,11 +38,28 @@ export async function openPhotoWorker(
       }
       function receive(event: Event): void {
         if (!(event instanceof MessageEvent)) return fail();
+        const reply: IPhotoDetectorResult<IPhotoDetection | null> = event.data;
+        if (reply?.success === true) {
+          const value: IPhotoDetection | null = reply.value;
+          if (input.type === "open" ? value !== null :
+            !value || value.backend !== request.backend ||
+            !Number.isSafeInteger(value.width) || value.width <= 0 ||
+            !Number.isSafeInteger(value.height) || value.height <= 0 ||
+            typeof value.face !== "object" || typeof value.person !== "object") return fail();
+        } else if (reply?.success !== false || typeof reply.message !== "string" ||
+            !["model", "backend", "budget", "decode", "region", "detector"].includes(reply.reason))
+          return fail();
         release();
         resolve(event.data);
       }
-      if (signal.aborted) return abort();
-      if (closed) return fail();
+      if (signal.aborted) {
+        abort();
+        return;
+      }
+      if (closed) {
+        fail();
+        return;
+      }
       signal.addEventListener("abort", abort);
       worker.addEventListener("error", fail);
       worker.addEventListener("messageerror", fail);

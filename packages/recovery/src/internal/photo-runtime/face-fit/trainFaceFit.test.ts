@@ -19,11 +19,22 @@ import { FACE_AXES, FACE_INPUTS } from "./faceProjection";
 import { loadFaceFit } from "./loadFaceFit";
 import { predictFaceFit } from "./predictFaceFit";
 
-test("the browser reads the shipped face projection and restores spatial spans", async () => {
+test("the shipped face projection responds to shape independently of scale and roll", async () => {
   const model: IFaceModel = await loadFaceFit(async (name: string): Promise<ArrayBuffer> => {
     const file: string = path.resolve(__dirname, "../../../../build", name);
     return new Uint8Array(await readFile(file)).buffer;
   });
+  // Hold the right eye's projected span fixed while varying the left within
+  // the calibrated region. A constant scale correction cannot distinguish them.
+  function rightEye(offset: number): number {
+    const inputs: number[] = model.mean.slice();
+    inputs[0] += offset * model.scale[0];
+    const spans: number[] = inputs.map((ratio: number): number => ratio * 100);
+    const restored: number | null = correctFaceSpans(model, { spans, inputs })[1];
+    assert.ok(restored !== null && restored > spans[1]);
+    return restored;
+  }
+  assert.notEqual(rightEye(0), rightEye(0.05));
   function fit(pixelsPerCentimetre: number, roll: number): IPhotoFaceFit {
     return fitPhotoFace(createPhotoHead(), createPhotoFace({ pixelsPerCentimetre, roll }),
       10 / pixelsPerCentimetre, model);

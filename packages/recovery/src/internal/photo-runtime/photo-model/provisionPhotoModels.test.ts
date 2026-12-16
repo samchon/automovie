@@ -4,6 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "vitest";
 
+import { faceModelSource } from "../../../../build/faceModelSource";
+import { prepareFaceAsset } from "../../../../build/prepareFaceAsset";
+import { loadFaceFit } from "../face-fit/loadFaceFit";
 import {
   type IPhotoModelNotice,
   type IPhotoModelProvision,
@@ -86,6 +89,28 @@ const SERVED: Record<string, string> = {
 };
 
 describe("provisionPhotoModels", () => {
+  it("installs the pinned face projection offline and refuses a damaged package", async () => {
+    await inFolder(async (root: string): Promise<void> => {
+      const output: string = path.join(root, "public");
+      const source: IPhotoModelSource = faceModelSource(root);
+      const server: IHost = host({});
+      await prepareFaceAsset(root);
+      await provisionPhotoModels(output, [source], NOTICE, server.download, verifyPhotoModelFile);
+      const model = await loadFaceFit(async (name: string): Promise<ArrayBuffer> =>
+        new Uint8Array(fs.readFileSync(path.join(output, name))).buffer);
+      assert.ok(model.enabled.some(Boolean));
+      const file: string = path.join(root, source.file.name);
+      const bytes: Buffer = fs.readFileSync(file);
+      bytes[0] ^= 1;
+      fs.writeFileSync(file, bytes);
+      await assert.rejects(
+        provisionPhotoModels(path.join(root, "fresh"), [source], NOTICE, server.download, verifyPhotoModelFile),
+        /differs from its pin/,
+      );
+      assert.deepEqual(server.calls, []);
+    });
+  });
+
   it("refreshes the rolling file every time and rejects an invalid replacement", async () => {
     await inFolder(async root => {
       const url = "https://models.test/current";

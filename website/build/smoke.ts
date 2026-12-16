@@ -35,6 +35,7 @@ import { BakedManifest } from "../src/baked/BakedManifest";
 import type { IBakedManifest } from "../src/baked/IBakedManifest";
 import { MotionIndex } from "../src/motions/package/MotionIndex";
 import { archetypeSmokeCases } from "./catalogue/archetypeSmokeCases";
+import { checkPhotoWorker } from "./checkPhotoWorker";
 import {
   type BrowserBackend,
   launchBrowser,
@@ -214,6 +215,13 @@ async function hoverCard(page: Page, problems: string[]): Promise<void> {
 }
 
 const CASES: readonly ICase[] = [
+  {
+    name: "photo recovery runs locally with the installed detector and face coefficients",
+    path: "human/photo/",
+    shows: [".am-photo input[type=file]"],
+    lacks: [],
+    check: (page: Page): Promise<void> => checkPhotoWorker(page, COMPUTE_LIMIT),
+  },
   {
     name: "landing plays its screenplay beside its take",
     path: "",

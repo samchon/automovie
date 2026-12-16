@@ -4,13 +4,14 @@ import type { IPhotoDetectorResult } from "../../../photo/runtime/structures/IPh
 import type { IPhotoDetectorSession } from "../../../photo/runtime/structures/IPhotoDetectorSession";
 import type { IPhotoRegion } from "../../../photo/runtime/structures/IPhotoRegion";
 
-// Serialize graph work across subjects to bound simultaneous inference memory.
+// One GPU dispatch at a time, including while a previous subject is closing.
 let queue: Promise<void> = Promise.resolve();
 
 /**
  * Serialize backend selection and inference.
  *
- * Cancel answers immediately but release tensors only after the active graph finishes.
+ * Cancel pending answers and signal the runtime immediately. Queue disposal
+ * after the outstanding call settles. A worker terminates on the signal.
  */
 export function openPhotoDetector(
   load: (signal: AbortSignal) => Promise<IPhotoDetectorResult<IPhotoDetectorSession>>,

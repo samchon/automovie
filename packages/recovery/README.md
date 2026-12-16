@@ -21,7 +21,9 @@ node node_modules/@automovie/recovery/lib/photo-assets/install.cjs public
 
 The installer puts model files and browser modules in `public/models/photo/`. Serve that directory intact, including the source and license notices. Set `models` to a same-origin directory such as `"/demo/models/photo"` for a different mount. Allow same-origin module workers in your content security policy. Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. The separate `PhotoDetector.hair` call loads `PhotoHair.js` on the calling thread.
 
-The installer includes the synthetic face projection model with its decoder. If you supply your own storage, serve the installed `face-v2.json.gz` and `body-v1.json.gz` unchanged. The facial correction estimates projection loss on synthetic meshes. It cannot establish the depth of a feature from a single photograph.
+The installer includes the synthetic face projection model with its decoder. Custom `PhotoModelLoader` implementations must now handle `face-v2.json.gz` in place of `face-v1.json.gz`. The new training target spans the full lower vermilion. Replace the file with the installed bytes. Renaming an old file leaves its training target unchanged. Keep `body-v1.json.gz` unchanged.
+
+The facial correction estimates projection loss on synthetic meshes. It cannot establish the depth of a feature from a single photograph. The lower lip correction applied to 358 of 512 held-out synthetic faces. Outside the learned range the fit keeps the projected span if it passes the other checks.
 
 ### Confirm the observations
 

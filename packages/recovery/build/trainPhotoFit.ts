@@ -88,8 +88,10 @@ async function main(): Promise<void> {
   console.log("Face synthetic MAE in mm", JSON.stringify({
     axes: face.axes, enabled: face.model.enabled, ...face.report,
   }, null, 2));
-  if (!(heldOut.fitted.reduce(sum) < heldOut.projected.reduce(sum)))
-    throw new Error("Face corrections must improve on projection on the reserved synthetic faces.");
+  if (!(heldOut.fitted.reduce(sum) < heldOut.projected.reduce(sum)) ||
+      !heldOut.fitted.every((error: number, axis: number): boolean =>
+      !face.model.enabled[axis] || (heldOut.applied[axis] > 0 && error < heldOut.projected[axis])))
+    throw new Error("Each enabled face correction must improve on projection on the reserved synthetic faces.");
   const faceJson = JSON.stringify({ stage, ...face, source: result.source, assets: result.assets });
   const faceGzip = gzipSync(faceJson, { level: constants.Z_BEST_COMPRESSION });
   console.log(`Face coefficient bytes: ${Buffer.byteLength(faceJson)} JSON, ${faceGzip.length} gzip`);

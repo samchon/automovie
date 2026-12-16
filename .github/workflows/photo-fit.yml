@@ -91,20 +91,29 @@ jobs:
       - name: Fit and replay the serialized model
         run: |
           pnpm --filter @automovie/recovery exec ttsx --no-plugins -P build/tsconfig.json build/trainPhotoFit.ts "$env:GITHUB_WORKSPACE/mpfb-assets" "$env:GITHUB_WORKSPACE/coefficients" $env:STAGE
-      - name: Store only the fitted coefficients and evaluation metadata
+      - name: Retain the candidate face model for review with its decoder
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+        with:
+          name: face-projection-${{ env.DESTINATION }}
+          path: coefficients/face-v2.json.gz
+          if-no-files-found: error
+      - name: Stage only the rolling body model
+        run: |
+          New-Item -ItemType Directory -Path publication
+          Copy-Item -LiteralPath coefficients/body-v1.json.gz -Destination publication/
+      - name: Store the fitted body coefficients and evaluation metadata
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
           branch: photo-models
-          folder: coefficients
+          folder: publication
           target-folder: ${{ env.DESTINATION }}
           # Only the generated files under the selected stage are replaced.
-          clean: true
+          clean: false
       - name: Verify the published bytes
         run: |
           git fetch --depth=1 origin refs/heads/photo-models
-          foreach ($file in "body-v1.json.gz", "face-v2.json.gz") {
-            $published = git rev-parse "FETCH_HEAD:$env:DESTINATION/$file"
-            $expected = git hash-object "coefficients/$file"
-            if (!$published -or $published -ne $expected) { throw "Published blob mismatch for $file" }
-            "Verified $file $published on photo-models ($env:DESTINATION)" >> $env:GITHUB_STEP_SUMMARY
-          }
+          $file = "body-v1.json.gz"
+          $published = git rev-parse "FETCH_HEAD:$env:DESTINATION/$file"
+          $expected = git hash-object "publication/$file"
+          if (!$published -or $published -ne $expected) { throw "Published blob mismatch for $file" }
+          "Verified $file $published on photo-models ($env:DESTINATION)" >> $env:GITHUB_STEP_SUMMARY

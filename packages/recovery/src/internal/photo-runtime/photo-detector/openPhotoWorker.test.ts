@@ -8,6 +8,22 @@ import { openPhotoWorker } from "./openPhotoWorker";
 
 const ROOT: string = "https://automovie.dev/demo/models/photo/";
 
+test("a detection cannot be mistaken for a worker startup acknowledgement", async () => {
+  let stops: number = 0;
+  const worker: IPhotoWorker = Object.assign(new EventTarget(), {
+    terminate(): void { ++stops; },
+    postMessage(): void {
+      worker.dispatchEvent(new MessageEvent("message", { data: {
+        success: true, value: { backend: "cpu", width: 1, height: 1, face: null, person: null },
+      } }));
+    },
+  });
+  const result = await openPhotoWorker(worker,
+    { type: "open", models: ROOT, backend: "cpu" }, new AbortController().signal);
+  assert.ok(!result.success && result.reason === "detector");
+  assert.equal(stops, 1);
+});
+
 test("an idle subject releases its worker immediately on close", async () => {
   let stops: number = 0;
   const worker: IPhotoWorker = Object.assign(new EventTarget(), {

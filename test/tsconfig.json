@@ -16,6 +16,7 @@
   "include": [
     "src",
     "../packages/cli/build/*.ts",
+    "../packages/recovery/build/*.ts",
     "../config/check-sdk.ts",
     "../config/src/**/*.test.ts",
     "../config/src/**/*.test.tsx",
