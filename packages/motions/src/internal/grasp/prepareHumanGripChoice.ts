@@ -120,6 +120,7 @@ export function prepareHumanGripChoice(
       side,
       grip,
       symmetry: affordance?.symmetry ?? "none",
+      ...(props.others === undefined ? {} : { others: props.others }),
       // A straight bar is taken from its declared end, the other end searched
       // only where none of the first is admitted.
       ...(affordance?.length === undefined
@@ -146,7 +147,7 @@ export function prepareHumanGripChoice(
     new Map();
   const fixedCourse: boolean = props.course === undefined || props.stances !== undefined;
   const wristAt: typeof raw =
-    turns.length > 1 && fixedCourse &&
+    turns.length > 1 && fixedCourse && props.others === undefined &&
     props.demands === undefined && props.use === undefined
       ? prepareAxialGripTurns(target, raw, representative)
       : raw;
@@ -627,6 +628,20 @@ export function prepareHumanGripChoice(
   const digits: IAutoMovieMotionHumanGrip.ICloseResult | undefined =
     screen.known(representative.get(wrist) ?? wrist);
   if (digits !== undefined) selected.closure = digits;
+  if (props.others !== undefined) {
+    if (digits === undefined)
+      return refuseHumanMotion({
+        kind: "reach",
+        axis: "affordance",
+        value: props.site,
+        reason: "no screened grip closes on the offered handle clear of the giving hand",
+        fix: "offer a free grip within reach of the receiver",
+      }, closure, target.point);
+    // Rolling after this coupled closure would move the palm into another
+    // hand. The same wrist must survive the full approach and carry.
+    selected.fixedWrist = true;
+    selected.freedom = { type: "fixed" };
+  }
   return geometry?.warnings === undefined
     ? { ...admitted, value: selected }
     : {

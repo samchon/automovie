@@ -13,6 +13,7 @@ import type { IHumanGripCandidatesClosed } from "./IHumanGripCandidatesClosed";
 import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import type { IHumanGripCandidatesOf } from "./IHumanGripCandidatesOf";
 import { humanGripCandidatesTilts } from "./humanGripCandidatesTilts";
+import { prepareHumanGripMaterial } from "./prepareHumanGripMaterial";
 
 /**
  * The candidate family of a grasp (see the namespace).
@@ -32,6 +33,8 @@ export function prepareHumanGripCandidatesOf(body: IAutoMovieMotionHumanBody, pr
     props.side,
     props.grip,
   );
+  const clear = props.others === undefined ? undefined :
+    prepareHumanGripMaterial(body, props.side, props.target.colliders, props.others);
   function admitted(
     wrist: IAutoMovieMotionHumanHand.IWrist,
   ): IAutoMovieMotionHumanGrip.ICloseResult | null {
@@ -39,7 +42,9 @@ export function prepareHumanGripCandidatesOf(body: IAutoMovieMotionHumanBody, pr
       wrist,
       props.target.colliders,
       props.from,
+      props.others,
     );
+    if (clear !== undefined && !clear(wrist, result.joints)) return null;
     return Object.values(result.gaps).some(
       (gap: number | undefined): boolean =>
         gap !== undefined && gap < -HUMAN_GRIP_CANDIDATES_CONTACT,

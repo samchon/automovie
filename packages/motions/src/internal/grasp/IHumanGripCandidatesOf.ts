@@ -2,6 +2,7 @@ import type {
   AutoMovieGripKind,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
@@ -18,6 +19,8 @@ export interface IHumanGripCandidatesOf {
   symmetry: NonNullable<IAutoMovieAffordance["symmetry"]>;
   /** The digit angles each closure starts from; the rest hand when absent. */
   from?: IAutoMovieMotionHumanPosture["joints"];
+  /** Additional obstacles never count as material contact with the target. */
+  others?: readonly IAutoMovieCurlChainUntilContact.ICollider[];
   /**
    * The affordance's declared length, metres: a straight bar, whose two
    * ends are alike, so the hand may take it end for end. None for a part

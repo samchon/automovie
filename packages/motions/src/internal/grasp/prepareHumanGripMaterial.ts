@@ -29,6 +29,7 @@ export function prepareHumanGripMaterial(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+  others: readonly IAutoMovieCurlChainUntilContact.ICollider[] = [],
 ): (
   wrist: IAutoMovieMotionHumanHand.IWrist,
   joints: IAutoMovieMotionHumanPosture["joints"],
@@ -63,6 +64,12 @@ export function prepareHumanGripMaterial(
         thumb,
         index,
         guard: thumb || index ? HUMAN_GRIP_PAD : -rigid,
+        obstacles: shapes.flatMap((shape) =>
+          others.map(({ shape: solid, frame }) => ({
+            distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, solid),
+            frame,
+          })),
+        ),
         pairs: shapes.flatMap((shape) =>
           colliders.map(({ shape: solid, frame }) => ({
             distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(
@@ -96,13 +103,16 @@ export function prepareHumanGripMaterial(
     );
     let thumb: boolean = false;
     let index: boolean = false;
-    for (const { pose, prepared } of placed)
+    for (const { pose, prepared } of placed) {
+      for (const { distance, frame } of prepared.obstacles)
+        if (!(distance(pose, frame, 0) >= 0)) return false;
       for (const { distance, frame } of prepared.pairs) {
         const gap: number = distance(pose, frame, prepared.guard);
         if (gap < -rigid) return false;
         thumb ||= prepared.thumb && gap < HUMAN_GRIP_PAD;
         index ||= prepared.index && gap < HUMAN_GRIP_PAD;
       }
+    }
     return thumb && index;
   };
 }

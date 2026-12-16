@@ -6,6 +6,7 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -41,6 +42,7 @@ import { calibrateGripCapsule } from "./calibrateGripCapsule";
 import { preparePlacements } from "./preparePlacements";
 import { prepareSupportingGrip } from "./prepareSupportingGrip";
 import { readGripSocket } from "./readGripSocket";
+import { roundGripApproach } from "./roundGripApproach";
 
 /**
  * A grasp of a prop's affordance, read at the closing second: the wrist the grasp
@@ -57,6 +59,7 @@ export function prepareAffordance<Instant extends string>(
   take: boolean,
   t: number,
   posture?: IAutoMovieMotionHumanPosture,
+  others?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
 ): IAutoMovieResult<IGrasp, IAutoMovieMotionError, null> {
   const prop: string = reader.prop.subject;
   const declared: IAutoMovieAffordance | undefined = (
@@ -158,6 +161,7 @@ export function prepareAffordance<Instant extends string>(
       ? context.prepareDemands?.(prop, props.side)
       : undefined;
   const options: IHumanGripChoiceProps = {
+    ...(others === undefined ? {} : { others }),
     prop,
     site: props.target.site,
     side: props.side,
@@ -293,11 +297,15 @@ export function prepareAffordance<Instant extends string>(
       },
       align: "frame",
       ...(supporting === undefined ? {} : { track: "live" }),
-      approach: AutoMovieCoreQuaternion.rotateVector(
+      approach: (others === undefined ? undefined : roundGripApproach(
+        AutoMovieCoreVector3.subtract(site.position, held.point),
+        AutoMovieCoreQuaternion.rotateVector(site.rotation, { x: 1, y: 0, z: 0 }),
+        socket.rotation,
+      )) ?? AutoMovieCoreQuaternion.rotateVector(
         AutoMovieCoreQuaternion.inverse(socket.rotation),
         chosen.approach,
       ),
-      setback: setback.value,
+      setback: others === undefined ? setback.value : Math.max(setback.value, context.body.measure.hand),
       ...(freedom === undefined ? {} : { freedom }),
     },
     defaults: [setback.use],

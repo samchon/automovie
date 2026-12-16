@@ -1,6 +1,7 @@
 import type {
   AutoMovieGripKind,
   AutoMovieHumanSide,
+  IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanPosture,
@@ -23,6 +24,8 @@ export interface IHumanGripChoiceProps {
   grip?: AutoMovieGripKind;
   use?: IAutoMovieMotionHumanGraspUse.IUse;
   time: number;
+  /** The giving hand and forearm at the transfer, in world metres. */
+  others?: readonly IAutoMovieCurlChainUntilContact.ICollider[];
   /** The fitted posture at closure, when the support joins a moving grip. */
   posture?: IAutoMovieMotionHumanPosture;
   /** The same hand's hanging elbow in world space at the opening posture. */

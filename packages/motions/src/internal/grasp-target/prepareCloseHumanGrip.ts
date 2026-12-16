@@ -149,6 +149,7 @@ export function prepareCloseHumanGrip(
       c: IAutoMovieCurlChainUntilContact.ICollider,
     ): IAutoMovieCurlChainUntilContact.ICollider => ({
       shape: c.shape,
+      ...(c.clearance === undefined ? {} : { clearance: c.clearance }),
       frame: {
         position: AutoMovieCoreVector3.add(
           rest.worldPosition,

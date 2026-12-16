@@ -1,0 +1,163 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
+import { vclose } from "@automovie/config";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
+import { AutoMovieHumanBodyAnatomy, AutoMovieHumanCanonicalBody } from "@automovie/human";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { HandOverlap } from "../../../executable/cases/HandOverlap";
+import { m1 } from "../../../executable/population/human-parameters/internal/m1";
+import {
+  AutoMovieMotionHumanBody,
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanExchange,
+  AutoMovieMotionHumanHandling,
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanPerformance,
+} from "../../../index";
+import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+
+test("two right hands exchange the stock bottle on the same handle in either placement order", () => {
+  const rig = AutoMovieHumanCanonicalBody.prepare(m1, { id: "m1", mass: 75 });
+  const body = AutoMovieMotionHumanBody.create(
+    rig.skeleton, rig.profile, rig.anthropometry, AutoMovieHumanBodyAnatomy.sexOf(m1),
+  );
+  const bottle = AutoMovieMotionHumanObject.prop(
+    "bottle",
+    requireArchetypeFixture(AutoMovieArchetypeDrinkware.create({ id: "bottle", kind: "waterBottle" })),
+    { at: { x: -0.22, y: 0.9, z: 0.3 }, yaw: 0 },
+  );
+  const site = { prop: "bottle", handle: "body" };
+  const stand = { name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.3 } };
+  const receiving = {
+    chain: AutoMovieMotionHumanChain.subject("b").play(stand),
+    playing: {
+      name: "receive", template: AutoMovieMotionHumanExchange.receive,
+      params: { ...site, partner: "a" },
+    },
+  } as const;
+  const giving = {
+    chain: AutoMovieMotionHumanChain.subject("a").play(stand).play({
+      name: "pickUp", template: AutoMovieMotionHumanHandling.pickUp,
+      params: { ...site, hand: "right" },
+    }),
+    playing: {
+      name: "handOver", template: AutoMovieMotionHumanExchange.handOver,
+      params: { ...site, to: "b" },
+    },
+  } as const;
+  const prepare = (receiverFirst: boolean) => requireMotionValue(AutoMovieMotionHumanPerformance.prepare({
+    seed: "handOver",
+    performers: (["a", "b"] as const).map((subject, i) => ({
+      subject, body,
+      at: { x: 0, y: 0, z: 0.85 * i },
+      yaw: 180 * i,
+      proficiency: { type: "level", level: "trained" },
+    })),
+    props: [bottle],
+    composition: receiverFirst
+      ? AutoMovieMotionHumanChain.together([receiving, giving] as const).node
+      : AutoMovieMotionHumanChain.together([giving, receiving] as const).node,
+  }));
+  const film = prepare(true);
+  const reversed = prepare(false);
+  function instant(segment: IAutoMovieMotionHumanSegment, name: string): number {
+    const event = segment.motion.events.find((candidate) => candidate.name === name);
+    assert.ok(event, name);
+    return segment.offset + event.time;
+  }
+  const offer = film.segments("a").at(-1)!;
+  const receive = film.segments("b").at(-1)!;
+  const take = instant(receive, "gripClosed");
+  const release = instant(offer, "release");
+  const pickup = instant(film.segments("a")[1]!, "gripClosed");
+  assert.equal(take, instant(reversed.segments("b").at(-1)!, "gripClosed"));
+  assert.equal(release, instant(reversed.segments("a").at(-1)!, "release"));
+  assert.equal(take, instant(offer, "offered"));
+  assert.ok(release - take >= 0.1);
+  const prop = film.prop("bottle");
+  const giver = film.bones("a");
+  const receiver = film.bones("b");
+  const gap = HandOverlap.prepareDeepest(body, body);
+  const first = prop(film.end);
+  const other = reversed.prop("bottle");
+  const again = [reversed.bones("a"), reversed.bones("b")];
+  const holder = offer.context.prop("bottle").holderAt;
+  assert.ok(holder);
+  assert.equal(holder(pickup - 1e-6), undefined);
+  assert.deepEqual(holder(take), { subject: "a", side: "right" });
+  assert.deepEqual(holder(take + 1e-6), { subject: "b", side: "right" });
+  assert.deepEqual(holder(release), holder(film.end));
+  for (const time of [release, take, pickup]) {
+    const frame = prop(time);
+    for (const dt of [-1e-6, 1e-6]) {
+      const beside = prop(time + dt);
+      assert.ok(AutoMovieCoreVector3.distance(frame.position, beside.position) < 1e-5, `jump at ${time}`);
+      assert.ok(AutoMovieCoreQuaternion.angle(frame.rotation, beside.rotation) < 1e-4, `turn at ${time}`);
+    }
+  }
+  const wrist = AutoMovieCoreBoneIndex.rightHand;
+  const digits = ["Thumb", "Index", "Middle", "Ring", "Little"].map((digit) =>
+    body.profile.segments.filter((segment) => segment.bone.startsWith(`right${digit}`))
+      .flatMap((segment) => segment.shapes.flatMap((shape) => bottle.shapes!.map((solid) => {
+        const distance = AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, solid);
+        return (bones: IAutoMovieResolvedBones, frame: IAutoMovieRigidTransform): number => {
+          const part = bones[AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone]]!;
+          return distance({ position: part.worldPosition, rotation: part.worldRotation }, frame);
+        };
+      }))),
+  );
+  function checkHand(read: typeof giver, from: number, until: number): void {
+    let previous: IAutoMovieRigidTransform | undefined;
+    const steps = Math.ceil((until - from) * 120);
+    for (let step = 0; step <= steps; ++step) {
+      const time = step === steps ? until : from + (until - from) * step / steps;
+      const bones = read(time);
+      const frame = prop(time);
+      const hand = bones[wrist]!;
+      const local = AutoMovieCoreRigidTransform.prepareRelative(frame)({
+        position: hand.worldPosition, rotation: hand.worldRotation,
+      });
+      if (previous !== undefined) {
+        assert.ok(AutoMovieCoreVector3.distance(previous.position, local.position) < 0.001, `slip at ${time}`);
+        assert.ok(AutoMovieCoreQuaternion.angle(previous.rotation, local.rotation) < 0.01, `roll at ${time}`);
+      }
+      previous ??= local;
+      const gaps = digits.map((parts) => Math.min(...parts.map((distance) => distance(bones, frame))));
+      assert.ok(gaps.every((distance) => distance >= -0.001), `penetration at ${time}: ${gaps}`);
+      assert.ok(gaps[0]! <= 0.002 && gaps.slice(1).some((distance) => distance <= 0.002),
+        `lost opposition at ${time}: ${gaps}`);
+    }
+  }
+  checkHand(giver, pickup, release);
+  checkHand(receiver, take, film.end);
+  for (let time = offer.offset; time <= film.end; time += 1 / 120)
+    assert.ok(gap(giver(time), receiver(time)) >= 0, `intersecting hands at ${time}`);
+  for (const time of [film.end, release, take, pickup, (take + release) / 2, 0, take, film.end]) {
+    const target = time === film.end ? first : prop(time);
+    assert.ok(vclose(other(time).position, target.position, 1e-9));
+    assert.ok(AutoMovieCoreQuaternion.angle(other(time).rotation, target.rotation) < 1e-6);
+    for (const [i, read] of [giver, receiver].entries()) {
+      const bones = again[i]!(time);
+      for (const [index, bone] of read(time).entries()) {
+        if (bone === undefined) continue;
+        assert.ok(vclose(bone.worldPosition, bones[index]!.worldPosition, 1e-9));
+        assert.ok(AutoMovieCoreQuaternion.angle(bone.worldRotation, bones[index]!.worldRotation) < 1e-6);
+      }
+    }
+  }
+});

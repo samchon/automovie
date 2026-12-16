@@ -7,16 +7,19 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import type { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { planGrip } from "../grip/planGrip";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { handoverContact } from "../partner-exchange/handoverContact";
 import { IDENTITY } from "./IDENTITY";
 import { defaulted } from "./defaulted";
 import { frameOf } from "./frameOf";
+import { prepareReceivingStation } from "./prepareReceivingStation";
 
 /**
  * Takes a prop a partner hands over at a shared meeting, the receiver's half
@@ -126,7 +129,11 @@ export function custodyReceive<Instant extends string>(
       reason: "the offered prop's own placement would override the receiving grip",
       fix: "offer a movable prop whose displayed frame can follow the receiving hand",
     }], at, frame.position);
-  const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
+  const station = readHumanValidation(context, () =>
+    prepareReceivingStation(context, binding.value, props.site!, props.side, at), at,
+  );
+  if (!station.success) return station;
+  const grip: ReturnType<typeof planGrip> = planGrip(
     context,
     {
       phases: props.phases,
@@ -134,8 +141,12 @@ export function custodyReceive<Instant extends string>(
       side: props.side,
       time: contact,
       take: true,
+      ...(station.value === undefined ? {} : { along: station.value.along }),
       ...(props.stages === undefined ? {} : { stages: props.stages }),
     },
+    false,
+    false,
+    station.value?.others,
   );
   if (!grip.success) return grip;
   return {

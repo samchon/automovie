@@ -9,6 +9,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
@@ -26,11 +27,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
+import { prepareHandClosure } from "../hand/prepareHandClosure";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -60,6 +61,7 @@ export function planGrip<Instant extends string>(
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,
   verifyAcquisition: boolean,
   retainSteadyGrip: boolean = false,
+  others?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const duration: number = props.phases.end;
   const start: number =
@@ -194,7 +196,7 @@ export function planGrip<Instant extends string>(
   );
   const preparedGrasp: IAutoMovieResult<IGrasp, IAutoMovieMotionError, null> = reader === undefined
     ? body(context, props, closed)
-    : prepareAffordance(context, props, reader, start, take, closed);
+    : prepareAffordance(context, props, reader, start, take, closed, undefined, others);
   if (!preparedGrasp.success) return preparedGrasp;
   let grasp: IGrasp = preparedGrasp.value;
   const selectedDigits: ReturnType<typeof gripDigitBones> = gripDigitBones(
@@ -487,7 +489,7 @@ export function planGrip<Instant extends string>(
         );
       if (moved && take && reader !== undefined && props.use === undefined && !heldByOther) {
         const ranked: ReturnType<typeof prepareAffordance> = prepareAffordance(
-          context, props, reader, start, take, closed, shown,
+          context, props, reader, start, take, closed, shown, others,
         );
         if (!ranked.success) {
           if (!ranked.errors.every((finding: IAutoMovieMotionError): boolean => finding.kind === "reach"))
@@ -583,8 +585,8 @@ export function planGrip<Instant extends string>(
     }
     reach = { ...fitted, tracks };
   }
-  const closedHand: ReturnType<typeof AutoMovieMotionHumanHand.close<Instant>> =
-    AutoMovieMotionHumanHand.close(
+  const closedHand: ReturnType<typeof prepareHandClosure<Instant>> =
+    prepareHandClosure(
       AutoMovieMotionHumanAuthoring.over(context, [reach]),
       {
         phases: props.phases,
@@ -597,16 +599,23 @@ export function planGrip<Instant extends string>(
       props.digits?.open === "closure"
         ? { start: start, peakRatio: peak.value, joints: grasp.open }
         : undefined,
+      others === undefined ? undefined : grasp.fingers,
     );
   if (!closedHand.success) return finish(closedHand);
   warnings.push(...(closedHand.warnings ?? []));
-  const closing: IAutoMovieMotionHumanPreparedPart = closedHand.value;
+  const closing: IAutoMovieMotionHumanPreparedPart = closedHand.value.part;
+  // A cylinder can slide and turn during the arm fit. The closure just
+  // solved on that wrist is the one both playback and the next hold need.
+  const seated: boolean = others !== undefined ||
+    (grasp.goal.freedom?.type === "cylinder" && velocity === undefined && attached);
+  if (seated) grasp = { ...grasp, fingers: closedHand.value.fingers };
   const close: IAutoMovieMotionHumanPreparedPart = {
     ...closing,
     tracks: closing.tracks.flatMap(
       (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack[] => {
         if (track.type !== "joint") return [track];
         if (bones !== undefined && !bones.includes(track.bone)) return [];
+        if (seated) return [track];
         const held = grasp.fingers?.[track.bone];
         if (held === undefined) return [track];
         const read = prepareReadPreparedVector(track.angles);
@@ -630,6 +639,7 @@ export function planGrip<Instant extends string>(
       },
     ),
   };
+  const fingers: IGrasp["fingers"] = grasp.fingers;
   const site: string = props.target.site;
   const entity: string = props.target.entity ?? context.subject;
   const claims: readonly IAutoMovieMotionSlot.IClaim[] =
@@ -709,7 +719,7 @@ export function planGrip<Instant extends string>(
                   ...(attached ? {} : { carries: false }),
                   // Custody's fitted hand path can stop at the opening of
                   // a hold. A moving arrival needs the displayed tangent.
-                  ...(velocity === undefined || reach.inputs.length !== 0
+                  ...((velocity === undefined && others === undefined) || reach.inputs.length !== 0
                     ? {}
                     : { followDisplayedHand: true }),
                 }
@@ -732,15 +742,15 @@ export function planGrip<Instant extends string>(
               ...(grasp.axialRoll === undefined
                 ? {}
                 : { axialRoll: grasp.axialRoll }),
-              ...(grasp.fingers === undefined
+              ...(fingers === undefined
                 ? {}
                 : {
                     fingers: bones === undefined
-                      ? grasp.fingers
+                      ? fingers
                       : Object.fromEntries(
                           bones.map((bone: AutoMovieHumanoidBone) => [
                             bone,
-                            grasp.fingers![bone],
+                            fingers[bone],
                           ]),
                         ),
                   }),
