@@ -221,9 +221,11 @@ export function preparePickUpClearance(
       first: IProbe,
       found: IHit,
       check: ICheck,
+      pinned: boolean = false,
     ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> | undefined {
       let peak: IProbe = first;
       let hit: IHit = found;
+      let alternate: { probe: IProbe; hit: IHit; span: ICheck } | undefined;
       let start: number = check.start;
       let until: number = check.end;
       const track: IAutoMovieMotionHumanPreparedLimb | undefined = part.tracks.find(
@@ -234,7 +236,7 @@ export function preparePickUpClearance(
           track.source !== undefined || track.on !== undefined || track.input !== undefined)
         return { success: false, value: null, errors: [finding(hit, offset + peak.at,
           check.tried ? "still blocked after repair" : "no independent world-space arm track")] };
-      if (first.time < closed) {
+      if (first.time < closed && !pinned) {
         const span: ReturnType<typeof checks.approach> = checks.approach(track, closed, first.time);
         start = span.start;
         until = span.end;
@@ -269,6 +271,10 @@ export function preparePickUpClearance(
             const next: ReturnType<typeof inspect> = inspect(run.time);
             if (!next.success) return next;
             if (next.value.hit !== undefined) {
+              // The deepest read need not be a feasible control key. A
+              // neighbouring planner key can leave more braking room.
+              // Retain it on the same unmodified span until a fit commits.
+              alternate = { probe: peak, hit, span: { start, end: until, tried: false } };
               peak = next.value;
               hit = next.value.hit;
             }
@@ -400,6 +406,8 @@ export function preparePickUpClearance(
         }
       }
       if (changed === undefined) {
+        if (alternate !== undefined && independent && failures.length === 0)
+          return obstruct(alternate.probe, alternate.hit, alternate.span, true);
         const reason: string = rejected.playback > 0
           ? "no candidate passed playback and joint rate checks" : "clearance candidates exhausted";
         const counts: string = Object.entries(rejected).map(([key, count]) => key + "=" + count).join(", ");
@@ -490,7 +498,19 @@ export function preparePickUpClearance(
       },
     };
   }
-  return { admit, verifyDisplayed: displayed };
+  /** Return a free transport key for the same obstruction playback will see. */
+  function approach(read: (time: number) => IAutoMovieResolvedBones) {
+    const run: IPickUpSweepRun | IPickUpSweepUnread | undefined =
+      sweep(instants, read, undefined, 0, closed);
+    if (run?.type !== "run") return undefined;
+    const { time, bones } = run;
+    return {
+      time,
+      error: (): IAutoMovieMotionError =>
+        finding(collision(bones, time, offset + time, time)!, offset + time),
+    };
+  }
+  return { admit, approach, verifyDisplayed: displayed };
 }
 
 interface IHit {

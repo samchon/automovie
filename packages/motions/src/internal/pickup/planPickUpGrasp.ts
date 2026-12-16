@@ -48,6 +48,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
+import { HUMAN_CLEARANCE_ROUNDS } from "../pose-clearance/HUMAN_CLEARANCE_ROUNDS";
 import { PREHENSION_APPROACH } from "../prehension/PREHENSION_APPROACH";
 import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
 import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
@@ -73,6 +74,7 @@ import type { IPickUpInterceptResult } from "./IPickUpInterceptResult";
 import { pickUpStance } from "./pickUpStance";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { preparePickUpArmTime } from "./preparePickUpArmTime";
+import { preparePickUpClearance } from "./preparePickUpClearance";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
 import { selectPickUpApproach } from "./selectPickUpApproach";
 
@@ -620,6 +622,7 @@ export function planPickUpGrasp(
   // straight corridor, a trunk-clearing transport into a fixed final approach.
   function traceGrasp(
     trunkClearSpread: boolean,
+    transportKeys?: number[],
   ): IAutoMovieMotionHumanActionPlan {
     const approachReady: number =
       Math.min(
@@ -685,6 +688,7 @@ export function planPickUpGrasp(
       span: {
         start: 0,
         ready: spread ? (trunkClearSpread ? approachReady : 0) : reach,
+        ...(transportKeys === undefined ? {} : { knots: transportKeys }),
         ...(spread
           ? {
               knots: trunkClearSpread
@@ -724,6 +728,39 @@ export function planPickUpGrasp(
   }
   const traced: IAutoMovieMotionHumanActionPlan = traceGrasp(false);
 
+  // The solver's sparse transport can miss a fingertip between waypoints.
+  // Add the deepest crossing to the free approach, leaving the grasp and
+  // the hold unchanged. A separate digit fit below can still change the
+  // fingers, so this pass applies only to the planner's own finger tracks.
+  if (clearSelf && preparedDigits === undefined && context.settled === true &&
+      (context.stops === undefined || context.stops.length === 0)) {
+    const clearance = preparePickUpClearance(context, side, reach, liftOff, end, duration);
+    const resolve = prepareResolveHumanPosture(body);
+    const read = preparePoseBones(body);
+    const keys: number[] = [];
+    let candidatePlan: IAutoMovieMotionHumanActionPlan = traced;
+    for (;;) {
+      const result: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(candidatePlan);
+      if (!result.success)
+        return { ...result, value: null, warnings: [...warnings, ...(result.warnings ?? [])] };
+      const { prepare: _prepare, ...prepared } = result.value;
+      const crossing: ReturnType<typeof clearance.approach> = clearance.approach((time: number) =>
+        read(resolve(prepared.posture(time)).pose),
+      );
+      if (crossing === undefined) {
+        warnings.push(...(result.warnings ?? []));
+        return accepted(prepared);
+      }
+      const key: number = crossing.time;
+      if (key <= 0 || key >= reach || keys.includes(key) || keys.length >= HUMAN_CLEARANCE_ROUNDS)
+        return {
+          success: false, value: null, errors: [crossing.error()],
+          warnings: [...warnings, ...(result.warnings ?? [])],
+        };
+      keys.push(key);
+      candidatePlan = traceGrasp(false, keys.slice().sort((a, b) => a - b));
+    }
+  }
   if (preparedDigits === undefined || opening === undefined) return accepted(traced);
   const fit = preparedDigits;
   const initialOpening: number = opening;
