@@ -1,14 +1,9 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { approachClock } from "./approachClock";
 import { prepareBullGrip } from "./prepareBullGrip";
@@ -39,24 +34,14 @@ export function vehicleRidingRideMechanicalBull(
     "handleHeld",
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const support: ReturnType<typeof AutoMovieMotionHumanBase.ride> = AutoMovieMotionHumanBase.ride(
-    context,
-    {
-      ...seat,
-      phases,
-      posture: "astride",
-    },
-  );
-  return prepareHumanSupportedAction(
-    context,
-    phases,
-    withContactWarnings(support, clock),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareBullGrip> => prepareBullGrip(context, phases, base, {
-      target: handle,
-      side: hand,
-      time: "handleHeld",
-      take: false,
+  return withContactWarnings(
+    prepareBullGrip(context, {
+      clocks: [clock.value],
+      operands: [
+        { type: "ride", props: { ...seat, posture: "astride" } },
+        { type: "gripOn", beneath: true, props: { target: handle, side: hand, time: "handleHeld", take: false } },
+      ],
     }),
+    clock,
   );
 }

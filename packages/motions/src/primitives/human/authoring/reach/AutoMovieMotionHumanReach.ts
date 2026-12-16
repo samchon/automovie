@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_CHANNEL_ORDER } from "../../../../internal/action-channels/HUMAN_CHANNEL_ORDER";
 import type { IHumanPlan } from "../../../../internal/action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../../../internal/action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../../../internal/action-preparation/prepareHumanPlan";
@@ -28,6 +27,7 @@ import {
   prepareHumanArmAnglesAngles,
 } from "../../../../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanOpenPalmReturn } from "../../../../internal/arm-targeting/prepareHumanOpenPalmReturn";
+import { projectFaceTask } from "../../../../internal/face-gestures/projectFaceTask";
 import { handToFace } from "../../../../internal/held-prop/handToFace";
 import { prepareHumanReachFace } from "../../../../internal/held-prop/prepareHumanReachFace";
 import { noHumanMotionValue } from "../../../../internal/human-refusal-diagnostics/noHumanMotionValue";
@@ -276,27 +276,14 @@ export namespace AutoMovieMotionHumanReach {
       placeHumanActionResult(result, context);
     const motion: IHumanPlan | null = prepared.value;
     if (motion === null) return noHumanMotionValue(prepared);
+    const { over, hands, decisive }: ReturnType<typeof projectFaceTask> =
+      projectFaceTask(context, action, motion);
     const value: Omit<IPreparedFaceTask, "decisive"> = {
       end: motion.end,
-      part: prepareHumanPlan(
-        motion,
-        context.carrier === undefined
-          ? undefined
-          : {
-              name: "faceTask",
-              start: 0,
-              end: motion.end,
-              channels: HUMAN_CHANNEL_ORDER.filter((channel) =>
-                action.channels?.includes(channel),
-              ),
-            },
-      ),
+      part: prepareHumanPlan(hands === undefined ? motion : { ...motion, hands }, over),
     };
     return prepared.success
-      ? {
-          ...prepared,
-          value: { ...value, decisive: motion.decisive ?? "ready" },
-        }
+      ? { ...prepared, value: { ...value, decisive: decisive ?? "ready" } }
       : { ...prepared, value };
   }
 

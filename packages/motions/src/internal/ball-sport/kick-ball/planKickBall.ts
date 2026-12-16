@@ -8,9 +8,9 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanKickBall,
+  IAutoMovieMotionHumanPartCustodyStrike,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
@@ -22,7 +22,6 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
@@ -34,8 +33,10 @@ import { readBallStrikeDirection } from "../readBallStrikeDirection";
 import { KICK_FOOT_PEAK } from "./KICK_FOOT_PEAK";
 import { KICK_IMPACT } from "./KICK_IMPACT";
 import { KICK_SWING } from "./KICK_SWING";
+import type { KickPhase } from "./KickPhase";
 import { UPRIGHT } from "./UPRIGHT";
 import { prepareKick } from "./prepareKick";
+import { prepareKickLaunch } from "./prepareKickLaunch";
 
 /**
  * Plan a standing instep kick of a lying ball: the kicking foot's instep is
@@ -265,30 +266,34 @@ export function planKickBall(
       },
     });
   const { speed }: IAutoMovieMotionHumanKickBall.IParams = p;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = prepareKick(context, {
-    clocks: [phases],
-    parts: [base, support, motion],
-    tails: [motion.success && speed !== undefined ? launch(speed) : []],
-  });
+  type KickInstant = KickPhase | "ready" | "relax" | "start" | "end";
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = speed === undefined
+    ? prepareKick(context, {
+        clocks: [phases],
+        parts: [base, support, motion],
+      })
+    : prepareKickLaunch(context, {
+        clocks: [phases],
+        parts: [base, support, motion],
+        operands: [{
+          type: "custodyStrike",
+          // The ball leaves the instep only after an admitted strike.
+          get props(): IAutoMovieMotionHumanPartCustodyStrike<KickInstant>["props"] {
+            return {
+              prop: p.ball,
+              effector,
+              time: "stroke",
+              aim: {
+                type: "velocity",
+                velocity: {
+                  x: line.x * speed,
+                  y: p.lift ?? 0,
+                  z: line.z * speed,
+                },
+              },
+            };
+          },
+        } satisfies IAutoMovieMotionHumanPartCustodyStrike<KickInstant>],
+      });
   return withContactWarnings(prepared, read, direction, clock, reach);
-
-  /** Send the ball off the instep only when the tail is read. */
-  function* launch(
-    pace: number,
-  ): Generator<IAutoMovieMotionHumanAuthoring.IPartOutcome, void, undefined> {
-    yield AutoMovieMotionHumanCustody.strike(context, {
-      phases,
-      prop: p.ball,
-      effector,
-      time: "stroke",
-      aim: {
-        type: "velocity",
-        velocity: {
-          x: line.x * pace,
-          y: p.lift ?? 0,
-          z: line.z * pace,
-        },
-      },
-    });
-  }
 }

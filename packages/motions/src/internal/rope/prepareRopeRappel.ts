@@ -21,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
@@ -29,7 +28,6 @@ import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
@@ -39,7 +37,6 @@ import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionVa
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { standQuietKey } from "../locomotion/standQuietKey";
-import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SIDES } from "../reference-frames/SIDES";
 import { UP } from "../reference-frames/UP";
@@ -57,7 +54,11 @@ import { refusal as ropeLineRefusal } from "./rope-line/refusal";
 export function prepareRopeRappel(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRopeDescend,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanBase.IPreparedRopeTraverse,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBase.IPreparedRopeTraverse | null
+> {
   const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
     context,
     ["hanging"],
@@ -263,11 +264,11 @@ export function prepareRopeRappel(
   );
   const base: IAutoMovieMotionHumanPreparedPart | null = prepared.value;
   if (base === null) return noHumanMotionValue(prepared);
-  return prepareHumanBaseWithPart(context, {
-    clocks: [clock.phases],
-    parts: [{
-      ...prepared,
-      value: {
+  return {
+    ...prepared,
+    value: {
+      phases: clock.phases,
+      base: {
         ...base,
         ...(prepared.success ? { ends: { kind: "standing" } } : {}),
         contacts: base.contacts.map(
@@ -283,15 +284,15 @@ export function prepareRopeRappel(
                 }
               : contact,
         ),
+        defaults: [
+          ...base.defaults,
+          beat.use,
+          step.use,
+          ...(defaultSpeed === undefined ? [] : [defaultSpeed.use]),
+        ],
       },
-    }, prepareHumanPart({
-      defaults: [
-        beat.use,
-        step.use,
-        ...(defaultSpeed === undefined ? [] : [defaultSpeed.use]),
-      ],
-    })],
-  });
+    },
+  };
 
   function onLine(support: IAutoMovieMotionHumanContactWindowPropSupport): boolean {
     return support.subject === rope && (support.affordance === site || support.point === site);

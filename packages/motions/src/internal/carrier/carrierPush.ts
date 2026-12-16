@@ -5,19 +5,16 @@ import type {
   IAutoMovieMotionHumanPartCustodyPush,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanCarrier } from "../../templates/carrier/AutoMovieMotionHumanCarrier";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import type { IMotionLocomotion } from "../motion-compiler/composition/IMotionLocomotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -88,34 +85,31 @@ export function carrierPush(
     end: "stop",
   });
   warnings.push(...(timing.warnings ?? []), ...(placed.warnings ?? []));
-  return prepareHumanSupportedAction(context, phases, { ...placed, warnings }, (
-    base: IAutoMovieMotionHumanPreparedPart,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-    // The push layers over slot zero and samples the carrier frame only once reached.
-    prepareCarrierPush(context, {
-      clocks: [phases],
-      parts: [base],
-      operands: [{
-        type: "custodyPush",
-        get props(): IAutoMovieMotionHumanPartCustodyPush<"start" | "roll" | "stop" | "release" | "end">["props"] {
-          return {
-            carrier: params.carrier,
-            handles: params.handles,
-            direction: params.direction,
-            resistance: params.resistance,
-            start: "roll",
-            end: "stop",
-            path: [
-              {
-                time: "roll",
-                pose: context.prop(params.carrier).frame(context.offset),
-              },
-              { time: "stop", pose: params.arrival },
-            ],
-            ...(params.retain ? {} : { release: "release" }),
-          };
-        },
-      }],
-      interrupts: params.retain ? retentiveCuts : releasedCuts,
-    }));
+  // The push layers over slot zero and samples the carrier frame only once reached.
+  return prepareCarrierPush(context, {
+    clocks: [phases],
+    parts: [warnings.length === 0 ? placed : { ...placed, warnings }],
+    operands: [{
+      type: "custodyPush",
+      get props(): IAutoMovieMotionHumanPartCustodyPush<"start" | "roll" | "stop" | "release" | "end">["props"] {
+        return {
+          carrier: params.carrier,
+          handles: params.handles,
+          direction: params.direction,
+          resistance: params.resistance,
+          start: "roll",
+          end: "stop",
+          path: [
+            {
+              time: "roll",
+              pose: context.prop(params.carrier).frame(context.offset),
+            },
+            { time: "stop", pose: params.arrival },
+          ],
+          ...(params.retain ? {} : { release: "release" }),
+        };
+      },
+    }],
+    interrupts: params.retain ? retentiveCuts : releasedCuts,
+  });
 }

@@ -1,15 +1,12 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanBalanceWalk } from "../../templates/activity/exercise/AutoMovieMotionHumanBalanceWalk";
 import type { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
@@ -30,41 +27,41 @@ export function prepareAuthoredBalanceWalk(
     type: "root",
     entity: params.on,
   };
-  const support: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> =
+  const support: IAutoMovieMotionHumanOperand<string> =
     params.type === "footwork"
-      ? AutoMovieMotionHumanBase.footwork(context, {
-          phases,
-          start: "start",
-          end: "end",
-          on: params.on,
-          steps: params.steps.map(({ target, ...step }) => ({
-            ...step,
-            target: { type: "offset", of: on, transform: target },
-          })),
-          ...(params.sink === undefined ? {} : { sink: params.sink }),
-          ...(params.lift === undefined ? {} : { lift: params.lift }),
-        })
-      : AutoMovieMotionHumanBase.support(context, {
-          phases,
-          balance: "free",
-          ends: "standing",
-          keys: params.keys,
-          contacts: params.contacts.map(
-            ({ target, ...contact }): IAutoMovieMotionHumanBase.ISupportContact<string> => ({
-              ...contact,
+      ? {
+          type: "footwork",
+          props: {
+            start: "start",
+            end: "end",
+            on: params.on,
+            steps: params.steps.map(({ target, ...step }) => ({
+              ...step,
               target: { type: "offset", of: on, transform: target },
-            }),
-          ),
-        });
+            })),
+            ...(params.sink === undefined ? {} : { sink: params.sink }),
+            ...(params.lift === undefined ? {} : { lift: params.lift }),
+          },
+        }
+      : {
+          type: "support",
+          props: {
+            balance: "free",
+            ends: "standing",
+            keys: params.keys,
+            contacts: params.contacts.map(
+              ({ target, ...contact }): IAutoMovieMotionHumanBase.ISupportContact<string> => ({
+                ...contact,
+                target: { type: "offset", of: on, transform: target },
+              }),
+            ),
+          },
+        };
   const pole: string | undefined =
     params.type === "footwork" ? params.pole : undefined;
-  return prepareBalanceWalk(context, {
+  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareBalanceWalk[params.type === "footwork" ? "footwork" : "support"](context, {
     clocks: [phases],
-    parts: [
-      clock.warnings === undefined
-        ? support
-        : { ...support, warnings: [...clock.warnings, ...(support.warnings ?? [])] },
-    ],
+    operands: [support],
     groups: [
       pole === undefined
         ? []
@@ -88,4 +85,7 @@ export function prepareAuthoredBalanceWalk(
     } satisfies IAutoMovieMotionHumanPreparedCuts,
     ...(params.type === "footwork" ? { decisive: "footfall1" } : {}),
   });
+  return clock.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])] };
 }

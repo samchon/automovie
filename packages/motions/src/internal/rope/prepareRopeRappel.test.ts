@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
@@ -11,6 +14,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { prepareRopeRappel } from "./prepareRopeRappel";
 import { upright } from "./rope-support/upright";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
@@ -18,6 +22,14 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 describe("prepareRopeRappel", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
   const quarterZ = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+
+  /** Compose the course on its own clock, as any caller of the mechanic does. */
+  function compose(
+    context: IAutoMovieMotionHumanActionContext,
+    { phases, base }: IAutoMovieMotionHumanBase.IPreparedRopeTraverse,
+  ): IAutoMovieMotionHumanPrepared {
+    return requireMotionValue(prepareHumanBaseOnly(context, { clocks: [phases], parts: [base] }));
+  }
 
   function ropeProp(length: number): IAutoMovieMotionHumanProp {
     const bar: IAutoMovieAffordance = {
@@ -48,7 +60,7 @@ describe("prepareRopeRappel", () => {
       { kind: "climb" as const, rope: "rope", line: "line", rise: 0 },
       { at: { x: 0, y: 0, z: -0.35 }, yaw: 0, props: [rope] },
     );
-    const climbed = requireMotionValue(upright(climbCtx, climbCtx.params));
+    const climbed = compose(climbCtx, requireMotionValue(upright(climbCtx, climbCtx.params)));
     const lockTime = climbed.events.find((e) => e.name === "lock")?.time ?? climbed.end;
     const lockPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(
       AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(lockTime, []),
@@ -82,7 +94,20 @@ describe("prepareRopeRappel", () => {
       },
     );
 
-    const prepared = requireMotionValue(prepareRopeRappel(rappelCtx, rappelCtx.params));
+    const course = requireMotionValue(prepareRopeRappel(rappelCtx, rappelCtx.params));
+    assert.equal(course.base.ends?.kind, "standing");
+    // A stated speed reads only the beat and the step.
+    assert.deepEqual(course.base.defaults.map(({ key }) => key), ["rope.beat", "rope.step"]);
+    // Every rope contact names the line and carries nothing.
+    const roped = course.base.contacts.filter(({ support }) => support.kind === "prop" && support.subject === "rope");
+    assert.ok(roped.length > 0);
+    for (const { support } of roped)
+      assert.deepEqual(
+        support.kind === "prop" && [support.affordance, support.carries],
+        ["line", false],
+      );
+    const prepared = compose(rappelCtx, course);
+    assert.equal(prepared.end, course.phases.end);
     assert.equal(prepared.ends?.kind, "standing");
     assert.equal(prepared.defaults.length, 2);
 

@@ -9,8 +9,9 @@ import type { GuardPhase } from "./GuardPhase";
  * Over the prepared footwork, crouch in place when the guard does not travel,
  * then watch the opponent over the footwork and any crouch, then raise the
  * optional contest hand over all of them. A crouch or gaze refusal publishes
- * only its prefix. Index by crouch, then contest: operands are the optional
- * crouch, the gaze, then the optional arm.
+ * only its prefix. A refused footwork with a playable prefix publishes just
+ * that prefix without the planned events. Index by crouch, then contest:
+ * operands are the optional crouch, the gaze, then the optional arm.
  */
 export const prepareGuard: readonly ReturnType<typeof AutoMovieMotionCompiler.human<GuardPhase>>[] =
   [false, true].flatMap((crouching: boolean) =>
@@ -22,6 +23,7 @@ export const prepareGuard: readonly ReturnType<typeof AutoMovieMotionCompiler.hu
           type: "human",
           timing: { type: "prepared", index: 0 },
           base: { type: "prepared", index: 0 },
+          onBaseFailure: { events: "none" },
           parts: [
             ...(crouching
               ? [{ type: "input", operation: "trunkCrouch", index: 0, stopOnRefusal: true } satisfies IAutoMovieMotionHumanPart<GuardInstant>]

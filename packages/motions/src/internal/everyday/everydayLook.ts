@@ -11,7 +11,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
@@ -35,7 +34,7 @@ import { LOOK_HOLD } from "./LOOK_HOLD";
 export function everydayLook(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
   field: number | "recruited" = 60,
-): ReturnType<typeof prepareOverlayLook> {
+): ReturnType<typeof prepareOverlayLook.entered> {
   const cue: IAutoMovieMotionHumanLook.IParams["cue"] = context.params.cue;
   const recruit: IAutoMovieMotionHumanGaze.Recruit =
     context.params.recruit ?? "auto";
@@ -73,15 +72,13 @@ export function everydayLook(
     walk: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, blend }],
     run: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, blend }],
   };
-  const action: ReturnType<typeof prepareOverlayLook> = prepareOverlayLook(context, {
+  // A neutral standing entry settles its free arms. Any other entry keeps its
+  // posture.
+  const settles: boolean = standing && !preserveEnteredStanding;
+  const action: ReturnType<typeof prepareOverlayLook.entered> = prepareOverlayLook[settles ? "stand" : "entered"](context, {
     clocks: [phases],
     interrupts,
-    parts: [
-      standing && !preserveEnteredStanding
-        ? AutoMovieMotionHumanBase.stand(context, { phases })
-        : AutoMovieMotionHumanBase.entered(context, { phases }),
-      timing,
-    ],
+    parts: [timing],
     operands: [{
       type: "lookAt",
       props: {
@@ -95,7 +92,7 @@ export function everydayLook(
         ...(cue === undefined ? {} : { cue }),
         ...(hanging.length === 0 ? {} : { hanging }),
       },
-    }],
+    }, ...(settles ? [{ type: "stand" as const, props: {} }] : [])],
   });
   return withContactWarnings(action, focus, oriented);
 }

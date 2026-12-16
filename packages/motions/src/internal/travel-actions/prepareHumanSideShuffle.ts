@@ -13,7 +13,6 @@ import type {
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { stepShuffleResult } from "../step/stepShuffleResult";
 import { prepareSideShuffleStep } from "./prepareSideShuffleStep";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
@@ -48,17 +47,15 @@ export function prepareHumanSideShuffle(
     prepareSideShuffleStep(context, {
       clocks: [phases],
       // The shuffle steps from the entered stance, so it prepares after the base.
-      get parts(): readonly ReturnType<typeof stepShuffleResult>[] {
-        return [
-          stepShuffleResult(context, {
-            phases,
-            travel,
-            start: "start",
-            end: "follow",
-            follow: { type: "step", start: "follow", end: "hold" },
-          }),
-        ];
-      },
+      operands: [{
+        type: "stepShuffle",
+        props: {
+          travel,
+          start: "start",
+          end: "follow",
+          follow: { type: "step", start: "follow", end: "hold" },
+        },
+      }],
       interrupts: TRAVEL_STAND_AT_END,
     }),
     based,

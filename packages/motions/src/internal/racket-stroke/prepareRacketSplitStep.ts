@@ -1,12 +1,10 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPartCustodyCarry,
   IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRacket,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -14,7 +12,6 @@ import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareSplit } from "./prepareSplit";
@@ -22,7 +19,7 @@ import { prepareSplit } from "./prepareSplit";
 /** Fit both plants around a split step's airborne change of stance. */
 export function prepareRacketSplitStep(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRacket.IParams>,
-): ReturnType<typeof prepareHumanSupportedAction> {
+): ReturnType<(typeof prepareSplit)[number]> {
   const p: IAutoMovieMotionHumanRacket.IParams = context.params;
   const split: IAutoMovieMotionHumanRacket.ISplitStep | undefined = p.split;
   if (split === undefined)
@@ -97,13 +94,8 @@ export function prepareRacketSplitStep(
         ...(p.hand === undefined ? {} : { side: p.hand }),
         axis: "implement",
       });
-  const prepared: ReturnType<typeof prepareHumanSupportedAction> = held?.success === false
-    ? prepareHumanSupportedAction(
-        context,
-        phases,
-        base,
-        (): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> => held,
-      )
+  const prepared: ReturnType<(typeof prepareSplit)[number]> = held?.success === false
+    ? prepareSplit[2]!(context, { clocks: [phases], parts: [base, held] })
     : prepareSplit[held === undefined ? 0 : 1]!(context, {
         clocks: [phases],
         parts: [base],

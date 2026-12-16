@@ -7,7 +7,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
@@ -20,7 +19,7 @@ export function sceneResponseLook(
   context: IAutoMovieMotionHumanActionContext<
     Pick<IAutoMovieMotionHumanLook.IParams, "target">
   >,
-): ReturnType<typeof prepareOverlayLook> {
+): ReturnType<typeof prepareOverlayLook.enteredStanding> {
   const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
     AutoMovieMotionHumanFrame.of(context, context.params);
   if (!focus.success) return focus;
@@ -36,9 +35,9 @@ export function sceneResponseLook(
   );
   if (!oriented.success) return withContactWarnings(oriented, focus);
   const { phases, timing }: AutoMovieMotionHumanLook.IOriented = oriented.value;
-  const action: ReturnType<typeof prepareOverlayLook> = prepareOverlayLook(context, {
+  const action: ReturnType<typeof prepareOverlayLook.enteredStanding> = prepareOverlayLook.enteredStanding(context, {
     clocks: [phases],
-    parts: [AutoMovieMotionHumanBase.enteredStanding(context, { phases }), timing],
+    parts: [timing],
     operands: [{
       type: "lookAt",
       props: {

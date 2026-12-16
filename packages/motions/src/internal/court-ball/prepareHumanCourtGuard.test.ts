@@ -130,6 +130,9 @@ test("a planted guard the opponent circles publishes the aligned prefix", async 
   assert.ok(result.value !== null);
   assert.equal(result.errors[0]?.axis, "facing");
   assert.ok(result.value.end > 0 && result.value.end < 1);
+  // The prefix keeps the guard's family but no planned phase event.
+  assert.equal(result.value.family, "walk");
+  assert.deepEqual(result.value.events, []);
 });
 
 test("a guard overtaken mid-window keeps its stepped prefix", async (): Promise<void> => {
@@ -141,6 +144,7 @@ test("a guard overtaken mid-window keeps its stepped prefix", async (): Promise<
   assert.ok(result.value !== null);
   assert.equal(result.errors[0]?.axis, "gap");
   assert.ok(result.value.tracks.length > 0);
+  assert.equal(result.value.family, "walk");
 });
 
 test("only a requested contest raises a hand over the watched crouch", async (): Promise<void> => {

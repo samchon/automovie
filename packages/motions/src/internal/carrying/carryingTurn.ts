@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
@@ -7,13 +8,13 @@ import type {
 import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanStep,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanCarrying } from "../../templates/interaction/carrying/AutoMovieMotionHumanCarrying";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { prepareHumanOperand } from "../motion-compiler/composition/prepareHumanOperand";
 import { prepareTurningCarry } from "../motion-compiler/composition/prepareTurningCarry";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { INTERRUPTS } from "./INTERRUPTS";
@@ -81,17 +82,18 @@ export function carryingTurn(
   );
   if (!clock.success) return withContactWarnings(clock, pose);
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
-  const support: ReturnType<typeof AutoMovieMotionHumanStep.locomote<Instant>> = AutoMovieMotionHumanStep.locomote<Instant>(
-    context,
-    {
-      phases,
+  const stepped: IAutoMovieMotionHumanAuthoring.IPartOutcome = prepareHumanOperand(context, phases, "stepLocomote", {
+    type: "stepLocomote",
+    props: {
       start: "travel",
       end: "arrive",
       mode: "walk",
       facing,
       turn: "step",
     },
-  );
+  }, 0);
+  const support: Exclude<IAutoMovieMotionHumanAuthoring.IPartOutcome, IAutoMovieMotionHumanPreparedPart> =
+    "success" in stepped ? stepped : { success: true, value: stepped };
   return prepareHumanSupportedAction(context, phases, withContactWarnings(support, pose, clock), (
     base: IAutoMovieMotionHumanPreparedPart,
   ): ReturnType<typeof prepareTurningCarry> =>

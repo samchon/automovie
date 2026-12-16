@@ -32,7 +32,6 @@ import { walkCuts } from "../locomotion/walkCuts";
 import { walkWalking } from "../locomotion/walkWalking";
 import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
 import type { IMotionGaitFit } from "../motion-compiler/composition/IMotionGaitFit";
-import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { contestPalm } from "./prepare-high-hand-contest/contestPalm";
@@ -94,6 +93,7 @@ export function prepareHumanCourtGuard(
     "type" in protect
       ? AutoMovieMotionHumanFrame.prepareAt(context, { target: protect })
       : undefined;
+  const contesting: number = contest === undefined ? 0 : 1;
   const warnings: IAutoMovieMotionError[] = [];
   const count: number = Math.ceil(seconds / SAMPLE);
   // Both endpoints are used, and the resulting trajectory must fit in an array.
@@ -234,7 +234,8 @@ export function prepareHumanCourtGuard(
         return withContactWarnings({
           ...standing, errors: [...refusal.errors, ...standing.errors],
         }, refusal, prefixClock);
-      return prepareHumanBaseOnly(context, {
+      // A planted guard crouches in place.
+      return prepareGuard[2 + contesting]!(context, {
         clocks: [prefix],
         parts: [
           withContactWarnings(
@@ -307,11 +308,12 @@ export function prepareHumanCourtGuard(
     ? {}
     : { warnings };
   const base: IAutoMovieMotionHumanPreparedPart = placed.value;
-  if (errors.length > 0) return prepareHumanBaseOnly(context, {
+  const crouching: boolean = gait === undefined;
+  const guard: (typeof prepareGuard)[number] = prepareGuard[(crouching ? 2 : 0) + contesting]!;
+  if (errors.length > 0) return guard(context, {
     clocks: [phases],
     parts: [{ success: false, errors, value: base, ...notices }],
   });
-  const crouching: boolean = gait === undefined;
   // Each operand is read only when the composition reaches it.
   const operands: IAutoMovieMotionHumanOperand<GuardInstant>[] = [
     ...(crouching
@@ -389,7 +391,7 @@ export function prepareHumanCourtGuard(
         ]),
   ];
   return withContactWarnings(
-    prepareGuard[(crouching ? 2 : 0) + (contest === undefined ? 0 : 1)]!(context, {
+    guard(context, {
       clocks: [phases],
       parts: [base],
       operands,

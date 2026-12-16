@@ -1,19 +1,15 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import type { AutoMovieMotionHumanAquatic } from "../../templates/activity/sport/AutoMovieMotionHumanAquatic";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SURFACE_SWIM_CUTS } from "./SURFACE_SWIM_CUTS";
 import { admitSurfaceSwimEntry } from "./admitSurfaceSwimEntry";
+import { compileSurfaceSwimInPlace } from "./compileSurfaceSwimInPlace";
 import { measureBaseSwim } from "./measureBaseSwim";
-import { prepareBaseSwim } from "./prepareBaseSwim";
-import { prepareSurfaceSwimSummary } from "./prepareSurfaceSwimSummary";
 
 /** Prepare an immersed swimmer's stroke after checking that both hands are free. */
 export function prepareSurfaceSwimInPlace(
@@ -33,43 +29,17 @@ export function prepareSurfaceSwimInPlace(
     context,
     request,
   );
-  if (!measured.success) return measured;
-  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "surface" | "end">, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        {
-          name: "surface",
-          length: measured.value.duration,
-          fixed: true,
-          event: false,
-        },
-      ],
-    });
-  const warnings: IAutoMovieMotionError[] = [
-    ...(measured.warnings ?? []),
-    ...(clock.warnings ?? []),
-  ];
-  if (!clock.success)
-    return warnings.length === 0 ? clock : { ...clock, warnings };
-  const phases: IAutoMovieMotionHumanPhases<"start" | "surface" | "end"> = clock.value;
-  const stroke: ReturnType<typeof prepareBaseSwim<"start" | "surface" | "end">> = prepareBaseSwim(
-    context,
-    {
-      ...request,
-      cycles: measured.value.cycles,
-      phases,
-      start: "start",
-      end: "end",
-    },
+  if (!measured.success) return withContactWarnings(measured, entered);
+  return withContactWarnings(
+    compileSurfaceSwimInPlace(context, {
+      lengths: { surface: measured.value.duration },
+      operands: [{
+        type: "swim",
+        props: { ...request, cycles: measured.value.cycles, start: "start", end: "end" },
+      }],
+      interrupts: SURFACE_SWIM_CUTS,
+    }),
+    entered,
+    measured,
   );
-  return prepareSurfaceSwimSummary(context, {
-    summaries: [phases],
-    parts: [warnings.length === 0
-      ? stroke
-      : {
-          ...stroke,
-          warnings: [...warnings, ...(stroke.warnings ?? [])],
-        }],
-    interrupts: SURFACE_SWIM_CUTS,
-  });
 }

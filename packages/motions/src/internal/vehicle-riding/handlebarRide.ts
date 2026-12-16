@@ -1,16 +1,9 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { approachClock } from "./approachClock";
 import { gripPair } from "./gripPair";
@@ -43,37 +36,20 @@ export function handlebarRide(
     "barsHeld",
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const support: ReturnType<typeof AutoMovieMotionHumanBase.ride> = AutoMovieMotionHumanBase.ride(
-    context,
-    {
-      phases,
-      site,
-      posture,
-      share: 0,
-      ...(posture === "astride" ? { feet } : {}),
-    },
-  );
-  return prepareHumanSupportedAction(
-    context,
-    phases,
-    withContactWarnings(support, clock),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
-      const riding: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
-        context,
-        [base],
-      );
-      const prepare: typeof prepareRidingGrips = posture === "seat" ? prepareSeatedHandlebars : prepareRidingGrips;
-      return prepare(context, {
-        clocks: [phases],
-        parts: [base],
-        contexts: [riding],
-        operands: [
-          ...(posture === "seat" ? plants(feet, "sole") : []),
-          ...gripPair(grips, "barsHeld", base),
-        ],
-        decisive: "barsHeld",
-      });
-    },
+  const prepare: typeof prepareRidingGrips = posture === "seat" ? prepareSeatedHandlebars : prepareRidingGrips;
+  return withContactWarnings(
+    prepare(context, {
+      clocks: [clock.value],
+      operands: [
+        {
+          type: "ride",
+          props: { site, posture, share: 0, ...(posture === "astride" ? { feet } : {}) },
+        },
+        ...(posture === "seat" ? plants(feet, "sole") : []),
+        ...gripPair(grips, "barsHeld"),
+      ],
+      decisive: "barsHeld",
+    }),
+    clock,
   );
 }

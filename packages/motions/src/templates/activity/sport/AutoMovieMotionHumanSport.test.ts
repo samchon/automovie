@@ -322,6 +322,15 @@ describe("AutoMovieMotionHumanSport", () => {
     }
     assert.ok(Math.abs(prepared.end - 1) < 1e-9);
     assert.equal(prepared.decisive, "stroke");
+    // The ball leaves the instep at the contact second only with a speed.
+    const launched = prepared.launches.filter(({ prop }) => prop === "ball");
+    assert.equal(launched.length, 1, "one launch");
+    assert.ok(Math.abs(launched[0]!.time - 0.4) < 1e-9, "at the contact second");
+    assert.equal(
+      requireMotionValue(kick({})).launches.length,
+      0,
+      "a contact-only kick sends nothing",
+    );
 
     const refused = (
       params: Partial<IAutoMovieMotionHumanKickBall.IParams>,
@@ -535,6 +544,16 @@ describe("AutoMovieMotionHumanSport", () => {
     assert.ok(
       Math.abs(Math.atan2(x, z) - Math.atan2(target.x - centre.x, target.z - centre.z)) < 1e-9,
       "toward the target",
+    );
+    const contactOnly: IAutoMovieMotionHumanPrepared = requireMotionValue(swing({}));
+    assert.equal(
+      contactOnly.launches.some(({ prop }) => prop === "ball"),
+      false,
+      "a stroke without a speed returns nothing",
+    );
+    assert.ok(
+      contactOnly.contacts.some(({ part, kind }) => part === "rightHand" && kind === "grip"),
+      "the racket hand still keeps its grip",
     );
 
     const refused = (

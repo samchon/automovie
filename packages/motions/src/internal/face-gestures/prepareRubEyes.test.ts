@@ -28,6 +28,20 @@ import { prepareRubEyes } from "./prepareRubEyes";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("prepareRubEyes", () => {
+  test("keeps atEyes as the arrival of a settled placement", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+      { subject: "dee" },
+    );
+    const settled: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      prepareRubEyes({ ...context, settled: true }),
+    );
+    assert.equal(settled.decisive, "atEyes");
+    assert.ok(settled.events.some(({ name }) => name === "atEyes"));
+  });
+
   test("rubs both ways twice, dwells on the nose bridge, and returns to entry", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(

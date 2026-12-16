@@ -3,11 +3,13 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartTrunkCrouch,
   IAutoMovieMotionHumanPartTrunkLean,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import type { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
+import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
 import type { IImplementHitPlan } from "./IImplementHitPlan";
 import { planImplementHit } from "./planImplementHit";
 import { prepareHit } from "./prepareHit";
@@ -23,6 +25,8 @@ export function prepareImplementHit(
   if (!planned.success) return planned;
   const plan: IImplementHitPlan = planned.value;
   const { phases, turns }: IImplementHitPlan = plan;
+  // The entered stance is independent of the crouch depth.
+  const base: IAutoMovieMotionHumanPreparedPart = compileMotionFoundation("entered")(context, phases);
   // Keep the planted stroke's existing 32 cm maximum drop.
   const prepared: ReturnType<typeof fit> = AutoMovieMotionHumanTrunk.fitCrouch(0.32, fit);
   return planned.warnings === undefined
@@ -66,7 +70,7 @@ export function prepareImplementHit(
     if (!turns.success)
       return prepareHit(lead?.type, undefined)(context, {
         clocks: [phases],
-        parts: [turns],
+        parts: [base, turns],
         operands,
         family: p.kind,
       });
@@ -82,6 +86,7 @@ export function prepareImplementHit(
     );
     return prepareHit(lead?.type, turns.value.length)(context, {
       clocks: [phases],
+      parts: [base],
       operands,
       family: p.kind,
     });

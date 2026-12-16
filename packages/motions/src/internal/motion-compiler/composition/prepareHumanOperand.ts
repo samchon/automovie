@@ -84,6 +84,7 @@ import { prepareAuthoredHumanTrunkCrouch } from "../../trunk-crouch/prepareAutho
 import { footPlant } from "../../foot/footPlant";
 import { gripHandBack } from "../../grip/gripHandBack";
 import { gripOn } from "../../grip/gripOn";
+import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
 import { poseAdd } from "../../pose/poseAdd";
 import { prepareGripDrive } from "../../grip/prepareGripDrive";
 import { prepareHumanHandSequence } from "../../gesture-vocabulary/phrases/prepareHumanHandSequence";
@@ -346,14 +347,18 @@ export function prepareHumanOperand<Instant extends string>(
         const plan: ReturnType<typeof reachPrepareArm> = reachPrepareArm(context, { ...operand.props, phases });
         return plan.success ? { ...plan, value: plan.value.part } : plan;
       }
-      case "gripOn":
-        if (!operand.beneath) return gripOn(context, { ...operand.props, phases });
+      case "gripOn": {
+        const mode: typeof operand.beneath = operand.beneath;
+        if (beneath !== undefined && mode !== "only")
+          context = extendHumanAuthoringContext(context, beneath);
+        if (!mode) return gripOn(context, { ...operand.props, phases });
         if (beneath?.length !== 1) return refuseHumanMotion({
-          kind: "parameter", axis: humanOperandPath(index, group) + ".beneath", value: true,
+          kind: "parameter", axis: humanOperandPath(index, group) + ".beneath", value: mode,
           reason: "a bound grip needs exactly one underlying part",
           fix: "select a single accepted slot with over",
         }, context.offset);
         return gripOn(context, { ...operand.props, phases, beneath: beneath[0]! });
+      }
       case "footPlant":
         return footPlant(context, { ...operand.props, phases });
       case "lookTilt":

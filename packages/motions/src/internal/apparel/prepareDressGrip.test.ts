@@ -4,12 +4,12 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPartCustodyPlace,
   IAutoMovieMotionHumanPartGripOn,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
   IAutoMovieResult,
@@ -18,6 +18,7 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
@@ -82,6 +83,15 @@ describe("prepareDressGrip", (): void => {
     return {
       context,
       phases: timed.value,
+      place: {
+        prop: "helmet",
+        side: "right",
+        target: { type: "wear", on: { type: "site", site: "crown" } },
+        via: "wear",
+        start: "start",
+        time: "stroke",
+        end: "end",
+      },
       grip: {
         target: { type: "site", entity: "helmet", site: "brace" },
         side: "left",
@@ -93,23 +103,22 @@ describe("prepareDressGrip", (): void => {
     };
   }
 
-  test("composes the gripped wall as the direct authoring call", async (): Promise<void> => {
+  test("composes the entered base, placement and gripped wall as the direct authoring call", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const {
       context,
       phases,
+      place,
       grip,
     }: IOccurrence = occurrence(body);
-    const held: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
     const compiled: IAutoMovieResult<
       IAutoMovieMotionHumanPrepared,
       IAutoMovieMotionError,
       IAutoMovieMotionHumanPrepared | null
     > = prepareDressGrip(context, {
       clocks: [phases],
-      parts: [AutoMovieMotionHumanBase.entered(context, { phases }), held],
       interrupts: INTERRUPTS,
-      operands: [{ type: "gripOn", props: grip }],
+      operands: [{ type: "custodyPlace", props: place }, { type: "gripOn", props: grip }],
     });
     const direct: IAutoMovieResult<
       IAutoMovieMotionHumanPrepared,
@@ -121,7 +130,10 @@ describe("prepareDressGrip", (): void => {
       overlay: true,
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [held, AutoMovieMotionHumanGrip.on(context, { phases, ...grip })],
+      parts: [
+        AutoMovieMotionHumanCustody.place(context, { phases, ...place }),
+        AutoMovieMotionHumanGrip.on(context, { phases, ...grip }),
+      ],
       decisive: "stroke",
     });
     assert.equal(compiled.success, direct.success);
@@ -153,13 +165,13 @@ describe("prepareDressGrip", (): void => {
       const {
         context,
         phases,
+        place,
         grip,
       }: IOccurrence = occurrence(body);
       prepareDressGrip(context, {
         clocks: [phases],
-        parts: [AutoMovieMotionHumanBase.entered(context, { phases }), AutoMovieMotionHumanBase.entered(context, { phases })],
         interrupts: INTERRUPTS,
-        operands: [{
+        operands: [{ type: "custodyPlace", props: place }, {
           type: "gripOn",
           get props(): IAutoMovieMotionHumanPartGripOn["props"] {
             reads.push(site);
@@ -176,5 +188,6 @@ describe("prepareDressGrip", (): void => {
 interface IOccurrence {
   context: IAutoMovieMotionHumanActionContext;
   phases: IAutoMovieMotionHumanPhases<string>;
+  place: IAutoMovieMotionHumanPartCustodyPlace<string>["props"];
   grip: IAutoMovieMotionHumanPartGripOn["props"];
 }

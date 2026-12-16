@@ -31,9 +31,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
@@ -42,6 +40,8 @@ import { AutoMovieMotionHumanRepeat } from "../../../primitives/human/authoring/
 import { span as paceSpan } from "../../action-placement/span";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { compileMotionFoundation } from "../../motion-compiler/composition/compileMotionFoundation";
+import { prepareHumanOperand } from "../../motion-compiler/composition/prepareHumanOperand";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { canRepaceHumanReach } from "../../reach-placement/canRepaceHumanReach";
@@ -711,40 +711,53 @@ export function act(
   // A region of one's own lower arm or the back of its hand is presented to
   // the touching hand palm down, which turns those regions up, unless that
   // arm reaches a goal of its own.
-  const presenting: ReturnType<typeof AutoMovieMotionHumanReach.arm> | undefined =
+  const presenting: IAutoMovieMotionHumanAuthoring.IPartOutcome | undefined =
     ownArm === undefined ||
     otherGoal !== undefined ||
     (ownBone !== `${ownArm}LowerArm` &&
       ownRegion !== `handBack${ownArm === "left" ? "Left" : "Right"}`)
       ? undefined
-      : AutoMovieMotionHumanReach.arm(context, {
-          phases,
-          side: ownArm,
-          stages: [
-            {
-              type: "goal",
-              goal: presented(context, ownArm),
-              start: "strokeStart",
-              end: "relax",
-            },
-          ],
-          back: "end",
-          recourse: [],
-        });
+      : prepareHumanOperand(context, phases, "reachArm", {
+          type: "reachArm",
+          props: {
+            side: ownArm,
+            stages: [
+              {
+                type: "goal",
+                goal: presented(context, ownArm),
+                start: "strokeStart",
+                end: "relax",
+              },
+            ],
+            back: "end",
+            recourse: [],
+          },
+        }, 0);
+  // A refused presentation leaves no arm to reach over it.
+  const presentation: IAutoMovieMotionHumanPreparedPart | null | undefined =
+    presenting === undefined || !("success" in presenting)
+      ? presenting
+      : presenting.success
+        ? presenting.value
+        : null;
   const selfHold: boolean =
     exact && still && p.effector === "fingertips" &&
     (p.target.kind === "self" || (p.target.kind === "person" && p.target.subject === context.subject));
   const traceArm: boolean =
     selfHold && otherGoal === undefined && firstGoal.effector.type === "hand";
-  const reach: ReturnType<typeof AutoMovieMotionHumanReach.both> | undefined =
-    presenting?.success === false
+  const reach: IAutoMovieMotionHumanAuthoring.IPartOutcome | undefined =
+    presentation === null
       ? undefined
       : otherGoal === undefined
-        ? oneArm(presenting?.value)
-        : AutoMovieMotionHumanReach.both(context, {
-            left: armOf("left", first === "left" ? firstGoal : otherGoal),
-            right: armOf("right", first === "right" ? firstGoal : otherGoal),
-          });
+        ? oneArm(presentation)
+        : prepareHumanOperand(context, phases, "reachBoth", {
+            type: "reachBoth",
+            props: {
+              left: armOf("left", first === "left" ? firstGoal : otherGoal),
+              right: armOf("right", first === "right" ? firstGoal : otherGoal),
+            },
+          }, 0);
+  const reached: boolean = reach !== undefined && (!("success" in reach) || reach.success);
   function oneArm(
     presentation: IAutoMovieMotionHumanPreparedPart | undefined,
   ): ReturnType<typeof AutoMovieMotionHumanReach.both> {
@@ -874,13 +887,14 @@ export function act(
   ];
   // A held tip is the moving effector. The entered grip follows its
   // authoring hand throughout the stroke and survives the return.
-  if (p.prop !== undefined && reach?.success === true)
-    parts.push(AutoMovieMotionHumanCustody.prepareCarry(context, {
-      phases, prop: p.prop, sides: [first], start: "start", end: "end",
-    }));
+  if (p.prop !== undefined && reached)
+    parts.push(prepareHumanOperand(context, phases, "custodyCarry", {
+      type: "custodyCarry",
+      props: { prop: p.prop, sides: [first], start: "start", end: "end" },
+    }, 0));
   const balance: typeof p.balance = p.balance;
   const kept: ReturnType<typeof AutoMovieMotionHumanBalance.keep> | undefined =
-    reach?.success === true && balance !== undefined
+    reached && balance !== undefined
       ? AutoMovieMotionHumanBalance.keep(context, {
           phases,
           ...(balance.by === undefined ? {} : { by: balance.by }),
@@ -889,7 +903,7 @@ export function act(
         })
       : undefined;
   if (kept !== undefined) parts.push(kept);
-  if (reach?.success === true && kept?.success !== false && p.tracking === "observed" && context.settled === true)
+  if (reached && kept?.success !== false && p.tracking === "observed" && context.settled === true)
     parts.push(
       AutoMovieMotionHumanFrame.verifyHandContact(context, {
         side: first,
@@ -909,7 +923,7 @@ export function act(
     value: {
       phases,
       // A hand holding a prop stays with its hold unless the touch moves it.
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      base: compileMotionFoundation("entered")(context, phases),
       decisive: "strokeStart",
       parts,
     },

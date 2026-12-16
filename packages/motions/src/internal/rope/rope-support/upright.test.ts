@@ -1,7 +1,14 @@
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
@@ -9,12 +16,21 @@ import { motionActionContext } from "../../test/motions/motionActionContext";
 import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
+import { prepareHumanBaseOnly } from "../../part-composition/prepareHumanBaseOnly";
 import { upright } from "./upright";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 
 describe("upright", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
   const quarterZ = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+
+  /** Compose the course on its own clock, as any caller of the mechanic does. */
+  function compose(
+    context: IAutoMovieMotionHumanActionContext,
+    { phases, base }: IAutoMovieMotionHumanBase.IPreparedRopeTraverse,
+  ): IAutoMovieMotionHumanPrepared {
+    return requireMotionValue(prepareHumanBaseOnly(context, { clocks: [phases], parts: [base], yields: [] }));
+  }
 
   function verticalRope(length: number): IAutoMovieMotionHumanProp {
     const bar: IAutoMovieAffordance = {
@@ -46,10 +62,18 @@ describe("upright", () => {
       { at: { x: 0, y: 0, z: -0.35 }, yaw: 0, props: [tallRope] },
     );
 
-    const climbed = requireMotionValue(upright(climbCtx, climbCtx.params));
+    const course = requireMotionValue(upright(climbCtx, climbCtx.params));
+    assert.equal(course.base.ends?.kind, "hanging");
+    // The base reports every default the plan read, in read order.
+    assert.deepEqual(
+      course.base.defaults.map(({ key }) => key),
+      ["rope.beat", "rope.lock", "rope.split", "rope.standOff", "rope.stance", "rope.step"],
+    );
+    const climbed = compose(climbCtx, course);
+    assert.ok(climbed.end > 0);
+    assert.equal(climbed.end, course.phases.end);
     assert.equal(climbed.ends?.kind, "hanging");
     assert.equal(climbed.defaults.length, 6);
-    assert.ok(climbed.end > 0);
 
     const shortRope = verticalRope(1.8);
     const shortCtx = motionActionContext(
@@ -68,7 +92,7 @@ describe("upright", () => {
       { kind: "climb" as const, rope: "rope", line: "line", rise: 0.8 },
       { at: { x: 0, y: 0, z: -0.35 }, yaw: 0, props: [tallRope] },
     );
-    const climbed = requireMotionValue(upright(climbCtx, climbCtx.params));
+    const climbed = compose(climbCtx, requireMotionValue(upright(climbCtx, climbCtx.params)));
     // Exact membership matters here. Even a one-ulp short track drops the
     // climber back to the underlying pose on the last frame.
     for (const track of climbed.tracks)
@@ -91,7 +115,11 @@ describe("upright", () => {
         props: [tallRope],
       },
     );
-    const descended = requireMotionValue(upright(descendCtx, descendCtx.params));
+    const lowered = requireMotionValue(upright(descendCtx, descendCtx.params));
+    assert.equal(lowered.base.ends?.kind, "standing");
+    // A descent without a stated bound also reads the default descent speed.
+    assert.equal(lowered.base.defaults.at(-1)?.key, "rope.descent");
+    const descended = compose(descendCtx, lowered);
     assert.equal(descended.ends?.kind, "standing");
     assert.equal(descended.defaults.length, 7);
     assert.ok(descended.events.some(({ name }) => name === "hand1"));

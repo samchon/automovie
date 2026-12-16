@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { fitMotionKneelTransition } from "./fitMotionKneelTransition";
 import { fitMotionTyping } from "./fitMotionTyping";
-import { fitMotionCrabWalk } from "./fitMotionCrabWalk";
+import { prepareTimedCrabWalk } from "../../floor-support/travel/prepareTimedCrabWalk";
 import { fitMotionImmersed } from "./fitMotionImmersed";
 import { fitMotionLogRoll } from "./fitMotionLogRoll";
 import { fitMotionBarSwing } from "./fitMotionBarSwing";
@@ -12,15 +12,17 @@ import { fitMotionDrivenRide } from "./fitMotionDrivenRide";
 import { fitMotionCatch } from "./fitMotionCatch";
 import { fitMotionSurfaceSwim } from "./fitMotionSurfaceSwim";
 import { fitMotionFall } from "./fitMotionFall";
-import { fitMotionRopeTraverse } from "./fitMotionRopeTraverse";
-import { fitMotionSeatedRide } from "./fitMotionSeatedRide";
+import { prepareBaseRopeTraverse } from "../../jump-rope/prepareBaseRopeTraverse";
+import { upright } from "../../rope/rope-support/upright";
+import { compileFittedCourse } from "./compileFittedCourse";
+import { prepareBaseSeatedRide } from "../../rider-placement/riding/prepareBaseSeatedRide";
 import { fitMotionCarEntry } from "./fitMotionCarEntry";
 import { fitMotionOperate } from "./fitMotionOperate";
 import { fitMotionSit } from "./fitMotionSit";
 import { fitMotionSeatTransition } from "./fitMotionSeatTransition";
 import { fitMotionCrawl } from "./fitMotionCrawl";
-import { fitMotionWalk } from "./fitMotionWalk";
-import { fitMotionDock } from "./fitMotionDock";
+import { stepPrepareWalk } from "../../step/stepPrepareWalk";
+import { prepareStepDock } from "../../prepared-tracks/prepareStepDock";
 import { fitMotionApproach } from "./fitMotionApproach";
 import { fitMotionLocomote } from "./fitMotionLocomote";
 import { fitMotionSupport } from "./fitMotionSupport";
@@ -44,7 +46,13 @@ export const fittedStepOwners: {
 } = {
   kneelTransition: { fit: fitMotionKneelTransition, timing: "prepared" },
   typing: { fit: fitMotionTyping, timing: "prepared" },
-  crabWalk: { fit: fitMotionCrabWalk, timing: "prepared" },
+  crabWalk: {
+    fit: compileFittedCourse((
+      context: IAutoMovieMotionHumanActionContext,
+      request: IFittedStepRequests["crabWalk"],
+    ): ReturnType<typeof prepareTimedCrabWalk> => prepareTimedCrabWalk(context, request.props, request.timing)),
+    timing: "prepared",
+  },
   immersed: { fit: fitMotionImmersed, timing: "prepared" },
   logRoll: { fit: fitMotionLogRoll, timing: "prepared", tail: "prepared" },
   barSwing: { fit: fitMotionBarSwing, timing: "supported" },
@@ -54,15 +62,16 @@ export const fittedStepOwners: {
   catch: { fit: fitMotionCatch, timing: "prepared", tail: "prepared", overlay: "carrier" },
   surfaceSwim: { fit: fitMotionSurfaceSwim, timing: "prepared" },
   fall: { fit: fitMotionFall, timing: "prepared" },
-  ropeTraverse: { fit: fitMotionRopeTraverse, timing: "prepared" },
-  seatedRide: { fit: fitMotionSeatedRide, timing: "prepared" },
+  ropeTraverse: { fit: compileFittedCourse(prepareBaseRopeTraverse), timing: "prepared" },
+  ropeUpright: { fit: compileFittedCourse(upright), timing: "prepared" },
+  seatedRide: { fit: compileFittedCourse(prepareBaseSeatedRide), timing: "prepared" },
   carEntry: { fit: fitMotionCarEntry, timing: "prepared" },
   operate: { fit: fitMotionOperate, timing: "supported" },
   sit: { fit: fitMotionSit, timing: "prepared" },
   seatTransition: { fit: fitMotionSeatTransition, timing: "prepared" },
   crawl: { fit: fitMotionCrawl, timing: "prepared" },
-  walk: { fit: fitMotionWalk, timing: "supported" },
-  dock: { fit: fitMotionDock, timing: "prepared" },
+  walk: { fit: compileFittedCourse(stepPrepareWalk), timing: "supported" },
+  dock: { fit: compileFittedCourse(prepareStepDock<string>), timing: "prepared" },
   approach: { fit: fitMotionApproach, timing: "supported" },
   locomote: { fit: fitMotionLocomote, timing: "prepared" },
   support: { fit: fitMotionSupport, timing: "prepared" },

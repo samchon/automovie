@@ -127,7 +127,8 @@ export function compileHumanPart<Instant extends string>(
         if (beneath !== undefined) {
           if (pending !== undefined)
             for (const [index, outcome] of pending) beneath[index] = outcome.value;
-          if (part.operation !== "gestureBind") context = extendHumanAuthoringContext(context, beneath);
+          if (part.operation !== "gestureBind" && part.operation !== "gripOn")
+            context = extendHumanAuthoringContext(context, beneath);
         }
         if (sequence !== undefined) {
           const { side, prop, start, back }: Sequence = sequence;

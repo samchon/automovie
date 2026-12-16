@@ -5,11 +5,13 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCarry,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionManner,
   IAutoMovieResult,
@@ -23,6 +25,7 @@ import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/tim
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { prepareHumanOperand } from "../motion-compiler/composition/prepareHumanOperand";
 import { prepareLoadedCarry } from "../motion-compiler/composition/prepareLoadedCarry";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { CARRY_INTERRUPTS } from "./carry/CARRY_INTERRUPTS";
@@ -131,15 +134,16 @@ export function carry(
   if (!clock.success) return { ...clock, errors: [...(measured.success ? [] : measured.errors), ...clock.errors], warnings: [...(measured.warnings ?? []), ...(clock.warnings ?? [])] };
   const phases: IAutoMovieMotionHumanPhases<CarryInstant> = clock.value;
 
-  const travelled: ReturnType<typeof AutoMovieMotionHumanBase.travel> = AutoMovieMotionHumanBase.travel(
-    context,
-    {
+  const walked: IAutoMovieMotionHumanAuthoring.IPartOutcome = prepareHumanOperand(context, phases, "travel", {
+    type: "travel",
+    props: {
       ...route,
-      phases,
       start: "start",
       end: "end",
     },
-  );
+  }, 0);
+  const travelled: Exclude<IAutoMovieMotionHumanAuthoring.IPartOutcome, IAutoMovieMotionHumanPreparedPart> =
+    "success" in walked ? walked : { success: true, value: walked };
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(measured.warnings ?? []),
     ...(clock.warnings ?? []),

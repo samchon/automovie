@@ -4,6 +4,7 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -35,13 +37,14 @@ import { readHumanPropBinding } from "../human-performance-reading/readHumanProp
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { compileMotionReadings } from "../motion-compiler/composition/compileMotionReadings";
 import { prepareHumanOperand } from "../motion-compiler/composition/prepareHumanOperand";
 import { prepareHumanBaseWithTail } from "../part-composition/prepareHumanBaseWithTail";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   portableHumanPropSphere,
 } from "../prop-contact/portableHumanPropSphere";
-import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
+import { prepareCheckedRelease } from "../throwing/prepareCheckedRelease";
 import type {
   IWindmillSportBallThrow,
 } from "./prepare-windmill-sport-ball-throw/IWindmillSportBallThrow";
@@ -232,34 +235,26 @@ export function prepareWindmillSportBallThrow(
     if (!trunk.success) return;
 
     const chest: IAutoMovieMotionFrameTarget = { type: "link", link: "chest" };
-    const thorax: ReturnType<typeof entry> = entry(chest);
-    if (!thorax.success) {
-      yield thorax;
+    // The entered frames stop at the first refused reading, after the turn.
+    const frames: IAutoMovieResult<readonly IAutoMovieRigidTransform[], IAutoMovieMotionError, null> = compileMotionReadings(entry)([
+      chest,
+      { type: "link", link: `${side}UpperArm` },
+      { type: "link", link: `${side}UpperLeg` },
+      { type: "link", link: `${side}Hand` },
+    ]);
+    if (!frames.success) {
+      yield frames;
       return;
     }
-    const upperArm: ReturnType<typeof entry> = entry({ type: "link", link: `${side}UpperArm` });
-    if (!upperArm.success) {
-      yield withContactWarnings(upperArm, thorax);
-      return;
-    }
-    const thigh: ReturnType<typeof entry> = entry({ type: "link", link: `${side}UpperLeg` });
-    if (!thigh.success) {
-      yield withContactWarnings(thigh, thorax, upperArm);
-      return;
-    }
-    const hand: ReturnType<typeof entry> = entry({ type: "link", link: `${side}Hand` });
-    if (!hand.success) {
-      yield withContactWarnings(hand, thorax, upperArm, thigh);
-      return;
-    }
+    const [thorax, upperArm, thigh, hand]: readonly IAutoMovieRigidTransform[] = frames.value;
     const shoulder: IAutoMovieRigidTransform = {
-      position: upperArm.value.position,
+      position: upperArm.position,
       rotation: floor.turn,
     };
     const course: IAutoMovieMotionFrameTarget = {
       type: "offset",
       of: chest,
-      transform: AutoMovieCoreRigidTransform.prepareRelative(thorax.value)(
+      transform: AutoMovieCoreRigidTransform.prepareRelative(thorax)(
         shoulder,
       ),
     };
@@ -267,14 +262,14 @@ export function prepareWindmillSportBallThrow(
       shoulder,
     );
     const hip: IAutoMovieVector3 = local(
-      thigh.value.position,
+      thigh.position,
     );
     const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
     function point(outward: number, height: number, forward: number): IAutoMovieVector3 {
       return { x: mirror * outward * arm, y: height * arm, z: forward * arm };
     }
     const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(shoulder)(
-      hand.value,
+      hand,
     );
     // Release falls inside the forward reach from the low point, so the hand
     // keeps moving at release. The two outward keys clear the trunk on the
@@ -312,7 +307,7 @@ export function prepareWindmillSportBallThrow(
         ),
       },
     });
-    yield withContactWarnings(delivery, thorax, upperArm, thigh, hand);
+    yield withContactWarnings(delivery, frames);
     if (!delivery.success) return;
     // The free arm opens with the turn so the advancing thigh clears its hand.
     const balance: Fit = fit(context, {
@@ -327,41 +322,40 @@ export function prepareWindmillSportBallThrow(
     });
     yield balance;
     if (!balance.success) return;
-    const launch: Fit = fit(AutoMovieMotionHumanAuthoring.over(based, [trunk.value, delivery.value]), {
-      type: "custodyLaunch",
-      props: {
-        prop: ball,
-        sides: [side],
-        time: "release",
-        aim: {
-          type: "angle",
-          elevation: 2,
-          tolerance: 0,
-          target: {
-            type: "world",
-            transform: { position: target, rotation: floor.turn },
+    // The release admits only a forward flight before the fingers open.
+    yield* prepareCheckedRelease(
+      context,
+      phases,
+      AutoMovieMotionHumanAuthoring.over(based, [trunk.value, delivery.value]),
+      {
+        type: "custodyLaunch",
+        props: {
+          prop: ball,
+          sides: [side],
+          time: "release",
+          aim: {
+            type: "angle",
+            elevation: 2,
+            tolerance: 0,
+            target: {
+              type: "world",
+              transform: { position: target, rotation: floor.turn },
+            },
           },
         },
       },
-    });
-    if (!launch.success) {
-      yield launch;
-      return;
-    }
-    if (AutoMovieCoreVector3.dot(launch.value.launches[0]!.velocity, floor.forward) <= 0) {
-      const refused: ReturnType<typeof humanValidationFailure> = humanValidationFailure(context, [{
-        kind: "reach",
-        axis: "target",
-        value: target,
-        reason: "the aimed flight must travel forward from the ball's release",
-        fix: "place the aim farther ahead of the pitcher",
-      }], phases.time("release"), target);
-      yield withContactWarnings(refused, launch);
-      return;
-    }
-    yield* prepareReleaseHand(context, phases, launch, {
-      type: "handShape", props: { side, shape: "flat", start: "release" },
-    });
+      (launched: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof humanValidationFailure> | undefined =>
+        AutoMovieCoreVector3.dot(launched.launches[0]!.velocity, floor.forward) > 0
+          ? undefined
+          : humanValidationFailure(context, [{
+              kind: "reach",
+              axis: "target",
+              value: target,
+              reason: "the aimed flight must travel forward from the ball's release",
+              fix: "place the aim farther ahead of the pitcher",
+            }], phases.time("release"), target),
+      { type: "handShape", props: { side, shape: "flat", start: "release" } },
+    );
   }
 
   function entry(target: IAutoMovieMotionFrameTarget): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {

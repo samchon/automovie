@@ -1,26 +1,24 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanHandToFaceTask,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
-import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { admitTask } from "../held-prop/hand-to-face/admitTask";
 import { handToFace } from "../held-prop/handToFace";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { prepareFaceSummary } from "./prepareFaceSummary";
+import { compileFaceGesture } from "./compileFaceGesture";
+import { projectFaceTask } from "./projectFaceTask";
 
-/** Present an implied phone at the ear with the transport-paced task clock. */
+/**
+ * Present an implied phone at the ear with the transport-paced task clock.
+ * Admit the phone task without a prop, then publish the task's own
+ * projection. The task admits the free acting hand.
+ */
 export function mimedHandToFacePhone(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
-): ReturnType<typeof prepareFaceSummary> {
-  const { kind, hand, prop, point, grasp, other } = context.params;
+): ReturnType<typeof compileFaceGesture> {
+  const { kind, prop, point, grasp, other } = context.params;
   const task: IAutoMovieMotionHumanHandToFaceTask = admitTask(kind);
   if (task.type !== "named" || task.name !== "phone")
     return refuseHumanMotion({
@@ -43,36 +41,8 @@ export function mimedHandToFacePhone(
       reason: "the phone action uses an implied prop",
       fix: "omit the prop, point, grasp and support handle",
     });
-  const free = admitHumanEntryFreeHand(context, {
-    side: AutoMovieMotionHumanDominance.hand(context, hand),
-    axis: "hand",
-  });
-  if (!free.success) return free;
-  const side: AutoMovieHumanSide = free.value;
-  const prepared: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
-    handToFace.plan(context),
-    context,
-  );
-  if (prepared.value === null) return noHumanMotionValue(prepared);
-  const motion: IHumanPlan = {
-    ...prepared.value,
-    hands: [side],
-  };
-  const base = prepareHumanPlan(
-    motion,
-    context.carrier === undefined
-      ? undefined
-      : {
-          name: handToFace.name,
-          channels: [`${side}Arm`, `${side}Hand`],
-          start: 0,
-          end: motion.end,
-        },
-  );
-  return prepareFaceSummary(context, {
-    summaries: [{ end: motion.end, events: () => [] }],
-    parts: [{ ...prepared, value: base }],
+  return compileFaceGesture(context, handToFace.plan(context), {
     family: handToFace.name,
-    decisive: "atEar",
+    project: projectFaceTask,
   });
 }

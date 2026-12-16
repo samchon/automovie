@@ -112,4 +112,10 @@ test("a missing racket refuses after an admitted support and keeps it", async ()
   assert.notEqual(result.value, null);
   assert.equal(result.errors[0]!.kind, "affordance");
   assert.ok(reads.left + reads.right > 0);
+  // The admitted support plays under the split step's family. Its own flight
+  // events stay once each inside the prefix; no planned phase event is added.
+  assert.equal(result.value!.family, "racket");
+  const flight = result.value!.events.filter(({ name }): boolean => name === "takeoff" || name === "touchdown");
+  assert.deepEqual(flight.map(({ name }): string => name), ["takeoff", "touchdown"]);
+  assert.ok(flight.every(({ time }): boolean => time <= result.value!.end));
 });

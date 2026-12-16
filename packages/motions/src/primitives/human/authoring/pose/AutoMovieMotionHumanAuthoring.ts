@@ -13,44 +13,43 @@ import {
 } from "../../../../internal/part-composition/prepareHumanAuthoringResult";
 
 /**
- * The entry for writing an action template: one function that combines the
- * commands' parts into the prepared motion it returns
+ * Composition of prepared outcomes into the motion a template returns
  * (`IAutoMovieMotionHumanTemplate`).
  *
- * A template computes nothing. It lays its phases
- * (`AutoMovieMotionHumanPhases`), asks the commands (`AutoMovieMotionHumanBase`,
- * `AutoMovieMotionHumanReach`, `AutoMovieMotionHumanGrip` and the rest) for a
- * base and parts, and returns {@link prepareResult} of them. When a command must fit
- * on what earlier ones did, it gets its context from {@link over}.
- * `AutoMovieMotionHumanEvaluator.prepareSample` returns the time sampler.
+ * A template computes nothing. Declare a reusable action's phases, base,
+ * parts and policy once with `AutoMovieMotionCompiler.human`, which joins
+ * them through {@link prepareResult} when the action runs. Call
+ * {@link prepareResult} directly only for outcomes another command already
+ * prepared. When a command must fit on what earlier ones did, it gets its
+ * context from {@link over}. `AutoMovieMotionHumanEvaluator.prepareSample`
+ * returns the time sampler.
  *
  * The example holds the right index fingertip at a doorbell, then withdraws.
  * Each phase is named for the instant it starts at, so the fingertip arrives at
- * `press` and leaves at `release`.
+ * `press` and leaves at `release`. The bell is a live target, so each run binds
+ * the arm's operand after reading it.
  *
  * @example
+ *   const ring = AutoMovieMotionCompiler.human<"reach" | "press" | "release">({
+ *     type: "human",
+ *     timing: {
+ *       type: "sequence",
+ *       props: {
+ *         phases: [
+ *           { name: "reach", length: { type: "transport", reach: 0.5 }, event: false },
+ *           { name: "press", length: 0.3, still: true },
+ *           { name: "release", length: { type: "transport", reach: 0.5 } },
+ *         ],
+ *       },
+ *     },
+ *     base: { type: "entered", props: {} },
+ *     parts: [{ type: "input", operation: "reachArm", index: 0 }],
+ *     policy: { decisive: "press" },
+ *   });
+ *
  *   export function pressBell(
  *     context: IAutoMovieMotionHumanActionContext<{ bell: IAutoMovieMotionTarget }>,
- *   ): IAutoMovieResult<
- *     IAutoMovieMotionHumanPrepared,
- *     IAutoMovieMotionError,
- *     IAutoMovieMotionHumanPrepared | null
- *   > {
- *     const timing: IAutoMovieResult<
- *       IAutoMovieMotionHumanPhases<"start" | "reach" | "press" | "release" | "end">,
- *       IAutoMovieMotionError,
- *       null
- *     > = AutoMovieMotionHumanPhases.sequenceResult(context, {
- *       phases: [
- *         { name: "reach", length: { type: "transport", reach: 0.5 }, event: false },
- *         { name: "press", length: 0.3, still: true },
- *         { name: "release", length: { type: "transport", reach: 0.5 } },
- *       ],
- *     });
- *     if (!timing.success) return timing;
- *     const phases: IAutoMovieMotionHumanPhases<
- *       "start" | "reach" | "press" | "release" | "end"
- *     > = timing.value;
+ *   ): ReturnType<typeof ring> {
  *     const target: IAutoMovieResult<
  *       IAutoMovieMotionFrameTarget,
  *       IAutoMovieMotionError,
@@ -60,29 +59,28 @@ import {
  *       facing: "entry",
  *     });
  *     if (!target.success) return target;
- *     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
- *       phases,
- *       base: AutoMovieMotionHumanBase.entered(context, { phases }),
- *       parts: [
- *         AutoMovieMotionHumanReach.arm(context, {
- *           phases,
- *           side: "right",
- *           stages: [
- *             {
- *               type: "goal",
- *               goal: {
- *                 effector: { type: "hand", side: "right", surface: "indexTip" },
- *                 target: target.value,
+ *     return ring(context, {
+ *       operands: [
+ *         {
+ *           type: "reachArm",
+ *           props: {
+ *             side: "right",
+ *             stages: [
+ *               {
+ *                 type: "goal",
+ *                 goal: {
+ *                   effector: { type: "hand", side: "right", surface: "indexTip" },
+ *                   target: target.value,
+ *                 },
+ *                 start: "press",
+ *                 end: "release",
  *               },
- *               start: "press",
- *               end: "release",
- *             },
- *           ],
- *           start: "start",
- *           back: "end",
- *         }),
+ *             ],
+ *             start: "start",
+ *             back: "end",
+ *           },
+ *         },
  *       ],
- *       decisive: "press",
  *     });
  *   }
  */

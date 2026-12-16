@@ -8,4 +8,7 @@ export interface IAutoMovieMotionHumanBaseFailure {
 
   /** Keep the original variation uses. Omission discards them. */
   readonly uses?: true;
+
+  /** Publish only the playable base, without the action's declared or bound policy. */
+  readonly policy?: "omit";
 }

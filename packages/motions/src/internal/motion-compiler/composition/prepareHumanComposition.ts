@@ -130,8 +130,9 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         return withContactWarnings({ ...under, value: null }, timed);
       const prefix: IAutoMovieMotionHumanPreparedPart & { end?: number } = under.value;
       const end: number = prefix.end ?? phases.end;
+      const include: boolean = projection.policy !== "omit";
       const result: Result = prepareHumanAuthoringResult(context, {
-        ...policy,
+        ...(include && policy),
         phases: {
           end,
           ...(projection.uses && { uses: phases.uses }),
@@ -144,7 +145,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
           },
         },
         base: under, parts,
-      }, binding, copyPolicy ? prepareHumanPolicyPublication() : undefined);
+      }, include ? binding : undefined, include && copyPolicy ? prepareHumanPolicyPublication() : undefined);
       return timing.type === "sequence" ? withContactWarnings(result, timed) : result;
     }
     if (timing.type === "supported")

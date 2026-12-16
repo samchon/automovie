@@ -7,14 +7,15 @@ import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 /**
  * Select the implement hit lowered for its trunk lead and admitted turns.
  *
- * Each holds the entered stance and fits the optional crouch or lean over it.
- * Admitted turns fit in order over both. The strike follows over all of them,
- * then the second hand grips over the strike, the lead hand keeps the
- * implement once the grip holds and the ball is struck from the gripped
- * implement once it is kept. A refusal publishes the parts through it and
- * suppresses the rest under the occurrence's family. A refused turn admission
- * is the bound part that follows the lead. Operands are the lead, the turns,
- * the strike, the grip, the carry and the ball strike, each when present.
+ * Each holds the bound entered stance, prepared once for every crouch trial,
+ * and fits the optional crouch or lean over it. Admitted turns fit in order
+ * over both. The strike follows over all of them, then the second hand grips
+ * over the strike, the lead hand keeps the implement once the grip holds and
+ * the ball is struck from the gripped implement once it is kept. A refusal
+ * publishes the parts through it and suppresses the rest under the
+ * occurrence's family. A refused turn admission is the second bound part and
+ * follows the lead. Operands are the lead, the turns, the strike, the grip,
+ * the carry and the ball strike, each when present.
  */
 export function compileHit(): (
   lead: "trunkCrouch" | "trunkLean" | undefined,
@@ -42,7 +43,7 @@ export function compileHit(): (
       under.push(parts.length);
     }
     if (turns === undefined) parts.push({
-      type: "prepared", index: 0,
+      type: "prepared", index: 1,
       ...(lead !== undefined && { requires: [1] }),
     });
     else {
@@ -74,7 +75,7 @@ export function compileHit(): (
     return AutoMovieMotionCompiler.human<string>({
       type: "human",
       timing: { type: "prepared", index: 0 },
-      base: { type: "entered", props: {} },
+      base: { type: "prepared", index: 0 },
       parts,
       policy: {
         decisive: "impact",

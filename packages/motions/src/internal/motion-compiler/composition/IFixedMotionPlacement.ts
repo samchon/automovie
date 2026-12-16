@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBinding,
+} from "@automovie/interface";
 
 import type { IHumanPlanOver } from "../../action-preparation/IHumanPlanOver";
 
@@ -6,9 +10,16 @@ import type { IHumanPlanOver } from "../../action-preparation/IHumanPlanOver";
 export interface IFixedMotionPlacement {
   readonly type: "fixed";
   readonly phase: string;
+  /** The family the placed action always publishes. */
+  readonly family?: IAutoMovieMotionHumanBinding["family"];
   /** Emit a prior refusal on the part itself or after composing its available value. */
   readonly merge: "part" | "placement";
-  readonly decisive: "contact" | "motion";
+  readonly decisive: "contact" | "motion" | "none";
+  /**
+   * Judge the part and its decisive event by placement alone. A refused source
+   * still withholds the cuts and the event, and its findings lead the result.
+   */
+  readonly prefix?: "placed";
   readonly yields?: "source";
   readonly overlay?: (
     context: IAutoMovieMotionHumanActionContext,

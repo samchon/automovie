@@ -6,7 +6,6 @@ import type {
 import {
   type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanSwimming } from "../../templates/activity/sport/AutoMovieMotionHumanSwimming";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -33,20 +32,13 @@ export function swimmingButterfly(
     request,
   );
   if (!measured.success) return withContactWarnings(measured, entered);
-  const { duration }: typeof measured.value = measured.value;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"stroke">> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "stroke", length: duration, fixed: true, event: false }],
-    });
-  if (!clock.success) return withContactWarnings(clock, entered, measured);
   return withContactWarnings(
     compileSwimmingButterfly(context, {
-      clocks: [clock.value],
+      lengths: { stroke: measured.value.duration },
       operands: [{ type: "swim", props: { ...request, start: "start", end: "end" } }],
       interrupts: SURFACE_SWIM_CUTS,
     }),
     entered,
     measured,
-    clock,
   );
 }

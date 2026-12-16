@@ -7,7 +7,9 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEntryState,
@@ -16,11 +18,11 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRopeDescend,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
@@ -36,7 +38,6 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ILine as IRopeLineLine } from "./rope-line/ILine";
 import { read as ropeLineRead } from "./rope-line/read";
@@ -46,7 +47,11 @@ import { refusal as ropeLineRefusal } from "./rope-line/refusal";
 export function prepareRopeFastSlide(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRopeDescend,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanBase.IPreparedRopeTraverse,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBase.IPreparedRopeTraverse | null
+> {
   const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
     context,
     ["hanging"],
@@ -225,32 +230,33 @@ export function prepareRopeFastSlide(
     affordance: site,
     carries: false,
   };
+  const value: IAutoMovieMotionHumanBase.IPreparedRopeTraverse = {
+    phases,
+    base: {
+      ...held,
+      tracks: [
+        ...moving.value.tracks,
+        ...held.tracks.filter(({ type }): boolean => type !== "root"),
+      ],
+      contacts: PARTS.map(
+        (part): IAutoMovieMotionHumanPreparedContact => ({
+          kind: "bear",
+          part,
+          support,
+          start: 0,
+          end: 1,
+        }),
+      ),
+      events: [
+        { name: "slide", time: 0 },
+        { name: "stopped", time: phases.end },
+      ],
+      defaults: defaultSpeed === undefined ? [] : [defaultSpeed.use],
+      ends: { kind: "hanging" },
+    },
+  };
   return withContactWarnings(
-    prepareHumanBaseOnly(context, {
-      clocks: [phases],
-      parts: [{
-        ...held,
-        tracks: [
-          ...moving.value.tracks,
-          ...held.tracks.filter(({ type }): boolean => type !== "root"),
-        ],
-        contacts: PARTS.map(
-          (part): IAutoMovieMotionHumanPreparedContact => ({
-            kind: "bear",
-            part,
-            support,
-            start: 0,
-            end: 1,
-          }),
-        ),
-        events: [
-          { name: "slide", time: 0 },
-          { name: "stopped", time: phases.end },
-        ],
-        defaults: defaultSpeed === undefined ? [] : [defaultSpeed.use],
-        ends: { kind: "hanging" },
-      }],
-    }),
+    { success: true, value } as const,
     entered,
     staged,
     line,

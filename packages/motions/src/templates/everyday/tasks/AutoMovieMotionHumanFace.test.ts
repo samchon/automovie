@@ -439,6 +439,43 @@ describe("everyday hand to face", () => {
   });
 
   /**
+   * An implied tool has no contact window, so over a carrier the task must
+   * still drive and claim its acting arm and hand.
+   */
+  test("A tool row over a carrier drives its acting arm and hand", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context = motionActionContext<IAutoMovieMotionHumanHandToFace.IParams>(
+      body,
+      { kind: "phone", hand: "left" },
+    );
+    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const carrier: IAutoMovieMotionHumanActionContext.ICarrier = {
+      name: "walk",
+      posture: (t: number) => ({
+        ...context.entry.posture,
+        root: { ...context.entry.posture.root, x: t },
+      }),
+      frame: (t: number) => ({
+        transform: { position: { x: t, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        velocity: { x: 1, y: 0, z: 0 },
+        angularVelocity: still,
+        acceleration: still,
+      }),
+    };
+    const phone: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanFace.handToFace({ ...context, carrier }),
+    );
+    assert.equal(phone.family, "handToFace");
+    assert.equal(phone.decisive, "atEar");
+    assert.equal(phone.overlay, true);
+    const posture = phone.tracks.find((track) => track.type === "posture");
+    assert.ok(posture?.type === "posture" && posture.over);
+    assert.deepEqual(posture.channels, ["leftHand", "leftArm"]);
+    assert.deepEqual(posture.driven, ["leftHand", "leftArm"]);
+    assert.ok(!phone.contacts.some(({ part }) => part === "leftHand"));
+  });
+
+  /**
    * Phone, camera and grooming rows distinguish the cued presentation and the virtual lighter target.
    */
   test("Daily face actions keep their viewing and grooming cues", async () => {

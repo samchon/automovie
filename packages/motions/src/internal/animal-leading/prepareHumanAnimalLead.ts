@@ -4,11 +4,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLeadAnimal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
@@ -77,17 +75,20 @@ export function prepareHumanAnimalLead(
     });
   if (!clock.success) return withContactWarnings(clock, animal);
   const phases: IAutoMovieMotionHumanPhases<"approach" | "hold" | "letGo" | "start" | "end"> = clock.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context,
-    { phases },
-  );
-  return withContactWarnings(prepareAnimalLeadGrip(context, phases, base, {
-    target: { type: "site", entity: on, site },
-    side: hand,
-    time: "hold",
-    release: "letGo",
-    back: "end",
-    take: false,
-    recourse: [],
+  return withContactWarnings(prepareAnimalLeadGrip(context, {
+    clocks: [phases],
+    operands: [{
+      type: "gripOn",
+      beneath: true,
+      props: {
+        target: { type: "site", entity: on, site },
+        side: hand,
+        time: "hold",
+        release: "letGo",
+        back: "end",
+        take: false,
+        recourse: [],
+      },
+    }],
   }), animal, clock);
 }

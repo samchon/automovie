@@ -7,6 +7,6 @@ export const prepareSideShuffleStep: ReturnType<typeof AutoMovieMotionCompiler.h
     type: "human",
     timing: { type: "prepared", index: 0 },
     base: { type: "entered", props: {} },
-    parts: [{ type: "prepared", index: 0 }],
+    parts: [{ type: "input", operation: "stepShuffle", index: 0 }],
     policy: { decisive: "step1" },
   }));

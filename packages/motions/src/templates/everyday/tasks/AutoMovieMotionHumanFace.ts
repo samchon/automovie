@@ -8,14 +8,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { checkWatch as prepareCheckWatch } from "../../../internal/face-gestures/checkWatch";
+import { compileFaceGesture } from "../../../internal/face-gestures/compileFaceGesture";
 import { HABIT_ROWS } from "../../../internal/face-gestures/hand-to-face-rows/HABIT_ROWS";
-import { prepareFaceSummary } from "../../../internal/face-gestures/prepareFaceSummary";
 import { prepareRubEyes } from "../../../internal/face-gestures/prepareRubEyes";
+import { projectFaceTask } from "../../../internal/face-gestures/projectFaceTask";
 import { handToFace as faceTask } from "../../../internal/held-prop/handToFace";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
-import { noHumanMotionValue } from "../../../internal/human-refusal-diagnostics/noHumanMotionValue";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 
 /** Everyday action templates for bringing a hand or held prop to the face. */
@@ -71,14 +70,9 @@ export namespace AutoMovieMotionHumanFace {
   export function handToFace(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    const task = AutoMovieMotionHumanReach.prepareFaceTask(context);
-    if (task.value === null) return noHumanMotionValue(task);
-    const { end, part } = task.value;
-    return prepareFaceSummary(context, {
-      summaries: [{ end, events: () => [] }],
-      parts: [{ ...task, value: part }],
+    return compileFaceGesture(context, faceTask.plan(context), {
       family: faceTask.name,
-      ...(task.success ? { decisive: task.value.decisive } : {}),
+      project: projectFaceTask,
     });
   }
 

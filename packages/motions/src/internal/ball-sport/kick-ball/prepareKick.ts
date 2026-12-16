@@ -3,8 +3,8 @@ import { prepareBuiltinMotion } from "../../motion-compiler/prepareBuiltinMotion
 import type { KickPhase } from "./KickPhase";
 
 /**
- * Publish the prepared stance, support crouch and leg strike, then the kicked
- * ball read only after an admitted strike with a launch speed.
+ * Publish the prepared stance, support crouch and leg strike, with no launch
+ * speed to send the ball.
  */
 export const prepareKick: ReturnType<typeof AutoMovieMotionCompiler.human<KickPhase, "ready" | "relax">> =
   prepareBuiltinMotion<KickPhase, "ready" | "relax">(() =>
@@ -16,7 +16,6 @@ export const prepareKick: ReturnType<typeof AutoMovieMotionCompiler.human<KickPh
         { type: "prepared", index: 1 },
         { type: "prepared", index: 2 },
       ],
-      tail: { type: "prepared", index: 0 },
       policy: { family: "kickBall", decisive: "stroke", interrupts: {} },
     }),
   );

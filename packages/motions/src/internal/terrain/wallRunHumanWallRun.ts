@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
@@ -16,12 +17,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanOperand } from "../motion-compiler/composition/prepareHumanOperand";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
+import { prepareHumanBaseWithTail } from "../part-composition/prepareHumanBaseWithTail";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IWallRunHumanWallRunWall as IWall } from "./IWallRunHumanWallRunWall";
 import { WALL_RUN_HUMAN_WALL_RUN_CAT as CAT } from "./WALL_RUN_HUMAN_WALL_RUN_CAT";
@@ -281,17 +284,25 @@ export function wallRunHumanWallRun(
       },
     );
   }
-  const hanging: ReturnType<typeof AutoMovieMotionHumanBase.hang> = AutoMovieMotionHumanBase.hang(
+  const operated: IAutoMovieMotionHumanAuthoring.IPartOutcome = prepareHumanOperand(
     context,
-    { phases, stances },
-  );
-  if (!hanging.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: located.length === 0 ? hanging : {
+    "hang",
+    { type: "hang", props: { stances } },
+    0,
+  );
+  // A bare part is an admitted hang without findings.
+  const hanging: IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > = "success" in operated ? operated : { success: true, value: operated };
+  if (!hanging.success) return prepareHumanBaseOnly(context, {
+    clocks: [phases],
+    parts: [located.length === 0 ? hanging : {
       ...hanging,
       warnings: [...located, ...(hanging.warnings ?? [])],
-    },
-    parts: [],
+    }],
   });
   const base: IAutoMovieMotionHumanPreparedPart = hanging.value;
   const arc = run
@@ -316,15 +327,15 @@ export function wallRunHumanWallRun(
       ?? phases.time("wallStep");
     const share: number = end / phases.end;
     const { ends: _end, ...hang } = base;
-    const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: {
+    const prepared: ReturnType<typeof prepareHumanBaseWithTail> = prepareHumanBaseWithTail(context, {
+      clocks: [{
         ...phases,
         end,
         events: () => phases.events().filter(({ name, time }) =>
           time <= end && name !== "catch" && name !== "catHang",
         ),
-      },
-      base: {
+      }],
+      parts: [{
         ...hang,
         tracks: hang.tracks
           .filter(({ start }) => start < end)
@@ -339,8 +350,8 @@ export function wallRunHumanWallRun(
             start: contact.start / share,
             end: Math.min(contact.end, share) / share,
           })),
-      },
-      parts: arc.value === null ? [defaults] : [arc.value, defaults],
+      }],
+      tails: [arc.value === null ? [defaults] : [arc.value, defaults]],
       interrupts: {},
       yields: [],
     });
@@ -358,14 +369,14 @@ export function wallRunHumanWallRun(
       ],
     };
   }
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+  const prepared: ReturnType<typeof prepareHumanBaseWithTail> = prepareHumanBaseWithTail(
     context,
     {
       interrupts: {},
       yields: [],
-      phases,
-      base: { ...base, ends: { kind: "standing" } },
-      parts: arc === undefined ? [defaults] : [arc.value, defaults],
+      clocks: [phases],
+      parts: [{ ...base, ends: { kind: "standing" } }],
+      tails: [arc === undefined ? [defaults] : [arc.value, defaults]],
     },
   );
   const warnings: IAutoMovieMotionError[] = [

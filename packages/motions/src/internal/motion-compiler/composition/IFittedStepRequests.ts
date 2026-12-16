@@ -17,6 +17,8 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanRide,
+  IAutoMovieMotionHumanRopeClimb,
+  IAutoMovieMotionHumanRopeDescend,
   IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieMotionHumanTravelCar,
   IAutoMovieMotionHumanCrawl,
@@ -46,6 +48,7 @@ export interface IFittedStepRequests {
   logRoll: IAutoMovieMotionHumanLogRoll;
   barSwing: { props: IAutoMovieMotionHumanGymnastics.IBarSwing; draw: number };
   ropeTraverse: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation;
+  ropeUpright: IAutoMovieMotionHumanRopeClimb | IAutoMovieMotionHumanRopeDescend;
   seatedRide: IAutoMovieMotionHumanRide.IParams;
   carEntry: IAutoMovieMotionHumanTravelCar.IParams;
   operate: IAutoMovieMotionHumanOperate.IParams;

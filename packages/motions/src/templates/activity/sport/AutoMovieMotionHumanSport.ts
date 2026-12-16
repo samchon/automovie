@@ -27,7 +27,7 @@ import type {
 
 import { AutoMovieMotionHumanCrossing } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { prepareSportPhase } from "../../../internal/action-preparation/prepareSportPhase";
+import { prepareSportCrossing } from "../../../internal/action-preparation/prepareSportCrossing";
 import { prepareSportPlan } from "../../../internal/action-preparation/prepareSportPlan";
 import { planForehand } from "../../../internal/ball-sport/forehand/planForehand";
 import { planHeader } from "../../../internal/ball-sport/header/planHeader";
@@ -243,12 +243,11 @@ export namespace AutoMovieMotionHumanSport {
     const vault: AutoMovieMotionHumanCrossing.IPreparedVault | null =
       crossing.value;
     if (vault === null) return noHumanMotionValue(crossing);
-    return prepareSportPhase(
+    return prepareSportCrossing(
       context,
       { ...crossing, value: vault.base },
       vault.end,
-      "parkourVault",
-      "vaultStood",
+      { family: "parkourVault", decisive: "vaultStood" },
     );
   }
 

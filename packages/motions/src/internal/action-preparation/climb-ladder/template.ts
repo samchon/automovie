@@ -8,19 +8,16 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { HumanLadder } from "../../climbing/HumanLadder";
 import { prepareLadderCourse } from "../../climbing/prepareLadderCourse";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
-import { prepareHumanBaseSummary } from "../../part-composition/prepareHumanBaseSummary";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { planLadderAccess } from "../../support-contacts/planLadderAccess";
-import { placeHumanActionResult } from "../placeHumanActionResult";
 import { prepareHumanPart } from "../prepareHumanPart";
-import { prepareHumanPlan } from "../prepareHumanPlan";
 import { CLIMB_LADDER as prepare } from "./CLIMB_LADDER";
+import { placeLanding } from "./placeLanding";
 
 /*
  * Climbing a vertical fixed ladder from the floor before it in the four-beat
@@ -85,31 +82,7 @@ export function template(
   const ladder: typeof read.value = read.value;
   if (context.params.landing !== undefined) {
     const landing: IAutoMovieMotionHumanClimbLadder.ILanding = context.params.landing;
-    const access: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
-      planLadderAccess(context, ladder, landing),
-      context,
-    );
-    const action: typeof access.value = access.value;
-    if (action === null) return noHumanMotionValue(access);
-    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"climb">> = AutoMovieMotionHumanPhases.sequenceResult(
-      context,
-      {
-        phases: [
-          { name: "climb", length: action.end, fixed: true, event: false },
-        ],
-      },
-    );
-    if (!clock.success) return withContactWarnings(access.success ? clock : { ...clock, errors: [...access.errors, ...clock.errors] }, access);
-    return withContactWarnings(
-      withLadder(
-        prepareHumanBaseSummary(context, {
-          summaries: [{ ...clock.value, events: (): [] => [] }],
-          parts: [{ ...access, value: prepareHumanPlan(action) }],
-          family: "climbLadder",
-        }),
-      ),
-      clock,
-    );
+    return withLadder(placeLanding(context, planLadderAccess(context, ladder, landing)));
   }
   const measured: ReturnType<typeof prepareLadderCourse> = prepareLadderCourse(
     context,

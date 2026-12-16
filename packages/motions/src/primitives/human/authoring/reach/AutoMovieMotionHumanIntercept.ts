@@ -252,9 +252,10 @@ export namespace AutoMovieMotionHumanIntercept {
    * When a carrier is present its base continues beneath the receiving arms.
    * Otherwise the receiver enters standing with both feet planted.
    *
-   * Compose the returned `phases`, `base` and `part` with
-   * `AutoMovieMotionHumanAuthoring.prepareResult`. On a playing, reserve both hands
-   * for the ball in `catching` so they do not deflect its incoming flight.
+   * Compose the result with `AutoMovieMotionCompiler.human` on a prepared
+   * clock: bind `phases` as its clock, and `base` and `part` as prepared parts
+   * in that order. On a playing, reserve both hands for the ball in
+   * `catching` so they do not deflect its incoming flight.
    *
    * @param context The receiver's entry, placement and flight readers.
    * @param props The launch's action anchor and ball, and seconds after release.

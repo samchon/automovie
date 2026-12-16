@@ -12,7 +12,6 @@ import type {
 /** The admitted palm path and its two transports in the same action context. */
 export interface IWipeStroke {
   side: AutoMovieHumanSide;
-  base: IAutoMovieMotionHumanPreparedPart;
   traced: IAutoMovieMotionHumanPreparedPart;
   phases: IAutoMovieMotionHumanPhases<string>;
   support: IAutoMovieMotionHumanContactWindow["support"];

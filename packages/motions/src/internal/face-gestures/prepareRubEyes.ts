@@ -4,6 +4,7 @@ import type {
 
 import { handToFace } from "../held-prop/handToFace";
 import { compileFaceGesture } from "./compileFaceGesture";
+import { projectFaceTask } from "./projectFaceTask";
 
 /** Rub across the nose bridge twice, then hold and release the fingertip. */
 export function prepareRubEyes(
@@ -27,5 +28,5 @@ export function prepareRubEyes(
       },
     },
   });
-  return compileFaceGesture(context, task, { decisive: "atEyes" });
+  return compileFaceGesture(context, task, { project: projectFaceTask });
 }

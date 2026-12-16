@@ -51,7 +51,6 @@ describe("composeWipe", (): void => {
       stroke: {
         side: "right",
         phases,
-        base: AutoMovieMotionHumanBase.entered(context, { phases }),
         traced: prepareHumanPart({}),
         support: { kind: "ground" },
         defaults: [],
@@ -86,8 +85,9 @@ describe("composeWipe", (): void => {
     });
     assert.ok(!result.success && result.value !== null);
     assert.equal(readMotionFinding(result).axis, "approach");
-    assert.deepEqual(result.value.contacts, stroke.base.contacts);
-    assert.deepEqual(result.value.events, stroke.base.events);
+    const entered: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases: stroke.phases });
+    assert.deepEqual(result.value.contacts, entered.contacts);
+    assert.deepEqual(result.value.events, entered.events);
     assert.equal(result.value.decisive, undefined);
   });
 

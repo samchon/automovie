@@ -10,10 +10,10 @@ import type {
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IMotionStrokeTransport } from "../motion-compiler/composition/IMotionStrokeTransport";
-import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
 import type { IWipeStroke } from "./IWipeStroke";
 import { balanced } from "./balanced";
 import { cut } from "./cut";
+import { prepareWipeRefusal } from "./prepareWipeRefusal";
 import { prepareWipeStroke } from "./prepareWipeStroke";
 import { transportWipeStroke } from "./transportWipeStroke";
 
@@ -22,14 +22,14 @@ export function composeWipe(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
   stroke: IWipeStroke,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { base, side, phases, support }: IWipeStroke = stroke;
+  const { side, phases, support }: IWipeStroke = stroke;
   const transport: IMotionStrokeTransport = transportWipeStroke(stroke);
   const { strokeStart, strokeEnd, approachWarnings }: IMotionStrokeTransport = transport;
   if ("approach" in transport)
-    return prepareHumanBaseWithPart(context, {
+    return prepareWipeRefusal(context, {
       clocks: [phases],
       // The failed transport returns its input trace. The palm never got there.
-      parts: [base, { ...transport.approach, value: null, ...(approachWarnings.length === 0 ? {} : { warnings: approachWarnings }) }],
+      parts: [{ ...transport.approach, value: null, ...(approachWarnings.length === 0 ? {} : { warnings: approachWarnings }) }],
     });
   const withdrawal: ReturnType<IWipeStroke["transport"]> = transport.withdrawal;
   const warnings: readonly IAutoMovieMotionError[] = [
@@ -47,7 +47,6 @@ export function composeWipe(
     clocks: [phases],
     ...(remaining.balanceWindow === undefined ? {} : { balanceWindow: remaining.balanceWindow }),
     parts: [
-      base,
       { success: true, value: arm, ...(warnings.length === 0 ? {} : { warnings }) },
       prepareHumanPart({
         ...(partial ? {

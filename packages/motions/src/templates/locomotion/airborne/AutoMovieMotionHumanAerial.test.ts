@@ -77,6 +77,28 @@ describe("flight from and onto a raised surface", (): void => {
       }),
     )).path, "support");
   });
+
+  test("admits the absorbing clock before reading the touchdown support", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanAerial.ILand> =
+      motionActionContext(body, { recover: -1, on }, {
+        ...entry,
+        base: { kind: "airborne" },
+        supports: [],
+        velocity: { x: 0, y: -0.8, z: 0 },
+      });
+    const reads: string[] = [];
+    const refused: ReturnType<typeof AutoMovieMotionHumanAerial.land> = AutoMovieMotionHumanAerial.land({
+      ...context,
+      prop: (subject: string): IAutoMovieMotionHumanPropReader => {
+        reads.push(subject);
+        return context.prop(subject);
+      },
+    });
+    assert.equal(readMotionFinding(refused).axis, "phases[0].length");
+    assert.equal(refused.value, null);
+    assert.deepEqual(reads, [], "a refused recovery reads no landing support");
+  });
 });
 
 describe("sport canopy descent plan", () => {

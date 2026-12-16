@@ -5,10 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanPhases,
-} from "../../primitives/human/authoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
@@ -51,23 +48,15 @@ export function prepareHumanWorkLoadCarry(
     success: false, value: null,
     errors: [...(entered.success ? [] : entered.errors), ...(planted.success ? [] : planted.errors)],
   }, timing, entered, planted);
-  const support: ReturnType<typeof AutoMovieMotionHumanBase.travel> = route === undefined
-    ? {
-        success: true,
-        value: AutoMovieMotionHumanBase.entered(context, { phases }),
-      }
-    : AutoMovieMotionHumanBase.travel(context, {
-        ...route,
-        phases,
-        armSwing: 0,
-        start: "carry",
-        end: "carried",
-      });
+  // The holders stay on the entered stance unless a route walks them.
   return withContactWarnings(
-    prepareWorkLoadCarry(context, {
+    prepareWorkLoadCarry[route === undefined ? "entered" : "travel"](context, {
       clocks: [phases],
-      parts: [support],
       operands: [
+        ...(route === undefined ? [] : [{
+          type: "travel" as const,
+          props: { ...route, armSwing: 0, start: "carry" as const, end: "carried" as const },
+        }]),
         {
           type: "custodyShare",
           props: {

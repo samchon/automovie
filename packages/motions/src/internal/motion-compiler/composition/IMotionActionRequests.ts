@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanSelectiveSetDown,
+  IAutoMovieMotionHumanSurface,
+} from "@automovie/interface";
+
 import type { requestPickUp } from "./requestPickUp";
 import type { custodyPreparePutDown } from "../../custody/custodyPreparePutDown";
 import type { custodyPreparePutDownAperture } from "../../custody/custodyPreparePutDownAperture";
@@ -10,6 +16,14 @@ import type { ActionOptions } from "./ActionOptions";
 
 /** Correlated source contexts and live parameters for actions which resolve their own layers. */
 export interface IMotionActionRequests {
+  selectivePlacement: [
+    IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelectiveSetDown.IStage>,
+    ActionOptions<"interrupts">,
+  ];
+  snowGlide: [
+    IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
+    ActionOptions<"interrupts" | "yields">,
+  ];
   pickUp: [Parameters<typeof requestPickUp>[0], ActionOptions<"interrupts">];
   putDown: [Parameters<typeof custodyPreparePutDown>[0], ActionOptions<"interrupts">];
   putDownAperture: [Parameters<typeof custodyPreparePutDownAperture>[0], ActionOptions<"interrupts">];

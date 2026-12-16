@@ -1,28 +1,15 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
+import type { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { compileWorkLoadCarry } from "./compileWorkLoadCarry";
 
-/** The load's shared course over the admitted support. */
-export const prepareWorkLoadCarry: ReturnType<typeof AutoMovieMotionCompiler.human<"carry" | "carried">> =
-  prepareBuiltinMotion<"carry" | "carried">(
-    (): ReturnType<typeof AutoMovieMotionCompiler.human<"carry" | "carried">> =>
-      AutoMovieMotionCompiler.human<"carry" | "carried">({
-        type: "human",
-        timing: { type: "supported", index: 0 },
-        base: { type: "prepared", index: 0 },
-        parts: [{ type: "input", operation: "custodyShare", index: 0, over: [0] }],
-        policy: {
-          decisive: "carried",
-          family: "carryWorkLoad",
-          interrupts: defineHumanCuts({
-            rows: [
-              {
-                target: "any",
-                window: { start: 1, end: 1 },
-                keep: ["stanceFoot", "grip"],
-              },
-            ],
-          }),
-        },
-      }),
-  );
+/**
+ * The load's shared course over the admitted support: the entered stance when
+ * the holders stay, or the walked route bound at operand zero. The share is the
+ * last operand.
+ */
+export const prepareWorkLoadCarry: Record<
+  "entered" | "travel",
+  ReturnType<typeof AutoMovieMotionCompiler.human<"carry" | "carried">>
+> = {
+  entered: compileWorkLoadCarry({ type: "entered", props: {} }, 0),
+  travel: compileWorkLoadCarry({ type: "input", operation: "travel", index: 0 }, 1),
+};

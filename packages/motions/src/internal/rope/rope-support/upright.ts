@@ -1,22 +1,20 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanRope,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { prepareBaseRopeStations } from "../../jump-rope/prepareBaseRopeStations";
-import { prepareHumanBaseWithPart } from "../../part-composition/prepareHumanBaseWithPart";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { UP } from "../../reference-frames/UP";
 import { prepareRopeFastSlide } from "../prepareRopeFastSlide";
@@ -62,9 +60,13 @@ import type { UprightP } from "./UprightP";
  * not positive.
  */
 export function upright(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
+  context: IAutoMovieMotionHumanActionContext,
   p: UprightP,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanBase.IPreparedRopeTraverse,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBase.IPreparedRopeTraverse | null
+> {
   if (p.kind === "descend" && p.style !== undefined)
     return p.style === "rappel"
       ? prepareRopeRappel(context, p)
@@ -361,24 +363,26 @@ export function upright(
   );
   const base: typeof hanging.value = hanging.value;
   if (base === null) return noHumanMotionValue(hanging);
-  return prepareHumanBaseWithPart(context, {
-    yields: [],
-    clocks: [clock.phases],
-    parts: [{ ...hanging, value: {
-      ...base,
-      ...(hanging.success ? {
-        ends: p.kind === "climb" ? { kind: "hanging" } : { kind: "standing" },
-      } : {}),
-    } }, prepareHumanPart({
-      defaults: [
-        beatRead.use,
-        depthRead.use,
-        splitRead.use,
-        standOffRead.use,
-        spreadRead.use,
-        stepRead.use,
-        ...(descentRead === undefined ? [] : [descentRead.use]),
-      ],
-    })],
-  });
+  return {
+    ...hanging,
+    value: {
+      phases: clock.phases,
+      base: {
+        ...base,
+        ...(hanging.success ? {
+          ends: p.kind === "climb" ? { kind: "hanging" } : { kind: "standing" },
+        } : {}),
+        defaults: [
+          ...base.defaults,
+          beatRead.use,
+          depthRead.use,
+          splitRead.use,
+          standOffRead.use,
+          spreadRead.use,
+          stepRead.use,
+          ...(descentRead === undefined ? [] : [descentRead.use]),
+        ],
+      },
+    },
+  };
 }
