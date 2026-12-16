@@ -45,6 +45,7 @@ import { digitTracks } from "./prepare-human-hand-fasten/digitTracks";
 import { pinchWrist } from "./prepare-human-hand-fasten/pinchWrist";
 import { preparePinchStroke } from "./prepare-human-hand-fasten/preparePinchStroke";
 import { reachable } from "./prepare-human-hand-fasten/reachable";
+import { repairPinchTransport } from "./prepare-human-hand-fasten/repairPinchTransport";
 import { steady } from "./prepare-human-hand-fasten/steady";
 import { turningStroke } from "./prepare-human-hand-fasten/turningStroke";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
@@ -364,7 +365,7 @@ export function prepareHumanHandFasten<Instant extends string>(
     );
   }
   const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
-  const part: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
+  const laid: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [...limbs, ...digitTracks(pinch, start, at, until, completion,
       returned?.success === false ? until : phases.end, startPose, completion === undefined ? undefined : backPose)],
     inputs: turning === undefined ? [] : [{ name: input!, target: turning.thumb }],
@@ -416,6 +417,10 @@ export function prepareHumanHandFasten<Instant extends string>(
     events: [{ name: "pinched", time: at }, { name: "fastened", time: until }],
     defaults: [touch.use, margin.use],
   });
+  // A moving base or a second bracing hand needs its own composed reader.
+  const part = grip?.success && !context.beneath?.length && props.steady === undefined
+    ? repairPinchTransport(context.body, side, opened.value, display, laid, stroke.value, at, until)
+    : laid;
   const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(context.body, {
       ...part,
