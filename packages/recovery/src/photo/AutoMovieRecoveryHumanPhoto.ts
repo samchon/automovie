@@ -6,7 +6,6 @@ import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanMeasurements,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieRecoveryCameraCalibration,
@@ -140,14 +139,16 @@ export namespace AutoMovieRecoveryHumanPhoto {
   /** Human admission keeps missing values absent in the editable record. */
   export interface IAdmission {
     parameters: Readonly<IAutoMovieHumanParameters>;
-    /** Versioned author document when the host supports neutral identity. */
-    identity?: string;
+    /** Versioned author document without inferred measurements. */
+    identity: string;
   }
 
   /** Resolved defaults stay separate from the editable parameters. */
-  export interface IPreview<Estimate> extends IAdmission {
+  export interface IPreview<Estimate> {
     /** Original author fields before any survey predictions. */
-    author?: IAdmission;
+    author: IAdmission;
+    /** Neutral parameters including any accepted survey predictions. */
+    parameters: Readonly<IAutoMovieHumanParameters>;
     measures: IAutoMovieHumanBodyMeasures;
     estimate?: Estimate;
   }
@@ -158,20 +159,13 @@ export namespace AutoMovieRecoveryHumanPhoto {
       admit(input: IAutoMovieHumanParameters): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
       decode(text: string, format?: "auto"): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
       /** Preserve author identity when resolving the full neutral record. */
-      resolve?(
+      resolve(
         parameters: IAutoMovieHumanParameters,
         prior: IAutoMovieHumanSurveyPrior,
       ): IAutoMovieResult<IPreview<Estimate>, IAutoMovieHumanError, null>;
     };
     AutoMovieHumanBodyAnatomy: {
       resolve(input: IAutoMovieHumanParameters): IAutoMovieHumanBodyMeasures;
-    };
-    AutoMovieHumanMeasurements: {
-      convert(
-        input: IAutoMovieHumanMeasurements,
-        prior: IAutoMovieHumanSurveyPrior,
-        head: IAutoMovieHumanHeadIdentity,
-      ): IAutoMovieResult<IPreview<Estimate>, IAutoMovieHumanError, null>;
     };
   }
 
