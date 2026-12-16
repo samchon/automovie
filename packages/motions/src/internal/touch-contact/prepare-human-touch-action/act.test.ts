@@ -87,16 +87,19 @@ test("an absent handhold cannot publish a grip or a contact", async (): Promise<
 describe("act", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
 
-  for (const [kind, region, x, z, yaw, motion, partnerEnd] of [
+  for (const [kind, region, x, z, yaw, motion, partnerEnd, offset = 0] of [
     ["hold", "shoulderLeft", 0, 0.6, 180, "still", 6],
     ["press", "shoulderLeft", -0.05, 0.55, 90, "still", 6],
     ["press", "shoulderLeft", -0.05, 0.55, 90, "moving", 6],
     ["hold", "upperArmLeft", 0.22, 0.55, 180, "still", 6],
-    ["hold", "shoulderLeft", 0, 0.6, 180, "stopped", 6],
-    // Two complete sine periods cover the paced approach and contact.
-    ["hold", "shoulderLeft", 0, 0.6, 180, "moving", 4 * Math.PI],
+    // Keep the original simultaneous starts and check the whole contact.
+    ["hold", "shoulderLeft", 0, 0.6, 180, "simultaneous", 6],
+    ["hold", "shoulderLeft", 0, 0.6, 180, "simultaneous", 4 * Math.PI],
+    // Start at the partner's stop or at the crest of its lateral motion.
+    ["hold", "shoulderLeft", 0, 0.6, 180, "stopped", 6, 6],
+    ["hold", "shoulderLeft", 0, 0.6, 180, "moving", 4 * Math.PI, Math.PI / 2],
   ] as const)
-    test(`a palm stays on the partner's ${motion === "still" ? "" : motion + " "}${region} through a ${kind}`, (): void => {
+    test(`a palm stays on the partner's ${motion === "still" ? "" : motion + " "}${region} through a ${kind}${motion === "simultaneous" ? " until partner time " + partnerEnd : ""}`, (): void => {
       const partner: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
         at: { x, y: 0, z },
         yaw,
@@ -112,7 +115,7 @@ describe("act", async (): Promise<void> => {
         motionActionContext<IAutoMovieMotionHumanTouch.IParams>(
           body,
           { kind, hand: "right", effector: "palm", target: { kind: "person", subject: "b", region } },
-          { partners: [{ subject: "b", body, plan: { end: partnerEnd, events: [], contacts: [], posture } }] },
+          { offset, partners: [{ subject: "b", body, plan: { end: partnerEnd, events: [], contacts: [], posture } }] },
         );
       const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(preparePaceHumanMotion(
         (input: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanTouch.touch> =>
@@ -129,19 +132,19 @@ describe("act", async (): Promise<void> => {
       const start: number = plan.events.find((event: typeof plan.events[number]): boolean => event.name === "ready")!.time;
       const end: number = plan.events.find((event: typeof plan.events[number]): boolean => event.name === "relax")!.time;
       assert.ok(start > 0 && end > start && plan.end > end);
-      if (motion === "moving") {
-        assert.ok(end <= partnerEnd, "the partner must move through release");
+      if (motion === "moving" || motion === "simultaneous") {
+        assert.ok(offset + end <= partnerEnd, "the partner must move through release");
         // A single fixed palm cannot satisfy both disjoint site bounds.
-        if (kind === "hold")
-          assert.ok(0.04 * Math.abs(Math.sin(end) - Math.sin(start)) > 2 * AutoMovieCoreFilmTolerance.SITE);
-      } else if (motion === "stopped") assert.ok(start >= partnerEnd, "the partner must have stopped before contact");
+        if (kind === "hold" && motion === "moving")
+          assert.ok(0.04 * Math.abs(Math.sin(offset + end) - Math.sin(offset + start)) > 2 * AutoMovieCoreFilmTolerance.SITE);
+      } else if (motion === "stopped") assert.ok(offset + start >= partnerEnd, "the partner must have stopped before contact");
       const bone: number = AutoMovieCoreBoneIndex[surface.bone];
       // A finished partner holds the last displayed pose.
-      const held: IAutoMovieVector3 | undefined = motion === "moving"
+      const held: IAutoMovieVector3 | undefined = motion === "moving" || motion === "simultaneous"
         ? undefined
         : point(display(posture(partnerEnd)).bones[bone]!);
       function check(t: number): void {
-        const site: IAutoMovieVector3 = held ?? point(display(posture(t)).bones[bone]!);
+        const site: IAutoMovieVector3 = held ?? point(display(posture(offset + t)).bones[bone]!);
         const hand: IAutoMovieVector3 =
           palm(display(read(t, [], undefined, context.entry.posture)).bones).point;
         const gap: number = AutoMovieCoreVector3.distance(hand, site);
