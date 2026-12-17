@@ -6,10 +6,9 @@ import type {
   IAutoMovieMotionHumanCoatPartner,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanDressPartner,
-  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPartCustodyPlace,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPresentHand,
   IAutoMovieMotionHumanSlipRing,
   IAutoMovieMotionHumanTipHat,
@@ -24,53 +23,49 @@ import { dressPartner as prepareDressPartner } from "../../../internal/apparel/d
 import { presentHand as preparePresentHand } from "../../../internal/apparel/presentHand";
 import { slipRing as prepareSlipRing } from "../../../internal/apparel/slipRing";
 import { tipHat as prepareTipHat } from "../../../internal/apparel/tipHat";
-import { prepareWardrobeDressHelmet } from "../../../internal/wardrobe/prepareWardrobeDressHelmet";
-import { prepareWardrobeHeadwear } from "../../../internal/wardrobe/prepareWardrobeHeadwear";
-import { prepareWardrobeJacketOn } from "../../../internal/wardrobe/prepareWardrobeJacketOn";
-import { prepareWardrobeJacketSeat } from "../../../internal/wardrobe/prepareWardrobeJacketSeat";
-import { prepareWardrobePlaceOverHead } from "../../../internal/wardrobe/prepareWardrobePlaceOverHead";
-import { prepareWardrobeThread } from "../../../internal/wardrobe/prepareWardrobeThread";
-import { prepareWardrobeZip } from "../../../internal/wardrobe/prepareWardrobeZip";
-import { wardrobeDressGlasses } from "../../../internal/wardrobe/wardrobeDressGlasses";
-import { wardrobeDressHat } from "../../../internal/wardrobe/wardrobeDressHat";
+import { declareJacketSeat } from "../../../internal/wardrobe/declareJacketSeat";
+import { wardrobeDressHelmet } from "../../../internal/wardrobe/wardrobeDressHelmet";
+import { wardrobeHeadwear } from "../../../internal/wardrobe/wardrobeHeadwear";
+import { wardrobeJacketOn } from "../../../internal/wardrobe/wardrobeJacketOn";
+import { wardrobePlaceOverHead } from "../../../internal/wardrobe/wardrobePlaceOverHead";
+import { wardrobeThread } from "../../../internal/wardrobe/wardrobeThread";
+import { wardrobeZip } from "../../../internal/wardrobe/wardrobeZip";
 
 /** Put on headwear, pass a sleeve or shoe, and work a staged zip. */
 export namespace AutoMovieMotionHumanWardrobe {
   /** An open-front jacket already held by the performer. */
   export type IJacketOn = Omit<IAutoMovieMotionHumanWardrobeJacket, "kind">;
 
-  /** A held jacket's collar target prepared from the current seated or standing body. */
-  export interface IPreparedJacketSeat {
-    /** The held socket's transport distance to the collar in metres. */
-    readonly reach: number;
+  /**
+   * A held jacket laid on the performer's collar, on the author's own clock.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IJacketSeat<Instant extends string = string>
+    extends IJacketOn {
+    /** The instant the hand starts toward the collar. */
+    start: Instant;
 
-    /** Carry the jacket to the collar, transfer it on `worn`, then withdraw. */
-    place<Instant extends string>(
-      phases: IAutoMovieMotionHumanPhases<Instant>,
-      start: Instant,
-      worn: Instant,
-      end: Instant,
-    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+    /** The instant the jacket is worn and the hand lets go. */
+    worn: Instant;
+
+    /** The instant the hand is back. */
+    end: Instant;
   }
 
   /**
-   * Bind the actual held jacket's wear socket to the performer's collar.
+   * Lay a held jacket's wear socket on the performer's collar.
    *
-   * Supply the carrying hand or use the right hand. The prepared command
-   * returns the reach in metres and accepts the author's action clock when
-   * placing the part. The chest takes custody when the carrying grip ends.
+   * Add the result to a composition that seats the jacket among other
+   * movements. The chest wears the jacket from `worn`.
    *
-   * @param context The performer's entry state and the staged prop reader.
-   * @param props The held jacket and its carrying hand.
-   * @returns The measured approach and placement command, or a refusal if the
-   *   named hand lacks the jacket or the garment lacks its rigid wear socket
-   *   or either sleeve opening.
+   * @param props The held jacket, its carrying hand and the three instants.
+   * @returns The placement to declare as a part.
    */
-  export function prepareJacketSeat(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IJacketOn,
-  ): IAutoMovieResult<IPreparedJacketSeat, IAutoMovieMotionError, null> {
-    return prepareWardrobeJacketSeat(context, props);
+  export function prepareJacketSeat<Instant extends string>(
+    props: IJacketSeat<Instant>,
+  ): IAutoMovieMotionHumanPartCustodyPlace<Instant> {
+    return declareJacketSeat(props);
   }
 
   /**
@@ -78,12 +73,9 @@ export namespace AutoMovieMotionHumanWardrobe {
    *
    * The jacket becomes worn and the carrying hand releases at `jacketWorn`.
    * At `relax`, either free hand may begin its own {@link thread} passage.
-   * Approach and return use the shared transport timing for the measured
-   * socket travel. The base retains its entry supports.
    *
    * @param context The staged jacket, entered grip and wearer.
-   * @returns The prepared placement and recovery, or findings for a missing
-   *   jacket, grip or garment site, a soft jacket or an unreachable placement.
+   * @returns The prepared placement and recovery, or the findings.
    * @mechanics delegated
    */
   export function jacketOn(
@@ -93,14 +85,17 @@ export namespace AutoMovieMotionHumanWardrobe {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareWardrobeJacketOn(context);
+    return wardrobeJacketOn(context);
   }
 
   /**
-   * Transfer a held wardrobe prop to the other performer's wearing frame.
+   * Put a held restraint on another performer's region and tie it.
    *
-   * @param context The performer, prop and partner's named regions.
-   * @returns The prepared prop wear and its declared connection.
+   * The partner wears the restraint from `stroke`. From then on the tied parts
+   * stay within the link's slack until a later grip takes the restraint off.
+   *
+   * @param context The performer, restraint and partner's named regions.
+   * @returns The prepared restraint and its tie, or the findings.
    */
   export function bindPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
@@ -113,10 +108,13 @@ export namespace AutoMovieMotionHumanWardrobe {
   }
 
   /**
-   * Place a held jacket onto another performer at its wear socket.
+   * Hold a jacket open at another performer's collar, then let them wear it.
+   *
+   * `collarReady` opens the hold for the sleeves. The partner's chest wears
+   * the jacket from `jacketWorn`, and `relax` opens the cut.
    *
    * @param context The jacket, dressing hand, partner and hold.
-   * @returns The prepared jacket placement and custody transfer.
+   * @returns The prepared placement and transfer of custody, or the findings.
    */
   export function coatPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
@@ -131,8 +129,10 @@ export namespace AutoMovieMotionHumanWardrobe {
   /**
    * Place a held accessory onto the recipient's named region.
    *
+   * The recipient wears it from `stroke`, where the grip ends.
+   *
    * @param context The dresser, held accessory and recipient's placement.
-   * @returns The prepared reach and wear beginning when the grip ends.
+   * @returns The prepared placement, or the findings.
    */
   export function dressPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
@@ -145,11 +145,10 @@ export namespace AutoMovieMotionHumanWardrobe {
   }
 
   /**
-   * Present a hand, hold it available to a partner and return it to rest.
+   * Present a hand palm down, hold it available to a partner and return it.
    *
    * @param context The performer, hand and hold.
-   * @returns The prepared presentation and return, with findings for an
-   *   unavailable reach, hold or clock.
+   * @returns The prepared presentation and return, or the findings.
    */
   export function presentHand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPresentHand>,
@@ -162,10 +161,14 @@ export namespace AutoMovieMotionHumanWardrobe {
   }
 
   /**
-   * Place a held ring on the finger of a partner's presented hand.
+   * Slide a held ring onto the finger of a partner's presented hand.
+   *
+   * The other hand steadies the partner's forearm from before the ring hand
+   * arrives until after it leaves. The ring lines up beyond the fingertip at
+   * `ready` and is worn from `strokeEnd`.
    *
    * @param context The dresser, held ring and partner's hand.
-   * @returns The prepared approach and wear, with the forearm steadied.
+   * @returns The prepared approach and wear, or the findings.
    */
   export function slipRing(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
@@ -178,10 +181,10 @@ export namespace AutoMovieMotionHumanWardrobe {
   }
 
   /**
-   * Briefly lift a worn hat by the brim and reseat it on the same frame.
+   * Briefly lift a worn hat by the brim and reseat it where it sat.
    *
    * @param context The wearer, worn hat and acting hand.
-   * @returns The prepared grip, lift and reseating.
+   * @returns The prepared grip, lift and reseating, or the findings.
    */
   export function tipHat(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTipHat>,
@@ -200,8 +203,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    * Put a held hat onto the crown.
    *
    * @param context The hat, hand and manner.
-   * @returns The hat row of {@link dress}, including the custody transfer.
-   * @throws {Error} As {@link dress}.
+   * @returns The hat row of {@link dress}, or the findings.
    * @mechanics delegated
    */
   export function dressHat(
@@ -211,15 +213,14 @@ export namespace AutoMovieMotionHumanWardrobe {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return wardrobeDressHat(context);
+    return wardrobeHeadwear(context, "hat");
   }
 
   /**
    * Put held glasses onto the bridge of the nose.
    *
    * @param context The glasses, hand and manner.
-   * @returns The glasses row of {@link dress}, including the custody transfer.
-   * @throws {Error} As {@link dress}.
+   * @returns The glasses row of {@link dress}, or the findings.
    * @mechanics delegated
    */
   export function dressGlasses(
@@ -229,7 +230,7 @@ export namespace AutoMovieMotionHumanWardrobe {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return wardrobeDressGlasses(context);
+    return wardrobeHeadwear(context, "glasses");
   }
 
   /** The zip rows and the free hand that works the slider. */
@@ -271,9 +272,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    * to the head at `release`, the decisive cue. The cut opens at `relax`.
    *
    * @param context The performer, helmet and authored phase lengths.
-   * @returns The prepared lift, descent and wear.
-   * @throws {Error} For unordered phases, incompatible
-   *   shell or entry grips, or an obstructed or unreachable path.
+   * @returns The prepared lift, descent and wear, or the findings.
    * @mechanics delegated
    */
   export function dressHelmet(
@@ -283,7 +282,7 @@ export namespace AutoMovieMotionHumanWardrobe {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareWardrobeDressHelmet(context);
+    return wardrobeDressHelmet(context);
   }
 
   /** A held neck loop, its recipient and the authored phase lengths. */
@@ -297,10 +296,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    * `release`, the decisive cue. The cut opens at `relax`.
    *
    * @param context The dresser, held loop, recipient and authored phases.
-   * @returns The prepared placement and transfer of custody.
-   * @throws {Error} For unordered phases, incompatible
-   *   entry grips or loop geometry, a moving recipient, or an obstructed or
-   *   unreachable path.
+   * @returns The prepared placement and transfer of custody, or the findings.
    * @mechanics delegated
    */
   export function placeOverHead(
@@ -310,7 +306,7 @@ export namespace AutoMovieMotionHumanWardrobe {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareWardrobePlaceOverHead(context);
+    return wardrobePlaceOverHead(context);
   }
 
   /** One staged opening and its three phase lengths. */
@@ -324,23 +320,20 @@ export namespace AutoMovieMotionHumanWardrobe {
     /** The arm in the sleeve or the foot in the shoe. */
     side: AutoMovieHumanSide;
 
-    /**
-     * Seconds from entry to the opening; the measured passage's own when
-     * absent (`AutoMovieMotionHumanReach.measureThread`).
-     */
+    /** Seconds from entry to the opening; the limb's natural time when absent. */
     approach?: number;
 
     /**
-     * Positive seconds from the opening to the clear position; the measured
-     * passage's own when absent.
+     * Positive seconds from the opening to the clear position; the limb's
+     * natural time when absent.
      *
      * @exclusiveMinimum 0
      */
     passage?: number;
 
     /**
-     * Positive seconds after the passage for the hand or foot to return; the
-     * measured passage's own when absent.
+     * Positive seconds after the passage for the hand or foot to return; its
+     * natural time when absent.
      *
      * @exclusiveMinimum 0
      */
@@ -354,17 +347,12 @@ export namespace AutoMovieMotionHumanWardrobe {
    * seated with the other foot planted. The opposite hand holds the shoe
    * for donning and takes it by the heel counter for removal.
    *
-   * The opening and completion cues keep the authored seconds; a length left
-   * out is the one `AutoMovieMotionHumanReach.measureThread` recommends for the
-   * staged garment and limb, the transport time of each key's reach. The sleeve
-   * emits `sleeveOpening` and `sleeveClear`. Footwear emits
+   * The sleeve emits `sleeveOpening` and `sleeveClear`. Footwear emits
    * `footwearOpening` and either `footwearWorn` or `footwearClear` at
    * the transfer of custody. `relax` opens the cut after recovery.
    *
    * @param context The staged garment, working side and phase lengths.
-   * @returns The prepared passage, decisive at its completion.
-   * @throws {Error} For an unordered passage,
-   *   incompatible garment, missing custody or support, or unreachable fit.
+   * @returns The prepared passage, decisive at its completion, or the findings.
    * @see https://sites.cc.gatech.edu/gvu/people/faculty/greg.turk/paper_pages/2015_animating_human_dressing/index.html
    * @mechanics delegated
    */
@@ -375,33 +363,24 @@ export namespace AutoMovieMotionHumanWardrobe {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareWardrobeThread(context);
+    return wardrobeThread(context);
   }
 
   /**
    * Put a held hat on the crown or held glasses on the nose bridge.
    *
-   * Acquire the prop by its hold before this action, with its `wear` socket
-   * prepared for the destination. Leaving the hand unspecified uses the left
-   * when it alone holds the prop and otherwise uses the right. The other palm
-   * steadies the hat at the temple. For glasses, the other index tip steadies
-   * the temple arm at the ear.
+   * Enter holding the prop by its hold, with its `wear` socket prepared for the
+   * destination. The hand that holds it acts when none is named. The other palm
+   * steadies the hat at the temple, or the other index tip steadies the temple
+   * arm of the glasses at the ear.
    *
-   * A hat descends along the crown normal from at least its measured depth
-   * below `wear`, with its roll free. Glasses approach the bridge square to
-   * the face. The prop becomes worn and leaves the holding hand at the
-   * decisive `stroke`. The steadying hand stays through `relax`.
+   * A hat descends along the crown normal with its roll free. Glasses approach
+   * the bridge square to the face. The head wears the prop from the decisive
+   * `stroke`, and the steadying hand stays through `relax`, when standing and
+   * walking cuts open.
    *
-   * `strokeStart` and its alias `ready` precede `stroke` by a provisional
-   * 0.4 s at normal tempo. The next 0.15 s ends at `relax`, when standing
-   * and walking cuts open. Skill times the free transport and manner scales
-   * the phases. The seed leaves the destinations and custody transfer fixed.
-   *
-   * @param context The occurrence with the held prop, item, hand and manner.
-   * @returns The prepared action and the wear that starts at `stroke`.
-   * @throws {Error} `affordance` for a missing hold or
-   *   wear site, or for hat mode on a prop with both `hold` and `brace`
-   *   sidewalls. `reach` when either hand cannot fit its goal.
+   * @param context The held prop, item, hand and manner.
+   * @returns The prepared action and its wear, or the findings.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6851484/
    * @mechanics delegated
    */
@@ -412,7 +391,7 @@ export namespace AutoMovieMotionHumanWardrobe {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareWardrobeHeadwear(context);
+    return wardrobeHeadwear(context, context.params.item);
   }
 
   /**
@@ -420,20 +399,14 @@ export namespace AutoMovieMotionHumanWardrobe {
    *
    * Stage the garment with an articulated `zip` slider whose positive
    * travel moves its visible pull toward the closed stop. Use a free hand.
-   * Closing advances from the displayed entry state to the declared travel.
-   * Opening returns to zero. The drive retains its endpoint after the action.
+   * Closing advances from the displayed entry state to the upper stop and
+   * opening returns to zero. The zip stays there after the action.
    *
-   * Grip begins at `zipHeld`. The decisive `strokeEnd` ends the drive and
-   * begins the return. `relax` marks the terminal cut. Skill times transport
-   * from hand travel and remaining slider travel. The endpoint is fixed.
+   * The grip closes at `zipHeld`. The decisive `strokeEnd` ends the pull and
+   * begins the return. `relax` marks the terminal cut.
    *
-   * @param context The occurrence with the staged garment, side and zip row.
-   * @returns The prepared reach, grip, release and persistent slider drive.
-   * @throws {Error} `affordance` on `side` for an
-   *   occupied or supporting hand or on `opening` for an incompatible zip.
-   *   `reach` when the hand cannot fit the slider and `parameter` for an
-   *   invalid drive or slider state.
-   * @throws {Error} When the occurrence cannot read the garment.
+   * @param context The staged garment, side and zip row.
+   * @returns The prepared reach, grip, pull and release, or the findings.
    * @mechanics delegated
    */
   export function wardrobe(
@@ -443,6 +416,6 @@ export namespace AutoMovieMotionHumanWardrobe {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareWardrobeZip(context);
+    return wardrobeZip(context);
   }
 }

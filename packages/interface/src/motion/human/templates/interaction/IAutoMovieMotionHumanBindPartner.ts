@@ -39,6 +39,8 @@ export namespace IAutoMovieMotionHumanBindPartner {
     /**
      * The most the two ends may separate, metres: a chain's or a rope's free
      * length.
+     *
+     * @minimum 0
      */
     slack: number;
   }

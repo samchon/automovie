@@ -1,14 +1,3 @@
-/*
- * Present a hand to a partner, as a hand is offered for a ring or a glove: the
- * palm goes, palm down and fingers forward, to where the arm reaches with the
- * upper arm hanging and the forearm level ahead, `INWARD` of the shoulder's
- * half width out from the midline, the upper arm's length below the shoulder,
- * the forearm and half the hand ahead, all from the body's own measure; it
- * stays the authored seconds and returns (`AutoMovieMotionHumanReach.arm`, the
- * elbow hanging). The approach and the return are free-space movements timed
- * over the hand's travel. Events: `ready` once presented, `relax` as it starts
- * back.
- */
 /**
  * How far out from the midline the presented hand comes, as a share of the
  * shoulder's half width (provisional, missing: where a person offering a hand

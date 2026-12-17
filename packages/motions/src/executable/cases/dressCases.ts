@@ -17,11 +17,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { dress } from "../../internal/apparel/dress";
 import { prepareHumanCollidersDistance } from "../../internal/collider-distance/prepareHumanCollidersDistance";
 import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
 import { STRIKING_ROLL_LIMITS } from "../../internal/striking-held/STRIKING_ROLL_LIMITS";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -79,7 +79,7 @@ export function* dressCases(
             .play({
               name: "dress",
               params: { item, prop: "item", hand: "right" },
-              template: dress,
+              template: AutoMovieMotionHumanWardrobe.dress,
             }).node,
           [
             dressCaseWearable(item, {

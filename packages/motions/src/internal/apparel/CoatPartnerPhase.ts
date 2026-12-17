@@ -1,2 +1,6 @@
-/** The dresser's instants before the collar is released as `relax`. */
-export type CoatPartnerPhase = "approach" | "collarReady" | "jacketWorn";
+/** Reach the collar, hold for the sleeves, settle the shoulders and let go. */
+export type CoatPartnerPhase =
+  | "approach"
+  | "collarReady"
+  | "settle"
+  | "jacketWorn";
