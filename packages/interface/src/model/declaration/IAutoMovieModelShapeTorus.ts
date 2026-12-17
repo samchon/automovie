@@ -80,7 +80,7 @@ export namespace IAutoMovieModelShapeTorus {
 
     /**
      * The other parts made of the same rope, whose lengths along their centres it
-     * has already spent: struts, paths and toruses.
+     * has already spent: struts and toruses.
      */
     after?: readonly string[];
   }
