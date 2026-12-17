@@ -5,6 +5,7 @@ import {
 import type { IJacobianCoupling } from "../../internal/kinematics/jacobian/IJacobianCoupling";
 import type { IJacobianProps } from "../../internal/kinematics/jacobian/IJacobianProps";
 import type { IJacobianVariable } from "../../internal/kinematics/jacobian/IJacobianVariable";
+import { measureManipulability as measureJacobianManipulability } from "../../internal/kinematics/jacobian/measureManipulability";
 import { prepareDirectionJacobian } from "../../internal/kinematics/jacobian/prepareDirectionJacobian";
 import { preparePointJacobian } from "../../internal/kinematics/jacobian/preparePointJacobian";
 
@@ -48,5 +49,21 @@ export namespace AutoMovieCoreJacobian {
     direction: IAutoMovieVector3,
   ) => IAutoMovieVector3[] {
     return prepareDirectionJacobian(props);
+  }
+
+  /**
+   * Measure how freely a chain moves and turns its tip from a posture.
+   *
+   * Return the product of the singular values of the tip's Jacobian, zero where
+   * the chain is singular. Compare only chains with equally many joints.
+   *
+   * @param variables The chain's joints, from its root to its tip.
+   * @param tip The world point the chain moves, in metres.
+   */
+  export function measureManipulability(
+    variables: readonly IVariable[],
+    tip: IAutoMovieVector3,
+  ): number {
+    return measureJacobianManipulability(variables, tip);
   }
 }
