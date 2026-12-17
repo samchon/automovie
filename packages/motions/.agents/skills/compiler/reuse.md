@@ -1,5 +1,7 @@
 # Reuse
 
+These rules govern the compiler.
+
 ## Share a value
 
 Key a motion calculation by its frame ancestry and side as well as its other inputs.

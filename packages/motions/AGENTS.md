@@ -9,10 +9,10 @@ Trace a change through the displayed action. A successful fit can still lose con
 | Task | Skill |
 | --- | --- |
 | Start any change to a template, a primitive or the compiler | [The compiler computes all motion](.agents/skills/action-design/principle.md) |
-| Choose a method and decide what to solve and when | [Motion optimization](.agents/skills/optimization/SKILL.md) |
-| Compile a command, compose nested calls or reuse prepared work | [Compiler](.agents/skills/compiler/SKILL.md) |
-| Design an action, combine templates or define a transition | [Action design](.agents/skills/action-design/SKILL.md) |
-| Test or review a performance | [Verification](.agents/skills/verification/SKILL.md) |
+| Write or change a primitive or a template, or combine movements and partners | [Action design](.agents/skills/action-design/SKILL.md) |
+| Add an operation, or plan, order, time, share and reuse work in the compiler | [Compiler](.agents/skills/compiler/SKILL.md) |
+| Solve poses, fit paths, prepare playback or adapt recorded motion in a compiler service | [Motion optimization](.agents/skills/optimization/SKILL.md) |
+| Check a declaration, a plan, a replay or a displayed performance | [Verification](.agents/skills/verification/SKILL.md) |
 
 ## Extending the vocabulary
 

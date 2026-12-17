@@ -43,3 +43,21 @@ Resolve fixed holds once in their support frame. For a live goal moving relative
 For a triangular blend over two continuous parameters, prepare the triangulation once. Use neighboring triangles to accelerate lookup only if every starting triangle gives the same result as exhaustive search.
 
 Integrate a simulated response with all coupled participants. Specify how to interpolate recorded states and test rotating attachments between records.
+
+For a garment passed to a new support, match the incoming anchor to the outgoing position and velocity. Preserve particle state through release.
+
+## Use recorded motion
+
+### Retarget a clip
+
+Refit a clip to the target proportions and joint limits. To infer a planted interval, check both height and speed relative to the support over the entire interval. A sliding foot can stay at ground height.
+
+For floor-relative motion, measure root pelvis travel from standing. Scale descent by the ratio of target to source standing crotch height. Preserve ascent in metres when the action specifies a rise.
+
+Test a crouch and a jump on both rigs. Check the rates where the scale changes at neutral.
+
+### Select a clip
+
+Use motion matching only with a licensed corpus covering the required entries, exits and contacts. Keep a deterministic fallback for uncovered queries.
+
+Compare transition errors and search cost with the procedural action on held-out performances.

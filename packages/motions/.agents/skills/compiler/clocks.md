@@ -1,5 +1,7 @@
 # Clocks and transitions
 
+These rules govern the compiler's timing services.
+
 ## Place the action
 
 Resolve each duration from its actual prerequisites. A placed target can determine travel time. A successor may need only the prefix through a cue. Keep the clock mapping separate from progress along the path.
@@ -32,4 +34,4 @@ Start from the displayed state at the cut. Carry position, orientation, rates, a
 
 Redirect from the current velocity. Preserve constraints first, then decay residual offsets with continuous value and velocity. Compare componentwise and fixed-direction decay on a moving cut. Projecting angular velocity onto the offset axis loses transverse motion.
 
-Keep required events independent of chance and display detail. Seeking a pose must not dispatch events.
+Seeking a pose must not dispatch events.

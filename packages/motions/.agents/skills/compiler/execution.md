@@ -1,6 +1,18 @@
 # Execution order
 
+These rules govern the compiler.
+
 Count entry state, contacts, cuts, subscribed events and mandatory checks among the demands on a movement. A trimmed movement can still supply a successor's entry.
+
+## Prepare by input
+
+| Inputs available | Work to finish once |
+| --- | --- |
+| Definition | Compile dependencies and binding stages |
+| Rig and geometry | Bind joint axes, reach limits and collision shapes |
+| Entry, target and schedule | Solve decisive poses and fit the path |
+| Active interval | Select tracks and prepare invariant terms |
+| Sample time | Evaluate requested channels and their dependencies |
 
 ## Order reads and writes
 

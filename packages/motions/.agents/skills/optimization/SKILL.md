@@ -1,33 +1,24 @@
 ---
 name: optimization
-description: Solves motion backward from known events and prepares its paths and playback.
+description: Solves poses, paths and playback inside the motion compiler's services.
 ---
 
 # Motion optimization
 
-Read the root `optimization` skill first.
-
-## Use the known future
-
-A film fixes its targets, contacts and clocks before playback. Settle each event first and [solve backward from it](solving.md).
-
-## Select the work
+## Solve and play
 
 | Task | Read |
 | --- | --- |
-| Find the work a requested output needs | [Execution order](../compiler/execution.md) |
-| Share or retain a result | [Reuse](../compiler/reuse.md) |
-| Solve a pose at an event | [Decisive poses](solving.md) |
-| Fit a path between poses and check its interval | [Paths](paths.md) |
-| Prepare holds, blends or a simulated response | [Playback](paths.md#prepare-playback) |
-| Measure preparation and sampling | [Performance cost](../verification/SKILL.md#measure-the-whole-performance) |
+| Choose a method, a solver start, a search order, an accuracy or a table | The root `optimization` skill |
+| Solve a pose, reach, contact or meeting at an event, or report a failure | [Solve decisive poses](solving.md) |
+| Fit a curve between poses or certify clearance and contact over an interval | [Fit and verify a path](paths.md) |
+| Prepare holds, blends or a simulated response for playback | [Playback](paths.md#prepare-playback) |
+| Retarget or select recorded motion | [Recorded motion](paths.md#use-recorded-motion) |
+| Measure preparation and sampling | [Performance cost](../verification/performance.md#measure-the-whole-performance) |
 
 ## Prepare by input
 
-| Inputs available | Work to finish once |
+| Task | Read |
 | --- | --- |
-| Definition | [Compile dependencies and binding stages](../compiler/declarations.md) |
-| Rig and geometry | Bind joint axes, reach limits and collision shapes |
-| Entry, target and schedule | Solve decisive poses and fit the path |
-| Active interval | Select tracks and prepare invariant terms |
-| Sample time | Evaluate requested channels and their dependencies |
+| Decide which work to finish when the rig, the target, the interval or the sample time is known | [Work by input](../compiler/execution.md#prepare-by-input) |
+| Share or retain a prepared result | [Reuse](../compiler/reuse.md) |

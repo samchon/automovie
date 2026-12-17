@@ -1,6 +1,22 @@
 # Declarations and dependencies
 
+These rules govern the compiler.
+
 Expose each operation's ordered inputs, outputs, units, frames, intervals, guards and effects through public commands.
+
+## Add an operation
+
+If an existing operation can state the outcome but its service refuses a valid input, extend that service.
+
+1. Name the operation after the outcome it declares, never after the action that first needs it.
+2. Declare its type in `@automovie/interface`, with a literal `type`, and add it to the union of human operations, commands or laws. Leave the clock out of a human operation.
+3. For a command or law, state its operands, inputs, binding stages and result in its [signature](../../../src/internal/motion-compiler/motionSignature.ts). State every read, write, unit, frame, guard and effect in its [resources](../../../src/internal/motion-compiler/resources/motionResources.ts).
+4. Connect it to one service, where the compiler dispatches [human operations](../../../src/internal/motion-compiler/composition/prepareHumanOperand.ts) or [commands](../../../src/internal/motion-compiler/executeMotionBlock.ts).
+5. Return a refusal as data, so other work can continue.
+
+A service reads only the declared inputs. Under `src/internal/`, only the compiler and its services call a service.
+
+Order an operation as a `barrier` only if it reads live state. The compiler cannot move or share a barrier.
 
 ## Bind each call
 
