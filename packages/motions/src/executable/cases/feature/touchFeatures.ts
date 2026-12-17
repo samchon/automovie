@@ -26,7 +26,7 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
             kind: "hold",
             effector: "fingertips",
             hold: 0.15,
-            site: { rule: "reach", within: SITE_RADIUS },
+            site: { type: "reach", within: SITE_RADIUS },
           },
         }).node,
         promises: [
