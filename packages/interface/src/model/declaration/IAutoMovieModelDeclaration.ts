@@ -1,0 +1,60 @@
+import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
+import type { IAutoMovieModelDimensions } from "./IAutoMovieModelDimensions";
+import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
+import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
+import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
+import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
+import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
+import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
+
+/**
+ * Everything a family states about one model, as plain data. The model compiler
+ * computes the geometry, placement, mass, contact frames and posed model from
+ * it.
+ *
+ * Declare parts in their own frames and place them by connections. Compute only
+ * the family's own dimensions, then pass them as values.
+ *
+ * @template Id The model's joint and site ids.
+ * @template Dimension The family's dimensions.
+ */
+export interface IAutoMovieModelDeclaration<
+  Id extends string = string,
+  Dimension extends string = string,
+> {
+  /** Model id, unique in a scene; the family's name when absent. */
+  id?: string | undefined;
+
+  /** Readable name, such as `dining chair`. */
+  name: string;
+
+  /** The decided dimensions and choices the declaration was written from. */
+  dimensions: IAutoMovieModelDimensions<Dimension, object>;
+
+  /**
+   * Dimensions the family derived from the decided ones by its own formulas, in
+   * their declared units. Each replaces the recorded value.
+   */
+  derived?: Readonly<Partial<Record<Dimension, number>>>;
+
+  /** The parts, in the order the model lists them. */
+  parts: readonly IAutoMovieModelElement[];
+
+  /** How the parts meet. */
+  connections?: readonly IAutoMovieModelConnection[];
+
+  /** The joints at rest. */
+  joints?: readonly IAutoMovieModelJoint<Id>[];
+
+  /** The contact sites. */
+  sites?: readonly IAutoMovieModelSite<Id>[];
+
+  /** The taut lines between moving parts. */
+  lines?: readonly IAutoMovieModelLine[];
+
+  /** The parts a hit breaks off. */
+  fragments?: readonly IAutoMovieModelFragment[];
+
+  /** Mass, material and contact data, or `null` for a drawn-only model. */
+  physics: IAutoMovieModelPhysics | null;
+}
