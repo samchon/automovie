@@ -60,6 +60,7 @@ import type { IForm } from "./IForm";
 import type { TouchInstant } from "./TouchInstant";
 import { drawn } from "./drawn";
 import { gripped } from "./gripped";
+import { leadingFingertip } from "./leadingFingertip";
 import { palmRecess } from "./palmRecess";
 import { prepareSitedFrame } from "./prepareSitedFrame";
 import { presented } from "./presented";
@@ -203,8 +204,13 @@ export function act(
   const partnerPath: IAutoMovieMotionTargetPerson | undefined =
     p.prop === undefined && p.other === undefined ? partner : undefined;
   const partnerContact: boolean = partnerPath !== undefined && p.clear === undefined;
+  const tips: Partial<Record<AutoMovieHumanSide, typeof used.surface>> = {};
+  function surface(side: AutoMovieHumanSide): typeof used.surface {
+    if (!partnerContact || p.effector !== "fingertips" || kind !== "squeeze") return used.surface;
+    return (tips[side] ??= leadingFingertip(context.body, side));
+  }
   const probe: IAutoMovieMotionHumanEffectorGoal = {
-    effector: { type: "hand", side: "right", surface: used.surface },
+    effector: { type: "hand", side: "right", surface: surface(named ?? "right") },
     target: probeTarget,
     ...(partnerContact ? { align: "contact" } : {}),
   };
@@ -222,7 +228,7 @@ export function act(
       limb: "leftArm",
       side: "left",
       target: leftTarget ?? probeTarget,
-      effector: { type: "hand", side: "left", surface: used.surface },
+      effector: { type: "hand", side: "left", surface: surface("left") },
     })(0) : undefined;
   const right: typeof left = compare ? AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: "rightArm",
@@ -323,7 +329,7 @@ export function act(
             prop: p.prop,
             ...(p.point === undefined ? {} : { site: p.point }),
           }
-        : { type: "hand", side, surface: used.surface };
+        : { type: "hand", side, surface: surface(side) };
     const goal: IAutoMovieMotionHumanEffectorGoal = {
       effector,
       target: on,
@@ -921,7 +927,7 @@ export function act(
     parts.push(
       AutoMovieMotionHumanFrame.verifyHandContact(context, {
         side: first,
-        surface: used.surface,
+        surface: surface(first),
         goal: firstGoal,
         time: phases.time("strokeEnd"),
         instant: "strokeEnd",
