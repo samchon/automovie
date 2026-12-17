@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeStageCasing {
    */
   export function create(
     params: AutoMovieArchetypeStageCasing.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeStageCasing.Affordance,
     AutoMovieArchetypeStageCasing.Dimension
   > {

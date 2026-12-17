@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { PROJECTILE_BANDS } from "../internal/projectile-geometry/PROJECTILE_BANDS";
-import { createProjectileArchetype } from "../internal/seeded-parameters/createProjectileArchetype";
+import { createProjectileArchetype } from "../internal/projectile-geometry/createProjectileArchetype";
 import { PROJECTILE_ASH } from "../internal/stage-prop-geometry/PROJECTILE_ASH";
 import { PROJECTILE_FLIGHT } from "../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_FUZE } from "../internal/stage-prop-geometry/PROJECTILE_FUZE";

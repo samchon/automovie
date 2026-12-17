@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createStageCartridgePropArchetype } from "../internal/stage-prop-geometry/createStageCartridgePropArchetype";
+import { createProjectileArchetype } from "../internal/projectile-geometry/createProjectileArchetype";
 import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
 /** Public operations for Auto Movie Archetype Stage Cartridge Prop. */
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeStageCartridgeProp {
     AutoMovieArchetypeStageCartridgeProp.Affordance,
     AutoMovieArchetypeStageCartridgeProp.Dimension
   > {
-    return createStageCartridgePropArchetype(params, seed);
+    return createProjectileArchetype({ ...params, kind: "cartridge" }, seed);
   }
 
   /**

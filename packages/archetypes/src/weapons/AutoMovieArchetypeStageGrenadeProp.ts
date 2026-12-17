@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createStageGrenadePropArchetype } from "../internal/stage-prop-geometry/createStageGrenadePropArchetype";
+import { createProjectileArchetype } from "../internal/projectile-geometry/createProjectileArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
 /** Public operations for Auto Movie Archetype Stage Grenade Prop. */
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
     AutoMovieArchetypeStageGrenadeProp.Affordance,
     AutoMovieArchetypeStageGrenadeProp.Dimension
   > {
-    return createStageGrenadePropArchetype(params, seed);
+    return createProjectileArchetype({ ...params, kind: "grenade" }, seed);
   }
 
   /**
