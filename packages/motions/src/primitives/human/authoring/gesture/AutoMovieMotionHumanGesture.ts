@@ -1,32 +1,29 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanGesture,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanGesture } from "@automovie/interface";
 
-import { gesturePrepareStroke } from "../../../../internal/gesture/gesturePrepareStroke";
+import { declareHumanGesture } from "../../../../internal/human-gesture/declareHumanGesture";
 
-/** Commands for timing and fitting communicative strokes. */
+/** Declares the communicative movements of the hands, the head and the trunk. */
 export namespace AutoMovieMotionHumanGesture {
   /**
-   * Measure a gesture's transport and stroke before binding its motion clock.
+   * Make a gesture: a wave, a nod, a bow, a pointed finger.
    *
-   * The first stage admits the gesture's inputs and prepares the hand paths
-   * it measures. Binding fits the selected stroke once over that clock. When
-   * the body rides a carrier, or the stroke is bound over parts prepared
-   * beneath it (a stepping base built from the stroke's spans, passed to
-   * `bind` or through `AutoMovieMotionHumanAuthoring.over`), the stroke takes
-   * the body from them and writes only the claimed channels.
+   * Bind the returned clock as a sequence and its operations as one group of
+   * operands. Place other operations, such as a stepping base or a gaze, on the
+   * same phases.
    *
-   * @param context The entered body, supports, target readers and variation.
-   * @param props The kind of gesture, its effort, repetitions and optional hold.
-   * @returns The natural clock and the command that binds it or a chosen clock.
+   * @example
+   *   // Wave three times to whoever the performer faces.
+   *   const { clock, operations } = AutoMovieMotionHumanGesture.prepareStroke({
+   *     kind: "wave",
+   *     hold: 0.3,
+   *   });
+   *
+   * @param props The kind of gesture, its hand, effort, repetitions and hold.
+   * @returns The phases and the operations on them.
    */
   export function prepareStroke(
-    context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGesture.IParams,
-  ): IAutoMovieResult<IAutoMovieMotionHumanGesture.IPreparedStroke, IAutoMovieMotionError, null> {
-    return gesturePrepareStroke(context, props);
+  ): IAutoMovieMotionHumanGesture.IStroke {
+    return declareHumanGesture(props);
   }
 }

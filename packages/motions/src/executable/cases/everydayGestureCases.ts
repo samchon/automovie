@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
-import { GESTURE_STROKE_RHYTHM } from "../../internal/human-gesture/GESTURE_STROKE_RHYTHM";
+import { GESTURE_STROKES } from "../../internal/human-gesture/GESTURE_STROKES";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -176,7 +176,7 @@ export function* everydayGestureCases(
         body,
         s,
         e,
-        GESTURE_STROKE_RHYTHM[kind].cycles,
+        GESTURE_STROKES[kind].count,
       ),
     );
     if (kind === "clap") {
