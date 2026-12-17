@@ -1,5 +1,6 @@
 import type { IAutoMoviePlanarPoint } from "@automovie/interface";
 
+import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 import { planDot } from "./planDot";
 import { planEdges } from "./planEdges";
 import { planMinus } from "./planMinus";
@@ -25,10 +26,10 @@ export function circleCrossings(
     const a: number = planDot(direction, direction);
     const b: number = 2 * planDot(offset, direction);
     const c: number = planDot(offset, offset) - radius * radius;
-    const discriminant: number = b * b - 4 * a * c;
-    if (discriminant < 0) continue;
-    const root: number = Math.sqrt(discriminant);
-    for (const parameter of [(-b - root) / (2 * a), (-b + root) / (2 * a)])
+    const parameters: number[] = quadraticRoots(a, b, c).sort(
+      (x: number, y: number): number => x - y,
+    );
+    for (const parameter of parameters)
       if (0 <= parameter && parameter <= 1)
         crossings.push({
           x: from.x + parameter * direction.x,

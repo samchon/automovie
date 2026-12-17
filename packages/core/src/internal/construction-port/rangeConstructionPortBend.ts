@@ -1,5 +1,6 @@
 import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";
 
+import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 import { bendConstructionPortLoop } from "./bendConstructionPortLoop";
 
 /**
@@ -40,18 +41,7 @@ export function rangeConstructionPortBend(
     const s1: number = at(x1)[1];
     const A: number = 2 * (s0 - 2 * sm + s1);
     const B: number = 4 * sm - 3 * s0 - s1;
-    const roots: number[] =
-      A === 0
-        ? B === 0
-          ? []
-          : [-s0 / B]
-        : ((d: number): number[] =>
-            d < 0
-              ? []
-              : [(-B - Math.sqrt(d)) / (2 * A), (-B + Math.sqrt(d)) / (2 * A)])(
-            B * B - 4 * A * s0,
-          );
-    for (const t of roots) {
+    for (const t of quadraticRoots(A, B, s0)) {
       const share: number = x0 + t * (x1 - x0);
       if (share > from && share < to) shares.push(share);
     }

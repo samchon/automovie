@@ -1,4 +1,4 @@
-import { quadraticRoots } from "../motion-ballistic/quadraticRoots";
+import { quadraticRoots } from "./quadraticRoots";
 
 /**
  * Normalize finite derivative coefficients before solving, retaining tiny

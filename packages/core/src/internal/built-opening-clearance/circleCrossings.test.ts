@@ -10,9 +10,8 @@ test("returns an edge's two crossings in parameter order", () => {
   ]);
 });
 
-test("reports a tangent edge's double root twice", () => {
+test("reports a tangent edge's one touching point once", () => {
   assert.deepEqual(circleCrossings({ x: 0, y: 0 }, 1, [{ x: -2, y: 1 }, { x: 2, y: 1 }]), [
-    { x: 0, y: 1 },
     { x: 0, y: 1 },
   ]);
 });

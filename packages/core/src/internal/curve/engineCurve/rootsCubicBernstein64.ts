@@ -1,4 +1,5 @@
 import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
+import { quadraticRoots } from "../../polynomial-roots/quadraticRoots";
 
 /**
  * Approximate the isolated roots of a scalar cubic Bernstein on `[0, 1]`.
@@ -25,15 +26,7 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
   const bb: number = 2 * b;
   if (Math.abs(aa) < Number.EPSILON * scale) {
     if (Math.abs(bb) > Number.EPSILON * scale) critical.push(-c / bb);
-  } else {
-    const disc: number = bb * bb - 4 * aa * c;
-    if (disc >= 0) {
-      const radical: number = Math.sqrt(disc);
-      const numerator: number = -0.5 * (bb + (bb >= 0 ? radical : -radical));
-      if (numerator === 0) critical.push(-bb / (2 * aa));
-      else critical.push(numerator / aa, c / numerator);
-    }
-  }
+  } else critical.push(...quadraticRoots(aa, bb, c));
   const cuts: number[] = critical
     .filter((v: number): boolean => v >= 0 && v <= 1)
     .sort((u: number, v: number): number => u - v);

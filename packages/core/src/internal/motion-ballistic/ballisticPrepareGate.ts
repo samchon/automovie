@@ -2,9 +2,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
+import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 import type { IBallisticProjectileKinematics } from "../projectile-flight/IBallisticProjectileKinematics";
 import { prepareBallisticProjectileKinematics } from "../projectile-flight/prepareBallisticProjectileKinematics";
-import { quadraticRoots } from "./quadraticRoots";
 
 /**
  * Prepare the exact second a free flight's centre crosses a gate's plane in

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 import { add } from "../vectors/vector3/add";
 import { dot } from "../vectors/vector3/dot";
 import { length } from "../vectors/vector3/length";
@@ -36,12 +37,10 @@ export function prepareSolveBallisticLaunch(
 
   const up: IAutoMovieVector3 = scale(gravity, -1 / g); // unit "up" (against gravity)
   const s2: number = speed * speed;
-  const s4: number = s2 * s2;
   const high: boolean = arc === "high";
   const muzzles: readonly IBallisticMuzzle[] = [speed, -speed].map(
     (v: number): IBallisticMuzzle => ({
       v,
-      v2: v * v,
       velocity: scale(up, v),
     }),
   );
@@ -62,26 +61,26 @@ export function prepareSolveBallisticLaunch(
       // below). Firing away from the target contributes no positive root, so the
       // sweep over both muzzle signs self-selects the feasible flights.
       let best: IAutoMovieBallisticSolution | null = null;
-      for (const muzzle of muzzles) {
-        const disc: number = muzzle.v2 - 2 * g * h;
-        if (disc < 0) continue;
-        const root: number = Math.sqrt(disc);
-        for (const t of [(muzzle.v - root) / g, (muzzle.v + root) / g]) {
+      for (const muzzle of muzzles)
+        for (const t of quadraticRoots(g / 2, -muzzle.v, h)) {
           if (t <= 1e-9) continue;
           if (best === null || (high ? t > best.time : t < best.time))
             best = { velocity: muzzle.velocity, time: t };
         }
-      }
       return best === null
         ? null
         : { velocity: { ...best.velocity }, time: best.time };
     }
 
-    // Range equation for the launch angle θ above the horizontal.
-    const disc: number = s4 - g * (g * d * d + 2 * h * s2);
-    if (disc < 0) return null; // out of range at this speed
-    const root: number = Math.sqrt(disc);
-    const tanTheta: number = (s2 + (high ? root : -root)) / (g * d);
+    // Range equation for the launch angle θ above the horizontal, in the rise
+    // `d·tan θ` of the aim line over the target's distance.
+    const rises: readonly number[] = quadraticRoots(
+      g,
+      -2 * s2,
+      g * d * d + 2 * h * s2,
+    );
+    if (rises.length === 0) return null; // out of range at this speed
+    const tanTheta: number = (high ? Math.max(...rises) : Math.min(...rises)) / d;
     const cosTheta: number = 1 / Math.sqrt(1 + tanTheta * tanTheta);
     const sinTheta: number = tanTheta * cosTheta;
 
