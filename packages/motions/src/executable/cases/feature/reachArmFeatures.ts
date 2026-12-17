@@ -1,0 +1,183 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+/**
+ * The public reach primitive, composed into a template of the test's own: the
+ * right palm is laid on a world point at `hold` and the arm hangs again by the
+ * end; a point past the arm is leaned to when the lean is allowed and refused
+ * when it is not.
+ */
+export function reachArmFeatures(): readonly IMotionFeatureCase[] {
+  return [
+    {
+      name: "reach-arm-palm-on-point",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: reached(NEAR, []),
+      promises: [...landed(NEAR), ...hangsAgain()],
+    },
+    {
+      name: "reach-arm-leans-to-a-far-point",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: reached(FAR, ["lean"]),
+      promises: [
+        ...landed(FAR),
+        // The shoulder comes toward the point while the palm is on it.
+        {
+          type: "travel",
+          point: { type: "joint", subject: "a", bone: "rightUpperArm" },
+          from: { type: "film", bound: "start" },
+          to: HOLD,
+          measure: "distance",
+          minimum: AutoMovieCoreFilmTolerance.SITE,
+        },
+        ...hangsAgain(),
+      ],
+    },
+    {
+      name: "reach-arm-far-point-without-recourse",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: reached(FAR, []),
+      promises: [{ type: "refuse", axis: "stages[0].goal.target" }],
+    },
+  ];
+}
+
+/** Stand, then lay the right palm on a point with the recourse allowed. */
+function reached(
+  point: IAutoMovieVector3,
+  recourse: readonly IAutoMovieMotionHumanDefault.Recourse[],
+): IMotionFeatureCase["composition"] {
+  return AutoMovieMotionHumanChain.subject("a")
+    .play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 0.3 },
+    })
+    .play({ name: "reach", template: armTo, params: { point, recourse } }).node;
+}
+
+/** The palm meets the point at the hold. */
+function landed(point: IAutoMovieVector3): readonly IMotionFeaturePromise[] {
+  return [
+    {
+      type: "meet",
+      a: { type: "region", subject: "a", region: "palmRight" },
+      b: { type: "world", point },
+      during: { type: "at", instants: [HOLD] },
+      within: PALM,
+    },
+  ];
+}
+
+/** The hand is back where it was by the end of the film. */
+function hangsAgain(): readonly IMotionFeaturePromise[] {
+  return [
+    {
+      type: "travel",
+      point: { type: "joint", subject: "a", bone: "rightHand" },
+      from: { type: "film", bound: "start" },
+      to: { type: "film", bound: "end" },
+      measure: "distance",
+      maximum: PALM,
+    },
+  ];
+}
+
+/** What the test template reads. */
+interface IReachParams {
+  /** World metres the palm is laid on. */
+  point: IAutoMovieVector3;
+
+  /** The recourse the body may use. */
+  recourse: readonly IAutoMovieMotionHumanDefault.Recourse[];
+}
+
+/** Lay the right palm on a point, hold it, and let the arm hang again. */
+function armTo(
+  context: IAutoMovieMotionHumanActionContext<IReachParams>,
+): ReturnType<typeof layers> {
+  const { point, recourse } = context.params;
+  return layers(context, {
+    timing: {
+      phases: [
+        { name: "approach", length: 0.6, fixed: true, event: false },
+        { name: "hold", length: 0.5, fixed: true },
+        { name: "lower", length: 0.5, fixed: true, event: false },
+      ],
+      names: { end: "relax" },
+    },
+    groups: [
+      [],
+      [
+        AutoMovieMotionHumanReach.arm({
+          side: "right",
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: { type: "hand", side: "right" },
+                target: {
+                  type: "world",
+                  transform: {
+                    position: point,
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                  },
+                },
+                align: "contact",
+              },
+              start: "hold",
+              end: "lower",
+            },
+          ],
+          start: "start",
+          back: "end",
+          recourse,
+        }),
+      ],
+      [],
+    ] as never,
+    family: "reach",
+    decisive: "relax",
+  } as never);
+}
+
+/** The body, limb and effect layers a production declares with the compiler. */
+const layers = AutoMovieMotionCompiler.human<string, string>({
+  type: "human",
+  timing: { type: "input" },
+  base: { type: "entered", props: {} },
+  parts: [
+    { type: "inputs", index: 0, over: [0] },
+    { type: "inputs", index: 1, over: [0, 1] },
+    { type: "inputs", index: 2, over: [0, 1, 2] },
+  ],
+  policy: {},
+});
+
+/** The second the palm lies on its point. */
+const HOLD: IMotionFeatureCase.IEvent = {
+  type: "event",
+  subject: "a",
+  event: "hold",
+  action: "reach",
+};
+
+/** A point ahead of the right shoulder and below it, within the arm. */
+const NEAR: IAutoMovieVector3 = { x: -0.2, y: 1.1, z: 0.45 };
+
+/** A point ahead of the right shoulder, past the arm's reach. */
+const FAR: IAutoMovieVector3 = { x: -0.2, y: 1.2, z: 0.95 };
+
+/** The palm's landing and the hand's return, in metres: a centimetre. */
+const PALM: number = 0.01;
