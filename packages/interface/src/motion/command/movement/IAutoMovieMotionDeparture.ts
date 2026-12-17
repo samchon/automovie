@@ -13,8 +13,8 @@ export interface IAutoMovieMotionDeparture {
   readonly at: string | number;
 
   /**
-   * Metres per second along the site's +Z. Absent to leave with the site's own
-   * velocity.
+   * Metres per second along the site's +Y, out of a muzzle. Absent to leave
+   * with the site's own velocity.
    */
   readonly speed?: number;
 

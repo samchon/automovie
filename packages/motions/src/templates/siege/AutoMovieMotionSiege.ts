@@ -1,301 +1,268 @@
 import type {
-  AutoMovieCoreMotionBallistic,
-  AutoMovieCorePhysicalProjectile,
-} from "@automovie/core";
-import type {
   IAutoMovieEntity,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionProp,
-  IAutoMovieResult,
+  IAutoMovieMotionMovement,
+  IAutoMovieMotionMovementEntity,
+  IAutoMovieMotionMovementRigid,
+  IAutoMovieMotionSupportPlane,
+  IAutoMovieMotionTravelTrack,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareTrebuchetLaunch } from "../../internal/siege/prepareTrebuchetLaunch";
-import { prepareWallBreak } from "../../internal/siege/prepareWallBreak";
+import { SOLID_SPHERE_GYRATION } from "../../internal/cannon-ballistics/SOLID_SPHERE_GYRATION";
 import type { AutoMovieMotionProp } from "../../primitives/entity/prop/AutoMovieMotionProp";
 
-/**
- * Siege engine entity laws: counterweight trebuchet cock-release-launch with
- * ballistic stone flight and impact-driven wall fracture.
- */
+/** A counterweight trebuchet throwing its stone, and the wall the stone breaks. */
 export namespace AutoMovieMotionSiege {
-  /** Refusal causes for trebuchet launch preparation. */
-  export type TrebuchetCause =
-    | "span"
-    | "mechanics"
-    | "track"
-    | "pose"
-    | "launch"
-    | "aim"
-    | "impactPlane"
-    | AutoMovieCoreMotionBallistic.FlightLegRefusal
-    | AutoMovieCorePhysicalProjectile.PlaneContactRefusal;
-
-  /** Refusal causes for impact-driven wall fracture preparation. */
-  export type WallBreakCause =
-    | "span"
-    | "friction"
-    | "fracture"
-    | "floor"
-    | "velocity-count";
-
-  /** Trebuchet throwing-arm dimensions and masses in SI units and degrees. */
+  /** A trebuchet's throwing beam. */
   export interface ITrebuchetMechanics {
-    /** Long throwing arm from axle to pouch tip, metres. */
+    /** The long arm from the axle to the pouch, metres. */
     armLength: number;
 
-    /** Short counterweight arm from axle to counterweight pin, metres. */
+    /** The short arm from the axle to the counterweight, metres. */
     shortArm: number;
 
-    /** Throwing beam mass, kilograms. */
+    /** The beam's mass, kilograms. */
     armMass: number;
 
-    /** Hanging counterweight mass, kilograms. */
+    /** The counterweight's mass, kilograms. */
     counterweight: number;
 
-    /** Stone projectile mass, kilograms. */
+    /** The stone's mass, kilograms. */
     projectile: number;
 
-    /** Cocked angle of the long arm below level, degrees. */
+    /** The long arm's angle below level when cocked, degrees. */
     cocked: number;
 
-    /** Release angle of the long arm above level, degrees. */
+    /** The long arm's angle above level where the stone leaves, degrees. */
     release: number;
   }
 
-  /** Optional cocking window on the film clock before release. */
+  /** The beam wound down from level. */
   export interface ICockWindow {
-    /** Film second when winding the arm down begins. */
+    /** The film second the winding begins. */
     start: number;
 
-    /** Film second when the arm reaches its cocked angle, at or before releaseTime. */
+    /** The film second the beam is cocked, no later than its release. */
     end: number;
   }
 
-  /** Optional release pin pull track before the arm frees. */
-  export interface IPinPull<Link extends string> {
-    /** Rig link name of the release pin slider. */
+  /** The pin pulled before the beam is free. */
+  export interface IPinPull<Link extends string> extends ICockWindow {
+    /** The pin's slide. */
     link: Link;
 
-    /** Film second when pulling the pin starts. */
-    start: number;
-
-    /** Film second when the pin clears the catch, at or before releaseTime. */
-    end: number;
-
     /**
-     * Positive slider travel in metres.
+     * How far it slides, metres.
      *
      * @exclusiveMinimum 0
      */
     travel: number;
   }
 
-  /** Stone launch velocity law: natural arm-tip tangent or targeted ballistic arc. */
-  export type ITrebuchetAim =
-    | { type: "natural" }
-    | {
-        type: "target";
-        /** World impact point the stone arc passes through, metres. */
-        point: IAutoMovieVector3;
-        /** Launch elevation above horizontal in degrees; defaults to `90 - release`. */
-        elevation?: number;
-      };
-
-  /** Fixed plane for exact analytical stone impact detection. */
-  export interface IImpactPlane {
-    /** Point on the plane in world metres. */
+  /** The point a stone is thrown at. */
+  export interface ITrebuchetAim {
+    /** World metres. */
     point: IAutoMovieVector3;
 
-    /** Outward unit normal facing the incoming stone. */
-    normal: IAutoMovieVector3;
+    /** The launch elevation above level, degrees; square to the arm when absent. */
+    elevation?: number;
   }
 
-  /** Inputs for preparing a trebuchet cock-release-launch and stone flight. */
+  /** A trebuchet and its stone. */
   export interface ITrebuchetProps<
     TrebuchetLink extends string = string,
     StoneLink extends string = string,
   > {
-    /** Articulated trebuchet entity. */
+    /** The trebuchet. */
     trebuchet: IAutoMovieEntity<TrebuchetLink>;
 
-    /** World placement of the trebuchet base. */
+    /** Where it stands. */
     placement: IAutoMovieRigidTransform;
 
-    /** Single-link stone projectile entity. */
+    /** The stone, its origin at its centre. */
     stone: IAutoMovieEntity<StoneLink>;
 
-    /** Physical dimensions and masses of the trebuchet. */
+    /** The beam's lengths, masses and angles. */
     mechanics: ITrebuchetMechanics;
 
-    /** Film second at which the release pin frees the arm. */
+    /** The film second the beam is let go. */
     releaseTime: number;
 
-    /** Closing film second of the prepared plan. */
+    /** The last film second. */
     end: number;
 
-    /** Optional wind-down cocking interval before release. */
+    /** The winding before it; cocked from the start when absent. */
     cock?: ICockWindow;
 
-    /** Optional release pin pull before release. */
+    /** The pin's pull; none shown when absent. */
     pin?: IPinPull<TrebuchetLink>;
 
-    /** Throwing arm link id; `"arm"` when omitted. */
+    /** The beam's link; `"arm"` when absent. */
     armLink?: TrebuchetLink;
 
-    /** Pouch site id riding the throwing arm; `"pouch"` when omitted. */
+    /** The pouch's site on the beam; `"pouch"` when absent. */
     pouchSite?: string;
 
-    /** Natural arm-tip release or targeted ballistic aim; `"natural"` when omitted. */
+    /** The point the stone flies through; the pouch's own throw when absent. */
     aim?: ITrebuchetAim;
 
-    /** Optional fixed target wall plane for exact analytical impact detection. */
-    impactPlane?: IImpactPlane;
+    /** The wall it may strike before the floor; none when absent. */
+    impactPlane?: Pick<IAutoMovieMotionSupportPlane, "point" | "normal">;
 
-    /** World height of the level floor in metres; `0` when omitted. */
+    /** The level floor's world height, metres; 0 when absent. */
     floor?: number;
 
-    /** Stone collision radius in metres; `0` when omitted. */
+    /**
+     * The stone's radius, metres; its centre meets the planes when absent.
+     *
+     * @exclusiveMinimum 0
+     */
     stoneRadius?: number;
   }
 
-  /** Stone state at the exact release instant. */
-  export interface ILaunchCue {
-    /** Film second when the stone leaves the pouch. */
-    readonly time: number;
+  /** The trebuchet's movement and its stone's. */
+  export interface ITrebuchetPlan {
+    /** The beam wound, let go and swinging. Publishes `release` and `launch`. */
+    trebuchet: IAutoMovieMotionMovementEntity;
 
-    /** World launch position in metres. */
-    readonly position: IAutoMovieVector3;
-
-    /** World launch velocity in metres per second. */
-    readonly velocity: IAutoMovieVector3;
-
-    /** Throwing arm angular rate at release, degrees per second. */
-    readonly angularRate: number;
+    /** The stone in the pouch, then in flight. Publishes `landing`. */
+    stone: IAutoMovieMotionMovementRigid;
   }
 
-  /** Stone state at exact analytical plane contact. */
-  export interface IImpactCue {
-    /** Film second of first contact. */
-    readonly time: number;
+  /** A wall that a projectile breaks. */
+  export interface IWallBreakProps
+    extends Pick<
+      AutoMovieMotionProp.IFractureFall,
+      "geometry" | "end" | "floor" | "friction"
+    > {
+    /** The standing wall's movement. */
+    wall: IAutoMovieMotionMovement;
 
-    /** World contact position in metres. */
-    readonly position: IAutoMovieVector3;
+    /** The projectile's movement, such as a trebuchet's stone. */
+    projectile: IAutoMovieMotionMovement;
 
-    /** Incoming world velocity in metres per second. */
-    readonly velocity: IAutoMovieVector3;
-  }
-
-  /** Prepared trebuchet articulation, ballistic stone flight and impact cues. */
-  export interface ITrebuchetPlan<
-    TrebuchetLink extends string = string,
-    StoneLink extends string = string,
-  > {
-    /** Articulated trebuchet entity plan (O(1) pose evaluation). */
-    readonly trebuchet: IAutoMovieMotionEntityPlan<TrebuchetLink>;
-
-    /** Stone entity plan riding the pouch until launch, then flying ballistically. */
-    readonly stone: IAutoMovieMotionEntityPlan<StoneLink>;
-
-    /** Exact stone release cue. */
-    readonly launch: ILaunchCue;
-
-    /** Exact analytical wall impact cue when `impactPlane` is struck first, else null. */
-    readonly impact: IImpactCue | null;
-
-    /** Exact analytical floor contact cue when the stone hits the floor first, else null. */
-    readonly floorContact: IImpactCue | null;
-
-    /** Sorted film-clock instants across trebuchet and stone. */
-    readonly instants: readonly IAutoMovieMotionEntityPlan.IInstant[];
-  }
-
-  /** Inputs for breaking a convex wall prop at a projectile impact cue. */
-  export interface IWallBreakProps<WallLink extends string = string> {
-    /** Intact rigid wall entity plan covering `impact.time`. */
-    wall: IAutoMovieMotionEntityPlan<WallLink>;
-
-    /** Convex hull corners and fracture sites in wall model metres. */
-    geometry: AutoMovieMotionProp.IFractureGeometry;
-
-    /** Projectile impact cue triggering the fracture. */
-    impact: IImpactCue;
-
-    /** Level ground height in world metres. */
-    floor: number;
-
-    /** Closing film second after `impact.time`. */
-    end: number;
-
-    /** Kinetic ground friction for post-landing shard slides; `0.55` when omitted. */
-    friction?: number;
-
-    /** Outward shard scatter speed scale in m/s when `velocities` is omitted. */
-    scatterSpeed?: number;
-
-    /** Optional explicit world velocities per shard in site order. */
-    velocities?: readonly IAutoMovieVector3[];
-  }
-
-  /** Prepared impact-driven convex wall fracture with ballistic fall and ground slide. */
-  export interface IWallBreakPlan {
-    /** Underlying native `AutoMovieMotionProp.fracture` plan. */
-    readonly fracture: AutoMovieMotionProp.IFracturePlan;
-
-    /** The `fracture` cue on the film clock, coinciding with `impact.time`. */
-    readonly instant: Readonly<IAutoMovieMotionEntityPlan.IInstant>;
-
-    /** Closing film second of the prepared span. */
-    readonly end: number;
-
-    /** First floor-contact cue of each shard in site order. */
-    readonly contacts: readonly Readonly<IAutoMovieMotionEntityPlan.IInstant>[];
-
-    /** Read shard placements at film second `t`, or null before `impact.time`. */
-    at(
-      t: number,
-    ): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null;
+    /** World X and Z rates of the pieces in site order; at rest when absent. */
+    velocities?: AutoMovieMotionProp.IFractureSeparation["velocities"];
   }
 
   /**
-   * Prepare an articulated trebuchet cock-release-launch coupled with its
-   * closed-form ballistic stone flight and optional analytical wall impact.
-   *
-   * @param props Trebuchet entity, placement, stone, mechanics and timing.
-   * @returns The prepared trebuchet and stone entity plans and impact cues,
-   *   or typed refusal findings.
-   * @mechanics delegated
+   * Wind a trebuchet, let its beam go and throw the stone from the pouch until
+   * it strikes the wall or the floor.
    */
   export function trebuchet<
     TrebuchetLink extends string,
     StoneLink extends string,
-  >(
-    props: ITrebuchetProps<TrebuchetLink, StoneLink>,
-  ): IAutoMovieResult<
-    ITrebuchetPlan<TrebuchetLink, StoneLink>,
-    IAutoMovieMotionProp.IError<TrebuchetCause>,
-    null
-  > {
-    return prepareTrebuchetLaunch(props);
+  >(props: ITrebuchetProps<TrebuchetLink, StoneLink>): ITrebuchetPlan {
+    const { placement, stone, mechanics, releaseTime, end } = props;
+    const { cock, pin, aim, impactPlane, stoneRadius } = props;
+    const link: string = props.armLink ?? "arm";
+    const engine: IAutoMovieMotionMovementEntity = {
+      type: "entity",
+      entity: props.trebuchet,
+      course: { type: "placement", placement },
+      travels: [
+        ...(cock === undefined
+          ? []
+          : [track(link, 0, -mechanics.cocked, cock)]),
+        ...(pin === undefined ? [] : [track(pin.link, 0, pin.travel, pin)]),
+        {
+          type: "lever",
+          link,
+          start: releaseTime,
+          long: { length: mechanics.armLength, load: mechanics.projectile },
+          short: { length: mechanics.shortArm, load: mechanics.counterweight },
+          mass: mechanics.armMass,
+          cocked: mechanics.cocked,
+          release: mechanics.release,
+        },
+      ],
+      end,
+    };
+    return {
+      trebuchet: engine,
+      stone: {
+        type: "rigid",
+        bodies: [
+          {
+            entity: stone,
+            shape:
+              stoneRadius === undefined
+                ? { type: "upright" }
+                : {
+                    type: "round",
+                    radius: stoneRadius,
+                    gyration: SOLID_SPHERE_GYRATION,
+                  },
+            from: {
+              source: engine,
+              site: props.pouchSite ?? "pouch",
+              at: "launch",
+              ...(aim === undefined
+                ? {}
+                : {
+                    through: {
+                      point: aim.point,
+                      elevation: aim.elevation ?? 90 - mechanics.release,
+                    },
+                  }),
+            },
+          },
+        ],
+        planes: [
+          ...(impactPlane === undefined ? [] : [impactPlane]),
+          {
+            point: { x: 0, y: props.floor ?? 0, z: 0 },
+            normal: { x: 0, y: 1, z: 0 },
+          },
+        ],
+        end,
+      },
+    };
   }
 
   /**
-   * Break a convex wall prop at a projectile impact cue using
-   * `AutoMovieMotionProp.fracture`, preparing per-shard ballistic drops and
-   * friction slides onto the level floor.
-   *
-   * @param props Wall plan, convex partition geometry, impact cue, floor and span.
-   * @returns The prepared fracture and shard trajectory reader, or typed findings.
-   * @mechanics delegated
+   * Break a wall where a projectile strikes it and drop its pieces to the
+   * floor. Publishes `fracture`.
    */
-  export function wallBreak<WallLink extends string>(
-    props: IWallBreakProps<WallLink>,
-  ): IAutoMovieResult<
-    IWallBreakPlan,
-    IAutoMovieMotionProp.IError<WallBreakCause>,
-    null
-  > {
-    return prepareWallBreak(props);
+  export function wallBreak(
+    props: IWallBreakProps,
+  ): IAutoMovieMotionMovementRigid {
+    const { wall, projectile, geometry, velocities, floor, friction, end } =
+      props;
+    return {
+      type: "rigid",
+      bodies: [],
+      breaks: {
+        source: wall,
+        time: "landing",
+        by: projectile,
+        ...geometry,
+        ...(velocities === undefined ? {} : { velocities }),
+      },
+      planes: [
+        {
+          point: { x: 0, y: floor, z: 0 },
+          normal: { x: 0, y: 1, z: 0 },
+          ...(friction === undefined ? {} : { friction }),
+        },
+      ],
+      end,
+    };
+  }
+
+  /** A joint moved from rest to rest in a window. */
+  function track(
+    link: string,
+    from: number,
+    to: number,
+    window: ICockWindow,
+  ): IAutoMovieMotionTravelTrack {
+    const { start, end } = window;
+    return {
+      type: "track",
+      link,
+      profile: { type: "minimum-jerk", from, to, start, end },
+    };
   }
 }

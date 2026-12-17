@@ -6,8 +6,11 @@ export interface IAutoMovieMotionRigidBreak {
   /** The movement whose last body breaks where it then stands. */
   readonly source: IAutoMovieMotionMovement;
 
-  /** The film second it breaks, or the source's cue, such as `landing`. */
+  /** The film second it breaks, or a cue, such as `landing`. */
   readonly time: string | number;
+
+  /** The movement that publishes the cue; the source when absent. */
+  readonly by?: IAutoMovieMotionMovement;
 
   /** Points defining its closed convex hull, in model metres. */
   readonly corners: readonly IAutoMovieVector3[];

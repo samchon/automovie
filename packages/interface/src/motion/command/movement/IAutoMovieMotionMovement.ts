@@ -4,6 +4,7 @@ import type { IAutoMovieMotionMovementFluid } from "./IAutoMovieMotionMovementFl
 import type { IAutoMovieMotionMovementGroup } from "./IAutoMovieMotionMovementGroup";
 import type { IAutoMovieMotionMovementLegged } from "./IAutoMovieMotionMovementLegged";
 import type { IAutoMovieMotionMovementLeggedPose } from "./IAutoMovieMotionMovementLeggedPose";
+import type { IAutoMovieMotionMovementLine } from "./IAutoMovieMotionMovementLine";
 import type { IAutoMovieMotionMovementMate } from "./IAutoMovieMotionMovementMate";
 import type { IAutoMovieMotionMovementRigid } from "./IAutoMovieMotionMovementRigid";
 import type { IAutoMovieMotionMovementSurface } from "./IAutoMovieMotionMovementSurface";
@@ -20,6 +21,7 @@ export type IAutoMovieMotionMovement =
   | IAutoMovieMotionMovementGroup
   | IAutoMovieMotionMovementLegged
   | IAutoMovieMotionMovementLeggedPose
+  | IAutoMovieMotionMovementLine
   | IAutoMovieMotionMovementMate
   | IAutoMovieMotionMovementRigid
   | IAutoMovieMotionMovementSurface
