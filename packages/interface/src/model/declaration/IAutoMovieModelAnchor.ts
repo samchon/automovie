@@ -27,8 +27,9 @@ export interface IAutoMovieModelAnchor {
 
   /**
    * A point of the part's local bounds, per axis. An axis left out keeps the
-   * part's local origin. On a `strut` or `rod`-like shape, `y` runs from its
-   * first end to its second. `"center"` is midway between the bounds and
+   * part's local origin. On a bar between two anchors, such as a `strut` or
+   * `oval`, `y` runs from its first anchor to its second, without the round or
+   * domed ends beyond them. `"center"` is midway between the bounds and
    * `"centroid"` the centre of the part's volume. On the model's own frame, the
    * bounds are the whole model's, which only a joint or site can ask for.
    */

@@ -32,6 +32,7 @@ const POST: IAutoMovieModelElement = {
   shape: {
     type: "strut",
     radius: 0.02,
+    round: true,
     from: { part: null, offset: { x: 0.3 } },
     to: { part: null, offset: { x: 0.3, y: 0.9, z: 1.2 } },
   },
@@ -76,6 +77,11 @@ describe("locateModelAnchor", () => {
   it("aligns to the extent of the whole model", () => {
     const { position } = find({ part: null, align: { y: "min", z: "min" } });
     assert.ok(vclose(position, { x: 0, y: -0.1, z: -1 }));
+  });
+
+  it("finds a round bar's end at its anchor, not at the tip of its cap", () => {
+    const { position } = find({ part: "post", align: { y: "max" } });
+    assert.ok(vclose(position, { x: 0.3, y: 0.9, z: 1.2 }));
   });
 
   it("finds a share of a bar's length, facing along the bar", () => {

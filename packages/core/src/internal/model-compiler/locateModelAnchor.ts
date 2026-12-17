@@ -167,13 +167,24 @@ function startModelAnchor(
     const bounds: IModelBounds | null = measureModelBounds(part);
     if (bounds === null)
       throw new Error(`"${anchor.part}" has no shape to align to`);
-    local = alignTo(bounds, anchor.align);
+    local = alignTo(
+      part.run === undefined ? bounds : betweenEnds(bounds, part.run),
+      anchor.align,
+    );
   }
   return {
     member: part.member,
     frame: prepareCompose(part.frame)(local),
     part: part.frame,
   };
+}
+
+/**
+ * A straight bar's bounds, whose length runs between its anchors without the
+ * round or domed ends beyond them.
+ */
+function betweenEnds({ min, max }: IModelBounds, run: number): IModelBounds {
+  return { min: { ...min, y: -run / 2 }, max: { ...max, y: run / 2 } };
 }
 
 /** The point of bounds an `align` names. */
