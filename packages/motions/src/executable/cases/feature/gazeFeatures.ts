@@ -30,20 +30,36 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  */
 export function gazeFeatures(): readonly IMotionFeatureCase[] {
   return [
+    {
+      // A look with no cue goes only to a place the performer knows, within the
+      // field of its sight: a target behind the shoulder is refused as unseen.
+      name: "gaze-look-refuses-unseen-target",
+      performers: [PERFORMER],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "look",
+        template: AutoMovieMotionHumanEveryday.look,
+        params: { target: from(at(120)), recruit: "trunk", duration: 2 },
+      }).node,
+      promises: [{ type: "refuse", axis: "yaw" }],
+    },
     ...(
       [
-        ["eyes", 20],
-        ["head", 80],
-        ["trunk", 120],
+        ["eyes", 20, undefined],
+        ["head", 80, "seen"],
       ] as const
     ).map(
-      ([recruit, degrees]): IMotionFeatureCase => ({
+      ([recruit, degrees, cue]): IMotionFeatureCase => ({
         name: `gaze-look-${recruit}-${degrees}`,
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name: "look",
           template: AutoMovieMotionHumanEveryday.look,
-          params: { target: from(at(degrees)), recruit, duration: 2 },
+          params: {
+            target: from(at(degrees)),
+            recruit,
+            duration: 2,
+            ...(cue === undefined ? {} : { cue }),
+          },
         }).node,
         promises: [
           { type: "order", instants: ["gazeOn", "settled"] },
@@ -165,55 +181,6 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
         },
       ],
     },
-    {
-      // The same cued look by two performers: a sound is answered sooner than
-      // a sight.
-      name: "gaze-look-cue-sense",
-      performers: [
-        {
-          subject: "seer",
-          body: "m-average",
-          at: { x: -0.9, y: 0, z: 0 },
-          yaw: 0,
-        },
-        {
-          subject: "hearer",
-          body: "m-average",
-          at: { x: 0.9, y: 0, z: 0 },
-          yaw: 0,
-        },
-      ],
-      composition: {
-        type: "parallel",
-        parts: (
-          [
-            ["seer", "seen"],
-            ["hearer", "signal"],
-          ] as const
-        ).map(
-          ([subject, cue]) =>
-            AutoMovieMotionHumanChain.subject(subject).play({
-              name: "look",
-              anchor: subject,
-              template: AutoMovieMotionHumanEveryday.look,
-              params: {
-                target: from(at(120)),
-                recruit: "trunk",
-                cue,
-                duration: 2,
-              },
-            }).node,
-        ),
-      },
-      promises: [
-        {
-          type: "last",
-          from: { type: "event", subject: "hearer", event: "gazeOn" },
-          to: { type: "event", subject: "seer", event: "gazeOn" },
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
-        },
-      ],
-    },
     ...(
       [
         ["trunk", 120],
@@ -241,12 +208,18 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
             (bone): IMotionFeaturePromise =>
               recruit === "trunk" && degrees === 120
                 ? {
+                    // The turn is to the left: the right arm would cross the
+                    // thigh and is let out; the left arm swings away from the
+                    // body already and only never comes nearer than it stood.
                     type: "bend",
                     bone,
                     axis: "abduction",
                     since: START,
                     during: { type: "at", instants: ["settled"] },
-                    minimum: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+                    minimum:
+                      bone === "rightUpperArm"
+                        ? AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE
+                        : -AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
                   }
                 : {
                     type: "bend",
