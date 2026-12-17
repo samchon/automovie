@@ -240,6 +240,10 @@ export namespace AutoMovieCoreImplicitSkinning {
    * On a strain mesh with authored normals, pass a source-sized normal
    * buffer for corrected base directions. Only the entries listed in
    * normalVertices are valid, at three times the source vertex index.
+   *
+   * A draw that already evaluated the skin's `correctives` at this pose passes
+   * their offsets as `corrected`, so the network runs once. The displacement
+   * then starts from the corrected rest surface either way.
    */
   export interface IProjectMeshContact {
     (
@@ -248,6 +252,7 @@ export namespace AutoMovieCoreImplicitSkinning {
       helperPoses?: readonly IAutoMovieHelperPose[],
       normals?: Float64Array,
       readResolved?: () => readonly (number | undefined)[],
+      corrected?: Float64Array,
     ): IDisplacement;
   }
 

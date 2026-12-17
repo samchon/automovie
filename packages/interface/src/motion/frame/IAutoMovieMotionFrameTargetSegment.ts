@@ -3,7 +3,9 @@
  * surface on one face. A hand laid on a thigh half a hand above the knee, or
  * on the front of the other upper arm, names its place this way.
  */
-export interface IAutoMovieMotionFrameTargetSegment {
+export interface IAutoMovieMotionFrameTargetSegment<
+  Face = IAutoMovieMotionFrameTargetSegment.Face | "down",
+> {
   /** The variant. */
   type: "segment";
 
@@ -29,5 +31,11 @@ export interface IAutoMovieMotionFrameTargetSegment {
    * is entered, and stays that face while the link turns: the side of a
    * presented forearm that another hand takes from below.
    */
-  face?: "front" | "back" | "left" | "right" | "down";
+  face?: Face;
+}
+
+/** Companion types of {@link IAutoMovieMotionFrameTargetSegment}. */
+export namespace IAutoMovieMotionFrameTargetSegment {
+  /** A face named in the link's own frame. */
+  export type Face = "front" | "back" | "left" | "right";
 }

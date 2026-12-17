@@ -1,6 +1,6 @@
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 
-/** Fold the interval into the panel, retaining its material. */
+/** A wedge cut out of the panel between two legs that are sewn together. */
 export interface IAutoMovieGarmentDart {
   /** @minLength 1 */
   readonly edge: string;

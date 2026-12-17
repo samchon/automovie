@@ -18,7 +18,7 @@ export function groupStation(
   const { ensemble, member, end }: IAutoMovieMotionHumanGroup.IStationProps =
     props;
   const formation: IAutoMovieMotionHumanFormation | undefined =
-    props.formation ?? ensemble.input.formation;
+    props.formation ?? ensemble.formation;
   if (formation === undefined)
     return refuseHumanMotion({
       kind: "parameter",
@@ -31,7 +31,7 @@ export function groupStation(
     success: true,
     value: {
       formation,
-      slot: member.index,
+      slot: member,
       ...(end === undefined ? {} : { end }),
       dress: {
         bound: {

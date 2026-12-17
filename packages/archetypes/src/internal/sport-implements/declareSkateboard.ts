@@ -73,19 +73,20 @@ export function declareSkateboard(
             radius,
             from: {
               part: null,
-              offset: { x: side * (width / 2 - tread), y: radius, z },
+              offset: { x: side * (width / 2 - tread), z },
             },
             to: {
               part: null,
-              offset: { x: (side * width) / 2, y: radius, z },
+              offset: { x: (side * width) / 2, z },
             },
           },
         }),
       ),
     ],
+    stands: true,
     connections: [
       {
-        parent: { part: null, offset: { y: radius + truck } },
+        parent: { part: null, offset: { y: truck } },
         child: { part: "deck", align: { y: "min" } },
       },
       ...trucks.map(

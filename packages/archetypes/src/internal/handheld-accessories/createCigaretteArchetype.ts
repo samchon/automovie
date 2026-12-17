@@ -33,8 +33,8 @@ export function createCigaretteArchetype(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { y: radius } },
-          to: { part: null, offset: { y: radius, z: filter } },
+          from: { part: null },
+          to: { part: null, offset: { z: filter } },
         },
         color: "#c98f4e",
       },
@@ -44,11 +44,12 @@ export function createCigaretteArchetype(
           type: "strut",
           radius,
           from: { part: "filter", align: { y: "max" } },
-          to: { part: null, offset: { y: radius, z: length } },
+          to: { part: null, offset: { z: length } },
         },
         color: "#f1efe8",
       },
     ],
+    stands: true,
     sites: [
       {
         id: "grip",

@@ -23,7 +23,9 @@ export function readModelAnchor(
   trail: readonly string[] = [],
 ): void {
   if (anchor.copy !== undefined)
-    throw new Error("only an anchor in a repeated part has a next copy");
+    throw new Error(
+      `"${anchor.part}" has no ${anchor.copy} copy here: only a repeated part has a first and a last, and a next for what is repeated with it`,
+    );
   const starts: string[] = MODEL_ANCHOR_STARTS.filter(
     (name): boolean => anchor[name] !== undefined,
   );
@@ -48,15 +50,19 @@ export function readModelAnchor(
     for (const id of context.members.keys()) reads.add(id);
   // It hangs from this anchor, so it is no part the anchor waits for.
   if (anchor.stands !== undefined) findModelMember(context, anchor.stands.part);
-  const { touch, cast, nearest, facing } = anchor;
+  const { touch, cast, nearest, facing, spread } = anchor;
   const along: IAutoMovieModelAnchor.IFacing["along"] = facing?.along;
   const stop: IAutoMovieModelAnchor.ICast["stop"] = cast?.stop;
   for (const other of [
     touch?.about,
     nearest,
+    spread !== undefined && "to" in spread ? spread.to : undefined,
     typeof along === "object" && "to" in along ? along.to : undefined,
     anchor.until?.plane,
     cast?.from,
+    cast?.toward !== undefined && "to" in cast.toward
+      ? cast.toward.to
+      : undefined,
     typeof stop === "object"
       ? "plane" in stop
         ? stop.plane

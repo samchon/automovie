@@ -58,13 +58,22 @@ export function createWornArmour<
           kinds.map((kind) => [
             kind,
             {
-              bands: ARMOUR_BANDS[kind],
+              bands: ARMOUR_BANDS[kind] as NonNullable<
+                IAutoMovieModelOption<Dimension>["bands"]
+              >,
               choices: {
                 model: {
                   value: params.model,
                   options: Object.fromEntries(
                     Object.entries(ARMOUR_MODELS[kind]).map(
-                      ([model, figures]) => [model, { figures }],
+                      ([model, figures]) => [
+                        model,
+                        {
+                          figures: figures as NonNullable<
+                            IAutoMovieModelOption<Dimension>["figures"]
+                          >,
+                        },
+                      ],
                     ),
                   ),
                 },

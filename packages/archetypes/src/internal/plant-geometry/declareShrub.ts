@@ -1,8 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
-  IAutoMovieModelElement,
-  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShrub } from "../../nature/AutoMovieArchetypeShrub";
@@ -31,44 +29,36 @@ export function declareShrub(
   const middle: number = (base + height) / 2;
   const across: number = width / 2;
   const thirds = [0, 1, 2].map((k) => ({
-    k,
     stem: `stem-${k}`,
-    crown: `crown-${k}`,
-    turn: { y: 60 + 120 * k },
+    third: `third-${k}`,
   }));
   return {
     id,
     name: "shrub",
     dimensions,
     parts: [
-      ...thirds.flatMap(({ stem, crown, turn }): IAutoMovieModelElement[] => [
-        {
-          id: crown,
-          color,
-          opacity: 0,
-          shape: {
-            type: "ellipsoid",
-            radii: { x: across, y: (height - base) / 2, z: across },
-            latitudes: 6,
-            longitudes: 6,
-            arc: { from: 30, to: 150 },
-          },
+      {
+        id: "third",
+        color,
+        opacity: 0,
+        shape: {
+          type: "ellipsoid",
+          radii: { x: across, y: (height - base) / 2, z: across },
+          latitudes: 6,
+          longitudes: 6,
+          arc: { from: 30, to: 150 },
         },
-        {
-          id: stem,
-          color: "#6b5a3e",
-          shape: {
-            type: "strut",
-            radius: stemRadius * width,
-            from: { part: null, turn, reach: { z: stemFoot * across } },
-            to: {
-              part: null,
-              turn,
-              reach: { y: middle, z: stemHeart * across },
-            },
-          },
+      },
+      {
+        id: "stem",
+        color: "#6b5a3e",
+        shape: {
+          type: "strut",
+          radius: stemRadius * width,
+          from: { part: null, reach: { z: stemFoot * across } },
+          to: { part: null, reach: { y: middle, z: stemHeart * across } },
         },
-      ]),
+      },
       {
         id: "crown",
         color,
@@ -77,37 +67,44 @@ export function declareShrub(
           tubes: [
             {
               type: "cover",
-              parts: thirds.map(({ crown }) => crown),
+              parts: thirds.map(({ third }) => third),
               bones: thirds.map(({ stem }) => stem),
             },
           ],
         },
       },
     ],
-    connections: thirds.map(({ crown, turn }) => ({
-      parent: { part: null, turn, reach: { y: middle } },
-      child: { part: crown },
-    })),
-    joints: thirds.map(
-      ({
-        k,
-        stem,
-        crown,
-      }): IAutoMovieModelJoint<AutoMovieArchetypeShrub.Affordance> => ({
-        id: `stem${k}`,
-        kind: "hinge",
-        at: {
-          part: stem,
-          align: { y: "min" },
-          axes: "model",
-          facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
-        },
-        carries: [stem, crown],
-        rides: null,
-        travel: 90,
-        reverse: 90,
-      }),
-    ),
+    // Three stems a third of a turn apart, the first at 60 degrees.
+    repeats: [
+      {
+        parts: ["third", "stem"],
+        at: { part: null, turn: { y: 60 } },
+        course: { type: "circle" },
+        count: 3,
+        joints: [
+          {
+            id: "stem",
+            kind: "hinge",
+            at: {
+              part: "stem",
+              align: { y: "min" },
+              axes: "model",
+              facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
+            },
+            carries: ["stem", "third"],
+            rides: null,
+            travel: 90,
+            reverse: 90,
+          },
+        ],
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, reach: { y: middle } },
+        child: { part: "third" },
+      },
+    ],
     physics: { mass, material: "wood" },
   };
 }

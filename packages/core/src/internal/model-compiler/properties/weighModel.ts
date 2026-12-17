@@ -21,9 +21,11 @@ import { publishModelIds } from "../publishModelIds";
 import type { IModelLoad } from "./IModelLoad";
 import { combineModelBodies } from "./combineModelBodies";
 import { divideModelMass, type IModelBalance } from "./divideModelMass";
+import { likenModelLoads } from "./likenModelLoads";
 import { nameModelSolids } from "./nameModelSolids";
 import { readModelLoad } from "./readModelLoad";
 import { shareModelLoads } from "./shareModelLoads";
+import { totalModelMass } from "./totalModelMass";
 
 /**
  * Divide the declared mass over the placed parts and combine it.
@@ -54,7 +56,7 @@ export function weighModel(context: IModelContext): IModelWeight | null {
     context,
     "parameter",
     "mass",
-    physics.mass ?? physics.density ?? null,
+    physics.mass ?? physics.massPer ?? physics.density ?? null,
     (): void => {
       weight = combine(context, members, loads, physics);
     },
@@ -125,12 +127,18 @@ function divide(
   context: IModelContext,
   loads: readonly IModelLoad[],
   nested: readonly IModelBody[],
-  { mass, density, balance, shares = [] }: IAutoMovieModelPhysics,
+  physics: IAutoMovieModelPhysics,
 ): Map<string, number> {
-  if ((mass === undefined) === (density === undefined))
-    throw new Error("its physics must state either a mass or a density");
+  const { mass, massPer, density, balance, shares = [] } = physics;
+  if (
+    [mass, massPer, density].filter((value) => value !== undefined).length > 1
+  )
+    throw new Error("its physics states one of mass, massPer and density");
+  const weighed: readonly IModelLoad[] = likenModelLoads(
+    shareModelLoads(context, loads, shares),
+  );
   if (density !== undefined) {
-    if (shares.length !== 0)
+    if (shares.some(({ share }): boolean => share !== undefined))
       throw new Error(
         "an absolute density has no total for its parts to take a share of",
       );
@@ -141,17 +149,15 @@ function divide(
         "an absolute density already fixes every part's mass, so a balance cannot",
       );
     return new Map(
-      loads.map((load: IModelLoad): [string, number] => [
+      weighed.map((load: IModelLoad): [string, number] => [
         load.id,
         load.mass ?? load.weight * density,
       ]),
     );
   }
-  if (!(mass! >= 0 && mass! < Infinity))
-    throw new Error(`its mass of ${mass} is negative or not finite`);
   return divideModelMass(
-    shareModelLoads(context, loads, shares),
-    mass!,
+    weighed,
+    totalModelMass(context, weighed, physics),
     balance === undefined ? null : readBalance(context, nested, balance),
   );
 }

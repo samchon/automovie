@@ -19,8 +19,8 @@ import { TREE_SEAT_OUT } from "./TREE_SEAT_OUT";
  * for, level branches that wind up the trunk.
  *
  * The diameter gives the dry mass and the stem's share of it by the species'
- * biomass equations; moisture adds to the mass. The branches take their share
- * from the crown's, by their wood against the trunk's.
+ * biomass equations; moisture adds to the mass. A branch weighs as the trunk's
+ * wood does per volume, and the crown takes what is left.
  */
 export function declareTree(
   dimensions: IAutoMovieModelDimensions<
@@ -51,6 +51,8 @@ export function declareTree(
   const stem: number =
     Math.exp(stemWood[0] + stemWood[1] / centimetres) +
     Math.exp(stemBark[0] + stemBark[1] / centimetres);
+  const total: number =
+    Math.exp(b0 + b1 * Math.log(centimetres)) * (1 + moisture);
   const base: number = height * crownBase;
   const radius: number = dbh / 2;
   const bark: string = "#6b4a2b";
@@ -60,8 +62,6 @@ export function declareTree(
     bearing: k * TREE_DIVERGENCE,
     offset: { y: branchHeight + k * branchGap },
   }));
-  const limb: number =
-    (stem * branchDiameter ** 2 * (radius + branchLength)) / (dbh ** 2 * base);
   return {
     id,
     name: kind === "whiteOak" ? "white oak" : "Douglas-fir",
@@ -70,14 +70,14 @@ export function declareTree(
       {
         id: "trunk",
         color: bark,
-        share: stem,
+        mass: stem * total,
         shape: { type: "cylinder", radius, height: base },
       },
       ...limbs.map(
         ({ part, bearing, offset }): IAutoMovieModelElement => ({
           id: part,
           color: bark,
-          share: limb,
+          density: { as: "trunk" },
           shape: {
             type: "strut",
             radius: branchDiameter / 2,
@@ -94,7 +94,6 @@ export function declareTree(
       {
         id: "crown",
         color: "#4f6b3a",
-        share: branches === 0 ? 1 - stem : 1 - stem - branches * limb,
         shape: { type: "sphere", radius: (height - base) / 2 },
       },
     ],
@@ -185,7 +184,7 @@ export function declareTree(
       },
     ],
     physics: {
-      mass: Math.exp(b0 + b1 * Math.log(centimetres)) * (1 + moisture),
+      mass: total,
       material: "wood",
     },
   };

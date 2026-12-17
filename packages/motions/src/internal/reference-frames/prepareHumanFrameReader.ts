@@ -19,14 +19,12 @@ import type { HumanFrameDelay } from "./HumanFrameDelay";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityReader } from "./IEntityReader";
 import type { IHumanFrameScope } from "./IHumanFrameScope";
-import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
 import { prepareHumanFrameDifference } from "./prepareHumanFrameDifference";
 import { prepareHumanFrameEntity } from "./prepareHumanFrameEntity";
 import { prepareHumanFrameScope } from "./prepareHumanFrameScope";
-import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
 
 /**
  * Bind an authored target for reads at action seconds.
@@ -38,8 +36,7 @@ export function prepareHumanFrameReader(
   target: IAutoMovieMotionFrameTarget,
   delay?: HumanFrameDelay,
 ): (before?: HumanFrameBefore) => IPreparedHumanFrameReader {
-  const solves: IHumanFrameSolves = solveHumanFramePlaces(context, target);
-  const entity: EntityStage = prepareHumanFrameEntity(context, target, solves);
+  const entity: EntityStage = prepareHumanFrameEntity(context, target);
   const scoped: ReturnType<typeof prepareHumanFrameScope> =
     prepareHumanFrameScope(context, delay);
   const offset: number = context.offset;

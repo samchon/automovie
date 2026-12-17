@@ -189,6 +189,19 @@ export namespace IAutoMovieCompiledModel {
     at?: IAutoMovieVector3;
   }
 
+  /** A measured force that just moves a joint. */
+  export interface IPull<Id extends string = string> {
+    /**
+     * The force, newtons, square to the line from the joint's axis to its site.
+     *
+     * @minimum 0
+     */
+    force: number;
+
+    /** Id of the site it was measured at. */
+    at: Id;
+  }
+
   /**
    * What a hit leaves of a model: each piece in its place at rest, and the motion
    * they all leave with.

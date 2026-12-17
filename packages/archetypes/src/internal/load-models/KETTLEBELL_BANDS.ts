@@ -28,8 +28,7 @@ export const KETTLEBELL_BANDS: Readonly<
       "kg",
       8,
       32,
-      "an estimate of the range a gym carries, from the lightest common bell to the heaviest the sport lifts; the rule's text was not read",
-      true,
+      "Eleiko competition kettlebell sheet: range 8, 12, 16, 20, 24, 28 and 32 kg, height 280 mm",
     ),
   },
 };

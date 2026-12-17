@@ -1,4 +1,5 @@
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
 
 /**
  * A straight round bar between two anchors, such as a leg, rail, spoke or shaft.
@@ -28,6 +29,13 @@ export interface IAutoMovieModelShapeStrut {
   /** Centre of the second end; its orientation is ignored. */
   to: IAutoMovieModelAnchor;
 
+  /**
+   * Length in radii of the bar, in place of the distance to `to`, which then
+   * gives only its direction: the head of a dumbbell is as thick as 0.8 of its
+   * radius.
+   */
+  length?: IAutoMovieModelShapeStrut.ILength;
+
   /** Adds hemispherical ends beyond the two anchors; flat when absent. */
   round?: boolean;
 
@@ -37,6 +45,15 @@ export interface IAutoMovieModelShapeStrut {
    * round bar of a stated `radius`.
    */
   rim?: "from" | "to";
+
+  /** Stretches a chain of bars that hangs from this one to the floor. */
+  scale?: IAutoMovieModelShapeStrut.IScale;
+
+  /**
+   * Moves the bar, once its anchors have laid it, along a direction until it
+   * keeps a gap from other parts.
+   */
+  clear?: IAutoMovieModelConnection.IClear;
 }
 export namespace IAutoMovieModelShapeStrut {
   /**
@@ -45,11 +62,20 @@ export namespace IAutoMovieModelShapeStrut {
    */
   export interface IWeight {
     /**
-     * Mass of the bar, kilograms.
+     * Mass of the bar, kilograms. Absent, the bars that state none share evenly
+     * what the parts of `after` leave of the model's stated `mass`.
      *
      * @exclusiveMinimum 0
      */
-    mass: number;
+    mass?: number;
+
+    /**
+     * Parts weighed before a bar without a `mass`, each by its own `mass`, else
+     * by its volume and relative density.
+     *
+     * @uniqueItems
+     */
+    after?: readonly string[];
 
     /**
      * Density of its material, kilograms per cubic metre.
@@ -57,6 +83,41 @@ export namespace IAutoMovieModelShapeStrut {
      * @exclusiveMinimum 0
      */
     density: number;
+
+    /**
+     * Least radius, metres, for a bar whose mass asks for less; none when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    minimum?: number;
+  }
+
+  /**
+   * One factor for the lengths of a chain, as a source rig's limb is fitted to a
+   * body whose hip stands at a stated height. Thicknesses stay as stated.
+   */
+  export interface IScale {
+    /**
+     * The bars of the chain from this one down, each hanging from the one before
+     * it.
+     *
+     * @minItems 1
+     * @uniqueItems
+     */
+    chain: readonly string[];
+
+    /** The lowest point of the last bar lies on the floor. */
+    floor: true;
+  }
+
+  /** A bar's length by its own thickness. */
+  export interface ILength {
+    /**
+     * Length over radius.
+     *
+     * @exclusiveMinimum 0
+     */
+    radii: number;
   }
 
   /** A bar's rectangular section, metres. */

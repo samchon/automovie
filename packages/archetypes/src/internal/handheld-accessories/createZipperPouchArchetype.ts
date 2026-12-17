@@ -30,26 +30,25 @@ const OPEN: number = 66;
 const METAL: string = "#363638";
 
 const SIDES = [
-  { sign: -1, outer: "min", inner: "max" },
-  { sign: 1, outer: "max", inner: "min" },
+  { sign: -1, name: "neg", outer: "min", inner: "max" },
+  { sign: 1, name: "pos", outer: "max", inner: "min" },
 ] as const;
+
+/** How far the stem's trailing face runs past a lip's far edge before it is open. */
+const LIP_OPENING: number = 0.02;
 
 /**
  * Four pairs of lips covering the zipper. Each opens only after its far edge is
  * fully behind the slider's stem, and is open 20 millimetres later or where the
  * tab stops.
  */
-const LIPS = [0, 1, 2, 3].flatMap((index) => {
-  const edge: number = LIP * (index - 1);
-  const cleared: number = edge - START + TAB / 2;
-  return SIDES.map((side) => ({
+const LIPS = [0, 1, 2, 3].flatMap((index) =>
+  SIDES.map((side) => ({
     ...side,
     id: `lip-${index}-${side.sign}`,
-    edge,
-    cleared,
-    opened: Math.min(TRAVEL, cleared + 0.02),
-  }));
-});
+    part: `lip-${side.name}-${index}`,
+  })),
+);
 
 /** A fabric pouch whose straight zipper opens a hollow interior. */
 export function createZipperPouchArchetype(
@@ -111,12 +110,22 @@ export function createZipperPouchArchetype(
           shape: { type: "box", width: TAB, height: 0.003, depth: 0.016 },
           color: "#707075",
         },
-        ...LIPS.map(
-          ({ id }): IAutoMovieModelElement => ({
-            id,
+        ...SIDES.map(
+          ({ name }): IAutoMovieModelElement => ({
+            id: `lip-${name}`,
             shape: { type: "box", width: LIP, height: SKIN, depth: DEPTH / 2 },
           }),
         ),
+      ],
+      // Four lips a side, one length apart, the first one back of the origin.
+      repeats: [
+        {
+          parts: SIDES.map(({ name }) => `lip-${name}`),
+          at: { part: null, offset: { x: -LIP, y: HEIGHT } },
+          course: { type: "line", along: "x", align: "min" },
+          count: 4,
+          spacing: LIP,
+        },
       ],
       connections: [
         {
@@ -159,10 +168,13 @@ export function createZipperPouchArchetype(
           },
           child: { part: "tab" },
         },
-        ...LIPS.map(
-          ({ id, edge, inner }): IAutoMovieModelConnection => ({
-            parent: { part: null, offset: { x: edge, y: HEIGHT } },
-            child: { part: id, align: { x: "max", y: "max", z: inner } },
+        ...SIDES.map(
+          ({ name, inner }): IAutoMovieModelConnection => ({
+            parent: { part: null },
+            child: {
+              part: `lip-${name}`,
+              align: { x: "max", y: "max", z: inner },
+            },
           }),
         ),
       ],
@@ -175,29 +187,26 @@ export function createZipperPouchArchetype(
           carries: ["slider-stem", "tab"],
         },
         ...LIPS.map(
-          ({ id, sign, outer, cleared, opened }): IAutoMovieModelJoint => ({
+          ({ id, part, sign, outer }): IAutoMovieModelJoint => ({
             id: `hinge-${id}`,
             kind: "hinge",
             // About the underside, so the thickness swings away from the seam.
             at: {
-              part: id,
+              part,
               align: { y: "min", z: outer },
               turn: { z: -90 * sign },
             },
             travel: OPEN,
-            carries: [id],
+            carries: [part],
             rides: null,
+            // The lip rests until the stem's trailing face reaches the lip's far
+            // edge, a plane square to +X.
             follows: {
-              type: "table",
+              type: "passing",
               id: "zipper",
-              table: [
-                { leader: 0, follower: 0 },
-                { leader: cleared, follower: 0 },
-                { leader: opened, follower: OPEN },
-                ...(opened < TRAVEL
-                  ? [{ leader: TRAVEL, follower: OPEN }]
-                  : []),
-              ],
+              point: { part: "slider-stem", align: { x: "min" } },
+              plane: { part, align: { x: "max" }, turn: { z: -90 } },
+              over: LIP_OPENING,
             },
           }),
         ),

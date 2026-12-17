@@ -79,16 +79,22 @@ export namespace IAutoMovieMotionFrameTarget {
    * root, a site, a link, a point along a link, and offsets and reflections of
    * these. The engine's frame reader takes only this subset; the human frame
    * owner resolves a place, a surface, a held prop and a worn prop to one of
-   * these first.
+   * these first, as well as a link's lower face and a share of a depth, which
+   * depend on the pose the operation is entered in.
    */
   export type IEntity =
     | IAutoMovieMotionFrameTargetWorld
     | IAutoMovieMotionFrameTargetRoot
     | IAutoMovieMotionFrameTargetSite
     | IAutoMovieMotionFrameTargetLink
-    | IAutoMovieMotionFrameTargetSegment
+    | IAutoMovieMotionFrameTargetSegment<IAutoMovieMotionFrameTargetSegment.Face>
     | IAutoMovieMotionFrameTargetOffset<IEntity>
-    | IAutoMovieMotionFrameTargetSurfacePatch<IEntity>
+    | IAutoMovieMotionFrameTargetSurfacePatch<
+        IEntity,
+        IEntity,
+        | IAutoMovieMotionFrameTargetSurfacePatch.IOffset
+        | IAutoMovieMotionFrameTargetSurfacePatch.INearest<IEntity>
+      >
     | IAutoMovieMotionFrameTargetMirror<IEntity>
     | IAutoMovieMotionFrameTargetTurn<IEntity>;
 }

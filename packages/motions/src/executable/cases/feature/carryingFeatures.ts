@@ -1,0 +1,196 @@
+import {
+  AutoMovieArchetypeBox,
+  AutoMovieArchetypeTray,
+} from "@automovie/archetypes";
+import type {
+  IAutoMovieMotionHumanProp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionHumanCarrying";
+import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+/**
+ * A rigid load held in both hands stays held through its carry, its lift and
+ * its set-down, and the hands let it go only where the action sets it down.
+ */
+export function carryingFeatures(): readonly IMotionFeatureCase[] {
+  return [
+    {
+      name: "carry-box",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [box()],
+      composition: take("left", "right")
+        .play({
+          name: "carryBox",
+          template: AutoMovieMotionHumanCarrying.carryBox,
+          params: {
+            prop: "load",
+            leftSite: "left",
+            rightSite: "right",
+            to: WALK,
+            arrival: { position: ARRIVAL, rotation: UPRIGHT },
+          },
+        }).node,
+      promises: holding("carryBox"),
+    },
+    {
+      name: "carry-tray",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [tray()],
+      composition: take("leftHandle", "rightHandle")
+        .play({
+          name: "carryTray",
+          template: AutoMovieMotionHumanCarrying.carryTray,
+          params: {
+            prop: "load",
+            leftSite: "leftHandle",
+            rightSite: "rightHandle",
+            to: WALK,
+            arrival: { position: ARRIVAL, rotation: UPRIGHT },
+          },
+        }).node,
+      promises: holding("carryTray"),
+    },
+    {
+      name: "carry-lift-two-hand",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [box()],
+      composition: take("left", "right")
+        .play({
+          name: "liftTwoHand",
+          template: AutoMovieMotionHumanCarrying.liftTwoHand,
+          params: {
+            prop: "load",
+            leftSite: "left",
+            rightSite: "right",
+            height: RAISED,
+            seconds: 1,
+          },
+        }).node,
+      promises: holding("liftTwoHand"),
+    },
+    {
+      name: "carry-set-down-two-hand",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [box()],
+      composition: take("left", "right")
+        .play({
+          name: "setDownTwoHand",
+          template: AutoMovieMotionHumanCarrying.setDownTwoHand,
+          params: {
+            prop: "load",
+            leftSite: "left",
+            rightSite: "right",
+            height: LOWERED,
+            seconds: 1,
+          },
+        }).node,
+      promises: [
+        {
+          type: "contact",
+          part: "leftHand",
+          kind: "grip",
+          with: "load",
+          open: false,
+          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+        },
+        {
+          type: "contact",
+          part: "rightHand",
+          kind: "grip",
+          with: "load",
+          open: false,
+          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+        },
+      ],
+    },
+  ];
+}
+
+/** Both hands hold the load at the action's `arrive`. */
+function holding(action: string): IMotionFeatureCase["promises"] {
+  const at: IMotionFeatureCase.Span = {
+    type: "at",
+    instants: [{ type: "event", subject: "a", event: "arrive", action }],
+  };
+  return [
+    {
+      type: "contact",
+      part: "leftHand",
+      kind: "grip",
+      with: "load",
+      open: true,
+      during: at,
+    },
+    {
+      type: "contact",
+      part: "rightHand",
+      kind: "grip",
+      with: "load",
+      open: true,
+      during: at,
+    },
+  ];
+}
+
+/** The two hands take the load by its two sites, without lifting it. */
+function take(left: string, right: string): AutoMovieMotionHumanChain {
+  return AutoMovieMotionHumanChain.subject("a")
+    .play({
+      name: "pickUp",
+      template: AutoMovieMotionHumanHandling.pickUp,
+      params: { prop: "load", handle: left, hand: "left", lift: 0 },
+    })
+    .play({
+      name: "pickUp",
+      template: AutoMovieMotionHumanHandling.pickUp,
+      params: { prop: "load", handle: right, hand: "right", lift: 0 },
+    });
+}
+
+/** An empty carton with two side handles, at the staged hold. */
+function box(): IAutoMovieMotionHumanProp {
+  const bands = AutoMovieArchetypeBox.BANDS;
+  return AutoMovieMotionHumanObject.prop(
+    "load",
+    requireArchetypeFixture(
+      AutoMovieArchetypeBox.create({
+        sideHandles: true,
+        width: bands.width.minimum,
+        height: bands.height.minimum,
+        depth: bands.depth.minimum,
+      }),
+    ),
+    { at: HELD, yaw: 0 },
+  );
+}
+
+/** A serving tray with two end rims, at the staged hold. */
+function tray(): IAutoMovieMotionHumanProp {
+  return AutoMovieMotionHumanObject.prop(
+    "load",
+    requireArchetypeFixture(AutoMovieArchetypeTray.create({ kind: "tray" })),
+    { at: HELD, yaw: 0 },
+  );
+}
+
+/** Where the load is staged: before the chest, within both hands' reach. */
+const HELD: IAutoMovieVector3 = { x: 0, y: 1, z: 0.45 };
+
+/** The floor point the carry walks to, 1.5 m ahead of the origin. */
+const WALK: IAutoMovieVector3 = { x: 0, y: 0, z: 1.5 };
+
+/** The load's arrival: its staged place moved by the same walk. */
+const ARRIVAL: IAutoMovieVector3 = { x: 0, y: 1, z: 1.95 };
+
+/** The load arrives upright. */
+const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
+
+/** The origin heights of a two-hand lift and set-down, in metres. */
+const RAISED: number = 1.2;
+const LOWERED: number = 0.8;

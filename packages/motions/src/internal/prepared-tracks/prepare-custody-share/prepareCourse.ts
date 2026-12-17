@@ -21,7 +21,7 @@ import { uprightHumanPropFrame } from "../../partner-exchange/uprightHumanPropFr
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareCustodyFixtureFrame } from "../../prop-custody/prepareCustodyFixtureFrame";
-import { isFixedWorldFrameTarget } from "../../reference-frames/isFixedWorldFrameTarget";
+import { isHumanWorldFrameTree } from "../../reference-frames/isHumanWorldFrameTree";
 import { prepareLiveHumanFrame } from "../../reference-frames/prepareLiveHumanFrame";
 import { prepareHumanPropTrack } from "../prepareHumanPropTrack";
 import type { IShareCourse } from "./IShareCourse";
@@ -38,7 +38,7 @@ export function prepareCourse<Instant extends string>(
   const end: number = Math.max(
     ...holders.map((holder: IShareHolder): number => holder.end),
   );
-  const frame: IAutoMovieMotionFrameTarget | undefined = isFixedWorldFrameTarget(
+  const frame: IAutoMovieMotionFrameTarget | undefined = isHumanWorldFrameTree(
     props.frame,
   )
     ? props.frame

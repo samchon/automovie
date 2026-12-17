@@ -15,6 +15,7 @@ import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch"
 import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";
 import { decodeHumanBodyWeightSource } from "./decodeHumanBodyWeightSource";
 import { prepareHumanBodyWeightSlotQuery } from "./prepareHumanBodyWeightSlotQuery";
+import { registerHumanBodyTemplate } from "./registerHumanBodyTemplate";
 
 type SlotQuery = ReturnType<typeof prepareHumanBodyWeightSlotQuery>;
 
@@ -73,6 +74,14 @@ function register(
     });
   const source: IHumanBodyWeightSource = {
     palette: [...PALETTE],
+    joints: PALETTE.map(
+      (carrier: AutoMovieHumanoidBone): IHumanBodyWeightSource.IJoint => ({
+        carrier,
+        parent: -1,
+        position: rest[carrier]!,
+        rotation: [0, 0, 0, 1],
+      }),
+    ),
     landmarks,
     positions: pack(Float32Array.from(positions)),
     indices: pack(Uint16Array.from(indices)),
@@ -135,7 +144,7 @@ test("a match takes the barycentric mean of its triangle's three corners", (): v
     [0, 1, 2, 0, 2, 3],
     [0, 1, 2, 3],
   );
-  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(source, target, LIMIT);
+  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(registerHumanBodyTemplate(source, target), LIMIT);
   const row: IHumanBodyWeightSlotScratch = scratch();
   // (x, y) with x < y lies on corners 0, 2 and 3 with shares 1 - y, x, y - x.
   assert.ok(query([0.25, 0.4, 0.03], [0, 0, 1], row));
@@ -153,7 +162,7 @@ test("a match takes the barycentric mean of its triangle's three corners", (): v
 
 test("a match belongs to the closest of two nearby sheets alone", (): void => {
   const { source, target } = sheets(false);
-  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(source, target, LIMIT);
+  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(registerHumanBodyTemplate(source, target), LIMIT);
   const row: IHumanBodyWeightSlotScratch = scratch();
   assert.ok(query([0.25, 0.4, -1e-6], [0, 0, 1], row));
   assertRow(row, [1, 0, 0, 0]);
@@ -175,7 +184,7 @@ test("the angle is measured to the normal interpolated from the corners", (): vo
     [0, 3, 1, 0, 1, 2],
     [0, 1, 2, 3],
   );
-  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(source, target, LIMIT);
+  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(registerHumanBodyTemplate(source, target), LIMIT);
   const row: IHumanBodyWeightSlotScratch = scratch();
   const wing: AutoMovieVector3Tuple = [Math.SQRT1_2, 0, Math.SQRT1_2];
   assert.ok(query([0.001, 0.5, -0.001], [0, 0, 1], row));
@@ -192,7 +201,7 @@ test("the angle is measured to the normal interpolated from the corners", (): vo
 
 test("the slot query excludes a surface facing the other way and clears the previous row", (): void => {
   const { source, target } = sheets(true);
-  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(source, target, LIMIT);
+  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(registerHumanBodyTemplate(source, target), LIMIT);
   const row: IHumanBodyWeightSlotScratch = scratch();
   for (const [z, slot, direction] of [
     [-0.01, 0, 1],
@@ -210,7 +219,7 @@ test("the slot query excludes a surface facing the other way and clears the prev
 
 test("the slot query enforces the distance limit and the 35 degree threshold", (): void => {
   const { source, target } = sheets(false);
-  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(source, target, LIMIT);
+  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(registerHumanBodyTemplate(source, target), LIMIT);
   const row: IHumanBodyWeightSlotScratch = scratch();
   // Upper sheet lies on z = 0.01 with outward normal (0, 0, 1).
   assert.equal(query([0.5, 0.5, 0.01 + 0.998 * LIMIT], [0, 0, 1], row), true);
@@ -227,7 +236,7 @@ test("the slot query enforces the distance limit and the 35 degree threshold", (
 
 test("the slot query reads registration landmarks once in preparation and never per query", (): void => {
   const { source, target, reads } = sheets(false);
-  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(source, target, LIMIT);
+  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(registerHumanBodyTemplate(source, target), LIMIT);
   // One landmark and one target lookup per palette joint.
   assert.equal(reads.landmarks, PALETTE.length);
   assert.equal(reads.target, PALETTE.length);
@@ -253,7 +262,7 @@ test("the slot query reads registration landmarks once in preparation and never 
 
 test("the slot query snapshots its registration against later target edits", (): void => {
   const { source, target } = sheets(false);
-  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(source, target, LIMIT);
+  const query: SlotQuery = prepareHumanBodyWeightSlotQuery(registerHumanBodyTemplate(source, target), LIMIT);
   const row: IHumanBodyWeightSlotScratch = scratch();
   assert.ok(query([0.25, 0.4, 0.005], [0, 0, 1], row));
   const before: number[] = dense(row);
@@ -266,12 +275,12 @@ test("the slot query snapshots its registration against later target edits", ():
   assert.ok(query([0.25, 0.4, 0.005], [0, 0, 1], row));
   assert.deepEqual(dense(row), before);
   // Positive control: a fresh preparation sees the lifted sheets.
-  const lifted: SlotQuery = prepareHumanBodyWeightSlotQuery(source, target, LIMIT);
+  const lifted: SlotQuery = prepareHumanBodyWeightSlotQuery(registerHumanBodyTemplate(source, target), LIMIT);
   assert.equal(lifted([0.25, 0.4, 0.005], [0, 0, 1], row), false);
   assert.ok(lifted([0.25, 0.4, 10.005], [0, 0, 1], row));
   assertRow(row, before);
   const shifted: ISurface = sheets(false, 10);
-  const control: SlotQuery = prepareHumanBodyWeightSlotQuery(shifted.source, shifted.target, LIMIT);
+  const control: SlotQuery = prepareHumanBodyWeightSlotQuery(registerHumanBodyTemplate(shifted.source, shifted.target), LIMIT);
   assert.ok(control([0.25, 0.4, 10.005], [0, 0, 1], row));
   assertRow(row, before);
 });

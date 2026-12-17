@@ -43,7 +43,11 @@ export function floorCrawl(
     },
     operands: [crawl],
     groups: [
-      declareEverydayBalance(balance, { by: "hips", start: "down", end: "end" }),
+      declareEverydayBalance<Phase | "start" | "end">(balance, {
+        by: "hips",
+        start: "down",
+        end: "end",
+      }),
     ],
     ...(kind === "inchworm" ? {} : { decisive: "down" }),
   });

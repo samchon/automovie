@@ -21,8 +21,14 @@ export function skirtPoints(
   side: "left" | "right",
   sign: 1 | -1,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const { length, hipDrop, flare } = draft;
+  const { length, hipDrop, flare, lowAngle } = draft;
   const { hip } = quarter;
+  // 120, the body's girth shared among the four quarters.
+  const girth: number =
+    draft.frontLeft.hip + draft.frontRight.hip + draft.backLeft.hip + draft.backRight.hip;
+  const low: number = hip + (girth * (flare - 1)) / 4;
+  // 136, the left side lower by what the right side is higher.
+  const tilt: number = Math.tan((lowAngle * Math.PI) / 180) * low;
   const { rise, run } = skirtTop(draft, quarter, face);
   const x: number = sign * hip;
   const handle = (
@@ -41,13 +47,8 @@ export function skirtPoints(
     },
   });
   return [
-    // 147, the hem's width of 120 stated by the flare.
-    {
-      type: "point",
-      id: `${side}.hem`,
-      x: sign * (hip + flare * (length / hipDrop - 1)),
-      y: -length,
-    },
+    // 142 and 174, the hem's width of 120 and its tilt of 136.
+    { type: "point", id: `${side}.hem`, x: sign * low, y: tilt * -sign - length },
     // 148 and 155.
     { type: "point", id: `${side}.seat`, x, y: -hipDrop },
     { type: "point", id: `${side}.waist`, x: sign * (hip - run), y: rise },

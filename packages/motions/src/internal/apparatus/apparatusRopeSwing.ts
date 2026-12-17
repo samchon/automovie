@@ -49,7 +49,7 @@ export function apparatusRopeSwing(
         release: true,
       }),
       flight,
-      AutoMovieMotionHumanFlight.land({ time: "land", end: "end", feet: "both" }),
+      AutoMovieMotionHumanFlight.land<"land" | "end">({ time: "land", end: "end", feet: "both" }),
     ],
   });
 }

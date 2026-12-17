@@ -51,11 +51,11 @@ export function createModelContext(
       );
     else table.set(id, value);
   }
-  const { parts, connections, frames }: IModelRepetition = repeatModelParts(
+  const { declaration: whole, frames }: IModelRepetition = repeatModelParts(
     declaration,
     errors,
   );
-  for (const element of parts)
+  for (const element of whole.parts)
     admit("parameter", members, element.id, {
       id: element.id,
       element,
@@ -63,7 +63,7 @@ export function createModelContext(
       form: null,
       frame: null,
     });
-  for (const line of declaration.lines ?? [])
+  for (const line of whole.lines ?? [])
     admit("parameter", members, line.id, {
       id: line.id,
       element: null,
@@ -72,7 +72,7 @@ export function createModelContext(
       frame: null,
     });
   const bends: Map<string, IModelBend> = new Map();
-  for (const bend of declaration.bends ?? [])
+  for (const bend of whole.bends ?? [])
     attemptModel(
       { declaration, errors },
       "articulation",
@@ -87,20 +87,21 @@ export function createModelContext(
       },
     );
   const joints: readonly IAutoMovieModelJoint[] = [
-    ...(declaration.joints ?? []),
+    ...(whole.joints ?? []),
     ...[...bends.values()].flatMap(hingeModelBend),
   ];
   for (const joint of joints) admit("articulation", contacts, joint.id, joint);
-  for (const site of declaration.sites ?? [])
+  for (const site of whole.sites ?? [])
     admit("site", contacts, site.id, site);
   for (const frame of frames) admit("site", contacts, frame.id, frame);
   return {
-    declaration: { ...declaration, parts, connections, joints },
+    declaration: { ...whole, joints },
     members,
     contacts,
     bends,
     forms,
     rises: new Map(),
+    scales: new Map(),
     errors,
   };
 }

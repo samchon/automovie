@@ -260,8 +260,11 @@ export namespace IAutoMovieMotionHumanPose {
 
     /**
      * The measured distance behind the origin, metres, drawn for this performer and
-     * occurrence.
+     * occurrence. A distance for each sex is read for the performer's sex, and
+     * a performer without a sex leaves the centre free.
      */
-    behind: IAutoMovieMotionHumanVariation.IRange;
+    behind:
+      | IAutoMovieMotionHumanVariation.IRange
+      | Readonly<Record<"female" | "male", IAutoMovieMotionHumanVariation.IRange>>;
   }
 }

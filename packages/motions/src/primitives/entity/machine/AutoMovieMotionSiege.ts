@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { SOLID_SPHERE_GYRATION } from "../../../internal/cannon-ballistics/SOLID_SPHERE_GYRATION";
 import { AutoMovieMotionProp } from "../prop/AutoMovieMotionProp";
+import { AutoMovieMotionProjectile } from "../prop/AutoMovieMotionProjectile";
 
 /** A counterweight trebuchet throwing its stone, and the wall the stone breaks. */
 export namespace AutoMovieMotionSiege {
@@ -181,34 +181,15 @@ export namespace AutoMovieMotionSiege {
     };
     return {
       trebuchet: engine,
-      stone: {
-        type: "rigid",
-        bodies: [
-          {
-            entity: stone,
-            shape:
-              stoneRadius === undefined
-                ? { type: "upright" }
-                : {
-                    type: "round",
-                    radius: stoneRadius,
-                    gyration: SOLID_SPHERE_GYRATION,
-                  },
-            from: {
-              source: engine,
-              site: props.pouchSite ?? "pouch",
-              at: "launch",
-              ...(aim === undefined
-                ? {}
-                : {
-                    through: {
-                      point: aim.point,
-                      elevation: aim.elevation ?? 90 - mechanics.release,
-                    },
-                  }),
-            },
-          },
-        ],
+      stone: AutoMovieMotionProjectile.bound({
+        entity: stone,
+        radius: stoneRadius,
+        from: {
+          source: engine,
+          site: props.pouchSite ?? "pouch",
+          at: "launch",
+          ...(aim === undefined ? {} : { through: aim }),
+        },
         planes: [
           ...(impactPlane === undefined ? [] : [impactPlane]),
           {
@@ -217,7 +198,7 @@ export namespace AutoMovieMotionSiege {
           },
         ],
         end,
-      },
+      }),
     };
   }
 

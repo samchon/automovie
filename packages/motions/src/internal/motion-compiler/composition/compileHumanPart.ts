@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPart,
   IAutoMovieMotionHumanPartHandSequence,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { prepareEnteredBase } from "../../entry-support/prepareEnteredBase";
@@ -29,7 +28,6 @@ import { selectHumanSlots } from "./selectHumanSlots";
 /** Bind an admitted part to its native preparation or an earlier outcome by identity. */
 export function compileHumanPart<Instant extends string>(
   part: IAutoMovieMotionHumanPart<Instant>,
-  supportedBase: boolean = false,
 ): (
   context: IAutoMovieMotionHumanActionContext,
   phases: IAutoMovieMotionHumanPhases<Instant>,
@@ -80,20 +78,12 @@ export function compileHumanPart<Instant extends string>(
       return (context: Context, phases: Clock): Outcome =>
         prepareHumanHandSequence(context, { ...part.props, phases });
     case "input": {
-      const { operation, index, over, requires, skipEmpty, context: receiver } = part;
-      if (
-        over === undefined &&
-        receiver === undefined &&
-        !skipEmpty &&
-        requires === undefined
-      )
+      const { operation, index, over, requires, skipEmpty } = part;
+      if (over === undefined && !skipEmpty && requires === undefined)
         return (context: Context, phases: Clock, binding: Binding): Outcome =>
           prepareHumanOperand(
-            context, phases, operation, binding?.operands?.[index], index, undefined, supportedBase,
+            context, phases, operation, binding?.operands?.[index], index,
           );
-      // An explicit empty list still requests a fresh layer.
-      const extend: boolean = operation !== "gestureBind" &&
-        operation !== "gripOn";
       return (
         context: Context,
         phases: Clock,
@@ -126,23 +116,13 @@ export function compileHumanPart<Instant extends string>(
           keys = sequence.keys;
           if (keys.length === 0) return undefined;
         }
-        if (receiver !== undefined) {
-          const received: IAutoMovieMotionHumanActionContext | undefined = binding?.contexts?.[receiver];
-          if (received === undefined)
-            return refuseHumanMotion({
-              kind: "parameter",
-              axis: `contexts[${receiver}]`,
-              value: receiver,
-              reason: "the binding supplies no action context at this index",
-              fix: "supply the requested action context in the binding",
-            }, context.offset);
-          context = received;
-        }
-        // Accepted values can be live, so read them after every guard.
-        const beneath: IAutoMovieMotionHumanPreparedPart[] | undefined =
-          selected === undefined ? undefined : readHumanLayers(selected);
-        if (beneath !== undefined && extend)
-          context = extendHumanAuthoringContext(context, beneath);
+        // Accepted values can be live, so read them after every guard. An
+        // explicit empty list still requests a fresh layer.
+        if (selected !== undefined)
+          context = extendHumanAuthoringContext(
+            context,
+            readHumanLayers(selected),
+          );
         if (sequence !== undefined) {
           const { side, prop, start, back }: Sequence = sequence;
           return prepareHumanHandSequence(context, {
@@ -160,9 +140,6 @@ export function compileHumanPart<Instant extends string>(
           operation,
           binding?.operands?.[index],
           index,
-          undefined,
-          supportedBase,
-          beneath,
         );
       };
     }

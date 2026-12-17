@@ -105,7 +105,9 @@ function drawTableware(
       model: {
         value: params.model,
         options: Object.fromEntries(
-          Object.entries(TABLEWARE_MODELS[kind] ?? {}).map(
+          Object.entries<AutoMovieArchetypeTableware.Figures>(
+            TABLEWARE_MODELS[kind] ?? {},
+          ).map(
             ([model, figures]) => [model, { figures }],
           ),
         ),

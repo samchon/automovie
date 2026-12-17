@@ -1,7 +1,6 @@
-import type { IAutoMovieModelShapeStrut } from "@automovie/interface";
-
 import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
+import type { IModelRod } from "../shapes/createModelRod";
 import type { IModelBend } from "./IModelBend";
 import { linkModelBend } from "./linkModelBend";
 
@@ -12,7 +11,7 @@ import { linkModelBend } from "./linkModelBend";
 export function bendModelBar(
   context: IModelContext,
   part: string,
-  bar: IAutoMovieModelShapeStrut,
+  bar: IModelRod,
   laid: IModelLaidService.ILaid,
 ): IModelLaidService.ILaid {
   const bend: IModelBend | undefined = context.bends.get(part);

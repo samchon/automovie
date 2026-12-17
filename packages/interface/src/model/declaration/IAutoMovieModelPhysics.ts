@@ -8,11 +8,23 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 export interface IAutoMovieModelPhysics {
   /**
    * Total mass of the declared parts and lines, kilograms, without nested
-   * assemblies. Exactly one of `mass` and `density` is stated.
+   * assemblies. At most one of `mass`, `massPer`, `density` and the `mass` of
+   * repeats is stated. Without any, every solid part states its own mass, alone
+   * or in a group of `shares`, and the total is their sum, reported as the `mass`
+   * dimension.
    *
    * @minimum 0
    */
   mass?: number;
+
+  /**
+   * Total mass measured per metre or per square metre of one part, in place of
+   * `mass`, and reported as the `mass` dimension: a beam of 12 kg a metre is `{
+   * metre: 12, part: "beam", along: "z" }`.
+   */
+  massPer?:
+    | IAutoMovieModelPhysics.IMassPerMetre
+    | IAutoMovieModelPhysics.IMassPerSquareMetre;
 
   /**
    * Absolute density of the material, kilograms per cubic metre, in place of a
@@ -32,7 +44,7 @@ export interface IAutoMovieModelPhysics {
    */
   balance?: IAutoMovieModelPhysics.IBalance;
 
-  /** Measured shares of the total `mass` that several parts take together. */
+  /** Measured masses, or shares of the total, that several parts take together. */
   shares?: readonly IAutoMovieModelPhysics.IShare[];
 
   /** The material the model is made of. */
@@ -65,10 +77,45 @@ export interface IAutoMovieModelPhysics {
   outcome?: IAutoMovieBodyContact;
 }
 export namespace IAutoMovieModelPhysics {
+  /** A mass measured along a bar, kilograms per metre. */
+  export interface IMassPerMetre {
+    /**
+     * Kilograms per metre.
+     *
+     * @minimum 0
+     */
+    metre: number;
+
+    /** The part whose length counts. */
+    part: string;
+
+    /** Its own axis the length lies along. */
+    along: "x" | "y" | "z";
+  }
+
+  /** A mass measured over a sheet, kilograms per square metre. */
+  export interface IMassPerSquareMetre {
+    /**
+     * Kilograms per square metre.
+     *
+     * @minimum 0
+     */
+    squareMetre: number;
+
+    /**
+     * The part whose area counts, a solid of one thickness. The area is its
+     * volume over that thickness, so holes do not count.
+     */
+    part: string;
+
+    /** Its own axis the thickness lies along. */
+    across: "x" | "y" | "z";
+  }
+
   /**
-   * A measured share for several parts, as a trunk and its hindquarters weighed
-   * as one. It divides over them by volume times relative density and counts
-   * beside the parts' own `share`.
+   * A measured mass or share for several parts, as a trunk and its hindquarters
+   * weighed as one. It divides over them by volume times relative density and
+   * counts beside the parts' own `mass` or `share`.
    */
   export interface IShare {
     /**
@@ -80,11 +127,18 @@ export namespace IAutoMovieModelPhysics {
     parts: readonly string[];
 
     /**
+     * Their mass together, kilograms. State this or `share`.
+     *
+     * @minimum 0
+     */
+    mass?: number;
+
+    /**
      * Their share of the total mass together.
      *
      * @minimum 0
      */
-    share: number;
+    share?: number;
   }
 
   /**

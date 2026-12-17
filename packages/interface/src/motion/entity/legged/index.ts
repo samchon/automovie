@@ -14,6 +14,7 @@ export type * from "./IAutoMovieMotionLegged";
 export type * from "./IAutoMovieMotionLeggedAttention";
 export type * from "./IAutoMovieMotionLeggedBreath";
 export type * from "./IAutoMovieMotionLeggedFigure";
+export type * from "./IAutoMovieMotionLeggedFooting";
 export type * from "./IAutoMovieMotionLeggedLameness";
 export type * from "./IAutoMovieMotionLeggedMoved";
 export type * from "./IAutoMovieMotionLeggedPull";

@@ -163,23 +163,6 @@ export function motionSignature(
     case "solve": {
       const law: typeof command.law = command.law;
       switch (law.type) {
-        case "pickUpLift":
-          return {
-            operands: [],
-            inputs: [[law.action, "pickUp", "law.action", "live"]],
-            effect: false,
-            result: "pickUpLift",
-            outcome: true,
-          };
-        case "pickUp":
-          return {
-            operands: [[law.lift, "law.lift"]],
-            operandKind: "pickUpLift",
-            inputs: [],
-            effect: false,
-            result: "output",
-            outcome: true,
-          };
         case "ackermannDrive":
           return {
             outcome: true,

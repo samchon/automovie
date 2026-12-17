@@ -57,14 +57,14 @@ export interface IAutoMovieMotionGoal<Effector> {
    * no straight segment when absent. A distance in body measures fits every
    * performer.
    */
-  setback?: number | IAutoMovieMotionFrameTargetProportional.IDistance;
+  setback?: number | IAutoMovieMotionFrameTargetProportional.ILength;
 
   /**
    * How far after the release, metres, the effector leaves in a straight line
    * back along `approach`; no straight segment when absent. A distance in body
    * measures fits every performer.
    */
-  retreat?: number | IAutoMovieMotionFrameTargetProportional.IDistance;
+  retreat?: number | IAutoMovieMotionFrameTargetProportional.ILength;
 
   /**
    * What the held contact may move freely (`IAutoMovieHumanLimbGoal.freedom`);

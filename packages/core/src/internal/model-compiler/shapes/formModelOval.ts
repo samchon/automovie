@@ -6,6 +6,8 @@ import type {
 import type { IModelSolid } from "../IModelSolid";
 import { createModelCell } from "./createModelCell";
 import { divideModelCircle, type IModelArc } from "./divideModelArc";
+import { measureModelDome } from "./measureModelDome";
+import type { IModelOvalSize } from "./sizeModelOval";
 
 /**
  * An oval bar along local Y with domed or flat ends, as one convex cell centred
@@ -21,24 +23,19 @@ import { divideModelCircle, type IModelArc } from "./divideModelArc";
 export function formModelOval(
   shape: Pick<
     IAutoMovieModelShapeOval,
-    "across" | "along" | "start" | "end" | "sides" | "latitudes"
+    "start" | "end" | "sides" | "latitudes"
   >,
+  { across, along }: IModelOvalSize,
   length: number,
 ): IModelSolid {
-  const { across, along, latitudes, start = 0, end = 0 } = shape;
-  for (const radius of [across, along])
-    if (!(radius > 0 && radius < Infinity))
-      throw new Error(`its radius of ${radius} is no positive length`);
-  for (const depth of [start, end])
-    if (!(depth >= 0 && depth < Infinity))
-      throw new Error(`its dome's depth of ${depth} is no length`);
+  const { latitudes } = shape;
   if (!Number.isInteger(latitudes) || latitudes < 1)
     throw new Error(`its ${latitudes} latitudes are no positive whole number`);
   const { angles }: IModelArc = divideModelCircle(undefined, shape.sides);
   return createModelCell(
     [
-      { sign: -1, depth: start },
-      { sign: 1, depth: end },
+      { sign: -1, depth: measureModelDome(shape.start, length) },
+      { sign: 1, depth: measureModelDome(shape.end, length) },
     ].flatMap(({ sign, depth }): IAutoMovieVector3[] => {
       const points: IAutoMovieVector3[] = [];
       for (let k: number = 0; k < (depth === 0 ? 1 : latitudes); ++k) {

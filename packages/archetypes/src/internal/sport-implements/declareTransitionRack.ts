@@ -21,16 +21,15 @@ export function declareTransitionRack(
   >;
   const radius: number = TRANSITION_RACK_BAR / 2;
   const axis: number = height - radius;
-  // Each leg runs from the bar's end toward a floor point 0.4 m fore or aft and
-  // ends in a round cap whose centre lies one radius up that line.
-  const reach: number = (0.4 * (axis - radius)) / axis;
   const ends = [
     { name: "left", x: -length / 2 },
     { name: "right", x: length / 2 },
   ] as const;
+  // Each leg runs from the bar's end toward a floor point 0.4 m fore or aft and
+  // ends in a round cap whose centre lies one radius up that line.
   const legs = [
-    { name: "front", z: reach },
-    { name: "back", z: -reach },
+    { name: "front", z: 0.4 },
+    { name: "back", z: -0.4 },
   ] as const;
   return {
     id,
@@ -56,7 +55,14 @@ export function declareTransitionRack(
               type: "strut",
               radius,
               round: true,
-              from: { part: null, offset: { x, y: radius, z } },
+              from: {
+                part: null,
+                cast: {
+                  from: { part: null, offset: { x, y: axis } },
+                  toward: { x: 0, y: -axis, z },
+                  stop: { plane: { part: null, offset: { y: radius } } },
+                },
+              },
               to: { part: null, offset: { x, y: axis } },
             },
           }),

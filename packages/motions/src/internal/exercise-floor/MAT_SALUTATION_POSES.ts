@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanPose } from "@automovie/interface";
 
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import { MAT_POSES } from "./MAT_POSES";
+import type { IMatPose } from "./IMatPose";
+import { MAT_OUTCOMES, MAT_POSES } from "./MAT_POSES";
 
 /** The full flexion of the performer's own joint. */
 const FLEXED: IAutoMovieMotionHumanPose.IRangeShare = {
@@ -48,41 +49,47 @@ const STRAIGHT: IAutoMovieMotionHumanPose.Angles = {
 export const MAT_SALUTATION_POSES = {
   /** Standing with both arms overhead (Urdhva Hastasana). */
   raised: {
-    ...MAT_POSES.stood,
-    joints: { ...MAT_POSES.stood.joints, ...OVERHEAD },
+    prefer: {
+      ...MAT_POSES.stood,
+      joints: { ...MAT_POSES.stood.joints, ...OVERHEAD },
+    },
   },
 
   /** The forward bend on straight legs, the arms hanging (Uttanasana). */
   folded: {
-    pitch: 90,
-    roll: 0,
-    joints: {
-      ...STRAIGHT,
-      spine: [FLEXED, 0, 0],
-      chest: [FLEXED, 0, 0],
-      leftUpperLeg: [90, 0, 0],
-      rightUpperLeg: [90, 0, 0],
-      leftToes: [0, 0, 0],
-      rightToes: [0, 0, 0],
+    prefer: {
+      pitch: 90,
+      roll: 0,
+      joints: {
+        ...STRAIGHT,
+        spine: [FLEXED, 0, 0],
+        chest: [FLEXED, 0, 0],
+        leftUpperLeg: [90, 0, 0],
+        rightUpperLeg: [90, 0, 0],
+        leftToes: [0, 0, 0],
+        rightToes: [0, 0, 0],
+      },
     },
   },
 
   /** The chest lifted over straight arms, the hips low (Urdhva Mukha Svanasana). */
   upward: {
-    roll: 0,
-    joints: {
-      ...STRAIGHT,
-      spine: [EXTENDED, 0, 0],
-      chest: [EXTENDED, 0, 0],
-      neck: [EXTENDED, 0, 0],
-      leftUpperLeg: [EXTENDED, 0, 0],
-      rightUpperLeg: [EXTENDED, 0, 0],
+    prefer: {
+      roll: 0,
+      joints: {
+        ...STRAIGHT,
+        spine: [EXTENDED, 0, 0],
+        chest: [EXTENDED, 0, 0],
+        neck: [EXTENDED, 0, 0],
+        leftUpperLeg: [EXTENDED, 0, 0],
+        rightUpperLeg: [EXTENDED, 0, 0],
+      },
     },
   },
 
   /** The hips high, the arms in line with the trunk (Adho Mukha Svanasana). */
   downward: {
-    ...MAT_POSES.pike,
-    joints: { ...MAT_POSES.pike.joints, ...OVERHEAD },
+    shape: MAT_OUTCOMES.pike.shape,
+    prefer: { joints: { ...MAT_OUTCOMES.pike.prefer.joints, ...OVERHEAD } },
   },
-} satisfies Readonly<Record<string, IAutoMovieMotionHumanPose.IBodyShape>>;
+} satisfies Readonly<Record<string, IMatPose>>;

@@ -12,13 +12,13 @@ import { HUMAN_ATTRIBUTE_EFFECTS } from "../ensemble/HUMAN_ATTRIBUTE_EFFECTS";
  * Molnar 1995). The least share, one half, is provisional.
  */
 export function declareGroupPace(
-  ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
+  ensemble: IAutoMovieMotionHumanEnsemble.IInput,
   gait: IAutoMovieMotionSpacingPace["gait"],
 ): IAutoMovieMotionSpacingPace {
   return {
     gait,
     spread: { deviation: 0.26, mean: 1.34, least: 0.5 },
     effects: HUMAN_ATTRIBUTE_EFFECTS,
-    seed: ensemble.input.seed,
+    seed: ensemble.seed,
   };
 }

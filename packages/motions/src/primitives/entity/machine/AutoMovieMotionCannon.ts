@@ -11,7 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { SOLID_SPHERE_GYRATION } from "../../../internal/cannon-ballistics/SOLID_SPHERE_GYRATION";
+import { AutoMovieMotionProjectile } from "../prop/AutoMovieMotionProjectile";
 
 /** A cannon's carriage thrown back by its shot, and the shot's flight. */
 export namespace AutoMovieMotionCannon {
@@ -163,24 +163,15 @@ export namespace AutoMovieMotionCannon {
     props: IShotProps<Link>,
   ): IAutoMovieMotionMovementRigid {
     const { entity, gun, site, at, speed, calibre, ground, end } = props;
-    return {
-      type: "rigid",
-      bodies: [
-        {
-          entity,
-          shape: {
-            type: "round",
-            radius: calibre / 2,
-            gyration: SOLID_SPHERE_GYRATION,
-          },
-          from: {
-            source: gun,
-            site: site ?? "muzzle",
-            at: at ?? "fire",
-            speed,
-          },
-        },
-      ],
+    return AutoMovieMotionProjectile.bound({
+      entity,
+      radius: calibre / 2,
+      from: {
+        source: gun,
+        site: site ?? "muzzle",
+        at: at ?? "fire",
+        speed,
+      },
       planes: [
         {
           point: { x: 0, y: ground.height ?? 0, z: 0 },
@@ -190,6 +181,6 @@ export namespace AutoMovieMotionCannon {
         },
       ],
       end,
-    };
+    });
   }
 }

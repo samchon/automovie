@@ -86,6 +86,29 @@ test("the holder is the hand that has the prop, and a prop in neither is refused
   assert.equal(missing.errors[0]?.axis, "operands[2].by.prop");
 });
 
+test("a prop in neither hand or in both leaves the side to the rule it names", () => {
+  const rule: IAutoMovieMotionHumanSideRule = {
+    type: "holder",
+    prop: "rifle",
+    otherwise: { type: "dominant", limb: "hand" },
+  };
+  for (const [holds, side] of [
+    [{}, "right"],
+    [{ left: "rifle", right: "rifle" }, "right"],
+    [{ left: "rifle" }, "left"],
+    [{ right: "rifle" }, "right"],
+  ] as const)
+    assert.equal(read(motionActionContext(body, {}, { holds }), rule), side);
+  // Both hands without another rule take the left.
+  assert.equal(
+    read(
+      motionActionContext(body, {}, { holds: { left: "rifle", right: "rifle" } }),
+      { type: "holder", prop: "rifle" },
+    ),
+    "left",
+  );
+});
+
 describe("the side another action strikes", () => {
   test("is the struck region's own, or the one the acting limb comes in on", () => {
     const cases: readonly [string, string, AutoMovieHumanSide][] = [

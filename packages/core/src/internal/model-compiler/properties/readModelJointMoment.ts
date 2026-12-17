@@ -1,20 +1,19 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieArchetypeError,
   IAutoMovieCompiledModel,
-  IAutoMovieJoint,
   IAutoMovieModelPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { ARTICULATION_KINDS } from "../../affordance-admission/ARTICULATION_KINDS";
-import { articulationJoint } from "../../entity-preparation/articulationJoint";
-import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IModelBody } from "../IModelBody";
 import { createModelError } from "../createModelError";
 import { combineModelBodies } from "./combineModelBodies";
 import { readModelBodies } from "./readModelBodies";
 import { readModelMoment } from "./readModelMoment";
+import {
+  readModelTurningJoint,
+  type IModelTurningJoint,
+} from "./readModelTurningJoint";
 
 /**
  * The moment of inertia at rest, about a turning joint's own axis, of all it
@@ -34,32 +33,12 @@ export function readModelJointMoment(
   >,
   id: string,
 ): IAutoMovieResult<number, IAutoMovieArchetypeError, null> {
-  const turning: Map<string, [IAutoMovieAffordance, IAutoMovieJoint]> =
-    new Map();
-  for (const contact of model.affordances) {
-    if (!ARTICULATION_KINDS.includes(contact.kind)) continue;
-    const joint: IAutoMovieJoint = articulationJoint(contact);
-    if (joint.type === "revolute" || joint.type === "continuous")
-      turning.set(contact.id, [contact, joint]);
-  }
-  const found: [IAutoMovieAffordance, IAutoMovieJoint] | undefined =
-    turning.get(id);
-  if (found === undefined)
-    return {
-      success: false,
-      value: null,
-      errors: [
-        createModelError({
-          kind: "articulation",
-          archetype: model.archetype,
-          axis: "joint",
-          value: id,
-          feasible: { kind: "alternatives", values: [...turning.keys()] },
-          reason: `the model has no joint "${id}" that turns about one axis`,
-          fix: "name one of its turning joints",
-        }),
-      ],
-    };
+  const found: IAutoMovieResult<
+    IModelTurningJoint,
+    IAutoMovieArchetypeError,
+    null
+  > = readModelTurningJoint(model, id);
+  if (!found.success) return found;
 
   // A set also visits what is added while it is read.
   const riding: Set<string> = new Set([id]);
@@ -110,16 +89,12 @@ export function readModelJointMoment(
         }),
       ],
     };
-  const [{ frame }, joint] = found;
   return readModelMoment(
     {
       archetype: model.archetype,
       properties: combineModelBodies(bodies, mass),
     },
-    frame.translation,
-    rotateVector(
-      frame.rotation,
-      (joint as Extract<IAutoMovieJoint, { type: "revolute" }>).axis,
-    ),
+    found.value.point,
+    found.value.axis,
   );
 }

@@ -21,10 +21,10 @@ import { test } from "vitest";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanPhases,
 } from "../../index";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -61,8 +61,10 @@ test("the trailing heel rises on a stationary forefoot before a forward swing", 
       parts: [],
     }),
   );
-  const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-    AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+  const read: ReturnType<typeof evaluatorPrepareRead> = evaluatorPrepareRead(
+    body,
+    motion,
+  );
   const display: ReturnType<typeof motionActionContext.prepareDisplay> = motionActionContext.prepareDisplay(body);
   function at(time: number): IAutoMovieResolvedBones {
     return display(read(time, [], undefined, context.entry.posture)).bones;

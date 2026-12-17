@@ -1,4 +1,3 @@
-import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanStep } from "../human/foot/IAutoMovieMotionHumanStep";
 
 /** Fit steps to an admitted travel window and retain any playable stance on refusal. */
@@ -10,7 +9,4 @@ export interface IAutoMovieMotionHumanPartStepLocomote<
 
   /** Route and gait arguments, including the opening and closing instants. */
   readonly props: Omit<IAutoMovieMotionHumanStep.ILocomote<Instant>, "phases">;
-
-  /** Prior clock findings to prepend once to the fit, including any refusal. */
-  readonly timing?: { readonly warnings?: readonly IAutoMovieMotionError[] };
 }

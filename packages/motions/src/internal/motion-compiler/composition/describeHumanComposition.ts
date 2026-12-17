@@ -31,7 +31,6 @@ export function describeHumanComposition<Phase extends string, Alias extends str
         previous,
         operands: [0],
         guard: "timed",
-        ...(part.context === undefined ? {} : { context: part.context }),
         ...(part.stopOnRefusal && { stopOnRefusal: true as const }),
       });
       previous = signatures.length - 1;
@@ -75,7 +74,6 @@ export function describeHumanComposition<Phase extends string, Alias extends str
           ...(part.requires !== undefined && { requires: part.requires.map((
             slot: number,
           ): number => positions[slot]!) }),
-          ...(part.context === undefined ? {} : { context: part.context }),
           operands: part.over === undefined ? [0] : [0, ...part.over.map((
             slot: number,
           ): number => positions[slot]!)],

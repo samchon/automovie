@@ -212,7 +212,7 @@ test("reports independent clock and operand defects together before binding live
       { type: "prepared", index: -1 },
       { type: "add", props: { start: "named", end: "missing", angles: {} } },
       { type: "slot", slot: 3 },
-      { type: "input", operation: "add", index: -1, context: 0.5, over: [-1, 0, 4] },
+      { type: "input", operation: "add", index: -1, over: [-1, 0, 4] },
       { type: "handSequence", props: {
         side: "left",
         keys: [{ time: "unknown", digits: SIGNS.paper }],
@@ -242,7 +242,6 @@ test("reports independent clock and operand defects together before binding live
     "parts[1].props.end",
     "parts[2].slot",
     "parts[3].index",
-    "parts[3].context",
     "parts[3].over[0]",
     "parts[3].over[2]",
     "parts[4].props.keys[0].time",

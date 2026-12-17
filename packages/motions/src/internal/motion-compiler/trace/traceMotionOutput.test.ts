@@ -204,7 +204,7 @@ test("a standing entry replays both plants and the timed grip without retaining 
   let reads: number = 0;
   for (const binding of [
     { get lengths(): never { ++reads; throw new Error("live"); } },
-    { contexts: [contexts.get("actor")!] },
+    { partners: [{ context: contexts.get("actor")! }] },
   ]) {
     assert.throws((): unknown => recordMotionReplay(plain.value, {
       ...record, humans: [{ name: "actor", binding }],

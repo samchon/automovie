@@ -9,7 +9,6 @@ import type { IAutoMovieMotionFrameOutput } from "./IAutoMovieMotionFrameOutput"
 import type { IAutoMovieMotionHumanOutput } from "./IAutoMovieMotionHumanOutput";
 import type { IAutoMovieMotionLeggedFootfallsOutput } from "./IAutoMovieMotionLeggedFootfallsOutput";
 import type { IAutoMovieMotionLeggedMoveOutput } from "./IAutoMovieMotionLeggedMoveOutput";
-import type { IAutoMovieMotionPickUpLiftOutput } from "./IAutoMovieMotionPickUpLiftOutput";
 import type { IAutoMovieMotionScalarOutput } from "./IAutoMovieMotionScalarOutput";
 import type { IAutoMovieMotionTrackOutput } from "./IAutoMovieMotionTrackOutput";
 import type { IAutoMovieMotionMovementOutput } from "./movement/IAutoMovieMotionMovementOutput";
@@ -29,5 +28,4 @@ export type IAutoMovieMotionOutput =
   | IAutoMovieMotionLeggedMoveOutput
   | IAutoMovieMotionMovementOutput
   | IAutoMovieMotionScalarOutput
-  | IAutoMovieMotionPickUpLiftOutput
   | IAutoMovieMotionTrackOutput;

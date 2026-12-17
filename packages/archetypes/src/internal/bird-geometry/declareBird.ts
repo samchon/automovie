@@ -32,10 +32,8 @@ export function declareBird(
   const tibiotarsus: number = TIBIOTARSUS * scale;
   const tarsus: number = TARSOMETATARSUS * scale;
 
-  // Half the tibiotarsus shows below the belly, above the bare tarsus.
   const radius: number = TRUNK_RADIUS * length;
   const reach: number = TRUNK_REACH * length;
-  const centre: number = tarsus + tibiotarsus / 2 + radius;
   const head: number = HEAD_RADIUS * length;
   const ahead: number = (NECK_REACH + BILL) * length + head;
 
@@ -50,12 +48,7 @@ export function declareBird(
     {
       id: "trunk",
       color: PLUMAGE,
-      shape: {
-        type: "strut",
-        radius,
-        from: { part: null, offset: { y: centre, z: -reach } },
-        to: { part: null, offset: { y: centre, z: reach } },
-      },
+      shape: { type: "cylinder", radius, height: 2 * reach },
     },
     { id: "breast", color: PLUMAGE, shape: { type: "sphere", radius } },
     { id: "rump", color: PLUMAGE, shape: { type: "sphere", radius } },
@@ -95,6 +88,7 @@ export function declareBird(
   const breast: IAutoMovieModelAnchor = { part: "trunk", align: { y: "max" } };
   const rump: IAutoMovieModelAnchor = { part: "trunk", align: { y: "min" } };
   const connections: IAutoMovieModelConnection[] = [
+    { parent: { part: null, turn: { x: 90 } }, child: { part: "trunk" } },
     { parent: breast, child: { part: "breast" } },
     { parent: rump, child: { part: "rump" } },
     {
@@ -120,6 +114,11 @@ export function declareBird(
     const shank: string = `${side}-tarsometatarsus`;
     const toes: string = `${side}-toes`;
     const footprint: number = x * LEG_INSET * radius;
+    const belly: IAutoMovieModelAnchor = {
+      part: "trunk",
+      axes: "model",
+      offset: { x: footprint, y: -radius },
+    };
     parts.push(
       {
         id: tibia,
@@ -127,14 +126,17 @@ export function declareBird(
         shape: {
           type: "strut",
           radius: leg,
+          // Half the tibiotarsus shows below the belly, above the bare tarsus.
           from: {
-            part: shank,
-            align: { y: "max" },
-            axes: "model",
+            ...belly,
             turn: { x: TIBIA_SLOPE },
-            reach: { y: tibiotarsus },
+            reach: { y: tibiotarsus / 2 },
           },
-          to: { part: shank, align: { y: "max" } },
+          to: {
+            ...belly,
+            turn: { x: TIBIA_SLOPE },
+            reach: { y: -tibiotarsus / 2 },
+          },
         },
       },
       {
@@ -143,13 +145,14 @@ export function declareBird(
         shape: {
           type: "strut",
           radius: leg,
-          from: { part: null, offset: { x: footprint, y: leg } },
-          to: {
-            part: null,
-            offset: { x: footprint, y: leg },
+          from: {
+            part: tibia,
+            align: { y: "max" },
+            axes: "model",
             turn: { x: -TARSUS_SLOPE },
-            reach: { y: tarsus },
+            reach: { y: -tarsus },
           },
+          to: { part: tibia, align: { y: "max" } },
         },
       },
       {
@@ -164,8 +167,8 @@ export function declareBird(
       },
     );
     connections.push({
-      parent: { part: null, offset: { x: footprint } },
-      child: { part: toes, align: { y: "min", z: "min" } },
+      parent: { part: shank, align: { y: "min" }, axes: "model" },
+      child: { part: toes, align: { y: "max", z: "min" } },
     });
     const lateral = { x: 1, y: 0, z: 0 } as const;
     joints.push(
@@ -208,10 +211,11 @@ export function declareBird(
     const armWing: string = `${side}-arm-wing`;
     const handWing: string = `${side}-hand-wing`;
     const shoulder = {
-      part: null,
+      part: "trunk",
+      axes: "model",
       offset: {
         x: x * SHOULDER_INSET * radius,
-        y: centre + radius / 2,
+        y: radius / 2,
         z: SHOULDER_AHEAD * length,
       },
     } as const;
@@ -284,6 +288,7 @@ export function declareBird(
     id,
     name: "bird",
     dimensions,
+    stands: true,
     parts,
     connections,
     joints,

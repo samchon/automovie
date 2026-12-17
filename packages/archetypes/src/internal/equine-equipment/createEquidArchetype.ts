@@ -12,7 +12,6 @@ import { EQUINE_JOINT_ANGLES } from "../equine-body-placement/EQUINE_JOINT_ANGLE
 import { massEquineArchetype } from "../equine-body-placement/massEquineArchetype";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
 import { EQUINE_PACK_BANDS } from "./EQUINE_PACK_BANDS";
-import { EQUINE_SADDLE_BEHIND } from "./EQUINE_SADDLE_BEHIND";
 import type { IEquidRecipe } from "./IEquidRecipe";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import { declareEquineSites } from "./declareEquineSites";
@@ -93,16 +92,9 @@ function declareEquid(
   const mass: number =
     values.mass ?? profile.mass ?? massEquineArchetype(withers, girth);
   const derived = { girth, mass };
-  const back: number = body.back * withers;
-  const shoulder: number = (body.lengths.trunk * withers) / 2;
   const props = {
     d: { ...values, ...derived } as Readonly<Record<Dimension, number>>,
     body,
-    back,
-    side: body.section.across * girth,
-    axis: back - body.section.along * girth,
-    shoulder,
-    saddle: shoulder - EQUINE_SADDLE_BEHIND,
   };
   const worn = declareEquineTack(tack, props);
   const forms: readonly IEquineTackForm[] = [

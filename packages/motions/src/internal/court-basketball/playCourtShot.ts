@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanCustodyAimAngle,
   IAutoMovieMotionHumanCustodyAimAt,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,7 +14,7 @@ import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/cu
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import type { ILayeredAction } from "../layered-action/ILayeredAction";
 import { performLayered } from "../layered-action/performLayered";
 import { floorPoint } from "../locomotion/floorPoint";
 import { SIDES } from "../reference-frames/SIDES";
@@ -21,6 +22,17 @@ import { BASKETBALL_ACTION_CUTS } from "./BASKETBALL_ACTION_CUTS";
 import { ballHand, openHand } from "./courtHand";
 import { courtJump, type ICourtJump } from "./courtJump";
 import type { IBasketballGoalSpec } from "./IBasketballGoalSpec";
+
+/** The instants a shot names. */
+export type Instant =
+  | "start"
+  | "load"
+  | "gather"
+  | "flight"
+  | "release"
+  | "follow"
+  | "touchdown"
+  | "end";
 
 /** The keys of one hand's path, for either side. */
 type IShotKeys = Readonly<
@@ -76,21 +88,40 @@ export function playCourtShot(
   context: IAutoMovieMotionHumanActionContext,
   shot: ICourtShot,
 ): ReturnType<typeof performLayered> {
+  return performLayered<Instant>(context, declareCourtShot(shot));
+}
+
+/** Declare a shot: the jump, the lift of the held ball, its release and the landing. */
+export function declareCourtShot(shot: ICourtShot): ILayeredAction<Instant> {
   const { ball, keys, push, ground, air, recover, manner }: ICourtShot = shot;
   const landed: boolean = recover > 0;
   const { operations, airtime } = courtJump({ ...shot.jump, landed });
-  const carrying: readonly AutoMovieHumanSide[] = SIDES.filter(
-    (side) => context.entry.holds[side] === ball,
-  );
-  const shooting: AutoMovieHumanSide =
-    shot.hand ??
-    (carrying.length === 1
-      ? carrying[0]!
-      : AutoMovieMotionHumanDominance.hand(context));
   const target: ReturnType<typeof floorPoint> = floorPoint(shot.at);
+
+  /**
+   * State an operation for the shooting hand, which is the one named, the one
+   * that holds the ball, or the dominant hand.
+   */
+  function byShooter(
+    build: (shooting: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand<Instant>,
+  ): IAutoMovieMotionHumanOperand<Instant> {
+    return shot.hand !== undefined
+      ? build(shot.hand)
+      : {
+          type: "sided",
+          by: {
+            type: "holder",
+            prop: ball,
+            otherwise: { type: "dominant", limb: "hand" },
+          },
+          left: build("left"),
+          right: build("right"),
+        };
+  }
 
   /** Both hands on the ball share the shooting hand's place for its centre. */
   function carried(
+    shooting: AutoMovieHumanSide,
     side: AutoMovieHumanSide,
     key: "gather" | "lift" | "release",
   ): IAutoMovieMotionHumanEffectorGoal {
@@ -104,16 +135,7 @@ export function playCourtShot(
     );
   }
 
-  return performLayered<
-    | "start"
-    | "load"
-    | "gather"
-    | "flight"
-    | "release"
-    | "follow"
-    | "touchdown"
-    | "end"
-  >(context, {
+  return {
     family: shot.family,
     decisive: "release",
     ...(landed ? { interrupts: BASKETBALL_ACTION_CUTS } : {}),
@@ -140,51 +162,64 @@ export function playCourtShot(
         start: "start",
         end: "end",
       }),
-      ...SIDES.map((side) => {
-        const own: IShotKeys = side === shooting ? keys.shoot : keys.guide;
-        const held: boolean = carrying.includes(side);
-        return AutoMovieMotionHumanReach.arm({
-          side,
-          recourse: [],
-          stages: [
-            ...(
-              [
-                ["gather", "gather"],
-                ["lift", "flight"],
-                ["release", "release"],
-              ] as const
-            ).map(([key, start]) => ({
-              type: "goal" as const,
-              goal: held
-                ? carried(side, key)
-                : openHand(side, own[key][side], ball),
-              start,
-              ...(held ? { touch: true as const } : {}),
-            })),
-            {
-              type: "goal",
-              goal: openHand(side, own.follow[side], ball),
-              start: "follow",
-            },
-          ],
-          ...(landed ? { back: "end" } : {}),
-        });
-      }),
+      ...SIDES.map((side) =>
+        byShooter((shooting) => {
+          const own: IShotKeys = side === shooting ? keys.shoot : keys.guide;
+          function arm(held: boolean): IAutoMovieMotionHumanOperand<Instant> {
+            return AutoMovieMotionHumanReach.arm<Instant>({
+              side,
+              recourse: [],
+              stages: [
+                ...(
+                  [
+                    ["gather", "gather"],
+                    ["lift", "flight"],
+                    ["release", "release"],
+                  ] as const
+                ).map(([key, start]) => ({
+                  type: "goal" as const,
+                  goal: held
+                    ? carried(shooting, side, key)
+                    : openHand(side, own[key][side], ball),
+                  start,
+                  ...(held ? { touch: true as const } : {}),
+                })),
+                {
+                  type: "goal",
+                  goal: openHand(side, own.follow[side], ball),
+                  start: "follow",
+                },
+              ],
+              ...(landed ? { back: "end" } : {}),
+            });
+          }
+          return { type: "holdsProp", side, prop: ball, then: arm(true), otherwise: arm(false) };
+        })),
     ],
     effects: [
-      ...SIDES.map((side) =>
-        AutoMovieMotionHumanHand.shape<"start" | "release">({
+      ...SIDES.map(
+        (side): IAutoMovieMotionHumanOperand<Instant> => ({
+          type: "holdsProp",
           side,
-          shape: "flat",
-          start: carrying.includes(side) ? "release" : "start",
-        }),
-      ),
-      AutoMovieMotionHumanCustody.prepareLaunch({
+          prop: ball,
+          then: AutoMovieMotionHumanHand.shape<Instant>({
+            side,
+            shape: "flat",
+            start: "release",
+          }),
+          otherwise: AutoMovieMotionHumanHand.shape<Instant>({
+            side,
+            shape: "flat",
+            start: "start",
+          }),
+        })),
+      AutoMovieMotionHumanCustody.prepareLaunch<Instant>({
         prop: ball,
-        sides: carrying,
+        sides: SIDES,
+        holding: true,
         time: "release",
         aim: { ...shot.aim, target, tolerance: 0 },
       }),
     ],
-  });
+  };
 }

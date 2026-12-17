@@ -9,12 +9,13 @@ import type { IQuadrupedFragment } from "./IQuadrupedFragment";
  * The inner wall lies on the neck at the middle of each of its flat faces. The
  * lead keeps its length and runs to the animal's left, level or up to a hand.
  *
- * @param rise How far the lead's free end lies above the collar, metres.
+ * @param hand The height above the floor at which the lead's middle lies in a
+ *   hand, metres. Absent, the lead runs level.
  */
 export function declareQuadrupedLead(
   lead: Readonly<AutoMovieArchetypeQuadrupedLead.IParams>,
   neckRadius: number,
-  rise: number = 0,
+  hand?: number,
 ): IQuadrupedFragment<"lead"> {
   const outer: number = neckRadius + lead.thickness;
   const from: IAutoMovieModelAnchor = {
@@ -46,12 +47,17 @@ export function declareQuadrupedLead(
           radius: lead.leadRadius,
           from,
           to: {
-            part: "neck",
-            cast: {
-              from: { ...from, offset: { x: outer, y: rise } },
-              toward: { x: 1, y: 0, z: 0 },
-              stop: { distance: lead.leadLength, from },
-            },
+            ...from,
+            ...(hand === undefined
+              ? {}
+              : {
+                  until: {
+                    about: { x: 0, y: 0, z: 1 },
+                    point: { x: lead.leadLength / 2, y: 0, z: 0 },
+                    plane: { part: null, offset: { y: hand } },
+                  },
+                }),
+            reach: { x: lead.leadLength },
           },
         },
       },

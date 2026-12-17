@@ -57,13 +57,13 @@ export function declareRaceRail(
           radius,
         },
         spacing,
+        // One post and its rail weigh the stated mass together.
+        mass,
       },
     ],
     sites: [
       { id: "start", kind: "surface", at: { part: "post-0", align: { y: "min" } } },
     ],
-    // One post and its rail weigh the stated mass, and 202 stand round a mile
-    // at 8 m.
-    physics: { mass: 202 * mass, material: "aluminium" },
+    physics: { material: "aluminium" },
   };
 }

@@ -60,9 +60,8 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 import type { IHumanPlacementDependency } from "../performance-state/IHumanPlacementDependency";
 import type { IHumanPlacementSession } from "../performance-state/IHumanPlacementSession";
 import type { IHumanRecordedPlacement } from "../performance-state/IHumanRecordedPlacement";
-import { isFixedWorldFrameTarget } from "../reference-frames/isFixedWorldFrameTarget";
+import { isHumanWorldFrameTree } from "../reference-frames/isHumanWorldFrameTree";
 import { BLEND } from "./BLEND";
-import type { HumanPlacementClock } from "./HumanPlacementClock";
 import type { ICarrier } from "./ICarrier";
 import type { IPreparedPlacement } from "./IPreparedPlacement";
 import type { IEntered as IHumanSegmentCutEntered } from "./human-segment-cut/IEntered";
@@ -107,7 +106,7 @@ export function preparePlaceHumanIntent(
   reserveEntry?: IAutoMovieScheduleContext["reserveEntry"],
   settlementTrace?: IMotionSettlementBinding,
   armSlot?: IAlignedArmSlot,
-): (start: number, clock?: HumanPlacementClock) => IAutoMovieResult<
+): (start: number) => IAutoMovieResult<
   IAutoMovieIntentTiming,
   IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"],
   IAutoMovieIntentTiming | null
@@ -140,11 +139,11 @@ export function preparePlaceHumanIntent(
     entries,
     over,
   );
-  return (start: number, clock?: HumanPlacementClock) => {
+  return (start: number) => {
     const initialRecorded: number = meetings.records.length;
     const initialTimings: number = self.timings.length;
     try {
-      return place(start, clock);
+      return place(start);
     } catch (error) {
       if (!isHumanMotionAbort(error) || error.structural) throw error;
       meetings.truncate(initialRecorded);
@@ -180,7 +179,7 @@ export function preparePlaceHumanIntent(
         );
   }
 
-  function place(start: number, clock?: HumanPlacementClock): IAutoMovieResult<
+  function place(start: number): IAutoMovieResult<
     IAutoMovieIntentTiming,
     IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"],
     IAutoMovieIntentTiming | null
@@ -189,9 +188,9 @@ export function preparePlaceHumanIntent(
     const timings: number = self.timings.length;
     const prefix = entries.length;
     const pending = armSlot?.pending;
-    if (armSlot !== undefined && clock === undefined) delete armSlot.pending;
+    if (armSlot !== undefined) delete armSlot.pending;
     const armTrial: IAlignedArmTrial | undefined =
-      armSlot === undefined || over || clock !== undefined ? undefined :
+      armSlot === undefined || over ? undefined :
         trial ? { mode: "record" } :
           pending?.intent === intent && pending.start === start && pending.prefix === prefix
             ? pending.trial : undefined;
@@ -384,13 +383,6 @@ export function preparePlaceHumanIntent(
     const asked: number | undefined = over
       ? undefined
       : (initial?.value?.blend ?? BLEND);
-    if (trial && clock !== undefined) {
-      const entered = entry(start, asked);
-      const timing = clock(contextAt(entered).context);
-      return timing === undefined
-        ? incomplete(entered.posture.root)
-        : { success: true, value: timing };
-    }
     const session: IHumanPlacementSession | undefined = self.placement;
     const saved: IHumanRecordedPlacement | undefined =
       !trial && !over ? session?.reuse?.get(intent) : undefined;
@@ -846,7 +838,7 @@ export function preparePlaceHumanIntent(
       (motion.inputs.length === 0 || (!over && motion.inputs.every((
         { target },
       ): boolean =>
-        isFixedWorldFrameTarget(target) ||
+        isHumanWorldFrameTree(target) ||
         (target.type === "link" && (target.entity === undefined || target.entity === intent.subject)),
       )));
     const baseIndependent: boolean = fixedInputs &&
@@ -922,7 +914,7 @@ export function preparePlaceHumanIntent(
       eligible &&
       dependency === "performer" &&
       motion.inputs.every(({ target }): boolean =>
-        isFixedWorldFrameTarget(target) ||
+        isHumanWorldFrameTree(target) ||
         (target.type === "link" && (target.entity === undefined || target.entity === intent.subject)),
       )
     ) {

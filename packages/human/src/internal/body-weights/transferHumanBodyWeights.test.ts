@@ -13,6 +13,7 @@ import { createHumanBodyWeightDenseRows } from "./createHumanBodyWeightDenseRows
 import { decodeHumanBodyWeightSource } from "./decodeHumanBodyWeightSource";
 import { packHumanBodySkinWeights } from "./packHumanBodySkinWeights";
 import { prepareHumanBodyWeightSlotQuery } from "./prepareHumanBodyWeightSlotQuery";
+import { registerHumanBodyTemplate } from "./registerHumanBodyTemplate";
 import { transferHumanBodyWeights } from "./transferHumanBodyWeights";
 
 const SOURCE: ReturnType<typeof decodeHumanBodyWeightSource> =
@@ -157,7 +158,10 @@ test("a skin without a joint of the template's weights is refused", (): void => 
 
 test("registering the template onto itself reproduces every untruncated body row", (): void => {
   const query: ReturnType<typeof prepareHumanBodyWeightSlotQuery> =
-    prepareHumanBodyWeightSlotQuery(HUMAN_BODY_WEIGHTS_SOMA, LANDMARKS, 0.1);
+    prepareHumanBodyWeightSlotQuery(
+      registerHumanBodyTemplate(HUMAN_BODY_WEIGHTS_SOMA, LANDMARKS),
+      0.1,
+    );
   const scratch: IHumanBodyWeightSlotScratch = {
     values: new Float64Array(PALETTE.length),
     used: new Int32Array(PALETTE.length),

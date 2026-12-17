@@ -14,6 +14,9 @@ import { EQUINE_PACK_PAD } from "./EQUINE_PACK_PAD";
 import type { IEquinePackSaddleResult } from "./IEquinePackSaddleResult";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
+import { placeEquineAxis } from "./placeEquineAxis";
+import { placeEquineBack } from "./placeEquineBack";
+import { placeEquineBeside } from "./placeEquineBeside";
 import { placeEquineRump } from "./placeEquineRump";
 
 /**
@@ -24,7 +27,7 @@ import { placeEquineRump } from "./placeEquineRump";
  * The rigging's straps share its mass by their bars.
  */
 export function declareEquinePackSaddle(
-  { d, back, side: flank, saddle }: IEquineTackProps,
+  { d }: IEquineTackProps,
   size: Readonly<IEquinePackSaddleResult>,
 ): IEquineTackForm {
   const { strap: radius, arc: segments } = EQUINE_HARNESS_ESTIMATES;
@@ -32,32 +35,30 @@ export function declareEquinePackSaddle(
   const last: number = segments - 1;
   const run: number = size.across / 2;
   const chest: number = segments + 2;
-  // The cinch, the breast collar with its two ties, the breeching with its two
-  // hip straps, and the croup piece.
-  const bars: number = segments + (chest + 2) + (segments + 2) + 1;
-  const bar: number = (size.rigged - size.mass) / bars;
   const croup: IAutoMovieModelAnchor = {
     part: "tail",
     align: { y: "min" },
     axes: "model",
     offset: { y: d.croupClearance },
   };
-  const strap = { color, radius } as const;
+  // The pads carry the rigged weight, so the straps add none.
+  const strap = { color, radius, share: 0 } as const;
+  // The plane across the barrel at the saddle's middle.
+  const across: IAutoMovieModelAnchor = {
+    ...placeEquineAxis(),
+    facing: { out: { x: 0, y: 0, z: 1 } },
+  };
   return {
     parts: [
       ...EQUINE_HARNESS_SIDES.map(
         ([side, sign]): IAutoMovieModelElement => ({
           id: `pad-${side}`,
           color,
-          mass: size.mass / 2,
+          mass: size.rigged / 2,
           shape: {
             type: "drape",
             round: "trunk",
-            plane: {
-              part: null,
-              offset: { z: saddle },
-              facing: { out: { x: 0, y: 0, z: 1 } },
-            },
+            plane: across,
             out: { x: 0, y: 1, z: 0 },
             toward: { x: sign, y: 0, z: 0 },
             length: run,
@@ -70,15 +71,11 @@ export function declareEquinePackSaddle(
       {
         id: "cinch",
         color,
-        mass: segments * bar,
+        share: 0,
         shape: {
           type: "strap",
           round: "trunk",
-          plane: {
-            part: null,
-            offset: { z: saddle },
-            facing: { out: { x: 0, y: 0, z: 1 } },
-          },
+          plane: across,
           toward: { x: 0, y: -1, z: 0 },
           from: { part: `pad-left-${last}`, align: { x: "max", y: "min" } },
           to: { part: `pad-right-${last}`, align: { x: "max", y: "min" } },
@@ -90,7 +87,7 @@ export function declareEquinePackSaddle(
         // At the point of shoulder's height, from just behind each elbow.
         id: "breast",
         color,
-        mass: chest * bar,
+        share: 0,
         shape: {
           type: "strap",
           round: "trunk",
@@ -109,14 +106,14 @@ export function declareEquinePackSaddle(
       {
         id: "breeching",
         color,
-        mass: segments * bar,
+        share: 0,
         shape: {
           type: "strap",
           round: "hindquarters",
           plane: { ...placeEquineRump(), ...UPRIGHT },
           toward: { x: 0, y: 0, z: -1 },
-          from: placeEquineRump({ x: flank }),
-          to: placeEquineRump({ x: -flank }),
+          from: placeEquineBeside(placeEquineRump(), 1),
+          to: placeEquineBeside(placeEquineRump(), -1),
           radius,
           gap: EQUINE_PACK_BREECHING,
           segments,
@@ -129,7 +126,6 @@ export function declareEquinePackSaddle(
             {
               id: `breast-${side}`,
               ...strap,
-              mass: bar,
               from: {
                 part: `breast-${sign > 0 ? 0 : chest - 1}`,
                 align: end,
@@ -142,7 +138,6 @@ export function declareEquinePackSaddle(
             {
               id: `hip-${side}`,
               ...strap,
-              mass: bar,
               from: croup,
               to: {
                 part: `breeching-${sign > 0 ? 0 : last}`,
@@ -157,7 +152,6 @@ export function declareEquinePackSaddle(
       {
         id: "croup",
         ...strap,
-        share: (100 * bar) / d.mass,
         from: { part: null, contact: "tie" },
         to: croup,
       },
@@ -185,10 +179,7 @@ export function declareEquinePackSaddle(
         id: "tie",
         kind: "rein",
         symmetry: "round",
-        at: {
-          part: null,
-          offset: { y: back + radius, z: saddle - size.along / 2 },
-        },
+        at: placeEquineBack({ y: radius, z: -size.along / 2 }),
       },
     ],
     carried: { hindquarters: ["breeching", "hip-left", "hip-right"] },

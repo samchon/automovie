@@ -3,6 +3,7 @@ import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { declareEquineReins } from "./declareEquineReins";
+import { placeEquineBack } from "./placeEquineBack";
 
 /**
  * A bareback bridle: the two reins and a seat on the equid's own back where a
@@ -17,13 +18,7 @@ export function declareEquineBareback(
         {
           id: "seat",
           kind: "seat",
-          at: {
-            part: null,
-            offset: {
-              y: props.back,
-              z: props.saddle + EQUINE_SADDLE_BAREBACK / 2,
-            },
-          },
+          at: placeEquineBack({ z: EQUINE_SADDLE_BAREBACK / 2 }),
           depth: EQUINE_SADDLE_BAREBACK,
           width: EQUINE_SADDLE_SEAT_WIDTH,
           astride: true,

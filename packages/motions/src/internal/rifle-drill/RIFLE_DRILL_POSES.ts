@@ -1,5 +1,6 @@
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -11,8 +12,11 @@ const YAW_Z: (angle: number) => IAutoMovieQuaternion =
   AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 
 /**
- * Rifle `butt` poses for a right-handed shooter in the shooting shoulder's
- * aimed frame (`+Y` downrange, `+Z` world up, `+X` shooting side).
+ * Rifle `butt` poses for each shooting hand in the shooting shoulder's aimed
+ * frame (`+Y` downrange, `+Z` world up, `+X` right of the shooter). The left
+ * hand's poses state the right hand's across the sagittal plane: the lateral
+ * offset on the other side and the turn about `+Z` the other way, the pitch
+ * about `+X` unchanged.
  *
  * Each rotation carries `+Z` onto the desired `butt -> muzzle` bore line
  * (matching `FIREARM_POSES.ts`): `-90` degrees about `+X` maps `+Z` onto `+Y`
@@ -33,24 +37,51 @@ const YAW_Z: (angle: number) => IAutoMovieQuaternion =
  *   dip and no recoil kick.
  */
 export const RIFLE_DRILL_POSES: Readonly<
-  Record<"ready" | "aim" | "recoil" | "misfire", IAutoMovieRigidTransform>
+  Record<
+    AutoMovieHumanSide,
+    Readonly<
+      Record<"ready" | "aim" | "recoil" | "misfire", IAutoMovieRigidTransform>
+    >
+  >
 > = {
-  ready: {
-    position: { x: -0.05, y: 0.02, z: -0.14 },
-    rotation: AutoMovieCoreQuaternion.normalize(
-      AutoMovieCoreQuaternion.multiply(YAW_Z(15), PITCH_X(-62)),
-    ),
+  right: {
+    ready: {
+      position: { x: -0.05, y: 0.02, z: -0.14 },
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(YAW_Z(15), PITCH_X(-62)),
+      ),
+    },
+    aim: {
+      position: { x: -0.07, y: -0.04, z: 0.0 },
+      rotation: PITCH_X(-90),
+    },
+    recoil: {
+      position: { x: -0.07, y: -0.065, z: 0.01 },
+      rotation: PITCH_X(-84),
+    },
+    misfire: {
+      position: { x: -0.07, y: -0.04, z: 0.0 },
+      rotation: PITCH_X(-89.5),
+    },
   },
-  aim: {
-    position: { x: -0.07, y: -0.04, z: 0.0 },
-    rotation: PITCH_X(-90),
-  },
-  recoil: {
-    position: { x: -0.07, y: -0.065, z: 0.01 },
-    rotation: PITCH_X(-84),
-  },
-  misfire: {
-    position: { x: -0.07, y: -0.04, z: 0.0 },
-    rotation: PITCH_X(-89.5),
+  left: {
+    ready: {
+      position: { x: 0.05, y: 0.02, z: -0.14 },
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(YAW_Z(-15), PITCH_X(-62)),
+      ),
+    },
+    aim: {
+      position: { x: 0.07, y: -0.04, z: 0.0 },
+      rotation: PITCH_X(-90),
+    },
+    recoil: {
+      position: { x: 0.07, y: -0.065, z: 0.01 },
+      rotation: PITCH_X(-84),
+    },
+    misfire: {
+      position: { x: 0.07, y: -0.04, z: 0.0 },
+      rotation: PITCH_X(-89.5),
+    },
   },
 };

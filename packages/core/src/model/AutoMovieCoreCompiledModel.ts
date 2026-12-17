@@ -3,6 +3,7 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieCompiledModel,
   IAutoMovieCompiledModelReader,
+  IAutoMovieHingeResistance,
   IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -10,6 +11,7 @@ import type {
 
 import { prepareCompiledModel } from "../internal/model-compiler/pose/prepareCompiledModel";
 import { readModelJointMoment } from "../internal/model-compiler/properties/readModelJointMoment";
+import { readModelJointResistance } from "../internal/model-compiler/properties/readModelJointResistance";
 import { readModelMoment } from "../internal/model-compiler/properties/readModelMoment";
 import { siteModelContact } from "../internal/model-compiler/properties/siteModelContact";
 import { splitModel } from "../internal/model-compiler/properties/splitModel";
@@ -93,6 +95,32 @@ export namespace AutoMovieCoreCompiledModel {
     joint: Id,
   ): IAutoMovieResult<number, IAutoMovieArchetypeError, null> {
     return readModelJointMoment(model, joint);
+  }
+
+  /**
+   * What resists a turning joint at rest: the moment of inertia of what it
+   * carries, and the friction torque of a force measured at a site.
+   *
+   * @template Id The model's joint and site ids.
+   * @template Dimension The family's dimensions.
+   * @param model The compiled model.
+   * @param joint The joint's id.
+   * @param pull The force that just moves it and the site it was measured at.
+   * @returns The resistance, or the findings on the joint, the site or the force.
+   */
+  export function jointResistance<
+    Id extends string = string,
+    Dimension extends string = string,
+  >(
+    model: IAutoMovieCompiledModel<Id, Dimension>,
+    joint: Id,
+    pull: IAutoMovieCompiledModel.IPull<Id>,
+  ): IAutoMovieResult<
+    IAutoMovieHingeResistance,
+    IAutoMovieArchetypeError,
+    null
+  > {
+    return readModelJointResistance(model, joint, pull);
   }
 
   /**

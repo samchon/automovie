@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanFormationMember,
   IAutoMovieMotionHumanGroup,
   IAutoMovieMotionSpacingAvoiding,
+  IAutoMovieMotionSpacingWalker,
 } from "@automovie/interface";
 
 import { declareGroupFrames } from "./declareGroupFrames";
@@ -17,12 +18,13 @@ export function groupCrowd(
     props;
   return declareGroupFrames(ensemble, {
     type: "avoiding",
-    members: ensemble.members.map(
+    members: declareGroupWalker(ensemble).map(
       (
-        member: IAutoMovieMotionHumanEnsemble.IMember,
+        walker: IAutoMovieMotionSpacingWalker,
+        index: number,
       ): IAutoMovieMotionSpacingAvoiding.IMember => ({
-        ...declareGroupWalker(member),
-        goals: goals[member.index] ?? [],
+        ...walker,
+        goals: goals[index] ?? [],
       }),
     ),
     pace: declareGroupPace(ensemble, props.gait),
@@ -36,9 +38,7 @@ export function groupCrowd(
       : {
           together: groups.map(
             ({ members }: IAutoMovieMotionHumanEnsemble.IGroup): string[] =>
-              members.map(
-                (index: number): string => `${ensemble.input.id}.${index}`,
-              ),
+              members.map((index: number): string => `${ensemble.id}.${index}`),
           ),
         }),
   });

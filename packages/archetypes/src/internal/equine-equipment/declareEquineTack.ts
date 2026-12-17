@@ -58,7 +58,7 @@ export function declareEquineTack(
         mass: EQUINE_SIDE_SADDLE_WEIGHT,
       };
     case "surcingle":
-      return { forms: [declareEquineSurcingle(props)], mass: 0 };
+      return { forms: [declareEquineSurcingle()], mass: 0 };
     case "pack": {
       const size: Readonly<IEquinePackSaddleResult> = saddleEquinePack(
         props.d.withersHeight,

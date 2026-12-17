@@ -118,7 +118,8 @@ describe("garmentSeams", () => {
       assert.ok(nclose(mesh.flat[seam.a[hip]!]!.x, 1.25, 1e-14));
       assert.ok(nclose(mesh.flat[seam.b[hip]!]!.x, 0.25, 1e-14));
       assert.ok(nclose(mesh.masses.reduce((a, b) => a + b),
-        (2 + 1 / (8 * n * n)) / 4, 1e-13));
+        // The front's dart cuts out 0.2 × 0.3 / 2.
+        (1.97 + 1 / (8 * n * n)) / 4, 1e-13));
       assert.deepEqual(seam.a.map((j) => mesh.particles[j]), seam.b.map((j) => mesh.particles[j]));
     }
   });
@@ -174,11 +175,11 @@ describe("garmentSeams", () => {
     assert.match(refused.errors[0]!.reason, /nonmanifold|Collapsed/);
   });
 
-  it("pairs opposite half-edges, preserving both charts, dart area and open cycles through refinement", () => {
+  it("pairs opposite half-edges, preserving both charts and open cycles through refinement", () => {
     for (const n of [1, 3, 16]) {
       const mesh: IAutoMovieGarmentTopology = compile(pattern(n), [curve, side]);
-      // The convex and concave bulges cancel. The dart's fold is part of the two square metres.
-      assert.ok(nclose(mesh.masses.reduce((a: number, b: number): number => a + b), 0.5, 1e-13));
+      // The convex and concave bulges cancel. Two square metres less the dart's wedge of 0.03 remain.
+      assert.ok(nclose(mesh.masses.reduce((a: number, b: number): number => a + b), 0.25 * 1.97, 1e-13));
       assert.equal(mesh.rims.length, 2);
       assert.deepEqual(mesh.rims.map((rim) => [...new Set(rim.names)]).sort(), [["hem"], ["waist"]]);
       const stitch = mesh.seams[0]!;
@@ -218,8 +219,8 @@ describe("garmentSeams", () => {
       const result = AutoMovieCoreGarmentSeams.compile(pattern(1), [curve, side], 0.25, spacing);
       assert.ok(result.success, JSON.stringify(result));
       const mesh: IAutoMovieGarmentTopology = result.value;
-      // The fold keeps its mass, so the garment weighs its whole cut area.
-      assert.ok(nclose(mesh.masses.reduce((a, b) => a + b), 0.5, 1e-13));
+      // GarmentCode meshes no cloth between the legs, so the wedge has no mass.
+      assert.ok(nclose(mesh.masses.reduce((a, b) => a + b), 0.25 * 1.97, 1e-13));
       const faces: Map<string, number> = new Map();
       for (let i: number = 0; i < mesh.indices.length; ++i) {
         const a: number = mesh.particles[mesh.indices[i]!]!;

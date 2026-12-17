@@ -15,7 +15,7 @@ export function groupQueue(
     props;
   return declareGroupFrames(ensemble, {
     type: "advancing",
-    members: ensemble.members.map(declareGroupWalker),
+    members: declareGroupWalker(ensemble),
     exit,
     pace: declareGroupPace(ensemble, "walk"),
     start: time,

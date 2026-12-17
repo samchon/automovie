@@ -68,10 +68,13 @@ export interface IAutoMovieMotionFrameTargetProportional {
 /** The distances and turns of a proportional place. */
 export namespace IAutoMovieMotionFrameTargetProportional {
   /** A signed distance along one axis. */
-  export interface IDistance {
+  export interface IDistance extends ILength {
     /** The target whose origin the component is measured from; `of` when absent. */
     from?: IAutoMovieMotionFrameTarget;
+  }
 
+  /** A length stated in body measures, so that it fits every body. */
+  export interface ILength {
     /** Whose body the shares are of; the acting performer when absent. */
     person?: string;
 

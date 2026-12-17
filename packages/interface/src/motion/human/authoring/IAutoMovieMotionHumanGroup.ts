@@ -20,11 +20,16 @@ export namespace IAutoMovieMotionHumanGroup {
 
   /** A member's place in a moving formation. */
   export interface IStationProps {
-    /** The group. */
-    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
+    /** The group, as the performance's `performers` states it. */
+    ensemble: IAutoMovieMotionHumanEnsemble.IInput;
 
-    /** The member. */
-    member: IAutoMovieMotionHumanEnsemble.IMember;
+    /**
+     * The member's index in the group, from 0.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    member: number;
 
     /** The formation kept; the group's own when absent. */
     formation?: IAutoMovieMotionHumanFormation;
@@ -35,8 +40,8 @@ export namespace IAutoMovieMotionHumanGroup {
 
   /** Members walking or running to goals around one another. */
   export interface ICrowd {
-    /** The group. */
-    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
+    /** The group, as the performance's `performers` states it. */
+    ensemble: IAutoMovieMotionHumanEnsemble.IInput;
 
     /** Each member's goals in order, world metres, by member index. */
     goals: readonly (readonly IAutoMovieVector3[])[];
@@ -69,8 +74,11 @@ export namespace IAutoMovieMotionHumanGroup {
 
   /** A queue whose head leaves and whose others step up. */
   export interface IQueue {
-    /** The group, queued in member order from the head. */
-    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
+    /**
+     * The group, as the performance's `performers` states it, queued in member
+     * order from the head.
+     */
+    ensemble: IAutoMovieMotionHumanEnsemble.IInput;
 
     /** Where the head goes, world metres. */
     exit: IAutoMovieVector3;
@@ -84,8 +92,8 @@ export namespace IAutoMovieMotionHumanGroup {
 
   /** A wave of raised bodies passing through a seated crowd. */
   export interface IWave {
-    /** The group, in its seats. */
-    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
+    /** The group, as the performance's `performers` states it, in its seats. */
+    ensemble: IAutoMovieMotionHumanEnsemble.IInput;
 
     /** Where the wave starts, world metres. */
     from: IAutoMovieVector3;
@@ -118,8 +126,8 @@ export namespace IAutoMovieMotionHumanGroup {
 
   /** Hand clapping that falls into step and out of it. */
   export interface IApplause {
-    /** The group. */
-    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
+    /** The group, as the performance's `performers` states it. */
+    ensemble: IAutoMovieMotionHumanEnsemble.IInput;
 
     /** The film second the first member claps. */
     start: number;

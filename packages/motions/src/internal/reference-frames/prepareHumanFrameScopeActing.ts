@@ -61,7 +61,7 @@ export function prepareHumanFrameScopeActing(
     segment: (
       link: string,
       share: number,
-      face: IAutoMovieMotionFrameTargetSegment["face"],
+      face: IAutoMovieMotionFrameTargetSegment.Face | undefined,
     ): ReturnType<IHumanFrameEntityReader["segment"]> => {
       const read: (
         posture: IAutoMovieMotionHumanPosture,

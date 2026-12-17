@@ -2,6 +2,7 @@ import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovi
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
 import type { IAutoMovieMotionHumanPose } from "../posture/IAutoMovieMotionHumanPose";
 import type { IAutoMovieMotionHumanSupportShape } from "./IAutoMovieMotionHumanSupportShape";
 
@@ -147,6 +148,18 @@ export namespace IAutoMovieMotionHumanSupport {
      * contacts, and refuses the stance where it cannot. None when absent.
      */
     shape?: readonly IAutoMovieMotionHumanSupportShape[];
+
+    /**
+     * Included angles between displayed landmarks the stance fits, degrees, as
+     * a support key's `angles` do. None when absent.
+     */
+    angles?: readonly IAutoMovieMotionHumanFitGoals.IAngle[];
+
+    /**
+     * Where the centre of mass lies in the stance, as a support key's `centre`
+     * does; over the bearing contacts when absent.
+     */
+    centre?: IAutoMovieMotionHumanPose.IFitCentre;
 
     /**
      * The parts the stance lets go free: each lifts off the contact it bore by

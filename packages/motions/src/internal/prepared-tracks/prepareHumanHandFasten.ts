@@ -23,11 +23,11 @@ import type {
 
 import { AutoMovieMotionHumanHandFrame } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareSolveHumanPinch } from "../collider-placement/prepareSolveHumanPinch";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeometry } from "../fastening/prepare-human-fasten-geometry/IHumanFastenGeometry";
 import { prepare as prepareHumanFastenGeometryPrepare } from "../fastening/prepare-human-fasten-geometry/prepare";
 import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "../fastening/prepare-human-hand-turning-button/IHumanTurningButton";
@@ -434,8 +434,8 @@ export function prepareHumanHandFasten<Instant extends string>(
         until,
       )
     : laid;
-  const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-    AutoMovieMotionHumanEvaluator.prepareRead(context.body, {
+  const read: ReturnType<typeof evaluatorPrepareRead> =
+    evaluatorPrepareRead(context.body, {
       ...part,
       tracks: orderHumanTracks(part.tracks, part.inputs),
       end: phases.end,

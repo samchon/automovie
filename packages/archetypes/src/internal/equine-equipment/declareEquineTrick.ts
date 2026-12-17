@@ -7,28 +7,26 @@ import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
 import { EQUINE_SADDLE_TRICK } from "./EQUINE_SADDLE_TRICK";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
+import { placeEquineBack } from "./placeEquineBack";
+import { placeEquineBeside } from "./placeEquineBeside";
 
 /**
  * A trick rider's fittings on the riding saddle: a tall horn over the pommel, a
  * handhold on each side of it, a foot strap hanging on each side for the drags
  * and a hippodrome strap across the seat that a standing rider's feet go under.
  */
-export function declareEquineTrick({
-  d,
-  back,
-  side: flank,
-  saddle,
-}: IEquineTackProps): IEquineTackForm {
+export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
   const { deck, gripRise } = EQUINE_SADDLE_TREE_STOCK;
   const { horn, strap, hippodrome } = EQUINE_SADDLE_TRICK;
-  const top: number = back + deck;
-  const pommel: number = saddle + d.seatSize / 2;
+  // Heights from the top of the back, lengths ahead of the saddle's middle.
+  const top: number = deck;
+  const pommel: number = d.seatSize / 2;
   const half: number = EQUINE_SADDLE_SEAT_WIDTH / 2;
   const leather = { color: "#4a3324", share: 0 } as const;
-  const place = (x: number, y: number, z: number) => ({
-    part: null,
-    offset: { x, y, z },
-  });
+  const place = (x: number, y: number, z: number) =>
+    placeEquineBack({ x, y, z });
+  const hang = (sign: number, y: number) =>
+    placeEquineBeside(placeEquineBack({ y, z: pommel }), sign, 0.03);
   return {
     parts: declareBars([
       {
@@ -43,16 +41,16 @@ export function declareEquineTrick({
           id: `strap-${side}`,
           ...leather,
           radius: 0.008,
-          from: place(sign * (flank + 0.03), top - deck / 2, pommel),
-          to: place(sign * (flank + 0.03), top - strap, pommel),
+          from: hang(sign, top - deck / 2),
+          to: hang(sign, top - strap),
         }),
       ),
       {
         id: "hippodrome",
         ...leather,
         radius: 0.008,
-        from: place(-half, top + hippodrome, saddle),
-        to: place(half, top + hippodrome, saddle),
+        from: place(-half, top + hippodrome, 0),
+        to: place(half, top + hippodrome, 0),
       },
     ]),
     sites: [
@@ -89,7 +87,7 @@ export function declareEquineTrick({
       {
         id: "hippodrome",
         kind: "stirrup",
-        at: place(0, top, saddle),
+        at: place(0, top, 0),
         width: EQUINE_SADDLE_SEAT_WIDTH,
         length: hippodrome,
       },

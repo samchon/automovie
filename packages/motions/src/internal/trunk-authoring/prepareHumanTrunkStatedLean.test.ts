@@ -17,9 +17,9 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 import { prepareHumanTrunkStatedLean } from "./prepareHumanTrunkStatedLean";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
@@ -54,7 +54,7 @@ describe("prepareHumanTrunkStatedLean", async () => {
     const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] =
       requireMotionValue(prepareHumanTrunkStatedLean(context, props(12)));
     assert.ok(tracks.length > 0);
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(
+    const read = evaluatorPrepareRead(
       body,
       requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,

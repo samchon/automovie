@@ -20,6 +20,7 @@ const lifted = {
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   },
 } satisfies IAutoMovieMotionFrameTarget;
+const root = { type: "root" } satisfies IAutoMovieMotionFrameTarget;
 
 test("admits world-only composites and refuses a named leaf at any depth", (): void => {
   assert.equal(
@@ -32,6 +33,21 @@ test("admits world-only composites and refuses a named leaf at any depth", (): v
       of: lifted,
       plane: { type: "site", entity: "door", site: "sill" },
     }),
+    false,
+  );
+  assert.equal(
+    isHumanWorldFrameTree({ type: "mirror", of: root, plane: world }),
+    false,
+  );
+});
+
+test("reads a kept placement through all three of its frames", (): void => {
+  assert.equal(
+    isHumanWorldFrameTree({ type: "kept", of: lifted, from: world, to: world }),
+    true,
+  );
+  assert.equal(
+    isHumanWorldFrameTree({ type: "kept", of: lifted, from: world, to: root }),
     false,
   );
 });

@@ -22,8 +22,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 import type { HumanFrameAtResult } from "./HumanFrameAtResult";
@@ -76,16 +76,16 @@ function collider(
 const fixture = humanFixtureBody("m-average").then((body) => {
   const neutral = prepareStandPosture(body)(origin, 0);
   const context = motionActionContext(body, {}, { posture: neutral });
-  const resolve = AutoMovieMotionHumanPose.prepareResolve(context);
+  const resolve = prepareResolveHumanPosture(body);
   return {
     body, neutral, context,
-    bones: (posture: IAutoMovieMotionHumanPosture) => body.poseResolution.resolveMap(resolve(posture)),
+    bones: (posture: IAutoMovieMotionHumanPosture) => body.poseResolution.resolveMap(resolve(posture).pose),
   };
 });
 
 test("clears the trunk at the first sixteenth of a degree and carries the grip on the live posture", async (): Promise<void> => {
   const { body, neutral, context, bones } = await fixture;
-  const elbow = AutoMovieMotionHumanDefaults.number(context, { key: "carry.elbow" }).value;
+  const elbow = defaultsNumber(context, { key: "carry.elbow" }).value;
   const forearm = body.colliders.segments.filter((part) => part.bone === "rightLowerArm");
   const torso = body.colliders.segments.filter((part) => TRUNK.has(part.bone));
   const pairs = forearm.flatMap((arm) => torso.flatMap((trunk) =>
@@ -138,7 +138,7 @@ test("hangs a straight arm clear of its thigh and uses the prescribed sole on a 
   const m = body.measure;
   const clearance = Math.max(0, m.hipHalfWidth + m.thighRadius + m.handBreadth / 2 - m.shoulderHalfWidth);
   const degrees = (Math.asin(clearance / (m.upperArm + m.forearm)) * 180) / Math.PI;
-  const knee = AutoMovieMotionHumanDefaults.number(context, { key: "hang.knee" }).value;
+  const knee = defaultsNumber(context, { key: "hang.knee" }).value;
   const left = { ...neutral.limbs };
   delete left.leftArm;
   const rightLeg = { ...neutral.limbs };

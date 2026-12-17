@@ -9,6 +9,7 @@ import { distance } from "../../vectors/vector3/distance";
 import { dot } from "../../vectors/vector3/dot";
 import { normalize } from "../../vectors/vector3/normalize";
 import { subtract } from "../../vectors/vector3/subtract";
+import { type IModelOvalSize, sizeModelOval } from "../shapes/sizeModelOval";
 import type { IModelSkinSection } from "./IModelSkinSection";
 import type { ModelSegment } from "./joinModelBars";
 
@@ -20,6 +21,11 @@ import type { ModelSegment } from "./joinModelBars";
  * `subdivide_base` of Blender `d34ae78609` (`source/blender/modifiers/intern/
  * MOD_skin.cc`) interpolates `skin_modifier_radius` and the vertex groups. A bar
  * between two reaches keeps one section and follows its part alone.
+ *
+ * Two reaches that fill a bar are refused, as MoveIt 2 `5399d2990c`
+ * (BSD-3-Clause) refuses two corners no farther apart than the sum of their
+ * blend radii (`pilz_industrial_motion_planner/src/command_list_manager.cpp`,
+ * `checkRadiiForOverlap`).
  *
  * @param nodes The joints of the bars, as `joinModelBars` orders them.
  * @param body The axis of the body that buries the first end, if one does.
@@ -47,6 +53,7 @@ export function sectionModelChain(
       );
     return normalize(subtract(nodes[k + 1]!, nodes[k]!));
   });
+  const sizes: readonly IModelOvalSize[] = bars.map(sizeModelOval);
   const sections: IModelSkinSection[] = [];
   const first: IAutoMovieModelShapeSkin.IBar = bars[0]!;
   const last: IAutoMovieModelShapeSkin.IBar = bars[bars.length - 1]!;
@@ -56,7 +63,7 @@ export function sectionModelChain(
     const { within }: IAutoMovieModelShapeSkin.IFirst = before;
     if (within !== undefined)
       sections.push({
-        ...oval(first),
+        ...sizeModelOval(first),
         centre: bury(nodes[0]!, body!, within.depth),
         influences: [{ part: within.part, weight: 1 }],
       });
@@ -72,10 +79,11 @@ export function sectionModelChain(
   function blend(
     node: number,
     { reach, steps }: IAutoMovieModelShapeSkin.IBlend,
-    middle: IAutoMovieModelShapeSkin.IOval,
+    section: IAutoMovieModelShapeSkin.IOval,
     left: string,
     right: string,
   ): void {
+    const middle: IModelOvalSize = sizeModelOval(section);
     if (!(reach > 0 && Number.isInteger(steps) && steps > 0))
       throw new Error(
         `a blend needs a reach and whole steps, not ${reach} m in ${steps}`,
@@ -87,7 +95,7 @@ export function sectionModelChain(
     ) {
       const share: number = i / steps;
       const side: number = i < 0 ? node - 1 : Math.min(node, bars.length - 1);
-      const bar: IAutoMovieModelShapeSkin.IBar = bars[side]!;
+      const bar: IModelOvalSize = sizes[side]!;
       const near: number = 1 - Math.abs(share);
       sections.push({
         centre: addScaled(nodes[node]!, directions[side]!, share * reach),
@@ -107,20 +115,13 @@ export function sectionModelChain(
   }
 }
 
-function oval({
-  across,
-  along,
-}: IAutoMovieModelShapeSkin.IOval): IAutoMovieModelShapeSkin.IOval {
-  return { across, along };
-}
-
 /** The section at an end that passes into nothing. */
 function end(
   bar: IAutoMovieModelShapeSkin.IBar,
   centre: IAutoMovieVector3,
 ): IModelSkinSection {
   return {
-    ...oval(bar),
+    ...sizeModelOval(bar),
     centre,
     influences: [{ part: bar.part, weight: 1 }],
   };

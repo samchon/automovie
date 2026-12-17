@@ -1,49 +1,67 @@
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelCourseCircle } from "./IAutoMovieModelCourseCircle";
+import type { IAutoMovieModelCourseHelix } from "./IAutoMovieModelCourseHelix";
 import type { IAutoMovieModelCourseLine } from "./IAutoMovieModelCourseLine";
 import type { IAutoMovieModelCourseOval } from "./IAutoMovieModelCourseOval";
+import type { IAutoMovieModelCourseSpan } from "./IAutoMovieModelCourseSpan";
+import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
+import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
 
 /**
- * Parts repeated at equal steps along a course: the slats of a crib, the legs of
- * a stand, the posts of a rail with the bars between them.
+ * Parts repeated along a course with their joints and sites: the slats of a
+ * crib, the ribs of an umbrella, the posts of a rail with the bars between them.
  *
  * Each copy has a frame of its own, the frame of `at` moved and turned as its
  * course states. An anchor of a repeated part with `part: null` is read in that
  * frame, and one that names another repeated part reads the same copy of it.
  * Directions stated in the model's axes stay the model's.
  *
- * The copies of `post` are the parts `post-0`, `post-1` and so on, which other
- * parts, joints and sites name. A connection whose child is repeated is repeated
- * with it, and a part without one stands on its copy's frame.
+ * The copies of the part `post` are `post-0`, `post-1` and so on, which the rest
+ * of the model names. A connection whose child is repeated is repeated with it,
+ * and a part without one stands on its copy's frame.
  *
- * Eight ribs round a shaft, each held 12 mm from its axis, are `{ parts:
+ * Eight hinged ribs round a shaft, each held 12 mm from its axis, are `{ parts:
  * ["rib"], at: { part: "shaft", align: { y: "max" } }, course: { type: "circle"
- * }, count: 8 }` beside the connection `{ parent: { part: null, offset: { z:
- * 0.012 } }, child: { part: "rib", align: { y: "max" } } }`.
+ * }, count: 8, joints: [{ id: "rib", at: { part: "rib", align: { y: "max" } },
+ * carries: ["rib"], ... }] }` beside the connection `{ parent: { part: null,
+ * offset: { z: 0.012 } }, child: { part: "rib", align: { y: "max" } } }`.
  *
  * Follows `replicate` of MuJoCo's XML reference and the location lists of
  * build123d's `build_common.py`.
  */
 export interface IAutoMovieModelRepeat {
   /**
-   * Ids of the parts each copy holds.
+   * Ids of the parts each copy holds; absent where only joints or sites repeat,
+   * as the sites along a trunk do.
    *
-   * @minItems 1
    * @uniqueItems
    */
-  parts: readonly string[];
+  parts?: readonly string[];
 
-  /** Where the course lies; the model's own frame when absent. */
+  /**
+   * The joints of one copy. The copies of `rib` are `rib0`, `rib1` and so on; in
+   * them, the ids of these joints and sites and of the repeated parts read the
+   * same copy.
+   */
+  joints?: readonly IAutoMovieModelJoint[];
+
+  /** The sites of one copy, named as its joints are. */
+  sites?: readonly IAutoMovieModelSite[];
+
+  /** Where the course lies or starts; the model's own frame when absent. */
   at?: IAutoMovieModelAnchor;
 
-  /** The line the copies stand along. */
+  /** What the copies stand along. */
   course:
     | IAutoMovieModelCourseOval
     | IAutoMovieModelCourseCircle
-    | IAutoMovieModelCourseLine;
+    | IAutoMovieModelCourseHelix
+    | IAutoMovieModelCourseLine
+    | IAutoMovieModelCourseSpan;
 
   /**
-   * How many copies stand on a `circle` or `line`.
+   * How many copies a `circle`, `helix`, `span` or `line` has. A `line` with a `length`
+   * may leave it to its `spacing`, and an `oval` always does.
    *
    * @type uint32
    * @minimum 1
@@ -52,13 +70,27 @@ export interface IAutoMovieModelRepeat {
   count?: number;
 
   /**
-   * Distance from one copy to the next, metres, along an `oval` or a `line`
-   * without a `length`. Where the steps do not divide an oval, its last copy
-   * stands nearer to the first than this.
+   * From one copy to the next along an `oval` or a `line`: a distance in metres,
+   * or on a line the `most` or `least` that equal steps over its `length` may
+   * measure. Where the steps do not divide an oval, its last copy stands nearer
+   * to the first than this.
    *
    * @exclusiveMinimum 0
    */
-  spacing?: number;
+  spacing?:
+    | number
+    | IAutoMovieModelRepeat.IMost
+    | IAutoMovieModelRepeat.ILeast;
+
+  /**
+   * Distances between neighbouring copies on a `line`, each as a multiple of
+   * `spacing`, from the first pair on and again from the start when they run
+   * out: the black keys from A sharp up are `[2, 1, 2, 1, 1]` white keys apart.
+   * Beside a `count` and a `spacing` in metres.
+   *
+   * @minItems 1
+   */
+  pattern?: readonly number[];
 
   /**
    * Number of the first copy in the copies' names.
@@ -67,4 +99,45 @@ export interface IAutoMovieModelRepeat {
    * @default 0
    */
   first?: number;
+
+  /**
+   * The number of every copy in its names, in place of `first`, where they do
+   * not run on: the keys that are white.
+   *
+   * @uniqueItems
+   */
+  numbers?: readonly number[];
+
+  /**
+   * Mass the whole model has for each copy, kilograms, as a rail is weighed by
+   * the post. The sum over the copies is the model's mass and divides over all
+   * its parts as a stated one does, so `physics` states no `mass`, `massPer` or
+   * `density`.
+   *
+   * @minimum 0
+   */
+  mass?: number;
+}
+
+/** Limits that give the number of copies. */
+export namespace IAutoMovieModelRepeat {
+  /** The fewest equal steps that are no longer than this. */
+  export interface IMost {
+    /**
+     * Longest step, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    most: number;
+  }
+
+  /** The most equal steps that are no shorter than this. */
+  export interface ILeast {
+    /**
+     * Shortest step, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    least: number;
+  }
 }

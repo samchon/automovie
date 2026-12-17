@@ -26,7 +26,7 @@ const SEGMENTS: number = 8;
  * Both panels follow the fitted skirt of maria-korosteleva/GarmentCode
  * `d449629979` (MIT, Maria Korosteleva), `FittedSkirtPanel` in
  * `assets/garment_programs/skirt_paneled.py`, whose lines the steps name. What a
- * quarter's hip has over its waist goes to the side seam by the flare and to the
+ * quarter's hip has over its waist goes to the side seam by the hip's inclination and to the
  * dart for the rest (127-133 and 243-246). The back is longer over the hip, and
  * its side seams are eased into the front's there (359 and 237-238).
  *
@@ -138,6 +138,11 @@ export function declareSkirt(
       ...garmentLimits("", draft, ["length", "flare", "density", "spacing"], {
         above: 0,
         reason: "a measure is positive",
+      }),
+      ...garmentLimits("", draft, ["inclination", "lowAngle"], {
+        above: -90,
+        below: 90,
+        reason: "a lean from the plumb line stays under a right angle",
       }),
       {
         path: "hipDrop",

@@ -27,8 +27,6 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
-import { handoverCases } from "./handoverCases";
-import { handshakeCases } from "./handshakeCases";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { handlingGraspClearance } from "./internal/handlingGraspClearance";
 import { requireCapturePerformance } from "./internal/requireCapturePerformance";
@@ -38,7 +36,6 @@ import { requireCapturePerformance } from "./internal/requireCapturePerformance"
  * tests cannot show: whether a reach reads as reaching for a hand, whether the
  * fingers wrap the partner's hand, and whether the pump reads.
  *
- * - `handling-handshake-<pair>`: the handshake cases of `handshakeCases`.
  * - `handling-grasp-<body>`: the small woman, the average man and the tall man
  *   pick up a bottle (an upright 70 by 190 mm capsule) from a standing work
  *   surface 15 cm below their own elbow height, walk 0.6 m and put it on one 10
@@ -55,19 +52,7 @@ import { requireCapturePerformance } from "./internal/requireCapturePerformance"
  *   entering it, the bottle within 1 mm of its grip through the carry, the put
  *   down's place and uprightness, displayed right arm clearance from the
  *   body and bottle, ankle slip while handling, and the range of motion.
- * - `handling-handover-<giver>-<receiver>`: the small woman hands a bottle to the
- *   tall man, and an average man to another, standing at `handshake.gap`; key
- *   frames at the offer's start, `offered`, `gripClosed`, the shared hold,
- *   `release` and the end; the bottle is drawn where it is at each instant,
- *   its path is a trail and the chests' midpoint is marked. Verdicts: the
- *   release after the receiver's grip, the
- *   bottle's middle within 0.15 m of the chests' midpoint across the floor at
- *   the exchange (its height is the handover meeting's waist band), no
- *   jump of the bottle, the receiver's hold within 1 mm, no hand or forearm
- *   interpenetration beyond 10 mm (`HandOverlap`), ankle slip and the range of
- *   motion.
- * Parameter family: One case family (`handshake`, `grasp`, `handover`) or all when
- * absent.
+ * Parameter family: One case family (`grasp`) or all when absent.
  * Parameter bodies: The grasp's bodies; the small woman, the average man and
  * the tall man when absent.
  * Returns: The cases.
@@ -77,8 +62,6 @@ export function handlingCases(
   bodies: readonly string[] = ["f-small", "m-average", "m-tall"],
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
-  if (family === undefined || family === "handshake")
-    out.push(...handshakeCases());
   if (family === undefined || family === "grasp")
     for (const name of bodies) {
       const man: humanPolygonMan.IPolygonMan = MotionBodies.population(name);
@@ -411,12 +394,10 @@ export function handlingCases(
         ],
       });
     }
-  if (family === undefined || family === "handover")
-    out.push(...handoverCases());
   return out;
 }
 
 /*
  * The alternatives of `HandlingCasesFamily`'s site.
  */
-type HandlingCasesFamily = "handshake" | "grasp" | "handover";
+type HandlingCasesFamily = "grasp";

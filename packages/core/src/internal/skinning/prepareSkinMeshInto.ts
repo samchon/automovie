@@ -21,7 +21,8 @@ import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
  * et al. 2008's two-phase skinning. A vertex no scaled joint influences skins
  * exactly as without scale.
  * An optional fifth evaluation argument restricts writes to the listed
- * source vertices at their original offsets.
+ * source vertices at their original offsets. A sixth supplies the pose's
+ * corrective offsets where the caller holds them (`prepareSkinEvaluation`).
  *
  * @param mesh The skinned mesh.
  * @param rest The skeleton's rest bones.
@@ -37,6 +38,7 @@ export function prepareSkinMeshInto(
   morphWeights?: readonly (number | undefined)[],
   helperPoses?: readonly IAutoMovieHelperPose[],
   subset?: Int32Array,
+  offsets?: Float64Array,
 ) => Float64Array {
   if (mesh.skin === null)
     throw new Error("skinAutoMovieMesh needs a mesh with a skin");
@@ -49,12 +51,18 @@ export function prepareSkinMeshInto(
     morphWeights?: readonly (number | undefined)[],
     helperPoses?: readonly IAutoMovieHelperPose[],
     subset?: Int32Array,
+    offsets?: Float64Array,
   ): Float64Array => {
     if (out.length < size)
       throw new RangeError(
         `prepareSkinMeshInto output buffer needs ${size} entries, got ${out.length}`,
       );
-    place(posed, helperPoses)(subset, undefined, out, morphWeights);
+    place(posed, helperPoses, undefined, offsets)(
+      subset,
+      undefined,
+      out,
+      morphWeights,
+    );
     return out;
   };
 }

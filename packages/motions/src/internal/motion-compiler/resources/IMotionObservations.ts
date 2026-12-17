@@ -29,6 +29,5 @@ export interface IMotionObservations {
   readonly bind: (
     resources: IMotionResources,
     slot: number,
-    fields?: ReadonlySet<string>,
   ) => IMotionBoundResources;
 }

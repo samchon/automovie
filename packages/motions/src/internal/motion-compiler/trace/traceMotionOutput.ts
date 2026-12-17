@@ -101,7 +101,6 @@ export function traceMotionOutput(
     case "emit":
     case "flightImpact":
     case "human":
-    case "pickUpLift":
     case "leggedFootfalls":
     case "leggedMove":
     case "movement":

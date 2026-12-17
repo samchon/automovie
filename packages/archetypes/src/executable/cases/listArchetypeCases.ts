@@ -1,0 +1,95 @@
+import type { IArchetypeCase } from "./IArchetypeCase";
+import { aircraftCases } from "./aircraftCases";
+import { applianceCases } from "./applianceCases";
+import { ballCases } from "./ballCases";
+import { batCases } from "./batCases";
+import { bedCases } from "./bedCases";
+import { bicycleCases } from "./bicycleCases";
+import { breakageCases } from "./breakageCases";
+import { buildingAccessCases } from "./buildingAccessCases";
+import { carCases } from "./carCases";
+import { carriedCases } from "./carriedCases";
+import { cellFrontCases } from "./cellFrontCases";
+import { containerCases } from "./containerCases";
+import { courtCases } from "./courtCases";
+import { deckCases } from "./deckCases";
+import { deviceCases } from "./deviceCases";
+import { elevatorCases } from "./elevatorCases";
+import { dinghyCases } from "./dinghyCases";
+import { draggedCases } from "./draggedCases";
+import { fieldCases } from "./fieldCases";
+import { furnitureCases } from "./furnitureCases";
+import { glidingCases } from "./glidingCases";
+import { gymCases } from "./gymCases";
+import { helicopterCases } from "./helicopterCases";
+import { keyboardCases } from "./keyboardCases";
+import { lightingCases } from "./lightingCases";
+import { motorcycleCases } from "./motorcycleCases";
+import { mountedFixtureCases } from "./mountedFixtureCases";
+import { openingCases } from "./openingCases";
+import { outdoorCases } from "./outdoorCases";
+import { plumbingCases } from "./plumbingCases";
+import { pramCases } from "./pramCases";
+import { railCarriageCases } from "./railCarriageCases";
+import { seatCases } from "./seatCases";
+import { spacecraftCases } from "./spacecraftCases";
+import { streetFixtureCases } from "./streetFixtureCases";
+import { strikingCases } from "./strikingCases";
+import { tableCases } from "./tableCases";
+import { throwingCases } from "./throwingCases";
+import { transitBusCases } from "./transitBusCases";
+import { vaultingCases } from "./vaultingCases";
+import { wheelchairCases } from "./wheelchairCases";
+
+/**
+ * Every model case that states a promise, by name.
+ *
+ * Each family keeps its cases in a file of its own in this folder, named
+ * `<family>Cases.ts`, and is spread here with one line. A name repeated by two
+ * files would hide a case, so begin it with the family's.
+ */
+export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
+  return {
+    ...aircraftCases,
+    ...applianceCases,
+    ...ballCases,
+    ...batCases,
+    ...bedCases,
+    ...bicycleCases,
+    ...breakageCases,
+    ...buildingAccessCases,
+    ...carCases,
+    ...carriedCases,
+    ...cellFrontCases,
+    ...containerCases,
+    ...courtCases,
+    ...deckCases,
+    ...deviceCases,
+    ...elevatorCases,
+    ...dinghyCases,
+    ...draggedCases,
+    ...fieldCases,
+    ...furnitureCases,
+    ...glidingCases,
+    ...gymCases,
+    ...helicopterCases,
+    ...keyboardCases,
+    ...lightingCases,
+    ...motorcycleCases,
+    ...mountedFixtureCases,
+    ...openingCases,
+    ...outdoorCases,
+    ...plumbingCases,
+    ...pramCases,
+    ...railCarriageCases,
+    ...seatCases,
+    ...spacecraftCases,
+    ...streetFixtureCases,
+    ...strikingCases,
+    ...tableCases,
+    ...throwingCases,
+    ...transitBusCases,
+    ...vaultingCases,
+    ...wheelchairCases,
+  };
+}

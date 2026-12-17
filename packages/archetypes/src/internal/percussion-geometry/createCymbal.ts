@@ -1,5 +1,4 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelElement } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -63,24 +62,20 @@ export function createCymbal(
         },
         color: steel,
       },
-      ...[0, 120, 240].map(
-        (y, k): IAutoMovieModelElement => ({
-          id: `leg-${k + 1}`,
-          shape: {
-            type: "strut",
-            radius: leg,
-            from: { part: null, offset: { y: joint } },
-            to: {
-              part: null,
-              offset: { y: leg },
-              turn: { y },
-              reach: { z: 0.25 },
-            },
-            round: true,
-          },
-          color: steel,
-        }),
-      ),
+      {
+        id: "leg",
+        shape: {
+          type: "strut",
+          radius: leg,
+          from: { part: null, offset: { y: joint } },
+          to: { part: null, offset: { y: leg }, reach: { z: 0.25 } },
+          round: true,
+        },
+        color: steel,
+      },
+    ],
+    repeats: [
+      { parts: ["leg"], course: { type: "circle" }, count: 3, first: 1 },
     ],
     sites: [
       {

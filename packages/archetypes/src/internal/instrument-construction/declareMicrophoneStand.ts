@@ -1,7 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
-  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
@@ -30,24 +29,17 @@ export function declareMicrophoneStand(
     name: "microphone stand",
     dimensions,
     parts: [
-      ...[180, 300, 60].map(
-        (y, k): IAutoMovieModelElement => ({
-          id: `leg-${k + 1}`,
-          shape: {
-            type: "strut",
-            radius: leg / 2,
-            from: { part: null, offset: { y: hub } },
-            to: {
-              part: null,
-              offset: { y: leg / 2 },
-              turn: { y },
-              reach: { z: spread / 2 },
-            },
-            round: true,
-          },
-          color: "#2b2b2e",
-        }),
-      ),
+      {
+        id: "leg",
+        shape: {
+          type: "strut",
+          radius: leg / 2,
+          from: { part: null, offset: { y: hub } },
+          to: { part: null, offset: { y: leg / 2 }, reach: { z: spread / 2 } },
+          round: true,
+        },
+        color: "#2b2b2e",
+      },
       {
         id: "lower-tube",
         shape: {
@@ -86,6 +78,16 @@ export function declareMicrophoneStand(
         id: "clip",
         shape: { type: "box", width: 0.03, height: clip, depth: 0.03 },
         color: "#2b2b2e",
+      },
+    ],
+    // The first leg runs straight back from the boom, which points along +Z.
+    repeats: [
+      {
+        parts: ["leg"],
+        at: { part: null, turn: { y: 180 } },
+        course: { type: "circle" },
+        count: 3,
+        first: 1,
       },
     ],
     connections: [

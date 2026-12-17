@@ -3,8 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IModelOvalSize } from "../shapes/sizeModelOval";
+
 /** One oval section of a skin tube, placed in the model at rest. */
-export interface IModelSkinSection extends IAutoMovieModelShapeSkin.IOval {
+export interface IModelSkinSection extends IModelOvalSize {
   /** Its centre, metres. */
   readonly centre: IAutoMovieVector3;
 

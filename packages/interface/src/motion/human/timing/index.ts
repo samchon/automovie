@@ -10,6 +10,7 @@ export type * from "./IAutoMovieMotionHumanPhasesEntered";
 export type * from "./IAutoMovieMotionHumanPhasesFilm";
 export type * from "./IAutoMovieMotionHumanPhasesFrameTravel";
 export type * from "./IAutoMovieMotionHumanPhasesGripWidth";
+export type * from "./IAutoMovieMotionHumanPhasesOneFooted";
 export type * from "./IAutoMovieMotionHumanPhasesPaced";
 export type * from "./IAutoMovieMotionHumanPhasesPart";
 export type * from "./IAutoMovieMotionHumanPhasesRanged";

@@ -104,6 +104,18 @@ describe("tubeModelSkin", () => {
     }
   });
 
+  test("takes a dome by its share of the length through the sections", () => {
+    const bent: IModelSkinSection[] = [
+      section({ x: 0, y: 0, z: 0 }),
+      section({ x: 0, y: 3, z: 0 }),
+      section({ x: 0, y: 3, z: 5 }),
+    ];
+    assert.deepEqual(
+      tube(bent, { sides: 8, end: { share: 0.25 } }),
+      tube(bent, { sides: 8, end: 2 }),
+    );
+  });
+
   test("keeps both runs' width at a right-angled bend", () => {
     const mesh: IModelSkinMesh = tube(
       [

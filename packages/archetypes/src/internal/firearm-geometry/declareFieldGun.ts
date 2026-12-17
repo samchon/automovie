@@ -125,10 +125,10 @@ export function declareFieldGun(
         shape: {
           type: "strut",
           radius: FIELD_GUN_SCREW.bar / 2,
+          // It stands on the stock, straight under the base-ring.
           from: {
-            ...under,
-            facing: { out: { x: 0, y: -1, z: 0 } },
-            until: "stock",
+            part: "stock",
+            cast: { from: under, toward: { x: 0, y: -1, z: 0 } },
           },
           to: under,
         },
@@ -231,6 +231,7 @@ export function declareFieldGun(
           id: "screwRise",
           point: under,
           against: head,
+          step: 1,
           reversible: true,
         },
       },
@@ -318,8 +319,9 @@ export function declareFieldGun(
               FIELD_GUN_TUBE.bore / 4,
           },
           turn: { x: FIELD_GUN_VENT - 90 },
-          until: "tube/breech",
         },
+        // The breech wall along the vent, from the bore to the outside.
+        depth: { through: "tube/breech" },
       },
       {
         id: "primer",

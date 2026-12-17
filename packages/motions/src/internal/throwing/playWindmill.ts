@@ -51,7 +51,10 @@ const STRIDE = {
  * continuous arm, the forward follow-through and the drag of the pivot foot.
  * The stride foot lands 0.117 s before the release (mean of 53 pitchers; Werner
  * et al. 2005, https://doi.org/10.1177/0363546504269253). The other seconds and
- * the arm's places stage the pitch.
+ * the arm's places stage the pitch (provisional, missing: the seconds of an
+ * underhand windmill from the start of the windup to the top of its back swing,
+ * and of the follow-through after release; Werner et al. 2006 and Woo and Brown
+ * 1997 measure only the last 0.4 to 0.55 s before release).
  */
 export function playWindmill(
   context: IAutoMovieMotionHumanActionContext,
@@ -163,10 +166,10 @@ export function playWindmill(
     ],
     effects: [
       byHand((hand) => {
-        const prop: string | undefined =
-          delivery.prop ?? context.entry.holds[hand];
         return AutoMovieMotionHumanCustody.prepareLaunch({
-          ...(prop === undefined ? {} : { prop }),
+          ...(delivery.prop === undefined
+            ? { holding: true as const }
+            : { prop: delivery.prop }),
           ...(implement === undefined ? {} : { from: implement }),
           ...(attitude === undefined ? {} : { attitude }),
           sides: [hand],

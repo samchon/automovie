@@ -1,12 +1,12 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeWagon } from "../../vehicles/land/AutoMovieArchetypeWagon";
-import { boxBetween } from "../vehicle-structures/boxBetween";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
 import { declareCartGear } from "./declareCartGear";
 import { drawCart } from "./drawCart";
+import { placeCart } from "./placeCart";
 
 /** Four-wheeled wagon. */
 export function createWagonArchetype(
@@ -39,10 +39,7 @@ function declareWagon(
   const board: number = AutoMovieArchetypeCart.BOARD;
   const floor: number = d.wheelDiameter / 2 + bed;
   const half: number = d.width / 2;
-  const rear: number = (d.wheelbase - d.length) / 2;
-  const front: number = (d.wheelbase + d.length) / 2;
   const paint = { color: AutoMovieArchetypeCart.COLORS.coachPaint };
-  const wall = [floor, floor + d.bedDepth] as const;
   return [
     ...declareCartGear({
       wheelbase: d.wheelbase,
@@ -56,25 +53,42 @@ function declareWagon(
     }),
     {
       ...declareBoxes([
-        boxBetween("bed-floor", [-half, half], [floor - 0.04, floor], [rear, front], {
+        {
+          // Centred over the middle of the wheelbase.
+          id: "bed-floor",
+          size: [2 * half, 0.04, d.length],
+          on: placeCart(0, floor - 0.04, d.wheelbase / 2),
+          by: { y: "min" },
           color: AutoMovieArchetypeCart.COLORS.wood,
-        }),
-        boxBetween("bed-left", [half, half + board], wall, [rear, front], paint),
-        boxBetween("bed-right", [-half - board, -half], wall, [rear, front], paint),
-        boxBetween(
-          "bed-front",
-          [-half - board, half + board],
-          wall,
-          [front, front + board],
-          paint,
-        ),
-        boxBetween(
-          "bed-rear",
-          [-half - board, half + board],
-          wall,
-          [rear - board, rear],
-          paint,
-        ),
+        },
+        {
+          id: "bed-left",
+          size: [board, d.bedDepth, d.length],
+          on: { part: "bed-floor", align: { x: "max", y: "max" } },
+          by: { x: "min", y: "min" },
+          ...paint,
+        },
+        {
+          id: "bed-right",
+          size: [board, d.bedDepth, d.length],
+          on: { part: "bed-floor", align: { x: "min", y: "max" } },
+          by: { x: "max", y: "min" },
+          ...paint,
+        },
+        {
+          id: "bed-front",
+          size: [2 * (half + board), d.bedDepth, board],
+          on: { part: "bed-floor", align: { y: "max", z: "max" } },
+          by: { y: "min", z: "min" },
+          ...paint,
+        },
+        {
+          id: "bed-rear",
+          size: [2 * (half + board), d.bedDepth, board],
+          on: { part: "bed-floor", align: { y: "max", z: "min" } },
+          by: { y: "min", z: "max" },
+          ...paint,
+        },
       ]),
       sites: [
         {

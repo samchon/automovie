@@ -151,12 +151,8 @@ function bearing(
     },
   ];
   // The measured centre belongs to the body-scaled setting.
-  const behind: IAutoMovieMotionHumanVariation.IRange | undefined =
-    on === undefined && context.body.sex !== undefined
-      ? CENTRE[context.body.sex]
-      : undefined;
   const centre: Pick<IAutoMovieMotionHumanBase.ISupportKey<Instant>, "centre"> =
-    behind === undefined ? {} : { centre: { of: LINE, behind } };
+    on === undefined ? { centre: { of: LINE, behind: CENTRE } } : {};
   return AutoMovieMotionHumanBase.support<Instant>({
     contacts: [
       { ...AutoMovieMotionHumanFoot.entryContact(front), end: "half" },

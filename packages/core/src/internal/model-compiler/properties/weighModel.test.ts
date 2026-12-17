@@ -246,6 +246,8 @@ describe("weighModel", () => {
       [{ parts: ["a", "stated"], share: 0.5 }],
       [{ parts: ["ghost"], share: 0.5 }],
       [{ parts: ["a", "b"], share: -1 }],
+      [{ parts: ["a", "b"], share: 0.5, mass: 1 }],
+      [{ parts: ["a", "b"] }],
       [
         { parts: ["a", "b"], share: 0.25 },
         { parts: ["b"], share: 0.25 },
@@ -328,6 +330,88 @@ describe("weighModel", () => {
     );
   });
 
+  it("adds up the masses of parts and groups when no total is stated", () => {
+    const { own, masses } = weigh(
+      [
+        [cube("shaft"), at(0)],
+        [cube("sleeve", { density: 3 }), at(1)],
+        [cube("disc", { mass: 5 }), at(2)],
+      ],
+      { shares: [{ parts: ["shaft", "sleeve"], mass: 20 }] },
+    );
+    assert.equal(own, 25);
+    assert.deepEqual(masses, { shaft: 5, sleeve: 15, disc: 5 });
+    assert.deepEqual(
+      refuse(
+        [
+          [cube("disc", { mass: 5 }), at(0)],
+          [cube("shaft"), at(1)],
+        ],
+        {},
+      ),
+      ["mass"],
+    );
+  });
+
+  it("weighs a model by the metre of one part or the area of another", () => {
+    const beam: ModelOwnShape = { type: "box", width: 0.1, height: 0.2, depth: 3 };
+    const rail: Placed = [cube("rail"), at(5)];
+    assert.ok(
+      nclose(
+        weigh([[{ id: "beam", shape: beam }, at(0)], rail], {
+          massPer: { metre: 12, part: "beam", along: "z" },
+        }).own,
+        36,
+        1e-12,
+      ),
+    );
+    const deck: ModelOwnShape = { type: "cylinder", radius: 1.5, height: 0.05 };
+    assert.ok(
+      nclose(
+        weigh([[{ id: "deck", shape: deck }, at(0)], rail], {
+          massPer: { squareMetre: 60, part: "deck", across: "y" },
+        }).own,
+        60 * Math.PI * 1.5 ** 2,
+        1e-9,
+      ),
+    );
+  });
+
+  it("weighs a branch as its trunk's wood and leaves the rest to the crown", () => {
+    const branch: IAutoMovieModelElement = {
+      id: "branch",
+      shape: { type: "box", width: 0.5, height: 1, depth: 1 },
+      density: { as: "trunk" },
+    };
+    const tree = (trunk: Partial<IAutoMovieModelElement>) =>
+      weigh(
+        [
+          [cube("trunk", trunk), at(0)],
+          [branch, at(1)],
+          [cube("crown", trunk.share === undefined ? {} : { share: 1 }), at(2)],
+        ],
+        { mass: 10 },
+      ).masses;
+    assert.deepEqual(tree({ mass: 4 }), { trunk: 4, branch: 2, crown: 4 });
+    assert.deepEqual(tree({ density: 2 }), { trunk: 5, branch: 2.5, crown: 2.5 });
+    assert.deepEqual(tree({ share: 2 }), { trunk: 5, branch: 2.5, crown: 2.5 });
+  });
+
+  it("refuses a likeness to no solid part, or to another likeness", () => {
+    for (const as of ["nobody", "b", "a"])
+      assert.deepEqual(
+        refuse(
+          [
+            [cube("a", { density: { as } }), at(0)],
+            [cube("b", { density: { as: "c" } }), at(1)],
+            [cube("c"), at(2)],
+          ],
+          { mass: 1 },
+        ),
+        ["mass"],
+      );
+  });
+
   it("adds a nested model's own bodies to the stated mass", () => {
     const inner: IModelContext = place([[cube("core"), at(0, 0, 2)]], {
       mass: 4,
@@ -392,8 +476,10 @@ describe("weighModel", () => {
     const totals: [number[], Omit<IAutoMovieModelPhysics, "material">][] = [
       [[3], { mass: 2 }],
       [[1], { mass: 2 }],
-      [[1], {}],
       [[1], { mass: 1, density: 1 }],
+      [[1], { mass: 1, massPer: { metre: 1, part: "part0", along: "x" } }],
+      [[1], { massPer: { metre: -1, part: "part0", along: "x" } }],
+      [[1], { massPer: { metre: 1, part: "nobody", along: "x" } }],
       [[0], { mass: 0 }],
       [[1], { density: 0 }],
       [[1], { mass: Infinity }],

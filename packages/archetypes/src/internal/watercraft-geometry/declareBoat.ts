@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
+  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -70,18 +71,17 @@ export function declareBoat(
     name: string,
     [fromX, fromZ]: readonly [number, number],
     [toX, toZ]: readonly [number, number],
-  ): IBoxRow {
+  ): IAutoMovieModelElement {
     return {
       id: name,
-      size: [plank, d.depth, Math.hypot(toX - fromX, toZ - fromZ)],
-      on: {
-        ...foot(fromX, fromZ),
-        facing: {
-          out: { x: 0, y: 1, z: 0 },
-          along: { x: toZ - fromZ, y: 0, z: fromX - toX },
-        },
+      shape: {
+        type: "plate",
+        width: plank,
+        thickness: d.depth,
+        from: foot(fromX, fromZ),
+        to: foot(toX, toZ),
+        lies: "above",
       },
-      by: { y: "min", z: "min" },
       ...paint,
     };
   }
@@ -103,19 +103,6 @@ export function declareBoat(
       ...paint,
       surface: "wood",
     },
-    ...(
-      [
-        ["left", 1],
-        ["right", -1],
-      ] as const
-    ).flatMap(([side, sign]): IBoxRow[] => [
-      panel(
-        `side-${side}-aft`,
-        [sign * stern, -d.length / 2],
-        [(sign * d.beam) / 2, 0],
-      ),
-      panel(`side-${side}-fore`, [(sign * d.beam) / 2, 0], [0, d.length / 2]),
-    ]),
     {
       id: "stem",
       size: [post, ends, post],
@@ -154,6 +141,19 @@ export function declareBoat(
     dimensions,
     parts: [
       ...boxes.parts,
+      ...(
+        [
+          ["left", 1],
+          ["right", -1],
+        ] as const
+      ).flatMap(([side, sign]): IAutoMovieModelElement[] => [
+        panel(
+          `side-${side}-aft`,
+          [sign * stern, -d.length / 2],
+          [(sign * d.beam) / 2, 0],
+        ),
+        panel(`side-${side}-fore`, [(sign * d.beam) / 2, 0], [0, d.length / 2]),
+      ]),
       {
         id: "gunwale",
         shape: {

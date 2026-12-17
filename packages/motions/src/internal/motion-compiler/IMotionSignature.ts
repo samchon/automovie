@@ -17,8 +17,8 @@ export interface IMotionSignature {
     name: string, kind: IAutoMovieMotionParameter["type"], field: string, stage: "prepare" | "segment" | "live",
   ])[];
   readonly effect: boolean;
-  readonly result: "scalar" | "leggedTiming" | "leggedMove" | "ackermannDrive" | "clock" | "capture" | "flightLaunch" | "flightImpact" | "pickUpLift" | "output" | "invalid";
+  readonly result: "scalar" | "leggedTiming" | "leggedMove" | "ackermannDrive" | "clock" | "capture" | "flightLaunch" | "flightImpact" | "output" | "invalid";
   /** The producing law returns a native success or refusal as data. */
   readonly outcome?: boolean;
-  readonly operandKind?: "scalar" | "leggedTiming" | "leggedMove" | "flightLaunch" | "flightImpact" | "pickUpLift" | "outcome" | "movement" | "capture";
+  readonly operandKind?: "scalar" | "leggedTiming" | "leggedMove" | "flightLaunch" | "flightImpact" | "outcome" | "movement" | "capture";
 }

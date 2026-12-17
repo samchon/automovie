@@ -2,13 +2,13 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEnteredRoute,
-  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
 import type { IMatKey } from "./IMatKey";
-import { MAT_POSES } from "./MAT_POSES";
+import type { IMatPose } from "./IMatPose";
+import { MAT_OUTCOMES, MAT_POSES } from "./MAT_POSES";
 import { MAT_SALUTATION_POSES } from "./MAT_SALUTATION_POSES";
 import type { MatFamily } from "./MatFamily";
 
@@ -72,19 +72,27 @@ const RESTS: readonly (readonly [MatFamily, readonly Part[]])[] = [
   ["front", ["leftHand", "rightHand"]],
 ];
 
+/** An authored posture a stance stays nearest. */
+function posed(prefer: IAutoMovieMotionHumanPose.IBodyShape): IMatPose {
+  return { prefer };
+}
+
 /** One stance, moved into over `MOVE` unless stated. */
 function stance(
   event: string,
   contacts: readonly Contact[],
-  prefer: IAutoMovieMotionHumanPose.IBodyShape,
+  pose: IMatPose,
   free?: readonly Part[],
   duration: number = MOVE,
 ): Stance {
+  const { prefer, shape, angles }: IMatPose = pose;
   return {
     contacts,
-    prefer,
     duration,
     event,
+    ...(prefer === undefined ? {} : { prefer }),
+    ...(shape === undefined ? {} : { shape }),
+    ...(angles === undefined ? {} : { angles }),
     ...(free === undefined ? {} : { free }),
   };
 }
@@ -140,10 +148,10 @@ export namespace matStances {
     return [
       ...out,
       ...(from === null
-        ? [stance("palms", [...FEET, ...HANDS], hub === "ahead" ? MAT_POSES.crouch : MAT_POSES.crouchBack)]
+        ? [stance("palms", [...FEET, ...HANDS], hub === "ahead" ? MAT_OUTCOMES.crouch : MAT_OUTCOMES.crouchBack)]
         : hub === HUB[target]
           ? []
-          : [stance("turned", [...FEET, ...HANDS_DOWN], HUB[target] === "ahead" ? MAT_POSES.crouch : MAT_POSES.crouchBack)]),
+          : [stance("turned", [...FEET, ...HANDS_DOWN], HUB[target] === "ahead" ? MAT_OUTCOMES.crouch : MAT_OUTCOMES.crouchBack)]),
       ...down(target),
     ];
   }
@@ -158,7 +166,7 @@ export namespace matStances {
   export function leave(from: MatFamily, lead?: AutoMovieHumanSide): Stance[] {
     return [
       ...up(from, lead),
-      stance("stood", FEET, MAT_POSES.stood, ["leftHand", "rightHand"]),
+      stance("stood", FEET, posed(MAT_POSES.stood), ["leftHand", "rightHand"]),
     ];
   }
 
@@ -178,9 +186,9 @@ export namespace matStances {
   ): Stance[] {
     return Array.from({ length: count }, (_, i: number): Stance[] =>
       cycle.flatMap((key: IMatKey): Stance[] => {
-        const moved: Stance = stance(`${key.name}${i + 1}`, key.contacts, key.prefer, key.free, key.seconds ?? MOVE);
+        const moved: Stance = stance(`${key.name}${i + 1}`, key.contacts, key, key.free, key.seconds ?? MOVE);
         return key.top === true && hold > 0
-          ? [moved, stance(`${key.name}Held${i + 1}`, key.contacts, key.prefer, undefined, hold)]
+          ? [moved, stance(`${key.name}Held${i + 1}`, key.contacts, key, undefined, hold)]
           : [moved];
       }),
     ).flat();
@@ -206,7 +214,7 @@ export namespace matStances {
     return stance(
       key.name,
       key.contacts,
-      key.prefer,
+      key,
       key.free,
       key.seconds ?? MOVE,
     );
@@ -226,8 +234,10 @@ export namespace matStances {
   export function side(bearing: AutoMovieHumanSide, hold: number): Stance[] {
     const free: Part = bearing === "left" ? "rightHand" : "leftHand";
     const hand: Part = bearing === "left" ? "leftHand" : "rightHand";
-    const pose: IAutoMovieMotionHumanLieDown.IPose =
-      bearing === "left" ? MAT_POSES.sidePlankLeft : MAT_POSES.sidePlankRight;
+    const pose: IMatPose =
+      bearing === "left"
+        ? MAT_OUTCOMES.sidePlankLeft
+        : MAT_OUTCOMES.sidePlankRight;
     // A quarter turn toward the left (+yaw) lays a right-side plank's head
     // where the front support's was; a left-side plank turns right.
     const turn: number = bearing === "left" ? -90 : 90;
@@ -248,7 +258,7 @@ export namespace matStances {
       stance(
         "plank",
         [bear(hand), bear(free, true), bear("leftFoot", true), bear("rightFoot", true)],
-        MAT_POSES.plank,
+        MAT_OUTCOMES.plank,
       ),
     ];
   }
@@ -280,7 +290,7 @@ export namespace matStances {
       ...down("front"),
     ]);
     const stances: Stance[] = [
-      stance("lowered", FRONT, MAT_POSES.bottom),
+      stance("lowered", FRONT, MAT_OUTCOMES.bottom),
       stance("upward", FRONT, poses.upward),
       stance("downward", FRONT, poses.downward),
       ...(hold > 0 ? [stance("downwardHeld", FRONT, poses.downward, undefined, hold)] : []),
@@ -289,19 +299,26 @@ export namespace matStances {
         : [
             ...up("front").map(
               (step: Stance): Stance =>
-                step.event === "crouched" ? { ...step, event: "folded", prefer: poses.folded } : step,
+                step.event === "crouched" ? { ...step, event: "folded", ...poses.folded } : step,
             ),
             stance("reached", FEET, poses.raised, ["leftHand", "rightHand"]),
-            stance("stood", FEET, MAT_POSES.stood),
+            stance("stood", FEET, posed(MAT_POSES.stood)),
           ]),
     ];
     return { enter, stances };
   }
 
   /** The family's rest, by its contacts and posture. */
-  export function rest(target: MatFamily): Pick<Stance, "contacts" | "prefer"> {
-    const last: Stance = settle(target).at(-1)!;
-    return { contacts: last.contacts, prefer: last.prefer };
+  export function rest(
+    target: MatFamily,
+  ): Pick<Stance, "contacts" | "prefer" | "shape" | "angles"> {
+    const { contacts, prefer, shape, angles }: Stance = settle(target).at(-1)!;
+    return {
+      contacts,
+      ...(prefer === undefined ? {} : { prefer }),
+      ...(shape === undefined ? {} : { shape }),
+      ...(angles === undefined ? {} : { angles }),
+    };
   }
 
   /**
@@ -319,14 +336,14 @@ export namespace matStances {
           stance(
             "palms",
             [...FEET, onto("leftHand"), onto("rightHand")],
-            MAT_POSES.lean,
+            MAT_OUTCOMES.lean,
           ),
           stance(
             "stepBack",
             [...HANDS, bear("leftFoot", true), FEET[1]!],
-            MAT_POSES.inclinePlank,
+            MAT_OUTCOMES.plank,
           ),
-          stance("plank", [...HANDS, ...FEET_DOWN], MAT_POSES.inclinePlank),
+          stance("plank", [...HANDS, ...FEET_DOWN], MAT_OUTCOMES.plank),
         ];
       case "decline":
         // Back into the front support on the floor, then each foot lifted
@@ -334,7 +351,7 @@ export namespace matStances {
         // straight from the crouch would reach a leg's length past the
         // tucked one.
         return [
-          stance("palms", [...FEET, ...HANDS], MAT_POSES.crouch),
+          stance("palms", [...FEET, ...HANDS], MAT_OUTCOMES.crouch),
           ...down("front").map(
             (floor: Stance): Stance =>
               floor.event === "plank" ? { ...floor, event: "floorPlank" } : floor,
@@ -342,12 +359,12 @@ export namespace matStances {
           stance(
             "footUp",
             [...HANDS, onto("leftFoot"), FEET[1]!],
-            MAT_POSES.declinePlank,
+            MAT_OUTCOMES.plank,
           ),
           stance(
             "plank",
             [...HANDS, FEET[0]!, onto("rightFoot")],
-            MAT_POSES.declinePlank,
+            MAT_OUTCOMES.plank,
           ),
         ];
       case "front":
@@ -355,16 +372,16 @@ export namespace matStances {
           stance(
             "stepBack",
             [...HANDS, bear("leftFoot", true), FEET[1]!],
-            MAT_POSES.halfPlankLeft,
+            MAT_OUTCOMES.halfPlankLeft,
           ),
-          stance("plank", [...HANDS, ...FEET_DOWN], MAT_POSES.plank),
+          stance("plank", [...HANDS, ...FEET_DOWN], MAT_OUTCOMES.plank),
         ];
       case "quadruped":
         return [
           stance(
             "kneeled",
             [...HANDS, bear("leftKnee", true), bear("rightKnee", true)],
-            MAT_POSES.quadruped,
+            posed(MAT_POSES.quadruped),
             ["leftFoot", "rightFoot"],
           ),
         ];
@@ -379,7 +396,7 @@ export namespace matStances {
               bear("rightFoot", true),
               ...HANDS,
             ],
-            MAT_POSES.seated,
+            posed(MAT_POSES.seated),
           ),
           ...settle(target),
         ];
@@ -391,7 +408,7 @@ export namespace matStances {
     return stance(
       "propped",
       [bear("seat"), ...(lying ? FEET_DOWN : FEET), ...HANDS_DOWN],
-      MAT_POSES.seated,
+      posed(MAT_POSES.seated),
       lying ? ["back"] : undefined,
     );
   }
@@ -411,7 +428,7 @@ export namespace matStances {
               bear("leftFoot", true),
               bear("rightFoot", true),
             ],
-            MAT_POSES.hook,
+            posed(MAT_POSES.hook),
             ["leftHand", "rightHand"],
           ),
         ];
@@ -423,22 +440,20 @@ export namespace matStances {
           stance(
             "sat",
             [bear("seat"), bear("leftFoot", true), bear("rightFoot", true)],
-            MAT_POSES.vSit,
+            posed(MAT_POSES.vSit),
             ["leftHand", "rightHand"],
           ),
         ];
       case "front":
-        return [stance("plank", FRONT, MAT_POSES.plank)];
       case "incline":
-        return [stance("plank", FRONT, MAT_POSES.inclinePlank)];
       case "decline":
-        return [stance("plank", FRONT, MAT_POSES.declinePlank)];
+        return [stance("plank", FRONT, MAT_OUTCOMES.plank)];
       case "quadruped":
         return [
           stance(
             "kneeled",
             [...HANDS, bear("leftKnee"), bear("rightKnee")],
-            MAT_POSES.quadruped,
+            posed(MAT_POSES.quadruped),
             ["leftFoot", "rightFoot"],
           ),
         ];
@@ -457,12 +472,12 @@ export namespace matStances {
           stance(
             "stepIn",
             [...HANDS, bear("leftFoot", true), FEET[1]!],
-            MAT_POSES.inclinePlank,
+            MAT_OUTCOMES.plank,
           ),
           stance(
             "upright",
             [...HANDS, FEET[0]!, bear("rightFoot", true)],
-            MAT_POSES.lean,
+            MAT_OUTCOMES.lean,
           ),
         ];
       case "front":
@@ -472,12 +487,12 @@ export namespace matStances {
           stance(
             "stepIn",
             [...HANDS, bear(`${lead}Foot`, true), bear(`${trail}Foot`)],
-            lead === "left" ? MAT_POSES.halfPlankRight : MAT_POSES.halfPlankLeft,
+            lead === "left" ? MAT_OUTCOMES.halfPlankRight : MAT_OUTCOMES.halfPlankLeft,
           ),
           stance(
             "crouched",
             [...HANDS, bear(`${lead}Foot`), bear(`${trail}Foot`, true)],
-            MAT_POSES.crouch,
+            MAT_OUTCOMES.crouch,
           ),
         ];
       }
@@ -486,7 +501,7 @@ export namespace matStances {
           stance(
             "crouched",
             [...HANDS, bear("leftFoot", true), bear("rightFoot", true)],
-            MAT_POSES.crouch,
+            MAT_OUTCOMES.crouch,
             ["leftKnee", "rightKnee"],
           ),
         ];
@@ -494,7 +509,7 @@ export namespace matStances {
       case "seated":
         return [
           propped(from === "supine"),
-          stance("crouched", [...FEET, ...HANDS], MAT_POSES.crouchBack, [
+          stance("crouched", [...FEET, ...HANDS], MAT_OUTCOMES.crouchBack, [
             "seat",
           ]),
         ];

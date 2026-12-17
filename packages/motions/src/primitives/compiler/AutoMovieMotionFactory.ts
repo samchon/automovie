@@ -63,7 +63,7 @@ export namespace AutoMovieMotionFactory {
      * @throws TypeError for a foreign or copied reference.
      */
     define(
-      ...outputs: ISlot<(IAutoMovieMotionLaw["type"] & IAutoMovieMotionOutput["type"]) | "pickUp", Scope>[]
+      ...outputs: ISlot<IAutoMovieMotionLaw["type"] & IAutoMovieMotionOutput["type"], Scope>[]
     ): IAutoMovieMotionDefinition;
   }
 
@@ -95,8 +95,6 @@ export namespace AutoMovieMotionFactory {
 
   /** A field such as timing can name an input in one law and a producer in another. */
   type IOperands<P extends IParameters, Scope extends string> = Operands<{
-    readonly "pickUpLift.action": Name<P, "pickUp">;
-    readonly "pickUp.lift": ISlot<"pickUpLift", Scope>;
     readonly "ackermannDrive.vehicle": Name<P, "ackermannVehicle">;
     readonly "ackermannDrive.course": Name<P, "vehicleCourse">;
     readonly "flightLaunch.launch": Name<P, "flightLaunch">;

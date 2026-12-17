@@ -35,6 +35,7 @@ export function declareEquineStirrup({
   side,
   bar,
   tread,
+  ahead,
   width,
   drop,
   leathers,
@@ -154,8 +155,8 @@ export function declareEquineStirrup({
           ...metal,
           radius: steel,
           round: true,
-          from: { ...bar, offset: { ...bar.offset, z: tread.z - wrap } },
-          to: { ...bar, offset: { ...bar.offset, z: tread.z + wrap } },
+          from: bar(ahead - wrap),
+          to: bar(ahead + wrap),
         },
       ]),
       ...runs.map(
@@ -166,8 +167,7 @@ export function declareEquineStirrup({
             type: "strap",
             round: "trunk",
             plane: {
-              part: null,
-              offset: { z: tread.z + z },
+              ...tread(ahead + z),
               facing: { out: { x: 0, y: 0, z: 1 } },
             },
             toward: along,
@@ -182,7 +182,7 @@ export function declareEquineStirrup({
     ],
     connections: [
       {
-        parent: { part: null, offset: tread },
+        parent: tread(ahead),
         child: { part: prefix, align: { y: "max" } },
       },
       {

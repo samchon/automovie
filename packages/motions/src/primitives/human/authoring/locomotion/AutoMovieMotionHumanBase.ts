@@ -200,8 +200,26 @@ export namespace AutoMovieMotionHumanBase {
           { name: "seatContact", length: 0.5 },
           ...(crosses
             ? [
-                { name: "seated" as const, length: 0.6, fixed: true },
-                { name: "crossed" as const, length: hold - 0.6, still: true },
+                {
+                  name: "seated" as const,
+                  length: {
+                    type: "split",
+                    of: hold,
+                    lead: 0.6,
+                    take: "lead",
+                  } as const,
+                  fixed: true,
+                },
+                {
+                  name: "crossed" as const,
+                  length: {
+                    type: "split",
+                    of: hold,
+                    lead: 0.6,
+                    take: "rest",
+                  } as const,
+                  still: true,
+                },
               ]
             : [{ name: "seated" as const, length: hold, still: true }]),
         ],

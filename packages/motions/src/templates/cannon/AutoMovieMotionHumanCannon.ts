@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { CANNON_FRICTION_PRIMER_WIRE_TRAVEL } from "../../internal/cannon-drill/CANNON_FRICTION_PRIMER_WIRE_TRAVEL";
-import { CANNON_VENT_DEPTH } from "../../internal/cannon-drill/CANNON_VENT_DEPTH";
 import { cannonCrewMutualRecord } from "../../internal/cannon-drill/cannonCrewMutualRecord";
 import { prepareCannonDrillChain } from "../../internal/cannon-drill/prepareCannonDrillChain";
 import { AutoMovieMotionHumanAffordance } from "../../primitives/affordance/AutoMovieMotionHumanAffordance";
@@ -108,9 +107,8 @@ export namespace AutoMovieMotionHumanCannon {
     tip?: string;
 
     /**
-     * Insertion depth along the vent in metres, positive; defaults to the
-     * 6-pdr Model 1839-1844 breech wall depth along the 80-degree vent
-     * (`((10.3 - 3.67) / 2 in) / sin(80 deg)`, 1862 Ordnance Manual p. 19).
+     * Insertion depth along the vent in metres, positive; the vent socket's
+     * declared depth when absent.
      *
      * @exclusiveMinimum 0
      */
@@ -502,7 +500,7 @@ export namespace AutoMovieMotionHumanCannon {
             prop: wire,
             tip: tip ?? "face",
             into: { kind: "prop", subject: gun, point },
-            depth: depth ?? CANNON_VENT_DEPTH,
+            ...(depth === undefined ? {} : { depth }),
             withdraw: true,
           },
           ...rest,

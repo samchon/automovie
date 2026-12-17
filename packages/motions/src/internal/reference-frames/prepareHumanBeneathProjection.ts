@@ -10,7 +10,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { projectHumanTracks } from "../evaluator/projectHumanTracks";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { orderHumanTracks } from "../part-composition/orderHumanTracks";
@@ -64,8 +64,8 @@ export function prepareHumanBeneathProjection<Value>(
       delay: input.delay ?? 0,
     }),
   );
-  const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-    AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
+  const read: ReturnType<typeof evaluatorPrepareRead> =
+    evaluatorPrepareRead(context.body, motion);
   if (frames.length === 0)
     return (t: number): IObservation => ({
       success: true,

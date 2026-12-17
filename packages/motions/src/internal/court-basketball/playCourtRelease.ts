@@ -88,7 +88,15 @@ export function playCourtRelease(
     ) => IAutoMovieMotionHumanOperand<CourtReleaseInstant>,
   ): readonly IAutoMovieMotionHumanOperand<CourtReleaseInstant>[] {
     return hands === "both"
-      ? SIDES.map((side) => act(side, context.entry.holds[side] === ball))
+      ? SIDES.map(
+          (side): IAutoMovieMotionHumanOperand<CourtReleaseInstant> => ({
+            type: "holdsProp",
+            side,
+            prop: ball,
+            then: act(side, true),
+            otherwise: act(side, false),
+          }),
+        )
       : [actWithHolder(ball, hands.one, (side) => act(side, true))];
   }
   function launch(
@@ -97,6 +105,7 @@ export function playCourtRelease(
     return AutoMovieMotionHumanCustody.prepareLaunch<CourtReleaseInstant>({
       prop: ball,
       sides,
+      ...(hands === "both" ? { holding: true as const } : {}),
       time: "stroke",
       aim,
     });
@@ -180,7 +189,7 @@ export function playCourtRelease(
           start: held ? "stroke" : "start",
         })),
       hands === "both"
-        ? launch(SIDES.filter((side) => context.entry.holds[side] === ball))
+        ? launch(SIDES)
         : actWithHolder(ball, hands.one, (side) => launch([side])),
     ],
   });

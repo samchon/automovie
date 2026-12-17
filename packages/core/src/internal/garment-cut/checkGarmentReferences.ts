@@ -80,6 +80,18 @@ export function checkGarmentReferences(
         case "meet":
           points(...one.a, ...one.b);
           break;
+        case "clamp":
+          points(one.point);
+          figures(one.minimum, one.maximum);
+          if (one.minimum === undefined && one.maximum === undefined)
+            refuse(`${axis}.points[${one.id}]`, one, "one of `minimum` and `maximum` states a level");
+          break;
+        case "tangent":
+          points(one.from, one.to);
+          figures(one.start, one.end);
+          if (one.start === undefined && one.end === undefined)
+            refuse(`${axis}.points[${one.id}]`, one, "one of `start` and `end` states a direction");
+          break;
         case "cross":
           curve(one.curve);
           figures(one.x, one.y);

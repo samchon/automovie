@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 import { resolveRelativeHumanReferencePoint } from "./resolveRelativeHumanReferencePoint";
-
-const identity = { x: 0, y: 0, z: 0, w: 1 };
 
 describe("resolveRelativeHumanReferencePoint", async () => {
   const base = await humanFixtureBody("m-average");
@@ -33,20 +33,21 @@ describe("resolveRelativeHumanReferencePoint", async () => {
 
   test("fixes a world point, and offsets a performer or stature point from the root", () => {
     const at = { x: 0.5, y: 1, z: -0.25 };
-    assert.deepEqual(resolveRelativeHumanReferencePoint(context, { kind: "point", at, frame: "world" }), {
-      type: "world",
-      transform: { position: at, rotation: identity },
-    });
-    assert.deepEqual(resolveRelativeHumanReferencePoint(context, { kind: "point", at, frame: "performer" }), {
-      type: "offset",
-      of: { type: "root" },
-      transform: { position: at, rotation: identity },
-    });
-    assert.deepEqual(resolveRelativeHumanReferencePoint(context, { kind: "point", at, frame: "stature" }), {
-      type: "offset",
-      of: { type: "root" },
-      transform: { position: { x: 1, y: 2, z: -0.5 }, rotation: identity },
-    });
+    const { x, y, z } = context.entry.posture.root;
+    for (const [frame, expected] of [
+      ["world", at],
+      ["performer", { x: x + 0.5, y: y + 1, z: z - 0.25 }],
+      ["stature", { x: x + 1, y: y + 2, z: z - 0.5 }],
+    ] as const) {
+      const { position } = requireMotionValue(
+        prepareHumanFrameReader(
+          context,
+          resolveRelativeHumanReferencePoint(context, { kind: "point", at, frame }),
+        )().at(0),
+      );
+      for (const axis of ["x", "y", "z"] as const)
+        assert.ok(Math.abs(position[axis] - expected[axis]) < 1e-12);
+    }
   });
 
   test("falls back to the place ahead for no target", () => {

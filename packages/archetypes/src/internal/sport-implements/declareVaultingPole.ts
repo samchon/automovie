@@ -59,7 +59,6 @@ export function declareVaultingPole(
         id: "bend",
         part: "link",
         length: top,
-        fixed: "to",
         about: { x: 1, y: 0, z: 0 },
         shortest: VAULTING_POLE_BREAK,
         longest: VAULTING_POLE_TOLERANCE,
@@ -90,6 +89,7 @@ export function declareVaultingPole(
           id: name,
           kind: "handle",
           symmetry: "round",
+          materialPart: "link",
           at: {
             part: "link",
             align: { y: "min" },

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPartSupport,
 } from "@automovie/interface";
@@ -18,6 +19,23 @@ export function declareSitting<Instant extends string>(
 ): IAutoMovieMotionHumanPartSupport<Instant> {
   const { times, seat }: typeof props = props;
   const crosses: boolean = props.legs === "crossed";
+  const crossed: Instant | undefined = crosses ? times.crossed : undefined;
+  const across: IAutoMovieMotionHumanBase.ISupportContact<Instant>[] =
+    crossed === undefined
+      ? []
+      : [
+          {
+            effector: { type: "foot", side: "left" },
+            target: {
+              type: "proportional",
+              of: { type: "link", link: "rightFoot" },
+              axes: "heading",
+              x: { shares: { hipHalfWidth: -0.8 } },
+              z: { shares: { hipHalfWidth: 1.2 } },
+            },
+            start: crossed,
+          },
+        ];
   return {
     type: "support",
     props: {
@@ -29,24 +47,13 @@ export function declareSitting<Instant extends string>(
         { effector: { type: "foot", side: "right" } },
         {
           effector: { type: "pelvis" },
-          target: "at" in seat && !("type" in seat) ? { type: "seat", seat } : seat,
+          target:
+            "type" in seat
+              ? (seat as IAutoMovieMotionFrameTarget)
+              : { type: "seat", seat },
           start: times.contact,
         },
-        ...(crosses && times.crossed !== undefined
-          ? [
-              {
-                effector: { type: "foot", side: "left" } as const,
-                target: {
-                  type: "proportional",
-                  of: { type: "link", link: "rightFoot" },
-                  axes: "heading",
-                  x: { shares: { hipHalfWidth: -0.8 } },
-                  z: { shares: { hipHalfWidth: 1.2 } },
-                } as const,
-                start: times.crossed,
-              },
-            ]
-          : []),
+        ...across,
       ],
       keys: [
         ...(times.forward === undefined

@@ -13,6 +13,7 @@ import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { actBySide } from "../guard-pose/actBySide";
 import { performLayered } from "../layered-action/performLayered";
 import { FORM_PLACES, guardPlace } from "./FORM_PLACES";
 import { holdForm } from "./holdForm";
@@ -167,7 +168,6 @@ function playTaiChiPush(context: Context): ReturnType<typeof performLayered> {
 
 /** Stand forward over one foot with both fists chambered. */
 function playFrontStance(context: Context): ReturnType<typeof performLayered> {
-  const lead: AutoMovieHumanSide = leadFoot(context);
   const share = { type: "range", range: RANGES.frontWeight } as const;
   return perform(context, {
     phases: [
@@ -175,15 +175,16 @@ function playFrontStance(context: Context): ReturnType<typeof performLayered> {
       { name: "ready", length: context.params.hold ?? 1, still: true },
       { name: "relax", length: STEP },
     ],
-    stance: stepStance({
-      lead,
-      z: { shares: { stature: 1 }, factor: RANGES.frontStride },
-      lift: 0.03,
-      weight: [
-        { time: "ready", side: lead, share },
-        { time: "relax", side: lead, share },
-      ],
-    }),
+    stance: byLead(context, (lead) =>
+      stepStance({
+        lead,
+        z: { shares: { stature: 1 }, factor: RANGES.frontStride },
+        lift: 0.03,
+        weight: [
+          { time: "ready", side: lead, share },
+          { time: "relax", side: lead, share },
+        ],
+      })),
     arms: {
       shape: "fist",
       elbow: "tucked",
@@ -201,8 +202,6 @@ function playPhrase(
   kind: Kind,
 ): ReturnType<typeof performLayered> {
   const form: IForm = FORM[kind];
-  const lead: AutoMovieHumanSide = leadFoot(context);
-  const outward: number = lead === "left" ? 1 : -1;
   const [ready, forward, back] = form.weight;
   function paced(seconds: number): IAutoMovieMotionHumanPhases.Length {
     return { type: "range", range: RANGES.tempo, share: seconds };
@@ -215,46 +214,53 @@ function playPhrase(
       { name: "strokeEnd", length: context.params.hold ?? 1, still: true },
       { name: "relax", length: paced(form.step) },
     ],
-    stance: stepStance({
-      lead,
-      ...(form.lateral
-        ? {
-            x: {
-              from: {
-                type: "site",
-                site: lead === "left" ? "ballLeft" : "ballRight",
+    stance: byLead(context, (lead) => {
+      const outward: number = lead === "left" ? 1 : -1;
+      return stepStance({
+        lead,
+        ...(form.lateral
+          ? {
+              x: {
+                from: {
+                  type: "site",
+                  site: lead === "left" ? "ballLeft" : "ballRight",
+                },
+                shares: { stature: outward * form.stride },
+                factor: RANGES.depth,
               },
-              shares: { stature: outward * form.stride },
-              factor: RANGES.depth,
-            },
-          }
-        : {
-            // A step back goes behind the middle of the stance.
-            ...(form.stride < 0
-              ? { x: { shares: { hipHalfWidth: outward } } }
-              : {}),
-            z: { shares: { stature: form.stride }, factor: RANGES.depth },
-          }),
-      lift: form.lift ?? 0.025,
-      depth: {
-        type: "knee",
-        degrees: { type: "range", range: RANGES.depth, share: form.knee },
-      },
-      weight: [
-        shiftTo("ready", lead, ready),
-        shiftTo("stroke", lead, ready + forward),
-        shiftTo("strokeEnd", lead, ready + forward - back),
-        shiftTo("relax", lead, ready + forward - back),
-      ],
+            }
+          : {
+              // A step back goes behind the middle of the stance.
+              ...(form.stride < 0
+                ? { x: { shares: { hipHalfWidth: outward } } }
+                : {}),
+              z: { shares: { stature: form.stride }, factor: RANGES.depth },
+            }),
+        lift: form.lift ?? 0.025,
+        depth: {
+          type: "knee",
+          degrees: { type: "range", range: RANGES.depth, share: form.knee },
+        },
+        weight: [
+          shiftTo("ready", lead, ready),
+          shiftTo("stroke", lead, ready + forward),
+          shiftTo("strokeEnd", lead, ready + forward - back),
+          shiftTo("relax", lead, ready + forward - back),
+        ],
+      });
     }),
-    turns: [
-      ...turnAway(lead, form.turn[0], "start", "ready"),
-      ...turnAway(lead, form.turn[1], "stroke", "strokeEnd"),
-    ],
+    turns: ([
+      [form.turn[0], "start", "ready"],
+      [form.turn[1], "stroke", "strokeEnd"],
+    ] as const)
+      .filter(([degrees]) => degrees !== 0)
+      .map(([degrees, start, time]) =>
+        byLead(context, (lead) => turnAway(lead, degrees, start, time))),
     arms: {
       shape: form.arms === "taiChi" ? "flat" : "fist",
       elbow: form.arms === "taiChi" ? "front" : "tucked",
-      stages: (side) => carryPhrase(form.arms, side, lead),
+      stages: (side, lead) => carryPhrase(form.arms, side, lead),
+      leading: true,
     },
   });
 }
@@ -304,8 +310,14 @@ interface IFormDeclaration {
     /** Where both elbows bend. */
     elbow: "tucked" | "front";
 
-    /** The places one arm passes. */
-    stages: (side: AutoMovieHumanSide) => readonly Stage[];
+    /** The places one arm passes, given the leading foot. */
+    stages: (
+      side: AutoMovieHumanSide,
+      lead: AutoMovieHumanSide,
+    ) => readonly Stage[];
+
+    /** Whether the places follow the leading foot. */
+    leading?: true;
   };
 }
 
@@ -319,30 +331,42 @@ function perform(
     interrupts: CUTS,
     timing: { phases, ...(manner === undefined ? {} : { manner }) },
     body: [stance, ...turns],
-    limbs:
-      arms === undefined
-        ? []
-        : SIDES.map((side) =>
-            AutoMovieMotionHumanReach.arm<string>({
-              side,
-              stages: arms.stages(side),
-              back: "end",
-              shape: arms.shape,
-              elbow: { type: "preset", preset: arms.elbow },
-              // The form holds its stance: no arm recruits a lean or a step.
-              recourse: [],
-            })),
+    limbs: arms === undefined ? [] : declareArms(context, arms),
   });
 }
 
-/** The leading foot: the one opposite the dominant hand unless it is named. */
-function leadFoot(context: Context): AutoMovieHumanSide {
-  return (
-    context.params.lead ??
-    AutoMovieMotionHumanDominance.other(
-      AutoMovieMotionHumanDominance.hand(context),
-    )
-  );
+/** Both arms through the places the form gives them. */
+function declareArms(
+  context: Context,
+  arms: NonNullable<IFormDeclaration["arms"]>,
+): IAutoMovieMotionHumanOperand<string>[] {
+  return SIDES.map((side) => {
+    function arm(lead: AutoMovieHumanSide): IAutoMovieMotionHumanOperand<string> {
+      return AutoMovieMotionHumanReach.arm<string>({
+        side,
+        stages: arms.stages(side, lead),
+        back: "end",
+        shape: arms.shape,
+        elbow: { type: "preset", preset: arms.elbow },
+        // The form holds its stance: no arm recruits a lean or a step.
+        recourse: [],
+      });
+    }
+    return arms.leading === true ? byLead(context, arm) : arm("left");
+  });
+}
+
+/**
+ * State an operation for the leading foot, which is the one named, else the
+ * foot opposite the dominant hand.
+ */
+function byLead(
+  context: Context,
+  build: (lead: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand<string>,
+): IAutoMovieMotionHumanOperand<string> {
+  return context.params.lead !== undefined
+    ? build(context.params.lead)
+    : actBySide({ type: "dominant", limb: "hand", other: true }, build);
 }
 
 /** Stand the hips a share of the way from the rear foot to the lead one. */
@@ -364,16 +388,13 @@ function turnAway(
   degrees: number,
   start: string,
   time: string,
-): readonly IAutoMovieMotionHumanOperand<string>[] {
-  if (degrees === 0) return [];
-  return [
-    AutoMovieMotionHumanTrunk.turn<string>({
-      start,
-      end: "end",
-      rise: { start, end: time },
-      fall: { start: "relax", end: "end" },
-      by: { type: "yaw", degrees: lead === "left" ? -degrees : degrees },
-      righting: true,
-    }),
-  ];
+): IAutoMovieMotionHumanOperand<string> {
+  return AutoMovieMotionHumanTrunk.turn<string>({
+    start,
+    end: "end",
+    rise: { start, end: time },
+    fall: { start: "relax", end: "end" },
+    by: { type: "yaw", degrees: lead === "left" ? -degrees : degrees },
+    righting: true,
+  });
 }

@@ -1,102 +1,73 @@
 import type {
-  IAutoMovieEnvironmentItem,
-  IAutoMovieEnvironmentModule,
+  IAutoMovieArchetypeError,
+  IAutoMovieEnvironmentFurnishing,
   IAutoMovieModel,
-  IAutoMoviePropBox,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createBenchArchetype } from "../load-models/createBenchArchetype";
 import { createDumbbellArchetype } from "../load-models/createDumbbellArchetype";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { furnishRoom } from "./furnishRoom";
-import { measureFurnishRoom } from "./measureFurnishRoom";
-import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
-import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
+import {
+  declareFurnishing,
+  furnishingAisle,
+  furnishingSource,
+} from "./declareFurnishing";
 
 /**
  * Furnish a room with bench and free-weight stations.
  *
  * Each station has one bench and one dumbbell on each side, resting on the
- * floor. A bench's +Z end faces its seated approach. Use `bench-1/seat` for a
- * sitting contact and `bench-1/dumbbell-left/grip` to aim at a weight. Left
- * means +X for a person facing local +Z. The room layout is measured from the
- * floor centre and follows the kit's placement frame.
+ * floor. A bench's +Z end faces its seated approach. The roles are
+ * `bench-1/bench`, `bench-1/dumbbell-left` on the bench's +X side and
+ * `bench-1/dumbbell-right`. The stations stand in rows, one aisle from the walls
+ * and from each other.
  *
  * @param params The useful room layout and positive number of stations.
- * @returns A reusable room definition. Its placement returns the staged props
- *   or the station capacity or clearance that prevented furnishing.
+ * @param seed Seeds the models.
+ * @returns What stands in the room.
  */
 export function createGymKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IGymKitParams,
-): IAutoMovieEnvironmentItem["use"] {
-  const stations: number = params.stations;
-  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(
-    params,
-    { count: stations, capacity: "stations" },
+  seed?: number,
+): IAutoMovieResult<IAutoMovieEnvironmentFurnishing, IAutoMovieArchetypeError> {
+  const draw = (role: string): number | undefined =>
+    seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
+  const bench: IAutoMovieModel = requireStockArchetype(
+    createBenchArchetype({ kind: "flat" }, draw("bench")),
   );
-  return (
-    context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentModule.IResult => {
-    if (layout.refusals.length !== 0)
-      return refuseFurnishRoomLayout(context.id, layout.refusals);
-    const seed: number | undefined = context.seed;
-    const benchResult = createBenchArchetype(
-      { kind: "flat" },
-      seed === undefined ? undefined : deriveArchetypeSeed(seed, "bench"),
-    );
-    const dumbbellResult = createDumbbellArchetype(
-      {},
-      seed === undefined ? undefined : deriveArchetypeSeed(seed, "dumbbell"),
-    );
-    const warnings = [
-      ...(benchResult.warnings ?? []),
-      ...(dumbbellResult.warnings ?? []),
-    ];
-    if (!benchResult.success || !dumbbellResult.success)
-      return {
-        success: false,
-        value: null,
-        errors: [
-          ...(benchResult.success ? [] : benchResult.errors),
-          ...(dumbbellResult.success ? [] : dumbbellResult.errors),
-        ],
-        warnings,
-      };
-    const bench: IAutoMovieModel = benchResult.value;
-    const dumbbell: IAutoMovieModel = dumbbellResult.value;
-    const benchBox: IAutoMoviePropBox = measureFurnishRoom(bench);
-    const weightBox: IAutoMoviePropBox = measureFurnishRoom(dumbbell);
-    const furnished = furnishRoom(context, {
-      layout,
-      grid: {
-        count: stations,
-        capacity: "stations",
-        prefix: "bench",
-        group: [
-          { role: "", model: bench, bounds: benchBox, x: 0, z: 0, heading: 0 },
+  const dumbbell: IAutoMovieModel = requireStockArchetype(
+    createDumbbellArchetype({}, draw("dumbbell")),
+  );
+  return declareFurnishing(
+    "gymKit",
+    params,
+    [],
+    [
+      {
+        id: "bench",
+        count: params.stations,
+        aisle: furnishingAisle(params),
+        pieces: [
           {
-            role: "dumbbell-left",
-            model: dumbbell,
-            bounds: weightBox,
-            x: benchBox.max.x - weightBox.min.x,
-            z: 0,
-            heading: 0,
+            id: "bench",
+            model: furnishingSource(bench),
+            relation: { type: "at", at: { x: 0, z: 0 } },
           },
           {
-            role: "dumbbell-right",
-            model: dumbbell,
-            bounds: weightBox,
-            x: benchBox.min.x - weightBox.max.x,
-            z: 0,
-            heading: 0,
+            id: "dumbbell-left",
+            model: furnishingSource(dumbbell),
+            relation: { type: "beside", piece: "bench", side: "left" },
+          },
+          {
+            id: "dumbbell-right",
+            model: furnishingSource(dumbbell),
+            relation: { type: "beside", piece: "bench", side: "right" },
           },
         ],
       },
-    });
-    return {
-      ...furnished,
-      warnings: [...warnings, ...(furnished.warnings ?? [])],
-    };
-  };
+    ],
+  );
 }

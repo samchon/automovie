@@ -7,10 +7,12 @@ import { normalsOf } from "../../mesh-building/normalsOf";
 import { add } from "../../vectors/vector3/add";
 import { addScaled } from "../../vectors/vector3/addScaled";
 import { cross } from "../../vectors/vector3/cross";
+import { distance } from "../../vectors/vector3/distance";
 import { dot } from "../../vectors/vector3/dot";
 import { length } from "../../vectors/vector3/length";
 import { normalize } from "../../vectors/vector3/normalize";
 import { subtract } from "../../vectors/vector3/subtract";
+import { measureModelDome } from "../shapes/measureModelDome";
 import type { IModelSkinMesh } from "./IModelSkinMesh";
 import type { IModelSkinSection } from "./IModelSkinSection";
 
@@ -38,13 +40,20 @@ export function tubeModelSkin(
   tube: IAutoMovieModelShapeSkin.ITube,
   sections: readonly IModelSkinSection[],
 ): void {
-  const { sides, start = 0, end = 0, latitudes = LATITUDES } = tube;
+  const { sides, latitudes = LATITUDES } = tube;
+  const run: number = sections
+    .slice(1)
+    .reduce(
+      (sum: number, { centre }, i: number): number =>
+        sum + distance(sections[i]!.centre, centre),
+      0,
+    );
+  const start: number = measureModelDome(tube.start, run);
+  const end: number = measureModelDome(tube.end, run);
   if (!(Number.isInteger(sides) && sides >= 4 && sides % 4 === 0))
     throw new Error(`a skin has a multiple of four sides, not ${sides}`);
   if (!(Number.isInteger(latitudes) && latitudes >= 1))
     throw new Error(`a dome has whole steps, not ${latitudes}`);
-  if (!(start >= 0 && end >= 0 && Number.isFinite(start + end)))
-    throw new Error(`its domes are ${start} m and ${end} m deep`);
   if (sections.length < 2)
     throw new Error("a skin tube runs through at least two sections");
   sections.forEach(admit);

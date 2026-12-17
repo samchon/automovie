@@ -35,17 +35,46 @@ export function declareCueTable(
   const upstand: number = drop + nose * CUE_TABLE_BALL;
   // One stretch of side cushion, from the corner pocket to the side pocket.
   const run: number = length / 2 - corner - side / 2;
-  const middle: number = (length / 2 - corner + side / 2) / 2;
   const across: number = width - 2 * corner;
+  // Each stretch begins at its side pocket's mouth and ends at the corner
+  // pocket's.
   const quarters = [
-    { x: -1, z: -1, bed: "bed-side--1--1", rail: "rail-right" },
-    { x: -1, z: 1, bed: "bed-side--1-1", rail: "rail-right-foot" },
-    { x: 1, z: -1, bed: "bed-side-1--1", rail: "rail-left" },
-    { x: 1, z: 1, bed: "bed-side-1-1", rail: "rail-left-foot" },
+    {
+      x: -1,
+      z: -1,
+      outer: "min",
+      near: "max",
+      bed: "bed-side--1--1",
+      rail: "rail-right",
+    },
+    {
+      x: -1,
+      z: 1,
+      outer: "min",
+      near: "min",
+      bed: "bed-side--1-1",
+      rail: "rail-right-foot",
+    },
+    {
+      x: 1,
+      z: -1,
+      outer: "max",
+      near: "max",
+      bed: "bed-side-1--1",
+      rail: "rail-left",
+    },
+    {
+      x: 1,
+      z: 1,
+      outer: "max",
+      near: "min",
+      bed: "bed-side-1-1",
+      rail: "rail-left-foot",
+    },
   ] as const;
   const ends = [
-    { name: "rail-head", z: -1 },
-    { name: "rail-foot", z: 1 },
+    { name: "rail-head", edge: "min" },
+    { name: "rail-foot", edge: "max" },
   ] as const;
   const pockets = [
     ["headLeftPocket", (width - corner) / 2, -(length - corner) / 2],
@@ -107,36 +136,34 @@ export function declareCueTable(
       },
       ...quarters.flatMap((quarter): IAutoMovieModelConnection[] => [
         {
+          // The rail stands on the cabinet's edge, its stretch beginning at the
+          // side pocket's mouth.
           parent: {
             part: "cabinet",
-            align: { y: "max" },
-            offset: {
-              x: (quarter.x * (width - corner)) / 2,
-              z: quarter.z * middle,
-            },
+            align: { x: quarter.outer, y: "max" },
+            offset: { z: (quarter.z * side) / 2 },
           },
-          child: { part: quarter.bed, align: { y: "min" } },
+          child: {
+            part: quarter.rail,
+            align: { x: quarter.outer, y: "min", z: quarter.near },
+          },
         },
         {
+          // The bed's side lies against the rail's inner face.
           parent: {
-            part: "cabinet",
-            align: { y: "max" },
-            offset: {
-              x: (quarter.x * (width + rail)) / 2,
-              z: quarter.z * middle,
-            },
+            part: quarter.rail,
+            align: { x: quarter.outer === "max" ? "min" : "max", y: "min" },
           },
-          child: { part: quarter.rail, align: { y: "min" } },
+          child: {
+            part: quarter.bed,
+            align: { x: quarter.outer, y: "min" },
+          },
         },
       ]),
       ...ends.map(
-        ({ name, z }): IAutoMovieModelConnection => ({
-          parent: {
-            part: "cabinet",
-            align: { y: "max" },
-            offset: { z: (z * (length + rail)) / 2 },
-          },
-          child: { part: name, align: { y: "min" } },
+        ({ name, edge }): IAutoMovieModelConnection => ({
+          parent: { part: "cabinet", align: { y: "max", z: edge } },
+          child: { part: name, align: { y: "min", z: edge } },
         }),
       ),
     ],

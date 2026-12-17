@@ -8,12 +8,15 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCompose";
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
 import { createModelContext } from "../createModelContext";
 import { MODEL_OVAL_SERVICE } from "./MODEL_OVAL_SERVICE";
 import { formModelOval } from "./formModelOval";
+import { sizeModelOval } from "./sizeModelOval";
+import { stationModelOval } from "./stationModelOval";
 
 const TRUNK = { across: 0.13, along: 0.18, sides: 32, latitudes: 4 } as const;
 
@@ -106,20 +109,97 @@ describe("MODEL_OVAL_SERVICE", () => {
 describe("formModelOval", () => {
   it("is a straight oval prism between flat ends", () => {
     const area: number = 16 * 0.13 * 0.18 * Math.sin(Math.PI / 16);
-    const solid = formModelOval(TRUNK, 0.6);
+    const solid = formModelOval(TRUNK, TRUNK, 0.6);
     assert.ok(nclose(solid.volume, area * 0.6, 1e-12));
     assert.ok(vclose(solid.centroid, { x: 0, y: 0, z: 0 }, 1e-12));
   });
 
   it("nears a cylinder with two half ellipsoids from within", () => {
     const exact: number = Math.PI * 0.13 * 0.18 * (0.6 + (4 / 3) * 0.18);
-    const { volume } = formModelOval({ ...TRUNK, start: 0.18, end: 0.18 }, 0.6);
+    const { volume } = formModelOval(
+      { ...TRUNK, start: 0.18, end: 0.18 },
+      TRUNK,
+      0.6,
+    );
     assert.ok(volume < exact && volume > 0.97 * exact);
   });
 
-  it("refuses a flat section and a hollow dome", () => {
-    assert.throws(() => formModelOval({ ...TRUNK, across: 0 }, 1), /no positive/);
-    assert.throws(() => formModelOval({ ...TRUNK, end: -0.1 }, 1), /no length/);
-    assert.throws(() => formModelOval({ ...TRUNK, sides: 2 }, 1), /half a circle/);
+  it("takes a dome by its share of the length", () => {
+    assert.deepEqual(
+      formModelOval({ ...TRUNK, start: { share: 0.25 } }, TRUNK, 0.6),
+      formModelOval({ ...TRUNK, start: 0.15 }, TRUNK, 0.6),
+    );
+  });
+
+  it("refuses a hollow dome and two sides", () => {
+    for (const end of [-0.1, { share: -0.1 }, { share: NaN }])
+      assert.throws(() => formModelOval({ ...TRUNK, end }, TRUNK, 1), /no length/);
+    assert.throws(
+      () => formModelOval({ ...TRUNK, sides: 2 }, TRUNK, 1),
+      /half a circle/,
+    );
+  });
+});
+
+describe("sizeModelOval", () => {
+  it("takes a circle from its girth and keeps the ratio of an oval", () => {
+    const round = sizeModelOval({ perimeter: 2 * Math.PI * 0.3, ratio: 1 });
+    assert.ok(nclose(round.across, 0.3, 1e-12) && nclose(round.along, 0.3, 1e-12));
+    const oval = sizeModelOval({ perimeter: 1, ratio: 0.5 });
+    assert.ok(nclose(oval.across / oval.along, 0.5, 1e-12));
+    // The sides of a fine polygon on the ellipse measure the same girth.
+    const at = (i: number): IAutoMovieVector3 => ({
+      x: oval.across * Math.cos((i * Math.PI) / 5000),
+      y: 0,
+      z: oval.along * Math.sin((i * Math.PI) / 5000),
+    });
+    let girth: number = 0;
+    for (let i: number = 0; i < 10_000; ++i)
+      girth += Math.hypot(at(i + 1).x - at(i).x, at(i + 1).z - at(i).z);
+    assert.ok(nclose(girth, 1, 1e-4));
+  });
+
+  it("refuses both pairs, half a pair and a flat section", () => {
+    for (const section of [
+      {},
+      { across: 1 },
+      { across: 1, ratio: 1 },
+      { across: 1, along: 1, perimeter: 1, ratio: 1 },
+      { across: 1, along: 1, ratio: 1 },
+      { across: 0, along: 1 },
+      { perimeter: 1, ratio: -1 },
+    ])
+      assert.throws(() => sizeModelOval(section));
+  });
+});
+
+describe("stationModelOval", () => {
+  const size = { across: 3, along: 4 };
+
+  it("lies on the axis without an angle", () => {
+    const { position } = stationModelOval(size, 2, { at: 0.75 });
+    assert.ok(vclose(position, { x: 0, y: 0.5, z: 0 }, 1e-12));
+  });
+
+  it("looks out of the surface and along the bar", () => {
+    for (const angle of [0, 37, 90, 200, 300]) {
+      const { position, rotation } = stationModelOval(size, 2, { at: 1, angle });
+      const { x, y, z } = position;
+      assert.ok(nclose((x / 3) ** 2 + (z / 4) ** 2, 1, 1e-12));
+      assert.equal(y, 1);
+      const along = rotateVector(rotation, { x: 1, y: 0, z: 0 });
+      assert.ok(vclose(along, { x: 0, y: 1, z: 0 }, 1e-12));
+      // The normal is the gradient of the ellipse's own equation.
+      const out = rotateVector(rotation, { x: 0, y: 1, z: 0 });
+      const slope: number = Math.hypot(x / 9, z / 16);
+      assert.ok(
+        vclose(out, { x: x / 9 / slope, y: 0, z: z / 16 / slope }, 1e-12),
+      );
+    }
+  });
+
+  it("refuses a place off the bar and an angle that is no number", () => {
+    assert.throws(() => stationModelOval(size, 2, { at: 1.5, angle: 0 }));
+    assert.throws(() => stationModelOval(size, 2, { at: 0, angle: NaN }));
   });
 });

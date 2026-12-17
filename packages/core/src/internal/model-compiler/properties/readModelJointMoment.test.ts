@@ -8,6 +8,7 @@ import { describe, it } from "vitest";
 
 import { compileModelDeclaration } from "../compileModelDeclaration";
 import { readModelJointMoment } from "./readModelJointMoment";
+import { readModelJointResistance } from "./readModelJointResistance";
 
 /**
  * A 12 kg leaf, 1 m wide and 0.1 m thick, hung by its edge, with a 3 kg knob,
@@ -140,5 +141,32 @@ describe("readModelJointMoment", () => {
   it("refuses a joint whose parts weigh nothing", () => {
     const masses = { frame: 4, leaf: 0, knob: 0, latch: 0 };
     assert.ok(!readModelJointMoment({ ...DOOR, masses }, "hinge").success);
+  });
+});
+
+describe("readModelJointResistance", () => {
+  it("turns a pull at a site into a torque over its distance from the axis", () => {
+    // The spindle stands 0.9 m along the leaf and 0.05 m before it.
+    const result = readModelJointResistance(DOOR, "hinge", {
+      force: 20,
+      at: "spindle",
+    });
+    assert.ok(result.success);
+    assert.equal(result.value.inertia, moment("hinge"));
+    assert.ok(
+      nclose(result.value.frictionTorque, 20 * Math.hypot(0.9, 0.05), 1e-12),
+    );
+  });
+
+  it("refuses an unknown site and a force that is none", () => {
+    const result = readModelJointResistance(DOOR, "hinge", {
+      force: NaN,
+      at: "gate",
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(
+      result.errors.map(({ axis }) => axis),
+      ["at", "force"],
+    );
   });
 });

@@ -1,6 +1,5 @@
 export type * from "./IAutoMovieHumanForceSite";
 export type * from "./IAutoMovieHumanForceSiteBonePoint";
-export type * from "./IAutoMovieHumanForceSiteLegacyBonePoint";
 export type * from "./IAutoMovieHumanForceSiteRegion";
 export type * from "./IAutoMovieMotionHumanClearance";
 export type * from "./IAutoMovieMotionHumanClearanceEntity";

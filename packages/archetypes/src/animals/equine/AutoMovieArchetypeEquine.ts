@@ -118,7 +118,10 @@ export namespace AutoMovieArchetypeEquine {
    *   backward along the coat.
    * - `poll`: the top of the head a headstall crosses; `headgear`: the head's
    *   socket a halter's seat is laid on, `+Y` along the head.
-   * - `saddle`: the trunk's socket a saddle is laid on.
+   * - `saddle`: the top of the back, where a saddle's middle lies, `+Y` out of
+   *   the back.
+   * - `udder`: the mare's udder a foal suckles at, 0.3 of the trunk from its rear
+   *   and 0.15 m below the barrel's underside, `+Y` up.
    * - `leftForeHoof`, `rightForeHoof`, `leftHindHoof`, `rightHindHoof`: each foot
    *   to hold up, gripped round the pastern.
    * - `aimNeck`, `aimHead`, `aimShoulder`, `aimBarrel`, `aimHindquarters`: the
@@ -192,6 +195,7 @@ export namespace AutoMovieArchetypeEquine {
     | "aimShoulder"
     | "aimBarrel"
     | "aimHindquarters"
+    | "udder"
     | "leftDraft"
     | "rightDraft"
     | "leftBit"

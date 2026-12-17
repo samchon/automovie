@@ -29,7 +29,10 @@ export namespace IAutoMovieMotionDeparture {
     /** World metres. */
     readonly point: IAutoMovieVector3;
 
-    /** The launch elevation above level, degrees. */
-    readonly elevation: number;
+    /**
+     * The launch elevation above level, degrees. Absent, the flight leaves in
+     * the direction of the site's own velocity.
+     */
+    readonly elevation?: number;
   }
 }

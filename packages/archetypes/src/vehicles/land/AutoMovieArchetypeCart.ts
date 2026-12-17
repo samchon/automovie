@@ -385,15 +385,9 @@ export namespace AutoMovieArchetypeCart {
     ranges: {
       multiUse: {
         withersHeight: AutoMovieArchetypeBand.metres(
-          Math.max(
-            HORSE_BANDS.withersHeight.minimum,
-            58 * AutoMovieArchetypeUnits.INCH,
-          ),
-          Math.min(
-            HORSE_BANDS.withersHeight.maximum,
-            67 * AutoMovieArchetypeUnits.INCH,
-          ),
-          `the multi-use cart's 14.2 to 16.3 hh horses, 58 to 67 in at four inches to the hand (https://www.gypsyhorses.com/sales/cart.htm) inside the horse's own band (${HORSE_BANDS.withersHeight.source})`,
+          58 * AutoMovieArchetypeUnits.INCH,
+          67 * AutoMovieArchetypeUnits.INCH,
+          "the multi-use cart's 14.2 to 16.3 hh horses, 58 to 67 in at four inches to the hand (https://www.gypsyhorses.com/sales/cart.htm)",
         ),
       },
     },

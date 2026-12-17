@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeLimber } from "../../vehicles/land/AutoMovieArchetypeLimber";
-import { boxBetween } from "../vehicle-structures/boxBetween";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ICartForm } from "./ICartForm";
@@ -42,25 +41,38 @@ function declareLimber(
 ): ICartForm[] {
   const { rear, chest, board, pintle } = AutoMovieArchetypeCart.LIMBER;
   const radius: number = d.wheelDiameter / 2;
-  const front: number = d.length - rear;
-  const pole: number = radius + 0.04;
-  // The chest's outside, its boards included, on the frame.
-  const base: number = radius + 0.08;
-  const lid: number = base + chest.depth + 2 * board;
+  // The chest's outside, its boards included, sits on the frame.
   const width: number = chest.length + 2 * board;
   const depth: number = chest.width + 2 * board;
   const paint = { color: AutoMovieArchetypeCart.COLORS.paint };
-  const across = [-width / 2, width / 2] as const;
-  const along = [-depth / 2, depth / 2] as const;
   const { parts, connections } = declareBoxes([
-    boxBetween("frame", [-0.25, 0.25], [radius, base], [-rear, front], {
+    {
+      id: "frame",
+      size: [0.5, 0.08, d.length],
+      on: placeCart(0, radius, -rear),
+      by: { x: "center", y: "min", z: "min" },
       color: AutoMovieArchetypeCart.COLORS.wood,
-    }),
-    boxBetween("chest", across, [base, lid - board], along, paint),
-    boxBetween("chest-lid", across, [lid - board, lid], along, {
+    },
+    {
+      id: "chest",
+      size: [width, chest.depth + board, depth],
+      // Over the axle: the frame's top at its rear end, a rear's length on.
+      on: {
+        part: "frame",
+        align: { y: "max", z: "min" },
+        offset: { z: rear },
+      },
+      by: { y: "min" },
+      ...paint,
+    },
+    {
+      id: "chest-lid",
+      size: [width, board, depth],
+      on: { part: "chest", align: { y: "max" } },
+      by: { y: "min" },
       ...paint,
       density: 0.5,
-    }),
+    },
   ]);
   return [
     {
@@ -70,8 +82,13 @@ function declareLimber(
           {
             id: "pole",
             radius: 0.04,
-            from: placeCart(0, pole, front),
-            to: placeCart(0, pole, front + d.poleLength),
+            // Ahead from the middle of the frame's front end.
+            from: { part: "frame", align: { z: "max" } },
+            to: {
+              part: "frame",
+              align: { z: "max" },
+              offset: { z: d.poleLength },
+            },
             color: AutoMovieArchetypeCart.COLORS.wood,
           },
           {
@@ -102,14 +119,14 @@ function declareLimber(
         {
           id: "seat",
           kind: "seat",
-          at: placeCart(0, lid, depth / 2),
+          at: { part: "chest-lid", align: { y: "max", z: "max" }, axes: "model" },
           depth,
           width,
         },
         {
           id: "coupling",
           kind: "hook",
-          at: placeCart(0, pole, front + d.poleLength),
+          at: { part: "pole", align: { y: "max" }, axes: "model" },
         },
         {
           id: "pintle",

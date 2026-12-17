@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { IQuadrupedProportionsChain } from "./IQuadrupedProportionsChain";
 import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { QUADRUPED_SCAPULA_CENTRE } from "./QUADRUPED_SCAPULA_CENTRE";
@@ -20,7 +21,9 @@ import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
  * turns about halfway to the shoulder joint, so it stays inside the trunk in
  * any posture.
  *
- * The uppermost joint stands at the height that puts the sole on the floor.
+ * The uppermost joint stands at the height that puts the sole on the floor, or
+ * at its stated height when the body states the limb as a source rig's chain,
+ * whose one scale then puts the sole on the floor.
  *
  * @param top How far that joint lies to the left and ahead, metres.
  */
@@ -32,8 +35,10 @@ export function declareQuadrupedLimb(
 ): readonly IAutoMovieModelElement[] {
   const fore: boolean = limb === "leftFore" || limb === "rightFore";
   const side: "fore" | "hind" = fore ? "fore" : "hind";
-  const lengths: QuadrupedProportionsLimbValues = body.lengths[side];
-  const angles: QuadrupedProportionsLimbValues = body.stance[side];
+  const chain: Readonly<IQuadrupedProportionsChain> | undefined =
+    body.chains?.[side];
+  const lengths: QuadrupedProportionsLimbValues | undefined = body.lengths[side];
+  const angles: QuadrupedProportionsLimbValues | undefined = body.stance[side];
   const shares: QuadrupedProportionsLimbValues | undefined = body.mass?.[side];
   const bones = AutoMovieArchetypeQuadrupedBody.BONES[limb];
   const radii: QuadrupedProportionsLimbValues = [
@@ -50,11 +55,16 @@ export function declareQuadrupedLimb(
     ): IAutoMovieModelElement => {
       const joint: IAutoMovieModelAnchor =
         k === 0
-          ? {
-              part: null,
-              offset: top,
-              stands: soleQuadrupedLimb(bones[3], angles[3]),
-            }
+          ? chain === undefined
+            ? {
+                part: null,
+                offset: top,
+                stands: soleQuadrupedLimb(bones[3], angles![3]),
+              }
+            : {
+                part: null,
+                offset: { ...top, y: chain.joint * withers },
+              }
           : { part: bones[k - 1]!, align: { y: "max" } };
       return {
         ...look,
@@ -64,12 +74,25 @@ export function declareQuadrupedLimb(
           radius: radii[k]! * withers,
           round: k < 3,
           from: joint,
-          to: {
-            ...joint,
-            axes: "model",
-            turn: { x: -angles[k]! },
-            reach: { y: -lengths[k]! * withers },
-          },
+          to:
+            chain === undefined
+              ? {
+                  ...joint,
+                  axes: "model",
+                  turn: { x: -angles![k]! },
+                  reach: { y: -lengths![k]! * withers },
+                }
+              : {
+                  ...joint,
+                  axes: "model",
+                  reach: {
+                    y: -chain.offsets[k]!.down,
+                    z: chain.offsets[k]!.ahead,
+                  },
+                },
+          ...(chain !== undefined && k === 0
+            ? { scale: { chain: bones, floor: true } as const }
+            : {}),
         },
         ...(shares === undefined ? {} : { share: shares[k]! }),
         ...(k === 3 && body.foot !== undefined ? { surface: body.foot } : {}),

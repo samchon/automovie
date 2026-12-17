@@ -16,10 +16,10 @@ import { test } from "vitest";
 
 import {
   AutoMovieMotionCompiler,
-  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPosture,
 } from "../../../index";
+import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
 
 test("a reached wall input binds once, holds the displayed palm and leaves on its own cue", async (): Promise<void> => {
@@ -65,8 +65,8 @@ test("a reached wall input binds once, holds the displayed palm and leaves on it
   const prepared: ReturnType<typeof prepare> = run(point, 0.75);
   assert.ok(prepared.success);
   assert.equal(reads, 1);
-  const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-    AutoMovieMotionHumanEvaluator.prepareRead(body, prepared.value);
+  const read: ReturnType<typeof evaluatorPrepareRead> =
+    evaluatorPrepareRead(body, prepared.value);
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body, context.entry.pose);
   const hand: ReturnType<typeof AutoMovieMotionHumanHandFrame.prepareOfPose> =

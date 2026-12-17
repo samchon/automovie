@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { divideModelArc, type IModelArc } from "./divideModelArc";
+import { sizeModelArc } from "./sizeModelArc";
 
 /** An elliptic arc's steps and the ellipse its corners lie on. */
 export interface IModelArcReading extends IModelArc {
@@ -21,10 +22,7 @@ export interface IModelArcReading extends IModelArc {
  * @throws {Error} If a semi-axis is not positive or the arc no part of a turn.
  */
 export function readModelArc(arc: IAutoMovieModelEllipticArc): IModelArcReading {
-  const { x, y }: IAutoMovieProfilePoint = arc.radii;
-  for (const radius of [x, y])
-    if (!(radius > 0 && radius < Infinity))
-      throw new Error(`its arc's radius of ${radius} is no positive length`);
+  const { x, y }: IAutoMovieProfilePoint = sizeModelArc(arc.radii);
   const division: IModelArc = divideModelArc(arc.from, arc.to, arc.segments);
   const stretch: number =
     arc.touch === "face" ? 1 / Math.cos(division.step / 2) : 1;

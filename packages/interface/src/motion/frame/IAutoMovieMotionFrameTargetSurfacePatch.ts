@@ -7,6 +7,10 @@ import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget"
 export interface IAutoMovieMotionFrameTargetSurfacePatch<
   Of = IAutoMovieMotionFrameTarget,
   Centre = Of,
+  Placement =
+    | IAutoMovieMotionFrameTargetSurfacePatch.IOffset
+    | IAutoMovieMotionFrameTargetSurfacePatch.INearest<Of>
+    | IAutoMovieMotionFrameTargetSurfacePatch.IDepth<Of>,
 > {
   /** The variant. */
   type: "surfacePatch";
@@ -15,10 +19,7 @@ export interface IAutoMovieMotionFrameTargetSurfacePatch<
   of: Centre;
 
   /** Where in the plane to place the origin. */
-  placement:
-    | IAutoMovieMotionFrameTargetSurfacePatch.IOffset
-    | IAutoMovieMotionFrameTargetSurfacePatch.INearest<Of>
-    | IAutoMovieMotionFrameTargetSurfacePatch.IDepth<Of>;
+  placement: Placement;
 }
 
 /** The placements of an origin in a surface patch. */

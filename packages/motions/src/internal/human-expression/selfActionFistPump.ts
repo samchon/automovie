@@ -74,7 +74,11 @@ export function selfActionFistPump(
         },
         {
           name: "strokeStart",
-          length: count * AutoMovieMotionHumanPhases.pause("beat"),
+          length: {
+            type: "part",
+            of: AutoMovieMotionHumanPhases.pause("beat"),
+            share: count,
+          },
         },
         {
           name: "strokeEnd",

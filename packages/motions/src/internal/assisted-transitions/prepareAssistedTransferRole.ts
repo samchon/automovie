@@ -40,10 +40,12 @@ export function prepareAssistedTransferRole(
           props: {
             target: { type: "site", entity: partner, site: palm },
             side,
-            // The helper may turn in the plane of the two palms.
+            // The helper may turn in the plane of the two palms, whose normal
+            // is the partner's palm site's outward +Y.
             freedom: {
               type: "slab",
-              normal: context.body.surfaces.sockets[palm].normal,
+              normal: { x: 0, y: 1, z: 0 },
+              of: { type: "site", entity: partner, site: palm },
             },
             time: "stand",
             release: "release",

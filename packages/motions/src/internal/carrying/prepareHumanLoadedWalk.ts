@@ -106,7 +106,7 @@ export function prepareHumanLoadedWalk(
                 start: "held",
                 goal: {
                   effector: { type: "hand", side: params.hand, surface: "palm" },
-                  target: seat(params.hand),
+                  target: { type: "place", name: "hipSeat", side: params.hand },
                 },
               },
             ],
@@ -125,8 +125,8 @@ export function prepareHumanLoadedWalk(
                   { side: "right", site: params.rightSite },
                 ],
                 path: [
-                  { time: "held", pose: FRONT },
-                  { time: "end", pose: FRONT },
+                  { time: "held", pose: BOX_CARRY },
+                  { time: "end", pose: BOX_CARRY },
                 ],
                 frame: { type: "root" },
                 recourse: [],
@@ -198,38 +198,8 @@ export function prepareHumanLoadedWalk(
   }
 }
 
-/** Before the hips at waist height, where a box is carried in both hands. */
-const FRONT: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "root" },
-  y: { shares: { waistHeight: 1 } },
-  z: {
-    shares: { upperArm: 1, forearm: 1 },
-    factor: { type: "default", key: "carry.boxReach" },
-  },
-};
-
-/** The underside of a child's seat, beside the thigh and before the hip joint. */
-function seat(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
-  const hip: IAutoMovieMotionFrameTarget = { type: "link", link: `${side}UpperLeg` };
-  return {
-    type: "proportional",
-    of: { type: "root" },
-    x: {
-      from: hip,
-      shares: side === "left"
-        ? { thighRadius: 1, hand: 0.5 }
-        : { thighRadius: -1, hand: -0.5 },
-    },
-    y: { from: hip },
-    z: {
-      from: hip,
-      shares: { upperArm: 1, forearm: 1 },
-      factor: { type: "default", key: "carry.hipAhead" },
-    },
-    facing: { z: { x: 0, y: 0, z: 1 }, y: { x: 0, y: -1, z: 0 } },
-  };
-}
+/** Midway between the two carrying hands, where a box is held in both. */
+const BOX_CARRY: IAutoMovieMotionFrameTarget = { type: "place", name: "boxCarry" };
 
 /** The instants of the walk. */
 type Instant = "lift" | "held" | "start" | "end";

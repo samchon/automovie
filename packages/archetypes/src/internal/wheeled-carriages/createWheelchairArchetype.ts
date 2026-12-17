@@ -1,5 +1,6 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelJoint,
@@ -7,12 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArchetypeWheelchair";
 import { AXLE } from "../vehicle-structures/AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
-import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { WHEELCHAIR_RECIPE_MODELS } from "./WHEELCHAIR_RECIPE_MODELS";
@@ -110,29 +109,35 @@ function declareWheelchair(
   const arm: number = d.seatHeight + d.armHeight;
   const plate: number = d.seatHeight - d.footDrop;
   // The sheet gives the seat's depth level and the back's height along its
-  // slope: the sling is longer than the depth, and the back's top lies behind.
-  const sling: number =
-    d.seatDepth /
-    Math.cos(WHEELCHAIR_RECIPE_SEAT_PLANE * AutoMovieArchetypeUnits.DEGREE);
-  const behind: number =
-    d.backHeight * Math.sin(d.backAngle * AutoMovieArchetypeUnits.DEGREE);
+  // slope. The seat's centre line leaves its front edge rearward, a tilt below
+  // level, to the plane through the rear wheels' axle; its lower face lies half
+  // its thickness under that line.
+  const front: IAutoMovieModelAnchor = {
+    part: null,
+    offset: { y: d.seatHeight, z: d.seatDepth },
+    turn: { x: -WHEELCHAIR_RECIPE_SEAT_PLANE },
+    reach: { y: -0.015 },
+  };
+  const rear: IAutoMovieModelAnchor = {
+    part: null,
+    cast: {
+      from: {
+        part: null,
+        offset: { y: d.seatHeight, z: d.seatDepth },
+        turn: { x: -(90 + WHEELCHAIR_RECIPE_SEAT_PLANE) },
+      },
+      stop: { plane: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } } },
+    },
+    axes: "model",
+    turn: { x: -WHEELCHAIR_RECIPE_SEAT_PLANE },
+    reach: { y: -0.015 },
+  };
   const sides = [
     { side: "left", sign: 1, x: d.seatWidth / 2, outer: "max", inner: "min" },
     { side: "right", sign: -1, x: -d.seatWidth / 2, outer: "min", inner: "max" },
   ] as const;
 
   const boxes: IBoxRow[] = [
-    {
-      id: "seat",
-      size: [d.seatWidth, 0.03, sling],
-      on: {
-        part: null,
-        offset: { y: d.seatHeight, z: d.seatDepth },
-        turn: { x: -WHEELCHAIR_RECIPE_SEAT_PLANE },
-      },
-      by: { z: "max" },
-      color: CLOTH,
-    },
     {
       id: "back",
       size: [d.seatWidth, d.backHeight, 0.03],
@@ -177,9 +182,17 @@ function declareWheelchair(
         id: `frame-${side}`,
         radius: 0.012,
         from: { part: null, offset: { x, y: d.casterDiameter } },
+        // Up the back's slope to the stated height, at the frame's side.
         to: {
           part: null,
-          offset: { x, y: d.height - 0.014, z: -behind },
+          cast: {
+            from: { part: "back", align: { y: "min" } },
+            stop: {
+              plane: { part: null, offset: { y: d.height - 0.014 } },
+            },
+          },
+          axes: "model",
+          offset: { x },
         },
         color: FRAME,
       },
@@ -245,7 +258,22 @@ function declareWheelchair(
     id,
     name: selfPropelled ? "wheelchair" : "transport wheelchair",
     dimensions,
-    parts: [...parts, ...declareBars(bars)],
+    parts: [
+      ...parts,
+      {
+        id: "seat",
+        color: CLOTH,
+        shape: {
+          type: "plate",
+          width: d.seatWidth,
+          thickness: 0.03,
+          from: rear,
+          to: front,
+          lies: "above",
+        },
+      },
+      ...declareBars(bars),
+    ],
     connections,
     joints: sides.flatMap(
       ({

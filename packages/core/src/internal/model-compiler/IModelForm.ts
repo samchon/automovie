@@ -27,8 +27,8 @@ export interface IModelForm {
   readonly run?: number;
 
   /**
-   * Computes the frame of a station on a shape that has neither a swept surface
-   * nor a `run`.
+   * Computes the frame of a station on a shape that has no swept surface and is
+   * no bare straight bar.
    */
   readonly station?: (
     station: IAutoMovieModelAnchor.IStation,

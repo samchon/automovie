@@ -33,7 +33,8 @@ function range(
     axis: "sequencing",
     source: {
       type: "provisional",
-      missing: "a measured delay between a hand-held aid and the opposite step",
+      missing:
+        "the delay between a hand-held aid and the opposite step, in seconds or as a share of the station, by skill",
     },
   };
 }

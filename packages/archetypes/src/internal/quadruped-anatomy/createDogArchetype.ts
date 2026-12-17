@@ -4,7 +4,6 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
 import type { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { DOG_NECK_LENGTH } from "./DOG_NECK_LENGTH";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
 import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
 import type { DogCohort } from "./DogCohort";
@@ -30,7 +29,10 @@ export function createDogArchetype(
     figures: DOG_RECIPE_MODELS[name],
     ...bandQuadrupedCollar(
       collar,
-      DOG_NECK_LENGTH * DOG_RECIPE_MODELS[name].withersHeight!,
+      Math.hypot(
+        DOG_SKELETON_SITES.pollRise + DOG_SKELETON_SITES.neckRoot,
+        DOG_SKELETON_SITES.pollAhead,
+      ) * DOG_RECIPE_MODELS[name].withersHeight!,
     ),
   });
   const dimensions = AutoMovieCoreModelCompiler.draw<
@@ -56,11 +58,6 @@ export function createDogArchetype(
   const cohort: DogCohort = dimensions.value.choices.cohort;
   const withers: number = dimensions.value.values.withersHeight!;
   const body: AutoMovieArchetypeQuadrupedBody.IBody = buildDogBody(cohort);
-
-  // The collar sits midway from the neck's root to the poll.
-  const { pollRise, neckRoot } = DOG_SKELETON_SITES;
-  const middle: number =
-    (body.back + (pollRise - neckRoot) / 2) * withers;
   return AutoMovieArchetype.compile(
     declareQuadrupedAnimal({
       id: params.id,
@@ -78,8 +75,7 @@ export function createDogArchetype(
               declareQuadrupedLead(
                 collar,
                 body.neck.radius * withers,
-                // The lead's middle lies in the hand unless the lead is too short to reach it.
-                Math.min(LEAD_RISE * collar.leadLength, 2 * (HAND - middle)),
+                HAND,
               ),
             ]),
       ],
@@ -89,6 +85,3 @@ export function createDogArchetype(
 
 /** Height of an adult's hand holding a walking leash, metres. */
 const HAND: number = 0.95;
-
-/** The most of its own length a lead climbs to the hand, a ratio. */
-const LEAD_RISE: number = 0.85;

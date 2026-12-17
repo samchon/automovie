@@ -6,12 +6,14 @@ import type {
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
+  IAutoMovieMeshSkinCorrectives,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import type { AutoMovieCoreImplicitSkinning } from "../../skinning/AutoMovieCoreImplicitSkinning";
 import type { IPostStrainMorph } from "../skinning/IPostStrainMorph";
 import type { IPreparedSkinStrain } from "../skinning/IPreparedSkinStrain";
+import { prepareSkinCorrectives } from "../skinning/prepareSkinCorrectives";
 import { prepareSkinEvaluation } from "../skinning/prepareSkinEvaluation";
 import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
 import { prepareSkinNormalSupport } from "../skinning/prepareSkinNormalSupport";
@@ -263,6 +265,9 @@ export function prepareMeshContact(
         positionsBuffer = new Float64Array(mesh.positions.length);
       return positionsBuffer;
     }
+    // The pose's corrective offsets, gathered for one region at a time.
+    let correct: ReturnType<typeof prepareSkinCorrectives> | undefined;
+    let shared: Float64Array | undefined;
     let matrices: Float64Array = new Float64Array(0);
     let derivatives: Float64Array | undefined;
     let slots: Int32Array | undefined;
@@ -277,6 +282,7 @@ export function prepareMeshContact(
       helperPoses?: readonly IAutoMovieHelperPose[],
       normals?: Float64Array,
       readResolved?: () => readonly (number | undefined)[],
+      corrected?: Float64Array,
     ): AutoMovieCoreImplicitSkinning.IDisplacement => {
       const touching: boolean = projector?.place(posed) ?? false;
       const regions: number = touching ? projector!.needed.length : 0;
@@ -362,12 +368,29 @@ export function prepareMeshContact(
       }
       if (!touching || projector === undefined) return empty;
       const positions: Float64Array = positionsOf();
+      const correctives: IAutoMovieMeshSkinCorrectives | undefined =
+        mesh.skin!.correctives;
+      const offsets: Float64Array | undefined =
+        corrected ??
+        (correctives === undefined
+          ? undefined
+          : (correct ??= prepareSkinCorrectives(
+              correctives,
+              rest,
+              mesh.positions.length / 3,
+            ))(posed));
       for (const r of projector.needed) {
         const skin: ReturnType<typeof prepareSkinMeshInto> | null =
           skins[r] ?? null;
         if (skin === null) continue;
-        skin(posed, local, resolved, helperPoses);
         const members: Int32Array = membersByRegion[r]!;
+        if (offsets !== undefined) {
+          shared ??= new Float64Array(local.length);
+          for (let i: number = 0; i < members.length; ++i)
+            for (let k: number = 0; k < 3; ++k)
+              shared[3 * i + k] = offsets[3 * members[i]! + k]!;
+        }
+        skin(posed, local, resolved, helperPoses, undefined, shared);
         for (let i: number = 0; i < members.length; ++i) {
           const at: number = 3 * members[i]!;
           positions[at] = local[3 * i]!;
@@ -508,7 +531,8 @@ export function prepareMeshContact(
           normals: null,
           indices: null,
           uvs: null,
-          skin: { ...skin, boneIndices, weights },
+          // The call hands each piece its share of the offsets.
+          skin: { ...skin, boneIndices, weights, correctives: undefined },
           targets: [],
         };
       },

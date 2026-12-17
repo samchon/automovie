@@ -483,9 +483,17 @@ export namespace IAutoMovieMotionHumanFlight {
 
     /**
      * What lands: both feet together, a single bearing foot, a staggered two-foot
-     * arrival, or the back or chest on a mat. `both` when absent.
+     * arrival, or the back or chest on a mat, or the single foot a rule names.
+     * `both` when absent.
      */
-    feet?: "both" | AutoMovieHumanSide | "leftFirst" | "rightFirst" | "back" | "chest";
+    feet?:
+      | "both"
+      | AutoMovieHumanSide
+      | "leftFirst"
+      | "rightFirst"
+      | "back"
+      | "chest"
+      | IAutoMovieMotionHumanSideRule;
 
     /** Fixed world sole targets for the bearing feet. Defaults to the displayed footprints on the floor. */
     target?: Partial<IAutoMovieMotionHumanBase.IFootTargets>;

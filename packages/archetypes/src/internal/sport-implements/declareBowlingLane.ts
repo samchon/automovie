@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -31,27 +32,40 @@ export function declareBowlingLane(
     { name: "leftGutter", x: (width + gutter) / 2 },
     { name: "rightGutter", x: -(width + gutter) / 2 },
   ] as const;
-  // The rows of a triangle of pins 12 in apart.
-  const rows: number = 10.392304845413264 * inch;
-  // Each pin's place across its row, in half spacings, and its row.
+  // A triangle of pins 12 in apart: each pin lies one spacing from a pin of the
+  // row before it, 30 degrees to one side of the lane's axis.
   const pins = [
-    [0, 0],
-    [1, 1],
-    [-1, 1],
-    [2, 2],
-    [0, 2],
-    [-2, 2],
-    [3, 3],
-    [1, 3],
-    [-1, 3],
-    [-3, 3],
-  ].map(([across, row], index) => ({
+    { parent: null, turn: 0 },
+    { parent: 0, turn: 30 },
+    { parent: 0, turn: -30 },
+    { parent: 1, turn: 30 },
+    { parent: 1, turn: -30 },
+    { parent: 2, turn: -30 },
+    { parent: 3, turn: 30 },
+    { parent: 3, turn: -30 },
+    { parent: 4, turn: -30 },
+    { parent: 5, turn: -30 },
+  ].map(({ parent, turn }, index) => ({
     name: BOWLING_LANE_PINS[index]!,
-    spot: {
-      x: (across! * spacing) / 2,
-      z: head + row! * rows,
+    foot: {
+      parent: parent === null ? null : BOWLING_LANE_PINS[parent]!,
+      turn,
     },
   }));
+  /** The top of a pin's footing, level with the lane. */
+  const footing = (
+    foot: { parent: string | null; turn: number },
+    offset: { y?: number } = {},
+  ): IAutoMovieModelAnchor =>
+    foot.parent === null
+      ? { part: null, offset: { ...offset, z: head } }
+      : {
+          part: foot.parent,
+          align: { y: "max" },
+          offset,
+          turn: { y: foot.turn },
+          reach: { z: spacing },
+        };
   return {
     id,
     name: "ten-pin bowling lane",
@@ -85,14 +99,14 @@ export function declareBowlingLane(
         }),
       ),
       ...pins.map(
-        ({ name, spot }): IAutoMovieModelElement => ({
+        ({ name, foot }): IAutoMovieModelElement => ({
           id: name,
           color: "#7a5d39",
           shape: {
             type: "strut",
             radius: 1.125 * inch,
-            from: { part: null, offset: { ...spot, y: -0.001 } },
-            to: { part: null, offset: spot },
+            from: footing(foot, { y: -0.001 }),
+            to: footing(foot),
           },
         }),
       ),
@@ -151,11 +165,10 @@ export function declareBowlingLane(
       ...pins.map(
         ({
           name,
-          spot,
         }): IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance> => ({
           id: name,
           kind: "socket",
-          at: { part: null, offset: spot },
+          at: { part: name, align: { y: "max" } },
         }),
       ),
     ],

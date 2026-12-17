@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
+import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
 import { CROUCH_DESCENT } from "./CROUCH_DESCENT";
 import { CROUCH_INCLINE } from "./CROUCH_INCLINE";
 import { CROUCH_KNEE } from "./CROUCH_KNEE";
@@ -32,7 +33,7 @@ export function everydayCrouch(
     type: "scaled",
     duration: CROUCH_DESCENT[depth],
     by: "hipHeight",
-    reference: 0.53 * 1.753,
+    reference: WALK_ROOT_REFERENCE_HIP,
   };
   return EVERYDAY_CROUCH(context, {
     timing: {

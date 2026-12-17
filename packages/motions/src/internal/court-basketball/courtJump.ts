@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartFlight,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
@@ -17,7 +18,7 @@ export interface ICourtJump {
   launch: IAutoMovieMotionHumanFlightCourse;
 
   /** The pushing feet, which also land. */
-  feet: "both" | AutoMovieHumanSide;
+  feet: "both" | AutoMovieHumanSide | IAutoMovieMotionHumanSideRule;
 
   /** Knee flexion at the deepest, degrees. */
   depth: number;

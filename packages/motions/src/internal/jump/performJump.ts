@@ -93,7 +93,7 @@ export function performJump(
         heel: JUMP_PUSH_HEEL,
       }),
       flight,
-      AutoMovieMotionHumanFlight.land({
+      AutoMovieMotionHumanFlight.land<"absorb" | "end">({
         time: "absorb",
         end: "end",
         feet: "both",

@@ -249,8 +249,7 @@ export namespace AutoMovieMotionHumanCrossbow {
     >[] = steady(context, opposite(hand));
     return performLayered(context, {
       decisive: "spanned",
-      yields:
-        support.length > 0 ? ["head"] : ["head", ...arm(opposite(hand))],
+      yields: ["head"],
       timing: {
         phases: [
           { name: "approach", length: 0.5, event: false },
@@ -440,26 +439,31 @@ export namespace AutoMovieMotionHumanCrossbow {
     "start" | "wind" | "spanned" | "end"
   >[] {
     const crossbow: string = context.params.crossbow;
-    if (context.entry.holds[side] === crossbow)
-      return [
-        AutoMovieMotionHumanCustody.prepareCarry({
+    return [
+      {
+        type: "holdsProp",
+        side,
+        prop: crossbow,
+        then: AutoMovieMotionHumanCustody.prepareCarry({
           prop: crossbow,
           sides: [side],
           start: "start",
           end: "end",
         }),
-      ];
-    if (context.params.steady !== true) return [];
-    return [
-      AutoMovieMotionHumanGrip.on({
-        side,
-        target: { type: "site", entity: crossbow, site: "foreEnd" },
-        start: "start",
-        time: "wind",
-        release: "spanned",
-        back: "end",
-        take: false,
-      }),
+        ...(context.params.steady !== true
+          ? {}
+          : {
+              otherwise: AutoMovieMotionHumanGrip.on({
+                side,
+                target: { type: "site", entity: crossbow, site: "foreEnd" },
+                start: "start",
+                time: "wind",
+                release: "spanned",
+                back: "end",
+                take: false,
+              }),
+            }),
+      },
     ];
   }
 

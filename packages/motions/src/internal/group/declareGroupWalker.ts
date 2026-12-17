@@ -3,13 +3,17 @@ import type {
   IAutoMovieMotionSpacingWalker,
 } from "@automovie/interface";
 
-/** State a member as one who travels on foot from their place. */
+/**
+ * State every member of a group as one who travels on foot from their place, in
+ * member order.
+ */
 export function declareGroupWalker(
-  member: IAutoMovieMotionHumanEnsemble.IMember,
-): IAutoMovieMotionSpacingWalker {
-  return {
-    subject: member.subject,
-    proficiency: member.proficiency,
-    attributes: member.attributes,
-  };
+  ensemble: IAutoMovieMotionHumanEnsemble.IInput,
+): readonly IAutoMovieMotionSpacingWalker[] {
+  return Array.from(
+    { length: ensemble.count },
+    (_: unknown, index: number): IAutoMovieMotionSpacingWalker => ({
+      subject: `${ensemble.id}.${index}`,
+    }),
+  );
 }

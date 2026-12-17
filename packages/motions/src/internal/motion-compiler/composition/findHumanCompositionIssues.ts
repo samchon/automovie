@@ -168,8 +168,6 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
       const available: number = part.type === "input" && part.at === "beforeBase"
         ? 0
         : index;
-      if (part.type === "input" && part.context !== undefined)
-        checkIndex(part.context, `${path}.context`);
       if (part.requires !== undefined)
         for (const [i, slot] of part.requires.entries())
           checkSlot(slot, available, `${path}.requires[${i}]`);

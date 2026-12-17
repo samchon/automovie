@@ -314,24 +314,6 @@ export const HUMAN_DEFAULT_ENTRIES: Readonly<
       "",
       provisional("the rolling resistance coefficient of a pushed cart or stroller on a level floor"),
     ),
-    entry(
-      "carry.boxWidth",
-      0.8,
-      "",
-      provisional("a box carried in both hands, its width as a share of the shoulders' width, standing for the load's own size"),
-    ),
-    entry(
-      "carry.boxReach",
-      1 / 3,
-      "",
-      provisional("how far before the hips a box carried in both hands is held, in arm lengths"),
-    ),
-    entry(
-      "carry.hipAhead",
-      0.2,
-      "",
-      provisional("how far before the hip joint a child carried on the hip sits, in arm lengths"),
-    ),
     entry("cover.hold", 0.33, "s", {
       type: "cited",
       citation:

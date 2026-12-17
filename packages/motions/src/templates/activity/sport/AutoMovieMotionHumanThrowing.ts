@@ -207,7 +207,7 @@ export namespace AutoMovieMotionHumanThrowing {
   > {
     const p: IStyledThrow = context.params;
     return playThrow(context, {
-      side: AutoMovieMotionHumanDominance.hand(context, p.side),
+      side: p.side ?? { type: "dominant", limb: "hand" },
       prop: p.ball,
       target: {
         type: "world",

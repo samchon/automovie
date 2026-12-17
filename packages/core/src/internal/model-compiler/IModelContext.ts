@@ -35,6 +35,9 @@ export interface IModelContext {
    */
   readonly rises: Map<string, number>;
 
+  /** The factor of the length of each bar in a scaled chain, by part. */
+  readonly scales: Map<string, number>;
+
   /** The findings so far. */
   readonly errors: IAutoMovieArchetypeError[];
 }

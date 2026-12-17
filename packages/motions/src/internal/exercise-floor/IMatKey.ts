@@ -1,18 +1,17 @@
-import type {
-  IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanSupport,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
-/** One keyed stance of a mat exercise's repetition. */
-export interface IMatKey {
+import type { IMatPose } from "./IMatPose";
+
+/**
+ * One keyed stance of a mat exercise's repetition, with the posture it stays
+ * nearest or the outcomes its body meets.
+ */
+export interface IMatKey extends IMatPose {
   /** The event, suffixed with the one-based repetition. */
   name: string;
 
   /** The parts bearing in the key. */
   contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
-
-  /** The posture the key stays nearest. */
-  prefer: IAutoMovieMotionHumanLieDown.IPose;
 
   /** The parts let go in the key; none when absent. */
   free?: readonly IAutoMovieMotionHumanSupport.Part[];

@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanReachCourseStage,
   IAutoMovieMotionHumanStageProp,
 } from "@automovie/interface";
 
@@ -11,10 +10,10 @@ import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custo
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import { actWithHand } from "../guard-pose/actWithHand";
 import { performLayered } from "../layered-action/performLayered";
 import { readBladeCuts } from "../striking-blade/readBladeCuts";
 import { STAGE_PROP_BEATS, type IStagePropBeat } from "./STAGE_PROP_BEATS";
-import { mirrorCourse } from "./mirrorCourse";
 
 /** The beat's preparation, its pass through the places, its accent and return. */
 const SHARES = { prepare: 0.19, pass: 0.57, accent: 0.06, back: 0.18 } as const;
@@ -25,10 +24,7 @@ export function playStageProp(
 ): ReturnType<typeof performLayered> {
   const p: IAutoMovieMotionHumanStageProp = context.params;
   const beat: IStagePropBeat = STAGE_PROP_BEATS[p.beat];
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
-    context,
-    p.hand,
-  );
+  const hand = p.hand ?? ({ type: "dominant", limb: "hand" } as const);
   const mark: string = p.mark ?? beat.mark;
   const whole: number = p.duration ?? beat.duration;
   function part(
@@ -36,12 +32,6 @@ export function playStageProp(
     share: number,
   ): IAutoMovieMotionHumanPhases.Length {
     return { type: "part", of, share };
-  }
-  /** A path stated out to the holding side, in the heading's own axes. */
-  function outward(
-    path: IAutoMovieMotionHumanReachCourseStage.IVector,
-  ): IAutoMovieMotionHumanReachCourseStage.IVector {
-    return side === "left" ? path : { ...path, x: mirrorCourse(path.x) };
   }
   return performLayered(context, {
     decisive: "stroke",
@@ -65,74 +55,82 @@ export function playStageProp(
             }),
           ]
         : []),
-      AutoMovieMotionHumanTrunk.turn({
-        by: {
-          type: "yaw",
-          degrees: side === "left" ? beat.turn : -beat.turn,
-        },
-        start: "prepare",
-        end: "end",
-        rise: { start: "prepare", end: "stroke" },
-        fall: { start: "strokeEnd", end: "end" },
-      }),
+      actWithHand(hand, (side: AutoMovieHumanSide) =>
+        AutoMovieMotionHumanTrunk.turn({
+          by: {
+            type: "yaw",
+            degrees: side === "left" ? beat.turn : -beat.turn,
+          },
+          start: "prepare",
+          end: "end",
+          rise: { start: "prepare", end: "stroke" },
+          fall: { start: "strokeEnd", end: "end" },
+        }),
+      ),
     ],
     limbs: [
-      AutoMovieMotionHumanReach.arm({
-        side,
-        stages: [
-          {
-            type: "course",
-            effector: {
-              type: "held",
-              prop: p.prop,
-              axis: { from: "grip", to: mark },
-              along: 0,
+      actWithHand(hand, (side: AutoMovieHumanSide) =>
+        AutoMovieMotionHumanReach.arm({
+          side,
+          stages: [
+            {
+              type: "course",
+              effector: {
+                type: "held",
+                prop: p.prop,
+                axis: { from: "grip", to: mark },
+                along: 0,
+              },
+              of: { type: "link", link: `${side}UpperArm` },
+              axes: "heading",
+              unit: { shares: { upperArm: 1, forearm: 1 } },
+              // The beats are stated for the left side.
+              place: beat.grip,
+              forward: beat.axis,
+              up: beat.roll,
+              mirrored: side !== "left",
+              start: "strokeStart",
+              end: "stroke",
             },
-            of: { type: "link", link: `${side}UpperArm` },
-            axes: "heading",
-            unit: { shares: { upperArm: 1, forearm: 1 } },
-            place: outward(beat.grip),
-            forward: outward(beat.axis),
-            up: outward(beat.roll),
-            start: "strokeStart",
-            end: "stroke",
-          },
-          ...(p.at === undefined
-            ? []
-            : [
-                {
-                  type: "goal" as const,
-                  goal: {
-                    effector: {
-                      type: "held" as const,
-                      prop: p.prop,
-                      site: mark,
-                    },
-                    target: {
-                      type: "world" as const,
-                      transform: {
-                        position: p.at,
-                        rotation: { x: 0, y: 0, z: 0, w: 1 },
+            ...(p.at === undefined
+              ? []
+              : [
+                  {
+                    type: "goal" as const,
+                    goal: {
+                      effector: {
+                        type: "held" as const,
+                        prop: p.prop,
+                        site: mark,
+                      },
+                      target: {
+                        type: "world" as const,
+                        transform: {
+                          position: p.at,
+                          rotation: { x: 0, y: 0, z: 0, w: 1 },
+                        },
                       },
                     },
+                    start: "stroke",
+                    end: "strokeEnd",
                   },
-                  start: "stroke",
-                  end: "strokeEnd",
-                },
-              ]),
-        ],
-        start: "prepare",
-        back: "end",
-      }),
+                ]),
+          ],
+          start: "prepare",
+          back: "end",
+        }),
+      ),
       ...(p.support === undefined
         ? []
         : [
-            AutoMovieMotionHumanGrip.on({
-              target: { type: "site", entity: p.prop, site: p.support },
-              side: AutoMovieMotionHumanDominance.other(side),
-              start: "start",
-              time: "prepare",
-            }),
+            actWithHand(hand, (side: AutoMovieHumanSide) =>
+              AutoMovieMotionHumanGrip.on({
+                target: { type: "site", entity: p.prop, site: p.support! },
+                side: AutoMovieMotionHumanDominance.other(side),
+                start: "start",
+                time: "prepare",
+              }),
+            ),
           ]),
     ],
   });

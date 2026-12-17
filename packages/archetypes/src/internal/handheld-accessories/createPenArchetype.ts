@@ -36,12 +36,13 @@ export function createPenArchetype(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { y: radius } },
-          to: { part: null, offset: { y: radius, z: length } },
+          from: { part: null },
+          to: { part: null, offset: { z: length } },
         },
         color: "#2a4d8f",
       },
     ],
+    stands: true,
     sites: [
       {
         id: "grip",

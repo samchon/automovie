@@ -230,16 +230,17 @@ export function playTouch(
   function fingers(): IAutoMovieMotionHumanOperand<Instant>[] {
     const { curl }: ITouchStroke = form;
     if (prop !== undefined) return [];
+    const gripped: IAutoMovieMotionTarget = p.target;
     if (
-      p.target.kind === "prop" &&
+      gripped.kind === "prop" &&
       (p.effector ?? "palm") === "palm" &&
       (kind === "hold" || kind === "squeeze")
     )
       return [
         acting((side) =>
-          AutoMovieMotionHumanHand.close({
+          AutoMovieMotionHumanHand.close<Instant>({
             side,
-            target: locateTouch(p.target, p.site, side),
+            target: { type: "site", entity: gripped.subject, site: gripped.point },
             start: "strokeEnd",
             end: "relax",
           })),
@@ -248,7 +249,7 @@ export function playTouch(
       ? []
       : [
           acting((side) =>
-            AutoMovieMotionHumanHand.shape({
+            AutoMovieMotionHumanHand.shape<Instant>({
               side,
               shape: used.shape,
               curl,

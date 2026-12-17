@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanChance,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanWhenOneFooted,
 } from "@automovie/interface";
 
 /**
@@ -33,10 +34,13 @@ export interface ILayeredAction<Instant extends string>
   /** What the limbs do to a prop or a partner; nothing when absent. */
   effects?: readonly IAutoMovieMotionHumanOperand<Instant>[];
 
-  /** What happens instead of all this when a chance falls; nothing when absent. */
+  /**
+   * What happens instead of all this when a chance falls or the action is
+   * entered on one foot; nothing when absent.
+   */
   instead?: {
-    /** The chance, which the compiler draws from the seed. */
-    when: IAutoMovieMotionHumanChance;
+    /** The chance, which the compiler draws from the seed, or the footing. */
+    when: IAutoMovieMotionHumanChance | IAutoMovieMotionHumanWhenOneFooted;
 
     /** The other action, which plays over or alone as this one does. */
     play: Omit<ILayeredAction<string>, "overlay">;

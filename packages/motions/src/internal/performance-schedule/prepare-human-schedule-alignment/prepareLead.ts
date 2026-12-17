@@ -8,7 +8,6 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import type { HumanPlacementClock } from "../../action-placement/HumanPlacementClock";
 import { preparePlaceHumanIntent } from "../../action-placement/preparePlaceHumanIntent";
 import type { IHumanPlacedPrefix } from "../../frame-composition/IHumanPlacedPrefix";
 import type { HumanMeetingIndex } from "../../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
@@ -27,7 +26,6 @@ export function prepareLead(
   arms?: IAlignedArmSlot,
 ): (
   start: number,
-  clock?: HumanPlacementClock,
 ) => IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], number | null> {
   const place = preparePlaceHumanIntent(
     self,
@@ -41,12 +39,12 @@ export function prepareLead(
     undefined,
     arms,
   );
-  return (start: number, clock?: HumanPlacementClock) => {
+  return (start: number) => {
     const recorded: number = meetings.records.length;
     const timings: number = self.timings.length;
     let trial: ReturnType<typeof place>;
     try {
-      trial = place(start, clock);
+      trial = place(start);
     } finally {
       meetings.truncate(recorded);
       self.timings.length = timings;

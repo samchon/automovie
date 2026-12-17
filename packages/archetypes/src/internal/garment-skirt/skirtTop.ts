@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieAr
  * `d449629979` (MIT, Maria Korosteleva), whose lines the steps name.
  */
 export function skirtTop(
-  { hipDrop, flare }: Pick<Skirt.IDraft, "hipDrop" | "flare">,
+  { hipDrop, inclination }: Pick<Skirt.IDraft, "hipDrop" | "inclination">,
   { waist, hip, depth }: Skirt.IQuarter,
   face: "front" | "back",
 ): {
@@ -25,9 +25,12 @@ export function skirtTop(
   // 123, with the back's `hipline_ext` of 359.
   const extent: number = face === "front" ? 1 : 1.05;
   const rise: number = hipDrop * (extent - 1);
-  // 128-133 and 243-245.
+  // 118, 128-133 and 243-245, the hip's depth taken with the back's rise.
   const excess: number = hip - waist;
-  const run: number = Math.min(flare * extent, excess);
+  const run: number = Math.min(
+    Math.tan((inclination * Math.PI) / 180) * hipDrop * extent,
+    excess,
+  );
   // 124-125, the caller stating the depth under the front's waist.
   return { rise, run, intake: excess - run, depth: depth + rise };
 }

@@ -1,9 +1,16 @@
+import type { AutoMovieModelSpace } from "./AutoMovieModelSpace";
+
 /**
  * A straight line along one axis of the repeat's frame: slats, bars, strings,
  * cords. Each copy's frame is moved along it and not turned.
  *
- * The copies share the stated `length`, or without one stand at the repeat's
- * `spacing`. Follows `GridLocations` of build123d's `build_common.py`.
+ * - `length` and a `count` share the length by `space`.
+ * - `length` and a `spacing` of `most` or `least` let the limit give the count.
+ * - A `count` at a `spacing` in metres reaches from the first copy to the last.
+ * - `length` and a `spacing` in metres hold as many copies as fit.
+ *
+ * Follows `GridLocations` of build123d's `build_common.py`, with the spacing
+ * modes of a path array in FreeCAD's `patharray.py`.
  */
 export interface IAutoMovieModelCourseLine {
   /** Discriminator. */
@@ -14,24 +21,21 @@ export interface IAutoMovieModelCourseLine {
 
   /**
    * The point of the line that lies at the repeat's frame: its start, its middle
-   * or its end.
+   * or its end. Copies at a spacing in metres count from the first to the last.
    */
   align: "min" | "center" | "max";
 
   /**
-   * Length the copies share, metres. Without it the line reaches from the first
-   * copy to the last.
+   * Length the copies share, metres.
    *
    * @exclusiveMinimum 0
    */
   length?: number;
 
   /**
-   * How the copies share `length`, as CSS distributes content: `"between"` puts
-   * the first and the last on its ends, and `"around"` keeps half a step before
-   * the first and after the last.
+   * How the copies share `length`; not beside a spacing in metres.
    *
    * @default "between"
    */
-  space?: "between" | "around";
+  space?: AutoMovieModelSpace;
 }

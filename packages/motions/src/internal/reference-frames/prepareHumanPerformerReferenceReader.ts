@@ -61,7 +61,7 @@ export function prepareHumanPerformerReferenceReader(
     segment: (
       link: string,
       share: number,
-      face: IAutoMovieMotionFrameTargetSegment["face"],
+      face: IAutoMovieMotionFrameTargetSegment.Face | undefined,
     ): ((t: number) => IAutoMovieRigidTransform) => {
       const point: ReturnType<ReturnType<typeof preparePointHumanLink>> = preparePointHumanLink(
         performer.body,

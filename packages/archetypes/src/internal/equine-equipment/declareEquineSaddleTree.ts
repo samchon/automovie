@@ -13,6 +13,7 @@ import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
 import { EQUINE_SADDLE_WEIGHT } from "./EQUINE_SADDLE_WEIGHT";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
+import { placeEquineBack } from "./placeEquineBack";
 
 /**
  * One coarse connected riding saddle.
@@ -24,19 +25,22 @@ import type { IEquineTackProps } from "./IEquineTackProps";
  * thickness forms the deck and the other half clears the spine between the
  * panels, whose undersides lie flat against the barrel.
  *
- * @param bar The stirrup bars ahead of the trunk's middle, metres.
+ * Every height and length here is measured from the top of the back over the
+ * saddle's middle (`placeEquineBack`), ahead along `z`.
+ *
+ * @param bar The stirrup bars ahead of the saddle's middle, metres.
  * @param trick Whether the pommel is as wide as a trick saddle's outer grips.
  */
 export function declareEquineSaddleTree(
-  { d, back, saddle }: IEquineTackProps,
+  { d }: IEquineTackProps,
   bar: number,
   trick: boolean,
 ): IEquineTackForm {
   const { deck, gripRadius, gripHalf, gripRise } = EQUINE_SADDLE_TREE_STOCK;
-  const top: number = back + deck;
+  const top: number = deck;
   const bottom: number = top - deck / 2;
-  const rear: number = saddle - d.seatSize / 2;
-  const front: number = saddle + d.seatSize / 2;
+  const rear: number = -d.seatSize / 2;
+  const front: number = d.seatSize / 2;
   const ramp: number = gripRise + gripRadius;
   const broad: number = EQUINE_SADDLE_TREE_WIDTHS.broad / 2;
   const waist: number = EQUINE_SADDLE_TREE_WIDTHS.twist / 2;
@@ -48,8 +52,8 @@ export function declareEquineSaddleTree(
 
   const cornersOf = ({ z, half, top: y }: ISection): IAutoMovieModelPoint[] =>
     [-half, half].flatMap((x) => [
-      { x, y: bottom, z },
-      { x, y, z },
+      placeEquineBack({ x, y: bottom, z }),
+      placeEquineBack({ x, y, z }),
     ]);
   const join = (
     id: string,
@@ -78,10 +82,8 @@ export function declareEquineSaddleTree(
       shape: {
         type: "convex",
         points: [a, b].flatMap(({ z, half }) => {
-          const under = (x: number): IAutoMovieModelAnchor => ({
-            part: null,
-            offset: { x: sign * x, y: bottom, z },
-          });
+          const under = (x: number): IAutoMovieModelAnchor =>
+            placeEquineBack({ x: sign * x, y: bottom, z });
           const toward = { x: 0, y: -1, z: 0 };
           const plane: IAutoMovieModelAnchor = {
             part: "trunk",
@@ -135,14 +137,14 @@ export function declareEquineSaddleTree(
           ...leather,
           share: 0,
           radius: gripRadius,
-          from: { part: null, offset: { x: -gripHalf, y: top + gripRise, z } },
-          to: { part: null, offset: { x: gripHalf, y: top + gripRise, z } },
+          from: placeEquineBack({ x: -gripHalf, y: top + gripRise, z }),
+          to: placeEquineBack({ x: gripHalf, y: top + gripRise, z }),
         })),
       ),
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: top, z: panBack.z } },
+        parent: placeEquineBack({ y: top, z: panBack.z }),
         child: { part: "saddle", align: { y: "max", z: "min" } },
       },
     ],
@@ -163,7 +165,7 @@ export function declareEquineSaddleTree(
             id,
             kind: "handle",
             symmetry: "none",
-            at: { part: null, offset: { y: top + gripRise, z } },
+            at: placeEquineBack({ y: top + gripRise, z }),
             grip: "power",
             aperture: 2 * gripRadius,
             length: 2 * gripHalf,

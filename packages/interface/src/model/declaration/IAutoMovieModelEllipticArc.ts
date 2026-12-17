@@ -14,8 +14,11 @@ export interface IAutoMovieModelEllipticArc {
   /** The ellipse's centre, metres. */
   center: IAutoMovieProfilePoint;
 
-  /** Semi-axes along X and Y, metres, both positive. */
-  radii: IAutoMovieProfilePoint;
+  /**
+   * Semi-axes along X and Y, metres, both positive, or the one along X beside the
+   * length once round the ellipse.
+   */
+  radii: IAutoMovieProfilePoint | IAutoMovieModelEllipticArc.IGirth;
 
   /**
    * First angle, degrees counterclockwise from `+X` on the circle the ellipse is
@@ -39,4 +42,23 @@ export interface IAutoMovieModelEllipticArc {
    * regular polygon is measured across its flats; `vertex` when absent.
    */
   touch?: "vertex" | "face";
+}
+export namespace IAutoMovieModelEllipticArc {
+  /** An ellipse by its width and its girth, as a necklace is measured. */
+  export interface IGirth {
+    /**
+     * Semi-axis along X, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    x: number;
+
+    /**
+     * Length once round the whole ellipse, metres, which gives the semi-axis
+     * along Y.
+     *
+     * @exclusiveMinimum 0
+     */
+    perimeter: number;
+  }
 }

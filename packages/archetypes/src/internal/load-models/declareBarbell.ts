@@ -18,6 +18,10 @@ import { BARBELL_THICK } from "./BARBELL_THICK";
  *
  * The shaft is in pieces, one centred on each hand, so that the collider
  * nearest a grip is the shaft the hand closes on and never a disc.
+ *
+ * The bar's pieces weigh `mass` together and each side's discs weigh `load`, so
+ * the whole weighs their sum, which the compiler reports as the `mass`
+ * dimension.
  */
 export function declareBarbell(
   dimensions: IAutoMovieModelDimensions<
@@ -46,6 +50,7 @@ export function declareBarbell(
     from: number,
     to: number,
     color: string,
+    weight?: number,
   ): IAutoMovieModelElement[] {
     return from === to
       ? []
@@ -53,6 +58,7 @@ export function declareBarbell(
           {
             id: part,
             color,
+            ...(weight === undefined ? {} : { mass: weight }),
             shape: {
               type: "strut",
               radius,
@@ -62,43 +68,51 @@ export function declareBarbell(
           },
         ];
   }
+  // The bar's pieces weigh the bar's mass together; each side's discs weigh
+  // what is loaded on it.
+  const pieces: IAutoMovieModelElement[] = [
+    ...bar("shaft-middle", diameter / 2, -inner, inner, "#b8bcc2"),
+    ...sides.flatMap(({ name, side }): IAutoMovieModelElement[] => [
+      ...bar(
+        `shaft-grip-${name}`,
+        diameter / 2,
+        side * inner,
+        side * outer,
+        "#b8bcc2",
+      ),
+      ...bar(
+        `shaft-end-${name}`,
+        diameter / 2,
+        side * outer,
+        side * collar,
+        "#b8bcc2",
+      ),
+      ...bar(
+        `sleeve-${name}`,
+        BARBELL_SLEEVE / 2,
+        side * collar,
+        (side * length) / 2,
+        "#b8bcc2",
+      ),
+    ]),
+  ];
   return {
     id,
     name:
       dimensions.choices.kind === "mens" ? "men's barbell" : "women's barbell",
     dimensions,
     parts: [
-      ...bar("shaft-middle", diameter / 2, -inner, inner, "#b8bcc2"),
-      ...sides.flatMap(({ name, side }): IAutoMovieModelElement[] => [
-        ...bar(
-          `shaft-grip-${name}`,
-          diameter / 2,
-          side * inner,
-          side * outer,
-          "#b8bcc2",
-        ),
-        ...bar(
-          `shaft-end-${name}`,
-          diameter / 2,
-          side * outer,
-          side * collar,
-          "#b8bcc2",
-        ),
-        ...bar(
-          `sleeve-${name}`,
-          BARBELL_SLEEVE / 2,
-          side * collar,
-          (side * length) / 2,
-          "#b8bcc2",
-        ),
-        ...bar(
+      ...pieces,
+      ...sides.flatMap(({ name, side }): IAutoMovieModelElement[] =>
+        bar(
           `discs-${name}`,
           BARBELL_DISC / 2,
           side * disc,
           side * Math.min(length / 2, disc + load * BARBELL_THICK),
           "#2c2f33",
+          load,
         ),
-      ]),
+      ),
     ],
     sites: sides.map(
       ({
@@ -118,6 +132,14 @@ export function declareBarbell(
         length: BARBELL_HAND,
       }),
     ),
-    physics: { mass: mass + 2 * load, material: "steel" },
+    physics: {
+      shares: [
+        {
+          parts: pieces.map((piece: IAutoMovieModelElement): string => piece.id),
+          mass,
+        },
+      ],
+      material: "steel",
+    },
   };
 }

@@ -36,8 +36,17 @@ import type {
  * positive lifting them; `heading` is the foot's yaw about +Y in degrees (0 faces +Z).
  */
 export namespace IAutoMovieMotionHumanFoot {
-  /** One step in an entry-relative floor pattern. */
-  export type IPatternStep = readonly [lead: boolean, lateral: number, forward: number];
+  /**
+   * One step in an entry-relative floor pattern: whether the lead side steps,
+   * its lateral and forward offsets in shoulder widths, and whether the foot
+   * rolls over its ball before it steps (false when absent).
+   */
+  export type IPatternStep = readonly [
+    lead: boolean,
+    lateral: number,
+    forward: number,
+    forefoot?: boolean,
+  ];
 
   /** A footprint pattern repeated through supplied footfall windows. */
   export interface IPattern<Instant extends string> {

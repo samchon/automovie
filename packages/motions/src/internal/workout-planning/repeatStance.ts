@@ -7,6 +7,7 @@ import type {
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { performLayered } from "../layered-action/performLayered";
 import type { IStandingWorkoutRow } from "./standing-workout/IStandingWorkoutRow";
@@ -30,13 +31,19 @@ export interface IRepeatStance {
 
   /** The prop a hand already holds. */
   load?: Pick<IAutoMovieMotionHumanWorkoutLoad.IParams, "prop" | "hand">;
+
+  /**
+   * Do a row authored for the right side on the left: every key and every
+   * bearing foot reflected through the body's midplane.
+   */
+  mirrored?: boolean;
 }
 
 /** Pass a row's postures over its bearing feet, then stand again. */
 export function repeatStance(
   context: IAutoMovieMotionHumanActionContext,
   row: IStandingWorkoutRow,
-  { count, hold, stay, manner, load }: IRepeatStance,
+  { count, hold, stay, manner, load, mirrored }: IRepeatStance,
 ): ReturnType<typeof performLayered> {
   const { timing, keys } = AutoMovieMotionHumanPhases.repeat({
     enter: { name: "enter", length: row.approach },
@@ -58,12 +65,16 @@ export function repeatStance(
     body: [
       AutoMovieMotionHumanBase.support<string>({
         contacts: (row.feet ?? STANDING_WORKOUT_BOTH_FEET).map((side) =>
-          AutoMovieMotionHumanFoot.entryContact(side, row.point),
+          AutoMovieMotionHumanFoot.entryContact(
+            mirrored === true ? AutoMovieMotionHumanDominance.other(side) : side,
+            row.point,
+          ),
         ),
         keys: keys.map(({ time, value }) => ({
           time,
           posture: value,
           stop: true,
+          ...(mirrored === true ? { mirrored } : {}),
         })),
         balance: "free",
         ends: "standing",

@@ -8,6 +8,8 @@ import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { declareEquineReins } from "./declareEquineReins";
 import { declareEquineStirrup } from "./declareEquineStirrup";
+import { placeEquineBack } from "./placeEquineBack";
+import { placeEquineBeside } from "./placeEquineBeside";
 
 /**
  * The side saddle: a flat seat, its two heads, one stirrup on the near side and
@@ -21,7 +23,7 @@ import { declareEquineStirrup } from "./declareEquineStirrup";
 export function declareEquineSideSaddle(
   props: IEquineTackProps,
 ): IEquineTackForm[] {
-  const { d, back, side: flank, saddle } = props;
+  const { d } = props;
   const { near, rise } = EQUINE_SIDE_SADDLE_HEAD;
   const color = "#3a2a20";
   const half: number = EQUINE_SIDE_SADDLE_WIDTH / 2;
@@ -59,7 +61,7 @@ export function declareEquineSideSaddle(
       ],
       connections: [
         {
-          parent: { part: null, offset: { y: back, z: saddle } },
+          parent: placeEquineBack(),
           child: { part: "saddle", align: { y: "min" } },
         },
       ],
@@ -104,12 +106,17 @@ export function declareEquineSideSaddle(
     },
     declareEquineStirrup({
       side: "left",
-      bar: { part: null, offset: { x: half, y: back + 0.02 } },
-      tread: {
-        x: flank + 0.03,
-        y: back + 0.04 - d.stirrupDrop + EQUINE_SIDE_SADDLE_SHORTER,
-        z: saddle - 0.12,
-      },
+      bar: (ahead) => placeEquineBack({ x: half, y: 0.02, z: ahead }),
+      tread: (ahead) =>
+        placeEquineBeside(
+          placeEquineBack({
+            y: 0.04 - d.stirrupDrop + EQUINE_SIDE_SADDLE_SHORTER,
+            z: ahead,
+          }),
+          1,
+          0.03,
+        ),
+      ahead: -0.12,
       width: d.stirrupWidth,
       drop: d.stirrupDrop - EQUINE_SIDE_SADDLE_SHORTER,
       leathers: [

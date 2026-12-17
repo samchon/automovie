@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { DRILL_ROWS } from "../../../internal/exercise-drill/DRILL_ROWS";
-import { mirrorDrillRow } from "../../../internal/exercise-drill/mirrorDrillRow";
 import { repeatStance } from "../../../internal/workout-planning/repeatStance";
 
 /** Bodyweight drills, stretches and balance poses on the standing entry. */
@@ -89,10 +88,9 @@ export namespace AutoMovieMotionHumanDrill {
     IAutoMovieMotionHumanPrepared | null
   > {
     const { kind, side, ...options }: IDrill = context.params;
-    return repeatStance(
-      context,
-      mirrorDrillRow(DRILL_ROWS[kind], side ?? "right"),
-      options,
-    );
+    return repeatStance(context, DRILL_ROWS[kind], {
+      ...options,
+      mirrored: side === "left",
+    });
   }
 }

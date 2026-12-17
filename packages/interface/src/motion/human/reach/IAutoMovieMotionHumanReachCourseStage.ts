@@ -37,6 +37,13 @@ export interface IAutoMovieMotionHumanReachCourseStage<
   /** Where its +Y points, as far as `forward` allows. */
   up: IAutoMovieMotionHumanReachCourseStage.IVector;
 
+  /**
+   * Take `place`, `forward` and `up` with every +X component negated, so that a
+   * path authored for the left side is done on the right. As authored when
+   * absent.
+   */
+  mirrored?: boolean;
+
   /** The instant the path is joined. */
   start: Instant;
 

@@ -1,7 +1,9 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
+import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
+import { placeEquineBack } from "./placeEquineBack";
 
 /**
  * The places on an equid's own body that a handler touches and another equid
@@ -10,8 +12,6 @@ import type { IEquineTackProps } from "./IEquineTackProps";
 export function declareEquineSites({
   d,
   body,
-  side: flank,
-  axis,
 }: IEquineTackProps): IEquineTackForm {
   const poll = { part: "head", align: { y: "min" } } as const;
   const aim = (
@@ -32,8 +32,10 @@ export function declareEquineSites({
             id: side === "left" ? "groomLeft" : "groomRight",
             kind: "surface",
             at: {
-              part: null,
-              offset: { x: sign * flank, y: axis },
+              // The barrel's widest point on this side, midway along the trunk.
+              part: "trunk",
+              align: { x: sign > 0 ? "max" : "min", y: "center" },
+              axes: "model",
               // A brush strokes backward along the coat.
               facing: {
                 out: { x: sign, y: 0, z: 0 },
@@ -53,7 +55,8 @@ export function declareEquineSites({
       },
       // A fitted halter's seat is laid on it, `+Y` along the head.
       { id: "headgear", kind: "socket", at: poll },
-      { id: "saddle", kind: "socket", at: { part: null } },
+      // The top of the back where a saddle's middle lies, `+Y` out of the back.
+      { id: "saddle", kind: "socket", at: placeEquineBack() },
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
         (limb) =>
           ({
@@ -72,6 +75,22 @@ export function declareEquineSites({
             aperture: 2 * body.bones.pastern * d.withersHeight,
           }) as const,
       ),
+      {
+        // The mare's udder, which the coarse body does not draw: 0.3 of the
+        // trunk from its rear and 0.15 m below the barrel's underside.
+        id: "udder",
+        kind: "surface",
+        at: {
+          part: "trunk",
+          cast: {
+            from: { part: "trunk", station: { at: 0.3 } },
+            toward: { x: 0, y: -1, z: 0 },
+            stop: "exit",
+          },
+          ...UPRIGHT,
+          offset: { y: -0.15 },
+        },
+      },
       aim("aimNeck", "neck", 0.5),
       aim("aimHead", "head", 0.4),
       aim("aimShoulder", "trunk", 0.85),

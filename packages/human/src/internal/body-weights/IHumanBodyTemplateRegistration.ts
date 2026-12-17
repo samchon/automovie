@@ -1,0 +1,18 @@
+import type { IHumanTongueLiningQuery } from "../skin-rig/IHumanTongueLiningQuery";
+import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
+import type { IHumanBodyWeightTemplate } from "./IHumanBodyWeightTemplate";
+
+/** A body weight template registered on one skeleton's rest joints. */
+export interface IHumanBodyTemplateRegistration {
+  /** The decoded template. */
+  readonly template: IHumanBodyWeightTemplate;
+
+  /** The spline that carries the template's bind frame onto the skeleton's. */
+  readonly spline: IHumanThinPlateSpline;
+
+  /** The template's registered vertices, xyz triples in metres. */
+  readonly positions: Float64Array;
+
+  /** The closest point query over the registered surface. */
+  readonly surface: IHumanTongueLiningQuery;
+}

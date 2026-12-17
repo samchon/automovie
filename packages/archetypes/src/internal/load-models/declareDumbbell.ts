@@ -11,8 +11,10 @@ import { DUMBBELL_SQUAT } from "./DUMBBELL_SQUAT";
 /**
  * A short handle with a head at each end.
  *
- * Each head is a cylinder `DUMBBELL_SQUAT` radii thick whose steel weighs half
- * of what the handle leaves of the mass, and never thinner than the handle.
+ * Each head is a cylinder `DUMBBELL_SQUAT` radii thick, never thinner than the
+ * handle, whose radius the compiler solves so that the two heads and the handle
+ * weigh the stated mass: the handle is weighed first, in steel, and the heads
+ * share the rest.
  */
 export function declareDumbbell(
   dimensions: IAutoMovieModelDimensions<
@@ -28,12 +30,6 @@ export function declareDumbbell(
     Record<AutoMovieArchetypeDumbbell.Dimension, number>
   >;
   const slim: number = diameter / 2;
-  const steel: number = AutoMovieArchetypeDensity.STEEL * Math.PI;
-  const head: number = Math.max(0, mass - steel * slim * slim * handle) / 2;
-  const radius: number = Math.max(
-    slim,
-    Math.cbrt(head / (steel * DUMBBELL_SQUAT)),
-  );
   return {
     id,
     name: "dumbbell",
@@ -58,12 +54,15 @@ export function declareDumbbell(
           color: "#2c2f33",
           shape: {
             type: "strut",
-            radius,
-            from: { part: null, offset: { x: (side * handle) / 2 } },
-            to: {
-              part: null,
-              offset: { x: side * (handle / 2 + DUMBBELL_SQUAT * radius) },
+            radius: {
+              after: ["handle"],
+              density: AutoMovieArchetypeDensity.STEEL,
+              minimum: slim,
             },
+            length: { radii: DUMBBELL_SQUAT },
+            // The head stands on the handle's end and runs away from its middle.
+            from: { part: null, offset: { x: (side * handle) / 2 } },
+            to: { part: null, offset: { x: side * handle } },
           },
         }),
       ),

@@ -42,10 +42,8 @@ export namespace IAutoMovieMotionHumanDefault {
    *   its feet land.
    * - `cover.*`: a peek's exposure and hold, the gap from a sidled wall and a
    *   window passage's clearance, deepest crouch, pitch and pace.
-   * - `carry.ramp`, `carry.rolling`, `carry.boxWidth`, `carry.boxReach`,
-   *   `carry.hipAhead`: how long a carried load's hold grows in, a pushed
-   *   cart's rolling resistance, and where a box and a child on the hip are
-   *   held while a load is not yet a prop.
+   * - `carry.ramp`, `carry.rolling`: how long a carried load's hold grows in
+   *   and a pushed cart's rolling resistance.
    * - `drive.*`: an operated part's press, turn, slide and swing.
    * - `step.*`, `balance.*`: a step's length, its first share, its foot
    *   clearance, a footwork step's share of the stance and its period, and the
@@ -130,9 +128,6 @@ export namespace IAutoMovieMotionHumanDefault {
     | "cover.creep"
     | "carry.ramp"
     | "carry.rolling"
-    | "carry.boxWidth"
-    | "carry.boxReach"
-    | "carry.hipAhead"
     | "drive.press"
     | "drive.turn"
     | "drive.slide"

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartFreeHand,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
@@ -95,15 +96,17 @@ export function playStep(
         : shuffle(),
     ],
     // A hand that carries a prop keeps it and stays out of the guard.
-    limbs: (["left", "right"] as const)
-      .filter((hand) => context.entry.holds[hand] === undefined)
-      .map((hand) =>
-        AutoMovieMotionHumanGuard.hold({
+    limbs: (["left", "right"] as const).map(
+      (hand): IAutoMovieMotionHumanPartFreeHand<Instant> => ({
+        type: "freeHand",
+        side: hand,
+        operation: AutoMovieMotionHumanGuard.hold({
           start: "start",
           end: "end",
           hand,
           ...(p.lead === undefined ? {} : { lead: p.lead }),
           ...(p.guard === undefined ? {} : { style: p.guard }),
-        })),
+        }),
+      })),
   });
 }

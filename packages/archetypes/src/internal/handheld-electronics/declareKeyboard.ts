@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeKeyboard } from "../../props/instrument/AutoMovieArchetypeKeyboard";
 import { KEYBOARD_HARDWARE_MARGIN } from "./KEYBOARD_HARDWARE_MARGIN";
 import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
+import { KEYBOARD_HARDWARE_ROWS } from "./KEYBOARD_HARDWARE_ROWS";
 
 /** Key rows from the space bar to the digits; the home row is the middle one. */
 const ROWS: number = 5;
@@ -30,7 +31,7 @@ export function declareKeyboard(
   name: string,
   color: string,
 ): IAutoMovieModelDeclaration<
-  "keys" | "homeRow",
+  "keys" | "homeRow" | AutoMovieArchetypeKeyboard.Key,
   AutoMovieArchetypeKeyboard.Dimension
 > {
   const { width, depth, height, mass } = dimensions.values as Readonly<
@@ -65,6 +66,26 @@ export function declareKeyboard(
         width: HOME_KEYS * KEYBOARD_HARDWARE_PITCH,
         depth: KEYBOARD_HARDWARE_PITCH,
       },
+      // Each key's cap is a pitch square at its centre, named by its character.
+      ...KEYBOARD_HARDWARE_ROWS.flatMap(({ keys, row, first }) =>
+        [...keys].map(
+          (key, column) =>
+            ({
+              id: key as AutoMovieArchetypeKeyboard.Key,
+              kind: "surface",
+              at: {
+                ...middle,
+                offset: {
+                  x: (first + column) * KEYBOARD_HARDWARE_PITCH,
+                  z: -(KEYBOARD_HARDWARE_MARGIN + field / 2) +
+                    row * KEYBOARD_HARDWARE_PITCH,
+                },
+              },
+              width: KEYBOARD_HARDWARE_PITCH,
+              depth: KEYBOARD_HARDWARE_PITCH,
+            }) as const,
+        ),
+      ),
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
   };

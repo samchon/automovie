@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelLengthShare } from "./IAutoMovieModelLengthShare";
+import type { IAutoMovieModelOvalSection } from "./IAutoMovieModelOvalSection";
 
 /**
  * One drawn surface over other parts of the model, whose vertices follow those
@@ -38,11 +40,17 @@ export namespace IAutoMovieModelShapeSkin {
      */
     sides: number;
 
-    /** Depth of the dome beyond the first section, metres; flat when absent. */
-    start?: number;
+    /**
+     * Depth of the dome beyond the first section, metres or a share of the tube's
+     * length through its sections; flat when absent.
+     */
+    start?: number | IAutoMovieModelLengthShare;
 
-    /** Depth of the dome beyond the last section, metres; flat when absent. */
-    end?: number;
+    /**
+     * Depth of the dome beyond the last section, metres or a share of the tube's
+     * length through its sections; flat when absent.
+     */
+    end?: number | IAutoMovieModelLengthShare;
 
     /**
      * Equal steps of angle from a dome's rim to its pole; 4 when absent, as the
@@ -54,22 +62,8 @@ export namespace IAutoMovieModelShapeSkin {
     latitudes?: number;
   }
 
-  /** The two semi-axes of an oval section. */
-  export interface IOval {
-    /**
-     * Semi-axis along the model's lateral X, metres.
-     *
-     * @exclusiveMinimum 0
-     */
-    across: number;
-
-    /**
-     * Semi-axis square to the tube and to `across`, metres.
-     *
-     * @exclusiveMinimum 0
-     */
-    along: number;
-  }
+  /** An oval section of the tube. */
+  export interface IOval extends IAutoMovieModelOvalSection {}
 
   /**
    * A tube along bars that meet end to end. Each bar's skin follows it alone and

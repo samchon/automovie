@@ -8,6 +8,7 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanMat } from "../../templates/activity/exercise/AutoMovieMotionHumanMat";
 import { performLayered } from "../layered-action/performLayered";
+import type { IMatPose } from "./IMatPose";
 import { MAT_POSES } from "./MAT_POSES";
 import { matStances } from "./matStances";
 
@@ -37,7 +38,7 @@ export function hipThrust(
             {
               name: "thrust",
               contacts: [BACK, ...FEET],
-              prefer: OPEN,
+              ...OPEN,
               seconds: rise,
               top: true,
             },
@@ -89,13 +90,14 @@ const FEET: readonly IAutoMovieMotionHumanSupport.IContact[] = [
   { part: "rightFoot", kind: "bear" },
 ];
 
-/** The trunk and thighs level from the bench, the shanks plumb under the knees. */
-const OPEN: IAutoMovieMotionHumanLieDown.IPose = {
-  ...MAT_POSES.bridged,
-  pitch: -90,
-  joints: {
-    ...MAT_POSES.bridged.joints,
-    leftLowerLeg: [90, 0, 0],
-    rightLowerLeg: [90, 0, 0],
+/** The trunk level from the bench, the thighs and the shanks as the bridge holds them. */
+const OPEN: IMatPose = {
+  shape: [{ type: "trunk", elevation: 0 }],
+  prefer: {
+    joints: {
+      ...MAT_POSES.bridged.joints,
+      leftLowerLeg: [90, 0, 0],
+      rightLowerLeg: [90, 0, 0],
+    },
   },
 };

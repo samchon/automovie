@@ -100,7 +100,9 @@ function modelOf(
   const shafts = AutoMovieArchetypeCart.MODELS.shafts[model];
   return {
     figures,
-    ...(range === undefined ? {} : { bands: range }),
+    // The read range narrows the horse's own band; the compiler takes the
+    // overlap.
+    ...(range === undefined ? {} : { narrows: range }),
     ...(shafts === undefined
       ? {}
       : { choices: { shaft: { value: shaft, options: optionsOf(shafts) } } }),

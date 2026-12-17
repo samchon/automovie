@@ -28,11 +28,6 @@ export function createInfusionStandArchetype(
   const { legs, castor, leg, outer, inner, base } = INFUSION_STAND;
   const hub: number = castor + leg / 2;
   const reach: number = (width - castor) / 2;
-  const spokes = Array.from({ length: legs }, (_, k) => ({
-    leg: `leg${k}`,
-    castor: `castor${k}`,
-    turn: { y: (360 * k) / legs },
-  }));
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "infusion stand",
@@ -46,40 +41,44 @@ export function createInfusionStandArchetype(
           model: {
             name: "infusion stand base",
             dimensions: dimensions.value,
-            parts: spokes.flatMap(
-              (spoke) =>
-                [
-                  {
-                    id: spoke.leg,
-                    shape: {
-                      type: "strut",
-                      radius: leg / 2,
-                      from: { part: null, offset: { y: hub } },
-                      to: {
-                        part: null,
-                        offset: { y: hub },
-                        turn: spoke.turn,
-                        reach: { z: reach },
-                      },
-                    },
-                    color: mobilityAidConstructionMetal,
+            parts: [
+              {
+                id: "leg",
+                shape: {
+                  type: "strut",
+                  radius: leg / 2,
+                  from: { part: null, offset: { y: hub } },
+                  to: {
+                    part: null,
+                    offset: { y: hub },
+                    reach: { z: reach },
                   },
-                  {
-                    id: spoke.castor,
-                    shape: { type: "sphere", radius: castor / 2 },
-                    color: "#2c2f33",
-                  },
-                ] as const,
-            ),
-            connections: spokes.map((spoke) => ({
-              parent: {
-                part: null,
-                offset: { y: castor / 2 },
-                turn: spoke.turn,
-                reach: { z: reach },
+                },
+                color: mobilityAidConstructionMetal,
               },
-              child: { part: spoke.castor },
-            })),
+              {
+                id: "castor",
+                shape: { type: "sphere", radius: castor / 2 },
+                color: "#2c2f33",
+              },
+            ],
+            repeats: [
+              {
+                parts: ["leg", "castor"],
+                course: { type: "circle" },
+                count: legs,
+              },
+            ],
+            connections: [
+              {
+                parent: {
+                  part: null,
+                  offset: { y: castor / 2 },
+                  reach: { z: reach },
+                },
+                child: { part: "castor" },
+              },
+            ],
             physics: { mass: base, material: "composite", acoustic: "wood" },
           },
         },

@@ -3,16 +3,13 @@ import { EQUINE_SADDLE_SADDLE_GAP } from "./EQUINE_SADDLE_SADDLE_GAP";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
+import { placeEquineBack } from "./placeEquineBack";
 
 /**
  * A pillion pad on the loins behind the riding saddle's cantle, with the
  * passenger's seat astride on it, entered from the near side.
  */
-export function declareEquinePillion({
-  d,
-  back,
-  saddle,
-}: IEquineTackProps): IEquineTackForm {
+export function declareEquinePillion({ d }: IEquineTackProps): IEquineTackForm {
   const { depth, thick } = EQUINE_SADDLE_PILLION;
   return {
     parts: [
@@ -30,13 +27,9 @@ export function declareEquinePillion({
     ],
     connections: [
       {
-        parent: {
-          part: null,
-          offset: {
-            y: back,
-            z: saddle - d.seatSize / 2 - EQUINE_SADDLE_SADDLE_GAP,
-          },
-        },
+        parent: placeEquineBack({
+          z: -d.seatSize / 2 - EQUINE_SADDLE_SADDLE_GAP,
+        }),
         child: { part: "pillionPad", align: { y: "min", z: "max" } },
       },
     ],

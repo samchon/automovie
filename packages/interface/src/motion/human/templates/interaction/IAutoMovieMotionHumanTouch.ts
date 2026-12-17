@@ -2,6 +2,7 @@ import type { IAutoMovieQuaternion } from "../../../../geometry/primitive/IAutoM
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionHumanSideRule } from "../../../command/IAutoMovieMotionHumanSideRule";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionClock } from "../../../schedule/IAutoMovieMotionClock";
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
@@ -207,9 +208,10 @@ export namespace IAutoMovieMotionHumanTouch {
      * region on one of the performer's own arms, the performer's dominant
      * hand (`IAutoMovieMotionHumanDominance`) for a region of their own on the
      * body's midline (the forehead, the belly, the nape), or else the one whose
-     * arm reaches the region with the least strain.
+     * arm reaches the region with the least strain. A side rule names the hand
+     * by what decides it, such as the dominant hand.
      */
-    hand?: AutoMovieHumanSide;
+    hand?: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule;
 
     /**
      * Where on the region the first hand lands: an offset, a

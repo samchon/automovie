@@ -38,16 +38,28 @@ export function declareAidStation(
             silent(lift, brace.advance),
             cue(plant, brace.settle),
             cue(load, brace.lead),
-            silent(
-              trail,
-              duration - brace.advance - brace.settle - brace.lead,
-            ),
+            silent(trail, {
+              type: "split",
+              of: {
+                type: "split",
+                of: {
+                  type: "split",
+                  of: duration,
+                  lead: brace.advance,
+                  take: "rest",
+                },
+                lead: brace.settle,
+                take: "rest",
+              },
+              lead: brace.lead,
+              take: "rest",
+            }),
           ]
         : kind === "walker"
           ? [
-              silent(lift, duration / 3),
-              cue(plant, duration / 3),
-              silent(trail, duration / 3),
+              silent(lift, third()),
+              cue(plant, third()),
+              silent(trail, third()),
             ]
           : [
               silent(lift, share("settle")),
@@ -58,6 +70,11 @@ export function declareAidStation(
       ...(pause === undefined || pause === 0 ? [] : [cue(rest, pause)]),
     ],
   };
+
+  /** A walker's station divides into three equal parts. */
+  function third(): IAutoMovieMotionHumanPhases.Length {
+    return { type: "part", of: duration, share: 1 / 3 };
+  }
 
   /** A part of the station's own duration at the walker's skill. */
   function share(

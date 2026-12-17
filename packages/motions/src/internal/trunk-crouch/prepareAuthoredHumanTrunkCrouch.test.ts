@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareAuthoredHumanTrunkCrouch } from "./prepareAuthoredHumanTrunkCrouch";
 
@@ -70,8 +70,8 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
     const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
       crouch({ depth: 0.1, pitch: 7, rise, fall: 0 }),
     );
-    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-      AutoMovieMotionHumanEvaluator.prepareRead(
+    const read: ReturnType<typeof evaluatorPrepareRead> =
+      evaluatorPrepareRead(
         body,
         requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
           phases,
@@ -123,8 +123,8 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
   function lowest(props: ICrouchProps): IAutoMovieResolvedBones {
     const rise: number = phases.time("contact");
     const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(crouch({ ...props, rise, fall: 0 }));
-    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-      AutoMovieMotionHumanEvaluator.prepareRead(body, requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    const read: ReturnType<typeof evaluatorPrepareRead> =
+      evaluatorPrepareRead(body, requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
         base: AutoMovieMotionHumanBase.enteredStanding(context, { phases }),
         parts: [part],

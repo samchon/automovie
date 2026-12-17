@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanEnsemble,
-  IAutoMovieMotionHumanGroup,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanGroup } from "@automovie/interface";
 
 /**
  * Pass a wave over every member's seat, at 12 m/s and 9 m wide when not stated
@@ -18,14 +15,13 @@ export function groupWave(
     speed = 12,
     width = 9,
   }: IAutoMovieMotionHumanGroup.IWave = props;
-  return ensemble.members.map(
-    (
-      member: IAutoMovieMotionHumanEnsemble.IMember,
-    ): IAutoMovieMotionHumanGroup.IRaised => ({
-      member: member.index,
+  return Array.from(
+    { length: ensemble.count },
+    (_: unknown, member: number): IAutoMovieMotionHumanGroup.IRaised => ({
+      member,
       passing: {
         type: "passing",
-        at: { type: "root", entity: member.subject },
+        at: { type: "root", entity: `${ensemble.id}.${member}` },
         from,
         direction,
         time,

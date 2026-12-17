@@ -1,59 +1,93 @@
 import type {
-  IAutoMovieEnvironmentItem,
-  IAutoMovieEnvironmentModule,
+  IAutoMovieArchetypeError,
+  IAutoMovieEnvironmentFurnishing,
+  IAutoMovieEnvironmentFreeSpace,
+  IAutoMovieEnvironmentPiece,
+  IAutoMovieEnvironmentRelation,
   IAutoMovieFurnishingPiece,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
-import { furnishRoom } from "./furnishRoom";
-import { measureFurnishRoom } from "./measureFurnishRoom";
-import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
-import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
+import { declareFurnishing, furnishingSource } from "./declareFurnishing";
 
 /**
  * Furnish a room by relations: pieces against walls, after one another along a
  * wall, facing an earlier piece, or at an absolute position.
  *
- * Place the module at the floor centre of the room, with walls at `x =
- * ±width/2` and `z = ±depth/2`. Each piece is measured from its model's rest
- * box, so a reseeded sofa that grows moves the end table placed after it and
- * keeps the coffee table facing it centred. Pieces resolve in record order and
- * a relation names only an earlier piece. Each piece is staged as the role
- * `<role>`, and its model affordances as `<role>/<affordance id>`. Each piece a
- * `wall` relation placed is returned in `mounts` with its wall, so a support
- * check can judge a hung mirror or board against it.
+ * Each piece is the role `<role>`. A `wall` relation without `after` starts at
+ * the wall's run corner, shifted by its `offset`; with `after` it follows that
+ * piece by `gap`. A `facing` relation stands in front of its target, turned
+ * toward it.
  *
  * @param params The room layout and its pieces by role.
- * @returns A room definition with premeasured pieces. Its placement reports
- *   the relation, role or clearance that prevented furnishing.
+ * @returns What stands in the room.
  */
 export function createFurnishedRoom(
   params: AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams,
-): IAutoMovieEnvironmentItem["use"] {
-  const layout: ReturnType<typeof prepareFurnishRoomLayout> = prepareFurnishRoomLayout(
+): IAutoMovieResult<IAutoMovieEnvironmentFurnishing, IAutoMovieArchetypeError> {
+  return declareFurnishing(
+    "furnishedRoom",
     params,
-  );
-  if (layout.refusals.length !== 0)
-    return (
-      context: IAutoMovieEnvironmentModule.IContext,
-    ): IAutoMovieEnvironmentModule.IResult =>
-      refuseFurnishRoomLayout(context.id, layout.refusals);
-  const bounds = new Map<IAutoMovieFurnishingPiece["model"], IResolveFurnishingPiecesPiece["bounds"]>();
-  const pieces: Readonly<Record<string, IResolveFurnishingPiecesPiece>> = Object.fromEntries(
     Object.entries(params.pieces).map(
-      ([role, piece]: [string, IAutoMovieFurnishingPiece]) => {
-        let box = bounds.get(piece.model);
-        if (box === undefined) {
-          box = measureFurnishRoom(piece.model);
-          bounds.set(piece.model, box);
-        }
-        return [role, { ...piece, bounds: box }];
-      },
+      ([role, piece]): IAutoMovieEnvironmentPiece => ({
+        id: role,
+        model: furnishingSource(piece.model),
+        relation: declareRelation(piece.place),
+        ...(piece.clear === undefined
+          ? {}
+          : {
+              clear: piece.clear.map(
+                (clear): IAutoMovieEnvironmentFreeSpace => ({
+                  name: clear.name ?? clear.side ?? "front",
+                  side: clear.side ?? "front",
+                  depth: clear.depth,
+                  ...(clear.width === undefined ? {} : { width: clear.width }),
+                }),
+              ),
+            }),
+      }),
     ),
   );
-  return (
-    context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentModule.IResult =>
-    furnishRoom(context, { layout, pieces });
+}
+
+/** The relation a piece's `place` states, in the environment's own words. */
+function declareRelation(
+  place: IAutoMovieFurnishingPiece["place"],
+): IAutoMovieEnvironmentRelation {
+  switch (place.kind) {
+    case "wall":
+      return place.after === undefined
+        ? {
+            type: "wall",
+            wall: place.wall,
+            along: { align: "start", offset: place.offset ?? 0 },
+            ...(place.elevation === undefined
+              ? {}
+              : { elevation: place.elevation }),
+          }
+        : {
+            type: "next",
+            piece: place.after,
+            gap: place.gap ?? 0,
+            ...(place.elevation === undefined
+              ? {}
+              : { elevation: place.elevation }),
+          };
+    case "facing":
+      return {
+        type: "beside",
+        piece: place.target,
+        side: "front",
+        gap: place.distance,
+        along: { align: "center", offset: place.offset ?? 0 },
+        faces: "toward",
+      };
+    case "at":
+      return {
+        type: "at",
+        at: { x: place.at.x, z: place.at.z },
+        heading: place.heading ?? 0,
+      };
+  }
 }

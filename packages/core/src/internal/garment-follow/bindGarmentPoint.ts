@@ -121,7 +121,7 @@ function readFace(
   const px: number = point[0] - positions[i]!;
   const py: number = point[1] - positions[i + 1]!;
   const pz: number = point[2] - positions[i + 2]!;
-  const [nx, ny, nz] = normal.map((value) => value / area) as Vector;
+  const [nx, ny, nz]: Vector = [normal[0] / area, normal[1] / area, normal[2] / area];
   const rise: number = px * nx + py * ny + pz * nz;
   const flat: Flat = [
     (px * x + py * y + pz * z) / length,

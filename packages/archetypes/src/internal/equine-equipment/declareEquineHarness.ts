@@ -15,6 +15,10 @@ import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
+import { placeEquineAxis } from "./placeEquineAxis";
+import { placeEquineBack } from "./placeEquineBack";
+import { placeEquineBeside } from "./placeEquineBeside";
+import { placeEquineFlank } from "./placeEquineFlank";
 import { placeEquineMouth } from "./placeEquineMouth";
 import { placeEquineRump } from "./placeEquineRump";
 
@@ -24,7 +28,7 @@ import { placeEquineRump } from "./placeEquineRump";
  * bridle with blinkers and a bit.
  */
 export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
-  const { d, body, back, side: flank, axis, saddle } = props;
+  const { d, body } = props;
   const {
     strap: radius,
     pad,
@@ -47,13 +51,15 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
     ...placeEquineRump({ y: -d.breechingDrop }),
     ...UPRIGHT,
   };
-  /** The girth's end: 60 degrees round the barrel, half its half width out. */
-  const billet = (sign: 1 | -1): IAutoMovieModelAnchor => ({
+  /**
+   * The girth's end: 60 degrees round the barrel from its side, above the
+   * barrel's middle. The section's angle runs from its `+X`, the equid's left,
+   * toward its local `+Z`, which points down; the girth's plane gives the place
+   * along the trunk.
+   */
+  const billet = (sign: number): IAutoMovieModelAnchor => ({
     part: "trunk",
-    cast: {
-      from: { part: null, offset: { x: (sign * flank) / 2, y: back, z: saddle } },
-      toward: { x: 0, y: -1, z: 0 },
-    },
+    station: { at: 0.5, angle: sign > 0 ? -60 : -120 },
   });
   const sides = EQUINE_HARNESS_SIDES.map(([side, sign]) => {
     const left: boolean = sign > 0;
@@ -154,7 +160,7 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
     });
     const balls = [
       ball(EQUINE_HARNESS_ENDS.draft[side], ring, metal, {
-        part: `collar-${side}-0`,
+        part: `collar-${side}`,
         align: { y: "min" },
       }),
       ball(EQUINE_HARNESS_ENDS.ring[side], ring, metal, {
@@ -165,10 +171,12 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
         align: { y: "min" },
         offset: { x: sign * terret.x, y: terret.rise },
       }),
-      ball(`tug-${side}`, 2 * ring, strap, {
-        part: null,
-        offset: { x: sign * (flank + radius), y: axis, z: saddle },
-      }),
+      ball(
+        `tug-${side}`,
+        2 * ring,
+        strap,
+        placeEquineFlank(sign, { x: sign * radius }),
+      ),
       ball(
         EQUINE_HARNESS_ENDS.bit[side],
         ring,
@@ -269,8 +277,8 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
           round: "hindquarters",
           plane: breeching,
           toward: { x: 0, y: 0, z: -1 },
-          from: placeEquineRump({ x: flank }),
-          to: placeEquineRump({ x: -flank }),
+          from: placeEquineBeside(placeEquineRump(), 1),
+          to: placeEquineBeside(placeEquineRump(), -1),
           radius,
           segments,
         },
@@ -281,7 +289,16 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
           id: "crupper",
           ...strap,
           radius,
-          from: placeEquineRump({ y: back - axis + radius }),
+          from: {
+            part: "hindquarters",
+            cast: {
+              from: placeEquineRump(),
+              toward: { x: 0, y: 1, z: 0 },
+              stop: "exit",
+            },
+            ...UPRIGHT,
+            offset: { y: radius },
+          },
           to: {
             part: "hindquarters",
             nearest: { part: "tail", align: { y: "min" } },
@@ -300,7 +317,7 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: back, z: saddle } },
+        parent: placeEquineBack(),
         child: { part: "pad", align: { y: "min" } },
       },
       ...sides.flatMap(({ connections }) => connections),
@@ -322,7 +339,7 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
       {
         id: "hitch",
         kind: "hook",
-        at: { part: null, offset: { y: axis, z: saddle } },
+        at: placeEquineAxis(),
       },
       ...sides.flatMap(({ sites }) => sites),
     ],

@@ -80,7 +80,7 @@ export function declareStartingBlock(
                 reach: { z: -thickness },
               },
               toward: { x: 0, y: 1, z: 0 },
-              stop: { height: top },
+              stop: { plane: { part: null, offset: { y: top } } },
             },
             turn: { x: -angle },
           },

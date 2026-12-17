@@ -4,7 +4,8 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 
 /**
  * The hands' spacing: from a clean's grip to a snatch's. An estimate, not
- * read at a source.
+ * read at a source; the IPF bench press rule limits the forefingers to 0.81 m
+ * apart, which does not bound a snatch grip.
  */
 export const BARBELL_GRIP: IAutoMovieModelBand = AutoMovieArchetypeBand.metres(
   0.4,

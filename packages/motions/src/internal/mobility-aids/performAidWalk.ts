@@ -40,7 +40,7 @@ export function performAidWalk(
       phases: [
         {
           name: "reach",
-          length: stations[0]!.duration / 4,
+          length: { type: "part", of: stations[0]!.duration, share: 0.25 },
           fixed: true,
           event: false,
         },

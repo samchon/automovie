@@ -44,11 +44,6 @@ export function declareStartingGate(
     { end: "front", z: 0 },
     { end: "rear", z: -depth },
   ] as const;
-  const partitions = Array.from({ length: stalls + 1 }, (_, k) => ({
-    name: `partition${k}`,
-    k,
-    x: (k - stalls / 2) * pitch,
-  }));
   const bays = Array.from({ length: stalls }, (_, k) => ({
     k,
     x: (k + 0.5 - stalls / 2) * pitch,
@@ -78,30 +73,28 @@ export function declareStartingGate(
           },
         }),
       ),
-      ...partitions.flatMap(({ name, k, x }): IAutoMovieModelElement[] => [
-        {
-          id: name,
-          color: "#2f6b3a",
-          shape: {
-            type: "box",
-            width: partition,
-            height: doorHeight,
-            depth,
-          },
+      {
+        id: "partition",
+        color: "#2f6b3a",
+        shape: {
+          type: "box",
+          width: partition,
+          height: doorHeight,
+          depth,
         },
-        ...ends.map(
-          ({ end, z }): IAutoMovieModelElement => ({
-            id: `post${k}-${end}`,
-            color: white,
-            shape: {
-              type: "strut",
-              radius: partition / 2,
-              from: { part: null, offset: { x, z } },
-              to: { part: null, offset: { x, y: height, z } },
-            },
-          }),
-        ),
-      ]),
+      },
+      ...ends.map(
+        ({ end, z }): IAutoMovieModelElement => ({
+          id: `post-${end}`,
+          color: white,
+          shape: {
+            type: "strut",
+            radius: partition / 2,
+            from: { part: null, offset: { z } },
+            to: { part: null, offset: { y: height, z } },
+          },
+        }),
+      ),
       ...leaves.map(
         ({ index }): IAutoMovieModelElement => ({
           id: `leaf${index}`,
@@ -127,6 +120,16 @@ export function declareStartingGate(
         }),
       ),
     ],
+    // One partition and its two posts at every stall's side, the row centred.
+    repeats: [
+      {
+        parts: ["partition", "post-front", "post-rear"],
+        course: { type: "line", along: "x", align: "center" },
+        count: stalls + 1,
+        spacing: pitch,
+        first: 0,
+      },
+    ],
     connections: [
       ...ends.map(
         ({ end, z }): IAutoMovieModelConnection => ({
@@ -134,12 +137,10 @@ export function declareStartingGate(
           child: { part: `beam-${end}`, align: { y: "max" } },
         }),
       ),
-      ...partitions.map(
-        ({ name, x }): IAutoMovieModelConnection => ({
-          parent: { part: null, offset: { x, y: doorFoot } },
-          child: { part: name, align: { y: "min", z: "max" } },
-        }),
-      ),
+      {
+        parent: { part: null, offset: { y: doorFoot } },
+        child: { part: "partition", align: { y: "min", z: "max" } },
+      },
       ...leaves.map(
         ({ index, x, hinge }): IAutoMovieModelConnection => ({
           parent: { part: null, offset: { x, y: doorFoot } },

@@ -8,24 +8,20 @@ import { EQUINE_SURCINGLE_SEAT } from "./EQUINE_SURCINGLE_SEAT";
 import { EQUINE_SURCINGLE_SPREAD } from "./EQUINE_SURCINGLE_SPREAD";
 import { EQUINE_SURCINGLE_STRAP } from "./EQUINE_SURCINGLE_STRAP";
 import type { IEquineTackForm } from "./IEquineTackForm";
-import type { IEquineTackProps } from "./IEquineTackProps";
+import { placeEquineBack } from "./placeEquineBack";
+import { placeEquineFlank } from "./placeEquineFlank";
 
 /**
  * The vaulting surcingle with a strap down each flank and two handles on top,
  * and the back pad behind it, which a vaulter kneels, stands and sits astride
  * on.
  */
-export function declareEquineSurcingle({
-  back,
-  side: flank,
-  axis,
-  saddle,
-}: IEquineTackProps): IEquineTackForm {
+export function declareEquineSurcingle(): IEquineTackForm {
   const { thick, length, width } = EQUINE_SURCINGLE_PAD;
   const { rise, length: grip } = EQUINE_SURCINGLE_HANDLE;
   const { radius, segments } = EQUINE_SURCINGLE_STRAP;
   const quiet = { color: "#2f3a4a", share: 0 } as const;
-  const z: number = saddle + EQUINE_SURCINGLE_AHEAD;
+  const z: number = EQUINE_SURCINGLE_AHEAD;
   const onTop = (x: number, y: number, ahead: number) =>
     ({
       part: "surcingle",
@@ -63,7 +59,7 @@ export function declareEquineSurcingle({
                   toward: { x: 0, y: -1, z: 0 },
                 },
               },
-              to: { part: null, offset: { x: sign * flank, y: axis, z } },
+              to: placeEquineFlank(sign, { z }),
               radius,
               segments,
             },
@@ -108,7 +104,7 @@ export function declareEquineSurcingle({
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: back, z } },
+        parent: placeEquineBack({ z }),
         child: { part: "surcingle", align: { y: "min" } },
       },
       {

@@ -12,7 +12,7 @@ export function aerialLand(
   const { feet, on, depth }: AutoMovieMotionHumanAerial.ILand = context.params;
   return prepare(context, {
     operands: [
-      AutoMovieMotionHumanFlight.land({
+      AutoMovieMotionHumanFlight.land<"start" | "end">({
         time: "start", end: "end", feet: feet ?? "both", on, depth,
       }),
     ],

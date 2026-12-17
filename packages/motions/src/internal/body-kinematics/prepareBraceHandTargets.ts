@@ -16,8 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type {
   IBraceHandTargets,
@@ -83,10 +83,10 @@ export function prepareBraceHandTargets(
     AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
   const hangs: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof AutoMovieMotionHumanBend.prepareHang>
+    ReturnType<typeof prepareElbowPreset>
   > = {
-    left: AutoMovieMotionHumanBend.prepareHang(body, "left", ELBOW_OUT),
-    right: AutoMovieMotionHumanBend.prepareHang(body, "right", ELBOW_OUT),
+    left: prepareElbowPreset(body, "left", "hang", ELBOW_OUT),
+    right: prepareElbowPreset(body, "right", "hang", ELBOW_OUT),
   };
   return function requests(
     posture: IAutoMovieMotionHumanPosture,

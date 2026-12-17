@@ -58,7 +58,7 @@ export function playHandshake(
       outcome === "refuse"
         ? []
         : [
-            actWithSide(side, (acting) => ({
+            actWithSide<Instant>(side, (acting) => ({
               type: "reachArm",
               props: {
                 side: acting,
@@ -72,7 +72,7 @@ export function playHandshake(
                     },
                     start: "ready",
                     end: "relax",
-                    touch: shakes,
+                    ...(shakes ? { touch: true as const } : {}),
                   },
                 ],
                 back: "end",
@@ -83,7 +83,7 @@ export function playHandshake(
     effects: shakes
       ? [
           pumps(),
-          actWithSide(side, (acting) => ({
+          actWithSide<Instant>(side, (acting) => ({
             type: "handClose",
             props: {
               side: acting,
@@ -150,7 +150,7 @@ export function playHandshake(
 
   /** The joined hands go up and down about the clasp. */
   function pumps(): IAutoMovieMotionHumanOperand<Instant> {
-    return actWithSide(side, (acting) => ({
+    return actWithSide<Instant>(side, (acting) => ({
       type: "of",
       props: {
         stroke: { type: "meeting", meeting, amplitude: meeting.amplitude! },

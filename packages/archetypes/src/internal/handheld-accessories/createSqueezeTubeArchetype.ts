@@ -35,8 +35,8 @@ export function createSqueezeTubeArchetype(
         shape: {
           type: "strut",
           radius: width / 2,
-          from: { part: null, offset: { y: width / 2 } },
-          to: { part: null, offset: { y: width / 2, z: length - CAP } },
+          from: { part: null },
+          to: { part: null, offset: { z: length - CAP } },
         },
         color: "#e9e2d0",
       },
@@ -51,6 +51,7 @@ export function createSqueezeTubeArchetype(
         color: "#b9b2a0",
       },
     ],
+    stands: true,
     joints: [
       {
         id: "cap",

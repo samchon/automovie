@@ -6,11 +6,13 @@ import type {
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import { swapSkinJointSide } from "../skin-rig/swapSkinJointSide";
 import { HUMAN_BODY_WEIGHTS_SOMA } from "./HUMAN_BODY_WEIGHTS_SOMA";
+import type { IHumanBodyTemplateRegistration } from "./IHumanBodyTemplateRegistration";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
 import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch";
 import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
 import { inpaintHumanBodyWeights } from "./inpaintHumanBodyWeights";
 import { prepareHumanBodyWeightSlotQuery } from "./prepareHumanBodyWeightSlotQuery";
+import { registerHumanBodyTemplate } from "./registerHumanBodyTemplate";
 import { smoothHumanBodyWeights } from "./smoothHumanBodyWeights";
 
 /**
@@ -26,11 +28,14 @@ import { smoothHumanBodyWeights } from "./smoothHumanBodyWeights";
  *
  * The template is evaluated on its right half. A vertex on the left takes the
  * reflected row and one on the midline the mean of both.
+ *
+ * @returns The template registered on the skin's joints, or null when every
+ *   vertex was anchored and none needed it.
  */
 export function transferHumanBodyWeights(
   input: IHumanBodyWeightBinding,
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void,
-): void {
+): IHumanBodyTemplateRegistration | null {
   const { positions, normals, coincident, paletteIndex, weights, rows } = input;
   const start: number = onSubStage === undefined ? 0 : performance.now();
   const open: number[] = [];
@@ -45,7 +50,7 @@ export function transferHumanBodyWeights(
     )
       open.push(v);
   }
-  if (open.length === 0) return;
+  if (open.length === 0) return null;
 
   const sourcePalette: readonly AutoMovieSkinJoint[] =
     HUMAN_BODY_WEIGHTS_SOMA.palette;
@@ -62,14 +67,14 @@ export function transferHumanBodyWeights(
     (joint: AutoMovieSkinJoint): number => slotOf(swapSkinJointSide(joint)),
   );
 
+  const registration: IHumanBodyTemplateRegistration = registerHumanBodyTemplate(
+    HUMAN_BODY_WEIGHTS_SOMA,
+    input.jointPositions,
+    onSubStage,
+  );
   const limit: number = 0.05 * measureDiagonal(positions);
   const query: ReturnType<typeof prepareHumanBodyWeightSlotQuery> =
-    prepareHumanBodyWeightSlotQuery(
-      HUMAN_BODY_WEIGHTS_SOMA,
-      input.jointPositions,
-      limit,
-      onSubStage,
-    );
+    prepareHumanBodyWeightSlotQuery(registration, limit);
   const row: IHumanBodyWeightSlotScratch = {
     values: new Float64Array(sourceCount),
     used: new Int32Array(sourceCount),
@@ -130,6 +135,7 @@ export function transferHumanBodyWeights(
     });
   inpaintHumanBodyWeights(input, missing, onSubStage);
   smoothHumanBodyWeights(input, missing, limit, onSubStage);
+  return registration;
 }
 
 /** Diagonal of the points' bounding box. */

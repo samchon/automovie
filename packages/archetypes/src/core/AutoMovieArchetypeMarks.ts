@@ -1,10 +1,9 @@
+import { AutoMovieCoreAffordanceMarks } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMark,
   IAutoMovieTransform,
 } from "@automovie/interface";
-
-import { ofMarksArchetype } from "../internal/model-assembly/ofMarksArchetype";
 
 /**
  * An archetype's affordances as inspection marks, so a still shows where each
@@ -46,6 +45,11 @@ export namespace AutoMovieArchetypeMarks {
     placement?: IAutoMovieTransform,
     arrow: number | undefined = undefined,
   ): IAutoMovieMark[] {
-    return ofMarksArchetype(path, affordances, placement, arrow);
+    return AutoMovieCoreAffordanceMarks.of({
+      path,
+      affordances,
+      placement,
+      arrow,
+    });
   }
 }

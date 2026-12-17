@@ -117,8 +117,29 @@ export interface IAutoMovieModelSite<
   rides?: Id | null;
 }
 export namespace IAutoMovieModelSite {
-  /** A size in metres, or the part whose own size it is. */
-  export type Size = number | { part: string };
+  /** A size in metres, or what gives it. */
+  export type Size = number | IPartSize | IThrough | IBetween;
+
+  /** The own size of a part. */
+  export interface IPartSize {
+    /** The part. */
+    part: string;
+  }
+
+  /**
+   * How much of a part the site's `+Y` passes through from its origin on, as a
+   * vent runs through the wall of a gun.
+   */
+  export interface IThrough {
+    /** The part. */
+    through: string;
+  }
+
+  /** The straight distance between two places. */
+  export interface IBetween {
+    /** The two places; only their origins count. */
+    between: readonly [IAutoMovieModelAnchor, IAutoMovieModelAnchor];
+  }
 
   /** What a rectangle on a face keeps off. */
   export interface ICover {

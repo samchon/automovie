@@ -176,6 +176,27 @@ test("lasts as long as the side that acts", () => {
     )).duration, seconds);
 });
 
+test("lasts as long as the number of bearing feet says", () => {
+  const { entry } = plain;
+  for (const [left, right, seconds] of [
+    [true, true, 0], [false, false, 0], [true, false, 0.32], [false, true, 0.32],
+  ] as const)
+    assert.equal(requireMotionValue(measurePhaseLength(
+      {
+        ...plain,
+        entry: {
+          ...entry,
+          feet: {
+            left: { ...entry.feet.left, planted: left },
+            right: { ...entry.feet.right, planted: right },
+          },
+        },
+      },
+      "a",
+      { type: "oneFooted", then: 0.32, otherwise: 0 },
+    )).duration, seconds);
+});
+
 test("times an amount at its pace", () => {
   const pace = { amount: 60, seconds: 1.2 } as const;
   for (const [amount, seconds] of [[60, 1.2], [30, 0.6], [0, 0]] as const)

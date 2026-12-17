@@ -21,9 +21,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { walkCarriage } from "../locomotion/walkCarriage";
 import { orderHumanTracks } from "../part-composition/orderHumanTracks";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -259,8 +259,8 @@ export function prepareHumanWalk(
   const clearance: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "clearance.armSwing" });
   // Fit default and authored carriage over the same root and legs.
-  const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-    AutoMovieMotionHumanEvaluator.prepareRead(context.body, {
+  const read: ReturnType<typeof evaluatorPrepareRead> =
+    evaluatorPrepareRead(context.body, {
       ...prepareHumanPart({ tracks: orderHumanTracks(tracks, []) }),
       end,
       interrupts: {},

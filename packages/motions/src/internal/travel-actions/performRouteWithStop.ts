@@ -24,7 +24,7 @@ export function performRouteWithStop(
       ],
     },
     operands: [
-      AutoMovieMotionHumanBase.travel({
+      AutoMovieMotionHumanBase.travel<"start" | "end" | "resume">({
         ...route,
         start: "start",
         end: "end",

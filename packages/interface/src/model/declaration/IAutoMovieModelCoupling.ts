@@ -2,6 +2,7 @@ import type { IAutoMovieAffordanceCoupling } from "../IAutoMovieAffordanceCoupli
 import type { IAutoMovieModelCouplingAckermann } from "./IAutoMovieModelCouplingAckermann";
 import type { IAutoMovieModelCouplingLevel } from "./IAutoMovieModelCouplingLevel";
 import type { IAutoMovieModelCouplingLine } from "./IAutoMovieModelCouplingLine";
+import type { IAutoMovieModelCouplingPassing } from "./IAutoMovieModelCouplingPassing";
 import type { IAutoMovieModelCouplingSliderCrank } from "./IAutoMovieModelCouplingSliderCrank";
 
 /**
@@ -17,4 +18,5 @@ export type IAutoMovieModelCoupling =
   | IAutoMovieModelCouplingSliderCrank
   | IAutoMovieModelCouplingAckermann
   | IAutoMovieModelCouplingLevel
-  | IAutoMovieModelCouplingLine;
+  | IAutoMovieModelCouplingLine
+  | IAutoMovieModelCouplingPassing;

@@ -6,6 +6,12 @@ import type {
 
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { ANGULAR } from "./divideModelArc";
+import { sizeModelArc } from "./sizeModelArc";
+
+/** An elliptic arc with both its semi-axes. */
+interface IModelSizedArc extends IAutoMovieModelEllipticArc {
+  readonly radii: IAutoMovieProfilePoint;
+}
 
 /** One equally spaced line across an outline: where it enters and leaves. */
 export interface IModelChord {
@@ -35,18 +41,19 @@ export function crossModelOutline(
   outline: readonly IAutoMovieModelOutlinePoint[],
   count: number,
 ): IModelChord[] {
-  const arcs: IAutoMovieModelEllipticArc[] = [];
+  const arcs: IModelSizedArc[] = [];
   const ends: IAutoMovieProfilePoint[] = [];
   for (const point of outline)
     if ("center" in point) {
-      arcs.push(point);
-      ends.push(pointOfArc(point, point.from), pointOfArc(point, point.to));
+      const arc: IModelSizedArc = { ...point, radii: sizeModelArc(point.radii) };
+      arcs.push(arc);
+      ends.push(pointOfArc(arc, arc.from), pointOfArc(arc, arc.to));
     } else if ("part" in point)
       throw new Error("its outline holds an anchor that is not placed");
     else ends.push(point);
   const reach: number[] = [
     ...ends.map(({ x }: IAutoMovieProfilePoint): number => x),
-    ...arcs.flatMap((arc: IAutoMovieModelEllipticArc): number[] =>
+    ...arcs.flatMap((arc: IModelSizedArc): number[] =>
       [0, 180]
         .filter((angle: number): boolean => covers(arc, angle))
         .map((angle: number): number => pointOfArc(arc, angle).x),
@@ -57,7 +64,7 @@ export function crossModelOutline(
   return Array.from({ length: count }, (_: unknown, i: number): IModelChord => {
     const at: number = min + ((max - min) * (i + 1)) / (count + 1);
     const met: number[] = [
-      ...arcs.flatMap((arc: IAutoMovieModelEllipticArc): number[] =>
+      ...arcs.flatMap((arc: IModelSizedArc): number[] =>
         crossArc(arc, at),
       ),
       ...ends.flatMap((a: IAutoMovieProfilePoint, k: number): number[] =>
@@ -75,10 +82,11 @@ export function transposeModelOutline(
   return outline.map((point): IAutoMovieModelOutlinePoint => {
     if ("part" in point) return point;
     if (!("center" in point)) return { x: point.y, y: point.x };
+    const radii: IAutoMovieProfilePoint = sizeModelArc(point.radii);
     return {
       ...point,
       center: { x: point.center.y, y: point.center.x },
-      radii: { x: point.radii.y, y: point.radii.x },
+      radii: { x: radii.y, y: radii.x },
       from: 90 - point.from,
       to: 90 - point.to,
     };
@@ -86,7 +94,7 @@ export function transposeModelOutline(
 }
 
 /** The heights at which an ellipse's arc meets the line `x = at`. */
-function crossArc(arc: IAutoMovieModelEllipticArc, at: number): number[] {
+function crossArc(arc: IModelSizedArc, at: number): number[] {
   const cosine: number = (at - arc.center.x) / arc.radii.x;
   if (Math.abs(cosine) > 1) return [];
   const angle: number = Math.acos(cosine) / DEG2RAD;
@@ -120,7 +128,7 @@ function covers(arc: IAutoMovieModelEllipticArc, angle: number): boolean {
 }
 
 function pointOfArc(
-  { center, radii }: IAutoMovieModelEllipticArc,
+  { center, radii }: IModelSizedArc,
   degrees: number,
 ): IAutoMovieProfilePoint {
   return {

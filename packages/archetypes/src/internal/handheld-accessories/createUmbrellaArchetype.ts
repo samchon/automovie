@@ -1,8 +1,6 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
@@ -20,15 +18,15 @@ import { UMBRELLA_RUNNER_STRETCHER_AT } from "./UMBRELLA_RUNNER_STRETCHER_AT";
 import { UMBRELLA_SHAFT } from "./UMBRELLA_SHAFT";
 import { UMBRELLA_UNITS } from "./UMBRELLA_UNITS";
 
-type Form = Required<
-  Pick<
-    IAutoMovieModelDeclaration<
-      AutoMovieArchetypeUmbrella.Affordance,
-      AutoMovieArchetypeUmbrella.Dimension
-    >,
-    "parts" | "connections" | "joints" | "sites"
-  >
+type Declaration = IAutoMovieModelDeclaration<
+  AutoMovieArchetypeUmbrella.Affordance,
+  AutoMovieArchetypeUmbrella.Dimension
 >;
+
+type Form = Required<
+  Pick<Declaration, "parts" | "connections" | "joints" | "sites">
+> &
+  Pick<Declaration, "repeats">;
 
 const METAL: string = "#2c2f33";
 const CLOTH: string = "#1f2a44";
@@ -96,6 +94,7 @@ export function createUmbrellaArchetype(
       },
       ...form.parts,
     ],
+    repeats: form.repeats,
     connections: [
       {
         parent: { part: null },
@@ -168,7 +167,11 @@ function declareFurled(canopy: number): Form {
   const ribs = Array.from(
     { length: UMBRELLA_RUNNER_RIBS },
     (_, i) =>
-      ({ id: `rib${i}`, heading: (360 / UMBRELLA_RUNNER_RIBS) * i }) as const,
+      ({
+        id: `rib${i}`,
+        part: `rib-${i}`,
+        heading: (360 / UMBRELLA_RUNNER_RIBS) * i,
+      }) as const,
   );
   return {
     parts: [
@@ -177,25 +180,29 @@ function declareFurled(canopy: number): Form {
         shape: { type: "cylinder", radius: RUNNER, height: 0.03 },
         color: METAL,
       },
-      ...ribs.map(
-        ({ id }): IAutoMovieModelElement => ({
-          id,
-          shape: { type: "box", width: 0.004, height: rib, depth: 0.004 },
-          color: CLOTH,
-        }),
-      ),
+      {
+        id: "rib",
+        shape: { type: "box", width: 0.004, height: rib, depth: 0.004 },
+        color: CLOTH,
+      },
+    ],
+    repeats: [
+      {
+        parts: ["rib"],
+        at: NOTCH,
+        course: { type: "circle" },
+        count: UMBRELLA_RUNNER_RIBS,
+      },
     ],
     connections: [
       {
         parent: { ...NOTCH, offset: { y: -(crank + rod) } },
         child: { part: "runner" },
       },
-      ...ribs.map(
-        ({ id, heading }): IAutoMovieModelConnection => ({
-          parent: { ...NOTCH, turn: { y: heading }, reach: { z: RUNNER } },
-          child: { part: id, align: { y: "max" }, turn: { y: heading } },
-        }),
-      ),
+      {
+        parent: { part: null, offset: { z: RUNNER } },
+        child: { part: "rib", align: { y: "max" } },
+      },
     ],
     joints: [
       {
@@ -211,17 +218,18 @@ function declareFurled(canopy: number): Form {
       ...ribs.map(
         ({
           id,
+          part,
           heading,
         }): IAutoMovieModelJoint<AutoMovieArchetypeUmbrella.Affordance> => ({
           id,
           kind: "hinge",
           at: {
-            part: id,
+            part,
             align: { y: "max" },
             turn: { x: 90, z: 90 - heading },
           },
           travel: UMBRELLA_RUNNER_OPEN,
-          carries: [id],
+          carries: [part],
           rides: null,
           follows: {
             type: "slider-crank",

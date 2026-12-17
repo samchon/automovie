@@ -172,9 +172,13 @@ function declarePourVessel(
             // Midway through the tapering wall at the stub's height.
             from: {
               part: "wall",
-              offset: { y: y - floor },
-              onto: { x: 0, y: 0, z: -1 },
-              reach: { z: wall / 2 },
+              cast: {
+                from: { part: "wall", offset: { y: y - floor } },
+                toward: { x: 0, y: 0, z: -1 },
+                stop: "exit",
+              },
+              axes: "model",
+              offset: { z: wall / 2 },
             },
             to: { part: null, offset: { y, z: back } },
           },

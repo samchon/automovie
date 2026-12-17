@@ -1,15 +1,14 @@
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieGarmentDeclaration as Declaration,
   IAutoMovieGarmentCut,
-  IAutoMovieGarmentDeclaration,
   IAutoMovieVector2,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { cutGarment } from "./cutGarment";
-
-type Declaration = IAutoMovieGarmentDeclaration;
+import { fitGarmentTangents } from "./fitGarmentTangents";
 
 /** A tube of two panels 0.3 wide and 0.4 high, the back mirrored. */
 const tube: Declaration = {
@@ -173,6 +172,44 @@ describe("cutGarment", () => {
       const { points: [point] } = pattern.panels[0]!.edges[i]!;
       assert.ok(nclose(point!.x, x!, 1e-15) && nclose(point!.y, y!, 1e-15), `${i}`);
     }
+  });
+
+  it("keeps a point on its side of a level and refuses levels that cross", () => {
+    const declaration = (top: number): Declaration => ({
+      ...tube,
+      density: null,
+      pieces: [{
+        id: "a",
+        grain: { x: 0, y: 1 },
+        points: [
+          { type: "clamp", id: "held", point: { x: 0.3, y: 0.5 }, axis: "y", maximum: 0.2 },
+          { type: "clamp", id: "free", point: { x: 0.1, y: 0.15 }, axis: "y", minimum: 0.1, maximum: top },
+        ],
+        runs: [{ x: 0, y: 0 }, { x: 0.3, y: 0 }, "held", "free"].map((from, i) =>
+          ({ id: `${i}`, from, allowance: 0 })),
+      }],
+    });
+    const { pattern } = cut(declaration(0.2));
+    const starts = pattern.panels[0]!.edges.map(({ points: [p] }) => [p!.x, p!.y]);
+    assert.deepEqual(starts.slice(2), [[0.3, 0.2], [0.1, 0.15]]);
+    refuse(declaration(0.05), "pieces[a].points[free]");
+  });
+
+  it("bends a curve to the directions stated at its ends", () => {
+    const from = { x: 0.2, y: 0 };
+    const to = { x: 0, y: 0.2 };
+    const near = (p: IAutoMovieVector2, x: number, y: number): void =>
+      assert.ok(nclose(p.x, x, 2e-6) && nclose(p.y, y, 2e-6), JSON.stringify(p));
+    // Up at the start and left at the end meet in the corner of the square.
+    near(fitGarmentTangents(from, to, 90, 180, [0.5, 0]), 0.2, 0.2);
+    // Travel along the chord leaves the guess where it lies.
+    near(fitGarmentTangents(from, to, 135, null, [0.25, 0]), 0.15, 0.05);
+    // One direction keeps the control point on its line, to the guess's side.
+    const up = fitGarmentTangents(from, to, 90, null, [0.5, 0]);
+    assert.ok(nclose(up.x, 0.2, 2e-6) && up.y > 0);
+    const left = fitGarmentTangents(from, to, null, 180, [0.5, 0]);
+    assert.ok(nclose(left.y, 0.2, 2e-6) && left.x > 0);
+    assert.ok(nclose(up.y, left.x, 1e-12));
   });
 
   it("finds points on a curve by its length and its height, and turns by an angle", () => {
@@ -425,7 +462,7 @@ describe("cutGarment", () => {
     refuse(declaration(0.61), "hip");
   });
 
-  it("folds darts of equal legs into the cloth of a level run", () => {
+  it("takes darts of equal legs out of the cloth of a level run", () => {
     const declaration = (axis: number, depth: number): Declaration => ({
       ...sewn,
       pieces: sewn.pieces.map((piece) => ({
@@ -447,8 +484,8 @@ describe("cutGarment", () => {
     assert.ok(nclose(front!.apex.x, 0.1) && nclose(front!.apex.y, 0.28));
     assert.ok(nclose(back!.apex.x, -0.1) && nclose(back!.apex.y, 0.28));
     assert.ok(nclose(front!.to - front!.from, 0.04 / 0.3));
-    // The fold keeps its cloth.
-    assert.ok(nclose(topology!.masses.reduce((a, b) => a + b), 0.048, 1e-15));
+    // Both wedges of 0.04 by 0.12 m are cut out of the worn cloth.
+    assert.ok(nclose(topology!.masses.reduce((a, b) => a + b), 0.048 - 0.2 * 0.0048, 1e-15));
     const misplaced = cutGarment(declaration(0.29, 0.12));
     assert.ok(!misplaced.success);
     assert.deepEqual(misplaced.errors.map(({ axis }) => axis),

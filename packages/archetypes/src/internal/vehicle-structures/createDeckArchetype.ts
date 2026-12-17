@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
+  IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -48,8 +49,6 @@ function declareDeck(
   const d = dimensions.values as Readonly<
     Record<AutoMovieArchetypeDeck.Dimension, number>
   >;
-  // The fewest bays that keep each inside the spacing, evenly from end to end.
-  const bays: number = Math.ceil(length / d.spacing);
   // The fewest lower rails that keep every opening inside its bound, evenly
   // from the lowest up to the toprail's underside.
   const rise: number = d.height - d.toprail - d.lowest;
@@ -69,22 +68,15 @@ function declareDeck(
       color: DECK_PAINT,
       surface: "steel",
     },
-    ...sides.flatMap(({ side, edge }): IBoxRow[] =>
-      Array.from(
-        { length: bays + 1 },
-        (_, index): IBoxRow => ({
-          id: `stanchion-${side}-${index}`,
-          size: [d.breadth, post, d.thickness],
-          on: {
-            part: "plate",
-            align: { x: edge, y: "max", z: "min" },
-            offset: { z: (index * length) / bays },
-          },
-          by: { x: edge, y: "min" },
-          color: DECK_RAIL_PAINT,
-          surface: "steel",
-        }),
-      ),
+    ...sides.map(
+      ({ side, edge }): IBoxRow => ({
+        id: `stanchion-${side}`,
+        size: [d.breadth, post, d.thickness],
+        on: { part: null },
+        by: { x: edge, y: "min" },
+        color: DECK_RAIL_PAINT,
+        surface: "steel",
+      }),
     ),
   ];
   const bars: IBarRow[] = sides.flatMap(({ side, edge, sign }): IBarRow[] =>
@@ -129,6 +121,22 @@ function declareDeck(
     dimensions,
     parts: [...placed.parts, ...declareBars(bars)],
     connections: placed.connections,
+    // The fewest stanchions that keep every bay inside the spacing, evenly from
+    // end to end of the plate.
+    repeats: sides.map(
+      ({ side, edge }): IAutoMovieModelRepeat => ({
+        parts: [`stanchion-${side}`],
+        at: { part: "plate", align: { x: edge, y: "max", z: "min" } },
+        course: {
+          type: "line",
+          along: "z",
+          align: "min",
+          length,
+          space: "between",
+        },
+        spacing: d.spacing,
+      }),
+    ),
     sites: [
       ...sides.map(({ side }) => ({
         id: `${side}Rail` as const,

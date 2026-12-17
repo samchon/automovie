@@ -95,7 +95,9 @@ function drawDrinkware(
       model: {
         value: params.model,
         options: Object.fromEntries(
-          Object.entries(DRINKWARE_MODELS[kind] ?? {}).map(
+          Object.entries<AutoMovieArchetypeDrinkware.Figures>(
+            DRINKWARE_MODELS[kind] ?? {},
+          ).map(
             ([model, figures]) => [model, { figures }],
           ),
         ),

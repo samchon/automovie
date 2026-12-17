@@ -19,12 +19,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
 import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 import type { IGraspUseRequest } from "./IGraspUseRequest";
@@ -86,7 +86,7 @@ export function prepareGraspUse(
   // fit takes the place of least strain among those that turn the hand
   // best, in its own sweep, and the hanging arm's place is only where no
   // place is legal, as the least-strain place falls back to it.
-  const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+  const hang: IAutoMovieVector3 = prepareElbowPreset(
     context.body,
     props.side,
   )(posture);

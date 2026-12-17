@@ -1,76 +1,89 @@
-import type { IAutoMovieAngleRange } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieModelJointLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
 import type { IQuadrupedIncludedAngles } from "./IQuadrupedIncludedAngles";
 import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
 import type { IQuadrupedJointRanges } from "./IQuadrupedJointRanges";
-import type { IQuadrupedProportionsStance } from "./IQuadrupedProportionsStance";
 import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
-import { QUADRUPED_SCAPULA_SLOPE } from "./QUADRUPED_SCAPULA_SLOPE";
 
 /**
- * The measured range of every bar's joint, as offsets from this stance.
+ * The measured range of every bar's joint.
  *
- * The goniometric tables give included angles. Every other range is the
- * dm_control dog's (`dm_control/suite/dog.xml`, Apache-2.0), the one open
- * four-legged rig that declares a range on every joint, moved from its zero
- * pose to the stance. A coarse axial bar stands for a chain of that dog's
- * vertebrae and takes the chain's total: four extending, four bending and three
- * twisting joints in the loin and in the neck, and a third of eleven extending
- * and ten bending joints in each caudal bar.
+ * The goniometric tables give included angles, which the compiler reads against
+ * the bars' rest directions. Every other range is the dm_control dog's
+ * (`dm_control/suite/dog.xml`, Apache-2.0), the one open four-legged rig that
+ * declares a range on every joint, stated with the directions of that dog's
+ * zero pose that the range is measured about. A coarse axial bar stands for a
+ * chain of that dog's vertebrae and takes the chain's total: four extending,
+ * four bending and three twisting joints in the loin and in the neck, and a
+ * third of eleven extending and ten bending joints in each caudal bar.
  *
  * The trunk is the root. The lip and the ears have no measured joint and turn
  * freely.
  */
 export function rangesQuadrupedJoints(
-  stance: Readonly<IQuadrupedProportionsStance>,
   angles: Readonly<IQuadrupedJointAngles>,
 ): Readonly<
   Partial<Record<AutoMovieArchetypeQuadrupedBody.Bone, IQuadrupedJointRanges>>
 > {
-  const [humerus, radius, foreCannon, forePastern] = stance.fore;
-  const [femur, tibia, hindCannon, hindPastern] = stance.hind;
   const { scapula, fore, hind } = DOG_LIMB_SEGMENTS;
   const caudal: IQuadrupedJointRanges = {
     flexion: range(-QUADRUPED_CAUDAL_LIMIT, QUADRUPED_CAUDAL_LIMIT),
     abduction: range(-50, 50),
   };
-  const blade: number = QUADRUPED_SCAPULA_SLOPE - scapula;
-  const shoulder: IAutoMovieAngleRange = moved(
-    [-40, 60],
-    humerus - QUADRUPED_SCAPULA_SLOPE - (fore.angles[0] - scapula),
-  );
+  const blade: IAutoMovieModelJointLimit = {
+    type: "rig",
+    range: range(-30, 30),
+    bone: scapula,
+  };
+  const shoulder: IAutoMovieModelJointLimit = {
+    type: "rig",
+    range: range(-40, 60),
+    bone: fore.offsets[0],
+    parent: scapula,
+  };
   const elbow: IQuadrupedJointRanges = {
-    flexion: included(angles.elbow, radius - humerus),
+    flexion: included(angles.elbow),
   };
   const carpus: IQuadrupedJointRanges = {
-    flexion: included(angles.carpus, foreCannon - radius),
+    flexion: included(angles.carpus),
   };
   const foreFetlock: IQuadrupedJointRanges = {
     flexion:
       angles.foreFetlock === undefined
-        ? moved(
-            [-15, 100],
-            forePastern - foreCannon - (fore.angles[3] - fore.angles[2]),
-          )
-        : included(angles.foreFetlock, forePastern - foreCannon),
+        ? {
+            type: "rig",
+            range: range(-15, 100),
+            bone: fore.offsets[3],
+            parent: fore.offsets[2],
+          }
+        : included(angles.foreFetlock),
   };
-  const hip: IAutoMovieAngleRange = moved([-130, 60], femur - hind.angles[0]);
+  const hip: IAutoMovieModelJointLimit = {
+    type: "rig",
+    range: range(-130, 60),
+    bone: hind.offsets[0],
+  };
   const stifle: IQuadrupedJointRanges = {
-    flexion: included(angles.stifle, tibia - femur),
+    flexion: included(angles.stifle),
   };
   const tarsus: IQuadrupedJointRanges = {
-    flexion: included(angles.tarsus, hindCannon - tibia),
+    flexion: included(angles.tarsus),
   };
   const hindFetlock: IQuadrupedJointRanges = {
     flexion:
       angles.hindFetlock === undefined
-        ? moved(
-            [-15, 70],
-            hindPastern - hindCannon - (hind.angles[3] - hind.angles[2]),
-          )
-        : included(angles.hindFetlock, hindPastern - hindCannon),
+        ? {
+            type: "rig",
+            range: range(-15, 70),
+            bone: hind.offsets[3],
+            parent: hind.offsets[2],
+          }
+        : included(angles.hindFetlock),
   };
   return {
     hindquarters: {
@@ -89,12 +102,12 @@ export function rangesQuadrupedJoints(
     tailMiddle: caudal,
     tailTip: caudal,
     leftForeScapula: {
-      flexion: moved([-30, 30], blade),
+      flexion: blade,
       abduction: range(-20, 15),
       twist: range(-35, 15),
     },
     rightForeScapula: {
-      flexion: moved([-30, 30], blade),
+      flexion: blade,
       abduction: range(-15, 20),
       twist: range(-15, 35),
     },
@@ -125,40 +138,14 @@ export function rangesQuadrupedJoints(
   };
 }
 
-/** The dog's range moved by how far the stance lies from its zero pose. */
-function moved(
-  [minimum, maximum]: readonly [number, number],
-  offset: number,
-): IAutoMovieAngleRange {
-  return range(minimum + offset, maximum + offset);
-}
-
-/**
- * Included angles as offsets from rest, where the bar stands `bend` degrees
- * farther forward than the one above it.
- */
+/** A goniometric included angle, read by the compiler against the rest bars. */
 function included(
-  { side, flexion, extension }: Readonly<IQuadrupedIncludedAngles>,
-  bend: number,
-): IAutoMovieAngleRange {
-  return side === "caudal"
-    ? range(
-        extension === undefined ? -180 : 180 + bend - extension,
-        180 + bend - flexion,
-      )
-    : range(
-        flexion - 180 + bend,
-        extension === undefined ? 180 : extension - 180 + bend,
-      );
+  angles: Readonly<IQuadrupedIncludedAngles>,
+): IAutoMovieModelJointLimit {
+  return { type: "included", ...angles };
 }
 
-/**
- * A range about rest. A side that does not reach the rest is unmeasured for this
- * animal and opens to the whole circle.
- */
-function range(minimum: number, maximum: number): IAutoMovieAngleRange {
-  return {
-    min: minimum > 0 ? -180 : Math.max(-180, minimum),
-    max: maximum < 0 ? 180 : Math.min(180, maximum),
-  };
+/** A stated range of degrees. */
+function range(min: number, max: number): IAutoMovieAngleRange {
+  return { min, max };
 }

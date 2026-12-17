@@ -24,6 +24,9 @@ export interface IModelLoad {
 
   /** The stated mass, kilograms, or `null`. */
   readonly mass: number | null;
+
+  /** The part whose mass per volume it takes, or `null`. */
+  readonly like: string | null;
 }
 export namespace IModelLoad {
   /** One placed solid. */

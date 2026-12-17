@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHeadTilt,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import { EVERYDAY_HEAD_TILT } from "./EVERYDAY_HEAD_TILT";
@@ -13,7 +14,11 @@ export function everydayHeadTilt(
 ): ReturnType<typeof EVERYDAY_HEAD_TILT> {
   const { degrees, duration, manner }: IAutoMovieMotionHumanHeadTilt =
     context.params;
-  const third: number = (duration ?? 0.9) / 3;
+  const third: IAutoMovieMotionHumanPhases.Length = {
+    type: "part",
+    of: duration ?? 0.9,
+    share: 1 / 3,
+  };
   return EVERYDAY_HEAD_TILT(context, {
     timing: {
       phases: [

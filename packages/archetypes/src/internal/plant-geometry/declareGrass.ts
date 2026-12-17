@@ -1,9 +1,6 @@
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
-  IAutoMovieModelElement,
-  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
@@ -41,90 +38,88 @@ export function declareGrass(
   const crown: number = (share * width) / 2;
   const foot: number = crown / 2;
   const spread: number = width / 2 - foot;
-  const leaves = Array.from({ length: blades }, (_, k) => ({
-    part: `blade-${k}`,
-    y: (360 * (k + 0.5)) / blades,
-  }));
-  const culm = Array.from({ length: culms }, (_, k) => ({
-    k,
-    part: `culm-${k}`,
-    turn: { y: (360 * k) / culms + culmBearing },
-  }));
   return {
     id,
     name: "grass",
     dimensions,
     parts: [
-      ...leaves.map(
-        ({ part }): IAutoMovieModelElement => ({
-          id: part,
-          color: "#7d9a86",
-          shape: {
-            type: "extrusion",
-            outer: [
-              { x: -bladeWidth / 2, y: 0 },
-              { x: bladeWidth / 2, y: 0 },
-              { x: 0, y: blade },
-            ],
-            depth: bladeThickness,
-          },
-        }),
-      ),
-      ...culm.flatMap(({ k, part, turn }): IAutoMovieModelElement[] => [
-        {
-          id: part,
-          color: "#9a8a5c",
-          shape: {
-            type: "strut",
-            radius,
-            from: { part: null, turn, reach: { z: foot } },
-            to: {
-              part: null,
-              turn,
-              reach: {
-                y: height * (1 - raceme),
-                z: foot + spread * (1 - raceme),
-              },
+      {
+        id: "blade",
+        color: "#7d9a86",
+        shape: {
+          type: "extrusion",
+          outer: [
+            { x: -bladeWidth / 2, y: 0 },
+            { x: bladeWidth / 2, y: 0 },
+            { x: 0, y: blade },
+          ],
+          depth: bladeThickness,
+        },
+      },
+      {
+        id: "culm",
+        color: "#9a8a5c",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null, reach: { z: foot } },
+          to: {
+            part: null,
+            reach: {
+              y: height * (1 - raceme),
+              z: foot + spread * (1 - raceme),
             },
           },
         },
-        {
-          id: `raceme-${k}`,
-          color: "#c9b98f",
-          shape: {
-            type: "strut",
-            radius,
-            from: { part, align: { y: "max" } },
-            to: { part: null, turn, reach: { y: height, z: width / 2 } },
-          },
+      },
+      {
+        id: "raceme",
+        color: "#c9b98f",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: "culm", align: { y: "max" } },
+          to: { part: null, reach: { y: height, z: width / 2 } },
         },
-      ]),
+      },
     ],
-    connections: leaves.map(
-      ({ part, y }): IAutoMovieModelConnection => ({
-        parent: { part: null, turn: { y }, reach: { z: crown } },
-        child: { part, turn: { x: -bladeLean } },
-      }),
-    ),
-    joints: culm.map(
-      ({
-        k,
-        part,
-      }): IAutoMovieModelJoint<AutoMovieArchetypeGrass.Affordance> => ({
-        id: `culm${k}`,
-        kind: "hinge",
-        at: {
-          part,
-          align: { y: "min" },
-          axes: "model",
-          facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
-        },
-        carries: [part, `raceme-${k}`],
-        rides: null,
-        travel: 90,
-        reverse: 90,
-      }),
-    ),
+    repeats: [
+      {
+        // The blades stand half a step round from the first culm's bearing.
+        parts: ["blade"],
+        at: { part: null, turn: { y: 180 / blades } },
+        course: { type: "circle" },
+        count: blades,
+      },
+      {
+        parts: ["culm", "raceme"],
+        at: { part: null, turn: { y: culmBearing } },
+        course: { type: "circle" },
+        count: culms,
+        joints: [
+          {
+            id: "culm",
+            kind: "hinge",
+            at: {
+              part: "culm",
+              align: { y: "min" },
+              axes: "model",
+              facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
+            },
+            carries: ["culm", "raceme"],
+            rides: null,
+            travel: 90,
+            reverse: 90,
+          },
+        ],
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, reach: { z: crown } },
+        child: { part: "blade", turn: { x: -bladeLean } },
+      },
+    ],
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

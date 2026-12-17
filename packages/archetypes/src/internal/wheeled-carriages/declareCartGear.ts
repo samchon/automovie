@@ -6,6 +6,7 @@ import type { ICartForm } from "./ICartForm";
 import type { ICartGear } from "./ICartGear";
 import { declareCartWheels } from "./declareCartWheels";
 import { placeCart } from "./placeCart";
+import { reachCartPole } from "./reachCartPole";
 
 /**
  * The rear wheels under the origin and, one wheelbase ahead, a steering front
@@ -15,8 +16,6 @@ import { placeCart } from "./placeCart";
 export function declareCartGear(gear: ICartGear): ICartForm[] {
   const [front, rear] = gear.radii;
   const surface = gear.surface === undefined ? {} : { surface: gear.surface };
-  // The pole's length and its end's height give how far ahead it ends.
-  const ahead: number = Math.sqrt(gear.pole ** 2 - (front - gear.tip) ** 2);
   return [
     declareCartWheels({
       track: gear.track,
@@ -43,7 +42,13 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
           id: "pole",
           radius: 0.04,
           from: { part: "front-axle" },
-          to: placeCart(0, gear.tip, gear.wheelbase + ahead),
+          // Its end lies one pole's length ahead of the axle, on the plane of
+          // its end's height.
+          to: reachCartPole(
+            placeCart(0, front, gear.wheelbase),
+            gear.pole,
+            gear.tip,
+          ),
           color: AutoMovieArchetypeCart.COLORS.wood,
         },
       ]),

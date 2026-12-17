@@ -87,7 +87,9 @@ function drawTable(
       size: {
         value: params.size,
         options: Object.fromEntries(
-          Object.entries(TABLE_SIZES[kind] ?? {}).map(([size, figures]) => [
+          Object.entries<
+            Readonly<Partial<Record<AutoMovieArchetypeTable.Dimension, number>>>
+          >(TABLE_SIZES[kind] ?? {}).map(([size, figures]) => [
             size,
             { figures },
           ]),

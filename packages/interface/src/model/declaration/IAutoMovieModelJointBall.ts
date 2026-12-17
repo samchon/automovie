@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieAngleRange } from "../../skeleton/IAutoMovieAngleRange";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelJointLimit } from "./IAutoMovieModelJointLimit";
 
 /**
  * A joint that turns about three axes through one point, as a shoulder or a hip
@@ -32,8 +33,8 @@ export interface IAutoMovieModelJointBall<Id extends string = string> {
    */
   lateral: Readonly<IAutoMovieVector3>;
 
-  /** Flexion about `lateral`, right-handed. */
-  flexion?: Readonly<IAutoMovieAngleRange>;
+  /** Flexion about `lateral`, right-handed, or the bones' measured limits. */
+  flexion?: Readonly<IAutoMovieAngleRange> | Readonly<IAutoMovieModelJointLimit>;
 
   /** Abduction about `lateral` cross the bone, right-handed. */
   abduction?: Readonly<IAutoMovieAngleRange>;

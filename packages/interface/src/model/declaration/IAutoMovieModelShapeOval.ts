@@ -1,14 +1,16 @@
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelLengthShare } from "./IAutoMovieModelLengthShare";
+import type { IAutoMovieModelOvalSection } from "./IAutoMovieModelOvalSection";
 
 /**
  * A bar of oval section between two anchors, with domed ends, as one convex
  * cell: an animal's trunk, a bolster.
  *
  * The anchors give its length and place, so no connection places it. Its local
- * `+Y` runs from `from` to `to` with the origin midway, and its X is the model's
- * lateral X made square to that.
+ * `+Y` runs from `from` to `to` with the origin midway, and its X, which the
+ * section's `across` lies along, is the model's lateral X made square to that.
  */
-export interface IAutoMovieModelShapeOval {
+export interface IAutoMovieModelShapeOval extends IAutoMovieModelOvalSection {
   /** Discriminator. */
   type: "oval";
 
@@ -19,24 +21,16 @@ export interface IAutoMovieModelShapeOval {
   to: IAutoMovieModelAnchor;
 
   /**
-   * Semi-axis along local X, metres.
-   *
-   * @exclusiveMinimum 0
+   * Depth of the dome beyond `from`, metres or a share of the bar's length; flat
+   * when absent.
    */
-  across: number;
+  start?: number | IAutoMovieModelLengthShare;
 
   /**
-   * Semi-axis along local Z, metres.
-   *
-   * @exclusiveMinimum 0
+   * Depth of the dome beyond `to`, metres or a share of the bar's length; flat
+   * when absent.
    */
-  along: number;
-
-  /** Depth of the dome beyond `from`, metres; flat when absent. */
-  start?: number;
-
-  /** Depth of the dome beyond `to`, metres; flat when absent. */
-  end?: number;
+  end?: number | IAutoMovieModelLengthShare;
 
   /**
    * Corners round each section.

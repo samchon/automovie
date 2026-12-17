@@ -131,6 +131,57 @@ describe("completeModelSite", () => {
     assert.ok(nclose(radius!, 0.02, 1e-12));
   });
 
+  it("measures a slanted vent through the wall from the bore out", () => {
+    const walls: IAutoMovieModelElement = {
+      id: "walls",
+      shape: {
+        type: "loft",
+        closed: true,
+        outer: [
+          { y: 0, radius: 0.5, segments: 8 },
+          { y: 1, radius: 0.5, segments: 8 },
+        ],
+        inner: [
+          { y: 0, radius: 0.4, segments: 8 },
+          { y: 1, radius: 0.4, segments: 8 },
+        ],
+      },
+    };
+    const vent = (lean: number, through: string = "walls") =>
+      complete([walls], {
+        kind: "socket",
+        at: { part: null, offset: { y: 0.5 }, turn: { x: 90 - lean } },
+        depth: { through },
+      }).depth!;
+    // One wall only, though the line backward leaves through the other.
+    const level: number = vent(0);
+    assert.ok(level > 0 && level <= 0.1 + 1e-12);
+    assert.ok(
+      nclose(vent(30), level / Math.cos(Math.PI / 6), 1e-9),
+      `${vent(30)}`,
+    );
+    // Straight up the bore it meets no wall.
+    assert.throws(() => vent(90));
+  });
+
+  it("takes a size from the distance between two places", () => {
+    const at: IAutoMovieModelSite["at"] = { part: "beam" };
+    const { length } = complete(
+      [{ id: "beam", shape: { type: "box", width: 3, height: 4, depth: 1 } }],
+      {
+        kind: "bar",
+        at,
+        length: {
+          between: [
+            { part: "beam", align: { x: "min", y: "min" } },
+            { part: "beam", align: { x: "max", y: "max" } },
+          ],
+        },
+      },
+    );
+    assert.ok(nclose(length!, 5, 1e-12));
+  });
+
   it("runs a grip along one straight rod of a hoop", () => {
     const ring: IAutoMovieModelElement = {
       id: "ring",

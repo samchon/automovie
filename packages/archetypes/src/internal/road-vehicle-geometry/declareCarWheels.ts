@@ -100,6 +100,8 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
                     ratio: steeringRatio,
                     wheelbase,
                     offset: track,
+                    // Mean road-wheel angle between steering-table rows, degrees.
+                    step: 1,
                   },
                 } as const,
               ]),

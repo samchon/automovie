@@ -20,7 +20,6 @@ import type { ILayeredAction } from "../../../internal/layered-action/ILayeredAc
 import { performLayered } from "../../../internal/layered-action/performLayered";
 import { RIFLE_BLADED_YAW } from "../../../internal/rifle-drill/RIFLE_BLADED_YAW";
 import { RIFLE_DRILL_POSES } from "../../../internal/rifle-drill/RIFLE_DRILL_POSES";
-import { mirrorRiflePose } from "../../../internal/rifle-drill/mirrorRiflePose";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
@@ -372,7 +371,7 @@ export namespace AutoMovieMotionHumanRifle {
   /** The rifle's bore laid at a drill pose from the shooting shoulder. */
   function lay(
     p: IRifleAction,
-    pose: keyof typeof RIFLE_DRILL_POSES,
+    pose: keyof (typeof RIFLE_DRILL_POSES)["right"],
     start: string,
     end?: string,
   ): IAutoMovieMotionHumanReachGoalStage<string> {
@@ -386,7 +385,7 @@ export namespace AutoMovieMotionHumanRifle {
     return layOnLine(
       bore,
       sightLine(`${hand}UpperArm`, p.target),
-      mirrorRiflePose(RIFLE_DRILL_POSES[pose], hand),
+      RIFLE_DRILL_POSES[hand][pose],
       start,
       end,
     );
@@ -401,7 +400,6 @@ export namespace AutoMovieMotionHumanRifle {
   ): ILayeredAction<string> {
     const { rifle, hand = "right" }: IRifleAction = context.params;
     const support: AutoMovieHumanSide = hand === "right" ? "left" : "right";
-    const both: boolean = context.entry.holds[support] === rifle;
     return {
       decisive,
       interrupts: CUTS,
@@ -425,21 +423,28 @@ export namespace AutoMovieMotionHumanRifle {
       effects: [
         AutoMovieMotionHumanCustody.prepareCarry({
           prop: rifle,
-          sides: both ? [hand, support] : [hand],
+          sides: [hand],
           start: "start",
           end: "end",
         }),
-        ...(both
-          ? []
-          : [
-              AutoMovieMotionHumanGrip.on({
-                side: support,
-                target: { type: "site", entity: rifle, site: "foreEnd" },
-                along: "nearest",
-                time: decisive,
-                take: false,
-              }),
-            ]),
+        {
+          type: "holdsProp",
+          side: support,
+          prop: rifle,
+          then: AutoMovieMotionHumanCustody.prepareCarry({
+            prop: rifle,
+            sides: [support],
+            start: "start",
+            end: "end",
+          }),
+          otherwise: AutoMovieMotionHumanGrip.on({
+            side: support,
+            target: { type: "site", entity: rifle, site: "foreEnd" },
+            along: "nearest",
+            time: decisive,
+            take: false,
+          }),
+        },
       ],
     };
   }

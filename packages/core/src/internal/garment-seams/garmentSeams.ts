@@ -81,7 +81,6 @@ export function garmentSeams(
     panels: [],
     openings: new Map(),
     indices: [],
-    folds: [],
   };
   const rings: Map<string, number[]> = new Map();
   const folds: IAutoMovieGarmentStitch[] = [];

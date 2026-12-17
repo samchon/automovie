@@ -11,7 +11,7 @@ export interface IAutoMovieGarmentTopology {
   readonly particles: readonly number[];
   /** Counterclockwise triples of draw indices. */
   readonly indices: readonly number[];
-  /** Lumped kilograms per physical particle, including retained darts. */
+  /** Lumped kilograms per physical particle, without the cloth that darts take up. */
   readonly masses: readonly number[];
   readonly seams: readonly IAutoMovieGarmentStitch[];
   readonly rims: readonly IAutoMovieGarmentRim[];

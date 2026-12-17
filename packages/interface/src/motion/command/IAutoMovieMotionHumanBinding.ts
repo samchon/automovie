@@ -7,6 +7,7 @@ import type { IAutoMovieMotionHumanPreparedCuts } from "../human/performance/IAu
 import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanChance } from "./IAutoMovieMotionHumanChance";
 import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperand";
+import type { IAutoMovieMotionHumanWhenOneFooted } from "./IAutoMovieMotionHumanWhenOneFooted";
 
 /** Inputs supplied when a prepared composition runs for one occurrence. */
 export interface IAutoMovieMotionHumanBinding<
@@ -22,10 +23,15 @@ export interface IAutoMovieMotionHumanBinding<
   /** The admitted terminal posture, read only by an entry with bindEnds. */
   readonly ends?: IAutoMovieMotionHumanBase;
 
-  /** What the same composition performs instead when a chance falls, such as a misfire. */
+  /**
+   * What the same composition performs instead when a chance falls, such as a
+   * misfire, or when the action is entered on one foot.
+   */
   readonly instead?: {
-    /** The chance. */
-    readonly when: IAutoMovieMotionHumanChance;
+    /** The chance, or the footing the action is entered on. */
+    readonly when:
+      | IAutoMovieMotionHumanChance
+      | IAutoMovieMotionHumanWhenOneFooted;
 
     /** The inputs that replace all of these. */
     readonly play: IAutoMovieMotionHumanBinding<string, string>;
@@ -60,14 +66,6 @@ export interface IAutoMovieMotionHumanBinding<
    * apply even when a later prerequisite prevents final assembly.
    */
   readonly admittedWarnings?: readonly IAutoMovieMotionError[];
-
-  /**
-   * Existing contexts local to this invocation, preserving their identities.
-   *
-   * Several reached operations can share one prepared layer. Retain each
-   * context and its original live readers until the last consumer finishes.
-   */
-  readonly contexts?: readonly IAutoMovieMotionHumanActionContext[];
 
   /**
    * Event name resolved after every part and the composition are admitted.

@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelCourseLine,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelRepeat,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -261,6 +262,293 @@ describe("repeatModelParts", () => {
     );
   });
 
+  /** Where every box of one repeat lies, by its number. */
+  function boxes(
+    repeat: Omit<IAutoMovieModelRepeat, "parts">,
+  ): Record<string, IAutoMovieVector3> {
+    const changes = {
+      parts: [BOX],
+      repeats: [{ ...repeat, parts: ["box"] }],
+    };
+    const ids: string[] = compile(changes).parts.map(({ id }) => id);
+    const found = find(
+      ids.map((part) => ({ part })),
+      changes,
+    );
+    return Object.fromEntries(ids.map((id, i) => [id, found[i]!.origin]));
+  }
+
+  /** The distances along X of boxes on a line, in their order. */
+  function steps(repeat: Omit<IAutoMovieModelRepeat, "parts">): number[] {
+    return Object.values(boxes(repeat)).map(({ x }) => x);
+  }
+
+  function near(found: readonly number[], expected: readonly number[]): void {
+    assert.equal(found.length, expected.length);
+    expected.forEach((at, i) => assert.ok(nclose(found[i]!, at, 1e-12)));
+  }
+
+  const LINE = { type: "line", along: "x", align: "min" } as const;
+
+  it("leaves whole steps at the ends of a length shared evenly", () => {
+    near(steps({ course: { ...LINE, length: 4, space: "evenly" }, count: 3 }), [
+      1, 2, 3,
+    ]);
+  });
+
+  it("takes the fewest steps within a longest and the most above a shortest", () => {
+    // Stanchions at most 1.5 m apart: 4 m takes 4 of them and 3 m takes 3.
+    const most = { most: 1.5 };
+    near(steps({ course: { ...LINE, length: 4 }, spacing: most }), [
+      0,
+      4 / 3,
+      8 / 3,
+      4,
+    ]);
+    near(steps({ course: { ...LINE, length: 3 }, spacing: most }), [0, 1.5, 3]);
+    near(
+      steps({
+        course: { ...LINE, length: 4, space: "around" },
+        spacing: most,
+      }),
+      [2 / 3, 2, 10 / 3],
+    );
+    near(
+      steps({
+        course: { ...LINE, length: 4, space: "evenly" },
+        spacing: most,
+      }),
+      [4 / 3, 8 / 3],
+    );
+    near(
+      steps({ course: { ...LINE, length: 4 }, spacing: { least: 1.5 } }),
+      [0, 2, 4],
+    );
+  });
+
+  it("fits copies at a spacing into a length and aligns the row they make", () => {
+    near(steps({ course: { ...LINE, length: 3.5 }, spacing: 1 }), [0, 1, 2, 3]);
+    near(
+      steps({
+        course: { ...LINE, align: "center", length: 3.5 },
+        spacing: 1,
+      }),
+      [-1.5, -0.5, 0.5, 1.5],
+    );
+  });
+
+  it("repeats a pattern of steps and numbers the copies as stated", () => {
+    const keys = boxes({
+      course: LINE,
+      count: 7,
+      spacing: 0.5,
+      pattern: [2, 1, 2, 1, 1],
+      numbers: [1, 4, 6, 9, 11, 13, 16],
+    });
+    assert.deepEqual(Object.keys(keys), [
+      "box-1",
+      "box-4",
+      "box-6",
+      "box-9",
+      "box-11",
+      "box-13",
+      "box-16",
+    ]);
+    near(
+      Object.values(keys).map(({ x }) => x),
+      [0, 1, 1.5, 2.5, 3, 3.5, 4.5],
+    );
+  });
+
+  it("turns and raises copies by equal steps up a helix", () => {
+    const found = find(
+      [0, 1, 2].map((i) => ({ part: `box-${i}` })),
+      {
+        parts: [BOX],
+        connections: [
+          { parent: { part: null, offset: { z: 1 } }, child: { part: "box" } },
+        ],
+        repeats: [
+          {
+            parts: ["box"],
+            at: { part: null, offset: { y: 2 } },
+            course: { type: "helix", angle: 90, rise: 0.5 },
+            count: 3,
+          },
+        ],
+      },
+    );
+    for (const [i, at] of [
+      { x: 0, y: 2, z: 1 },
+      { x: 1, y: 2.5, z: 0 },
+      { x: 0, y: 3, z: -1 },
+    ].entries())
+      assert.ok(vclose(found[i]!.origin, at, 1e-12), `box ${i}`);
+  });
+
+  it("shares the line between two anchors without turning", () => {
+    const post: IAutoMovieModelElement = { ...BOX, id: "post" };
+    const found = find(
+      [0, 1, 2].map((i) => ({ part: `box-${i}` })),
+      {
+        parts: [post, BOX],
+        connections: [
+          {
+            parent: { part: null, offset: { x: 1, y: 3, z: -2 }, turn: { y: 90 } },
+            child: { part: "post" },
+          },
+        ],
+        repeats: [
+          {
+            parts: ["box"],
+            at: { part: "post" },
+            course: { type: "span", to: { part: null, offset: { x: 5 } } },
+            count: 3,
+          },
+        ],
+      },
+    );
+    for (const [i, at] of [
+      { x: 1, y: 3, z: -2 },
+      { x: 3, y: 1.5, z: -1 },
+      { x: 5, y: 0, z: 0 },
+    ].entries()) {
+      assert.ok(vclose(found[i]!.origin, at, 1e-12), `box ${i}`);
+      assert.ok(vclose(found[i]!.ahead, { x: 1, y: 0, z: 0 }, 1e-12));
+    }
+  });
+
+  it("gives every copy joints and sites of its own", () => {
+    const { affordances, parts } = compile({
+      parts: [BOX, { ...BOX, id: "rib" }],
+      repeats: [
+        {
+          parts: ["rib"],
+          at: { part: "box" },
+          course: { type: "circle" },
+          count: 4,
+          joints: [
+            {
+              id: "hinge",
+              kind: "hinge",
+              at: { part: null, offset: { z: 0.5 } },
+              travel: 90,
+              carries: ["rib"],
+              rides: null,
+            },
+          ],
+          sites: [
+            {
+              id: "tip",
+              kind: "hook",
+              at: { part: null, contact: "hinge", offset: { z: 1 } },
+              rides: "hinge",
+            },
+          ],
+        },
+      ],
+      connections: [
+        {
+          parent: { part: null, offset: { z: 1 } },
+          child: { part: "rib" },
+        },
+      ],
+    });
+    assert.deepEqual(
+      parts.map(({ id }) => id),
+      ["box", "rib-0", "rib-1", "rib-2", "rib-3"],
+    );
+    assert.equal(affordances.length, 8);
+    for (let i: number = 0; i < 4; ++i) {
+      const out = { x: Math.sin((i * Math.PI) / 2), z: Math.cos((i * Math.PI) / 2) };
+      const hinge = affordances.find(({ id }) => id === `hinge${i}`)!;
+      const tip = affordances.find(({ id }) => id === `tip${i}`)!;
+      assert.deepEqual(hinge.parts, [`rib-${i}`]);
+      assert.equal(tip.rides, `hinge${i}`);
+      for (const [{ frame }, far] of [
+        [hinge, 0.5],
+        [tip, 1.5],
+      ] as const)
+        assert.ok(
+          vclose(
+            frame.translation,
+            { x: far * out.x, y: 0, z: far * out.z },
+            1e-12,
+          ),
+        );
+    }
+  });
+
+  it("repeats sites alone", () => {
+    const { affordances } = compile({
+      parts: [BOX],
+      repeats: [
+        {
+          course: { type: "helix", angle: 180, rise: 1 },
+          count: 2,
+          sites: [
+            { id: "seat", kind: "seat", at: { part: null, offset: { x: 1 } } },
+          ],
+        },
+      ],
+    });
+    for (const [i, at] of [
+      { x: 1, y: 0, z: 0 },
+      { x: -1, y: 1, z: 0 },
+    ].entries())
+      assert.ok(
+        vclose(
+          affordances.find(({ id }) => id === `seat${i}`)!.frame.translation,
+          at,
+          1e-12,
+        ),
+      );
+  });
+
+  it("reaches the first and last copies from outside the repeat", () => {
+    const [from, to] = find(
+      [
+        { part: "bar", align: { y: "min" } },
+        { part: "bar", align: { y: "max" } },
+      ],
+      {
+        parts: [
+          BOX,
+          {
+            id: "bar",
+            shape: {
+              type: "strut",
+              radius: 0.01,
+              from: { part: "box", copy: "first" },
+              to: { part: "box", copy: "last" },
+            },
+          },
+        ],
+        repeats: [
+          {
+            parts: ["box"],
+            course: LINE,
+            count: 5,
+            spacing: 1,
+            first: 3,
+          },
+        ],
+      },
+    );
+    assert.ok(vclose(from!.origin, { x: 0, y: 0, z: 0 }, 1e-12));
+    assert.ok(vclose(to!.origin, { x: 4, y: 0, z: 0 }, 1e-12));
+    const last: IAutoMovieModelElement = {
+      id: "rail",
+      shape: {
+        type: "strut",
+        radius: 0.05,
+        from: { part: null },
+        to: { part: "post", copy: "last" },
+      },
+    };
+    assert.match(refuse({ parts: [POST, last], repeats: [] }), /no last copy/);
+  });
+
   it("turns copies round the frame it is given by equal shares", () => {
     for (const clockwise of [undefined, true]) {
       const ribs = find(
@@ -325,6 +613,21 @@ describe("repeatModelParts", () => {
       { parts, course: { ...course, length: 1 }, count: 1 },
       { parts, course: { ...course, space: "around" }, count: 4, spacing: 1 },
       { parts, course, count: 4, spacing: 1, first: -1 },
+      { parts, course, count: 4, spacing: 1, pattern: [] },
+      { parts, course, count: 4, spacing: 1, pattern: [1, 0] },
+      { parts, course: { ...course, length: 1 }, count: 4, pattern: [1] },
+      { parts, course: { ...course, length: 1 }, spacing: 1, pattern: [1] },
+      { parts, course: { ...course, length: 1 }, count: 4, spacing: { most: 1 } },
+      { parts, course: { ...course, length: 1 }, spacing: { least: 0 } },
+      { parts, course, spacing: { most: 1 } },
+      { parts, course, count: 2, spacing: 1, numbers: [1, 2, 3] },
+      { parts, course, count: 2, spacing: 1, numbers: [1, 1] },
+      { parts, course, count: 2, spacing: 1, first: 1, numbers: [1, 2] },
+      { parts, course: { type: "circle" }, count: 4, pattern: [1] },
+      { parts, course: { type: "helix", angle: NaN, rise: 1 }, count: 4 },
+      { parts, course: { type: "helix", angle: 1, rise: 1 } },
+      { parts, course: { type: "span", to: { part: null } } },
+      { course, count: 4, spacing: 1 },
     ] as const)
       refuse({ parts: [BOX], repeats: [repeat] });
   });
@@ -354,6 +657,35 @@ describe("repeatModelParts", () => {
     assert.ok(nclose(properties!.mass, 16, 1e-12));
     for (let i: number = 0; i < 8; ++i)
       assert.ok(nclose(masses[`post-${i}`]!, 2, 1e-12), `post ${i}`);
+  });
+
+  it("weighs a model by its copies and divides that over all its parts", () => {
+    const parts = [POST, BOX];
+    const repeats = [{ ...FENCE.repeats![0]!, parts: ["post"] }];
+    const by = compile({
+      parts,
+      repeats: [{ ...repeats[0]!, mass: 2 }],
+      physics: { material: "wood" },
+    });
+    const whole = compile({
+      parts,
+      repeats,
+      physics: { mass: 16, material: "wood" },
+    });
+    assert.deepEqual(by.masses, whole.masses);
+    assert.deepEqual(by.properties, whole.properties);
+    for (const physics of [
+      null,
+      { mass: 16, material: "wood" },
+      { density: 500, material: "wood" },
+    ] as const)
+      refuse({ parts, repeats: [{ ...repeats[0]!, mass: 2 }], physics });
+    for (const mass of [-1, NaN])
+      refuse({
+        parts,
+        repeats: [{ ...repeats[0]!, mass }],
+        physics: { material: "wood" },
+      });
   });
 
   it("refuses a course, spacing or group that repeats nothing", () => {

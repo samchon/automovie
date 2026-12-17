@@ -9,7 +9,6 @@ import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
 import { STRINGED_CONSTRUCTION_ESTIMATES } from "./STRINGED_CONSTRUCTION_ESTIMATES";
 import { STRINGED_CONSTRUCTION_FRETS } from "./STRINGED_CONSTRUCTION_FRETS";
 import { STRINGED_CONSTRUCTION_JOINT } from "./STRINGED_CONSTRUCTION_JOINT";
-import { STRINGED_CONSTRUCTION_SEMITONE } from "./STRINGED_CONSTRUCTION_SEMITONE";
 import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
 import { declareStrings } from "./declareStrings";
 
@@ -33,9 +32,8 @@ export function declareGuitar(
       Record<AutoMovieArchetypeGuitar.Dimension, number>
     >;
   const { neck, head } = STRINGED_CONSTRUCTION_ESTIMATES;
-  /** A fret's distance from the nut, fret 0 being the nut. */
-  const fretAt = (fret: number): number =>
-    scale - scale / STRINGED_CONSTRUCTION_SEMITONE ** fret;
+  /** A fret's distance from the nut, fret 0 being the nut; each semitone divides the sounding length by the twelfth root of two. */
+  const fretAt = (fret: number): number => scale - scale / 2 ** (fret / 12);
   /** The fingerboard's width at a distance from the nut. */
   const boardAt = (distance: number): number =>
     nut + ((saddle - nut) * distance) / scale;

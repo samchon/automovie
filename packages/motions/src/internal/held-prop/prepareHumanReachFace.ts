@@ -22,7 +22,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
@@ -38,6 +37,7 @@ import { handToFacePhone } from "../face-gestures/handToFacePhone";
 import { prepareHandToFaceRegion } from "../face-gestures/prepareHandToFaceRegion";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
@@ -413,7 +413,7 @@ function prepareHeldVessel(
   const value: ReturnType<ReturnType<typeof prepareHandToFaceVessel>> = prepareHandToFaceVessel(context.body, side, sides.value)(
     atFace,
     place(atFace, ready),
-    AutoMovieMotionHumanBend.prepareHang(context.body, side)(atFace),
+    prepareElbowPreset(context.body, side)(atFace),
     { posture: turned, place: place(turned, relax) },
   );
   return withContactWarnings(value, site, sides);

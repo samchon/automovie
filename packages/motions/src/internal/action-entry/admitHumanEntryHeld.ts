@@ -5,15 +5,24 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type {
-  AutoMovieMotionHumanEntry,
-} from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+
+/** A prop a hand must hold. */
+export interface IAdmitHumanEntryHeld {
+  /** The prop's subject. */
+  prop: string;
+
+  /** The hand that must hold it; either when absent. */
+  side?: AutoMovieHumanSide;
+
+  /** The template's input that named the prop. */
+  axis: string;
+}
 
 /** Read the hand that owns the requested prop at entry. */
 export function admitHumanEntryHeld(
   context: IAutoMovieMotionHumanActionContext,
-  props: AutoMovieMotionHumanEntry.IHeld,
+  props: IAdmitHumanEntryHeld,
 ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
   const left: boolean = context.entry.holds.left === props.prop;
   const right: boolean = context.entry.holds.right === props.prop;

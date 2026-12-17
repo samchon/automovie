@@ -24,15 +24,17 @@ import { keyModelRise } from "./keyModelRise";
 import { keyModelShape } from "./keyModelShape";
 import { laidModelService, type IModelLaying } from "./laidModelService";
 import { locateModelAnchor, type IModelLocation } from "./locateModelAnchor";
+import { lowestModelPoint } from "./lowestModelPoint";
 import { placeModelAnchor } from "./placeModelAnchor";
 import { raiseModelAnchor } from "./raiseModelAnchor";
 import { readModelAnchor } from "./readModelAnchor";
+import { scaleModelChain } from "./scaleModelChain";
+import { settleModel } from "./settleModel";
 import {
   listModelShapeAnchors,
   settleModelShape,
 } from "./shapes/settleModelShape";
 import { windModelTorus } from "./shapes/windModelTorus";
-import { standModel } from "./standModel";
 
 /**
  * Compute every part's form and frame, each after the parts its anchors read.
@@ -86,6 +88,8 @@ export function placeModelMembers(
           readModelAnchor(context, anchor, reads);
         for (const name of laying.reads.parts ?? [])
           reads.add(findModelMember(context, name).member.id);
+        for (const name of clearOf(member)?.with ?? [])
+          findModelMember(context, name);
         return;
       }
       const shape: IAutoMovieModelShape = member.element!.shape;
@@ -133,8 +137,10 @@ export function placeModelMembers(
     members.map((_: IModelMember, i: number): number => i),
   );
   if (!order.success) return closing;
+  const { value: dependencies } = plan;
   const tried: Set<IModelMember> = new Set();
   const standing: [IModelMember, IAutoMovieModelAnchor.IStand][] = [];
+  const scaled: [bar: IModelMember, last: string][] = [];
   for (const i of order.value) {
     const member: IModelMember = members[i]!;
     tried.add(member);
@@ -150,12 +156,7 @@ export function placeModelMembers(
         !context.rises.has(keyModelRise(anchor.stands)),
     )?.stands;
     if (stands !== undefined) {
-      const chain = plan.value.select([
-        slots.get(findModelMember(context, stands.part).member.id)!,
-      ]);
-      const hanging: IModelMember[] = (chain.success ? chain.value : [])
-        .map((slot: number): IModelMember => members[slot]!)
-        .filter(({ frame }: IModelMember): boolean => frame === null);
+      const hanging: IModelMember[] = openOf([stands.part]);
       if (hanging.some((one) => one !== member && tried.has(one))) continue;
       const hangs: boolean = attemptModel(
         context,
@@ -170,19 +171,34 @@ export function placeModelMembers(
       if (!hangs || !raiseModelAnchor(context, stands, hanging, lay)) continue;
       standing.push([member, stands]);
     }
-    const clear: IAutoMovieModelConnection.IClear | undefined =
-      placing.get(member)?.clear;
+    const shape: IAutoMovieModelShape | undefined = member.element?.shape;
+    if (shape?.type === "strut" && shape.scale !== undefined) {
+      const { from, scale } = shape;
+      let ready: boolean = false;
+      attemptModel(context, "parameter", member.id, scale, (): void => {
+        const bars: readonly string[] = scale.chain.map(
+          (name: string): string => findModelMember(context, name).member.id,
+        );
+        const last: string | undefined = bars.at(-1);
+        const hanging: IModelMember[] = last === undefined ? [] : openOf([last]);
+        if (bars[0] !== member.id || !bars.every(hangs))
+          throw new Error(
+            "the chain it scales does not hang from it, one bar from another",
+          );
+        if (hanging.some((one) => one !== member && tried.has(one))) return;
+        ready = scaleModelChain(context, from, bars, hanging, lay);
+        scaled.push([member, last!]);
+
+        function hangs(id: string): boolean {
+          return hanging.includes(context.members.get(id)!);
+        }
+      });
+      if (!ready) continue;
+    }
+    const clear: IAutoMovieModelConnection.IClear | undefined = clearOf(member);
     if (!lay(member) || clear === undefined) continue;
     const others: readonly string[] = clear.with ?? [];
-    const chain = plan.value.select(
-      others.map(
-        (name: string): number =>
-          slots.get(findModelMember(context, name).member.id)!,
-      ),
-    );
-    const along: IModelMember[] = (chain.success ? chain.value : [])
-      .map((slot: number): IModelMember => members[slot]!)
-      .filter(({ frame }: IModelMember): boolean => frame === null);
+    const along: IModelMember[] = openOf(others);
     if (along.every(lay))
       attemptModel(context, "parameter", member.id, clear, (): void => {
         const { toward, shift } = clearModelParts(context, clear, [
@@ -206,13 +222,40 @@ export function placeModelMembers(
           `"${stands.part}" is also held by another place, so it stands at ${y} m and not on the floor`,
         );
     });
-  if (context.declaration.stands === true) {
-    const { name } = context.declaration;
-    attemptModel(context, "parameter", name, name, (): void =>
-      standModel(context),
-    );
-  }
+  for (const [bar, last] of scaled)
+    attemptModel(context, "parameter", bar.id, last, (): void => {
+      const height: number = lowestModelPoint(context, last);
+      if (!(Math.abs(height) <= MODEL_CLOSED))
+        throw new Error(
+          `"${last}" does not hang at the end of the scaled chain, so it stands at ${height} m and not on the floor`,
+        );
+    });
+  const { name } = context.declaration;
+  attemptModel(context, "parameter", name, name, (): void =>
+    settleModel(context),
+  );
   return closing;
+
+  /** What a placed part keeps its gap from. */
+  function clearOf(
+    member: IModelMember,
+  ): IAutoMovieModelConnection.IClear | undefined {
+    const shape: IAutoMovieModelShape | undefined = member.element?.shape;
+    return shape?.type === "strut" ? shape.clear : placing.get(member)?.clear;
+  }
+
+  /** The parts not laid yet that the named ones need, in laying order. */
+  function openOf(names: readonly string[]): IModelMember[] {
+    const chain = dependencies.select(
+      names.map(
+        (one: string): number =>
+          slots.get(findModelMember(context, one).member.id)!,
+      ),
+    );
+    return (chain.success ? chain.value : [])
+      .map((slot: number): IModelMember => members[slot]!)
+      .filter(({ frame }: IModelMember): boolean => frame === null);
+  }
 
   /** Build and place one part, once those it reads are placed. */
   function lay(member: IModelMember): boolean {

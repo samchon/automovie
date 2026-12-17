@@ -103,7 +103,14 @@ function castLine(
 ): IAutoMovieRigidTransform {
   const start: IAutoMovieRigidTransform = placeModelAnchor(context, cast.from);
   const toward: IAutoMovieVector3 = aim(
-    cast.toward ?? rotateVector(start.rotation, UP),
+    cast.toward === undefined
+      ? rotateVector(start.rotation, UP)
+      : "to" in cast.toward
+        ? subtract(
+            placeModelAnchor(context, cast.toward.to).position,
+            start.position,
+          )
+        : cast.toward,
   );
   const stop: IAutoMovieModelAnchor.ICast["stop"] = cast.stop ?? "enter";
   if (typeof stop === "string") {
@@ -129,7 +136,7 @@ function castLine(
       position: addScaled(
         start.position,
         toward,
-        reachPlane(start.position, toward, plane),
+        reachPlane(start.position, toward, plane, stop.behind === true),
       ),
       rotation: plane.rotation,
     };
@@ -151,12 +158,15 @@ function castLine(
 
 /**
  * Where a line meets a plane, as `ray_toi_with_halfspace` of Parry `b3c3584ce9`
- * (`src/query/ray/ray_halfspace.rs`).
+ * (`src/query/ray/ray_halfspace.rs`) finds it on a ray. Over the whole line it
+ * may lie behind the start, as `ParametrizedLine::intersectionParameter` of
+ * Eigen (`Eigen/src/Geometry/ParametrizedLine.h`) returns a signed distance.
  */
 function reachPlane(
   from: IAutoMovieVector3,
   toward: IAutoMovieVector3,
   plane: IAutoMovieRigidTransform,
+  behind: boolean,
 ): number {
   const normal: IAutoMovieVector3 = rotateVector(plane.rotation, UP);
   const pace: number = dot(normal, toward);
@@ -164,8 +174,10 @@ function reachPlane(
   if (Math.abs(pace) <= TRANSFORM_TOLERANCE)
     throw new Error("the line runs along the plane it should end at");
   const reach: number = gap / pace;
-  if (!(reach >= 0))
-    throw new Error("the plane the line should end at lies behind its start");
+  if (!behind && !(reach >= 0))
+    throw new Error(
+      "the plane the line should end at lies behind its start; state `behind` for the whole line",
+    );
   return reach;
 }
 

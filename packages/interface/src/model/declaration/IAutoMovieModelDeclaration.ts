@@ -1,3 +1,4 @@
+import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
 import type { IAutoMovieModelDimensions } from "./IAutoMovieModelDimensions";
@@ -56,6 +57,14 @@ export interface IAutoMovieModelDeclaration<
    * it.
    */
   stands?: boolean;
+
+  /**
+   * The place that comes to lie over the model's origin, as the middle between
+   * two bars set by a distance along a slope: its parts are placed as declared,
+   * then all are moved together and level. Joints and sites on the model's own
+   * frame read the moved origin. No model with a `skin` takes it.
+   */
+  origin?: IAutoMovieModelAnchor;
 
   /** How the parts meet. */
   connections?: readonly IAutoMovieModelConnection[];

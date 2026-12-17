@@ -12,12 +12,12 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
 } from "../../../../index";
+import { evaluatorPrepareRead } from "../../../evaluator/evaluatorPrepareRead";
 import { requireArchetypeFixture } from "../../requireArchetypeFixture";
 
 /** Shared rail, clock and playback inputs for the grip geometry tests. */
@@ -57,7 +57,7 @@ export namespace GripGeometryFixture {
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
         parts: [grip],
       }));
-    const sample = AutoMovieMotionHumanEvaluator.prepareRead(
+    const sample = evaluatorPrepareRead(
       context.body,
       prepared,
     );

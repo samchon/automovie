@@ -19,8 +19,6 @@ export function beltMovingWalkwayArchetype(
   const { length, width } = walkway.dimensions as Readonly<
     Record<AutoMovieArchetypeMovingWalkway.Dimension, number>
   >;
-  // 40 kg a metre of band: a provisional construction estimate.
-  const mass: number = 40 * length;
   return readArchetypeOperation(
     AutoMovieArchetype.compile<
       "band",
@@ -35,7 +33,7 @@ export function beltMovingWalkwayArchetype(
           },
         ),
       ),
-      derived: { width, length, mass },
+      derived: { width, length },
       ...declareBoxes([
         {
           id: "band",
@@ -54,7 +52,11 @@ export function beltMovingWalkwayArchetype(
           depth: length,
         },
       ],
-      physics: { mass, material: "aluminium" },
+      // 40 kg a metre of band: a provisional construction estimate.
+      physics: {
+        massPer: { metre: 40, part: "band", along: "z" },
+        material: "aluminium",
+      },
     }),
   );
 }

@@ -55,10 +55,14 @@ export function readHumanSide(
     }
     case "holder": {
       const { holds }: typeof context.entry = context.entry;
+      const left: boolean = holds.left === rule.prop;
+      const right: boolean = holds.right === rule.prop;
+      if (left === right && rule.otherwise !== undefined)
+        return readHumanSide(context, rule.otherwise, `${path}.otherwise`);
       const side: AutoMovieHumanSide | undefined =
-        holds.left === rule.prop
+        left
           ? "left"
-          : holds.right === rule.prop
+          : right
             ? "right"
             : undefined;
       if (side === undefined)

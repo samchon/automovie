@@ -482,6 +482,13 @@ export namespace IAutoMovieMotionHumanCustody {
      */
     prop?: string;
     /**
+     * Read the releasing hands as the action is entered. With `prop`, only the
+     * hands of `sides` that hold it release it. Without `prop`, each hand
+     * releases what it holds with the authored aim, and one that holds nothing
+     * mimes the swing.
+     */
+    holding?: true;
+    /**
      * The point of another prop it leaves from, which the releasing hands hold
      * and keep holding (a sling's pouch, an atlatl's spur, a muzzle); the hands
      * themselves when absent.

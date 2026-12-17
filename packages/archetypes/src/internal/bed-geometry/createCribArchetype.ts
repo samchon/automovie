@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelRepeat,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -116,18 +117,16 @@ function declareCrib(
           { x: -width / 2, y: top, z: sign * z },
           { x: width / 2, y: top, z: sign * z },
         ),
-        ...spaceSlats(length).map((at, k) =>
-          declareSlat(`slat-side-${tag}-${k + 1}`, `base-side-${tag}`, {
-            z: at,
-          }, height - BAR - support),
-        ),
-        ...spaceSlats(width).map((at, k) =>
-          declareSlat(`slat-end-${tag}-${k + 1}`, `base-end-${tag}`, {
-            x: at,
-          }, height - BAR - support),
-        ),
+        declareSlat(`slat-side-${tag}`, height - BAR - support),
+        declareSlat(`slat-end-${tag}`, height - BAR - support),
       ]),
     ],
+    repeats: SIDES.flatMap(
+      ([tag]): IAutoMovieModelRepeat[] => [
+        declareSlatRow(`slat-side-${tag}`, `base-side-${tag}`, "z", length),
+        declareSlatRow(`slat-end-${tag}`, `base-end-${tag}`, "x", width),
+      ],
+    ),
     connections: [
       {
         parent: { part: null, offset: { y: support } },
@@ -219,30 +218,35 @@ function declareBar(
   };
 }
 
-/** An upright slat from a lower rail's top to the top rail's underside. */
-function declareSlat(
-  id: string,
-  base: string,
-  at: { x?: number; z?: number },
-  rise: number,
-): IAutoMovieModelElement {
+/** An upright slat on its copy's frame, as high as the top rail's underside. */
+function declareSlat(id: string, rise: number): IAutoMovieModelElement {
   return {
     id,
     shape: {
       type: "strut",
       radius: SLAT / 2,
-      from: { part: base, align: { y: "max" }, offset: at },
-      to: { part: base, align: { y: "max" }, offset: { ...at, y: rise } },
+      from: { part: null },
+      to: { part: null, offset: { y: rise } },
     },
     color: FRAME,
   };
 }
 
-/** The slats along one side, the fewest whose clear gaps stay within the limit. */
-function spaceSlats(span: number): readonly number[] {
-  const count: number = Math.ceil(span / (GAP + SLAT));
-  return Array.from(
-    { length: count },
-    (_, k) => -span / 2 + (span * (k + 0.5)) / count,
-  );
+/**
+ * The slats along one lower rail, spaced evenly over its `span` with half a step
+ * at each end. Their count is the fewest whose clear gaps stay within the limit.
+ */
+function declareSlatRow(
+  id: string,
+  base: string,
+  along: "x" | "z",
+  span: number,
+): IAutoMovieModelRepeat {
+  return {
+    parts: [id],
+    at: { part: base, align: { y: "max" } },
+    course: { type: "line", along, align: "center", length: span, space: "around" },
+    count: Math.ceil(span / (GAP + SLAT)),
+    first: 1,
+  };
 }

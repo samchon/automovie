@@ -1,0 +1,93 @@
+import type { IAutoMovieGeometry } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeTable } from "../../../furniture/AutoMovieArchetypeTable";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import type { IArchetypeCase } from "../IArchetypeCase";
+import { checkArchetypeCase } from "./checkArchetypeCase";
+import { inspectArchetypeModel } from "./inspectArchetypeModel";
+
+const create = (): AutoMovieArchetype.IAdmission<AutoMovieArchetype> =>
+  AutoMovieArchetypeTable.create({ kind: "bar" }, 3);
+
+/** The same model with some of what it publishes replaced. */
+function spoil(
+  changes: (model: AutoMovieArchetype) => Partial<AutoMovieArchetype>,
+): string[] {
+  const model: AutoMovieArchetype = requireArchetypeFixture(create());
+  const descriptors: PropertyDescriptorMap = Object.fromEntries(
+    Object.entries(changes(model)).map(([key, value]) => [key, { value }]),
+  );
+  return inspectArchetypeModel(Object.create(model, descriptors));
+}
+
+describe("inspectArchetypeModel", (): void => {
+  it("finds nothing on a sound model", (): void => {
+    assert.deepEqual(spoil(() => ({})), []);
+  });
+
+  it("reports a part left open and a mass the parts do not sum to", (): void => {
+    const open: IAutoMovieGeometry = {
+      type: "mesh",
+      mesh: {
+        positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+        normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+        uvs: null,
+        indices: [0, 1, 2],
+        skin: null,
+        morphs: null,
+      },
+    };
+    let id: string = "";
+    const findings: string[] = spoil((model) => {
+      id = model.parts.find((part) => model.masses[part.id]! > 0)!.id;
+      return {
+        parts: model.parts.map((part) =>
+          part.id === id ? { ...part, geometry: open } : part,
+        ),
+        masses: { ...model.masses, [id]: model.masses[id]! + 1 },
+      };
+    });
+    assert.ok(findings.some((one) => one.includes(`"${id}" is not closed`)));
+    assert.ok(findings.some((one) => one.startsWith("its parts weigh")));
+  });
+});
+
+describe("checkArchetypeCase", (): void => {
+  const height: IArchetypeCase.IBuilt["promises"][number]["read"] = {
+    type: "extent",
+    along: "y",
+  };
+
+  it("reports each promise the model breaks and none it keeps", (): void => {
+    const findings: string[] = checkArchetypeCase({
+      create,
+      promises: [
+        { name: "kept", read: height, least: 0 },
+        { name: "low", read: height, least: 100 },
+        { name: "high", read: height, most: 0.001 },
+        { name: "off", read: height, equals: { read: height, times: 2 } },
+        { name: "empty", read: height },
+        {
+          name: "lost",
+          read: { type: "extent", along: "y", parts: ["nobody"] },
+          least: 0,
+        },
+      ],
+    });
+    assert.deepEqual(
+      findings.map((finding: string): string => finding.split(":")[0]!),
+      ["low", "high", "off", "empty", "lost"],
+    );
+  });
+
+  it("reports a model that accepts what it must refuse", (): void => {
+    assert.equal(checkArchetypeCase({ create, refused: true }).length, 1);
+    assert.deepEqual(
+      checkArchetypeCase({ create, state: { nobody: 1 }, refused: true }),
+      [],
+    );
+  });
+});

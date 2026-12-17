@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionFrameTargetSurfacePatch,
-  IAutoMovieQuaternion,
-} from "@automovie/interface";
+import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { AutoMovieCoreMotionFrame } from "../../motion/evaluation/AutoMovieCoreMotionFrame";
 import type { FrameMode } from "./FrameMode";
@@ -96,7 +93,7 @@ export function compileFrame<Input>(
       };
     }
     case "surfacePatch": {
-      type Patch = IAutoMovieMotionFrameTargetSurfacePatch<FrameTarget>;
+      type Patch = Extract<FrameTarget, { type: "surfacePatch" }>;
       const of = compileFrame(actor, shape.of, register);
       const toward =
         shape.placement.type === "nearest"

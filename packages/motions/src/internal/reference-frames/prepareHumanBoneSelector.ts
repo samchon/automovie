@@ -22,7 +22,10 @@ import { preparePointHumanLink } from "./preparePointHumanLink";
 export function prepareHumanBoneSelector(
   entity: string,
   body: IAutoMovieMotionHumanBody | undefined,
-  target: IAutoMovieMotionFrameTargetSite | IAutoMovieMotionFrameTargetLink | IAutoMovieMotionFrameTargetSegment,
+  target:
+    | IAutoMovieMotionFrameTargetSite
+    | IAutoMovieMotionFrameTargetLink
+    | IAutoMovieMotionFrameTargetSegment<IAutoMovieMotionFrameTargetSegment.Face>,
 ): IAutoMovieResult<ISelector, IAutoMovieMotionError, null> {
   if (target.type === "site") {
     const site: ReturnType<typeof findHumanBodySurfaceFrame> =

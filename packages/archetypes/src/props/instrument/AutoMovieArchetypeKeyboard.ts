@@ -50,7 +50,62 @@ export namespace AutoMovieArchetypeKeyboard {
    * - `screen`, `lid`: a laptop's display face and the lid's top edge; see
    *   `AutoMovieArchetypeLaptop.Display`.
    */
-  export type Affordance = "keys" | "homeRow" | "screen" | "lid";
+  export type Affordance = "keys" | "homeRow" | "screen" | "lid" | Key;
+
+  /**
+   * The key ids, one per character of the US layout and named by it in lower
+   * case, with `" "` for the space bar. Each is a key-pitch square at the key's
+   * centre in the frame of `keys`, with `+Y` up on the key's top.
+   */
+  export type Key =
+    | "a"
+    | "b"
+    | "c"
+    | "d"
+    | "e"
+    | "f"
+    | "g"
+    | "h"
+    | "i"
+    | "j"
+    | "k"
+    | "l"
+    | "m"
+    | "n"
+    | "o"
+    | "p"
+    | "q"
+    | "r"
+    | "s"
+    | "t"
+    | "u"
+    | "v"
+    | "w"
+    | "x"
+    | "y"
+    | "z"
+    | "0"
+    | "1"
+    | "2"
+    | "3"
+    | "4"
+    | "5"
+    | "6"
+    | "7"
+    | "8"
+    | "9"
+    | "`"
+    | "-"
+    | "="
+    | "["
+    | "]"
+    | "\\"
+    | ";"
+    | "'"
+    | ","
+    | "."
+    | "/"
+    | " ";
 
   /** The base's outside dimensions in metres and the whole mass in kilograms. */
   export type Dimension = "width" | "depth" | "height" | "mass";

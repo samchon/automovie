@@ -27,8 +27,8 @@ export function declareWaterPoloGoal(
   const columns: number = 23;
   const rear: number = 0.66;
   const sides = [
-    { name: "left", sign: 1, inner: "min" },
-    { name: "right", sign: -1, inner: "max" },
+    { name: "left", sign: 1, inner: "min", edge: columns },
+    { name: "right", sign: -1, inner: "max", edge: 0 },
   ] as const;
   function rod(
     part: string,
@@ -99,42 +99,60 @@ export function declareWaterPoloGoal(
         color: WATER_POLO_GOAL_FRAME,
         shape: { type: "box", width: width + 2 * bar, height: bar, depth: bar },
       },
-      ...Array.from(
-        { length: columns + 1 },
-        (_, i): IAutoMovieModelElement[] => {
-          const x: number = (i / columns - 0.5) * width;
-          return [
-            cord(
-              `net-top-${i}`,
-              { x, y: height, z: -bar },
-              { x, y: rear, z: -depth },
-            ),
-            cord(
-              `net-back-${i}`,
-              { x, y: 0, z: -depth },
-              { x, y: rear, z: -depth },
-            ),
-          ];
-        },
-      ).flat(),
+      // One column of the net, from the crossbar's back to the rear and from
+      // the water to the rear.
+      cord(
+        "net-top",
+        { x: 0, y: height, z: -bar },
+        { x: 0, y: rear, z: -depth },
+      ),
+      cord(
+        "net-back",
+        { x: 0, y: 0, z: -depth },
+        { x: 0, y: rear, z: -depth },
+      ),
+      cord(
+        "net-cross",
+        { x: -width / 2, y: 0, z: -depth },
+        { x: width / 2, y: 0, z: -depth },
+      ),
+      // The side cords fan out: each runs from a share of the post's height to
+      // the same share of the outer rear column.
       ...Array.from({ length: rows }, (_, i): IAutoMovieModelElement[] => {
         const share: number = (i + 1) / rows;
-        return [
-          cord(
-            `net-cross-${i + 1}`,
-            { x: -width / 2, y: rear * share, z: -depth },
-            { x: width / 2, y: rear * share, z: -depth },
-          ),
-          ...sides.map(
-            ({ name, sign }): IAutoMovieModelElement =>
-              cord(
-                `net-${name}-${i + 1}`,
-                { x: (sign * width) / 2, y: height * share, z: -bar },
-                { x: (sign * width) / 2, y: rear * share, z: -depth },
-              ),
-          ),
-        ];
+        return sides.map(
+          ({ name, inner, edge }): IAutoMovieModelElement => ({
+            id: `net-${name}-${i + 1}`,
+            color: WATER_POLO_GOAL_NET,
+            shape: {
+              type: "strut",
+              radius: 0.003,
+              from: {
+                part: `post-${name}`,
+                align: { x: inner, y: { share }, z: "min" },
+              },
+              to: { part: `net-back-${edge}`, align: { y: { share } } },
+            },
+          }),
+        );
       }).flat(),
+    ],
+    repeats: [
+      {
+        parts: ["net-top", "net-back"],
+        course: { type: "line", along: "x", align: "center", length: width },
+        count: columns + 1,
+        first: 0,
+      },
+      {
+        // From a row above the water to the rear, the last on the rear's top.
+        parts: ["net-cross"],
+        at: { part: null, offset: { y: rear } },
+        course: { type: "line", along: "y", align: "max" },
+        count: rows,
+        spacing: rear / rows,
+        first: 1,
+      },
     ],
     connections: [
       ...sides.flatMap(({ name, sign, inner }): IAutoMovieModelConnection[] => [

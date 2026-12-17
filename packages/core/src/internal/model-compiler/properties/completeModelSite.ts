@@ -1,5 +1,6 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieModelAnchor,
   IAutoMovieModelShape,
   IAutoMovieModelSite,
   IAutoMovieRigidTransform,
@@ -7,8 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareConvexHull2D } from "../../convex-hull/hullQueries/prepareConvexHull2D";
+import { prepareLocalDirection } from "../../rigid-transforms/rigidTransform/prepareLocalDirection";
 import { prepareLocalPoint } from "../../rigid-transforms/rigidTransform/prepareLocalPoint";
 import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint";
+import { UP } from "../../vectors/vector3/UP";
+import { distance } from "../../vectors/vector3/distance";
 import type { IModelBounds } from "../IModelBounds";
 import type { IModelContext } from "../IModelContext";
 import { findModelLink } from "../bends/findModelLink";
@@ -20,6 +24,7 @@ import { measureModelTorusSegment } from "../shapes/divideModelTorus";
 import { measureModelBounds } from "../shapes/measureModelBounds";
 import { bearModelBar } from "./bearModelBar";
 import { clearModelSolid } from "./clearModelSolid";
+import { clipModelSolid, type IModelClip } from "./clipModelSolid";
 import { coverModelFace } from "./coverModelFace";
 import { cornerModelSolid, readModelFaces } from "./readModelFaces";
 import { relateModelPart } from "./relateModelPart";
@@ -30,7 +35,9 @@ import { relateModelPart } from "./relateModelPart";
  *
  * A size read from a part is its extent along the site's axis, as
  * `support_map_aabb` of Parry `b3c3584ce9`
- * (`src/bounding_volume/aabb_utils.rs`) measures it. A grip on a torus without a
+ * (`src/bounding_volume/aabb_utils.rs`) measures it. One through a part is a
+ * ray's way inside it, as `thickness` with `method="ray"` of trimesh
+ * `b185452cfb` (`trimesh/proximity.py`) measures a wall. A grip on a torus without a
  * stated length runs along one of its straight segments, and one on a limb takes
  * what the limb measures. That width is the one a hand wraps. A grip that pinches
  * measures the side between the fingers instead (Feix, Bullock and Dollar 2014,
@@ -89,7 +96,11 @@ export function completeModelSite(
       fields[name] =
         typeof stated === "number"
           ? stated
-          : measure(stated.part, axis) / (name === "radius" ? 2 : 1);
+          : "through" in stated
+            ? passThrough(stated.through)
+            : "between" in stated
+              ? separate(stated.between)
+              : measure(stated.part, axis) / (name === "radius" ? 2 : 1);
   if (span !== null) fields.length ??= span;
   if (at.part !== null && (site.kind === "handle" || site.kind === "bar")) {
     if (at.limb !== undefined) {
@@ -171,6 +182,42 @@ export function completeModelSite(
       bounds.set(part, (known = measured));
     }
     return known.max[axis] - known.min[axis];
+  }
+
+  /**
+   * The length of the site's `+Y` inside a part, from the site's origin on. A
+   * line along the seam of two solids lies in both and counts once.
+   */
+  function passThrough(part: string): number {
+    const clips: IModelClip[] = relateModelPart(context, part, frame)
+      .solids.map(([solid, place]): IModelClip | null =>
+        clipModelSolid(
+          solid,
+          prepareLocalPoint(place)({ x: 0, y: 0, z: 0 }),
+          prepareLocalDirection(place)(UP),
+        ),
+      )
+      .filter((clip: IModelClip | null): clip is IModelClip => clip !== null)
+      .sort((a, b): number => a.enter.along - b.enter.along);
+    let inside: number = 0;
+    let reached: number = 0;
+    for (const { enter, exit } of clips)
+      if (exit.along > reached) {
+        inside += exit.along - Math.max(reached, enter.along);
+        reached = exit.along;
+      }
+    if (!(inside > 0)) throw new Error(`its line passes through no "${part}"`);
+    return inside;
+  }
+
+  function separate(
+    ends: readonly [IAutoMovieModelAnchor, IAutoMovieModelAnchor],
+  ): number {
+    const [a, b] = ends.map((end: IAutoMovieModelAnchor): IAutoMovieVector3 => {
+      readModelAnchor(context, end, new Set(), [site.id]);
+      return placeModelAnchor(context, end).position;
+    });
+    return distance(a!, b!);
   }
 
   /** The convex outlines of a part's solids, seen along the site's `+Y`. */

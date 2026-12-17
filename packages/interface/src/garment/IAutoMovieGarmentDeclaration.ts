@@ -113,6 +113,8 @@ export namespace IAutoMovieGarmentDeclaration {
     | IConstruction.IToward
     | IConstruction.IRotate
     | IConstruction.IMeet
+    | IConstruction.IClamp
+    | IConstruction.ITangent
     | IConstruction.ICross
     | IConstruction.IAlong;
   export namespace IConstruction {
@@ -159,6 +161,40 @@ export namespace IAutoMovieGarmentDeclaration {
     export interface IMeet extends IBase<"meet"> {
       readonly a: readonly [Point, Point];
       readonly b: readonly [Point, Point];
+    }
+
+    /**
+     * A point moved onto a level only where it lies beyond it. Its other
+     * coordinate stays. Give `minimum`, `maximum` or both.
+     */
+    export interface IClamp extends IBase<"clamp"> {
+      readonly point: Point;
+      readonly axis: "x" | "y";
+      readonly minimum?: Coordinate;
+      readonly maximum?: Coordinate;
+    }
+
+    /**
+     * The control point of a quadratic Bezier that leaves `from` or reaches `to`
+     * in a stated direction of travel, as GarmentCode's `curve_from_tangents`
+     * fits it. Give `start`, `end` or both.
+     */
+    export interface ITangent extends IBase<"tangent"> {
+      readonly from: Point;
+      readonly to: Point;
+
+      /** Direction at `from`. */
+      readonly start?: Coordinate;
+
+      /** Direction at `to`. */
+      readonly end?: Coordinate;
+
+      /**
+       * Where the search starts, as shares of the chord along it and to its left.
+       * One direction alone leaves a line of answers, and the search ends near
+       * its start. Defaults to the chord's middle.
+       */
+      readonly guess?: readonly [number, number];
     }
 
     /** The one place where a curve has the given `x` or `y`. Give one of them. */
@@ -233,7 +269,7 @@ export namespace IAutoMovieGarmentDeclaration {
      */
     readonly mirror?: boolean;
 
-    /** Folds sewn closed. Their cloth stays in the garment. */
+    /** Wedges cut out and sewn closed. The worn garment has none of their cloth. */
     readonly darts?: readonly IDart[];
 
     /** Where the flat piece stands before it is sewn. Required to wear the cut. */
@@ -293,8 +329,8 @@ export namespace IAutoMovieGarmentDeclaration {
   }
 
   /**
-   * A straight fold that takes up cloth on one run. Its tip stands square to
-   * the mouth, so both legs are equally long.
+   * A wedge cut out of one run and sewn closed. Its tip stands square to the
+   * mouth, so both legs are equally long.
    */
   export interface IDart {
     readonly run: string;

@@ -68,10 +68,6 @@ function declareAircraft(
   const chin: number = axis - COWL_HALF_HEIGHT;
   const half: number = (FUSELAGE_WIDTH * span) / 2;
   const tailTop: number = TAIL_TOP * height;
-  // The cowling's sloping floor over the nose gear.
-  const noseFloor: number =
-    bottom +
-    ((chin - bottom) * (WHEELBASE - firewall)) / (propeller - firewall);
   const track: number = TRACK * span;
   const tailplane: number = TAILPLANE_CHORD * length;
   const strut: number = (1 - STRUT_CHORD) * chord;
@@ -223,7 +219,15 @@ function declareAircraft(
     {
       id: "nose-gear-leg",
       radius: GEAR_LEG_RADIUS,
-      from: { part: null, offset: { y: noseFloor, z: WHEELBASE } },
+      // From the cowling's sloping floor over the nose gear.
+      from: {
+        part: "cowling",
+        cast: {
+          from: { part: null, offset: { y: axis, z: WHEELBASE } },
+          toward: { x: 0, y: -1, z: 0 },
+          stop: "exit",
+        },
+      },
       to: { part: "nose-wheel" },
       color: TRIM,
     },

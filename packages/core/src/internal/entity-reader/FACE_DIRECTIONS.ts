@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 export const FACE_DIRECTIONS: Record<
-  NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>,
+  IAutoMovieMotionFrameTargetSegment.Face,
   IAutoMovieVector3
 > = {
   front: { x: 0, y: 0, z: 1 },

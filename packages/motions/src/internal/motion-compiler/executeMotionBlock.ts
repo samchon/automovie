@@ -10,8 +10,6 @@ import type {
   IAutoMovieMotionOccurrence,
   IAutoMovieMotionOperand,
   IAutoMovieMotionOutput,
-  IAutoMovieMotionPickUpBinding,
-  IAutoMovieMotionPickUpLiftOutput,
   IAutoMovieMotionPreparedClock,
   IAutoMovieMotionProgramError,
   IAutoMovieMotionSecondsInput,
@@ -19,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { finishAnimalDraft } from "../animal-leading/finishAnimalDraft";
-import { admitPickUpLift } from "../pickup/admitPickUpLift";
 import type { IMotionAddress } from "./IMotionAddress";
 import type { IMotionArgumentSource } from "./IMotionArgumentSource";
 import type { IMotionBlock } from "./IMotionBlock";
@@ -33,8 +30,6 @@ import type { IMotionTaskResult } from "./IMotionTaskResult";
 import { bindMotionEntity } from "./bindMotionEntity";
 import { bindMotionFrame } from "./bindMotionFrame";
 import type { IHumanCompositionPlan } from "./composition/IHumanCompositionPlan";
-import { bindPickUp } from "./composition/bindPickUp";
-import { preparePickUpRequest } from "./composition/preparePickUpRequest";
 import type { IFlightImpact } from "./flight/IFlightImpact";
 import type { IFlightLaunch } from "./flight/IFlightLaunch";
 import { executeFlightLaw } from "./flight/executeFlightLaw";
@@ -117,13 +112,6 @@ export function executeMotionBlock(
         ? new Set()
         : undefined;
     let timings: Map<number, ILeggedTimingGeneration> | undefined;
-    let lifts: Map<number, {
-      readonly input: IAutoMovieMotionPickUpBinding;
-      readonly params: ReturnType<typeof preparePickUpRequest>;
-      readonly fields: Set<string> | undefined;
-      readonly context: IAutoMovieMotionPickUpBinding["context"];
-      readonly result: IAutoMovieMotionPickUpLiftOutput["value"];
-    }> | undefined;
     let movements: Map<number, ILeggedSupportGeneration> | undefined;
     let launches: Map<number, IFlightLaunch> | undefined;
     let impacts: Map<number, IFlightImpact | null> | undefined;
@@ -358,7 +346,6 @@ export function executeMotionBlock(
         visited?.add(slot);
         const command: (typeof definition.commands)[number] = definition.commands[slot]!;
         const signature: IMotionSignature = block.signatures[slot]!;
-        let fields: Set<string> | undefined;
         const publish: boolean = requested &&
           selected === undefined &&
           block.requested.has(slot);
@@ -899,52 +886,6 @@ export function executeMotionBlock(
               scope,
               slot,
             );
-            if (law.type === "pickUpLift") {
-              const input: IAutoMovieMotionBinding = env.get(law.action)!;
-              if (input.type !== "pickUp") break;
-              observations?.input(law.action, input);
-              if (run.trace !== undefined)
-                countMotionWork(run.trace, run.generation, address, "prepare");
-              if (observations !== undefined) fields = new Set(["holds"]);
-              const context: IAutoMovieMotionPickUpBinding["context"] = input.context;
-              const params = preparePickUpRequest(context, fields);
-              const result: ReturnType<typeof admitPickUpLift> = admitPickUpLift(
-                context,
-                params,
-                fields === undefined ? undefined : () => fields!.add("offset"),
-              );
-              if (result.success && result.value.defaults.length > 0)
-                fields?.add("defaults");
-              (lifts ??= new Map()).set(slot, {
-                input,
-                params,
-                context,
-                result,
-                fields,
-              });
-              if (!result.success) recordRefusal(slot);
-              if (publish)
-                outputs.set(slot, [{ type: "pickUpLift", occurrence: address, value: result }]);
-              break;
-            }
-            if (law.type === "pickUp") {
-              const lift = lifts!.get(law.lift)!;
-              fields = lift.fields;
-              fields?.clear();
-              if (run.trace !== undefined && lift.result.success)
-                countMotionWork(run.trace, run.generation, address, "prepare");
-              const result: ReturnType<typeof bindPickUp> = bindPickUp(
-                lift.context,
-                lift.params,
-                lift.input,
-                lift.result,
-                fields,
-              );
-              if (!result.success) recordRefusal(slot);
-              if (publish)
-                outputs.set(slot, [{ type: "human", occurrence: address, value: result }]);
-              break;
-            }
             const key: string = `${address.root}:${address.path.join(".")}:${address.iterations.join(".")}`;
             if (law.type === "ackermannDrive") {
               const vehicle: IAutoMovieMotionBinding = env.get(law.vehicle)!;
@@ -1180,7 +1121,7 @@ export function executeMotionBlock(
             execution: execution(slot),
             slot,
             generation: run.generation,
-            resources: observations.bind(signature.resources, slot, fields),
+            resources: observations.bind(signature.resources, slot),
           });
         }
         if (publish && signature.result === "scalar" && run.errors.length === 0)

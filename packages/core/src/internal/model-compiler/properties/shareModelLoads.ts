@@ -5,15 +5,17 @@ import type { IModelLoad } from "./IModelLoad";
 import { nameModelSolids } from "./nameModelSolids";
 
 /**
- * Divide the shares stated for several parts together over those parts.
+ * Divide the masses or shares stated for several parts together over those
+ * parts.
  *
- * Each group's weights are scaled to its share, as `mj_setTotalmass` of MuJoCo
- * `da8449a12f` (`src/engine/engine_support.c`) scales every mass to a stated
- * total.
+ * Each group's weights are scaled to what it states, as `mj_setTotalmass` of
+ * MuJoCo `da8449a12f` (`src/engine/engine_support.c`) scales every mass to a
+ * stated total.
  *
- * @returns The loads in their order, every part of a group with its own share.
- * @throws {Error} If a group names a part twice, one with a weight of its own or
- *   none that weighs anything.
+ * @returns The loads in their order, every part of a group with its own mass or
+ *   share.
+ * @throws {Error} If a group states both or neither, or names a part twice, one
+ *   with a weight of its own or none that weighs anything.
  */
 export function shareModelLoads(
   context: IModelContext,
@@ -24,37 +26,46 @@ export function shareModelLoads(
   const known: Map<string, IModelLoad> = new Map(
     loads.map((load: IModelLoad): [string, IModelLoad] => [load.id, load]),
   );
-  const shares: Map<string, number> = new Map();
-  for (const { parts, share } of groups) {
-    if (!(share >= 0 && share < Infinity))
-      throw new Error(`its share of ${share} is negative or not finite`);
+  const taken: Set<string> = new Set();
+  for (const { parts, mass, share } of groups) {
+    const amount: number | undefined = mass ?? share;
+    if (amount === undefined || (mass !== undefined && share !== undefined))
+      throw new Error("parts weighed together state one of mass and share");
+    if (!(amount >= 0 && amount < Infinity))
+      throw new Error(`a group's ${amount} is negative or not finite`);
     const names: ReadonlySet<string> = nameModelSolids(
       context,
       parts,
-      "a share of its mass",
+      "a group of its mass",
     );
     let weight: number = 0;
     for (const id of names) {
       const load: IModelLoad = known.get(id)!;
-      if (shares.has(id) || load.share !== null || load.mass !== null)
+      if (
+        taken.has(id) ||
+        load.share !== null ||
+        load.mass !== null ||
+        load.like !== null
+      )
         throw new Error(
-          `"${id}" states a weight of its own beside the share of its group`,
+          `"${id}" states a weight of its own beside that of its group`,
         );
-      shares.set(id, 0);
+      taken.add(id);
       weight += load.weight;
     }
-    if (weight === 0 && share > 0)
+    if (weight === 0 && amount > 0)
       throw new Error(
-        `no part of ${[...names].join(", ")} weighs anything to take a share of ${share}`,
+        `no part of ${[...names].join(", ")} weighs anything to take ${amount} together`,
       );
-    if (weight > 0)
-      for (const id of names)
-        shares.set(id, share * (known.get(id)!.weight / weight));
+    for (const id of names) {
+      const load: IModelLoad = known.get(id)!;
+      const part: number =
+        weight === 0 ? 0 : amount * (load.weight / weight);
+      known.set(
+        id,
+        mass === undefined ? { ...load, share: part } : { ...load, mass: part },
+      );
+    }
   }
-  return loads.map(
-    (load: IModelLoad): IModelLoad => ({
-      ...load,
-      share: shares.get(load.id) ?? load.share,
-    }),
-  );
+  return loads.map(({ id }: IModelLoad): IModelLoad => known.get(id)!);
 }

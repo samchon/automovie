@@ -62,6 +62,20 @@ describe("sampleModelArc", () => {
     assert.equal(points.length, 8);
   });
 
+  it("takes the other axis from the length once round", () => {
+    const points: IAutoMovieProfilePoint[] = sampleModelArc({
+      ...OVAL,
+      radii: { x: 0.07, perimeter: 0.45 },
+      segments: 4000,
+    });
+    const girth: number = points.reduce((sum, { x, y }, i) => {
+      const next: IAutoMovieProfilePoint = points[(i + 1) % points.length]!;
+      return sum + Math.hypot(next.x - x, next.y - y);
+    }, 0);
+    assert.ok(nclose(girth, 0.45, 1e-4));
+    assert.ok(nclose(Math.max(...points.map(({ x }) => x)), 1.07, 1e-12));
+  });
+
   it("refuses a flat ellipse and more than a turn", () => {
     assert.throws(
       () => sampleModelArc({ ...OVAL, radii: { x: 0, y: 1 } }),

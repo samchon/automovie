@@ -107,10 +107,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
       return finish(result, binding);
     };
   }
-  const base: Reader = compileHumanPart<Instant>(
-    program.base,
-    timing.type === "supported",
-  );
+  const base: Reader = compileHumanPart<Instant>(program.base);
   const stages: Reader[] | undefined = program.stages?.map(
     (stage: IAutoMovieMotionHumanStage): Reader =>
       compileHumanPart<Instant>({

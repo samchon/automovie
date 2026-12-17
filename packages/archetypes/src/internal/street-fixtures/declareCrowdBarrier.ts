@@ -28,7 +28,6 @@ export function declareCrowdBarrier(
   const { foot, bottomRail, picket } = CROWD_BARRIER_ESTIMATES;
   const radius: number = tube / 2;
   const span: number = length - 2 * tube;
-  const gaps: number = Math.floor(span / spacing);
   const color: string = "#a7abb0";
   return {
     id,
@@ -96,22 +95,40 @@ export function declareCrowdBarrier(
           },
         },
       },
-      ...Array.from(
-        { length: gaps - 1 },
-        (_, index): IAutoMovieModelElement => {
-          const offset = { y: radius + (span * (index + 1)) / gaps };
-          return {
-            id: `picket-${index + 1}`,
-            color,
-            shape: {
-              type: "strut",
-              radius: picket / 2,
-              from: { part: "rail-bottom", align: { y: "min" }, offset },
-              to: { part: "rail-top", align: { y: "min" }, offset },
-            },
-          };
+      {
+        id: "picket",
+        color,
+        shape: {
+          type: "strut",
+          radius: picket / 2,
+          from: { part: null },
+          to: {
+            part: null,
+            axes: "model",
+            offset: { y: height - radius - bottomRail },
+          },
         },
-      ),
+      },
+    ],
+    repeats: [
+      {
+        parts: ["picket"],
+        at: {
+          part: "rail-bottom",
+          align: { y: "min" },
+          axes: "model",
+          offset: { x: radius },
+        },
+        course: {
+          type: "line",
+          along: "x",
+          align: "min",
+          length: span,
+          space: "evenly",
+        },
+        spacing: { least: spacing },
+        first: 1,
+      },
     ],
     sites: [
       {

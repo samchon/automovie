@@ -13,7 +13,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedRoot,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -131,8 +131,8 @@ describe("prepared track demand", () => {
         { name: "look", target: { type: "world", transform: target.transform } },
       ],
     };
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    const withoutNeck = AutoMovieMotionHumanEvaluator.prepareRead(body, {
+    const read = evaluatorPrepareRead(body, motion);
+    const withoutNeck = evaluatorPrepareRead(body, {
       ...motion,
       tracks: [aim, later],
     });
@@ -166,7 +166,7 @@ describe("prepared track demand", () => {
         rotation: [{ type: "stop", time: start, value: rotation }],
       });
     }
-    const place = AutoMovieMotionHumanEvaluator.prepareRead(
+    const place = evaluatorPrepareRead(
       body,
       preparedMotion.of([
         root(0.5, 1, 2, 4),

@@ -25,7 +25,7 @@ export function performSideShuffle(
       ],
     },
     operands: [
-      AutoMovieMotionHumanStep.shuffle({
+      AutoMovieMotionHumanStep.shuffle<"start" | "follow" | "hold">({
         travel,
         start: "start",
         end: "follow",

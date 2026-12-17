@@ -89,6 +89,9 @@ export function declareJerseyBarrier(
         length,
       },
     ],
-    physics: { mass: massPerMetre * length, material: "concrete" },
+    physics: {
+      massPer: { metre: massPerMetre, part: "curb", along: "x" },
+      material: "concrete",
+    },
   };
 }

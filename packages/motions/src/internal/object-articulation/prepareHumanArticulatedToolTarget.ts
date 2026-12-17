@@ -154,7 +154,7 @@ export function prepareHumanArticulatedToolTarget(
 
 /** The target site, clock and travel of an articulated tool. */
 interface IArticulatedToolTarget {
-  target: Required<IAutoMovieMotionFrameTargetSite>;
+  target: IAutoMovieMotionFrameTargetSite & { entity: string };
   start: number;
   end: number;
   angle: number;

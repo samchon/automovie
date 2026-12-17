@@ -1,0 +1,38 @@
+import {
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import type { ArchetypeDirection } from "../ArchetypeDirection";
+import { readArchetypePoint } from "./readArchetypePoint";
+
+/**
+ * Read a named direction on the model at its joint values.
+ *
+ * @returns A unit vector.
+ * @throws {Error} For two points that coincide, which give no direction.
+ */
+export function readArchetypeDirection(
+  model: AutoMovieArchetype,
+  direction: ArchetypeDirection,
+): IAutoMovieVector3 {
+  if (typeof direction === "string") return unit(direction);
+  if ("site" in direction)
+    return AutoMovieCoreQuaternion.rotateVector(
+      model.affordance(direction.site).frame.rotation,
+      unit(direction.axis),
+    );
+  const way: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    readArchetypePoint(model, direction.to),
+    readArchetypePoint(model, direction.from),
+  );
+  if (!(AutoMovieCoreVector3.length(way) > 0))
+    throw new Error("the two points of a direction coincide");
+  return AutoMovieCoreVector3.normalize(way);
+}
+
+function unit(axis: "x" | "y" | "z"): IAutoMovieVector3 {
+  return { ...AutoMovieCoreVector3.create(), [axis]: 1 };
+}

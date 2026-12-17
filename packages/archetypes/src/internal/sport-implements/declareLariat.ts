@@ -60,7 +60,7 @@ export function declareLariat(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { y: radius, z: knot } },
+          from: { part: "hondo", align: { z: "max" } },
           to: { part: null, offset: { y: radius, z: hand } },
         },
       },
@@ -81,8 +81,9 @@ export function declareLariat(
       { parent: { part: null }, child: { part: "loop", align: { y: "min" } } },
       {
         parent: {
-          part: null,
-          offset: { z: hand + LARIAT_COIL_SLACK + LARIAT_COIL },
+          part: "spoke",
+          align: { y: "min", z: "max" },
+          offset: { z: LARIAT_COIL_SLACK + LARIAT_COIL },
         },
         child: { part: "coil", align: { y: "min" } },
       },
@@ -107,8 +108,9 @@ export function declareLariat(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: null,
-          offset: { y: radius, z: hand + LARIAT_COIL_SLACK },
+          part: "spoke",
+          align: { z: "max" },
+          offset: { z: LARIAT_COIL_SLACK },
         },
         grip: "power",
         aperture: 4 * diameter,

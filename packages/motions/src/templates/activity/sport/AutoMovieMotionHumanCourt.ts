@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanCourtGuard,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionManner,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -25,12 +26,15 @@ import { holdCourtStance } from "../../../internal/court-basketball/holdCourtSta
 import { playCourtGuard } from "../../../internal/court-basketball/playCourtGuard";
 import { playCourtRebound } from "../../../internal/court-basketball/playCourtRebound";
 import { playCourtRelease } from "../../../internal/court-basketball/playCourtRelease";
-import { playCourtShot } from "../../../internal/court-basketball/playCourtShot";
+import {
+  declareCourtShot,
+  playCourtShot,
+} from "../../../internal/court-basketball/playCourtShot";
 import { playDribble } from "../../../internal/court-basketball/playDribble";
 import { playHighHandContest } from "../../../internal/court-basketball/playHighHandContest";
 import { playStageCatch } from "../../../internal/court-basketball/playStageCatch";
+import { performLayered } from "../../../internal/layered-action/performLayered";
 import { floorPoint } from "../../../internal/locomotion/floorPoint";
-import { SIDES } from "../../../internal/reference-frames/SIDES";
 
 /**
  * Court action templates and basketball possession and rim targets.
@@ -568,39 +572,55 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionHumanPrepared | null
   > {
     const p: ILayup = context.params;
-    const planted: readonly AutoMovieHumanSide[] = SIDES.filter(
-      (side) => context.entry.feet[side].planted,
-    );
-    const feet: "both" | AutoMovieHumanSide =
-      p.feet ?? (planted.length === 1 ? planted[0]! : "both");
-    const running: boolean = feet !== "both";
     const apex: number = p.apex ?? 0.3;
-    return playCourtShot(context, {
-      ball: p.prop,
-      at: p.at,
-      hand: p.hand,
-      aim:
-        p.flightDuration === undefined && p.elevation !== undefined
-          ? { type: "angle", elevation: p.elevation }
-          : { type: "target", duration: p.flightDuration ?? 0.35 },
-      jump: {
-        launch:
-          running && p.to === undefined
-            ? { type: "course", apex, start: "support", travel: "entered" }
-            : aerialCourse({ apex, ...(p.to === undefined ? {} : { to: p.to }) }),
-        feet,
-        depth: p.depth ?? (running ? 48 : 55),
+    /** Declare the layup off the feet named, and off the sole bearing foot when `feet` is a rule. */
+    function shot(
+      feet: "both" | AutoMovieHumanSide | IAutoMovieMotionHumanSideRule,
+    ): ReturnType<typeof declareCourtShot> {
+      const running: boolean = feet !== "both";
+      return declareCourtShot({
+        ball: p.prop,
+        at: p.at,
+        hand: p.hand,
+        aim:
+          p.flightDuration === undefined && p.elevation !== undefined
+            ? { type: "angle", elevation: p.elevation }
+            : { type: "target", duration: p.flightDuration ?? 0.35 },
+        jump: {
+          launch:
+            running && p.to === undefined
+              ? { type: "course", apex, start: "support", travel: "entered" }
+              : aerialCourse({
+                  apex,
+                  ...(p.to === undefined ? {} : { to: p.to }),
+                }),
+          feet,
+          depth: p.depth ?? (running ? 48 : 55),
+        },
+        push: p.push ?? (running ? 0.24 : 0.34),
+        ground: [0.4, 0.6],
+        air: [0.48, 0.24, 0.28],
+        recover: p.recover ?? (running ? 0 : 0.32),
+        keys: {
+          shoot: BASKETBALL_LAYUP_KEYS.finish,
+          guide: BASKETBALL_LAYUP_KEYS.guard,
+        },
+        family: "jump",
+        manner: p.manner,
+      });
+    }
+    if (p.feet !== undefined)
+      return performLayered(context, shot(p.feet));
+    return performLayered(context, {
+      ...shot("both"),
+      instead: {
+        when: { type: "oneFooted" },
+        play: shot({
+          type: "lifted",
+          other: true,
+          otherwise: { type: "dominant", limb: "foot" },
+        }),
       },
-      push: p.push ?? (running ? 0.24 : 0.34),
-      ground: [0.4, 0.6],
-      air: [0.48, 0.24, 0.28],
-      recover: p.recover ?? (running ? 0 : 0.32),
-      keys: {
-        shoot: BASKETBALL_LAYUP_KEYS.finish,
-        guide: BASKETBALL_LAYUP_KEYS.guard,
-      },
-      family: "jump",
-      manner: p.manner,
     });
   }
 

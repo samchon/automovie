@@ -33,15 +33,13 @@ const declaration: IAutoMovieAffordance = {
 };
 
 function withRope(at: (film: number) => IAutoMovieRigidTransform) {
-  const prop = AutoMovieMotionHumanObject.prop(
-    "rope",
-    { affordances: [declaration] },
-    { type: "rigid", ...at(0) },
-    (film) => ({ type: "rigid", ...at(film) }),
-  );
   const reader: IAutoMovieMotionHumanPropReader = {
-    prop,
-    frame: (film) => prop.motion?.(film) ?? prop.frame,
+    prop: AutoMovieMotionHumanObject.prop(
+      "rope",
+      { affordances: [declaration] },
+      { type: "rigid", ...at(0) },
+    ),
+    frame: at,
   };
   return {
     offset: 1,

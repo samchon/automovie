@@ -30,14 +30,19 @@ export function readModelLoad(
   const stated: IAutoMovieModelElement | IAutoMovieModelLine =
     member.element ?? member.line!;
   const mass: number | undefined = member.element?.mass;
-  const { density, share } = stated;
+  const { share } = stated;
+  const like: string | null =
+    typeof stated.density === "object" ? stated.density.as : null;
+  const density: number | undefined =
+    typeof stated.density === "object" ? undefined : stated.density;
   for (const [name, value] of Object.entries({ mass, density, share }))
     if (value !== undefined && !(value >= 0 && value < Infinity))
       throw new Error(`its ${name} of ${value} is negative or not finite`);
   if (member.line !== null && density === 0)
     throw new Error("a line needs a density above 0");
   if (
-    [mass, density, share].filter((value) => value !== undefined).length > 1
+    [mass, stated.density, share].filter((value) => value !== undefined)
+      .length > 1
   )
     throw new Error("it may state only one of mass, density and share");
   if (dense && share !== undefined)
@@ -47,12 +52,14 @@ export function readModelLoad(
   const { form, frame } = member;
   if (
     form!.nested !== null &&
-    (mass !== undefined || density !== undefined || share !== undefined)
+    (mass !== undefined ||
+      stated.density !== undefined ||
+      share !== undefined)
   )
     throw new Error("a nested model states its own mass");
   if (
     form!.solids.length === 0 &&
-    (mass !== undefined || share !== undefined)
+    (mass !== undefined || like !== null || share !== undefined)
   )
     throw new Error("it is a drawn surface, which bounds no volume to weigh");
 
@@ -84,5 +91,6 @@ export function readModelLoad(
     weight: volume * (density ?? 1),
     share: share ?? null,
     mass: mass ?? null,
+    like,
   };
 }

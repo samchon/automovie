@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelRepeat,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -29,63 +30,75 @@ export function declareCellFront(
     >;
   const bars: number = Math.floor((width - diameter) / spacing) + 1;
   const flats: number = Math.ceil(height / brace) - 1;
-  const span: number = (bars - 1) * spacing;
   const color: string = "#5d6166";
-  const numbers: readonly number[] = Array.from(
-    { length: bars },
-    (_, index) => index + 1,
-  );
+  const bar: IAutoMovieModelElement = {
+    id: "bar",
+    color,
+    surface: "steel",
+    shape: {
+      type: "strut",
+      radius: diameter / 2,
+      from: { part: null },
+      to: { part: null, offset: { y: height } },
+    },
+  };
+  const crossbar: IAutoMovieModelElement = {
+    id: "flat",
+    color,
+    surface: "steel",
+    shape: {
+      type: "box",
+      width: (bars - 1) * spacing + diameter,
+      height: CELL_FRONT_ESTIMATES.flat,
+      depth: flat,
+    },
+  };
   return {
     id,
     name: "cell front",
     dimensions,
-    parts: [
-      ...numbers.map((bar): IAutoMovieModelElement => {
-        const x: number = (bar - 1) * spacing - span / 2;
-        return {
-          id: `bar-${bar}`,
-          color,
-          surface: "steel",
-          shape: {
-            type: "strut",
-            radius: diameter / 2,
-            from: { part: null, offset: { x } },
-            to: { part: null, offset: { x, y: height } },
-          },
-        };
-      }),
-      ...Array.from(
-        { length: flats },
-        (_, index): IAutoMovieModelElement => ({
-          id: `flat-${index + 1}`,
-          color,
-          surface: "steel",
-          shape: {
-            type: "box",
-            width: span + diameter,
-            height: CELL_FRONT_ESTIMATES.flat,
-            depth: flat,
-          },
-        }),
-      ),
-    ],
-    connections: Array.from({ length: flats }, (_, index) => ({
-      parent: {
-        part: null,
-        offset: { y: (index + 1) * brace, z: -diameter / 2 },
+    parts: flats > 0 ? [bar, crossbar] : [bar],
+    repeats: [
+      {
+        parts: ["bar"],
+        course: { type: "line", along: "x", align: "center" },
+        count: bars,
+        spacing,
+        first: 1,
+        // One bar weighs the stated mass.
+        mass,
       },
-      child: { part: `flat-${index + 1}`, align: { z: "max" } },
-    })),
-    sites: numbers.map(
-      (
-        bar,
-      ): IAutoMovieModelSite<AutoMovieArchetypeCellFront.Affordance> => ({
-        id: `bar${bar}`,
+      ...(flats > 0
+        ? [
+            {
+              parts: ["flat"],
+              at: { part: null, offset: { y: brace } },
+              course: { type: "line", along: "y", align: "min" },
+              count: flats,
+              spacing: brace,
+              first: 1,
+            } satisfies IAutoMovieModelRepeat,
+          ]
+        : []),
+    ],
+    connections:
+      flats > 0
+        ? [
+            {
+              parent: { part: null, offset: { z: -diameter / 2 } },
+              child: { part: "flat", align: { z: "max" } },
+            },
+          ]
+        : [],
+    sites: Array.from(
+      { length: bars },
+      (_, index): IAutoMovieModelSite<AutoMovieArchetypeCellFront.Affordance> => ({
+        id: `bar${index + 1}`,
         kind: "bar",
         symmetry: "round",
         grip: "power",
         at: {
-          part: `bar-${bar}`,
+          part: `bar-${index + 1}`,
           axes: "model",
           facing: {
             out: { x: 0, y: 0, z: 1 },
@@ -96,6 +109,6 @@ export function declareCellFront(
         length: height,
       }),
     ),
-    physics: { mass: mass * bars, material: "steel" },
+    physics: { material: "steel" },
   };
 }

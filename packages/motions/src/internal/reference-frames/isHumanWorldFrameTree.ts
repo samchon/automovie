@@ -5,46 +5,62 @@ import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
  *
  * @param target The frame tree.
  */
-function isWorldTree(target: IAutoMovieMotionFrameTarget): boolean {
+export function isHumanWorldFrameTree(
+  target: IAutoMovieMotionFrameTarget,
+): boolean {
   switch (target.type) {
     case "world":
     case "surface":
       return true;
     case "offset":
-      return isWorldTree(target.of);
+      return isHumanWorldFrameTree(target.of);
     case "surfacePatch":
       return (
         "type" in target.of &&
-        isWorldTree(target.of) &&
+        isHumanWorldFrameTree(target.of) &&
         (target.placement.type === "offset" ||
-          isWorldTree(target.placement.toward))
+          (target.placement.type === "nearest" &&
+            isHumanWorldFrameTree(target.placement.toward)))
       );
     case "mirror":
-      return isWorldTree(target.of) && isWorldTree(target.plane);
-    case "turn":
       return (
-        isWorldTree(target.of) &&
-        isWorldTree(target.from) &&
-        isWorldTree(target.to)
+        isHumanWorldFrameTree(target.of) && isHumanWorldFrameTree(target.plane)
+      );
+    case "turn":
+    case "kept":
+      return (
+        isHumanWorldFrameTree(target.of) &&
+        isHumanWorldFrameTree(target.from) &&
+        isHumanWorldFrameTree(target.to)
       );
     case "between":
-      return target.axes !== "root" &&
-        isWorldTree(target.a) &&
-        isWorldTree(target.b);
+      return (
+        target.axes !== "root" &&
+        isHumanWorldFrameTree(target.a) &&
+        isHumanWorldFrameTree(target.b)
+      );
     case "aimed":
-      return isWorldTree(target.at) &&
-        isWorldTree(target.toward) &&
-        isWorldTree(target.roll);
+      return (
+        isHumanWorldFrameTree(target.at) &&
+        isHumanWorldFrameTree(target.toward) &&
+        isHumanWorldFrameTree(target.roll)
+      );
+    case "centre":
+    case "extended":
     case "held":
     case "link":
+    case "meeting":
     case "place":
+    case "proportional":
     case "ring":
     case "root":
+    case "scattered":
     case "segment":
     case "site":
+    case "station":
+    case "string":
+    case "within":
     case "worn":
       return false;
   }
 }
-
-export { isWorldTree as isHumanWorldFrameTree };

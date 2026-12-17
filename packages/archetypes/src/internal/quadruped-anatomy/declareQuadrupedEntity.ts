@@ -28,7 +28,12 @@ export function declareQuadrupedEntity(
         (limb: AutoMovieArchetypeQuadrupedBody.Limb) => {
           const bones = AutoMovieArchetypeQuadrupedBody.BONES[limb];
           const fore: boolean = limb === "leftFore" || limb === "rightFore";
-          const slope: number = body.stance[fore ? "fore" : "hind"][3];
+          const side: "fore" | "hind" = fore ? "fore" : "hind";
+          const chain = body.chains?.[side];
+          const slope: number =
+            chain === undefined
+              ? body.stance[side]![3]
+              : chain.offsets[3].ahead;
           return {
             id: limb,
             kind: foot,

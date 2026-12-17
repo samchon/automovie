@@ -78,7 +78,22 @@ export function locateModelAnchor(
   if (anchor.spread !== undefined)
     position = add(
       position,
-      rotateVector(rotation, spreadModelAnchor(anchor.spread)),
+      rotateVector(
+        rotation,
+        spreadModelAnchor(
+          anchor.spread,
+          (to: IAutoMovieModelAnchor): IAutoMovieVector3 =>
+            rotateVector(
+              inverse(rotation),
+              subtract(
+                prepareRelative(frameOf(start.member))(
+                  placeModelAnchor(context, to),
+                ).position,
+                position,
+              ),
+            ),
+        ),
+      ),
     );
   if (anchor.offset !== undefined)
     position = add(position, rotateVector(rotation, vector(anchor.offset)));
@@ -128,7 +143,7 @@ export function locateModelAnchor(
       );
   }
   if (anchor.until !== undefined) {
-    const { about, point, plane } = anchor.until;
+    const { about, point, plane, shortest } = anchor.until;
     const axis: IAutoMovieVector3 = normalizeVector(about);
     if (!(length(axis) > 0))
       throw new Error("a turn needs a finite axis of nonzero length");
@@ -137,6 +152,7 @@ export function locateModelAnchor(
       rotateVector(rotation, axis),
       add(position, rotateVector(rotation, point)),
       prepareRelative(frameOf(start.member))(placeModelAnchor(context, plane)),
+      shortest,
     );
     if (turn === null)
       throw new Error("no turn brings the point onto the plane it should end at");
@@ -152,12 +168,12 @@ export function locateModelAnchor(
   return { member: start.member, frame: { position, rotation } };
 }
 
-/** How the part of an anchor that turns toward another lies in the model. */
+/** How the part of an anchor that moves or turns toward another lies. */
 function frameOf(member: IModelMember | null): IAutoMovieRigidTransform {
   if (member === null) return MODEL_ORIGIN;
   if (member.frame === null)
     throw new Error(
-      `an anchor that turns toward another asks how "${member.id}" lies, which its connection is computing`,
+      `an anchor that moves or turns toward another asks how "${member.id}" lies, which its connection is computing`,
     );
   return member.frame;
 }
@@ -300,9 +316,21 @@ function alignTo(
   const position: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   let centre: IAutoMovieVector3 | undefined;
   for (const axis of ["x", "y", "z"] as const) {
-    const side: "min" | "center" | "centroid" | "max" | undefined = align[axis];
+    const side:
+      | "min"
+      | "center"
+      | "centroid"
+      | "max"
+      | { readonly share: number }
+      | undefined = align[axis];
     if (side === "centroid") position[axis] = (centre ??= centroid())[axis];
-    else if (side !== undefined)
+    else if (typeof side === "object") {
+      const { share } = side;
+      if (!(share >= 0 && share <= 1))
+        throw new Error(`a share of ${share} of its ${axis} lies outside 0 to 1`);
+      position[axis] =
+        bounds.min[axis] + (bounds.max[axis] - bounds.min[axis]) * share;
+    } else if (side !== undefined)
       position[axis] =
         side === "center"
           ? (bounds.min[axis] + bounds.max[axis]) / 2

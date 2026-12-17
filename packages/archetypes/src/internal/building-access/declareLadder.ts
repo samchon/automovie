@@ -40,10 +40,6 @@ export function declareLadder(
     { name: "left", across: width / 2 + radius },
     { name: "right", across: -(width / 2 + radius) },
   ] as const;
-  const steps: readonly number[] = Array.from(
-    { length: rungs },
-    (_, index) => index + 1,
-  );
   return {
     id,
     name: `${dimensions.choices.kind} ladder`,
@@ -61,18 +57,41 @@ export function declareLadder(
           },
         }),
       ),
-      ...steps.map(
-        (k): IAutoMovieModelElement => ({
-          id: `rung-${k}`,
-          color,
-          shape: {
-            type: "strut",
-            radius,
-            from: on(-width / 2, k * spacing),
-            to: on(width / 2, k * spacing),
+      {
+        id: "rung",
+        color,
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null, offset: { x: -width / 2 } },
+          to: { part: null, offset: { x: width / 2 } },
+        },
+      },
+    ],
+    // One rung a spacing above the feet, then one a spacing apart upward. The
+    // frame is the ladder's plane turned over, so its `+Z` runs up the rails.
+    repeats: [
+      {
+        parts: ["rung"],
+        at: { part: null, turn: { x: pitch + 180 }, reach: { z: spacing } },
+        course: { type: "line", along: "z", align: "min" },
+        count: rungs,
+        spacing,
+        first: 1,
+        mass,
+        sites: [
+          {
+            id: "rung",
+            kind: "bar",
+            materialPart: "rung",
+            symmetry: "round",
+            at: { part: null, turn: { x: 180 } },
+            grip: "power",
+            aperture: rungDiameter,
+            length: width,
           },
-        }),
-      ),
+        ],
+      },
     ],
     sites: [
       ...sides.map(
@@ -93,19 +112,7 @@ export function declareLadder(
           length,
         }),
       ),
-      ...steps.map(
-        (k): IAutoMovieModelSite<AutoMovieArchetypeLadder.Affordance> => ({
-          id: `rung${k}`,
-          kind: "bar",
-          materialPart: `rung-${k}`,
-          symmetry: "round",
-          at: on(0, k * spacing),
-          grip: "power",
-          aperture: rungDiameter,
-          length: width,
-        }),
-      ),
     ],
-    physics: { mass: mass * rungs, material: "aluminium" },
+    physics: { material: "aluminium" },
   };
 }

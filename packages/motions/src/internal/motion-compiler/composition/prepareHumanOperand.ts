@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartHoldsProp,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { admitHumanEntryHeld } from "../../action-entry/admitHumanEntryHeld";
@@ -59,8 +59,6 @@ import { prepareAuthoredHumanHeadPlacement } from "../../head-placement/prepareA
 import { prepareHumanReachFace } from "../../held-prop/prepareHumanReachFace";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanMeetingLinkPart } from "../../linked-meeting/readHumanMeetingLinkPart";
-import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { poseAdd } from "../../pose/poseAdd";
 import { poseKeysResult } from "../../pose/poseKeysResult";
 import { prepare as prepareStepOver } from "../../prepared-tracks/prepare-step-over/prepare";
@@ -74,7 +72,6 @@ import { reachArm } from "../../reach/reachArm";
 import { reachBoth } from "../../reach/reachBoth";
 import { reachLeg } from "../../reach/reachLeg";
 import { reachPoint } from "../../reach/reachPoint";
-import { reachPrepareArm } from "../../reach/reachPrepareArm";
 import { reachStrike } from "../../reach/reachStrike";
 import { prepareHumanRepeatedStroke } from "../../repeat-placement/prepareHumanRepeatedStroke";
 import { prepareStairClimb } from "../../stair-contact/prepareStairClimb";
@@ -83,7 +80,6 @@ import { stepShuffleResult } from "../../step/stepShuffleResult";
 import { prepareBaseSwim } from "../../surface-swim/prepareBaseSwim";
 import { traceAlong } from "../../trace/traceAlong";
 import { traceSwipe } from "../../trace/traceSwipe";
-import { retainHumanTravelClock } from "../../travel-actions/retainHumanTravelClock";
 import { prepareAuthoredHumanTrunkLean } from "../../trunk-authoring/prepareAuthoredHumanTrunkLean";
 import { prepareAuthoredHumanTrunkTurn } from "../../trunk-authoring/prepareAuthoredHumanTrunkTurn";
 import { prepareAuthoredHumanTrunkCrouch } from "../../trunk-crouch/prepareAuthoredHumanTrunkCrouch";
@@ -98,11 +94,11 @@ import { prepareWarpEffector } from "../path/prepareWarpEffector";
 import { prepareWarpRoot } from "../path/prepareWarpRoot";
 import { prepareBalanceLeanInto } from "../physics/prepareBalanceLeanInto";
 import { prepareAim } from "../reach/prepareAim";
+import { entersOneFooted } from "./entersOneFooted";
 import { humanOperandPath } from "./humanOperandPath";
 import { prepareEnteredStandingBase } from "./prepareEnteredStandingBase";
 import { prepareHumanClosure } from "./prepareHumanClosure";
 import { prepareHumanDriveKeys } from "./prepareHumanDriveKeys";
-import { prepareMotionActionPlan } from "./prepareMotionActionPlan";
 import { readHumanSide } from "./readHumanSide";
 
 /** Run one reached operation against its bound clock, preserving the source operand address. */
@@ -113,8 +109,6 @@ export function prepareHumanOperand<Instant extends string>(
   operand: IAutoMovieMotionHumanOperand<Instant> | undefined,
   index: number,
   group?: number,
-  supportedBase: boolean = false,
-  beneath?: readonly IAutoMovieMotionHumanPreparedPart[],
   path: string = humanOperandPath(index, group),
 ): IAutoMovieMotionHumanAuthoring.IPartOutcome {
   if (operand === undefined)
@@ -143,6 +137,10 @@ export function prepareHumanOperand<Instant extends string>(
         return context.entry.holds[operand.side] === undefined
           ? nested(operand.operation, `${path}.operation`)
           : prepareHumanPart({});
+      case "holdsProp":
+        return chosen(context.entry.holds[operand.side] === operand.prop, operand);
+      case "oneFooted":
+        return chosen(entersOneFooted(context), operand);
       case "jointLimits":
         return prepareJointLimits(
           context,
@@ -268,10 +266,10 @@ export function prepareHumanOperand<Instant extends string>(
       case "kneel":
         return baseKneel(context, { ...operand.props, phases });
       case "standingEntry":
-        return withContactWarnings(
-          prepareEnteredStandingBase(context, { ...operand.props, phases }),
-          operand.timing,
-        );
+        return prepareEnteredStandingBase(context, {
+          ...operand.props,
+          phases,
+        });
       case "stanceSupport": {
         const outcome: ReturnType<typeof baseSupport> = baseSupport(
           context,
@@ -289,8 +287,6 @@ export function prepareHumanOperand<Instant extends string>(
               },
             };
       }
-      case "actionPlan":
-        return prepareMotionActionPlan(context, operand.props);
       case "brace":
         return baseBrace(
           context,
@@ -298,37 +294,13 @@ export function prepareHumanOperand<Instant extends string>(
           operand.anticipation,
         );
       case "glide":
-        return withContactWarnings(
-          baseGlide(context, { ...operand.props, phases }),
-          operand.timing,
-        );
+        return baseGlide(context, { ...operand.props, phases });
       case "flightLand":
         return prepareFlightLand(context, phases, operand.props, path);
-      case "travel": {
-        const retain: typeof operand.retain = operand.retain;
-        if (retain !== undefined && (!supportedBase || retain !== "trackEnd"))
-          return refuseHumanMotion({
-            kind: "parameter", axis: `${path}.retain`, value: retain,
-            reason: "a shortened travel clock requires a supported base",
-            fix: "bind trackEnd at the supported base or omit retain",
-          }, context.offset);
-        const fit: ReturnType<typeof baseTravel> = baseTravel(context, {
-          ...operand.props,
-          phases,
-        });
-        const travel: typeof fit = retain === "trackEnd"
-          ? retainHumanTravelClock(fit, phases.end)
-          : fit;
-        const prior: typeof operand.prior = operand.prior;
-        return prior === undefined
-          ? travel
-          : withContactWarnings(travel, ...prior);
-      }
+      case "travel":
+        return baseTravel(context, { ...operand.props, phases });
       case "stepLocomote":
-        return withContactWarnings(
-          stepLocomote(context, { ...operand.props, phases }),
-          operand.timing,
-        );
+        return stepLocomote(context, { ...operand.props, phases });
       case "reachPoint":
         return reachPoint(context, { ...operand.props, phases });
       case "traceSwipe":
@@ -388,13 +360,6 @@ export function prepareHumanOperand<Instant extends string>(
         return poseKeysResult(context, { ...operand.props, phases });
       case "drive":
         return prepareHumanDriveKeys(context, phases, operand.props, path);
-      case "gestureBind": {
-        const bound: ReturnType<typeof operand.stroke.bind> = operand.stroke.bind(
-          operand.phases,
-          beneath,
-        );
-        return bound.success ? { ...bound, value: bound.value.part } : bound;
-      }
       case "add": {
         const result: ReturnType<typeof poseAdd> = poseAdd(context, {
           ...operand.props,
@@ -456,31 +421,10 @@ export function prepareHumanOperand<Instant extends string>(
           contacts: [{ part: region, kind, start, end, support: props.support }],
         });
       }
-      case "reachArm": {
-        if (operand.projection === undefined)
-          return reachArm(context, { ...operand.props, phases });
-        const plan: ReturnType<typeof reachPrepareArm> = reachPrepareArm(
-          context,
-          { ...operand.props, phases },
-        );
-        return plan.success ? { ...plan, value: plan.value.part } : plan;
-      }
-      case "gripOn": {
-        const mode: typeof operand.beneath = operand.beneath;
-        if (beneath !== undefined && mode !== "only")
-          context = extendHumanAuthoringContext(context, beneath);
-        if (!mode) return gripOn(context, { ...operand.props, phases });
-        if (beneath?.length !== 1) return refuseHumanMotion({
-          kind: "parameter", axis: `${path}.beneath`, value: mode,
-          reason: "a bound grip needs exactly one underlying part",
-          fix: "select a single accepted slot with over",
-        }, context.offset);
-        return gripOn(context, {
-          ...operand.props,
-          phases,
-          beneath: beneath[0]!,
-        });
-      }
+      case "reachArm":
+        return reachArm(context, { ...operand.props, phases });
+      case "gripOn":
+        return gripOn(context, { ...operand.props, phases });
       case "footPlant":
         return footPlant(context, { ...operand.props, phases });
       case "lookTilt":
@@ -512,6 +456,20 @@ export function prepareHumanOperand<Instant extends string>(
     context.offset,
   );
 
+  /** Run the operation the entry selects, or nothing where none is stated. */
+  function chosen(
+    applies: boolean,
+    { then, otherwise }: Pick<
+      IAutoMovieMotionHumanPartHoldsProp<Instant>,
+      "then" | "otherwise"
+    >,
+  ): IAutoMovieMotionHumanAuthoring.IPartOutcome {
+    if (applies) return nested(then, `${path}.then`);
+    return otherwise === undefined
+      ? prepareHumanPart({})
+      : nested(otherwise, `${path}.otherwise`);
+  }
+
   /** Run an operation stated inside this one, under its own address. */
   function nested(
     inner: IAutoMovieMotionHumanOperand<Instant>,
@@ -524,8 +482,6 @@ export function prepareHumanOperand<Instant extends string>(
       inner,
       index,
       group,
-      supportedBase,
-      beneath,
       address,
     );
   }

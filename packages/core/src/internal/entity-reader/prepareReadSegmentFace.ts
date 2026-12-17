@@ -27,7 +27,7 @@ import type { ISegmentFace } from "./ISegmentFace";
 export function prepareReadSegmentFace(
   colliders: ISegmentColliders,
   ratio: number,
-  face: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>,
+  face: IAutoMovieMotionFrameTargetSegment.Face,
 ): ISegmentFace {
   const outward: IAutoMovieVector3 = FACE_DIRECTIONS[face];
   const edge: IAutoMovieVector3 =

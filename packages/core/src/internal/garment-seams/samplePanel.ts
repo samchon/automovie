@@ -16,8 +16,9 @@ import { snapSewingStation } from "./snapSewingStation";
  *
  * GarmentCode d449629979, `pygarment/garmentcode/panel.py`, `Panel.add_dart`:
  * the dart's two legs replace its piece of the edge and are stitched to each
- * other. The cloth between them stays in the garment as a fold behind the
- * surface, so its triangles still carry mass.
+ * other. Only the cloth inside that outline is meshed and weighed
+ * (`pygarment/meshgen/boxmeshgen.py`), so the wedge between the legs has no
+ * mass.
  *
  * @returns The outline, or null when dart mouths overlap. Each dart adds its
  *   stitch, from the mouth to the apex.
@@ -78,12 +79,6 @@ export function samplePanel(
     const a: number[] = [left, ...leg(start)];
     const b: number[] = [right, ...leg(mesh.flat[right]!)];
     const apex: number = add(tip);
-    for (let k: number = 1; k < a.length; ++k)
-      mesh.folds.push(
-        a[k - 1]!, b[k - 1]!, b[k]!,
-        a[k - 1]!, b[k]!, a[k]!,
-      );
-    mesh.folds.push(a.at(-1)!, b.at(-1)!, apex);
     boundary.splice(lo + 1, 0, ...a.slice(1), apex, ...b.slice(1).reverse());
     stitches.push({
       id: `${panel.id}.${edge.source.id}.dart${i}`,

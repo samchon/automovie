@@ -36,8 +36,8 @@ export function createLipstickArchetype(
         shape: {
           type: "strut",
           radius: width / 2,
-          from: { part: null, offset: { y: width / 2 } },
-          to: { part: null, offset: { y: width / 2, z: casing } },
+          from: { part: null },
+          to: { part: null, offset: { z: casing } },
         },
         color: "#1d1f22",
       },
@@ -56,6 +56,7 @@ export function createLipstickArchetype(
         color: "#b22234",
       },
     ],
+    stands: true,
     sites: [
       {
         id: "grip",

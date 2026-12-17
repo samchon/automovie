@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieResolvedBones } from "../../../../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionHumanSideRule } from "../../../command/IAutoMovieMotionHumanSideRule";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetMeeting } from "../../../frame/IAutoMovieMotionFrameTargetMeeting";
 import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieMotionFrameTargetSite";
@@ -28,8 +29,11 @@ export namespace IAutoMovieMotionHumanMeeting {
     /** The performer. */
     subject: string;
 
-    /** The hand that makes the contact. */
-    side: AutoMovieHumanSide;
+    /**
+     * The hand that makes the contact, or the rule that names it. The compiler
+     * reads the rule as the meeting is entered.
+     */
+    side: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule;
   }
 
   /** A contact made together by its roles. */

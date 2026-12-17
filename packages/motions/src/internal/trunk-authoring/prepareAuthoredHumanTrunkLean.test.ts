@@ -25,10 +25,10 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { resolve as resolveHumanSkill } from "../striking-timing/human-skill/resolve";
 import { prepareAuthoredHumanTrunkLean } from "./prepareAuthoredHumanTrunkLean";
 
@@ -49,7 +49,7 @@ describe("prepareAuthoredHumanTrunkLean", async () => {
   const part = (props: ILeanProps): ReturnType<typeof prepareAuthoredHumanTrunkLean> =>
     prepareAuthoredHumanTrunkLean(context, { phases, start: "start", end: "end", ...props });
   const lean = (props: ILeanProps): ((seconds: number) => IAutoMovieMotionHumanPosture) => {
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(
+    const read = evaluatorPrepareRead(
       body,
       requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: prepareHumanPart({}), parts: [requireMotionValue(part(props))] })),
     );

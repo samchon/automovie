@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IGarmentDrawing } from "./IGarmentDrawing";
+import { fitGarmentTangents } from "./fitGarmentTangents";
 
 /**
  * Find one point from the ones before it, with NaN where lines never meet.
@@ -62,6 +63,23 @@ export function constructGarmentPoint(
       const t: number =
         ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / (r.x * s.y - r.y * s.x);
       return { x: a.x + t * r.x, y: a.y + t * r.y };
+    }
+    case "clamp": {
+      const { axis, minimum, maximum } = construction;
+      const at: IAutoMovieVector2 = point(construction.point);
+      const low: number = minimum === undefined ? -Infinity : read(minimum);
+      const high: number = maximum === undefined ? Infinity : read(maximum);
+      return { ...at, [axis]: low <= high ? Math.min(Math.max(at[axis], low), high) : NaN };
+    }
+    case "tangent": {
+      const { start, end, guess } = construction;
+      return fitGarmentTangents(
+        point(construction.from),
+        point(construction.to),
+        start === undefined ? null : read(start),
+        end === undefined ? null : read(end),
+        guess ?? [0.5, 0],
+      );
     }
   }
 }

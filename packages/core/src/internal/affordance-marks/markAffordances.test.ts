@@ -1,0 +1,120 @@
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMark,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { markAffordances } from "./markAffordances";
+
+const QUARTER: number = Math.SQRT1_2;
+
+function site(props: Partial<IAutoMovieAffordance>): IAutoMovieAffordance {
+  return {
+    id: "site",
+    kind: "surface",
+    frame: {
+      translation: { x: 0, y: 1, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    extent: null,
+    ...props,
+  };
+}
+
+function near(actual: readonly number[], expected: readonly number[]): void {
+  assert.equal(actual.length, expected.length);
+  actual.forEach((value: number, i: number): void =>
+    assert.ok(
+      Math.abs(value - expected[i]!) < 1e-12,
+      `${actual.join(", ")} is not ${expected.join(", ")}`,
+    ),
+  );
+}
+
+function outline(mark: IAutoMovieMark | undefined): number[] {
+  assert.ok(
+    mark?.shape.type === "polyline" || mark?.shape.type === "segments",
+    "the extent is drawn",
+  );
+  return [...mark.shape.points];
+}
+
+describe("markAffordances", (): void => {
+  test("an arrow leaves the contact the way it faces, in the placed model", (): void => {
+    // Tipped a quarter turn about X, +Y points to +Z; the model stands 5 m along X.
+    const [arrow, ...others]: IAutoMovieMark[] = markAffordances({
+      path: "cup",
+      affordances: [
+        site({
+          kind: "socket",
+          frame: {
+            translation: { x: 0, y: 1, z: 0 },
+            rotation: { x: QUARTER, y: 0, z: 0, w: QUARTER },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        }),
+      ],
+      placement: {
+        translation: { x: 5, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      arrow: 0.2,
+    });
+    assert.equal(others.length, 0, "a point contact has no extent");
+    assert.equal(arrow!.path, "cup/affordance/site");
+    assert.equal(arrow!.kind, "affordance/socket");
+    assert.ok(arrow!.shape.type === "arrows");
+    near([...arrow!.shape.origins], [5, 1, 0]);
+    near([...arrow!.shape.vectors], [0, 0, 0.2]);
+  });
+
+  test("a seat reaches back from its front edge and a surface lies round its centre", (): void => {
+    const marks: IAutoMovieMark[] = markAffordances({
+      path: "chair",
+      affordances: [
+        site({ id: "seat", kind: "seat", width: 0.4, depth: 0.5 }),
+        site({ id: "top", kind: "surface", width: 0.4, depth: 0.5 }),
+      ],
+    });
+    const depths: number[][] = [marks[1], marks[3]].map(
+      (mark: IAutoMovieMark | undefined): number[] =>
+        outline(mark).filter((_: number, i: number): boolean => i % 3 === 2),
+    );
+    near(depths[0]!, [0, 0, -0.5, -0.5]);
+    near(depths[1]!, [-0.25, -0.25, 0.25, 0.25]);
+  });
+
+  test("a slider's line runs over both ways it travels", (): void => {
+    near(
+      outline(
+        markAffordances({
+          path: "desk",
+          affordances: [site({ kind: "slider", travel: 0.3, reverse: 0.1 })],
+        })[1],
+      ),
+      [-0.1, 1, 0, 0.3, 1, 0],
+    );
+  });
+
+  test("every corner of a wheel's rim lies on it", (): void => {
+    const points: number[] = outline(
+      markAffordances({
+        path: "car",
+        affordances: [site({ kind: "wheel", radius: 0.2, travel: 90 })],
+      })[1],
+    );
+    for (let i: number = 0; i < points.length; i += 3)
+      near([Math.hypot(points[i]!, points[i + 2]!), points[i + 1]!], [0.2, 1]);
+  });
+
+  test("a kind without its size gives the arrow alone", (): void => {
+    assert.equal(
+      markAffordances({ path: "box", affordances: [site({ width: 1 })] })
+        .length,
+      1,
+    );
+  });
+});

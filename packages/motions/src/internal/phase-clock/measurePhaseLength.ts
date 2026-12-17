@@ -8,6 +8,7 @@ import type {
 
 import { gripWidth } from "../grip/gripWidth";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { entersOneFooted } from "../motion-compiler/composition/entersOneFooted";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { settleHumanQuantity } from "../seeded-variation/settleHumanQuantity";
 import { varyHumanAccuracy } from "../seeded-variation/varyHumanAccuracy";
@@ -97,6 +98,12 @@ export function measurePhaseLength(
   if (length.type === "split") return measurePhaseSplit(context, axis, length);
   if (length.type === "entered") return measurePhaseEntered(context, axis, length);
   if (length.type === "sided") return measurePhaseSided(context, axis, length);
+  if (length.type === "oneFooted") {
+    const taken: "then" | "otherwise" = entersOneFooted(context)
+      ? "then"
+      : "otherwise";
+    return measurePhaseMember(context, `${axis}.${taken}`, length[taken]);
+  }
   if (length.type === "part") {
     const share: ReturnType<typeof settleHumanQuantity> =
       typeof length.share === "number"

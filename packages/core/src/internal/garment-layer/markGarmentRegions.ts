@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-type Set = IAutoMovieGarmentStretchSet;
 /** A horizontal direction and half the distance between its two joints. */
 interface ISpan {
   readonly x: number;
@@ -25,7 +24,7 @@ interface ISpan {
  */
 export function markGarmentRegions(
   wearer: IAutoMovieGarmentWearer,
-  regions: Set["coverage"]["regions"],
+  regions: readonly IAutoMovieGarmentStretchSet.IRegion[],
   reject: (path: string, value: unknown, reason: string) => void,
 ): Float64Array[] | null {
   const { positions, joints, accepts } = wearer;
@@ -63,7 +62,7 @@ export function markGarmentRegions(
   if (wrong.length) return null;
 
   const spans = { hips: hips.span, shoulders: shoulders.span };
-  const level = (height: Set.Height): number =>
+  const level = (height: IAutoMovieGarmentStretchSet.Height): number =>
     "torso" in height ? height.torso * torso : height.leg * leg;
   const lean = { x: (shoulders.x - hips.x) / torso, z: (shoulders.z - hips.z) / torso };
   return regions.map(({ parts }) => Float64Array.from(

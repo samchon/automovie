@@ -28,7 +28,7 @@ export const BRIEFS_BACK_LEG: Readonly<
  * because the front is cut across the crotch and ends on it.
  *
  * The source also holds the back leg below the waistband (314-316 and 325-327).
- * No step states that here.
+ * No construction states that here, for a point cannot be kept above a level.
  */
 export function briefsPoints(
   measures: Underwear.IMeasures,

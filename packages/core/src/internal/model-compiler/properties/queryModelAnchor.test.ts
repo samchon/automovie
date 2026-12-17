@@ -197,6 +197,21 @@ describe("queryModelAnchor", () => {
       );
   });
 
+  it("runs a line through a second place, backward to a plane behind it", () => {
+    const cast = (behind?: true): IAutoMovieVector3 =>
+      query({
+        part: null,
+        cast: {
+          from: at(1, 2, 0),
+          toward: { to: at(2, 4, 0) },
+          stop: { plane: { part: null }, ...(behind ? { behind } : {}) },
+        },
+      }).position;
+    // The line rises two for one, and meets the floor at the origin.
+    assert.ok(vclose(cast(true), { x: 0, y: 0, z: 0 }, 1e-12));
+    assert.throws(() => cast());
+  });
+
   it("finds the nearest point of a part's surface", () => {
     const side: IAutoMovieRigidTransform = query({
       part: "trunk",

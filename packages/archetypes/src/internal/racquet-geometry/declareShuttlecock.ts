@@ -1,8 +1,7 @@
 import type {
-  IAutoMovieModelConnection,
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
-  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShuttlecock } from "../../sport/ball/AutoMovieArchetypeShuttlecock";
@@ -26,56 +25,72 @@ export function declareShuttlecock(
   const radius: number = corkDiameter / 2;
   const mount: number = radius * 0.68;
   const tip: number = skirtDiameter / 2;
-  const rise: number = Math.sqrt(featherLength ** 2 - (tip - mount) ** 2);
+  // The base's top, where the feather's length starts.
+  const base: IAutoMovieModelAnchor = {
+    part: null,
+    offset: { x: mount, y: corkDiameter },
+  };
+  // The tip stands at the feather's length from the base's top, straight above
+  // the skirt's rim.
+  const top: IAutoMovieModelAnchor = {
+    part: null,
+    cast: {
+      from: { part: null, offset: { x: tip, y: corkDiameter + featherLength } },
+      toward: { x: 0, y: -1, z: 0 },
+      stop: { distance: featherLength, from: base },
+    },
+  };
   // The quill seats below the base's top; its root continues the feather's
   // line, so the feather keeps BWF's length from the base's top to its tip.
-  const seat: number = radius * 1.55;
-  const root: number = mount - ((tip - mount) * (corkDiameter - seat)) / rise;
+  const root: IAutoMovieModelAnchor = {
+    part: null,
+    cast: {
+      from: top,
+      toward: { to: base },
+      stop: { plane: { part: null, offset: { y: radius * 1.55 } } },
+    },
+  };
   // Each vane fills 96 percent of its sixteenth of the skirt: 0.195090322 is
   // the half chord of that sector on a unit circle.
   const ends = [
-    { x: root, y: seat, half: 0.0012 },
-    { x: tip, y: corkDiameter + rise, half: tip * 0.195090322 * 0.96 },
+    { at: root, half: 0.0012 },
+    { at: top, half: tip * 0.195090322 * 0.96 },
   ];
-  const feathers: number[] = Array.from(
-    { length: SHUTTLECOCK_FEATHERS },
-    (_, i): number => i,
-  );
   return {
     id,
     name: "badminton shuttlecock",
     dimensions,
     parts: [
       { id: "cork", color: "#ead9b8", shape: { type: "sphere", radius } },
-      ...feathers.map(
+      {
         // The feather thickness and root width are provisional.
-        (i): IAutoMovieModelElement => ({
-          id: `feather-${i + 1}`,
-          color: "#f4f1e9",
-          density: 0.075,
-          shape: {
-            type: "convex",
-            points: ends.flatMap(({ x, y, half }) => [
-              { x: x - 0.00035, y, z: -half },
-              { x: x + 0.00035, y, z: -half },
-              { x: x + 0.00035, y, z: half },
-              { x: x - 0.00035, y, z: half },
-            ]),
-          },
-        }),
-      ),
+        id: "feather",
+        color: "#f4f1e9",
+        density: 0.075,
+        shape: {
+          type: "convex",
+          points: ends.flatMap(({ at, half }) => [
+            { ...at, offset: { x: -0.00035, z: -half } },
+            { ...at, offset: { x: 0.00035, z: -half } },
+            { ...at, offset: { x: 0.00035, z: half } },
+            { ...at, offset: { x: -0.00035, z: half } },
+          ]),
+        },
+      },
+    ],
+    repeats: [
+      {
+        parts: ["feather"],
+        course: { type: "circle", clockwise: true },
+        count: SHUTTLECOCK_FEATHERS,
+        first: 1,
+      },
     ],
     connections: [
       {
         parent: { part: null },
         child: { part: "cork", align: { y: "min" } },
       },
-      ...feathers.map(
-        (i): IAutoMovieModelConnection => ({
-          parent: { part: null, turn: { y: (-360 * i) / SHUTTLECOCK_FEATHERS } },
-          child: { part: `feather-${i + 1}` },
-        }),
-      ),
     ],
     sites: [
       {

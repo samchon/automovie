@@ -48,11 +48,13 @@ export interface IAutoMovieModelElement {
 
   /**
    * Density relative to the other parts; 1 when absent. Zero gives a weightless
-   * part that still has a collider.
+   * part that still has a collider. `{ as }` gives it the mass per volume of
+   * another part, whose weight may be stated as a mass or share: a branch weighs
+   * as its trunk's wood does.
    *
    * @minimum 0
    */
-  density?: number;
+  density?: number | IAutoMovieModelElement.ILikeness;
 
   /**
    * Measured mass of this part, kilograms, in place of `density` and `share`.
@@ -72,4 +74,11 @@ export interface IAutoMovieModelElement {
 
   /** What the surface is made of, for a part something touches. */
   surface?: AutoMovieModelMaterial;
+}
+export namespace IAutoMovieModelElement {
+  /** The same material as another part, weighed by volume. */
+  export interface ILikeness {
+    /** Id of that part, which states no likeness of its own. */
+    as: string;
+  }
 }

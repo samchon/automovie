@@ -54,6 +54,12 @@ export namespace IAutoMovieMotionHumanSideRule {
 
     /** Take the hand that does not hold it. */
     readonly other?: true;
+
+    /**
+     * What decides when neither hand holds the prop, or both do. Without it,
+     * neither is refused and both take the left hand.
+     */
+    readonly otherwise?: IAutoMovieMotionHumanSideRule;
   }
 
   /**
@@ -72,10 +78,13 @@ export namespace IAutoMovieMotionHumanSideRule {
     readonly other?: true;
   }
 
-  /** The foot an interrupted action left in the air. */
+  /** The foot an interrupted action left in the air, or the one that bears. */
   export interface ILifted {
     /** The variant's tag. */
     readonly type: "lifted";
+
+    /** Take the foot that bears instead. */
+    readonly other?: true;
 
     /** What decides when both feet bear, or neither does. */
     readonly otherwise: IAutoMovieMotionHumanSideRule;

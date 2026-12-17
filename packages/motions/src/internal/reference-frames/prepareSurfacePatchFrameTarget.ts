@@ -10,7 +10,9 @@ import type { IEntityReader } from "./IEntityReader";
 
 /** Project the prepared shape or aim, with a second target only for a nearest point. */
 export function prepareSurfacePatchFrameTarget(
-  placement: Extract<IAutoMovieMotionFrameTarget, { type: "surfacePatch" }>["placement"],
+  placement:
+    | IAutoMovieMotionFrameTargetSurfacePatch.IOffset
+    | IAutoMovieMotionFrameTargetSurfacePatch.INearest,
   of: EntityStage,
   toward: EntityStage | undefined,
 ): EntityStage {

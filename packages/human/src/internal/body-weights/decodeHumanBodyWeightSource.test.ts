@@ -1,32 +1,50 @@
-import { it } from "vitest";
+import type { AutoMovieSkinJoint } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 
 import { HUMAN_BODY_WEIGHTS_SOMA } from "./HUMAN_BODY_WEIGHTS_SOMA";
+import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";
+import type { IHumanBodyWeightTemplate } from "./IHumanBodyWeightTemplate";
 import { decodeHumanBodyWeightSource } from "./decodeHumanBodyWeightSource";
 
-it("probe", () => {
-  const { positions, indices } = decodeHumanBodyWeightSource(
-    HUMAN_BODY_WEIGHTS_SOMA,
+const TEMPLATE: IHumanBodyWeightTemplate = decodeHumanBodyWeightSource(
+  HUMAN_BODY_WEIGHTS_SOMA,
+);
+
+test("the template's two halves mirror each other within a micrometre", (): void => {
+  const { positions } = TEMPLATE;
+  const sides: { right: number[]; left: number[] } = { right: [], left: [] };
+  for (let i: number = 0; i < positions.length; i += 3) {
+    const z: number = positions[i + 2]!;
+    if (Math.abs(z) > 1e-5) (z > 0 ? sides.right : sides.left).push(Math.abs(z));
+  }
+  assert.ok(sides.right.length > 0);
+  assert.equal(sides.right.length, sides.left.length);
+  const order = (a: number, b: number): number => a - b;
+  sides.right.sort(order);
+  sides.left.sort(order);
+  sides.right.forEach((z: number, i: number): void =>
+    assert.ok(Math.abs(z - sides.left[i]!) < 1e-6),
   );
-  const counts = { zero: 0, near: 0, right: 0, left: 0 };
-  let smallest: number = Infinity;
-  for (let i: number = 2; i < positions.length; i += 3) {
-    const z: number = positions[i]!;
-    if (z === 0) ++counts.zero;
-    else if (Math.abs(z) < 1e-5) ++counts.near;
-    else {
-      smallest = Math.min(smallest, Math.abs(z));
-      if (z > 0) ++counts.right;
-      else ++counts.left;
+});
+
+test("a row takes every weight its carriers' joints hold and lists each carrier once", (): void => {
+  const { starts, slots, weights, joints }: IHumanBodyWeightTemplate = TEMPLATE;
+  const { palette, joints: template }: IHumanBodyWeightSource =
+    HUMAN_BODY_WEIGHTS_SOMA;
+  assert.equal(new Set(palette).size, palette.length);
+  for (let v: number = 0; v + 1 < starts.length; ++v) {
+    const expected: Map<AutoMovieSkinJoint, number> = new Map();
+    for (let k: number = joints.starts[v]!; k < joints.starts[v + 1]!; ++k) {
+      const { carrier }: IHumanBodyWeightSource.IJoint =
+        template[joints.slots[k]!]!;
+      expected.set(carrier, (expected.get(carrier) ?? 0) + joints.weights[k]!);
     }
+    assert.equal(starts[v + 1]! - starts[v]!, expected.size);
+    for (let k: number = starts[v]!; k < starts[v + 1]!; ++k)
+      assert.equal(
+        weights[k],
+        Math.fround(expected.get(palette[slots[k]!]!)!),
+      );
   }
-  const faces = { right: 0, left: 0, crossing: 0 };
-  for (let i: number = 0; i < indices.length; i += 3) {
-    const z: number[] = [0, 1, 2].map(
-      (k: number): number => positions[3 * indices[i + k]! + 2]!,
-    );
-    if (z.every((x: number): boolean => x > -1e-5)) ++faces.right;
-    else if (z.every((x: number): boolean => x < 1e-5)) ++faces.left;
-    else ++faces.crossing;
-  }
-  throw new Error(JSON.stringify({ counts, smallest, faces }));
 });

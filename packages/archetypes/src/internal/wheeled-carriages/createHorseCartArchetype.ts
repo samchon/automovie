@@ -8,7 +8,6 @@ import { HORSE_GIRTH } from "../quadruped-anatomy/HORSE_GIRTH";
 import { HORSE_SHOULDER } from "../quadruped-anatomy/HORSE_SHOULDER";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
-import { boxBetween } from "../vehicle-structures/boxBetween";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CART_SIDES } from "./CART_SIDES";
@@ -77,31 +76,37 @@ function declareHorseCart(
   const coupling: number = tip - EQUINE_SADDLE_BEHIND;
   const paint = { color: COLORS.paint };
   const wood = { color: COLORS.wood };
-  const across = [-half, half] as const;
-  const sitting = [edge - 0.4, edge] as const;
   const { parts, connections } = declareBoxes([
-    boxBetween(
-      "floor",
-      across,
-      [radius, radius + 0.04],
-      [-0.3, SINGLE_TREE],
-      paint,
-    ),
-    boxBetween(
-      "dash",
-      across,
-      [radius + 0.04, radius + 0.44],
-      [SINGLE_TREE - 0.015, SINGLE_TREE + 0.015],
-      paint,
-    ),
-    boxBetween("seat-box", across, [radius, seat - 0.05], sitting, paint),
-    boxBetween(
-      "cushion",
-      [-half + 0.05, half - 0.05],
-      [seat - 0.05, seat],
-      sitting,
-      { color: COLORS.cloth, density: 0.2 },
-    ),
+    {
+      id: "floor",
+      size: [2 * half, 0.04, SINGLE_TREE + 0.3],
+      on: placeCart(0, radius, -0.3),
+      by: { y: "min", z: "min" },
+      ...paint,
+    },
+    {
+      // Standing on the floor's front end, centred on it.
+      id: "dash",
+      size: [2 * half, 0.4, 0.03],
+      on: { part: "floor", align: { y: "max", z: "max" } },
+      by: { y: "min" },
+      ...paint,
+    },
+    {
+      id: "seat-box",
+      size: [2 * half, seat - 0.05 - radius, 0.4],
+      on: placeCart(0, radius, edge),
+      by: { y: "min", z: "max" },
+      ...paint,
+    },
+    {
+      id: "cushion",
+      size: [2 * half - 0.1, 0.05, 0.4],
+      on: { part: "seat-box", align: { y: "max" } },
+      by: { y: "min" },
+      color: COLORS.cloth,
+      density: 0.2,
+    },
   ]);
   return [
     {

@@ -45,7 +45,9 @@ export namespace AutoMovieArchetypeSkirt {
     readonly backLeft: IShaping;
     readonly backRight: IShaping;
     readonly length: number;
+    readonly inclination: number;
     readonly flare: number;
+    readonly lowAngle: number;
     readonly density: number;
     readonly spacing: number;
     readonly allowances?: IAllowances;
@@ -81,10 +83,22 @@ export namespace AutoMovieArchetypeSkirt {
     /** Waist to hip notch, above the hem and below all four apices. */
     readonly hipDrop: number;
     /**
-     * Outward run of each side from waist to hip, no more than the hip has over
-     * the waist. What it leaves goes to the dart.
+     * Lean of each side from the hip in to the waist, in degrees: half of the
+     * body's hip inclination, as `_hip_inclination` of GarmentCode's
+     * `body_params.py`. The run it gives is no more than the hip has over the
+     * waist, and what it leaves goes to the dart.
+     */
+    readonly inclination: number;
+    /**
+     * Ratio of the hem's girth to the hip's, as `flare` of GarmentCode's
+     * pencil skirt; one keeps the side straight below the hip.
      */
     readonly flare: number;
+    /**
+     * Tilt of the hem across the panel in degrees, as `low_angle` of
+     * GarmentCode's pencil skirt, raising the right side and lowering the left.
+     */
+    readonly lowAngle: number;
     /** Kilograms per square metre of uncut cloth. */
     readonly density: number;
     /** Widest step of the cloth's mesh along the grain and across it. */

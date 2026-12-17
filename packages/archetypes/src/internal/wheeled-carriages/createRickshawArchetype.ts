@@ -3,7 +3,6 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeRickshaw } from "../../vehicles/land/AutoMovieArchetypeRickshaw";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
-import { boxBetween } from "../vehicle-structures/boxBetween";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CART_SIDES } from "./CART_SIDES";
@@ -53,19 +52,36 @@ function declareRickshaw(
   const paint = { color: AutoMovieArchetypeCart.COLORS.paint };
   const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
   const cloth = { color: AutoMovieArchetypeCart.COLORS.cloth, density: 0.2 };
-  const across = [-half, half] as const;
-  const sitting = [front - 0.45, front] as const;
   const { parts, connections } = declareBoxes([
-    boxBetween("floor", across, [radius, radius + 0.04], [-0.25, board], paint),
-    boxBetween("seat-box", across, [radius, seat - 0.05], sitting, paint),
-    boxBetween("cushion", across, [seat - 0.05, seat], sitting, cloth),
-    boxBetween(
-      "backrest",
-      across,
-      [seat, seat + 0.45],
-      [front - 0.5, front - 0.45],
-      cloth,
-    ),
+    {
+      id: "floor",
+      size: [2 * half, 0.04, board + 0.25],
+      on: placeCart(0, radius, -0.25),
+      by: { y: "min", z: "min" },
+      ...paint,
+    },
+    {
+      id: "seat-box",
+      size: [2 * half, seat - 0.05 - radius, 0.45],
+      on: placeCart(0, radius, front),
+      by: { y: "min", z: "max" },
+      ...paint,
+    },
+    {
+      id: "cushion",
+      size: [2 * half, 0.05, 0.45],
+      on: { part: "seat-box", align: { y: "max" } },
+      by: { y: "min" },
+      ...cloth,
+    },
+    {
+      // Standing behind the cushion.
+      id: "backrest",
+      size: [2 * half, 0.45, 0.05],
+      on: { part: "cushion", align: { y: "max", z: "min" } },
+      by: { y: "min", z: "max" },
+      ...cloth,
+    },
   ]);
   return [
     {

@@ -20,11 +20,11 @@ export interface IHullOar<Link extends string> extends Pick<
 
 /** State one oar of a vehicle sheet from the finished boat's joints and sites. */
 export function readHullOar<Link extends string>(
-  hull: { affordance(id: Link): IAutoMovieAffordance<Link> },
+  hull: { affordance(id: Link): IAutoMovieAffordance },
   { handle, tip, blade, ...links }: IHullOar<Link>,
 ): IAutoMovieVehicleOar<Link> {
-  const grip: IAutoMovieAffordance<Link> = hull.affordance(handle);
-  const edge: IAutoMovieAffordance<Link> = hull.affordance(tip);
+  const grip: IAutoMovieAffordance = hull.affordance(handle);
+  const edge: IAutoMovieAffordance = hull.affordance(tip);
   return {
     ...links,
     lock: hull.affordance(links.dip).frame.translation,

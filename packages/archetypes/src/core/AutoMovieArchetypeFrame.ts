@@ -1,15 +1,12 @@
-import { AutoMovieCoreTransform } from "@automovie/core";
+import {
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { applyRigidContactMotionRigidContactFrames } from "../internal/articulated-placement/applyRigidContactMotionRigidContactFrames";
-import { copyContactFrameRigidContactFrames } from "../internal/articulated-placement/copyContactFrameRigidContactFrames";
-import { makeFacingContactFrameRigidContactFrames } from "../internal/articulated-placement/makeFacingContactFrameRigidContactFrames";
-import { makeUprightContactFrameRigidContactFrames } from "../internal/articulated-placement/makeUprightContactFrameRigidContactFrames";
-import { placeContactPointRigidContactFrames } from "../internal/articulated-placement/placeContactPointRigidContactFrames";
 
 /**
  * Builds contact frames and composes rigid transforms in archetype space.
@@ -17,7 +14,8 @@ import { placeContactPointRigidContactFrames } from "../internal/articulated-pla
  * Frames are `IAutoMovieTransform` records in metres with unit scale, in the
  * model's own space: `+Y` up, `+Z` the front of a thing that has one, and `+X`
  * to the left of someone facing along `+Z`, the right-handed convention of glTF
- * that the engine's figures stand in.
+ * that the engine's figures stand in. Core's `AutoMovieCoreTransform` and
+ * `AutoMovieCoreRigidTransform` compute each of them.
  */
 export namespace AutoMovieArchetypeFrame {
   /**
@@ -43,7 +41,11 @@ export namespace AutoMovieArchetypeFrame {
    * @returns An independently owned identical frame.
    */
   export function copy(frame: IAutoMovieTransform): IAutoMovieTransform {
-    return copyContactFrameRigidContactFrames(frame);
+    return AutoMovieCoreTransform.of(
+      { ...frame.translation },
+      { ...frame.rotation },
+      { ...frame.scale },
+    );
   }
 
   /**
@@ -52,8 +54,8 @@ export namespace AutoMovieArchetypeFrame {
    * @param at The frame's origin, metres.
    * @param out The direction of `+Y`, out of the contact; any length.
    * @param along The direction of `+X`, the contact's line; any length, made
-   *   perpendicular to `out`. Absent, a perpendicular is chosen: the world
-   *   `+X`, or the world `+Z` when the unit `out` axis has `|x| > 0.9`.
+   *   perpendicular to `out`. Absent, `AutoMovieCoreTransform.facing` chooses a
+   *   perpendicular, the same for equal `out`.
    * @returns The frame, with unit scale.
    * @throws Error for zero or represented-parallel directions.
    */
@@ -62,7 +64,7 @@ export namespace AutoMovieArchetypeFrame {
     out: IAutoMovieVector3,
     along?: IAutoMovieVector3,
   ): IAutoMovieTransform {
-    return makeFacingContactFrameRigidContactFrames(UNIT, at, out, along);
+    return AutoMovieCoreTransform.facing(at, out, along);
   }
 
   /**
@@ -72,7 +74,10 @@ export namespace AutoMovieArchetypeFrame {
    * @returns The frame, unrotated, with unit scale.
    */
   export function upright(at: IAutoMovieVector3): IAutoMovieTransform {
-    return makeUprightContactFrameRigidContactFrames(UNIT, at);
+    return AutoMovieCoreTransform.of(
+      { ...at },
+      AutoMovieCoreTransform.identity().rotation,
+    );
   }
 
   /**
@@ -92,8 +97,6 @@ export namespace AutoMovieArchetypeFrame {
   /**
    * Maps a rigid frame's local point to its parent space.
    *
-   * Applies the frame's rotation and translation to metre coordinates.
-   *
    * @param frame The frame.
    * @param local The point in the frame's coordinates, metres.
    * @returns The point in the frame's parent space.
@@ -102,7 +105,10 @@ export namespace AutoMovieArchetypeFrame {
     frame: IAutoMovieTransform,
     local: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return placeContactPointRigidContactFrames(frame, local);
+    return AutoMovieCoreRigidTransform.preparePoint({
+      position: frame.translation,
+      rotation: frame.rotation,
+    })(local);
   }
 
   /**
@@ -116,7 +122,10 @@ export namespace AutoMovieArchetypeFrame {
     motion: IMotion,
     frame: IAutoMovieTransform,
   ): IAutoMovieTransform {
-    return applyRigidContactMotionRigidContactFrames(motion, frame);
+    return AutoMovieCoreTransform.compose(
+      AutoMovieCoreTransform.of(motion.translation, motion.rotation),
+      frame,
+    );
   }
 
   /**

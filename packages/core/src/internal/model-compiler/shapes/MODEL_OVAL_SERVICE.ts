@@ -8,8 +8,11 @@ import { subtract } from "../../vectors/vector3/subtract";
 import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
-import { type IModelRun, readModelRun } from "./readModelRun";
+import { stateModelStation } from "../stateModelStation";
 import { formModelOval } from "./formModelOval";
+import { type IModelRun, readModelRun } from "./readModelRun";
+import { type IModelOvalSize, sizeModelOval } from "./sizeModelOval";
+import { stationModelOval } from "./stationModelOval";
 
 /**
  * Builds an `oval`.
@@ -27,6 +30,7 @@ export const MODEL_OVAL_SERVICE: IModelLaidService<IAutoMovieModelShapeOval> = {
     _: IModelMember,
     shape: IAutoMovieModelShapeOval,
   ): IModelLaidService.ILaid => {
+    const size: IModelOvalSize = sizeModelOval(shape);
     const run: IModelRun = readModelRun(context, shape);
     const frame: IAutoMovieTransform = facing(
       run.middle,
@@ -35,10 +39,13 @@ export const MODEL_OVAL_SERVICE: IModelLaidService<IAutoMovieModelShapeOval> = {
     );
     return {
       form: {
-        solids: [formModelOval(shape, run.length)],
+        solids: [formModelOval(shape, size, run.length)],
         drawn: null,
         surface: null,
         run: run.length,
+        station: stateModelStation("at", (at) =>
+          stationModelOval(size, run.length, at),
+        ),
         nested: null,
       },
       frame: { position: frame.translation, rotation: frame.rotation },

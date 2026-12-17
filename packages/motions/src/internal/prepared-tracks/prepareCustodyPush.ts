@@ -406,7 +406,7 @@ export function prepareCustodyPush<Instant extends string>(
   }
   for (const [index, { side, site }] of props.handles.entries()) {
     const handle: IAutoMovieAffordance = handles[index]!;
-    const hangBend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+    const hangBend: IAutoMovieVector3 = prepareElbowPreset(
       context.body,
       side,
     )(openingKey.posture);

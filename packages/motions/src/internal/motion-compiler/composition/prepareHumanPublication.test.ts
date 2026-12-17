@@ -231,35 +231,34 @@ test("independent grips keep each admitted hand and skip the suffix until both s
   }
 });
 
-test("a refused trace never touches digit keys and an empty sequence needs no receiver", async (): Promise<void> => {
+test("a refused trace never touches digit keys and an empty sequence publishes nothing", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
   const run: ReturnType<typeof AutoMovieMotionCompiler.human<"hold">> = AutoMovieMotionCompiler.human<"hold">({
     type: "human", timing: { type: "prepared", index: 0 }, base: { type: "prepared", index: 0 },
     parts: [{ type: "prepared", index: 1 }, {
-      type: "input", operation: "handSequence", index: 0, context: 0, over: [1], skipEmpty: true,
+      type: "input", operation: "handSequence", index: 0, over: [1], skipEmpty: true,
     }], policy: {},
   });
   const timing: Clock = clockFor(context);
   const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({});
-  for (const state of ["refused", "empty", "keyed"] as const) {
+  for (const state of ["refused", "empty"] as const) {
     const reads: string[] = [];
     const result: ReturnType<typeof run> = run(context, {
       clocks: [timing],
       parts: [base, state === "refused" ? { success: false, value: null, errors: [finding("trace", "error")] } : base],
-      get contexts(): IAutoMovieMotionHumanActionContext[] { reads.push("receiver"); return []; },
       get operands(): Operand[] {
         reads.push("operand");
         return [{ type: "handSequence", props: {
           side: "left",
           get keys(): Extract<Operand, { type: "handSequence" }>["props"]["keys"] {
             reads.push("keys");
-            return state === "keyed" ? [{ time: "hold", digits: [] }] : [];
+            return [];
           },
         } }];
       },
     });
     assert.equal(result.success, state === "empty");
-    assert.deepEqual(reads, state === "refused" ? [] : state === "empty" ? ["operand", "keys"] : ["operand", "keys", "receiver"]);
-    if (!result.success) assert.equal(result.errors[0]!.axis, state === "refused" ? "trace" : "contexts[0]");
+    assert.deepEqual(reads, state === "refused" ? [] : ["operand", "keys"]);
+    if (!result.success) assert.equal(result.errors[0]!.axis, "trace");
   }
 });

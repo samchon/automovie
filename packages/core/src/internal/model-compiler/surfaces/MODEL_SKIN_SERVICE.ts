@@ -15,6 +15,7 @@ import type { IModelSolid } from "../IModelSolid";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
 import { placeModelAnchor } from "../placeModelAnchor";
 import { readModelPart, type IModelPartReading } from "../readModelPart";
+import { sizeModelOval } from "../shapes/sizeModelOval";
 import type { IModelSkinMesh } from "./IModelSkinMesh";
 import type { IModelSkinSection } from "./IModelSkinSection";
 import { bindModelSkin, type IModelSkinJoint } from "./bindModelSkin";
@@ -87,9 +88,11 @@ function sectionsOf(
 ): IModelSkinSection[] {
   if (tube.type === "sections")
     return tube.sections.map(
-      ({ at, ...section }): IModelSkinSection => ({
-        ...section,
-        centre: placeModelAnchor(context, at).position,
+      (section): IModelSkinSection => ({
+        ...sizeModelOval(section),
+        centre: placeModelAnchor(context, section.at).position,
+        normal: section.normal,
+        influences: section.influences,
       }),
     );
   const body: string | undefined = tube.before?.within?.part;

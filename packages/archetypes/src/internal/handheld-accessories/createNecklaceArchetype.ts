@@ -71,7 +71,9 @@ export function createNecklaceArchetype(
   const depth: number =
     2 * AutoMovieCoreGeometry.ellipseSemiAxisRamanujan1(length, breadth / 2);
   /** A point of the loop, degrees round it from the back centre toward `+X`. */
-  const round = (degrees: number): IAutoMovieModelAnchor => ({
+  const round = (
+    degrees: number,
+  ): IAutoMovieModelAnchor & { part: string } => ({
     part: "loop",
     station: { arc: 0, angle: degrees - 90 },
   });

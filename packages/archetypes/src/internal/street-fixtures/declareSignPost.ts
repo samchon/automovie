@@ -1,7 +1,7 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
-  IAutoMovieProfilePoint,
+  IAutoMovieModelEllipticArc,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSignPost } from "../../architecture/structure/AutoMovieArchetypeSignPost";
@@ -26,17 +26,17 @@ export function declareSignPost(
     Record<AutoMovieArchetypeSignPost.Dimension, number>
   >;
   const half: number = head / 2;
-  const cut: number = half * (Math.SQRT2 - 1);
-  const octagon: readonly IAutoMovieProfilePoint[] = [
-    { x: half, y: cut },
-    { x: cut, y: half },
-    { x: -cut, y: half },
-    { x: -half, y: cut },
-    { x: -half, y: -cut },
-    { x: -cut, y: -half },
-    { x: cut, y: -half },
-    { x: half, y: -cut },
-  ];
+  // Flats at the top, bottom and sides, `head` across them: a regular octagon
+  // whose edge middles lie on the circle, its first corner an eighth of a turn
+  // from the side flat.
+  const octagon: IAutoMovieModelEllipticArc = {
+    center: { x: 0, y: 0 },
+    radii: { x: half, y: half },
+    from: 22.5,
+    to: 382.5,
+    segments: 8,
+    touch: "face",
+  };
   return {
     id,
     name: `sign post ${dimensions.choices.model}`,
@@ -56,7 +56,7 @@ export function declareSignPost(
         id: "sign",
         color: "#c8102e",
         // The blank's thickness is an estimate.
-        shape: { type: "extrusion", outer: octagon, depth: 0.003 },
+        shape: { type: "extrusion", outer: [octagon], depth: 0.003 },
       },
     ],
     connections: [

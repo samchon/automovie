@@ -77,13 +77,4 @@ export interface IHumanCompositionSignature {
    * @maximum 9007199254740991
    */
   readonly index?: number;
-
-  /**
-   * Live context selected before the optional layer is added.
-   *
-   * @type int64
-   * @minimum 0
-   * @maximum 9007199254740991
-   */
-  readonly context?: number;
 }

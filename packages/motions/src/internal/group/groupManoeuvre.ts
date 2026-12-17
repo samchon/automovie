@@ -19,7 +19,7 @@ import { declareGroupWalker } from "./declareGroupWalker";
  * time (provisional: room to go round).
  */
 export function groupManoeuvre(
-  ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
+  ensemble: IAutoMovieMotionHumanEnsemble.IInput,
   props: IAutoMovieMotionHumanManoeuvre,
 ): readonly IAutoMovieMotionHumanManoeuvre.IPart[] {
   const {
@@ -33,7 +33,7 @@ export function groupManoeuvre(
     typeof props.rule === "string" ? HUMAN_MANOEUVRES[props.rule] : props.rule;
   return declareGroupFrames(ensemble, {
     type: "reforming",
-    members: ensemble.members.map(declareGroupWalker),
+    members: declareGroupWalker(ensemble),
     from,
     to,
     rule,
@@ -42,7 +42,7 @@ export function groupManoeuvre(
     interval: 0.5,
     wheel: { pivot, outward: 33, ordinary: 30 },
     room: 3,
-    seed: ensemble.input.seed,
+    seed: ensemble.seed,
   }).map(
     (
       frame: IAutoMovieMotionHumanFormationMember,

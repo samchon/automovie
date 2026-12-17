@@ -9,9 +9,7 @@ import type {
   IAutoMovieMotionHumanGroup,
   IAutoMovieMotionHumanManoeuvre,
   IAutoMovieMotionHumanMutual,
-  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanStationedPerformer,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -19,8 +17,6 @@ import { assistedTransferMutual } from "../../../../internal/assisted-transition
 import { humanCarriedBearing } from "../../../../internal/assisted-transitions/humanCarriedBearing";
 import { humanCarriedBorne } from "../../../../internal/assisted-transitions/humanCarriedBorne";
 import { prepareAssistedTransferRole } from "../../../../internal/assisted-transitions/prepareAssistedTransferRole";
-import { resolve as humanEnsembleMembersResolve } from "../../../../internal/ensemble/human-ensemble-members/resolve";
-import { performers as humanEnsemblePerformers } from "../../../../internal/ensemble/human-ensemble/performers";
 import { groupApplause } from "../../../../internal/group/groupApplause";
 import { groupCrowd } from "../../../../internal/group/groupCrowd";
 import { groupManoeuvre } from "../../../../internal/group/groupManoeuvre";
@@ -32,6 +28,10 @@ import { prepareGroupReaction } from "../../../../internal/group/prepareGroupRea
 /**
  * Moves many people together: formations, drill manoeuvres, crowds, queues,
  * stadium waves and applause.
+ *
+ * A group is the `IAutoMovieMotionHumanEnsemble.IInput` the performance's
+ * `performers` states; the film casts its members, so every command here names
+ * a member by `${id}.${index}` and declares what it does.
  */
 export namespace AutoMovieMotionHumanGroup {
   /**
@@ -119,49 +119,6 @@ export namespace AutoMovieMotionHumanGroup {
   }
 
   /**
-   * Cast a group's members: their bodies, roles, places and proficiency.
-   *
-   * Call it first; every other command here reads its result. The same input
-   * gives the same members, in index order. The seed draws attributes, roles and
-   * bodies, and changes no count.
-   *
-   * Modeled on gdx-ai `6726e34`, `fma/Formation.java`.
-   *
-   * @param input The group: its count, bodies, roles and formation.
-   * @returns The group, or findings if the count, body pool, placement,
-   *   distribution or role allocation cannot supply the requested members.
-   */
-  export function create(
-    input: IAutoMovieMotionHumanEnsemble.IInput,
-  ):IAutoMovieResult<
-    IAutoMovieMotionHumanEnsemble.IEnsemble,
-    IAutoMovieMotionError,
-    null
-  > {
-    return humanEnsembleMembersResolve(input);
-  }
-
-  /**
-   * Name a group's members as the performers of a performance.
-   *
-   * Use it once, when the performance is built. A member drawn as part of a distant
-   * population is left out.
-   *
-   * Modeled on gdx-ai `6726e34`, `fma/FormationMember.java`.
-   *
-   * @param ensemble The group, from `create`.
-   * @returns The performers, in member order.
-   */
-  export function performers(
-    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
-  ): (
-    | IAutoMovieMotionHumanPerformer
-    | IAutoMovieMotionHumanStationedPerformer
-  )[] {
-    return humanEnsemblePerformers(ensemble);
-  }
-
-  /**
    * Name a member's moving place in a formation, for `station` of
    * `AutoMovieMotionHumanBase.travel`.
    *
@@ -172,7 +129,7 @@ export namespace AutoMovieMotionHumanGroup {
    * Modeled on gdx-ai `6726e34`, `fma/Formation.java`: slot locations from the
    * anchor.
    *
-   * @param props The group, the member, the formation and its end.
+   * @param props The group, the member's index, the formation and its end.
    * @returns The station, or a `parameter` finding on `formation` when the group
    *   has none: pass one.
    */
@@ -195,12 +152,12 @@ export namespace AutoMovieMotionHumanGroup {
    *
    * Modeled on gdx-ai `6726e34`, `fma/SlotAssignmentStrategy.java`.
    *
-   * @param ensemble The group, from `create`.
+   * @param ensemble The group, as the performance's `performers` states it.
    * @param props The two formations, the rule, the cue and the gait.
    * @returns The parts in member order.
    */
   export function manoeuvre(
-    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
+    ensemble: IAutoMovieMotionHumanEnsemble.IInput,
     props: IAutoMovieMotionHumanManoeuvre,
   ): readonly IAutoMovieMotionHumanManoeuvre.IPart[] {
     return groupManoeuvre(ensemble, props);

@@ -1,0 +1,73 @@
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMark,
+  IAutoMovieMarkAffordances,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { compose } from "../rigid-transforms/transform/compose";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { UP } from "../vectors/vector3/UP";
+import { scale } from "../vectors/vector3/scale";
+import { AFFORDANCE_MARK_COLORS } from "./AFFORDANCE_MARK_COLORS";
+import { type IAffordanceOutline, outlineAffordance } from "./outlineAffordance";
+
+/** Draw an arrow out of every joint and site, and the outline of its extent. */
+export function markAffordances({
+  path,
+  affordances,
+  placement,
+  arrow = 0.12,
+}: IAutoMovieMarkAffordances.IProps): IAutoMovieMark[] {
+  return affordances.flatMap(
+    (affordance: IAutoMovieAffordance): IAutoMovieMark[] => {
+      const { id, kind }: IAutoMovieAffordance = affordance;
+      const frame: IAutoMovieTransform =
+        placement === undefined
+          ? affordance.frame
+          : compose(placement, affordance.frame);
+      const base: Omit<IAutoMovieMark, "shape"> = {
+        path: `${path}/affordance/${id}`,
+        kind: `affordance/${kind}`,
+        label: `${kind} affordance`,
+        color: AFFORDANCE_MARK_COLORS[kind],
+        flagged: false,
+        anchor: null,
+      };
+      const marks: IAutoMovieMark[] = [
+        {
+          ...base,
+          shape: {
+            type: "arrows",
+            origins: flatten(frame.translation),
+            vectors: flatten(scale(rotateVector(frame.rotation, UP), arrow)),
+          },
+        },
+      ];
+      const outline: IAffordanceOutline | null = outlineAffordance(affordance);
+      if (outline !== null) {
+        const points: number[] = outline.corners
+          .map(
+            preparePoint({
+              position: frame.translation,
+              rotation: frame.rotation,
+            }),
+          )
+          .flatMap(flatten);
+        marks.push({
+          ...base,
+          shape: outline.closed
+            ? { type: "polyline", points, closed: true }
+            : { type: "segments", points },
+        });
+      }
+      return marks;
+    },
+  );
+}
+
+function flatten({ x, y, z }: IAutoMovieVector3): number[] {
+  return [x, y, z];
+}

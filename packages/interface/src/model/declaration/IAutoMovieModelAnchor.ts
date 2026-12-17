@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { AutoMovieModelSpace } from "./AutoMovieModelSpace";
 import type { IAutoMovieModelCourseLine } from "./IAutoMovieModelCourseLine";
 
 /**
@@ -27,22 +28,32 @@ export interface IAutoMovieModelAnchor {
   part: string | null;
 
   /**
-   * In a repeated part, the part of the next copy instead of the same one's: a
-   * rail runs to the next post. The last copy's next is the first, so a `line`
-   * has none. Takes the name of a part repeated with it.
+   * Which copy of the repeated part `part` names by the id it was declared with.
+   *
+   * - `"next"`, in a part repeated with it, is the copy after its own: a rail runs
+   *   to the next post. On an `oval` or `circle` the last copy's next is the
+   *   first; on other courses it has none.
+   * - `"first"` and `"last"` are taken anywhere: a flat bar runs behind all the
+   *   bars of a cell.
    */
-  copy?: "next";
+  copy?: "next" | "first" | "last";
 
   /**
    * A point of the part's local bounds, per axis. An axis left out keeps the
    * part's local origin. On a bar between two anchors, such as a `strut` or
    * `oval`, `y` runs from its first anchor to its second, without the round or
-   * domed ends beyond them. `"center"` is midway between the bounds and
-   * `"centroid"` the centre of the part's volume. On the model's own frame, the
-   * bounds are the whole model's, which only a joint or site can ask for.
+   * domed ends beyond them. `"center"` is midway between the bounds, `"centroid"`
+   * the centre of the part's volume and `share` a place from 0 at the least bound
+   * to 1 at the greatest. On the model's own frame, the bounds are the whole
+   * model's, which only a joint or site can ask for.
    */
   align?: Readonly<
-    Partial<Record<"x" | "y" | "z", "min" | "center" | "centroid" | "max">>
+    Partial<
+      Record<
+        "x" | "y" | "z",
+        "min" | "center" | "centroid" | "max" | { readonly share: number }
+      >
+    >
   >;
 
   /**
@@ -100,7 +111,8 @@ export interface IAutoMovieModelAnchor {
   /**
    * One of several places spread evenly over a disc round the starting point, as
    * an arrow in a quiver's mouth, or along a line through it, as a string over a
-   * nut. Comes before `offset` and keeps the frame's axes.
+   * nut, or from it to another anchor. Comes before `offset` and keeps the
+   * frame's axes.
    */
   spread?: IAutoMovieModelAnchor.ISpread;
 
@@ -138,7 +150,7 @@ export interface IAutoMovieModelAnchor {
 /** Starting frames and orientations of an anchor. */
 export namespace IAutoMovieModelAnchor {
   /** One of several places spread from the starting point. */
-  export type ISpread = IDisc | IRow;
+  export type ISpread = IDisc | IRow | ISpan;
 
   /** Which of the places the anchor takes. */
   export interface IPlace {
@@ -174,6 +186,22 @@ export namespace IAutoMovieModelAnchor {
      * @exclusiveMinimum 0
      */
     spacing?: number;
+  }
+
+  /**
+   * A place on the straight line to another anchor, as a repeat puts its copies
+   * along a `span`.
+   */
+  export interface ISpan extends IPlace {
+    /** Where the line ends; its orientation is ignored. */
+    to: IAutoMovieModelAnchor;
+
+    /**
+     * How the places share the line.
+     *
+     * @default "between"
+     */
+    space?: AutoMovieModelSpace;
   }
 
   /**
@@ -221,6 +249,12 @@ export namespace IAutoMovieModelAnchor {
 
     /** The plane through this anchor, square to its `+Y`. */
     plane: IAutoMovieModelAnchor;
+
+    /**
+     * Takes the smaller turn of either direction, as a rope end is tilted up or
+     * down to the hand. Absent, the turn runs counterclockwise only.
+     */
+    shortest?: true;
   }
 
   /** A place along a part and around its section. */
@@ -282,7 +316,9 @@ export namespace IAutoMovieModelAnchor {
     /**
      * Direction around the section in degrees, counterclockwise from its first
      * axis. Present, the origin lies on the surface; absent, on the spine with
-     * `+Y` along the section's first axis. A straight bar takes none.
+     * `+Y` along the section's first axis. On an `oval` it is the angle of its
+     * ellipse, `across * cos` along its X and `along * sin` along its Z. A
+     * `strut`, `plate` or line takes none.
      */
     angle?: number;
   }
@@ -309,10 +345,10 @@ export namespace IAutoMovieModelAnchor {
     from: IAutoMovieModelAnchor;
 
     /**
-     * Its direction in the model's axes at rest, of any nonzero length. Absent,
-     * the `+Y` of `from`.
+     * Its direction in the model's axes at rest, of any nonzero length, or the
+     * place it runs through. Absent, the `+Y` of `from`.
      */
-    toward?: IAutoMovieVector3;
+    toward?: IAutoMovieVector3 | IToward;
 
     /**
      * Where it ends: the first surface of the anchor's part that it enters, or
@@ -331,6 +367,12 @@ export namespace IAutoMovieModelAnchor {
      * y: 0.4 } }` is a height of 0.4 m.
      */
     plane: IAutoMovieModelAnchor;
+
+    /**
+     * Takes the whole line, so that the plane may also lie behind its start.
+     * Such a plane is refused when absent.
+     */
+    behind?: true;
   }
 
   /** The end of a line at a distance from a point. */
@@ -367,7 +409,10 @@ export namespace IAutoMovieModelAnchor {
     along?: IAutoMovieVector3 | "x" | "y" | "z" | IToward;
   }
 
-  /** The direction from the frame's origin, before `reach`, to another place. */
+  /**
+   * The direction from a frame's origin, before its `reach`, or from a line's
+   * start to another place.
+   */
   export interface IToward {
     /** Where it points; only its origin counts. */
     to: IAutoMovieModelAnchor;

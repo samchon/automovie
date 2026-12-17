@@ -2,7 +2,6 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeShoppingTrolley } from "../../vehicles/land/AutoMovieArchetypeShoppingTrolley";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
-import { boxBetween } from "../vehicle-structures/boxBetween";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CART_SIDES } from "./CART_SIDES";
@@ -48,17 +47,21 @@ function declareTrolley(
   const bar: number = -d.length / 2 + grip;
   const steel = { color: "#8a8d91" };
   const { parts, connections } = declareBoxes([
-    boxBetween("basket", [-half, half], [floor, rim], [back, d.length / 2], {
+    {
+      id: "basket",
+      size: [2 * half, rim - floor, d.length - 0.15],
+      on: placeCart(0, floor, back),
+      by: { y: "min", z: "min" },
       color: "#b9bcc0",
       density: 0.1,
-    }),
-    boxBetween(
-      "chassis",
-      [-half, half],
-      [d.wheelDiameter, d.wheelDiameter + 0.03],
-      [back, d.length / 2],
-      steel,
-    ),
+    },
+    {
+      id: "chassis",
+      size: [2 * half, 0.03, d.length - 0.15],
+      on: placeCart(0, d.wheelDiameter, back),
+      by: { y: "min", z: "min" },
+      ...steel,
+    },
   ]);
   return {
     parts: [

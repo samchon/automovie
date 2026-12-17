@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import type { IQuadrupedProportionsBodyMass } from "../../internal/quadruped-anatomy/IQuadrupedProportionsBodyMass";
+import type { IQuadrupedProportionsChain } from "../../internal/quadruped-anatomy/IQuadrupedProportionsChain";
 import type { IQuadrupedProportionsColors } from "../../internal/quadruped-anatomy/IQuadrupedProportionsColors";
 import type { IQuadrupedProportionsCroup } from "../../internal/quadruped-anatomy/IQuadrupedProportionsCroup";
 import type { IQuadrupedProportionsHead } from "../../internal/quadruped-anatomy/IQuadrupedProportionsHead";
@@ -166,6 +167,13 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * down toward the front.
      */
     stance: Readonly<IQuadrupedProportionsStance>;
+
+    /**
+     * A limb stated as a source rig's four bars instead of by `lengths` and
+     * `stance`. The compiler scales its bars by one factor until the sole meets
+     * the floor with the top joint at its height.
+     */
+    chains?: Readonly<Record<"fore" | "hind", Readonly<IQuadrupedProportionsChain>>>;
 
     /** The back's height as a fraction of the height at the withers. */
     back: number;

@@ -44,7 +44,7 @@ export namespace AutoMovieMotionHumanFoot {
   export function keep<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFoot.IKeep<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartFootPlant<Instant | "start"> {
-    return plant({
+    return plant<Instant | "start">({
       side: props.side,
       start: "start",
       end: props.end,

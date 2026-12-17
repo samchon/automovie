@@ -12,7 +12,6 @@ import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotion
 import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieHumanLimbGoal } from "../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanCustody } from "../custody/IAutoMovieMotionHumanCustody";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanEffectorHand } from "../templates/interaction/IAutoMovieMotionHumanEffectorHand";
@@ -61,15 +60,6 @@ export namespace IAutoMovieMotionHumanGrip {
 
     /** The elbow direction used while reaching the site. */
     elbow?: IAutoMovieMotionHumanReach.IArm<Instant>["elbow"];
-  }
-
-  /** A prepared mechanism operation and its action-local timing. */
-  export interface IOperation extends IAutoMovieMotionHumanPreparedPart {
-    /** The operator's final second. */
-    end: number;
-
-    /** The event at its decisive instant, when the operation names one. */
-    decisive?: string;
   }
 
   /**

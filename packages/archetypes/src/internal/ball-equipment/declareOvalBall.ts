@@ -35,12 +35,13 @@ export function declareOvalBall(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { x: -half, y: radius } },
-          to: { part: null, offset: { x: half, y: radius } },
+          from: { part: null, offset: { x: -half } },
+          to: { part: null, offset: { x: half } },
           round: true,
         },
       },
     ],
+    stands: true,
     sites: declareBallSites(diameter, diameter),
     physics: { mass, material: "composite", acoustic: "soft" },
   };

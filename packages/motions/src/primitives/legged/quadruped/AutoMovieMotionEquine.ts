@@ -616,15 +616,22 @@ export namespace AutoMovieMotionEquine {
         { ...key, share: 1 },
       ]);
     }
-    const halves: number = Math.max(1, Math.round(2 * props.hold));
-    return declareEquineAct(
-      props,
-      Array.from({ length: halves + 1 }, (_, index: number) => ({
-        posture: "stand" as const,
-        turns: { tail: [0, 0, index % 2 === 0 ? 30 : -30] as const },
-        share: index / halves,
-      })),
-    );
+    return {
+      ...declareEquineAct(props, [
+        { posture: "stand", share: 0 },
+        { posture: "stand", share: 1 },
+      ]),
+      shakes: [
+        {
+          links: ["tail"],
+          axis: "z",
+          rate: 1,
+          amplitude: 30,
+          start: props.start + props.entry,
+          end: props.start + props.entry + props.hold,
+        },
+      ],
+    };
   }
 
   /**

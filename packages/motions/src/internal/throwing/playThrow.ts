@@ -85,10 +85,10 @@ export function playThrow(
     },
     limbs: [
       byHand((hand) => {
-        const prop: string | undefined =
-          delivery.prop ?? context.entry.holds[hand];
         return AutoMovieMotionHumanCustody.prepareLaunch({
-          ...(prop === undefined ? {} : { prop }),
+          ...(delivery.prop === undefined
+            ? { holding: true as const }
+            : { prop: delivery.prop }),
           ...(implement === undefined ? {} : { from: implement }),
           ...(attitude === undefined ? {} : { attitude }),
           sides: [hand],

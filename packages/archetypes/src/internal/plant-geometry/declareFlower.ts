@@ -1,8 +1,6 @@
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
-  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
@@ -38,10 +36,6 @@ export function declareFlower(
     leafRise,
   } = FLOWER_PROPORTIONS;
   const half: number = (leafWidth * leaf) / 2;
-  const ids: readonly string[] = Array.from(
-    { length: leaves },
-    (_, k) => `leaf-${k}`,
-  );
   return {
     id,
     name: "flower",
@@ -70,23 +64,22 @@ export function declareFlower(
           height: discThickness,
         },
       },
-      ...ids.map(
-        (part): IAutoMovieModelElement => ({
-          id: part,
-          color: "#4f7a35",
-          shape: {
-            type: "extrusion",
-            outer: [
-              { x: 0, y: stemRadius },
-              { x: half, y: leafWidest * leaf },
-              { x: 0, y: leaf },
-              { x: -half, y: leafWidest * leaf },
-            ],
-            depth: leafThickness,
-          },
-        }),
-      ),
+      {
+        id: "leaf",
+        color: "#4f7a35",
+        shape: {
+          type: "extrusion",
+          outer: [
+            { x: 0, y: stemRadius },
+            { x: half, y: leafWidest * leaf },
+            { x: 0, y: leaf },
+            { x: -half, y: leafWidest * leaf },
+          ],
+          depth: leafThickness,
+        },
+      },
     ],
+    repeats: [{ parts: ["leaf"], course: { type: "circle" }, count: leaves }],
     connections: [
       { parent: { part: null }, child: { part: "stem", align: { y: "min" } } },
       {
@@ -101,12 +94,10 @@ export function declareFlower(
         parent: { part: "rays", align: { y: "max" } },
         child: { part: "disc", align: { y: "min" } },
       },
-      ...ids.map(
-        (part, k): IAutoMovieModelConnection => ({
-          parent: { part: null, turn: { y: (360 * k) / leaves } },
-          child: { part, align: { z: "max" }, turn: { x: leafRise - 90 } },
-        }),
-      ),
+      {
+        parent: { part: null },
+        child: { part: "leaf", align: { z: "max" }, turn: { x: leafRise - 90 } },
+      },
     ],
     joints: [
       {

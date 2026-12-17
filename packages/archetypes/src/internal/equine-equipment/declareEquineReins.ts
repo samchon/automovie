@@ -1,7 +1,9 @@
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
+import { EQUINE_SADDLE_BEHIND } from "./EQUINE_SADDLE_BEHIND";
 import { EQUINE_SADDLE_HELD } from "./EQUINE_SADDLE_HELD";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
+import { placeEquineBack } from "./placeEquineBack";
 import { placeEquineMouth } from "./placeEquineMouth";
 
 /**
@@ -9,7 +11,7 @@ import { placeEquineMouth } from "./placeEquineMouth";
  * above the withers. The held run stays on the line as the head moves.
  */
 export function declareEquineReins(props: IEquineTackProps): IEquineTackForm {
-  const { d, back, shoulder } = props;
+  const { d } = props;
   const bit: number = 0.05 * d.withersHeight;
   return {
     sites: EQUINE_HARNESS_SIDES.map(([side, sign]) => ({
@@ -17,8 +19,12 @@ export function declareEquineReins(props: IEquineTackProps): IEquineTackForm {
       kind: "rein",
       symmetry: "round",
       at: {
-        part: null,
-        offset: { x: sign * 0.08, y: back + 0.15, z: shoulder - 0.1 },
+        // 0.1 m short of the plane of the shoulder joints.
+        ...placeEquineBack({
+          x: sign * 0.08,
+          y: 0.15,
+          z: EQUINE_SADDLE_BEHIND - 0.1,
+        }),
         facing: {
           out: { x: 0, y: 1, z: 0 },
           along: { to: placeEquineMouth(props, sign * bit) },

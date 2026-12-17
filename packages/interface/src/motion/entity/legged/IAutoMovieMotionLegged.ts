@@ -311,7 +311,7 @@ export namespace IAutoMovieMotionLegged {
     Pair extends string = "fore" | "hind",
   > extends IAutoMovieMotionLegged.IProps<Gait, Effector, Pair> {
     /**
-     * The entity moved, such as `AutoMovieArchetypeQuadrupedEntity.of`'s: an
+     * The entity moved, such as a quadruped model's own `entity`: an
      * effector for each of the table's limbs, of the same id, whose chain runs
      * root to tip down to the link that carries it, every link of the chain on
      * a spherical joint under the chain's first link's parent.
@@ -351,7 +351,7 @@ export namespace IAutoMovieMotionLegged {
      * forks nowhere and holds no `neck`. Each link's segment runs from its
      * joint to the next link's; the last link's runs to twice its centre of
      * mass, so the last link needs a body whose centre of mass lies away
-     * from its joint, as `AutoMovieArchetypeQuadrupedEntity.of` gives it.
+     * from its joint, as a quadruped model's own `entity` gives it.
      *
      * The tail trails its accelerating parent as a chain of damped uniform
      * rods: each joint swings at the natural angular frequency

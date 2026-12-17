@@ -25,7 +25,9 @@ export function declareWeaponRack(
   const { width, depth, height, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeWeaponRack.Dimension, number>
   >;
-  const bay: number = (width - 2 * WEAPON_RACK_POST) / WEAPON_RACK_SLOTS;
+  // The bays share the length between the posts, half a step from each.
+  const between: number = width - 2 * WEAPON_RACK_POST;
+  const bay: number = between / WEAPON_RACK_SLOTS;
   const posts = [
     { id: "leftPost", end: "min", inset: WEAPON_RACK_POST / 2 },
     { id: "rightPost", end: "max", inset: -WEAPON_RACK_POST / 2 },
@@ -86,12 +88,22 @@ export function declareWeaponRack(
       (
         slot,
       ): IAutoMovieModelSite<AutoMovieArchetypeWeaponRack.Affordance>[] => {
-        const x: number = bay * (slot - (WEAPON_RACK_SLOTS + 1) / 2);
+        const spread = {
+          index: slot - 1,
+          count: WEAPON_RACK_SLOTS,
+          course: {
+            type: "line",
+            along: "x",
+            align: "center",
+            length: between,
+            space: "around",
+          },
+        } as const;
         return [
           {
             id: `slot${slot}`,
             kind: "surface",
-            at: { part: "base", align: { y: "max" }, offset: { x } },
+            at: { part: "base", align: { y: "max" }, spread },
             width: bay,
             depth,
           },
@@ -101,7 +113,7 @@ export function declareWeaponRack(
             at: {
               part: "rail",
               align: { z: "max" },
-              offset: { x },
+              spread,
               facing: { out: { x: 0, y: 0, z: 1 } },
             },
           },

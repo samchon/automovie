@@ -245,7 +245,8 @@ export function playFaceTask(
   /** The time of the repetitions at the face. */
   function strokes(): IAutoMovieMotionHumanPhases.Length {
     if (still) return 0;
-    if (form.seconds !== undefined) return count * form.seconds;
+    if (form.seconds !== undefined)
+      return { type: "part", of: form.seconds, share: count };
     return timed((side) => {
       const from: IAutoMovieMotionHumanEffectorGoal = goal(
         side,

@@ -2,6 +2,7 @@ import type { IAutoMovieMotionLegged } from "../../entity/legged/IAutoMovieMotio
 import type { IAutoMovieMotionLeggedAttention } from "../../entity/legged/IAutoMovieMotionLeggedAttention";
 import type { IAutoMovieMotionLeggedBreath } from "../../entity/legged/IAutoMovieMotionLeggedBreath";
 import type { IAutoMovieMotionLeggedFigure } from "../../entity/legged/IAutoMovieMotionLeggedFigure";
+import type { IAutoMovieMotionLeggedFooting } from "../../entity/legged/IAutoMovieMotionLeggedFooting";
 import type { IAutoMovieMotionLeggedLameness } from "../../entity/legged/IAutoMovieMotionLeggedLameness";
 import type { IAutoMovieMotionLeggedPull } from "../../entity/legged/IAutoMovieMotionLeggedPull";
 import type { IAutoMovieMotionLeggedTwitch } from "../../entity/legged/IAutoMovieMotionLeggedTwitch";
@@ -39,6 +40,12 @@ export interface IAutoMovieMotionMovementLegged
 
   /** Its breathing; none shown when absent. */
   readonly breath?: IAutoMovieMotionLeggedBreath;
+
+  /**
+   * Ground that gives way under its feet, poles its swing clears and extra
+   * swing height; firm and clear when absent.
+   */
+  readonly footing?: IAutoMovieMotionLeggedFooting;
 
   /** The load it draws; none when absent. */
   readonly pull?: IAutoMovieMotionLeggedPull;

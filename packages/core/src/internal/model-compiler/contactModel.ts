@@ -2,6 +2,8 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieConstraintViolation,
   IAutoMovieModelAnchor,
+  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -100,10 +102,18 @@ export function contactModel(
       );
       const carried: string[] = parts.get(joint.id) ?? [];
       if (joint.kind === "ball") {
+        const above: IAutoMovieModelJoint | IAutoMovieModelSite | undefined =
+          context.contacts.get(hosts.get(joint.id) ?? "");
         balls.push({
           id: joint.id,
           frame,
-          joint: createModelBall(joint, frame.rotation),
+          joint: createModelBall(
+            joint,
+            frame.rotation,
+            above?.kind === "ball"
+              ? placeModelAnchor(context, above.at).rotation
+              : null,
+          ),
           parts: carried,
         });
         return;

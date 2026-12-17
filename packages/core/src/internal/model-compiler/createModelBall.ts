@@ -10,6 +10,7 @@ import { inverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { normalizeSurfaceFrame } from "../surface-placement/normalizeSurfaceFrame";
 import { UP } from "../vectors/vector3/UP";
+import { limitModelBall } from "./limitModelBall";
 
 /**
  * A ball joint's axes in its own frame and its ranges.
@@ -21,11 +22,14 @@ import { UP } from "../vectors/vector3/UP";
  * `z_dir`.
  *
  * @param rotation The joint's frame at rest in the model.
- * @throws {Error} If the lateral direction runs along the bone.
+ * @param above That of the ball joint it rides, or `null`.
+ * @throws {Error} If the lateral direction runs along the bone, or a measured
+ *   limit cannot be read, {@link limitModelBall}.
  */
 export function createModelBall(
   joint: IAutoMovieModelJointBall,
   rotation: IAutoMovieQuaternion,
+  above: IAutoMovieQuaternion | null,
 ): IAutoMovieJointSpherical {
   const { lateral, flexion, abduction, twist } = joint;
   const frame: IAutoMovieSweepFrame = normalizeSurfaceFrame({
@@ -46,7 +50,15 @@ export function createModelBall(
         : {
             type: "clinical",
             constraint: {
-              flexion: range(flexion),
+              flexion:
+                flexion !== undefined && "type" in flexion
+                  ? limitModelBall(
+                      flexion,
+                      lateral,
+                      rotateVector(rotation, UP),
+                      above === null ? null : rotateVector(above, UP),
+                    )
+                  : range(flexion),
               abduction: range(abduction),
               twist: range(twist),
             },

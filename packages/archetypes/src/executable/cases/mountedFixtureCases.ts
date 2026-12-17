@@ -1,0 +1,639 @@
+import { AutoMovieArchetypeBar } from "../../architecture/structure/AutoMovieArchetypeBar";
+import { AutoMovieArchetypeBellFrame } from "../../architecture/structure/AutoMovieArchetypeBellFrame";
+import { AutoMovieArchetypeBin } from "../../architecture/structure/AutoMovieArchetypeBin";
+import { AutoMovieArchetypeBoard } from "../../architecture/structure/AutoMovieArchetypeBoard";
+import { AutoMovieArchetypeControl } from "../../architecture/interior/AutoMovieArchetypeControl";
+import { AutoMovieArchetypeLoadingTower } from "../../architecture/structure/AutoMovieArchetypeLoadingTower";
+import { AutoMovieArchetypeMirror } from "../../architecture/interior/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeRoundabout } from "../../architecture/structure/AutoMovieArchetypeRoundabout";
+import { AutoMovieArchetypeSeesaw } from "../../architecture/structure/AutoMovieArchetypeSeesaw";
+import { AutoMovieArchetypeSwing } from "../../architecture/structure/AutoMovieArchetypeSwing";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+import { placedAt } from "./internal/placedAt";
+
+/** An inch, metres. */
+const INCH: number = 0.0254;
+
+/** A millimetre, the tolerance for a placed contact. */
+const MM: number = 1e-3;
+
+/** The seesaw's beam, taken from a 3 m seesaw. */
+function beam(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
+  const seesaw = AutoMovieArchetypeSeesaw.create({ length: 3 });
+  return seesaw.success
+    ? { success: true, value: AutoMovieArchetypeSeesaw.beam(seesaw.value) }
+    : seesaw;
+}
+
+/** The swing's seat, taken from a swing of these dimensions. */
+function seat(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
+  const swing = AutoMovieArchetypeSwing.create({
+    pivot: 2.4,
+    clearance: 0.4,
+    seatWidth: 0.45,
+    seatDepth: 0.17,
+    grip: 0.6,
+  });
+  return swing.success
+    ? { success: true, value: AutoMovieArchetypeSwing.seat(swing.value) }
+    : swing;
+}
+
+/** The roundabout's disc, taken from a 1.5 m radius, 0.3 m high roundabout. */
+function disc(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
+  const roundabout = AutoMovieArchetypeRoundabout.create({
+    radius: 1.5,
+    height: 0.3,
+  });
+  return roundabout.success
+    ? {
+        success: true,
+        value: AutoMovieArchetypeRoundabout.disc(roundabout.value),
+      }
+    : roundabout;
+}
+
+/** The directions a site's axis makes with the model's, in degrees. */
+function facing(
+  site: string,
+  axis: "x" | "y" | "z",
+  to: "x" | "y" | "z",
+  degrees: number,
+): IArchetypePromise {
+  return {
+    name: `${site}'s ${axis} axis is ${degrees} degrees from the model's ${to}`,
+    read: { type: "angle", from: { site, axis }, to },
+    equals: degrees,
+    within: 1e-6,
+  };
+}
+
+/** A slab's walking surface lies level on its top face and spans its plan. */
+function onSlab(slab: string, site: string): IArchetypePromise[] {
+  return [
+    {
+      name: `${site} lies level on the top face of ${slab}`,
+      read: {
+        type: "distance",
+        from: { parts: [slab], align: { y: "max" } },
+        to: { site },
+        along: "y",
+      },
+      equals: 0,
+      within: 1e-9,
+    },
+    ...(["x", "z"] as const).flatMap((axis): IArchetypePromise[] => [
+      {
+        name: `${site} is centred on ${slab} along ${axis}`,
+        read: {
+          type: "distance",
+          from: { parts: [slab] },
+          to: { site },
+          along: axis,
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ]),
+    {
+      name: `${site} spans ${slab} across`,
+      read: { type: "size", site, of: "width" },
+      equals: { read: { type: "extent", parts: [slab], along: "x" } },
+      within: 1e-9,
+    },
+    {
+      name: `${site} spans ${slab} along`,
+      read: { type: "size", site, of: "depth" },
+      equals: { read: { type: "extent", parts: [slab], along: "z" } },
+      within: 1e-9,
+    },
+    facing(site, "y", "y", 0),
+    facing(site, "x", "x", 0),
+  ];
+}
+
+/** Two parts meet end to end along `z` and top out at the same height. */
+function meets(from: string, to: string): IArchetypePromise[] {
+  return [
+    {
+      name: `${from} ends where ${to} begins`,
+      read: {
+        type: "distance",
+        from: { parts: [from], align: { z: "max" } },
+        to: { parts: [to], align: { z: "min" } },
+        along: "z",
+      },
+      equals: 0,
+      within: 1e-9,
+    },
+    {
+      name: `${from} and ${to} top out at one height`,
+      read: {
+        type: "distance",
+        from: { parts: [from], align: { y: "max" } },
+        to: { parts: [to], align: { y: "max" } },
+        along: "y",
+      },
+      equals: 0,
+      within: 1e-9,
+    },
+  ];
+}
+
+const DUMPSTER_FRONT: number = (40 + 15 / 16) * INCH;
+const DUMPSTER_BACK: number = (45 + 1 / 4) * INCH;
+const DUMPSTER_DEPTH: number = (39 + 3 / 4) * INCH;
+const LEVER_RISE: number = (20 * Math.PI) / 180;
+
+/** The mounted and playground fixtures' cases. */
+export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
+  "seesaw-beam-seats": {
+    create: beam,
+    promises: [
+      // A 3 m beam: the seats run 0.3 m in from each end, their front edges
+      // inboard, each rider facing the pivot.
+      ...placedAt("frontSeat", { x: 0, y: 0.08, z: 1.2 }),
+      ...placedAt("rearSeat", { x: 0, y: 0.08, z: -1.2 }),
+      facing("frontSeat", "z", "z", 180),
+      facing("rearSeat", "z", "z", 0),
+      facing("frontSeat", "y", "y", 0),
+      facing("rearSeat", "y", "y", 0),
+      // Each handle is 0.3 m inboard of its seat and 0.45 m above it, 0.12 m to
+      // the rider's own left and right.
+      ...placedAt("frontLeftHandle", { x: -0.12, y: 0.53, z: 1.05 }),
+      ...placedAt("frontRightHandle", { x: 0.12, y: 0.53, z: 1.05 }),
+      ...placedAt("rearLeftHandle", { x: 0.12, y: 0.53, z: -1.05 }),
+      ...placedAt("rearRightHandle", { x: -0.12, y: 0.53, z: -1.05 }),
+    ],
+  },
+  "swing-seat-chains": {
+    create: seat,
+    promises: [
+      {
+        name: "the seat hangs its pivot height less its clearance below the pivot",
+        read: { type: "dimension", id: "length" },
+        equals: 2,
+        within: 1e-12,
+      },
+      // The seat contact sits at the middle of its front edge, +Z the way the
+      // sitter faces.
+      ...placedAt("seat", { x: 0, y: -2, z: 0.085 }),
+      facing("seat", "z", "z", 0),
+      {
+        name: "the seat is as wide as the swing says",
+        read: { type: "size", site: "seat", of: "width" },
+        equals: 0.45,
+        within: 1e-12,
+      },
+      {
+        name: "the seat is as deep as the swing says",
+        read: { type: "size", site: "seat", of: "depth" },
+        equals: 0.17,
+        within: 1e-12,
+      },
+      // The chains are gripped the swing's grip height above the seat, at its
+      // sides.
+      ...placedAt("leftChain", { x: 0.225, y: -1.4, z: 0 }),
+      ...placedAt("rightChain", { x: -0.225, y: -1.4, z: 0 }),
+    ],
+  },
+  "roundabout-disc-bars": {
+    create: disc,
+    promises: [
+      // Four grab bars a quarter turn apart from +Z toward +X, 1.4 m out and
+      // 1 m over the ground, whose contact faces out along its radius with its
+      // line upright.
+      ...placedAt("bar0", { x: 0, y: 1, z: 1.4 }),
+      ...placedAt("bar1", { x: 1.4, y: 1, z: 0 }),
+      ...placedAt("bar2", { x: 0, y: 1, z: -1.4 }),
+      ...placedAt("bar3", { x: -1.4, y: 1, z: 0 }),
+      facing("bar0", "y", "z", 0),
+      facing("bar1", "y", "x", 0),
+      facing("bar2", "y", "z", 180),
+      facing("bar3", "y", "x", 180),
+      ...["bar0", "bar1", "bar2", "bar3"].map((bar) => facing(bar, "x", "y", 0)),
+      ...placedAt("platform", { x: 0, y: 0.3, z: 0 }),
+    ],
+  },
+  "bar-high": {
+    // FIG Apparatus Norms: upper edge 280 cm, a 2.8 cm bar 240 cm between the
+    // attachments.
+    create: () => AutoMovieArchetypeBar.create({ kind: "high", height: 2.8 }),
+    promises: [
+      ...placedAt("bar", { y: 2.8 - 0.014 }),
+      {
+        name: "the bar is 2.4 m between its attachments",
+        read: { type: "size", site: "bar", of: "length" },
+        equals: 2.4,
+      },
+      {
+        name: "the bar is 2.8 cm thick",
+        read: { type: "size", site: "bar", of: "aperture" },
+        equals: 0.028,
+      },
+    ],
+  },
+  ...Object.fromEntries(
+    (
+      [
+        // 604.5: at least 36 in on the rear wall and 42 in on the side wall.
+        ["rear", 0.915],
+        ["side", 1.065],
+      ] as const
+    ).map(([wall, length]): [string, IArchetypeCase] => [
+      `bar-grab-${wall}`,
+      {
+        create: () =>
+          AutoMovieArchetypeBar.create({
+            kind: "grab",
+            wall,
+            diameter: 0.04,
+            height: 0.9,
+          }),
+        promises: [
+          {
+            name: `the ${wall}-wall grab bar has its wall's least length`,
+            read: { type: "size", site: "bar", of: "length" },
+            equals: length,
+          },
+          // 609.4: the top of the gripping surface at the authored height.
+          ...placedAt("bar", { y: 0.9 - 0.02 }),
+          // 609.3: each support runs from the bar's axis back to the wall 38 mm
+          // behind its back face.
+          ...["support-left", "support-right"].flatMap(
+            (support): IArchetypePromise[] => [
+              {
+                name: `${support} runs from the bar's axis`,
+                read: {
+                  type: "distance",
+                  from: { site: "bar" },
+                  to: { parts: [support], align: { z: "max" } },
+                  along: "z",
+                },
+                equals: 0,
+              },
+              {
+                name: `${support} reaches the wall 38 mm behind the bar's back face`,
+                read: { type: "extent", parts: [support], along: "z" },
+                equals: 0.038 + 0.02,
+              },
+            ],
+          ),
+        ],
+      },
+    ]),
+  ),
+  "bin-wheelie-240": {
+    // SULO 240 litre: bin depth 660 mm, total depth 730 mm, bin height 990 mm,
+    // handle 400 mm, 12.5 kg; the lid hinges at the back edge of its 1060 mm top.
+    create: () =>
+      AutoMovieArchetypeBin.create({ kind: "wheelieBin", model: "240L" }),
+    promises: [
+      ...placedAt("handle", { x: 0, y: 0.99, z: 0.33 - 0.73 }),
+      {
+        name: "the handle is 400 mm wide",
+        read: { type: "size", site: "handle", of: "length" },
+        equals: 0.4,
+      },
+      ...placedAt("lid", { x: 0, y: 1.06, z: -0.33 }),
+      {
+        name: "the bin weighs 12.5 kg",
+        read: { type: "mass" },
+        equals: 12.5,
+      },
+    ],
+  },
+  "bin-dumpster-2yd": {
+    // Wastequip 2 yd: the lid hinges at the mean of the front and back heights.
+    create: () => AutoMovieArchetypeBin.create({ kind: "dumpster", model: "2yd" }),
+    promises: [
+      ...placedAt("lid", {
+        x: 0,
+        y: (DUMPSTER_FRONT + DUMPSTER_BACK) / 2,
+        z: -DUMPSTER_DEPTH / 2,
+      }),
+      ...placedAt("front", {
+        x: 0,
+        y: DUMPSTER_FRONT / 2,
+        z: DUMPSTER_DEPTH / 2,
+      }),
+      {
+        name: "the dumpster weighs 505 lb",
+        read: { type: "mass" },
+        equals: 505 * 0.45359237,
+      },
+    ],
+  },
+  "board-whiteboard": {
+    create: () => AutoMovieArchetypeBoard.create({ kind: "whiteboard" }, 3),
+    promises: [
+      {
+        name: "a whiteboard's base hangs at 915 mm",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["board"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0.915,
+        within: MM,
+      },
+      {
+        name: "its tray stands 3 1/8 in out",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "tray" },
+          along: "z",
+        },
+        equals: (3 + 1 / 8) * INCH,
+        within: MM,
+      },
+    ],
+  },
+  "board-blackboard": {
+    create: () => AutoMovieArchetypeBoard.create({ kind: "blackboard" }, 3),
+    promises: [
+      {
+        name: "a blackboard's base stands on the floor line",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["board"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: MM,
+      },
+    ],
+  },
+  "control-lever-80": {
+    // DIN 6337 80 mm lever: hub b 14.5 mm along the bore, ball d5 20 mm, 53 g,
+    // its ball its length l1 from the hub, risen 20 degrees off the panel.
+    create: () =>
+      AutoMovieArchetypeControl.create({ kind: "lever", lever: "80", height: 1 }),
+    promises: [
+      ...placedAt("knob", {
+        x: 0,
+        y: 1 + 0.08 * Math.cos(LEVER_RISE),
+        z: 0.0145 / 2 + 0.08 * Math.sin(LEVER_RISE),
+      }),
+      ...placedAt("shaft", { x: 0, y: 1, z: 0 }),
+      {
+        name: "the ball is 20 mm across",
+        read: { type: "size", site: "knob", of: "aperture" },
+        equals: 0.02,
+      },
+      { name: "the lever weighs 53 g", read: { type: "mass" }, equals: 0.053 },
+    ],
+  },
+  "control-selector-dial": {
+    // Harmony XB4 selector head: 27 mm proud, 45 degrees each way, 40 g.
+    create: () => AutoMovieArchetypeControl.create({ kind: "dial", height: 1 }),
+    promises: [
+      ...placedAt("dial", { x: 0, y: 1, z: 0.027 }),
+      {
+        name: "the head turns 45 degrees one way",
+        read: { type: "size", site: "dial", of: "travel" },
+        equals: 45,
+      },
+      {
+        name: "and 45 degrees the other",
+        read: { type: "size", site: "dial", of: "reverse" },
+        equals: 45,
+      },
+      { name: "the selector weighs 40 g", read: { type: "mass" }, equals: 0.04 },
+    ],
+  },
+  "mirror-wall": {
+    create: () => AutoMovieArchetypeMirror.create({ kind: "wall" }, 3),
+    promises: [
+      {
+        name: "the glass's bottom edge hangs at the ADA's 40 in",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["face"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 40 * INCH,
+        within: MM,
+      },
+      {
+        name: "its face stands 3/4 in off the wall",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "face" },
+          along: "z",
+        },
+        equals: 0.75 * INCH,
+        within: MM,
+      },
+    ],
+  },
+  "mirror-cheval": {
+    // IKEA IKORNNES: 52 by 167 by 52 cm.
+    create: () => AutoMovieArchetypeMirror.create({ kind: "cheval" }, 3),
+    promises: (["x", "y", "z"] as const).map(
+      (axis, k): IArchetypePromise => ({
+        name: `the cheval mirror is ${[0.52, 1.67, 0.52][k]} m along ${axis}`,
+        read: { type: "extent", along: axis },
+        equals: [0.52, 1.67, 0.52][k],
+        within: MM,
+      }),
+    ),
+  },
+  "bell-frame": {
+    create: () => AutoMovieArchetypeBellFrame.create({}, 71),
+    promises: [
+      {
+        name: "the front step lies on the plinth's top",
+        read: {
+          type: "distance",
+          from: { parts: ["plinth"], align: { y: "max" } },
+          to: { site: "step" },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the front step spans the plinth across",
+        read: { type: "size", site: "step", of: "width" },
+        equals: { read: { type: "extent", parts: ["plinth"], along: "x" } },
+        within: 1e-9,
+      },
+      {
+        name: "the front step is centred across the plinth",
+        read: {
+          type: "distance",
+          from: { parts: ["plinth"] },
+          to: { site: "step" },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the front step starts where the front posts end",
+        read: {
+          type: "distance",
+          from: { parts: ["post--1-1", "post-1-1"], align: { z: "max" } },
+          to: { site: "step" },
+          along: "z",
+        },
+        equals: { read: { type: "size", site: "step", of: "depth" }, times: 0.5 },
+        within: 1e-9,
+      },
+      {
+        name: "the front step ends at the plinth's front",
+        read: {
+          type: "distance",
+          from: { site: "step" },
+          to: { parts: ["plinth"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: { read: { type: "size", site: "step", of: "depth" }, times: 0.5 },
+        within: 1e-9,
+      },
+      {
+        name: "the frame stands on the ground, its plinth the lowest part",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["plinth"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the frame stands on the ground",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the canopy tops the frame",
+        read: {
+          type: "distance",
+          from: { parts: ["canopy"], align: { y: "max" } },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the canopy stands over the bell's shoulder",
+        read: {
+          type: "distance",
+          from: { parts: ["bell-shoulder"], align: { y: "max" } },
+          to: { parts: ["canopy"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0,
+      },
+      {
+        name: "the bell flares wider than its shoulder",
+        read: { type: "extent", parts: ["bell-flare"], along: "x" },
+        least: { read: { type: "extent", parts: ["bell-shoulder"], along: "x" } },
+      },
+      {
+        name: "the clapper hangs above the plinth",
+        read: {
+          type: "distance",
+          from: { parts: ["plinth"], align: { y: "max" } },
+          to: { parts: ["clapper"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0,
+      },
+    ],
+  },
+  "loading-tower": {
+    create: () => AutoMovieArchetypeLoadingTower.create({}, 3),
+    promises: [
+      ...onSlab("boarding", "boarding"),
+      ...onSlab("platform", "platform"),
+      ...onSlab("gangway", "gangway"),
+      ...meets("boarding", "lower-floor"),
+      ...meets("platform", "gangway"),
+      {
+        name: "the door's clear opening starts at the left front jamb",
+        read: {
+          type: "distance",
+          from: { parts: ["front-jamb-left"], align: { x: "max" } },
+          to: { site: "door" },
+          along: "x",
+        },
+        equals: { read: { type: "size", site: "door", of: "width" }, times: 0.5 },
+        within: 1e-9,
+      },
+      {
+        name: "and ends at the right front jamb",
+        read: {
+          type: "distance",
+          from: { site: "door" },
+          to: { parts: ["front-jamb-right"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: { read: { type: "size", site: "door", of: "width" }, times: 0.5 },
+        within: 1e-9,
+      },
+      {
+        name: "the door's clear height reaches the lintel",
+        read: {
+          type: "distance",
+          from: { site: "door" },
+          to: { parts: ["door-lintel"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: { read: { type: "size", site: "door", of: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the door's threshold is the platform's top",
+        read: {
+          type: "distance",
+          from: { parts: ["platform"], align: { y: "max" } },
+          to: { site: "door" },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the door's threshold is at the gangway's near end",
+        read: {
+          type: "distance",
+          from: { parts: ["gangway"], align: { z: "min" } },
+          to: { site: "door" },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      facing("door", "z", "z", 0),
+      {
+        name: "the wheels stand on the ground",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+};

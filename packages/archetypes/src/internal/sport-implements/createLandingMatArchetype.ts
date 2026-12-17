@@ -16,7 +16,7 @@ export function createLandingMatArchetype(
   AutoMovieArchetypeLandingMat.Dimension
 > {
   const layouts = LANDING_MAT_LAYOUTS.poleVault!;
-  const dimensions =AutoMovieCoreModelCompiler.draw<
+  const dimensions = AutoMovieCoreModelCompiler.draw<
     AutoMovieArchetypeLandingMat.Dimension,
     {
       kind: AutoMovieArchetypeLandingMat.Kind;

@@ -2,7 +2,6 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCarriage } from "../../vehicles/land/AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
-import { boxBetween } from "../vehicle-structures/boxBetween";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
@@ -46,14 +45,10 @@ function declareCarriage(
   // The body runs from the rear to behind the front wheels' reach, between the
   // rear wheels, with a door midway along each side.
   const rear: number = (d.wheelbase - d.length) / 2;
-  const ahead: number = d.wheelbase - front - 0.05;
+  const long: number = d.wheelbase - front - 0.05 - rear;
   const half: number = track / 2 - 0.15;
-  const middle: number = (rear + ahead) / 2;
-  const hinge: number = middle + door.width / 2;
-  const latch: number = middle - door.width / 2;
+  const wall: number = d.height - floor;
   const paint = { color: AutoMovieArchetypeCart.COLORS.coachPaint };
-  const across = [-half, half] as const;
-  const wall = [floor, d.height] as const;
   return [
     ...declareCartGear({
       wheelbase: d.wheelbase,
@@ -66,44 +61,87 @@ function declareCarriage(
     }),
     {
       ...declareBoxes([
-        boxBetween("body-floor", across, [floor - 0.05, floor], [rear, ahead], paint),
-        boxBetween(
-          "body-roof",
-          across,
-          [d.height - 0.05, d.height],
-          [rear, ahead],
-          paint,
-        ),
-        boxBetween("body-back", across, wall, [rear - 0.02, rear + 0.02], paint),
-        boxBetween("body-front", across, wall, [ahead - 0.02, ahead + 0.02], paint),
+        {
+          id: "body-floor",
+          size: [2 * half, 0.05, long],
+          on: placeCart(0, floor, rear),
+          by: { y: "max", z: "min" },
+          ...paint,
+        },
+        {
+          id: "body-roof",
+          size: [2 * half, 0.05, long],
+          on: placeCart(0, d.height, rear),
+          by: { y: "max", z: "min" },
+          ...paint,
+        },
+        {
+          // Walls stand on the floor's top, centred on its rear and front ends.
+          id: "body-back",
+          size: [2 * half, wall, 0.04],
+          on: { part: "body-floor", align: { y: "max", z: "min" } },
+          by: { y: "min" },
+          ...paint,
+        },
+        {
+          id: "body-front",
+          size: [2 * half, wall, 0.04],
+          on: { part: "body-floor", align: { y: "max", z: "max" } },
+          by: { y: "min" },
+          ...paint,
+        },
         ...CART_SIDES.flatMap(({ side, sign }): IBoxRow[] => {
-          const skin = [sign * half - 0.02, sign * half + 0.02] as const;
+          const edge = sign > 0 ? "max" : "min";
           return [
-            boxBetween(`body-${side}-front`, skin, wall, [hinge, ahead], paint),
-            boxBetween(`body-${side}-back`, skin, wall, [rear, latch], paint),
-            boxBetween(
-              `door-${side}`,
-              skin,
-              [floor, floor + door.height],
-              [latch, hinge],
-              paint,
-            ),
+            {
+              id: `body-${side}-front`,
+              size: [0.04, wall, (long - door.width) / 2],
+              on: {
+                part: "body-floor",
+                align: { x: edge, y: "max", z: "max" },
+              },
+              by: { y: "min", z: "max" },
+              ...paint,
+            },
+            {
+              id: `body-${side}-back`,
+              size: [0.04, wall, (long - door.width) / 2],
+              on: {
+                part: "body-floor",
+                align: { x: edge, y: "max", z: "min" },
+              },
+              by: { y: "min", z: "min" },
+              ...paint,
+            },
+            {
+              // Midway along the side.
+              id: `door-${side}`,
+              size: [0.04, door.height, door.width],
+              on: { part: "body-floor", align: { x: edge, y: "max" } },
+              by: { y: "min" },
+              ...paint,
+            },
           ];
         }),
-        boxBetween(
-          "seat",
-          [0.05 - half, half - 0.05],
-          [floor, floor + seat],
-          [rear + 0.05, rear + 0.55],
-          { color: AutoMovieArchetypeCart.COLORS.cloth, density: 0.2 },
-        ),
-        boxBetween(
-          "box",
-          [-0.5, 0.5],
-          [box - 0.3, box],
-          [d.wheelbase - 0.225, d.wheelbase + 0.225],
-          paint,
-        ),
+        {
+          id: "seat",
+          size: [2 * half - 0.1, seat, 0.5],
+          on: {
+            part: "body-floor",
+            align: { y: "max", z: "min" },
+            offset: { z: 0.05 },
+          },
+          by: { y: "min", z: "min" },
+          color: AutoMovieArchetypeCart.COLORS.cloth,
+          density: 0.2,
+        },
+        {
+          id: "box",
+          size: [1, 0.3, 0.45],
+          on: placeCart(0, box, d.wheelbase),
+          by: { y: "max" },
+          ...paint,
+        },
       ]),
       joints: CART_SIDES.map(({ side, sign }) => ({
         id: `${side}Door`,
@@ -140,7 +178,8 @@ function declareCarriage(
           id: `${side}Aperture` as const,
           kind: "aperture" as const,
           at: {
-            ...placeCart(sign * half, floor, middle),
+            part: "body-floor",
+            align: { x: sign > 0 ? "max" : "min", y: "max" } as const,
             facing: {
               out: { x: 0, y: 1, z: 0 },
               along: { x: 0, y: 0, z: sign },

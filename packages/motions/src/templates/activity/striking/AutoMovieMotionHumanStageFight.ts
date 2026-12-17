@@ -10,7 +10,6 @@ import type {
 import { playPropCue } from "../../../internal/striking-actions/playPropCue";
 import { playStageProp } from "../../../internal/striking-actions/playStageProp";
 import { HUMAN_STAGE_TOUCH } from "../../../internal/touch-contact/HUMAN_STAGE_TOUCH";
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanTouch } from "../../interaction/touch/AutoMovieMotionHumanTouch";
 import { AutoMovieMotionHumanStrike } from "./AutoMovieMotionHumanStrike";
 
@@ -74,7 +73,7 @@ export namespace AutoMovieMotionHumanStageFight {
       params: {
         ...context.params,
         ...HUMAN_STAGE_TOUCH.slap,
-        hand: AutoMovieMotionHumanDominance.hand(context, context.params.hand),
+        hand: context.params.hand ?? { type: "dominant", limb: "hand" },
       },
     });
   }
@@ -94,7 +93,7 @@ export namespace AutoMovieMotionHumanStageFight {
       params: {
         ...context.params,
         ...HUMAN_STAGE_TOUCH.backhand,
-        hand: AutoMovieMotionHumanDominance.hand(context, context.params.hand),
+        hand: context.params.hand ?? { type: "dominant", limb: "hand" },
       },
     });
   }
@@ -114,7 +113,7 @@ export namespace AutoMovieMotionHumanStageFight {
       params: {
         ...context.params,
         ...HUMAN_STAGE_TOUCH.poke,
-        hand: AutoMovieMotionHumanDominance.hand(context, context.params.hand),
+        hand: context.params.hand ?? { type: "dominant", limb: "hand" },
       },
     });
   }
@@ -135,7 +134,7 @@ export namespace AutoMovieMotionHumanStageFight {
       params: {
         ...context.params,
         ...HUMAN_STAGE_TOUCH.shove,
-        hand: AutoMovieMotionHumanDominance.hand(context, context.params.hand),
+        hand: context.params.hand ?? { type: "dominant", limb: "hand" },
       },
     });
   }
@@ -156,7 +155,7 @@ export namespace AutoMovieMotionHumanStageFight {
       params: {
         ...context.params,
         ...HUMAN_STAGE_TOUCH.stageSlap,
-        hand: AutoMovieMotionHumanDominance.hand(context, context.params.hand),
+        hand: context.params.hand ?? { type: "dominant", limb: "hand" },
       },
     });
   }
