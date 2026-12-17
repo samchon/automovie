@@ -477,6 +477,81 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     }
   });
 
+  test("a kit override that overlaps keepClear names the nearest clear origin, leaves the room with a range, or finds no clear origin", (): void => {
+    const compile = (
+      overrides: IAutoMovieFurnishingLayout["overrides"],
+      layout: Partial<IAutoMovieFurnishingLayout> = {},
+    ) =>
+      AutoMovieCoreEnvironmentCompiler.compile({
+        id: "house",
+        entries: [
+          {
+            id: "room",
+            content: furnished(
+              AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({
+                ...LAYOUT,
+                ...layout,
+                overrides,
+              }),
+              1,
+            ),
+          },
+        ],
+      });
+    const archetype = (result: ReturnType<typeof compile>) => {
+      assert.ok(!result.success);
+      return result.errors.filter(
+        (error): error is IAutoMovieArchetypeError =>
+          error.domain === "archetype",
+      );
+    };
+    // The coffee table stood in the swing the room keeps clear.
+    const swing = { swing: { x: 1, z: 1, width: 1.5, depth: 1.5 } };
+    const blocked = archetype(
+      compile({ coffee: { at: { x: 1.6, z: 1.7 } } }, { keepClear: swing }),
+    );
+    assert.equal(blocked.length, 1);
+    const match = blocked[0]!.fix.match(
+      /^move its origin to x (\S+), z (\S+), the nearest clear origin at this heading$/,
+    );
+    assert.ok(match, blocked[0]!.fix);
+    // Compiling again with that origin succeeds.
+    const again = compile(
+      { coffee: { at: { x: Number(match[1]), z: Number(match[2]) } } },
+      { keepClear: swing },
+    );
+    assert.ok(again.success, JSON.stringify(again));
+
+    // Beyond the wall the origin range that keeps the piece inside is given.
+    const outside = archetype(compile({ coffee: { at: { x: 9, z: 0 } } }));
+    assert.equal(outside.length, 1);
+    assert.ok(/relation\.at\.x$/.test(outside[0]!.axis), outside[0]!.axis);
+    assert.equal(outside[0]!.feasible?.kind, "range");
+    if (outside[0]!.feasible?.kind === "range") {
+      assert.equal(outside[0]!.feasible.unit, "m");
+      assert.ok(outside[0]!.feasible.minimum! < outside[0]!.feasible.maximum!);
+      assert.ok(outside[0]!.feasible.maximum! <= 4, "inside the 8 m room");
+    }
+
+    // With the whole floor kept clear, no origin exists.
+    const full = archetype(
+      compile(
+        { coffee: { at: { x: 0, z: 0 } } },
+        {
+          keepClear: { floor: { x: -4, z: -3, width: 8, depth: 6 } },
+        },
+      ),
+    );
+    assert.ok(
+      full.some(({ fix }) =>
+        fix.includes(
+          "turn it, free some of the floor or enlarge the room, because no clear origin exists in the room at this heading",
+        ),
+      ),
+      JSON.stringify(full.map(({ fix }) => fix)),
+    );
+  });
+
   test("an override names a piece the kit furnishes, and any other name is refused with the roles that may be named", (): void => {
     const at = { at: { x: 0, z: 0 } };
     const kits: [string, (overrides: Record<string, typeof at>) => Kit, string[]][] = [
