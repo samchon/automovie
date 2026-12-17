@@ -1,47 +1,42 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTransitBus } from "../../vehicles/land/AutoMovieArchetypeTransitBus";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import type { IBarRow } from "../vehicle-structures/IBarRow";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { boxBetween } from "../vehicle-structures/boxBetween";
+import { declareBars } from "../vehicle-structures/declareBars";
+import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { mirrored } from "../vehicle-structures/mirrored";
+import { TRANSIT_BUS } from "./TRANSIT_BUS";
 import { TRANSIT_BUS_AISLE_BAND } from "./TRANSIT_BUS_AISLE_BAND";
-import { TRANSIT_BUS_ARCH_HALF } from "./TRANSIT_BUS_ARCH_HALF";
-import { TRANSIT_BUS_AXLES } from "./TRANSIT_BUS_AXLES";
-import { TRANSIT_BUS_BODY } from "./TRANSIT_BUS_BODY";
-import { TRANSIT_BUS_BUMPER } from "./TRANSIT_BUS_BUMPER";
-import { TRANSIT_BUS_CEILING } from "./TRANSIT_BUS_CEILING";
-import { TRANSIT_BUS_DARK } from "./TRANSIT_BUS_DARK";
-import { TRANSIT_BUS_DECK_DEPTH } from "./TRANSIT_BUS_DECK_DEPTH";
-import { TRANSIT_BUS_DOOR_HEIGHT } from "./TRANSIT_BUS_DOOR_HEIGHT";
-import { TRANSIT_BUS_END } from "./TRANSIT_BUS_END";
-import { TRANSIT_BUS_ENTRY } from "./TRANSIT_BUS_ENTRY";
-import { TRANSIT_BUS_EXIT } from "./TRANSIT_BUS_EXIT";
-import { TRANSIT_BUS_FLOOR } from "./TRANSIT_BUS_FLOOR";
-import { TRANSIT_BUS_GLASS } from "./TRANSIT_BUS_GLASS";
-import { TRANSIT_BUS_HALF_WIDTH } from "./TRANSIT_BUS_HALF_WIDTH";
-import { TRANSIT_BUS_HEADLAMP } from "./TRANSIT_BUS_HEADLAMP";
-import { TRANSIT_BUS_LEAF } from "./TRANSIT_BUS_LEAF";
-import { TRANSIT_BUS_RADIUS } from "./TRANSIT_BUS_RADIUS";
-import { TRANSIT_BUS_ROOF } from "./TRANSIT_BUS_ROOF";
-import { TRANSIT_BUS_TAILLAMP } from "./TRANSIT_BUS_TAILLAMP";
-import { TRANSIT_BUS_TYRE_WIDTH } from "./TRANSIT_BUS_TYRE_WIDTH";
-import { TRANSIT_BUS_WALL } from "./TRANSIT_BUS_WALL";
-import { TRANSIT_BUS_WELL_WIDTH } from "./TRANSIT_BUS_WELL_WIDTH";
-import type { TransitBusBuilder } from "./TransitBusBuilder";
-import { addTransitBusDeck } from "./addTransitBusDeck";
-import { addTransitBusDoor } from "./addTransitBusDoor";
-import { addTransitBusSeating } from "./addTransitBusSeating";
-import { addTransitBusWall } from "./addTransitBusWall";
-import { addTransitBusWheelHousing } from "./addTransitBusWheelHousing";
 
-/**
- * Builds a rigid, two-door low-floor city bus for boarding, standing and seated
- * passenger scenes.
- */
+const BODY = { color: "#bfcccf" };
+const DARK = { color: "#2d343a" };
+const GLASS = { color: "#48616d", density: 0.4 };
+const SEAT = { color: "#306f80" };
+const SIDES = [-1, 1] as const;
+const UP = { x: 0, y: 1, z: 0 };
+
+/** The two curbside doorways and which way along the bus each pole stands. */
+const DOORS = [
+  { door: "front", z: 5.05, pole: -1 },
+  { door: "rear", z: -1.35, pole: 1 },
+] as const;
+
+/** Front edges of the street side's and the curb side's seat rows. */
+const ROWS = {
+  street: [-2.42, -1.57, -0.72, 0.13, 0.98, 1.83, 2.68],
+  curb: [-2.42, 0.98, 1.83, 2.68],
+} as const;
+
+/** A low-floor city bus with two curbside doorways and its seats. */
 export function createTransitBusArchetype(
   params: AutoMovieArchetypeTransitBus.IParams = {},
   seed?: number,
@@ -49,235 +44,498 @@ export function createTransitBusArchetype(
   AutoMovieArchetypeTransitBus.Affordance,
   AutoMovieArchetypeTransitBus.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTransitBus.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "transitBus",
-      { aisleWidth: "m" },
-      seed,
-      {
-        aisleWidth: seed === undefined ? 0.59 : undefined,
-      },
-      errors,
-    );
-  const {
-    aisleWidth,
-  }: Record<AutoMovieArchetypeTransitBus.Dimension, number> = draw.dimensions({
-    aisleWidth: TRANSIT_BUS_AISLE_BAND,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeTransitBus.Dimension
+  >({
+    family: "transitBus",
+    units: { aisleWidth: "m" },
+    seed,
+    fixed: seed === undefined ? { aisleWidth: 0.59 } : {},
+    bands: { aisleWidth: TRANSIT_BUS_AISLE_BAND },
   });
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: TransitBusBuilder = new AutoMovieArchetypeBuilder({
-    id: params.id ?? "transitBus",
-    name: "low-floor transit bus",
-    material: "steel",
-    draw,
-  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareTransitBus(dimensions.value, params.id ?? "transitBus"),
+  );
+}
 
-  builder.box(
-    "deck",
-    AutoMovieCoreVector3.create(
-      2 * (TRANSIT_BUS_HALF_WIDTH - TRANSIT_BUS_WELL_WIDTH),
-      TRANSIT_BUS_DECK_DEPTH,
-      2 * TRANSIT_BUS_END,
-    ),
-    AutoMovieCoreVector3.create(
-      0,
-      TRANSIT_BUS_FLOOR - TRANSIT_BUS_DECK_DEPTH / 2,
-      0,
-    ),
-    TRANSIT_BUS_DARK,
-  );
-  // The center deck stays continuous while the outer strips clear each tyre.
-  addTransitBusDeck(
-    builder,
-    -TRANSIT_BUS_END,
-    TRANSIT_BUS_AXLES.rear - TRANSIT_BUS_ARCH_HALF,
-    "aft",
-  );
-  addTransitBusDeck(
-    builder,
-    TRANSIT_BUS_AXLES.rear + TRANSIT_BUS_ARCH_HALF,
-    TRANSIT_BUS_AXLES.front - TRANSIT_BUS_ARCH_HALF,
-    "mid",
-  );
-  addTransitBusDeck(
-    builder,
-    TRANSIT_BUS_AXLES.front + TRANSIT_BUS_ARCH_HALF,
-    TRANSIT_BUS_END,
-    "fore",
-  );
-  builder.box(
-    "roof",
-    AutoMovieCoreVector3.create(
-      2 * TRANSIT_BUS_HALF_WIDTH,
-      0.27,
-      2 * TRANSIT_BUS_END,
-    ),
-    AutoMovieCoreVector3.create(0, TRANSIT_BUS_CEILING + 0.135, 0),
-    TRANSIT_BUS_BODY,
-  );
-  builder.box(
-    "air-conditioning",
-    AutoMovieCoreVector3.create(
-      1.65,
-      TRANSIT_BUS_ROOF - TRANSIT_BUS_CEILING - 0.27,
-      2.6,
-    ),
-    AutoMovieCoreVector3.create(
-      0,
-      (TRANSIT_BUS_ROOF + TRANSIT_BUS_CEILING + 0.27) / 2,
-      -1.65,
-    ),
-    TRANSIT_BUS_BODY,
-  );
-  for (const end of [-1, 1] as const) {
-    const z: number = end * (TRANSIT_BUS_END - 0.035);
-    builder.box(
-      "end-lower-" + end,
-      AutoMovieCoreVector3.create(2 * TRANSIT_BUS_HALF_WIDTH, 1.02, 0.07),
-      AutoMovieCoreVector3.create(0, TRANSIT_BUS_FLOOR + 0.51, z),
-      TRANSIT_BUS_BODY,
-    );
-    builder.box(
-      "end-window-" + end,
-      AutoMovieCoreVector3.create(
-        2 * TRANSIT_BUS_HALF_WIDTH,
-        TRANSIT_BUS_CEILING - TRANSIT_BUS_FLOOR - 1.02,
-        0.07,
-      ),
-      AutoMovieCoreVector3.create(
-        0,
-        (TRANSIT_BUS_CEILING + TRANSIT_BUS_FLOOR + 1.02) / 2,
-        z,
-      ),
-      TRANSIT_BUS_GLASS,
-    );
-    builder.box(
-      "bumper-" + end,
-      AutoMovieCoreVector3.create(
-        2 * TRANSIT_BUS_HALF_WIDTH,
-        0.25,
-        TRANSIT_BUS_BUMPER,
-      ),
-      AutoMovieCoreVector3.create(
-        0,
-        TRANSIT_BUS_FLOOR + 0.1,
-        end * (TRANSIT_BUS_END + TRANSIT_BUS_BUMPER / 2),
-      ),
-      TRANSIT_BUS_DARK,
-    );
-    for (const side of [-1, 1] as const)
-      builder.box(
-        "lamp-" + end + "-" + side,
-        AutoMovieCoreVector3.create(0.32, 0.15, 0.035),
-        AutoMovieCoreVector3.create(
-          side * (TRANSIT_BUS_HALF_WIDTH - 0.33),
-          TRANSIT_BUS_FLOOR + 0.37,
-          end * TRANSIT_BUS_END,
-        ),
-        end === 1 ? TRANSIT_BUS_HEADLAMP : TRANSIT_BUS_TAILLAMP,
-      );
-  }
-
-  // Mullions, wheel openings and door pockets are fixed to the shell.
-  addTransitBusWall(builder, 1, -TRANSIT_BUS_END, TRANSIT_BUS_END, "street");
-  addTransitBusWall(
-    builder,
-    -1,
-    -TRANSIT_BUS_END,
-    TRANSIT_BUS_EXIT.z - TRANSIT_BUS_LEAF,
-    "curb-rear",
-  );
-  addTransitBusWall(
-    builder,
-    -1,
-    TRANSIT_BUS_EXIT.z + TRANSIT_BUS_LEAF,
-    TRANSIT_BUS_ENTRY.z - TRANSIT_BUS_LEAF,
-    "curb-middle",
-  );
-  addTransitBusWall(
-    builder,
-    -1,
-    TRANSIT_BUS_ENTRY.z + TRANSIT_BUS_LEAF,
-    TRANSIT_BUS_END,
-    "curb-front",
-  );
-  builder.box(
-    "curb-header",
-    AutoMovieCoreVector3.create(
-      TRANSIT_BUS_WALL,
-      TRANSIT_BUS_CEILING - TRANSIT_BUS_FLOOR - TRANSIT_BUS_DOOR_HEIGHT,
-      2 * TRANSIT_BUS_END,
-    ),
-    AutoMovieCoreVector3.create(
-      -TRANSIT_BUS_HALF_WIDTH + TRANSIT_BUS_WALL / 2,
-      (TRANSIT_BUS_CEILING + TRANSIT_BUS_FLOOR + TRANSIT_BUS_DOOR_HEIGHT) / 2,
-      0,
-    ),
-    TRANSIT_BUS_BODY,
-  );
-  for (const axle of ["front", "rear"] as const)
-    for (const side of [-1, 1] as const) {
-      const z: number = TRANSIT_BUS_AXLES[axle];
-      builder.rod(
-        "tyre-" + axle + "-" + side,
-        TRANSIT_BUS_RADIUS,
-        AutoMovieCoreVector3.create(
-          side * (TRANSIT_BUS_HALF_WIDTH - TRANSIT_BUS_TYRE_WIDTH - 0.03),
-          TRANSIT_BUS_RADIUS,
-          z,
-        ),
-        AutoMovieCoreVector3.create(
-          side * (TRANSIT_BUS_HALF_WIDTH - 0.03),
-          TRANSIT_BUS_RADIUS,
-          z,
-        ),
-        TRANSIT_BUS_DARK,
-      );
-      builder.rod(
-        "hub-" + axle + "-" + side,
-        0.21,
-        AutoMovieCoreVector3.create(
-          side * (TRANSIT_BUS_HALF_WIDTH - 0.04),
-          TRANSIT_BUS_RADIUS,
-          z,
-        ),
-        AutoMovieCoreVector3.create(
-          side * (TRANSIT_BUS_HALF_WIDTH - 0.012),
-          TRANSIT_BUS_RADIUS,
-          z,
-        ),
-        TRANSIT_BUS_BODY,
-      );
-      addTransitBusWheelHousing(
-        builder,
-        side,
-        z,
-        "wheel-housing-" + axle + "-" + side,
-      );
-    }
-
-  addTransitBusDoor(builder, TRANSIT_BUS_ENTRY);
-  addTransitBusDoor(builder, TRANSIT_BUS_EXIT);
-
-  addTransitBusSeating(
-    builder,
-    TRANSIT_BUS_FLOOR,
-    aisleWidth,
-    TRANSIT_BUS_DARK,
-  );
-  builder.affordance({
-    id: "aisle",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, TRANSIT_BUS_FLOOR, 0),
-    ),
-    extent: null,
-    width: aisleWidth,
-    depth: 2 * (TRANSIT_BUS_END - 0.07),
-  });
+function declareTransitBus(
+  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeTransitBus.Dimension>,
+  id: string,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeTransitBus.Affordance,
+  AutoMovieArchetypeTransitBus.Dimension
+> {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  const { aisleWidth } = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeTransitBus.Dimension, number>
+  >;
+  const { parts, connections } = declareBoxes([
+    ...shell(),
+    ...streetWall(),
+    ...curbWall(),
+    ...housings(),
+    ...doors(),
+    ...seats(aisleWidth),
+  ]);
   return {
-    success: true,
-    value: builder.build(27_750 * AutoMovieArchetypeUnits.POUND),
+    id,
+    name: "low-floor transit bus",
+    dimensions,
+    parts: [...parts, ...declareBars(bars())],
+    connections,
+    joints: DOORS.flatMap(
+      ({
+        door,
+      }): IAutoMovieModelJoint<AutoMovieArchetypeTransitBus.Affordance>[] =>
+        (
+          [
+            { leaf: `${door}Door`, sign: 1 },
+            { leaf: `${door}DoorFollower`, sign: -1 },
+          ] as const
+        ).map(({ leaf, sign }) => ({
+          id: leaf,
+          kind: "slider",
+          at: {
+            part: `${leaf}-panel`,
+            align: { y: "min" },
+            facing: { out: UP, along: { x: 0, y: 0, z: sign } },
+          },
+          carries: [`${leaf}-panel`, `${leaf}-window`, `${leaf}-cap`],
+          travel: bus.leaf,
+          ...(sign === 1
+            ? {}
+            : { follows: { type: "ratio", id: `${door}Door`, ratio: 1 } }),
+        })),
+    ),
+    sites: [
+      ...DOORS.flatMap(
+        ({
+          door,
+          z,
+        }): IAutoMovieModelSite<AutoMovieArchetypeTransitBus.Affordance>[] => [
+          {
+            id: `${door}Doorway`,
+            kind: "aperture",
+            at: {
+              part: null,
+              offset: { x: -bus.half, y: bus.floor, z },
+              facing: { out: UP, along: { x: 0, y: 0, z: 1 } },
+            },
+            width: 2 * bus.leaf,
+            height: bus.doorHeight,
+          },
+          {
+            id: `${door}Threshold`,
+            kind: "surface",
+            at: {
+              part: null,
+              offset: { x: -bus.half + 0.195, y: bus.floor, z },
+            },
+            width: 0.39,
+            depth: 2 * bus.leaf,
+          },
+          {
+            id: `${door}GrabRail`,
+            kind: "bar",
+            symmetry: "round",
+            at: {
+              part: `${door}GrabRail-pole`,
+              axes: "model",
+              facing: { out: { x: 1, y: 0, z: 0 }, along: UP },
+            },
+            grip: "power",
+            aperture: bus.pole,
+            length: bus.ceiling - bus.floor,
+          },
+        ],
+      ),
+      {
+        id: "seat",
+        kind: "seat",
+        at: {
+          part: "street-0.98-cushion--1",
+          align: { y: "max", z: "max" },
+        },
+        width: bus.seat.width,
+        depth: bus.seat.depth,
+        back: bus.seat.back,
+      },
+      {
+        id: "aisle",
+        kind: "surface",
+        at: { part: "deck", align: { y: "max" } },
+        width: aisleWidth,
+        depth: 2 * (bus.end - 0.07),
+      },
+    ],
+    physics: { mass: bus.mass, material: "steel" },
   };
+}
+
+/** The floor, the roof, the two ends, the bumpers and the lamps. */
+function shell(): IBoxRow[] {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  const across = [-bus.half, bus.half] as const;
+  const along = [-bus.end, bus.end] as const;
+  const deck = [bus.floor - bus.deck, bus.floor] as const;
+  const well: number = bus.half - bus.well;
+  return [
+    boxBetween("deck", [-well, well], deck, along, DARK),
+    // The outer strips leave a gap for each tyre.
+    ...(
+      [
+        ["aft", -bus.end, bus.rear - bus.arch],
+        ["mid", bus.rear + bus.arch, bus.front - bus.arch],
+        ["fore", bus.front + bus.arch, bus.end],
+      ] as const
+    ).flatMap(([run, start, stop]) =>
+      SIDES.map((side) =>
+        boxBetween(
+          `deck-edge-${run}-${side}`,
+          mirrored(side, well, bus.half),
+          deck,
+          [start, stop],
+          DARK,
+        ),
+      ),
+    ),
+    boxBetween("roof", across, [bus.ceiling, bus.ceiling + 0.27], along, BODY),
+    boxBetween(
+      "air-conditioning",
+      [-0.825, 0.825],
+      [bus.ceiling + 0.27, bus.roof],
+      [-2.95, -0.35],
+      BODY,
+    ),
+    ...SIDES.flatMap((end) => [
+      boxBetween(
+        `end-lower-${end}`,
+        across,
+        [bus.floor, bus.floor + 1.02],
+        mirrored(end, bus.end - 0.07, bus.end),
+        BODY,
+      ),
+      boxBetween(
+        `end-window-${end}`,
+        across,
+        [bus.floor + 1.02, bus.ceiling],
+        mirrored(end, bus.end - 0.07, bus.end),
+        GLASS,
+      ),
+      boxBetween(
+        `bumper-${end}`,
+        across,
+        [bus.floor - 0.025, bus.floor + 0.225],
+        mirrored(end, bus.end, bus.end + bus.bumper),
+        DARK,
+      ),
+      ...SIDES.map((side) =>
+        boxBetween(
+          `lamp-${end}-${side}`,
+          mirrored(side, bus.half - 0.49, bus.half - 0.17),
+          [bus.floor + 0.295, bus.floor + 0.445],
+          mirrored(end, bus.end - 0.0175, bus.end + 0.0175),
+          { color: end === 1 ? "#e4e4df" : "#a53f39" },
+        ),
+      ),
+    ]),
+  ];
+}
+
+function streetWall(): IBoxRow[] {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  return [
+    ...windows(1, "street", -bus.end, bus.end),
+    boxBetween(
+      "street-header",
+      [bus.half - bus.wall, bus.half],
+      [bus.floor + bus.doorHeight, bus.ceiling],
+      [-bus.end, bus.end],
+      BODY,
+    ),
+    sill(1, "street-sill-before-rear", -bus.end, bus.rear - bus.arch),
+    arch(1, "street-arch-rear", bus.rear),
+    sill(
+      1,
+      "street-sill-before-front",
+      bus.rear + bus.arch,
+      bus.front - bus.arch,
+    ),
+    arch(1, "street-arch-front", bus.front),
+    sill(1, "street-sill-end", bus.front + bus.arch, bus.end),
+  ];
+}
+
+/** The curb side, open at the two doorways. */
+function curbWall(): IBoxRow[] {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  const [entry, exit] = DOORS;
+  const exitAft: number = exit.z - bus.leaf;
+  const exitFore: number = exit.z + bus.leaf;
+  const entryAft: number = entry.z - bus.leaf;
+  const entryFore: number = entry.z + bus.leaf;
+  return [
+    ...windows(-1, "curb-rear", -bus.end, exitAft),
+    sill(-1, "curb-rear-sill-before-rear", -bus.end, bus.rear - bus.arch),
+    arch(-1, "curb-rear-arch-rear", bus.rear),
+    sill(-1, "curb-rear-sill-end", bus.rear + bus.arch, exitAft),
+    ...windows(-1, "curb-middle", exitFore, entryAft),
+    sill(
+      -1,
+      "curb-middle-sill-before-front",
+      exitFore,
+      bus.front - bus.arch,
+    ),
+    arch(-1, "curb-middle-arch-front", bus.front),
+    sill(-1, "curb-middle-sill-end", bus.front + bus.arch, entryAft),
+    ...windows(-1, "curb-front", entryFore, bus.end),
+    sill(-1, "curb-front-sill-end", entryFore, bus.end),
+    boxBetween(
+      "curb-header",
+      [-bus.half, -bus.half + bus.wall],
+      [bus.floor + bus.doorHeight, bus.ceiling],
+      [-bus.end, bus.end],
+      BODY,
+    ),
+  ];
+}
+
+/** The fewest equal window bays of at most 1.45 m, each behind its post. */
+function windows(
+  side: -1 | 1,
+  wall: string,
+  start: number,
+  stop: number,
+): IBoxRow[] {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  const x = mirrored(side, bus.half - bus.wall, bus.half);
+  const y = [bus.floor + 0.93, bus.floor + bus.doorHeight] as const;
+  const bays: number = Math.ceil((stop - start) / 1.45);
+  const pitch: number = (stop - start) / bays;
+  return Array.from({ length: bays }, (_, bay: number): IBoxRow[] => {
+    const z: number = start + bay * pitch;
+    return [
+      boxBetween(`${wall}-post-${bay}`, x, y, [z, z + 0.07], BODY),
+      boxBetween(`${wall}-window-${bay}`, x, y, [z + 0.07, z + pitch], GLASS),
+    ];
+  }).flat();
+}
+
+function sill(
+  side: -1 | 1,
+  id: string,
+  start: number,
+  stop: number,
+): IBoxRow {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  return boxBetween(
+    id,
+    mirrored(side, bus.half - bus.wall, bus.half),
+    [bus.skirt, bus.floor + 0.93],
+    [start, stop],
+    BODY,
+  );
+}
+
+function arch(side: -1 | 1, id: string, axle: number): IBoxRow {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  return boxBetween(
+    id,
+    mirrored(side, bus.half - bus.wall, bus.half),
+    [bus.archTop, bus.floor + 0.93],
+    [axle - bus.arch, axle + bus.arch],
+    BODY,
+  );
+}
+
+/** The sheet that closes each wheel arch above the deck. */
+function housings(): IBoxRow[] {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  const sheet: number = 0.04;
+  const inner: number = bus.half - bus.well;
+  const outer: number = bus.half - bus.wall;
+  const y = [bus.floor, bus.archTop - sheet] as const;
+  return (["front", "rear"] as const).flatMap((axle) =>
+    SIDES.flatMap((side): IBoxRow[] => {
+      const id: string = `wheel-housing-${axle}-${side}`;
+      const aft: number = bus[axle] - bus.arch;
+      const fore: number = bus[axle] + bus.arch;
+      return [
+        boxBetween(
+          `${id}-cover`,
+          mirrored(side, inner, outer),
+          [bus.archTop - sheet, bus.archTop],
+          [aft, fore],
+          DARK,
+        ),
+        boxBetween(
+          `${id}-inner`,
+          mirrored(side, inner, inner + sheet),
+          y,
+          [aft, fore],
+          DARK,
+        ),
+        boxBetween(
+          `${id}-end--1`,
+          mirrored(side, inner + sheet, outer),
+          y,
+          [aft, aft + sheet],
+          DARK,
+        ),
+        boxBetween(
+          `${id}-end-1`,
+          mirrored(side, inner + sheet, outer),
+          y,
+          [fore - sheet, fore],
+          DARK,
+        ),
+      ];
+    }),
+  );
+}
+
+/** Two leaves per doorway, each a panel, a window and a cap. */
+function doors(): IBoxRow[] {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  const inner: number = -bus.half + bus.wall + 0.0175;
+  const x = [inner, inner + 0.035] as const;
+  const top: number = bus.floor + bus.doorHeight;
+  return DOORS.flatMap(({ door, z }) =>
+    (
+      [
+        [`${door}Door`, z, z + bus.leaf],
+        [`${door}DoorFollower`, z - bus.leaf, z],
+      ] as const
+    ).flatMap(([leaf, aft, fore]) => [
+      boxBetween(
+        `${leaf}-panel`,
+        x,
+        [bus.floor, bus.floor + 0.98],
+        [aft, fore],
+        BODY,
+      ),
+      boxBetween(
+        `${leaf}-window`,
+        x,
+        [bus.floor + 0.98, top - 0.12],
+        [aft, fore],
+        GLASS,
+      ),
+      boxBetween(`${leaf}-cap`, x, [top - 0.12, top], [aft, fore], BODY),
+    ]),
+  );
+}
+
+/** Rows of two seats either side of the aisle, facing forward. */
+function seats(aisle: number): IBoxRow[] {
+  const { floor, seat }: typeof TRANSIT_BUS = TRANSIT_BUS;
+  const top: number = floor + seat.height;
+  return (
+    [
+      ["street", 1],
+      ["curb", -1],
+    ] as const
+  ).flatMap(([name, side]) =>
+    ROWS[name].flatMap((front: number): IBoxRow[] => {
+      const row: string = `${name}-${front}`;
+      const back: number = front - seat.depth;
+      const middle: number = aisle / 2 + seat.width;
+      return [
+        boxBetween(
+          `${row}-support`,
+          mirrored(side, middle - 0.05, middle + 0.05),
+          [floor, top - 0.06],
+          [back + 0.085, front - 0.085],
+          DARK,
+        ),
+        // The window seat is a little narrower, clear of the wall.
+        ...(
+          [
+            [-side, aisle / 2, middle],
+            [side, middle + 0.006, middle + seat.width - 0.006],
+          ] as const
+        ).flatMap(([place, inner, outer]) => [
+          boxBetween(
+            `${row}-cushion-${place}`,
+            mirrored(side, inner, outer),
+            [top - 0.06, top],
+            [back, front],
+            SEAT,
+          ),
+          boxBetween(
+            `${row}-back-${place}`,
+            mirrored(side, inner, outer),
+            [top, top + seat.back],
+            [back - 0.07, back],
+            SEAT,
+          ),
+        ]),
+      ];
+    }),
+  );
+}
+
+/** The tyres with their hubs and the stanchion beside each doorway. */
+function bars(): IBarRow[] {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  return [
+    ...(["front", "rear"] as const).flatMap((axle) =>
+      SIDES.flatMap((side): IBarRow[] => [
+        {
+          id: `tyre-${axle}-${side}`,
+          radius: bus.radius,
+          from: {
+            part: null,
+            offset: {
+              x: side * (bus.half - bus.tyre - 0.03),
+              y: bus.radius,
+              z: bus[axle],
+            },
+          },
+          to: {
+            part: null,
+            offset: {
+              x: side * (bus.half - 0.03),
+              y: bus.radius,
+              z: bus[axle],
+            },
+          },
+          ...DARK,
+        },
+        {
+          id: `hub-${axle}-${side}`,
+          radius: 0.21,
+          from: {
+            part: null,
+            offset: {
+              x: side * (bus.half - 0.04),
+              y: bus.radius,
+              z: bus[axle],
+            },
+          },
+          to: {
+            part: null,
+            offset: {
+              x: side * (bus.half - 0.012),
+              y: bus.radius,
+              z: bus[axle],
+            },
+          },
+          ...BODY,
+        },
+      ]),
+    ),
+    // Each pole stands in the vestibule, clear of the way through the door.
+    ...DOORS.map(({ door, z, pole }): IBarRow => {
+      const at = { x: -0.63, z: z + pole * (bus.leaf + 0.18) };
+      return {
+        id: `${door}GrabRail-pole`,
+        radius: bus.pole / 2,
+        from: { part: null, offset: { ...at, y: bus.floor } },
+        to: { part: null, offset: { ...at, y: bus.ceiling } },
+        color: "#e5b229",
+      };
+    }),
+  ];
 }
