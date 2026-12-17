@@ -18,7 +18,6 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
@@ -510,21 +509,18 @@ export async function monkeyTraverse(): Promise<void> {
   function entered(
     context: IAutoMovieMotionHumanActionContext,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"hold">> =
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [{ name: "hold", length: 0.35, fixed: true, event: false }],
-      });
-    if (!clock.success) return clock;
-    const phases: typeof clock.value = clock.value;
-    const plan: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base: AutoMovieMotionHumanBase.entered(context, { phases }),
-        parts: [],
-      });
-    return clock.warnings === undefined
-      ? plan
-      : { ...plan, warnings: [...clock.warnings, ...(plan.warnings ?? [])] };
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      type: "human",
+      timing: {
+        type: "sequence",
+        props: {
+          phases: [{ name: "hold", length: 0.35, fixed: true, event: false }],
+        },
+      },
+      base: { type: "entered", props: {} },
+      parts: [],
+      policy: {},
+    });
   }
 
   function read(

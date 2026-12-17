@@ -94,14 +94,11 @@ export function test_sdk_motion_author(): void {
           fix: "Set the hold to 0.05 to 2 s.",
         }],
       };
-    const focus: ReturnType<typeof AutoMovieMotionHumanFrame.of> =
-      AutoMovieMotionHumanFrame.of(context, {
-        target: context.params.bell,
-        facing: "entry",
-      });
-    if (!focus.success) return focus;
-    const target: IAutoMovieMotionFrameTarget = focus.value;
-    const plan: ReturnType<typeof prepareBellPress> = prepareBellPress(context, {
+    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of({
+      target: context.params.bell,
+      facing: "entry",
+    });
+    return prepareBellPress(context, {
       lengths: { press: hold },
       operands: [
         AutoMovieMotionHumanReach.arm({
@@ -136,9 +133,6 @@ export function test_sdk_motion_author(): void {
         },
       ],
     });
-    return focus.warnings === undefined
-      ? plan
-      : { ...plan, warnings: [...focus.warnings, ...(plan.warnings ?? [])] };
   }
 
   function quiet(

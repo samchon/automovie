@@ -24,6 +24,10 @@ export interface IAutoMovieMotionFrameTargetSegment {
    * `back` along -Z, `left` along +X, `right` along -X. With a face the
    * origin is on the link's collider surface there, +Y the outward surface
    * normal; on the link's axis, +Y the link's own, when absent.
+   *
+   * `down` is whichever of the four faces most nearly downward as the operation
+   * is entered, and stays that face while the link turns: the side of a
+   * presented forearm that another hand takes from below.
    */
-  face?: "front" | "back" | "left" | "right";
+  face?: "front" | "back" | "left" | "right" | "down";
 }

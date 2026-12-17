@@ -79,6 +79,15 @@ export namespace IAutoMovieMotionHumanLook {
     target: IAutoMovieMotionFrameTarget;
 
     /**
+     * How far to either side of the heading the target may stand as the window opens,
+     * degrees. A target beyond it is refused as unseen. Any bearing when absent.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 180
+     */
+    field?: number;
+
+    /**
      * Which segments may join; `auto`, the eyes, the head and the trunk, when absent.
      */
     recruit?: IAutoMovieMotionHumanGaze.Recruit;

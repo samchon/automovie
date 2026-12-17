@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionFrameTargetProportional } from "../../frame/IAutoMovieMotionFrameTargetProportional";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
@@ -337,8 +338,14 @@ export namespace IAutoMovieMotionHumanTrunk {
     recourse?: readonly ("rise" | "lower")[];
   }
 
-  /** A crouch's depth: the hips' drop in metres, or a knee flexion. */
-  export type Depth = number | IAutoMovieMotionHumanTrunkKnee;
+  /**
+   * A crouch's depth: the hips' drop in metres or in shares of the performer's
+   * own body, or a knee flexion. A drop needs no `from`.
+   */
+  export type Depth =
+    | number
+    | Omit<IAutoMovieMotionFrameTargetProportional.IDistance, "from">
+    | IAutoMovieMotionHumanTrunkKnee;
 
   /**
    * A bow from the hips, over a window: the body above the hip joints pitches
