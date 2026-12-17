@@ -169,7 +169,22 @@ const HOUSE: IAutoMovieEnvironmentRecipe = {
   items: {
     land: {
       at: { x: -5, y: 0, z: -5 },
-      use: AutoMovieArchetypeEnvironment.terrain({ size: { width: 20, depth: 20 } }),
+      // The ground is open under the house, up to the outer faces of its walls.
+      use: AutoMovieArchetypeEnvironment.terrain({
+        size: { width: 20, depth: 20 },
+        pads: {
+          house: {
+            outline: [
+              { x: 4.925, z: 4.925 },
+              { x: 15.075, z: 4.925 },
+              { x: 15.075, z: 14.075 },
+              { x: 4.925, z: 14.075 },
+            ],
+            height: 0,
+            cut: true,
+          },
+        },
+      }),
     },
     house: {
       use: AutoMovieArchetypeEnvironment.building({
@@ -191,6 +206,8 @@ const HOUSE: IAutoMovieEnvironmentRecipe = {
                 id: "arch",
                 kind: "passage",
                 between: { from: "hall", to: "living" },
+                // Clear of the bookcase in the middle of the wall.
+                offset: -1.6,
                 width: 1.4,
                 height: 2.2,
               },
@@ -213,6 +230,7 @@ const HOUSE: IAutoMovieEnvironmentRecipe = {
                 id: "study-door",
                 kind: "door",
                 between: { from: "landing", to: "study" },
+                offset: -1.3,
                 open: 90,
               },
               window("bedroom-view", "bedroom", { x: 10, z: 0 }, { x: 10, z: 5 }),
