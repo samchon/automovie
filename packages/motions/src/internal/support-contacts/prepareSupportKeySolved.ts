@@ -42,6 +42,7 @@ import { prepareDirectFloorSupport } from "./prepareDirectFloorSupport";
 import { prepareFastSupportMerit } from "./prepareFastSupportMerit";
 import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { prepareSupportThighClearance } from "./prepareSupportThighClearance";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /**
@@ -93,6 +94,7 @@ export function prepareSupportKeySolved(
   let seedOfReader: ReturnType<typeof prepareSupportSeed> | undefined;
   let bilateralReader: ReturnType<typeof prepareBilateralSupport> | undefined;
   let fitReader: ReturnType<typeof prepareHumanBodyFitFit> | undefined;
+  let clearThighs: ReturnType<typeof prepareSupportThighClearance> | undefined;
   function getFit(): ReturnType<typeof prepareHumanBodyFitFit> {
     return (fitReader ??= prepareHumanBodyFitFit({
       body,
@@ -439,6 +441,11 @@ export function prepareSupportKeySolved(
     // is the supports' posture without it, and a contact that misses there
     // is refused.
     let result: IAutoMovieMotionHumanBodyFitTypes.IResult = fitted(targets);
+    if (!braced && result.feasible && allFloor && swings.length > 0 &&
+        contacts.length === 1 && contacts[0]!.part.endsWith("Foot"))
+      result = (clearThighs ??= prepareSupportThighClearance(body))(
+        result, { posture: preferred, targets, bearing },
+      );
     if (swings.length > 0 && misses(result)) result = fitted(holding);
     // The preceding support can leave a limb against its range boundary.
     // The authored stance supplies its own articulation on the other side
