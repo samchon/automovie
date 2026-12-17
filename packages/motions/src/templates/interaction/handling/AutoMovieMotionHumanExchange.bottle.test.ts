@@ -4,9 +4,11 @@ import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import { vclose } from "@automovie/config";
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
   AutoMovieCorePhysics,
   AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
+  AutoMovieCoreRomTolerance,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import { AutoMovieHumanBodyAnatomy, AutoMovieHumanCanonicalBody } from "@automovie/human";
@@ -31,6 +33,7 @@ import {
 import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { HUMAN_ARM_COORDINATE_RATES } from "../../../internal/arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
+import { prepareHumanColliderPlacementPlace } from "../../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 
 test("two right hands exchange the stock bottle on the same handle in either placement order", () => {
   const rig = AutoMovieHumanCanonicalBody.prepare(m1, { id: "m1", mass: 75 });
@@ -149,6 +152,14 @@ test("two right hands exchange the stock bottle on the same handle in either pla
   }
   checkTravel(giver, pickup, release);
   checkTravel(receiver, take, film.end);
+  const up = { x: 0, y: 1, z: 0 };
+  const carrySteps = Math.ceil((offer.offset - pickup) * 240);
+  for (let i = 0; i <= carrySteps; ++i) {
+    const time = pickup + (offer.offset - pickup) * i / carrySteps;
+    const axis = AutoMovieCoreQuaternion.rotateVector(prop(time).rotation, up);
+    const tilt = AutoMovieCoreVector3.angleBetween(axis, up) * 180 / Math.PI;
+    assert.ok(tilt <= AutoMovieCoreRomTolerance, `upright carry at ${time}: ${tilt}`);
+  }
   const digits = ["Thumb", "Index", "Middle", "Ring", "Little"].map((digit) =>
     body.profile.segments.filter((segment) => segment.bone.startsWith(`right${digit}`))
       .flatMap((segment) => segment.shapes.flatMap((shape) => bottle.shapes!.map((solid) => {
@@ -183,6 +194,40 @@ test("two right hands exchange the stock bottle on the same handle in either pla
   }
   checkHand(giver, pickup, release);
   checkHand(receiver, take, film.end);
+  // The held wrist can follow a rigid prop perfectly while its forearm
+  // crosses the neck. Check the posed collision segments through approach
+  // and withdrawal too. Opposition must exist on the named band itself.
+  const material = prepareHumanColliderPlacementPlace(
+    body.colliders.segments,
+    ({ shapes }) => shapes.flatMap((shape) => bottle.shapes!.map((solid) => ({
+      id: solid.id,
+      distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, solid),
+    }))),
+  );
+  function checkMaterial(read: typeof giver, from: number, until: number): void {
+    const steps: number = Math.ceil(film.end * 240);
+    for (let i: number = steps; i >= 0; --i) {
+      const time: number = i * film.end / steps;
+      const frame = prop(time);
+      let thumb = false;
+      let index = false;
+      for (const { bone, pose, prepared } of material(read(time))) {
+        const digit = /^right(Thumb|Index|Middle|Ring|Little)/.test(bone);
+        const limit = digit ? -0.001 : bone === "rightHand" ? -AutoMovieCoreFilmTolerance.RIGID : 0;
+        for (const { id, distance } of prepared) {
+          const separation = distance(pose, frame, 0.002);
+          if (!(separation >= limit)) assert.fail(`${bone} inside ${id} at ${time}: ${separation}`);
+          if (id === site.handle && separation <= 0.002) {
+            thumb ||= bone.startsWith("rightThumb");
+            index ||= bone.startsWith("rightIndex");
+          }
+        }
+      }
+      if (time >= from && time <= until) assert.ok(thumb && index, `lost band at ${time}`);
+    }
+  }
+  checkMaterial(giver, pickup, release);
+  checkMaterial(receiver, take, film.end);
   for (let time = offer.offset; time <= film.end; time += 1 / 120)
     assert.ok(gap(giver(time), receiver(time)) >= 0, `intersecting hands at ${time}`);
   for (const time of [film.end, release, take, pickup, (take + release) / 2, 0, take, film.end]) {

@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -22,6 +22,8 @@ import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
 import { GRASP_USE_TURNS } from "../grasp/GRASP_USE_TURNS";
 import { HUMAN_GRIP_PAD } from "../grasp/HUMAN_GRIP_PAD";
+import { graspPlacement } from "../grasp/graspPlacement";
+import { prepareHumanGripPalmClear } from "../grasp/prepareHumanGripPalmClear";
 import { humanGripCandidatesTilts } from "../grasp/humanGripCandidatesTilts";
 import { prepareGraspDemandGrip } from "../grasp/prepareGraspDemandGrip";
 import { prepareGraspDemandKey } from "../grasp/prepareGraspDemandKey";
@@ -212,6 +214,9 @@ export function preparePickUpSearch(
   // The wrist, entry floor, fingertip offsets and colliders stay fixed
   // across stances of this pickup. Shoulder reach stays stance-specific.
   const screened: WeakMap<IAutoMovieMotionHumanHand.IWrist, boolean> = new WeakMap();
+  const palm = closure === undefined && wraps && authored.colliders.length > 1
+    ? prepareHumanGripPalmClear(body, side, authored)
+    : undefined;
   function clear(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
     if (floor === undefined && !wraps) return true;
     const known: boolean | undefined = screened.get(wrist);
@@ -364,6 +369,16 @@ export function preparePickUpSearch(
         GRASP_USE_TURNS, GRASP_USE_TILTS, goal, entryPlacements,
       );
       chosen = search(expanded);
+    }
+    // A wrist in range may be rotated by the joint limits. Resolve palm
+    // separation on that displayed hand, then refit the same turn and lift.
+    const corrected = palm?.(chosen.shown);
+    if (corrected?.success && corrected.value !== chosen.shown) {
+      const offset = AutoMovieCoreVector3.subtract(corrected.value.point, chosen.shown.point);
+      chosen = search([graspPlacement(chosen.turn, chosen.tilt, {
+        point: AutoMovieCoreVector3.add(chosen.wrist.point, offset),
+        rotation: chosen.wrist.rotation,
+      })]);
     }
     last = { chosen, bend, stance, readUse: chosen.use, withinReach: reaches(chosen.wrist),
       ...(sphere === undefined ? {} : { sphere }),

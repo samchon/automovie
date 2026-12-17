@@ -133,8 +133,8 @@ export function planPickUpGrasp(
       ? { success: true, value }
       : { success: true, value, warnings };
   }
-  const collider =
-    authored.colliders.length === 1 ? authored.colliders[0] : undefined;
+  const compound = options.type === "stationary" && authored.colliders.length > 1;
+  const collider = authored.colliders.length === 1 || compound ? authored.colliders[0] : undefined;
   const close: ReturnType<typeof prepareCloseHumanGrip> = prepareCloseHumanGrip(
     body,
     side,
@@ -148,7 +148,7 @@ export function planPickUpGrasp(
   const aperture = readPrehensionAperture(authored.width);
   const candidate =
     first !== undefined &&
-    collider !== undefined &&
+    collider !== undefined && !compound &&
     [
       first.gaps.Index,
       first.gaps.Middle,
@@ -190,8 +190,8 @@ export function planPickUpGrasp(
   }
   // A replacement sphere reach must verify the displayed digits even when
   // its first closure already cleared the surface and needed no correction.
-  if (clearSelf && collider?.shape.kind === "sphere")
-    preparedDigits ??= candidate ?? preparePickUpDigitTrajectory(body, side, collider);
+  if (clearSelf && collider !== undefined && (compound || collider.shape.kind === "sphere"))
+    preparedDigits ??= candidate ?? preparePickUpDigitTrajectory(body, side, collider, authored.colliders);
   if (interception === undefined && preparedDigits === undefined && !clearSelf)
     return accepted(undefined);
   const { found, lowered, raise }: IPickUpStanceChosen = chosenStance;
@@ -392,7 +392,7 @@ export function planPickUpGrasp(
       target.approach,
       aperture,
       // Turn to the same admitted wrist attitude the fingers close on.
-      { from: entry.worldRotation, to: spread ? chosen.shown.rotation : grasp.rotation },
+      { from: entry.worldRotation, to: spread || compound ? chosen.shown.rotation : grasp.rotation },
       reach,
     );
   const peak: number = readPrehensionPeak(context.random("peak"));
@@ -576,7 +576,7 @@ export function planPickUpGrasp(
         // instant, which showed as a step of the elbow.
         reference: chosen.reference,
         ...(clamped >= reach
-          ? { planted: true, ...(clamped <= end ? liftingGrip : heldGrip) }
+          ? { planted: true, ...(clamped <= end || compound ? liftingGrip : heldGrip) }
           : {}),
       };
       return {
@@ -687,9 +687,9 @@ export function planPickUpGrasp(
       // the final approach corridor.
       span: {
         start: 0,
-        ready: spread ? (trunkClearSpread ? approachReady : 0) : reach,
+        ready: spread || compound ? (trunkClearSpread ? approachReady : 0) : reach,
         ...(transportKeys === undefined ? {} : { knots: transportKeys }),
-        ...(spread
+        ...(spread || compound
           ? {
               knots: trunkClearSpread
                 ? [approachStart]
@@ -713,7 +713,9 @@ export function planPickUpGrasp(
             transports: [
               {
                 start: end,
-                ready: duration,
+                // Carry a seated compound grip from lift-off to the final
+                // place without freeing the wrist between two upright keys.
+                ready: compound ? end : duration,
                 relax: duration,
                 end: duration,
                 // A slower action lengthens the carry independently of the
@@ -726,7 +728,9 @@ export function planPickUpGrasp(
           }),
     });
   }
-  const traced: IAutoMovieMotionHumanActionPlan = traceGrasp(false);
+  // A compound solid can obstruct the straight approach even when the
+  // fingers already seat. Bind the final corridor before publishing events.
+  const traced: IAutoMovieMotionHumanActionPlan = traceGrasp(compound);
 
   // The solver's sparse transport can miss a fingertip between waypoints.
   // Add the deepest crossing to the free approach, leaving the grasp and
@@ -894,7 +898,7 @@ export function planPickUpGrasp(
     return { ok: true, prepared, seated, frames, warnings: stepWarnings };
   }
   let settledDisplayed = settleDisplayed(traced);
-  if (!settledDisplayed.ok && spread)
+  if (!settledDisplayed.ok && spread && !compound)
     settledDisplayed = selectPickUpApproach(settledDisplayed, settleDisplayed(traceGrasp(true)));
   warnings.push(...settledDisplayed.warnings);
   if (!settledDisplayed.ok) {

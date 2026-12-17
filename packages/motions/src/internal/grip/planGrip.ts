@@ -675,6 +675,7 @@ export function planGrip<Instant extends string>(
         { start, end: closed },
         peak.value,
         reach,
+        others !== undefined,
       );
   if (opening?.success === false) return finish(opening);
   warnings.push(...(opening?.warnings ?? []));

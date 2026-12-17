@@ -38,6 +38,7 @@ export function readMotionHumanHeld(
     Partial<Pick<IAutoMovieMotionHumanActionContext, "subject" | "handover">>,
   side: AutoMovieHumanSide,
   prop: string,
+  observeHand?: (rotation: IAutoMovieQuaternion) => void,
 ): IAutoMovieResult<IAutoMovieMotionHumanHeld.IHeld, IAutoMovieMotionError, null> {
   const left: boolean = side === "left";
   const hand: "leftHand" | "rightHand" = left ? "leftHand" : "rightHand";
@@ -105,6 +106,7 @@ export function readMotionHumanHeld(
   const rotation: IAutoMovieQuaternion | undefined =
     bones[AutoMovieCoreBoneIndex[hand]]?.worldRotation;
   if (rotation === undefined) return handless();
+  observeHand?.(rotation);
   const inverse: IAutoMovieQuaternion =
     AutoMovieCoreQuaternion.inverse(rotation);
   const { site, grip, axialRoll } = context.entry.holdSites?.[side] ?? {};

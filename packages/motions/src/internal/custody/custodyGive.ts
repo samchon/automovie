@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -107,25 +108,24 @@ export function custodyGive<Instant extends string>(
       reason: "the offer needs time to retract after it ends",
       fix: "name release at or after contact and before the action ends",
     }, context.offset + opens);
+  let entryRotation: IAutoMovieQuaternion | undefined;
   const holding: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     props.side,
     prop,
+    (rotation) => { entryRotation = rotation; },
   );
   if (!holding.success) return holding;
   const held: IAutoMovieMotionHumanHeld.IHeld = holding.value;
   const kept: boolean = outcome !== "transfer";
   const end: number = kept ? motionEnd : opens;
-  const upright: ReturnType<typeof prepareCustodyOffer> | undefined =
-    props.orientation === "upright"
-      ? prepareCustodyOffer(context.body, held, frame, end)
-      : undefined;
   const handle: IAutoMovieAffordance | undefined = !kept && props.stages === undefined
     ? held.affordances.find((item: IAutoMovieAffordance): boolean => item.id === held.site)
     : undefined;
   // The entered grip fixes the socket-to-prop transform. Leave a round
   // handle radially until the entire opened hand has room to turn away.
   let approach: IAutoMovieVector3 | undefined;
+  let offer: IAutoMovieRigidTransform = frame;
   if (handle?.symmetry === "round" && handle.grip === "power" && handle.length !== undefined) {
     const socket: ReturnType<typeof readGripSocket> = readGripSocket(context.body, props.side);
     const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
@@ -137,7 +137,19 @@ export function custodyGive<Instant extends string>(
       AutoMovieCoreQuaternion.rotateVector(held.frame.rotation, handle.frame.translation),
     );
     approach = roundGripApproach(point, axis, socket.aligned);
+    // A free turn about an upright handle need not spin the object from
+    // its carrying attitude to the meeting frame. Keep the meeting point
+    // and level the entered socket with the shortest swing.
+    if (entryRotation !== undefined && props.orientation === "upright")
+      offer = {
+        position: frame.position,
+        rotation: AutoMovieCoreQuaternion.multiply(entryRotation, socket.aligned),
+      };
   }
+  const upright: ReturnType<typeof prepareCustodyOffer> | undefined =
+    props.orientation === "upright"
+      ? prepareCustodyOffer(context.body, held, offer, end)
+      : undefined;
   const goal: IAutoMovieMotionHumanEffectorGoal = {
     ...(approach === undefined ? {} : { approach, retreat: context.body.measure.hand }),
     effector: { type: "hand", side: props.side, surface: "grip" },

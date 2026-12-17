@@ -32,6 +32,7 @@ export function preparePickUpDigitTrajectory(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   collider: IAutoMovieCurlChainUntilContact.ICollider,
+  solids: readonly IAutoMovieCurlChainUntilContact.ICollider[] = [collider],
 ): IPickUpDigitModel {
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
   const bonesOf: ReturnType<typeof prepareHumanGripBones> =
@@ -81,9 +82,20 @@ export function preparePickUpDigitTrajectory(
       );
   // The closed-hand check measures every pose against the collider as it
   // stands, so its distance is prepared once.
-  const touching = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(collider.shape)(
-    collider.frame,
-  );
+  const parts = solids.map(({ shape, frame }) => ({
+    distance: AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
+    frame,
+  }));
+  type Distance = ReturnType<(typeof parts)[number]["distance"]>;
+  function nearest(readers: readonly Distance[]): Distance {
+    if (readers.length === 1) return readers[0]!;
+    return (a, b) => {
+      let gap: number = Infinity;
+      for (const distance of readers) gap = Math.min(gap, distance(a, b));
+      return gap;
+    };
+  }
+  const touching = nearest(parts.map(({ distance, frame }) => distance(frame)));
   const aperture = prepareHumanGripAperture(body, side);
   function shape(x: readonly number[]): IShape {
     return {
@@ -192,21 +204,21 @@ export function preparePickUpDigitTrajectory(
       rest.worldRotation,
       AutoMovieCoreQuaternion.inverse(wrist.rotation),
     );
-    const distance = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(collider.shape)(
-      {
+    const distance = nearest(parts.map(({ distance: bind, frame }) =>
+      bind({
         position: AutoMovieCoreVector3.add(
           rest.worldPosition,
           AutoMovieCoreQuaternion.rotateVector(
             rotation,
-            AutoMovieCoreVector3.subtract(collider.frame.position, wrist.point),
+            AutoMovieCoreVector3.subtract(frame.position, wrist.point),
           ),
         ),
         rotation: AutoMovieCoreQuaternion.multiply(
           rotation,
-          collider.frame.rotation,
+          frame.rotation,
         ),
-      },
-    );
+      }),
+    ));
     // The three neighbours keep the reference angles over every finite
     // difference and projection step for this wrist.
     const frames = resolve(reference, fixed, bindFixed);
