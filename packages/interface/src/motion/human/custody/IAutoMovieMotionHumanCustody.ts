@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionFrameTargetSite,
 } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanThrowObjectLever } from "../templates/activity/IAutoMovieMotionHumanThrowObjectLever";
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
@@ -95,6 +96,17 @@ export namespace IAutoMovieMotionHumanCustody {
   export type IDestination = IAutoMovieMotionHumanCustodyRest | IAutoMovieMotionHumanCustodyWear | IAutoMovieMotionHumanCustodyMount;
 
   /**
+   * The length of a straight stretch into or out of a destination: metres, a
+   * number the compiler settles, or the distance along the approach from the
+   * destination to `from` with `metres` beyond it, such as a ring lined up just
+   * past a fingertip.
+   */
+  export type Stretch =
+    | number
+    | IAutoMovieMotionHumanQuantity
+    | IAutoMovieMotionFrameTargetProportional.IDistance;
+
+  /**
    * A slack tie from a placed prop to a frame (a bond, a leash), within a
    * length.
    */
@@ -170,12 +182,12 @@ export namespace IAutoMovieMotionHumanCustody {
      * `place.setback` when absent, extended to clear a laid `wear` socket
      * along its inward `+Y` when it uses the default approach.
      */
-    setback?: number;
+    setback?: Stretch;
     /**
      * The straight first stretch back along `approach` after release, metres;
      * `setback` when absent.
      */
-    retreat?: number;
+    retreat?: Stretch;
     /**
      * How the body helps when the destination lies beyond the arm, tried in
      * order (`lower`, `lean`, `turn`, `step`); the defaults' `reach.recourse`
