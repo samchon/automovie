@@ -4,9 +4,13 @@
 
 Capture each edit once. Compare the inputs each result reads, including units, frame, seed and whether a value was supplied or drawn. Equal numbers can carry different constraints.
 
+Across serialization or a worker boundary, compare the captured measurements and their meaning. Object identity alone proves reuse only while the producer guarantees immutability. A caller can edit a nested field without replacing its parent.
+
 ## Rebuild on demand
 
-Invalidate all descendants, including skipped results. Rebind references after a layout change. At a join, check every changed input before deciding to reuse the result.
+Mark all descendants of a changed input for validation, including skipped results. Rebind references after a layout change. At a join, check every changed input before deciding to reuse the result.
+
+Stop propagation on an edge when the rebuilt value, provenance and ordered findings agree for that consumer. Keep the earlier result private until the comparison succeeds. For example, relocating a solid can preserve the weight used in normalization while changing its contribution to the first moment.
 
 ```mermaid
 flowchart TD

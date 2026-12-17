@@ -9,3 +9,5 @@ Compare direct and prepared paths separately for a cold full build, a first sele
 ## Account for overhead
 
 Charge planning, validation, copying and publication. Report elapsed time, peak memory and retained data separately. Keep the direct path where reuse costs more than it saves. Preview timings cannot establish delivery savings.
+
+Measure reuse over the consumer's actual lifetime. Include a repeated request, a changed request and an undo. Verify what remains reachable after cancellation and disposal.
