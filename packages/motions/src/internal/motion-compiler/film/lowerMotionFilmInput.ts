@@ -11,6 +11,7 @@ import { prepareMovements } from "../movement/prepareMovements";
 import type { IMotionFilmInput } from "./IMotionFilmInput";
 import { bindFilmProp } from "./bindFilmProp";
 import { placeCueTrack } from "./cues/placeCueTrack";
+import { readFilmPerformerStart } from "./readFilmPerformerStart";
 
 /**
  * Turn what a film declares into what its plan reads, once, before anything is
@@ -29,7 +30,7 @@ export function lowerMotionFilmInput(
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   const prepare: PrepareMovement = prepareMovements();
-  const props: readonly IAutoMovieMotionHumanProp[] | undefined = staged?.map(
+  const props: IAutoMovieMotionHumanProp[] | undefined = staged?.map(
     (prop: IAutoMovieMotionHumanProp, index: number) => {
       const bound: ReturnType<typeof bindFilmProp> = bindFilmProp(
         prop,
@@ -42,8 +43,11 @@ export function lowerMotionFilmInput(
     },
   );
   const cues: Record<string, readonly IAutoMovieScheduleCue[]> = {};
+  const start: ReturnType<typeof readFilmPerformerStart> = readFilmPerformerStart(
+    input.performers,
+  );
   for (const [name, track] of Object.entries(declared ?? {})) {
-    const placed: ReturnType<typeof placeCueTrack> = placeCueTrack(track);
+    const placed: ReturnType<typeof placeCueTrack> = placeCueTrack(track, start);
     cues[name] = placed.value ?? [];
     if (!placed.success)
       for (const finding of placed.errors)

@@ -1,12 +1,14 @@
 import type {
   IAutoMovieMotionHumanCue,
   IAutoMovieMotionHumanCueTrack,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireMotionValue } from "../../../test/motions/requireMotionValue";
+import { readFilmPerformerStart } from "../readFilmPerformerStart";
 import { placeCueTrack } from "./placeCueTrack";
 
 type Placed = ReturnType<typeof placeCueTrack>;
@@ -187,6 +189,46 @@ describe("a front passing over a seat", () => {
       refused({ ...front, speed: value }, "speed");
       refused({ ...front, width: value }, "width");
     }
+  });
+
+  test("reads a cast performer's start, and refuses one the film does not cast", () => {
+    const start = readFilmPerformerStart([
+      { subject: "fan", at: { x: 7, y: 0, z: 22 }, yaw: 0 } as IAutoMovieMotionHumanPerformance.IInput["performers"][number],
+      {
+        subject: "stationed",
+        station: {
+          formation: {
+            blocks: [{
+              layout: { kind: "line", ranks: 1, files: 1, spacing: { lateral: 1, depth: 1 } },
+              count: 1,
+            }],
+            frame: { kind: "fixed", at: { x: 7, y: 0, z: 22 }, heading: 0 },
+          },
+          slot: 0,
+        },
+      } as IAutoMovieMotionHumanPerformance.IInput["performers"][number],
+    ]);
+    assert.deepEqual(
+      requireMotionValue(
+        placeCueTrack({ ...front, at: { type: "root", entity: "stationed" } }, start),
+      ).map(({ time }) => time),
+      [10, 10.375, 10.75],
+    );
+    const seated: IAutoMovieMotionHumanCueTrack.IPassing = {
+      ...front,
+      at: { type: "root", entity: "fan" },
+    };
+    assert.deepEqual(
+      requireMotionValue(placeCueTrack(seated, start)).map(({ time }) => time),
+      [10, 10.375, 10.75],
+    );
+    const unknown: Placed = placeCueTrack({ ...seated, at: { type: "root", entity: "nobody" } }, start);
+    assert.ok(!unknown.success);
+    assert.equal(unknown.errors[0]?.kind, "participant");
+    assert.equal(unknown.errors[0]?.axis, "at.entity");
+    const uncast: Placed = placeCueTrack(seated);
+    assert.ok(!uncast.success);
+    assert.equal(uncast.errors[0]?.axis, "at");
   });
 });
 
