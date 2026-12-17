@@ -1,5 +1,7 @@
 # Pattern
 
+These rules govern the shared drafting services and the measurements a garment passes to them.
+
 ## Size
 
 ### Measure the body

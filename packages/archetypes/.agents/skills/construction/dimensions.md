@@ -4,12 +4,16 @@ Define each measure by its landmarks, path, units and reference pose. Distinguis
 
 ## Classify inputs
 
-Separate measured ranges, design choices and construction estimates. Give each dependent dimension one formula grounded in anatomy, support or mechanical fit. A ratio measured on one specimen needs evidence before it governs a family.
+Separate measured ranges, design choices and construction estimates. Give each dependent dimension one formula grounded in anatomy, support or mechanical fit. Find evidence for a ratio measured on one specimen before a family uses it.
 
-## Draw feasible values
+## Declare coupled dimensions
 
-Intersect the ranges with assembly constraints before drawing values. Seed independent choices separately. Draw coupled dimensions from their joint feasible region so fixing one preserves unrelated draws.
+Declare the constraint that couples dimensions. Let the shared services draw and solve their values.
 
-## Resolve conflicts
+These rules govern those services:
 
-Solve coupled dimensions under the root `optimization` skill. When bounds prove a conflict, report the inputs and feasible alternatives.
+- Intersect the ranges with the assembly constraints before drawing values.
+- Seed independent choices separately.
+- Draw coupled dimensions from their joint feasible region, so fixing one preserves unrelated draws.
+- Solve coupled dimensions under the root `optimization` skill.
+- When bounds prove a conflict, report the inputs and feasible alternatives.

@@ -1,6 +1,6 @@
 # Form and fit
 
-Recover dimensions independently from finished surfaces across contrasting proportions. Check mass, centre and inertia against the moving solids. Follow a changed dimension through its joints, sites and visible silhouette on both coarse and detailed forms.
+Recover dimensions independently from finished surfaces across contrasting proportions. Check mass, centre and inertia against the solids at each tested pose. Follow a changed dimension through its joints, sites and visible silhouette on both coarse and detailed forms.
 
 ## Measure a pair
 
@@ -10,8 +10,6 @@ Record the witness points and any uncertainty that can change the verdict. Skipp
 
 ## Test use
 
-Exercise each advertised use through its full travel with the intended counterpart. Vary the carrier and the item independently. Verify which combinations clear, cover and hold, and which the recipe must refuse.
+Exercise each advertised use through the full travel of its joints with the intended counterpart. Vary the carrier and the item independently. Verify which combinations clear, cover and hold, and which the model must refuse.
 
-For a held contact, express the displayed hand in the moving grip's frame. Measure slip and rotation through the hold, allowing only the declared freedoms. A reachable target can still slip after the pose is applied.
-
-Check the swept solids of crossing parts, including material beyond the contact sites. Give the motion verifier the moving parts, their pivot frames and the farthest extent of each solid so it can certify clearance through travel.
+Check the swept solids of crossing parts, including material beyond the contact sites. Publish the moving parts, their pivot frames and the farthest extent of each solid, so Motions can certify clearance through travel.
