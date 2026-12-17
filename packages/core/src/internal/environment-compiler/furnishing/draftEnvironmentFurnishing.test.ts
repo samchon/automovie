@@ -76,6 +76,28 @@ describe("draftEnvironmentFurnishing", (): void => {
     );
   });
 
+  it("stands two chairs a gap apart about the middle of a table", (): void => {
+    const chair = (id: string, own: "start" | "end", offset: number) =>
+      piece(id, CHAIR, {
+        type: "beside",
+        piece: "table",
+        side: "back",
+        gap: 0.2,
+        along: { align: "center", own, offset },
+      });
+    const place = compile(
+      room([
+        piece("table", TABLE, { type: "at", at: { x: 0, z: 0 }, heading: 180 }),
+        chair("left", "end", -0.1),
+        chair("right", "start", 0.1),
+      ]),
+    );
+    // Behind the table, who faces it has -X on the left.
+    const out = { x: 0, y: 0, z: -1 };
+    stands(place, "room/left", { x: -0.35, y: 0, z: 0.75 }, out);
+    stands(place, "room/right", { x: 0.35, y: 0, z: 0.75 }, out);
+  });
+
   it("publishes the wall behind a piece and the props it is told to", (): void => {
     const place = compile(
       room([

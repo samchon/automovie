@@ -1,13 +1,19 @@
 import type { IAutoMovieEnvironmentSpan } from "@automovie/interface";
 
+/** Where the start, the middle and the end lie, as a part of the length. */
+const PARTS: Readonly<
+  Record<NonNullable<IAutoMovieEnvironmentSpan["align"]>, number>
+> = { start: 0, center: 1 / 2, end: 1 };
+
 /**
  * The middle of a thing along a run.
  *
  * Ported from `place_edge` and `place_alignment_center` of Holodeck `362b8ed`
  * (`ai2holodeck/generation/floor_objects.py`, Apache-2.0), where the ends or the
- * middles meet.
+ * middles meet, and from `to_align_offset` of build123d `1b696a9`
+ * (`src/build123d/geometry.py`, Apache-2.0), where a thing names its own point.
  *
- * @param span Which ends meet and the shift from there; the middles when absent.
+ * @param span Which points meet and the shift from there; the middles when absent.
  * @param length Length of the run, metres.
  * @param width Length of the thing along it, metres.
  * @returns Metres from the run's start.
@@ -17,13 +23,11 @@ export function alignEnvironmentSpan(
   length: number,
   width: number,
 ): number {
-  const offset: number = span?.offset ?? 0;
-  switch (span?.align ?? "center") {
-    case "start":
-      return width / 2 + offset;
-    case "center":
-      return length / 2 + offset;
-    case "end":
-      return length - width / 2 + offset;
-  }
+  const align: NonNullable<IAutoMovieEnvironmentSpan["align"]> =
+    span?.align ?? "center";
+  return (
+    length * PARTS[align] +
+    width * (1 / 2 - PARTS[span?.own ?? align]) +
+    (span?.offset ?? 0)
+  );
 }

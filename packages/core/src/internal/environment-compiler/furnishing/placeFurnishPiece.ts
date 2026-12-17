@@ -119,7 +119,7 @@ export function placeFurnishPiece(
       return standFurnishPiece(
         name,
         piece,
-        { ...frame, translation: { ...frame.translation, y: raise() } },
+        { ...frame, translation: { ...frame.translation, y: raise(0) } },
         gap < 0 ? { under: host!.name } : {},
       );
     }
