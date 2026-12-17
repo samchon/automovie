@@ -12,6 +12,7 @@ import type {
 import type { IDescent } from "./IDescent";
 import type { IState } from "./IState";
 import { crossingLimit } from "./crossingLimit";
+import { prepareBallistic } from "./prepareBallistic";
 import { prepareDragInterval } from "./prepareDragInterval";
 import { prepareVertical } from "./prepareVertical";
 
@@ -21,6 +22,7 @@ export function prepareDescent(
   k: number,
   drop: number,
 ): IAutoMovieResult<IDescent, IAutoMovieTrajectoryIntegrationError> {
+  if (k === 0) return { success: true, value: prepareBallistic(launch, drop) };
   if (launch.velocity.x === 0 && launch.velocity.z === 0)
     return { success: true, value: prepareVertical(launch, k, drop) };
   const upper: number = crossingLimit(launch, k, k, drop);

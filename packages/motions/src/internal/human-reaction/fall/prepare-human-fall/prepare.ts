@@ -8,19 +8,19 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFlight,
   IAutoMovieResult,
   IAutoMovieTrajectoryIntegrationError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../../../reference-frames/prepareReferenceFrameAt";
 import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import { ZERO } from "../../../reference-frames/ZERO";
 import type { IDescent } from "./IDescent";
+import type { IFallPhysics } from "./IFallPhysics";
 import type { IHumanFallPath } from "./IHumanFallPath";
 import type { IState } from "./IState";
 import { crossingLimit } from "./crossingLimit";
@@ -28,16 +28,26 @@ import { prepareDescent } from "./prepareDescent";
 import { prepareDragInterval } from "./prepareDragInterval";
 import { prepareVertical } from "./prepareVertical";
 
-/** Bind the air, exit and landing geometry, then prepare each drag interval. */
+/**
+ * Bind the air, exit and landing geometry, then prepare each drag interval.
+ *
+ * The path is the root's. The fall ends where the feet meet the landing, so
+ * the root stops `offset` above and beside the point they touch.
+ *
+ * @param origin The root at the exit.
+ * @param offset The root less the lowest sole point at the exit.
+ */
 export function prepare(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanFlight.IMeasureFall,
+  props: IFallPhysics,
   origin: IAutoMovieVector3,
+  offset: IAutoMovieVector3,
   start: number,
 ): IAutoMovieResult<IHumanFallPath, IAutoMovieMotionError, IHumanFallPath | null> {
-  const { canopy, drag, land } = props;
+  const { canopy, land } = props;
+  const drag: number = props.drag ?? 0;
   const values: ReadonlyArray<readonly [string, number, string]> = [
-    ["drag", drag, "m²"],
+    ...(props.drag === undefined ? [] : [["drag", props.drag, "m²"] as const]),
     ...(canopy === undefined ? [] : [
       ["canopy.height", canopy.height, "m"],
       ["canopy.drag", canopy.drag, "m²"],
@@ -54,20 +64,23 @@ export function prepare(
     });
     if (!bound.success) return bound;
   }
-  const landing: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> | undefined =
+  const landing: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> | undefined =
     land === undefined
       ? undefined
-      : AutoMovieMotionHumanFrame.prepareAt(context, { target: land })(start);
+      : prepareReferenceFrameAt(context, { target: land })(start);
   if (landing?.success === false) return landing;
-  const target: IAutoMovieVector3 | undefined = landing?.value.position;
-  const ground: number = target?.y ?? 0;
+  const touched: IAutoMovieVector3 | undefined = landing?.value.position;
+  const target: IAutoMovieVector3 | undefined = touched === undefined
+    ? undefined
+    : AutoMovieCoreVector3.add(touched, offset);
+  const ground: number = (touched?.y ?? 0) + offset.y;
   const drop: number = origin.y - ground;
   if (drop <= 0)
     return withContactWarnings(refuseHumanMotion({
       kind: "reach",
       axis: "land",
-      value: ground,
-      reason: `the landing height ${ground} m is at or above the exit at ${origin.y} m`,
+      value: ground - offset.y,
+      reason: `the landing height ${ground - offset.y} m is at or above the feet at the exit, ${origin.y - offset.y} m`,
       fix: "place the exit above the landing",
     }, context.offset + start, target ?? origin), landing);
   if (canopy !== undefined && canopy.height >= drop)
@@ -83,7 +96,10 @@ export function prepare(
   const factor: number =
     AutoMovieCoreAir.DENSITY / (2 * context.body.massModel.mass);
   const k: number = factor * drag;
-  const terminal: number = Math.sqrt(AutoMovieCoreGravity.STANDARD / k);
+  // A fall without drag has no terminal speed.
+  const terminal: number = k === 0
+    ? Infinity
+    : Math.sqrt(AutoMovieCoreGravity.STANDARD / k);
   const launch: IState = {
     position: { ...origin },
     velocity: props.velocity === undefined ? ZERO : { ...props.velocity },
