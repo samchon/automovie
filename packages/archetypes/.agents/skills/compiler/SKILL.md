@@ -5,7 +5,7 @@ description: Plans shared construction work and isolates results across edits.
 
 # Construction compiler
 
-Read the root `optimization` skill first. Use shared dependency ordering when connections vary, and direct evaluation for a fixed layout. Keep each family's geometry and physical laws with its producers.
+Read the root `optimization` skill first.
 
 ## Plan a layout
 
