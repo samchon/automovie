@@ -341,7 +341,7 @@ Choose the parent opening and arm correspondence together where the native surfa
 
 The construction no longer cuts the armpit's slit. The arm's band closes the armpit 12 to 17 mm under the reference's apex and stays whole.
 
-In the F1 scan the arm's inner side and the trunk's side meet in a contact line. The cutter had finite width, so it opened the band's underside into a slot. Seen from below it was a lens-shaped hole whose walls were the cutter's own skin. From the front and the back its ends read as pockets 8 to 10 mm wide.
+On the reference the arm's inner side and the trunk's side meet in a contact line. The cutter had finite width, so it opened the band's underside into a slot. Seen from below it was a lens-shaped hole whose walls were the cutter's own skin. From the front and the back its ends read as pockets 8 to 10 mm wide.
 
 Measured on the reference pose with trunk, one arm and the cut alone:
 
