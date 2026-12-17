@@ -13,17 +13,22 @@ import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerfor
 import { SceneTake } from "../../scenes/SceneTake";
 import { SCENES_STAGE_FIGHT } from "../../scenes/data/SCENES_STAGE_FIGHT";
 
-test("settles the opening contact on the moving partner without burying a finger", () => {
+function opening(take: number, count: number) {
   const scene = SCENES_STAGE_FIGHT.find(({ id }) => id === "chokehold")!;
   assert.ok(scene.composition);
-  const cast = SceneTake.apply(scene.composition, scene.takes[0]!);
+  const cast = SceneTake.apply(scene.composition, scene.takes[take]!);
   const built = PlaygroundPerformance.prepare({
     ...cast,
-    performers: cast.performers.map((actor) => ({ ...actor, actions: actor.actions.slice(0, 1) })),
+    performers: cast.performers.map((actor) => ({ ...actor, actions: actor.actions.slice(0, count) })),
   });
   assert.ok(built.success, built.success ? undefined : JSON.stringify(built.errors));
   const { performance, figures } = built.value;
   const people = figures.map(({ subject, body }) => ({ subject, body: PlaygroundBodies.get(body).body }));
+  return { performance, people };
+}
+
+test("settles the opening contact on the moving partner without burying a finger", () => {
+  const { performance, people } = opening(0, 1);
   const poke = performance.segments("xia")[0]!;
   const response = performance.segments("yan")[0]!;
   assert.equal(poke.name, "poke");
@@ -44,6 +49,10 @@ test("settles the opening contact on the moving partner without burying a finger
   }
   // An earlier quarter-interval check missed a 10.046 mm penetration
   // at 215/120 s. Measure the displayed bodies in both directions.
+  checkPartner({ performance, people });
+});
+
+function checkPartner({ performance, people }: ReturnType<typeof opening>): void {
   const checked = AutoMovieMotionHumanVerdicts.partner({
     end: performance.end,
     bones: (subject) => performance.bones(subject),
@@ -53,4 +62,41 @@ test("settles the opening contact on the moving partner without burying a finger
   }, people[0]!, people[1]!, 240);
   assert.ok(checked.success);
   assert.ok(checked.value.worst.value <= AutoMovieCoreFilmTolerance.SELF, JSON.stringify(checked.value.worst));
-});
+}
+
+for (const take of [0, 2])
+  test(`keeps the pulled torso clear without losing the timed lean in take ${take}`, () => {
+    const pair = opening(take, 2);
+    const { performance } = pair;
+    const response = performance.segments("yan")[1]!;
+    const contact = performance.segments("xia")[1]!;
+    assert.equal(response.name, "grabbed");
+    assert.equal(response.entryTime, contact.offset + contact.motion.events.find((e) => e.name === "ready")!.time);
+    const stroke = response.offset + response.motion.events.find((e) => e.name === "stroke")!.time;
+    const read = performance.bones("yan");
+    function axis(t: number) {
+      const bones = read(t);
+      return AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(
+        bones[AutoMovieCoreBoneIndex.chest]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
+      ));
+    }
+    const peak = axis(stroke);
+    const start = axis(response.offset);
+    const posture = performance.posture("yan");
+    const high = posture(stroke);
+    const low = posture(response.offset);
+    const expected = (key: string) => response.motion.variations.find((use) => use.key === key)!.value;
+    const tilt = Math.hypot(high.pitch - low.pitch, high.roll - low.roll);
+    assert.ok(Math.abs(tilt - expected("give.lean")) <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE);
+    assert.ok(peak.z < start.z);
+    const hips = (t: number) => read(t)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+    const delta = AutoMovieCoreVector3.subtract(hips(stroke), hips(response.offset));
+    const distance = Math.hypot(delta.x, delta.z);
+    const requested = expected("give.shift") * response.context.body.measure.stature;
+    assert.ok(delta.z < 0 && distance > AutoMovieCoreFilmTolerance.REFINEMENT);
+    if (take === 2) assert.ok(Math.abs(distance - requested) <= AutoMovieCoreFilmTolerance.REFINEMENT);
+    else assert.ok(distance < requested);
+    assert.deepEqual(axis(stroke), peak);
+    checkPartner(pair);
+  });

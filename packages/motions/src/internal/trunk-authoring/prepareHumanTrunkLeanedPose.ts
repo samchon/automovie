@@ -20,6 +20,7 @@ export function prepareHumanTrunkLeanedPose(
   posture: IAutoMovieMotionHumanPosture,
   azimuth: number,
   weight: number,
+  retain?: (project: (distance: number) => IAutoMovieMotionHumanPosture) => void,
 ) => IAutoMovieMotionHumanPosture {
   const { angle, shift } = props;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
@@ -39,18 +40,23 @@ export function prepareHumanTrunkLeanedPose(
     posture: IAutoMovieMotionHumanPosture,
     azimuth: number,
     weight: number,
+    retain?: (project: (distance: number) => IAutoMovieMotionHumanPosture) => void,
   ): IAutoMovieMotionHumanPosture => {
     if (weight === 0) return posture;
-    const forward: number = angle * weight * Math.cos(azimuth);
-    const side: number = angle * weight * Math.sin(azimuth);
+    const cos = Math.cos(azimuth);
+    const sin = Math.sin(azimuth);
+    const forward: number = angle * weight * cos;
+    const side: number = angle * weight * sin;
     if (tips) return about(posture, pivot, { pitch: forward, roll: -side });
     const leaned: IAutoMovieMotionHumanPosture = shared(posture, forward, side);
     if (settle === undefined) return leaned;
-    const travel: number = shift * weight;
-    return settle(leaned, {
-      x: travel * Math.sin(azimuth),
-      y: 0,
-      z: travel * Math.cos(azimuth),
-    });
+    // A blocked pull may need a shorter translation on this same hinge.
+    // Preserve the angle and its planted base across distance trials.
+    function project(distance: number): IAutoMovieMotionHumanPosture {
+      const travel = distance * weight;
+      return settle!(leaned, { x: travel * sin, y: 0, z: travel * cos });
+    }
+    retain?.(project);
+    return project(shift);
   };
 }

@@ -8,12 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanTrunk,
-} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
-import {
   AutoMovieMotionHumanVariation,
 } from "../../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
+import { prepareAuthoredHumanTrunkLean } from "../../../trunk-authoring/prepareAuthoredHumanTrunkLean";
 import type { ContactResponseInstant } from "../ContactResponseInstant";
 import { LEAN } from "./LEAN";
 import { SHIFT } from "./SHIFT";
@@ -39,7 +37,7 @@ export function trunk(
     prepareHumanPart({
       variations: [lean.use, shift.use],
     }),
-    AutoMovieMotionHumanTrunk.lean(context, {
+    prepareAuthoredHumanTrunkLean(context, {
       phases,
       ...window,
       toward:
@@ -49,6 +47,6 @@ export function trunk(
       angle: lean.value * intensity,
       share: "hips",
       shift: shift.value * context.body.measure.stature * intensity,
-    }),
+    }, pull && context.params.target?.kind === "person" ? context.params.target.subject : undefined),
   ];
 }

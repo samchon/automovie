@@ -11,7 +11,8 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * one look before the start. The head turns about the neck to the side away
  * from it, by `TURN` at full intensity with a slight tilt the same way; the
  * trunk leans from the hips and shifts away from it, or toward it when it
- * pulls. The movement starts at the action's start, peaks after `RISE` and
+ * pulls. A partner's torso can limit the free hip travel of a pull while
+ * its angle and timing stay fixed. The movement starts at the action's start, peaks after `RISE` and
  * returns over `RETURN`. Sync the action's start to the contact of the action
  * it answers.
  *

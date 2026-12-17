@@ -23,6 +23,7 @@ import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkD
 import { prepareHumanTrunkAnkleMidpoint } from "./prepareHumanTrunkAnkleMidpoint";
 import { prepareHumanTrunkLeanedPose } from "./prepareHumanTrunkLeanedPose";
 import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
+import { fitPullTravel } from "./fitPullTravel";
 
 /**
  * A stated lean's primitive: the direction and angle shared as the share says,
@@ -40,6 +41,7 @@ export function prepareHumanTrunkStatedLean(
   context: IAutoMovieMotionHumanActionContext,
   props: IAuthoredHumanTrunkLean,
   end?: number,
+  pullPartner?: string,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedTrack[], IAutoMovieMotionError, null> {
   const influence: IAutoMovieMotionInfluence = props.influence;
   const stance: ReturnType<typeof prepareReadHumanStanceObservation> =
@@ -80,11 +82,7 @@ export function prepareHumanTrunkStatedLean(
   // window's opening plants them, so a lean after a step tips about the feet
   // that step left.
   const pivot: IAutoMovieVector3 = prepareHumanTrunkAnkleMidpoint(context)(opening);
-  const leaned: (
-    posture: IAutoMovieMotionHumanPosture,
-    azimuth: number,
-    weight: number,
-  ) => IAutoMovieMotionHumanPosture = prepareHumanTrunkLeanedPose(
+  const leaned = prepareHumanTrunkLeanedPose(
     context,
     props,
     pivot,
@@ -98,6 +96,8 @@ export function prepareHumanTrunkStatedLean(
   const weight: (t: number) => number =
     prepareInfluenceKeyWeight(influence);
   const keys: IHumanChangeKey[] = [];
+  const trials: Map<number, (shift: number) => IAutoMovieMotionHumanPosture> | undefined =
+    pullPartner === undefined ? undefined : new Map();
   for (const key of influenceArcKeyTimes(
     influenceKeyTimes(influence, direction.live),
     influence,
@@ -115,12 +115,16 @@ export function prepareHumanTrunkStatedLean(
       : direction.azimuth(beneath, key.time);
     if (!angle.success) return withContactWarnings(angle, { warnings });
     warnings.push(...(angle.warnings ?? []));
+    const azimuth = (angle.value * Math.PI) / 180;
     keys.push({
       ...key,
       beneath,
-      changed: leaned(beneath, (angle.value * Math.PI) / 180, weight(key.time)),
+      changed: leaned(beneath, azimuth, weight(key.time),
+        trials === undefined ? undefined : (project) => trials.set(keys.length, project)),
     });
   }
+  if (pullPartner !== undefined && trials?.size && props.shift > 0)
+    fitPullTravel(context, pullPartner, keys, props.shift, trials);
   // An unshifted spinal bend leaves both hips where the base placed them.
   // Copying its two endpoint ankles as planted tracks would overwrite the
   // base's intervening footsteps.

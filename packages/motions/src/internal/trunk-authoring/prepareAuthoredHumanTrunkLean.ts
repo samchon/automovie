@@ -46,6 +46,7 @@ import { prepareHumanTrunkStatedLean } from "./prepareHumanTrunkStatedLean";
 export function prepareAuthoredHumanTrunkLean<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.ILean<Instant>,
+  pullPartner?: string,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const timed: ReturnType<typeof prepareHumanTrunkInfluence> =
     prepareHumanTrunkInfluence(context, props);
@@ -155,7 +156,7 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
                   right: limits.rightFoot?.flexion,
                 }
               : { left: undefined, right: undefined },
-        }, props.phases.end);
+        }, props.phases.end, pullPartner);
   if (!stated.success) return withContactWarnings(stated, timed);
   const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] = stated.value;
   // The lean lowers the root onto the planted legs it writes, which keep their
