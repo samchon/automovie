@@ -50,5 +50,10 @@ export namespace IAutoMovieMotionHumanEffector {
     from: string;
     /** The site the line points to (a tool's head). */
     to: string;
+    /**
+     * The site whose outward normal the goal brings to the target's +Y (a
+     * blade's edge); the turn about the line stays free when absent.
+     */
+    edge?: string;
   }
 }
