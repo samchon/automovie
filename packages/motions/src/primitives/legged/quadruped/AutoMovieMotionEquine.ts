@@ -303,32 +303,28 @@ export namespace AutoMovieMotionEquine {
   ): IAutoMovieMotionMovementLeggedPose {
     const outside: "left" | "right" = props.degrees > 0 ? "right" : "left";
     const inside: "left" | "right" = props.degrees > 0 ? "left" : "right";
-    const rounds: number = Math.max(1, Math.ceil(Math.abs(props.degrees) / 15));
-    const heading: IAutoMovieMotionLegged.IPoseHeading = {
-      degrees: props.degrees / rounds,
-      about:
-        props.about === "haunches"
-          ? ["leftHind", "rightHind"]
-          : ["leftFore", "rightFore", "leftHind", "rightHind"],
-      steps: [
-        `${outside}Fore`,
-        `${inside}Fore`,
-        `${outside}Hind`,
-        `${inside}Hind`,
-      ],
-    };
     return {
       ...declareEquineAct(props, []),
       keys: [
         { time: props.start, posture: "stand", stop: true },
-        ...Array.from(
-          { length: rounds },
-          (_, index: number): IAutoMovieMotionLegged.IPoseKey => ({
-            time: props.start + ((index + 1) / rounds) * props.entry,
-            posture: "stand",
-            heading,
-          }),
-        ),
+        {
+          time: props.start + props.entry,
+          posture: "stand",
+          heading: {
+            degrees: props.degrees,
+            round: 15,
+            about:
+              props.about === "haunches"
+                ? ["leftHind", "rightHind"]
+                : ["leftFore", "rightFore", "leftHind", "rightHind"],
+            steps: [
+              `${outside}Fore`,
+              `${inside}Fore`,
+              `${outside}Hind`,
+              `${inside}Hind`,
+            ],
+          },
+        },
         {
           time: props.start + props.entry + props.hold + props.exit,
           posture: "stand",
