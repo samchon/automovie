@@ -1,9 +1,15 @@
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -65,7 +71,84 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
         ],
       }),
     ),
+    ...(["novice", "elite"] as const).map(
+      (level): IMotionFeatureCase => ({
+        name: `gaze-quiet-eye-${level}`,
+        performers: [
+          {
+            subject: "a",
+            body: "m-average",
+            proficiency: { type: "level", level },
+          },
+        ],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "aimed",
+          template: aimed,
+          params: {},
+        }).node,
+        promises: [
+          // The eyes are on the target before the aimed movement opens and
+          // stay on it past the decisive instant; nothing moves before the act.
+          {
+            type: "order",
+            instants: [START, "gazeOn", "approach", "contact", END],
+          },
+          {
+            type: "last",
+            from: "gazeOn",
+            to: "approach",
+            minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          },
+        ],
+      }),
+    ),
   ];
+}
+
+/** An aimed movement's act: a wait, an approach, its decisive contact, a release. */
+function aimed(
+  context: IAutoMovieMotionHumanActionContext,
+): IAutoMovieResult<
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPrepared | null
+> {
+  return AutoMovieMotionHumanAuthoring.prepareResult<
+    "delay" | "approach" | "contact" | "release"
+  >(
+    context,
+    {
+    type: "human",
+    timing: {
+      type: "sequence",
+      props: {
+        phases: [
+          { name: "delay", length: 1.5, event: false },
+          { name: "approach", length: 0.8 },
+          { name: "contact", length: 0.3 },
+          { name: "release", length: 0.4 },
+        ],
+      },
+    },
+    base: { type: "entered", props: {} },
+    parts: [{ type: "input", operation: "lookAt", index: 0 }],
+    policy: { decisive: "contact" },
+    },
+    {
+      operands: [
+        AutoMovieMotionHumanLook.at({
+          start: "approach",
+          end: "end",
+          target: {
+            type: "world",
+            transform: { position: NEAR, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+          recruit: "eyes",
+          quiet: { opens: "approach", decisive: "contact" },
+        }),
+      ],
+    },
+  );
 }
 
 /** A target as the point a look is turned to. */
@@ -78,6 +161,13 @@ const FAR: IAutoMovieVector3 = {
   x: 3 * Math.sin((120 * Math.PI) / 180),
   y: 1.6,
   z: 3 * Math.cos((120 * Math.PI) / 180),
+};
+
+/** A point 3 m ahead, 30 degrees to the left, at eye height. */
+const NEAR: IAutoMovieVector3 = {
+  x: 3 * Math.sin((30 * Math.PI) / 180),
+  y: 1.6,
+  z: 3 * Math.cos((30 * Math.PI) / 180),
 };
 
 const START: IMotionFeatureCase.Instant = { type: "film", bound: "start" };
