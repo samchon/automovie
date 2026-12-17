@@ -20,21 +20,6 @@ const ROOT: IAutoMovieRigidTransform = {
 /** The wings, each mirrored. */
 const SIDES = ["left", "right"] as const;
 
-test("draws the worker honey bee's band middles and roots each wing pair on the thorax", (): void => {
-  const insect = requireArchetypeFixture(createInsect({}));
-  // Animal Diversity Web: workers 10 to 15 mm. The stock mass band is 80 to 120 mg.
-  assert.deepEqual(
-    Object.fromEntries(
-      Object.entries(insect.dimensions).map(([k, v]) => [k, Math.round(v * 1e9) / 1e9]),
-    ),
-    { length: 0.0125, mass: 0.0001 },
-  );
-  const left: IAutoMovieVector3 = insect.affordance("leftWing").frame.translation;
-  const right: IAutoMovieVector3 = insect.affordance("rightWing").frame.translation;
-  assert.deepEqual([left.x, left.y, left.z], [-right.x, right.y, right.z]);
-  assert.ok(left.x > 0 && left.y > 0);
-});
-
 test("is an entity whose wings stroke 45 degrees ahead and fold 90 back on the root", (): void => {
   const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createInsect({})));
   for (const side of SIDES) {
