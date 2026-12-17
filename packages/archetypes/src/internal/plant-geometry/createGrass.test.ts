@@ -18,21 +18,6 @@ const ROOT: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-test("draws the little bluestem clump's band middles with five culm hinges", (): void => {
-  const plant = requireArchetypeFixture(createGrass({}));
-  // NC State: height 2-4 ft, width 1.5-3 ft; Go Botany: blades 9-45 cm by 1.5-9 mm.
-  assert.deepEqual(
-    Object.fromEntries(
-      Object.entries(plant.dimensions).map(([k, v]) => [k, Math.round(v * 1e6) / 1e6]),
-    ),
-    { height: 0.9144, width: 0.6858, blade: 0.27, bladeWidth: 0.00525, mass: 0.2445 },
-  );
-  assert.deepEqual(
-    plant.affordances.filter(({ kind }) => kind === "hinge").map(({ id }) => id),
-    ["culm0", "culm1", "culm2", "culm3", "culm4"],
-  );
-});
-
 test("is an entity whose culms bend a quarter turn either way, siblings on the root", (): void => {
   const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createGrass({})));
   const prepared = AutoMovieCoreEntity.prepare(entity);

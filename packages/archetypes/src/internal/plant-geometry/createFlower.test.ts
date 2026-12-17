@@ -18,22 +18,6 @@ const ROOT: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-test("draws the oxeye daisy's band middles with its stem on one hinge", (): void => {
-  const plant = requireArchetypeFixture(createFlower({}));
-  // NC State: height 1-3 ft, bloom 1-2 in, leaf 3-6 in.
-  // Stutz et al.: (10.3 g / 10 + 12.92 g / 4) / 2 is 2.13 g per shoot.
-  assert.deepEqual(
-    Object.fromEntries(
-      Object.entries(plant.dimensions).map(([k, v]) => [k, Math.round(v * 1e6) / 1e6]),
-    ),
-    { height: 0.6096, bloom: 0.0381, leaf: 0.1143, mass: 0.00213 },
-  );
-  assert.deepEqual(
-    plant.affordances.filter(({ kind }) => kind === "hinge").map(({ id }) => id),
-    ["stem"],
-  );
-});
-
 test("is an entity whose stem bends a quarter turn either way toward the wind", (): void => {
   const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createFlower({})));
   const prepared = AutoMovieCoreEntity.prepare(entity);

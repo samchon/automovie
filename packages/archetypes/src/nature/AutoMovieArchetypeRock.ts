@@ -57,8 +57,8 @@ export namespace AutoMovieArchetypeRock {
    * A loose stone: a cobble a hand picks up, or a boulder a person sits on,
    * hides behind or climbs.
    *
-   * By default its form is `irregular`: one seeded convex hull
-   * ({@link irregularRockForm}) resting on a flat base at the origin, its
+   * By default its form is `irregular`: one seeded convex stone resting on a
+   * flat base at the origin, its
    * largest horizontal extent along X and equal to the drawn diameter. `form:
    * "ball"` draws the earlier form, a ball of the drawn diameter resting on its
    * lowest point at the origin. Its mass is its volume at the drawn specific

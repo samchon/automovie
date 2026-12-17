@@ -9,6 +9,7 @@ export const TREE_UNITS: Readonly<
   dbh: "m",
   crownBase: "",
   moisture: "",
+  branches: "",
   branchHeight: "m",
   branchGap: "m",
   branchDiameter: "m",
