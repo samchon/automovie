@@ -7,6 +7,7 @@ import type { IAutoMovieModelShapeAssembly } from "./IAutoMovieModelShapeAssembl
 import type { IAutoMovieModelShapeBar } from "./IAutoMovieModelShapeBar";
 import type { IAutoMovieModelShapeConvex } from "./IAutoMovieModelShapeConvex";
 import type { IAutoMovieModelShapeDome } from "./IAutoMovieModelShapeDome";
+import type { IAutoMovieModelShapeDrape } from "./IAutoMovieModelShapeDrape";
 import type { IAutoMovieModelShapeEllipsoid } from "./IAutoMovieModelShapeEllipsoid";
 import type { IAutoMovieModelShapeExtrusion } from "./IAutoMovieModelShapeExtrusion";
 import type { IAutoMovieModelShapeLoft } from "./IAutoMovieModelShapeLoft";
@@ -20,6 +21,7 @@ import type { IAutoMovieModelShapeRing } from "./IAutoMovieModelShapeRing";
 import type { IAutoMovieModelShapeSheet } from "./IAutoMovieModelShapeSheet";
 import type { IAutoMovieModelShapeSkin } from "./IAutoMovieModelShapeSkin";
 import type { IAutoMovieModelShapeStone } from "./IAutoMovieModelShapeStone";
+import type { IAutoMovieModelShapeStrap } from "./IAutoMovieModelShapeStrap";
 import type { IAutoMovieModelShapeStrut } from "./IAutoMovieModelShapeStrut";
 import type { IAutoMovieModelShapeSweep } from "./IAutoMovieModelShapeSweep";
 import type { IAutoMovieModelShapeTorus } from "./IAutoMovieModelShapeTorus";
@@ -29,10 +31,11 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 /**
  * The shape of a declared part, in the part's own frame and in metres.
  *
- * `strut`, `plate`, `oval` and `skin` are laid by the parts their anchors name,
- * so no connection places them. `sweep`, `revolution`, `net`, `track`, `sheet` and
- * `skin` are drawn surfaces without mass or collider. `assembly` places a whole
- * declared model as one part. Every other shape is a solid with both.
+ * `strut`, `plate`, `oval`, `strap`, `drape` and `skin` are laid by the parts
+ * they name, so no connection places them. `sweep`, `revolution`, `net`, `track`,
+ * `sheet` and `skin` are drawn surfaces without mass or collider. `assembly`
+ * places a whole declared model as one part. Every other shape is a solid with
+ * both.
  */
 export type IAutoMovieModelShape =
   | IAutoMovieBoxShape
@@ -43,6 +46,8 @@ export type IAutoMovieModelShape =
   | IAutoMovieModelShapeStrut
   | IAutoMovieModelShapePlate
   | IAutoMovieModelShapeOval
+  | IAutoMovieModelShapeStrap
+  | IAutoMovieModelShapeDrape
   | IAutoMovieModelShapePath
   | IAutoMovieModelShapeBar
   | IAutoMovieModelShapeConvex

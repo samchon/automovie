@@ -34,7 +34,16 @@ import { stateModelStation } from "./stateModelStation";
 /** A shape whose form depends on nothing but itself. */
 export type ModelOwnShape = Exclude<
   IAutoMovieModelShape,
-  { type: "strut" | "plate" | "oval" | "skin" | "assembly" }
+  {
+    type:
+      | "strut"
+      | "plate"
+      | "oval"
+      | "strap"
+      | "drape"
+      | "skin"
+      | "assembly";
+  }
 >;
 
 /**

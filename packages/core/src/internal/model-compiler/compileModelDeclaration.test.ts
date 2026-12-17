@@ -203,6 +203,70 @@ describe("compileModelDeclaration", () => {
       );
   });
 
+  it("lays a strap and a pad round a block that is placed after them", () => {
+    const belt = { x: 0, y: 0, z: 1 };
+    const plane = { part: "block", facing: { out: belt } } as const;
+    const model: IAutoMovieCompiledModel = compile({
+      joints: [],
+      parts: [
+        {
+          id: "girth",
+          shape: {
+            type: "strap",
+            round: "block",
+            plane,
+            toward: { x: 0, y: -1, z: 0 },
+            from: { part: "block", offset: { x: 0.6, y: 0.2 } },
+            to: { part: "block", offset: { x: -0.6, y: 0.2 } },
+            radius: 0.01,
+            segments: 12,
+          },
+        },
+        {
+          id: "pad",
+          shape: {
+            type: "drape",
+            round: "block",
+            plane,
+            out: { x: 0, y: 1, z: 0 },
+            toward: { x: 1, y: 0, z: 0 },
+            length: 0.2,
+            width: 0.3,
+            thickness: 0.02,
+            segments: 2,
+          },
+        },
+        {
+          id: "block",
+          shape: {
+            type: "convex",
+            points: [-0.5, 0.5].flatMap((x) =>
+              [-0.5, 0.5].flatMap((y) => [-1, 1].map((z) => ({ x, y, z }))),
+            ),
+          },
+        },
+      ],
+      connections: [
+        {
+          parent: { part: null, offset: { x: 3, y: 2 } },
+          child: { part: "block" },
+        },
+      ],
+    });
+    for (const [id, count] of [
+      ["girth", 12],
+      ["pad", 2],
+    ] as const)
+      assert.equal(
+        model.parts.filter((part) => part.id.startsWith(`${id}-`)).length,
+        count,
+      );
+    // The pad starts on the block's top at its middle, half its thickness up.
+    const { translation } = model.parts.find(({ id }) => id === "pad-0")!
+      .transform;
+    assert.ok(vclose(translation, { x: 3.05, y: 2.51, z: 0 }, 1e-12));
+  });
+
   it("nests a model under the assembly's id and adds its mass", () => {
     const model: IAutoMovieCompiledModel = compile({
       parts: [FRAME, { id: "door", shape: { type: "assembly", model: DOOR } }],
