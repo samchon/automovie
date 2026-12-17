@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
 /**
- * The martial-art forms' own quantities, each a novice-to-elite range read
- * through `AutoMovieMotionHumanVariation.quantity`, so two practitioners, two
- * skills and two takes perform the same form differently within its bands:
+ * The martial-art forms' own quantities, from a novice to an elite:
  *
  * - `punch`: a choku-zuki's extension and its stay, seconds; the whole
  *   technique inside 400 ms for experts, novices slower (VencesBrito et al.
@@ -14,12 +12,13 @@ import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
  *   shift seconds and its stride as a share of stature (Wu and Hitt 2005: a
  *   slow, continuous form; the spread provisional).
  * - `frontStride`, `frontWeight`: the front stance's length as a share of
- *   stature and the share of it the hips stand forward; a novice's shorter
- *   and more even.
+ *   stature and how far the hips stand from the middle of it toward the front
+ *   foot, 1 over that foot (0.55 and 0.6 of the length from the rear one); a
+ *   novice's shorter and more even.
  * - `depth`: the stance forms' knee flexion and stride as a share of their
  *   blocking; a novice stands taller and shorter.
- * - `tempo`: the stance forms' step and transfer seconds as a share of their
- *   blocking; a novice slower.
+ * - `tempo`: the seconds that one blocked second of a stance form's step or
+ *   transfer takes; a novice slower.
  *
  * Every novice end and scatter is provisional (missing: measured form
  * geometry and timing by skill); the scatter narrows with practice as a
@@ -115,7 +114,7 @@ export const MARTIAL_ART_RANGES = {
     key: "martialArt.form.tempo",
     novice: 1.15,
     elite: 1,
-    unit: "",
+    unit: "s",
     scatter: [0.1, 0.04],
     axis: "timing",
     source: {
@@ -137,10 +136,10 @@ export const MARTIAL_ART_RANGES = {
   },
   frontWeight: {
     key: "martialArt.front.weight",
-    novice: 0.55,
-    elite: 0.6,
+    novice: 0.1,
+    elite: 0.2,
     unit: "",
-    scatter: [0.06, 0.03],
+    scatter: [0.66, 0.18],
     axis: "path",
     source: {
       type: "provisional",
