@@ -17,6 +17,7 @@ import { deckCases } from "./deckCases";
 import { deviceCases } from "./deviceCases";
 import { elevatorCases } from "./elevatorCases";
 import { dinghyCases } from "./dinghyCases";
+import { domesticAnimalCases } from "./domesticAnimalCases";
 import { draggedCases } from "./draggedCases";
 import { fieldCases } from "./fieldCases";
 import { furnitureCases } from "./furnitureCases";
@@ -107,5 +108,6 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     ...cartCases,
     ...tackCases,
     ...handholdCases,
+    ...domesticAnimalCases,
   };
 }
