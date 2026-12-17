@@ -28,6 +28,9 @@ export interface IPreparedShapePart {
   /** Authored source morph target names admitted by `morphDeltas` updates. */
   readonly targetNames: ReadonlySet<string>;
 
-  /** Contact rebase entry, present when the part carries contact or strain. */
+  /**
+   * Contact rebase entry, present when the part carries contact, strain or
+   * skin correctives.
+   */
   readonly contact: IContactRestUpdate | undefined;
 }

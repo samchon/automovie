@@ -1,8 +1,8 @@
 import type { IContactShapePatch } from "./IContactShapePatch";
 
 /**
- * Rebase one bound contact or strain projector onto an updated rest shape
- * (#5154).
+ * Rebase one part's bound contact, strain or corrective surface onto an
+ * updated rest shape (#5154).
  *
  * Records per-instance rest positions, rest normals, transported morph target
  * deltas and patched bone rest frames without mutating the shared template.

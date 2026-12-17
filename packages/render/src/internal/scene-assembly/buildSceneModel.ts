@@ -495,7 +495,8 @@ export function buildSceneModel(
           if (
             part.geometry.type === "mesh" &&
             (part.geometry.mesh.contact !== undefined ||
-              part.geometry.mesh.skin?.strain !== undefined) &&
+              part.geometry.mesh.skin?.strain !== undefined ||
+              part.geometry.mesh.skin?.correctives !== undefined) &&
             model.skeleton !== null
           )
             prepareRenderContact(
