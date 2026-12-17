@@ -12,7 +12,7 @@ export interface IHumanBrowProfile {
    *
    * @minimum 0
    */
-  ridges: number;
+  lines: number;
 
   /**
    * Number of strip sets built, one per side and thickness change.

@@ -1,7 +1,7 @@
 import type { AutoMovieHumanHairColor } from "../skin/AutoMovieHumanHairColor";
 
 /**
- * Eyebrows; their position follows the brow ridge of the identity. A brow is
+ * Eyebrows; the corners of the identity's eyes place and size them. A brow is
  * drawn hair by hair on thin strips that lie over the skin and move with it.
  */
 export interface IAutoMovieHumanBrowAppearance {

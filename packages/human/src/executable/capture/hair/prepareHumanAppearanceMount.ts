@@ -39,7 +39,7 @@ import { prepareHumanHairMount } from "./prepareHumanHairMount";
 export function prepareHumanAppearanceMount(
   skin: Pick<
     IAutoMovieHumanPreparedSkin,
-    "bodyMesh" | "coordinates" | "eyeMeshes" | "lidMargins" | "owners" | "restBones" | "revision"
+    "bodyMesh" | "coordinates" | "lidMargins" | "owners" | "restBones" | "revision"
   >,
   instance: IAutoMovieRenderModelInstance,
   readSource = prepareHumanDrawSource(),
@@ -81,7 +81,7 @@ export function prepareHumanAppearanceMount(
     head,
     inverse.clone().multiply(bind),
   );
-  const brow: IHumanBrowProfile = { margins: 0, ridges: 0, strips: 0 };
+  const brow: IHumanBrowProfile = { margins: 0, lines: 0, strips: 0 };
   const readBrows: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(
     skin,
     brow,

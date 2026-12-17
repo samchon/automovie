@@ -1,0 +1,31 @@
+/**
+ * Eye corners and brow of MediaPipe's average face, seen from the front.
+ *
+ * Source: vertices of mediapipe/modules/face_geometry/data/canonical_face_model.obj
+ * at c2dfc22b (Apache-2.0, Copyright The MediaPipe Authors), by the landmark
+ * numbers given here. Each pair holds the distance from the midline and the
+ * height, centimetres. The face is symmetric, so one side serves both.
+ */
+export const HUMAN_BROW_LANDMARKS: {
+  /** Corners of the eye, the inner one first: 133 and 33. */
+  readonly canthi: readonly [inner: ILandmark, outer: ILandmark];
+
+  /**
+   * Lower and upper edge of the brow at five stations, the nose end first. The
+   * numbers are `brow_right` of `FEATURE_GROUPS` in CharBaby's
+   * src/charbaby/stages/features.py, in the order `brow_layout` reads them:
+   * 55 and 107, 65 and 66, 52 and 105, 53 and 63, 46 and 70.
+   */
+  readonly edges: readonly (readonly [lower: ILandmark, upper: ILandmark])[];
+} = {
+  canthi: [[1.856432, 2.585245], [4.445859, 2.663991]],
+  edges: [
+    [[1.220941, 4.142165], [1.395634, 5.011963]],
+    [[2.644548, 4.524654], [2.760292, 5.100971]],
+    [[3.734964, 4.508230], [3.986562, 5.109487]],
+    [[4.588603, 4.302037], [4.985894, 4.802461]],
+    [[5.253307, 3.881582], [5.720968, 4.254584]],
+  ],
+};
+
+type ILandmark = readonly [lateral: number, height: number];

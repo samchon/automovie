@@ -1,38 +1,33 @@
 import { HUMAN_BROW_STRIP } from "./HUMAN_BROW_STRIP";
-import type { IHumanBrowRidge } from "./IHumanBrowRidge";
+import type { IHumanBrowLine } from "./IHumanBrowLine";
 import { interpolateHumanBrowGuide } from "./interpolateHumanBrowGuide";
 
 /**
- * Lay the strips of one brow over the front view of its ridge.
+ * Lay the strips of one brow over the front view of its middle line.
  *
  * Ported from `brow_layout` in CharBaby's blender/brow_attachment.py at
- * 047e164d (MIT, Copyright (c) 2026 charbaby contributors). The source reads
- * five stations of the middle line and the brow's height from a fitted face's
- * landmarks and refuses landmarks no face has. Here the stations divide the
- * measured ridge evenly, so those refusals have nothing to check, and the
- * height follows the widths `IAutoMovieHumanBrowAppearance` documents.
+ * 047e164d (MIT, Copyright (c) 2026 charbaby contributors). The source also
+ * reads the brow's height at the five stations from landmarks. Here the height
+ * follows the widths `IAutoMovieHumanBrowAppearance` documents.
  *
- * @param ridge Measured ridge of one side.
+ * @param line Middle line of one side.
  * @param thickness Authored factor on the brow's height.
  * @returns Sideways distance from the midline and height of each vertex,
  *   metres, by strip, then row, then column.
  */
 export function layoutHumanBrowStrips(
-  ridge: IHumanBrowRidge,
+  line: IHumanBrowLine,
   thickness: number,
 ): Float64Array {
-  const { medial, tail, height }: IHumanBrowRidge = ridge;
+  const { stations }: IHumanBrowLine = line;
   const { layers, rows, columns }: typeof HUMAN_BROW_STRIP = HUMAN_BROW_STRIP;
   const guide: ReturnType<typeof interpolateHumanBrowGuide> =
     interpolateHumanBrowGuide(
-      Array.from({ length: STATIONS }, (_: unknown, i: number): [number, number, number] => {
-        const along: number = i / (STATIONS - 1);
-        const lateral: number = (1 - along) * medial.lateral + along * tail.lateral;
-        return [
-          lateral,
-          height.at(lateral),
-          (0.009 * (1 - along) + 0.002 * along) * thickness,
-        ];
+      stations.map((
+        [lateral, height]: readonly [number, number], i: number,
+      ): [number, number, number] => {
+        const along: number = i / (stations.length - 1);
+        return [lateral, height, (0.009 * (1 - along) + 0.002 * along) * thickness];
       }),
     );
   const layout: Float64Array = new Float64Array(2 * layers * rows * columns);
@@ -58,6 +53,3 @@ export function layoutHumanBrowStrips(
   }
   return layout;
 }
-
-/** Stations of the source's middle line. */
-const STATIONS: number = 5;

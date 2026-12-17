@@ -3,7 +3,7 @@ import type { IAutoMovieMeshMorphTarget, IAutoMovieQuaternion } from "@automovie
 import { HUMAN_BROW_ATLAS } from "../hair-material/HUMAN_BROW_ATLAS";
 import { HUMAN_BROW_STRIP } from "./HUMAN_BROW_STRIP";
 import type { IHumanBrowDraw } from "./IHumanBrowDraw";
-import type { IHumanBrowRidge } from "./IHumanBrowRidge";
+import type { IHumanBrowLine } from "./IHumanBrowLine";
 import type { IHumanBrowStrips } from "./IHumanBrowStrips";
 import type { IHumanBrowSupport } from "./IHumanBrowSupport";
 import type { IHumanBrowSurface } from "./IHumanBrowSurface";
@@ -23,14 +23,14 @@ import { placeHumanBrowStrips } from "./placeHumanBrowStrips";
  *
  * @param surface Rest skin.
  * @param targets Shapes of that skin.
- * @param ridge Measured ridge of the side.
+ * @param line Middle line of the side.
  * @param side The wearer's side.
  * @param thickness Authored factor on the brow's height.
  */
 export function prepareHumanBrowStrips(
   surface: Pick<IHumanBrowSurface, "indices" | "positions">,
   targets: readonly IAutoMovieMeshMorphTarget[],
-  ridge: IHumanBrowRidge,
+  line: IHumanBrowLine,
   side: "left" | "right",
   thickness: number,
 ): IHumanBrowStrips {
@@ -40,9 +40,9 @@ export function prepareHumanBrowStrips(
   const sign: number = side === "right" ? 1 : -1;
   const support: IHumanBrowSupport = bindHumanBrowStrips(
     surface,
-    layoutHumanBrowStrips(ridge, thickness),
+    layoutHumanBrowStrips(line, thickness),
     sign,
-    ridge.front,
+    line.front,
   );
   const lift: Float64Array = clearHumanBrowStrips(
     positions,

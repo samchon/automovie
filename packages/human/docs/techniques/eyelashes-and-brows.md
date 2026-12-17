@@ -20,7 +20,7 @@ Lift, curl, fan, diameter and the length profile are estimates from inspection.
 
 The brow follows CharBaby's strip brows (MIT). Each ported function names its source.
 
-1. `deriveHumanBrowRidge` measures the brow ridge above each eye from the medial canthus to the tail.
+1. `fitHumanBrowLine` scales and raises the brow of MediaPipe's average face (Apache-2.0) until its eye corners meet the head's.
 2. `layoutHumanBrowStrips` lays six overlapping strips along it. Their height falls from 9 mm at the medial end to 2 mm at the tail, times the authored `thickness`.
 3. `bindHumanBrowStrips` projects them onto the foremost skin, 0.10 to 0.38 mm above it.
 4. `clearHumanBrowStrips` lifts them until no strip cuts the skin at rest or in five full expressions. It refuses a face that would need more than 1 mm.

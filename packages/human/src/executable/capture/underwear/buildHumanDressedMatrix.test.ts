@@ -72,7 +72,7 @@ const PIECES: readonly string[] = ["underwear.bra", "underwear.boxerBriefs"];
 
 const PROFILE: IHumanAppearanceProfile = {
   hair: { cuts: 0, bytes: 0, guides: 0, atlasBytes: 0, coverageBuilds: 0, materials: 0 },
-  brow: { margins: 0, ridges: 0, strips: 0 },
+  brow: { margins: 0, lines: 0, strips: 0 },
 };
 
 let garmentTube: IAutoMovieHumanPreparedSkin | undefined;

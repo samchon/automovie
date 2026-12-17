@@ -3,7 +3,6 @@ import { test } from "vitest";
 
 import type {
   IAutoMovieHumanAppearance,
-  IAutoMovieHumanPreparedSkinEye,
   IAutoMovieMeshMorphTarget,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -19,20 +18,41 @@ const LAYERS: number = 6;
 const ROWS: number = 4;
 const COLUMNS: number = 18;
 
-/** Radius of the fixture's brow ridge at its crest, millimetres. */
+/** Radius of the fixture's forehead at its crest, millimetres. */
 const ROUND: number = 20;
 
-/** Depth of the ridge at a height over its crest, millimetres. */
+/** Depth of the forehead at a height over its crest, millimetres. */
 function ridge(rise: number): number {
   return 20 - rise * rise / (2 * ROUND);
 }
 
-/** Two rounded ridges with known crests over diamond-shaped lid ports. */
-function fixture(spacing: number = 20, rise: number = 0, extension: number = 0): IHumanBrowSkin {
+/**
+ * Distance from the midline and height of MediaPipe's average eye corners,
+ * canonical_face_model.obj vertices 133 and 33, centimetres.
+ */
+const CANTHI: readonly (readonly [number, number])[] = [[1.856432, 2.585245], [4.445859, 2.663991]];
+
+/**
+ * The middle of its landmark pairs 55 and 107, 52 and 105, and 46 and 70, the
+ * ends and the middle of the brow.
+ */
+const MIDDLE: readonly (readonly [number, number])[] =
+  [[1.3082875, 4.577064], [3.860763, 4.8088585], [5.4871375, 4.0680830]];
+
+/** Height in the average face that lies on the fixture's eye line, centimetres. */
+const BASE: number = 2.624618;
+
+/**
+ * Rounded foreheads over diamond-shaped lid ports whose corners stand as the
+ * average face's do.
+ *
+ * @param scale Millimetres per centimetre of the average face.
+ * @param rise Height of the left eye over the right one, millimetres.
+ */
+function fixture(scale: number = 10, rise: number = 0): IHumanBrowSkin {
   const positions: number[] = [];
   const indices: number[] = [];
   const coordinates: number[] = [];
-  const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = [];
   const restBones: IAutoMovieResolvedBone[] = [];
   const owners: string[] = ["trunk", "eye.pocket", "eyelid.eye.pocket",
     "eye.pocket.mirror", "eyelid.eye.pocket.mirror"];
@@ -42,39 +62,37 @@ function fixture(spacing: number = 20, rise: number = 0, extension: number = 0):
   }
   for (const sign of [-1, 1]) {
     const eye: "leftEye" | "rightEye" = sign === 1 ? "rightEye" : "leftEye";
-    const centre: number = sign * spacing;
+    const lift: number = sign === 1 ? 0 : rise;
+    const corners: [number, number][] = CANTHI.map(([lateral, height]): [number, number] =>
+      [sign * scale * lateral, scale * (height - BASE) + lift]);
+    const centre: number = (corners[0]![0] + corners[1]![0]) / 2;
     const owner: number = sign === 1 ? 1 : 3;
-    const crest: number = sign === 1 ? 22 : 22 + rise;
     restBones.push({
       bone: eye,
-      worldPosition: { x: 0, y: 0, z: centre / 1000 },
+      worldPosition: { x: 0, y: lift / 1000, z: centre / 1000 },
       localRotation: { x: 0, y: 0, z: 0, w: 1 },
       worldRotation: { x: 0, y: 0, z: 0, w: 1 },
     });
-    eyeMeshes.push({
-      name: eye, bone: eye,
-      mesh: { positions: [0, 0.012, 0], normals: null, uvs: null, indices: null, skin: null },
-    });
-    const port: number = vertex(owner + 1, 15, 6, centre);
+    const port: number = vertex(owner + 1, 15, 6 + lift, centre);
+    // The nose end comes first on the right and last on the left.
+    const [first, last]: [number, number][] = sign === 1 ? corners : [corners[1]!, corners[0]!];
     const loop: number[] = [
-      vertex(owner, 10, 0, centre - 10), vertex(owner, 10, 4, centre),
-      vertex(owner, 10, 0, centre + 10), vertex(owner, 10, -4, centre),
+      vertex(owner, 10, first![1], first![0]), vertex(owner, 10, 4 + lift, centre),
+      vertex(owner, 10, last![1], last![0]), vertex(owner, 10, -4 + lift, centre),
     ];
     for (let i: number = 0; i < loop.length; ++i)
       indices.push(loop[i]!, loop[(i + 1) % loop.length]!, port);
-    const edge: number = 10 + extension;
-    const stride: number = 2 * edge + 1;
-    for (let y: number = 10; y <= 40; ++y)
-      for (let z: number = -edge; z <= edge; ++z) {
-        const k: number = vertex(0, ridge(y - crest), y, centre + z);
-        if (y !== 10 && z !== -edge)
-          indices.push(k - stride - 1, k - 1, k, k - stride - 1, k, k - stride);
+    for (let y: number = 6; y <= 40; ++y)
+      for (let z: number = 4; z <= 64; ++z) {
+        // The forehead stands out most at the brow.
+        const k: number = vertex(0, ridge(y - 2 * scale - lift), y, sign === 1 ? z : z - 68);
+        if (y !== 6 && z !== 4) indices.push(k - 62, k - 1, k, k - 62, k, k - 61);
       }
   }
   return {
     revision: "ridge",
     bodyMesh: { positions, indices, normals: null, uvs: null, skin: null },
-    coordinates: Float64Array.from(coordinates), owners, eyeMeshes, restBones,
+    coordinates: Float64Array.from(coordinates), owners, restBones,
   };
 }
 
@@ -134,7 +152,7 @@ test("a generated forehead and one-chart lids carry the same brows as the native
 });
 
 test("tint, density and thickness invalidate only their own side and dependencies", (): void => {
-  const profile: IHumanBrowProfile = { margins: 0, ridges: 0, strips: 0 };
+  const profile: IHumanBrowProfile = { margins: 0, lines: 0, strips: 0 };
   const skin: IHumanBrowSkin = fixture();
   const rest: number[] = skin.bodyMesh.positions;
   const grow: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(skin, profile);
@@ -142,12 +160,12 @@ test("tint, density and thickness invalidate only their own side and dependencie
   assert.equal(grow().length, 0);
   input.left.density = input.right.density = 0;
   assert.equal(grow(input).length, 0);
-  assert.deepEqual(profile, { margins: 0, ridges: 0, strips: 0 });
+  assert.deepEqual(profile, { margins: 0, lines: 0, strips: 0 });
 
   const [left, right]: readonly IHumanBrowSet[] = grow(pair());
   assert.deepEqual([left!.side, left!.color, left!.density], ["left", "red", 0.85]);
   assert.deepEqual([right!.side, right!.color, right!.density], ["right", "black", 0.85]);
-  assert.deepEqual(profile, { margins: 1, ridges: 2, strips: 2 });
+  assert.deepEqual(profile, { margins: 1, lines: 2, strips: 2 });
   assert.equal(grow(pair())[0], left);
 
   const edit: ReturnType<typeof pair> = pair();
@@ -160,9 +178,11 @@ test("tint, density and thickness invalidate only their own side and dependencie
   assert.equal(same, right);
   assert.equal(profile.strips, 2);
 
+  /** Height of the nose end. */
   function height(set: IHumanBrowSet): number {
+    const { positions }: IHumanBrowDraw = set.sample(rest);
     const ys: number[] = Array.from(
-      { length: set.count }, (_: unknown, i: number): number => set.sample(rest).positions[3 * i + 1]!,
+      { length: LAYERS * ROWS }, (_: unknown, i: number): number => positions[3 * COLUMNS * i + 1]!,
     );
     return Math.max(...ys) - Math.min(...ys);
   }
@@ -172,49 +192,69 @@ test("tint, density and thickness invalidate only their own side and dependencie
   const narrow: IHumanBrowSet = grow(edit)[0]!;
   assert.ok(height(wide) > 1.8 * height(left!) && height(narrow) < 0.4 * height(left!));
   assert.equal(grow(edit)[1], right);
-  assert.deepEqual(profile, { margins: 1, ridges: 2, strips: 4 });
+  assert.deepEqual(profile, { margins: 1, lines: 2, strips: 4 });
   edit.left.density = 0;
   assert.deepEqual(grow(edit), [right]);
   assert.deepEqual(grow(pair())[0]!.sample(rest), left!.sample(rest));
 });
 
-test("canthi and crest follow independent shape edits and preserve the anatomical side", (): void => {
-  for (const spacing of [20, 32]) {
-    const skin: IHumanBrowSkin = fixture(spacing, 3);
+test("a brow stands over its own eye as the average face's does, at any size and height", (): void => {
+  for (const scale of [8, 10, 11]) {
+    const skin: IHumanBrowSkin = fixture(scale, 3);
     for (const set of prepareHumanBrowAppearance(skin)(pair())) {
       const sign: number = set.side === "right" ? 1 : -1;
-      const crest: number = sign === 1 ? 22 : 25;
+      const rise: number = sign === 1 ? 0 : 3;
       assert.equal(set.count, LAYERS * ROWS * COLUMNS);
       const { positions, normals }: IHumanBrowDraw = set.sample(skin.bodyMesh.positions);
       const first: number[] = [];
       for (let i: number = 0; i < set.count; ++i) {
         const y: number = 1000 * positions[3 * i + 1]!;
-        const lateral: number = 1000 * sign * positions[3 * i + 2]!;
-        // From one canthus to the other, where this skin ends.
-        assert.ok(lateral > spacing - 10.001 && lateral < spacing + 10.001);
         if (i % COLUMNS === 0) first.push(y);
-        // Every strip faces forward, whichever side it is on.
-        assert.ok(normals[3 * i]! > 0.9);
+        // Every strip faces away from the forehead, whichever side it is on.
+        const slope: number = (y - 2 * scale - rise) / ROUND;
+        const facing: number = (normals[3 * i]! + slope * normals[3 * i + 1]!) / Math.hypot(1, slope);
+        assert.ok(facing > 0.9, `${set.side} ${scale} ${i}: ${facing}`);
       }
       // The source spreads its strips from 0.53 below the middle line to 0.67
       // above, so the nine millimetre end is 10.8 high. The offset along the
-      // skin's normal adds up to 0.38 mm times a slope under one third.
-      assert.ok(Math.abs(Math.max(...first) - Math.min(...first) - 10.8) < 0.2);
-      assert.ok(Math.abs(Math.min(...first) - (crest - 0.53 * 9)) < 0.2);
+      // skin's normal and the ripple along the line add less than 0.4 mm.
+      assert.ok(Math.abs(Math.max(...first) - Math.min(...first) - 10.8) < 0.4);
+      // Its lowest strip ends on the middle line itself.
+      const line: [number, number][] = Array.from({ length: COLUMNS }, (_: unknown, k: number) => {
+        const at: number = 3 * ((ROWS - 1) * COLUMNS + k);
+        return [1000 * sign * positions[at + 2]!, 1000 * positions[at + 1]!];
+      });
+      for (const [lateral, height] of MIDDLE) {
+        const after: number = Math.max(1, line.findIndex(([z]) => z >= scale * lateral - 0.01));
+        const [a, b]: [number, number][] = [line[after - 1]!, line[after]!];
+        const t: number = Math.max(0, (scale * lateral - a![0]) / (b![0] - a![0]));
+        const found: number = a![1] + t * (b![1] - a![1]);
+        assert.ok(
+          Math.abs(found - scale * (height - BASE) - rise) < 0.25,
+          `${set.side} ${scale} ${lateral}: ${found} for ${scale * (height - BASE) + rise}`,
+        );
+      }
+      assert.ok(Math.abs(line[0]![0] - scale * MIDDLE[0]![0]) < 0.5);
+      assert.ok(Math.abs(line.at(-1)![0] - scale * MIDDLE[2]![0]) < 0.01);
     }
   }
 });
 
-test("a measured wall beyond each canthus carries the tail outward", (): void => {
-  const skin: IHumanBrowSkin = fixture(20, 0, 6);
-  for (const set of prepareHumanBrowAppearance(skin)(pair())) {
-    const { positions }: IHumanBrowDraw = set.sample(skin.bodyMesh.positions);
-    const lateral: number[] = Array.from(
-      { length: set.count }, (_: unknown, i: number): number => Math.abs(positions[3 * i + 2]!),
-    );
-    assert.ok(Math.abs(Math.min(...lateral) - 0.01) < 1e-6);
-    assert.ok(Math.max(...lateral) > 0.03 && Math.max(...lateral) < 0.036 + 1e-6);
+test("a brow that would not stand over its eye is refused", (): void => {
+  const skin: IHumanBrowSkin = fixture();
+  function moved(y: number, z: number): IHumanBrowSkin {
+    return {
+      ...skin,
+      restBones: skin.restBones.map((frame: IAutoMovieResolvedBone): IAutoMovieResolvedBone => ({
+        ...frame, worldPosition: { ...frame.worldPosition, y, z: frame.worldPosition.z + z },
+      })),
+    };
   }
+  // The brow spans 42 mm, so its mean may lie 14.6 mm from the eye's centre,
+  // and its tail, 14.4 mm above the eye corners, must clear the centre by 3.6.
+  assert.equal(prepareHumanBrowAppearance(moved(0.01, 0))(pair()).length, 2);
+  assert.throws((): void => { prepareHumanBrowAppearance(moved(0.0115, 0))(pair()); }, /stand over/u);
+  assert.throws((): void => { prepareHumanBrowAppearance(moved(0, 0.02))(pair()); }, /stand over/u);
 });
 
 test("flat cards stay just in front of the round skin everywhere", (): void => {
@@ -231,8 +271,8 @@ test("flat cards stay just in front of the round skin everywhere", (): void => {
       // The kept margin, in single precision.
       assert.ok(near > 0.00005 - 1e-8 && near < 0.0005, `${near}`);
     }
-    // Most of a 20 mm long brow that narrows from 11 mm, at one vertex per mm2.
-    assert.ok(covered > 100);
+    // Most of a 42 mm long brow that narrows from 11 mm, at one vertex per mm2.
+    assert.ok(covered > 200);
   }
 });
 
@@ -242,7 +282,7 @@ test("a brow clears the skin in an expression, or refuses one it cannot clear", 
   // One vertex on the left crest bulges between the corners of its cards.
   const vertex: number = Array.from(
     { length: rest.length / 3 }, (_: unknown, i: number): number => i,
-  ).find((i: number): boolean => rest[3 * i + 1] === 0.022 && rest[3 * i + 2] === -0.02)!;
+  ).find((i: number): boolean => rest[3 * i + 1] === 0.022 && rest[3 * i + 2] === -0.032)!;
   function bulge(depth: number): IHumanBrowSkin {
     const target: IAutoMovieMeshMorphTarget = {
       name: "browInnerUpLeft", indices: [vertex], positions: [depth, 0, 0], normals: null,
@@ -259,35 +299,6 @@ test("a brow clears the skin in an expression, or refuses one it cannot clear", 
   assert.ok(over(plain) < 0);
   assert.ok(over(bulge(0.0006)) > 0.00005 - 1e-8);
   assert.throws((): number => over(bulge(0.005)), /curves too sharply/u);
-});
-
-test("interior mesh terraces do not become additional hairline landmarks", (): void => {
-  const smooth: IHumanBrowSkin = fixture(20, 0, 6);
-  const rough: IHumanBrowSkin = fixture(20, 0, 6);
-  const points: number[] = rough.bodyMesh.positions;
-  for (let i: number = 0; i < points.length; i += 3) {
-    const z: number = Math.abs(points[i + 2]!);
-    // Sections step from the outer canthus, so move it off the mesh columns.
-    if (rough.coordinates[i] !== 0 && z === 0.03)
-      for (const { bodyMesh } of [smooth, rough])
-        bodyMesh.positions[i + 2]! += 0.0003 * Math.sign(points[i + 2]!);
-    // Move the local prominence by one row between the canthus and the
-    // terminal section without changing the frontal projection or support.
-    if (rough.coordinates[i] === 0 && (z === 0.032 || z === 0.034))
-      points[i] = ridge(1000 * points[i + 1]! - 23) / 1000;
-  }
-  const reference: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(smooth)(pair());
-  for (const [index, set] of prepareHumanBrowAppearance(rough)(pair()).entries()) {
-    const expected: Float32Array = reference[index]!.sample(smooth.bodyMesh.positions).positions;
-    const actual: Float32Array = set.sample(points).positions;
-    // A knot on a terrace would raise the line by a millimetre there. Only the
-    // offset along a slightly turned normal may differ.
-    for (let i: number = 1; i < actual.length; i += 3)
-      assert.ok(
-        Math.abs(actual[i]! - expected[i]!) < 0.0002,
-        `${i}: ${actual.slice(i - 1, i + 2)} for ${expected.slice(i - 1, i + 2)}`,
-      );
-  }
 });
 
 test("brows follow a unilateral raise, a head turn and the pose's return", (): void => {
@@ -352,34 +363,26 @@ test("each brow's strips show their own band of the image, medial end first", ()
 
 test("absent landmarks refuse only a demanded side in left to right order", (): void => {
   const skin: IHumanBrowSkin = fixture();
-  const none: IHumanBrowSkin = { ...skin, eyeMeshes: [] };
+  const none: IHumanBrowSkin = { ...skin, restBones: [] };
   const read: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(none);
-  assert.throws((): void => { read(pair()); }, /left brow needs one globe/u);
+  assert.throws((): void => { read(pair()); }, /left brow needs one eye frame/u);
   const input: ReturnType<typeof pair> = pair();
   input.left.density = 0;
-  assert.throws((): void => { read(input); }, /right brow needs one globe/u);
-  const right: IHumanBrowSkin = { ...skin, eyeMeshes: skin.eyeMeshes.slice(1) };
+  assert.throws((): void => { read(input); }, /right brow needs one eye frame/u);
+  const right: IHumanBrowSkin = { ...skin, restBones: skin.restBones.slice(1) };
   assert.equal(prepareHumanBrowAppearance(right)(input).length, 1);
   const bare: IHumanBrowSkin = { ...skin, owners: ["trunk"] };
   assert.throws((): void => { prepareHumanBrowAppearance(bare)(pair()); }, /canthi/u);
-  const missing: IHumanBrowSkin = { ...skin, owners: ["other", ...skin.owners.slice(1)] };
-  assert.throws((): void => { prepareHumanBrowAppearance(missing)(pair()); }, /trunk/u);
   const unaligned: IHumanBrowSkin = { ...skin, coordinates: skin.coordinates.subarray(3) };
   assert.throws((): void => { prepareHumanBrowAppearance(unaligned)(pair()); }, /aligned/u);
-  const flat: IHumanBrowSkin = fixture();
-  for (let i: number = 0; i < flat.bodyMesh.positions.length; i += 3)
-    flat.bodyMesh.positions[i] = 0.02;
-  assert.throws((): void => { prepareHumanBrowAppearance(flat)(pair()); }, /ridge/u);
   input.right.density = NaN;
   assert.throws((): void => { read(input); }, /density/u);
   input.right.thickness = 0;
   assert.throws((): void => { read(input); }, /thickness/u);
 });
 
-test("an interior eye section crossing a shared edge is invariant to face order", (): void => {
+test("a brow does not depend on the order of the skin's faces", (): void => {
   const skin: IHumanBrowSkin = fixture();
-  for (const bone of skin.restBones)
-    bone.worldPosition.z += 0.0005;
   const before: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(skin)(pair());
   const indices: number[] = skin.bodyMesh.indices!;
   const reversed: number[] = [];
@@ -389,7 +392,7 @@ test("an interior eye section crossing a shared edge is invariant to face order"
   for (const [index, set] of prepareHumanBrowAppearance(next)(pair()).entries()) {
     const expected: Float32Array = before[index]!.sample(skin.bodyMesh.positions).positions;
     // A vertex on a shared edge may take either face's normal, which differ by
-    // one millimetre over the ridge's 20 mm radius along a 0.38 mm offset.
+    // one millimetre over the forehead's 20 mm radius along a 0.38 mm offset.
     set.sample(skin.bodyMesh.positions).positions.forEach((value: number, i: number): void =>
       assert.ok(Math.abs(value - expected[i]!) < 0.00002 + 1e-8));
   }

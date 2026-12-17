@@ -1,6 +1,5 @@
 import type {
   IAutoMovieBone,
-  IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanScalpHair,
   IAutoMovieMesh,
   IAutoMovieModel,
@@ -63,7 +62,6 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
   const positions: number[] = [];
   const indices: number[] = [];
   const coordinates: number[] = [];
-  const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = [];
   const owners: string[] = ["trunk", "eye.pocket", "eyelid.eye.pocket",
     "eye.pocket.mirror", "eyelid.eye.pocket.mirror"];
   function rest(bone: IAutoMovieResolvedBone["bone"], x: number, y: number, z: number): IAutoMovieResolvedBone {
@@ -81,10 +79,6 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
     const centre: number = 20 * sign;
     const owner: number = sign === 1 ? 1 : 3;
     restBones.push(rest(eye, 0, 0, centre / 1000));
-    eyeMeshes.push({
-      name: eye, bone: eye,
-      mesh: { positions: [0, 0.012, 0], normals: null, uvs: null, indices: null, skin: null },
-    });
     const port: number = vertex(owner + 1, 15, 6, centre);
     const loop: number[] = [
       vertex(owner, 10, 0, centre - 10), vertex(owner, 10, 4, centre),
@@ -92,11 +86,11 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
     ];
     for (let i: number = 0; i < loop.length; ++i)
       indices.push(loop[i]!, loop[(i + 1) % loop.length]!, port);
-    for (let y: number = 13; y <= 32; ++y)
-      for (let z: number = -10; z <= 10; ++z) {
+    for (let y: number = 5; y <= 32; ++y)
+      for (let z: number = -18; z <= 18; ++z) {
         // A 20 mm radius at the crest, which flat brow strips can clear.
         const k: number = vertex(0, 20 - (y - 22) * (y - 22) / 40, y, centre + z);
-        if (y !== 13 && z !== -10) indices.push(k - 22, k - 1, k, k - 22, k, k - 21);
+        if (y !== 5 && z !== -18) indices.push(k - 38, k - 1, k, k - 38, k, k - 37);
       }
   }
   const box: THREE.BoxGeometry = new THREE.BoxGeometry(0.25, 0.25, 0.25).translate(-0.125, 0, 0);
@@ -137,7 +131,7 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
   };
   const skin: ISkin = {
     get revision(): string { return revision(); },
-    bodyMesh, coordinates: Float64Array.from(coordinates), owners, eyeMeshes, restBones,
+    bodyMesh, coordinates: Float64Array.from(coordinates), owners, restBones,
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate();
@@ -323,11 +317,11 @@ test("hair draws skip unchanged brow binding and brow edits preserve the mounted
     assert.equal(right!.material, other);
     assert.equal(mesh.geometry, geometry);
     assert.equal(mount.profile.hair.cuts, 2);
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, strips: 2 });
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, lines: 2, strips: 2 });
     browPair.right.density = 0.5;
     browPair.left.thickness = 1.2;
     mount.apply({ hair, browPair });
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, strips: 3 });
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, lines: 2, strips: 3 });
     assert.equal(left!.parent, null);
     assert.notEqual(right!.material, other);
     assert.equal(brows(instance).length, 2);
@@ -404,30 +398,30 @@ test("an appearance edit is refused or applied whole, by one mount per live inst
       return true;
     });
     assert.equal(mount.profile.hair.cuts, 0);
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 0, ridges: 0, strips: 0 });
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 0, lines: 0, strips: 0 });
     assert.equal(head.children.length, 0);
 
-    // A head without its globes cannot place brows. The new cut is staged but
-    // neither it nor any brow is shown.
+    // Hair reads the first frame of an eye, but a brow refuses an eye with two.
+    // The new cut is staged but neither it nor any brow is shown.
     mount.apply({ hair: crop });
     const shown: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> = drawn(head);
     const geometry: THREE.BufferGeometry = shown.geometry;
-    const eyes: IAutoMovieHumanPreparedSkinEye[] = skin.eyeMeshes as IAutoMovieHumanPreparedSkinEye[];
-    const globes: IAutoMovieHumanPreparedSkinEye[] = eyes.splice(0);
+    const bones: IAutoMovieResolvedBone[] = skin.restBones as IAutoMovieResolvedBone[];
+    bones.push(bones[2]!);
     const look: IHumanAppearanceChoice = HUMAN_APPEARANCE_LOOKS.find(
       (entry: (typeof HUMAN_APPEARANCE_LOOKS)[number]): boolean => entry.name === "black short",
     )!.choice;
-    assert.throws((): void => mount.apply(look), /globe/u);
+    assert.throws((): void => mount.apply(look), /eye frame/u);
     assert.equal(drawn(head), shown);
     assert.equal(shown.geometry, geometry);
     assert.equal(brows(instance).length, 0);
     assert.equal(mount.profile.hair.cuts, 2);
-    eyes.push(...globes);
+    bones.pop();
     mount.apply(look);
     assert.equal(mount.profile.hair.cuts, 2);
     assert.notEqual(shown.geometry, geometry);
     assert.equal(brows(instance).length, 2);
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, strips: 2 });
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, lines: 2, strips: 2 });
 
     mount.dispose();
     assert.equal(brows(instance).length, 0);
