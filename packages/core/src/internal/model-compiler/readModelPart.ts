@@ -40,6 +40,9 @@ export interface IModelPartReading {
 
   /** Computes the frame of a station on it, when its shape has its own. */
   readonly station?: IModelForm["station"] | undefined;
+
+  /** Computes a limb of it, when it is an extrusion. */
+  readonly limb?: IModelForm["limb"] | undefined;
 }
 
 /**
@@ -104,6 +107,7 @@ export function readModelPart(
     surface: form.surface,
     run: form.run,
     station: form.station,
+    limb: form.limb,
   };
 }
 

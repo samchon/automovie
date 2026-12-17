@@ -23,14 +23,15 @@ import type { IAutoMovieModelShapeStone } from "./IAutoMovieModelShapeStone";
 import type { IAutoMovieModelShapeStrut } from "./IAutoMovieModelShapeStrut";
 import type { IAutoMovieModelShapeSweep } from "./IAutoMovieModelShapeSweep";
 import type { IAutoMovieModelShapeTorus } from "./IAutoMovieModelShapeTorus";
+import type { IAutoMovieModelShapeTrack } from "./IAutoMovieModelShapeTrack";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 
 /**
  * The shape of a declared part, in the part's own frame and in metres.
  *
  * `strut`, `plate`, `oval` and `skin` are laid by the parts their anchors name,
- * so no connection places them. `sweep`, `revolution`, `net`, `sheet` and `skin`
- * are drawn surfaces without mass or collider. `assembly` places a whole
+ * so no connection places them. `sweep`, `revolution`, `net`, `track`, `sheet` and
+ * `skin` are drawn surfaces without mass or collider. `assembly` places a whole
  * declared model as one part. Every other shape is a solid with both.
  */
 export type IAutoMovieModelShape =
@@ -57,6 +58,7 @@ export type IAutoMovieModelShape =
   | IAutoMovieModelShapeSweep
   | IAutoMovieModelShapeRevolution
   | IAutoMovieModelShapeNet
+  | IAutoMovieModelShapeTrack
   | IAutoMovieModelShapeSheet
   | IAutoMovieModelShapeSkin
   | IAutoMovieModelShapeAssembly;

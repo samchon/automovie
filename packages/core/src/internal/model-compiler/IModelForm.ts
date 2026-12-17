@@ -7,6 +7,7 @@ import type {
 
 import type { IModelCompilation } from "./IModelCompilation";
 import type { IModelSolid } from "./IModelSolid";
+import type { IModelLimb } from "./shapes/stationModelLimb";
 
 /** A part's shape in its own frame, shared by every part of equal shape. */
 export interface IModelForm {
@@ -32,6 +33,9 @@ export interface IModelForm {
   readonly station?: (
     station: IAutoMovieModelAnchor.IStation,
   ) => IAutoMovieRigidTransform;
+
+  /** Computes a limb beside one of an extrusion's holes. */
+  readonly limb?: (limb: IAutoMovieModelAnchor.ILimb) => IModelLimb;
 
   /** The numbers of the solids that leave the part one by one when it breaks. */
   readonly loose?: readonly number[];

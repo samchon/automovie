@@ -23,6 +23,7 @@ import { locateModelAnchor, type IModelLocation } from "./locateModelAnchor";
 import { placeModelAnchor } from "./placeModelAnchor";
 import { raiseModelAnchor } from "./raiseModelAnchor";
 import { readModelAnchor } from "./readModelAnchor";
+import { windModelTorus } from "./shapes/windModelTorus";
 import { standModel } from "./standModel";
 
 /**
@@ -77,6 +78,11 @@ export function placeModelMembers(
           reads.add(findModelMember(context, name).member.id);
         return;
       }
+      const shape: IAutoMovieModelShape = member.element!.shape;
+      // A coiled rope holds what the parts named have not used up.
+      if (shape.type === "torus")
+        for (const name of shape.winds?.after ?? [])
+          reads.add(findModelMember(context, name).member.id);
       const connection: IAutoMovieModelConnection | undefined =
         placing.get(member);
       if (connection === undefined) return;
@@ -170,6 +176,11 @@ export function placeModelMembers(
   /** Build and place one part, once those it reads are placed. */
   function lay(member: IModelMember): boolean {
     attemptModel(context, "parameter", member.id, member.element, (): void => {
+      if (
+        member.element?.drawn === true &&
+        member.element.shape.type !== "extrusion"
+      )
+        throw new Error("only an extrusion is drawn as one surface");
       const laying: IModelLaying | null = laid[slots.get(member.id)!]!;
       if (laying !== null) {
         const { form, frame } = laying.lay(context);
@@ -204,8 +215,12 @@ function formOf(
   context: IModelContext,
   member: IModelMember,
 ): IModelForm | null {
-  const shape: IAutoMovieModelShape = member.element!.shape;
-  const key: string = keyModelShape(shape);
+  const { shape, drawn = false } = member.element!;
+  const turns: number =
+    shape.type === "torus" ? windModelTorus(context, shape) : 1;
+  const key: string = keyModelShape(
+    turns === 1 && !drawn ? shape : { shape, turns, drawn },
+  );
   const known: IModelForm | undefined = context.forms.get(key);
   if (known !== undefined) return known;
   let form: IModelForm;
@@ -221,7 +236,7 @@ function formOf(
       return null;
     }
     form = { solids: [], drawn: null, surface: null, nested: nested.value };
-  } else form = formModelShape(shape as ModelOwnShape);
+  } else form = formModelShape(shape as ModelOwnShape, turns, drawn);
   context.forms.set(key, form);
   return form;
 }

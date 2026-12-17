@@ -30,6 +30,13 @@ export interface IAutoMovieModelShapeStrut {
 
   /** Adds hemispherical ends beyond the two anchors; flat when absent. */
   round?: boolean;
+
+  /**
+   * Draws back one flat end along the bar until its rim, and not its centre,
+   * meets the level of its anchor, as a leaning leg meets the floor. Takes a
+   * round bar of a stated `radius`.
+   */
+  rim?: "from" | "to";
 }
 export namespace IAutoMovieModelShapeStrut {
   /**

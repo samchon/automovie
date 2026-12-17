@@ -157,6 +157,91 @@ describe("placeModelMembers", () => {
     assert.ok(nclose(geometry.shape.height, 2 * half));
   });
 
+  it("draws back a leaning strut until its rim meets the floor", () => {
+    for (const rim of ["from", "to"] as const) {
+      const foot: IAutoMovieModelAnchor = { part: null, offset: { x: 0.5 } };
+      const top: IAutoMovieModelAnchor = { part: null, offset: { y: 1 } };
+      const [from, to] = rim === "from" ? [foot, top] : [top, foot];
+      const context: IModelContext = place(
+        [{ id: "leg", shape: { type: "strut", radius: 0.05, from, to, rim } }],
+        [],
+      );
+      const { run } = context.members.get("leg")!.form!;
+      const end: number = (rim === "from" ? -1 : 1) * (run! / 2);
+      const lows: number[] = [-0.05, 0.05].map(
+        (x) => read(context, "leg", { x, y: end }).y,
+      );
+      assert.ok(nclose(Math.min(...lows), 0));
+      assert.ok(vclose(read(context, "leg", { y: -end }), { x: 0, y: 1, z: 0 }));
+    }
+  });
+
+  it("winds what a rope's other parts leave of it, once they are laid", () => {
+    const radius: number = 0.3;
+    const turns = (reach: number): number => {
+      const context: IModelContext = place(
+        [
+          {
+            id: "coil",
+            shape: {
+              type: "torus",
+              radius,
+              tube: 0.005,
+              winds: { length: 4 * Math.PI * radius + 1, after: ["spoke"] },
+            },
+          },
+          {
+            id: "one",
+            shape: { type: "torus", radius, tube: 0.005 },
+          },
+          {
+            id: "spoke",
+            shape: {
+              type: "strut",
+              radius: 0.005,
+              from: { part: null },
+              to: { part: null, offset: { x: reach } },
+            },
+          },
+        ],
+        [],
+      );
+      assert.deepEqual(context.errors, []);
+      const [coil, one] = ["coil", "one"].map(
+        (id) => context.members.get(id)!.form!.solids.length,
+      );
+      return coil! / one!;
+    };
+    assert.equal(turns(1), 2);
+    assert.equal(turns(1 + 2 * Math.PI * radius), 1);
+  });
+
+  it("draws an extrusion without solids, and no other shape", () => {
+    const plate: IAutoMovieModelElement = {
+      id: "plate",
+      shape: {
+        type: "extrusion",
+        outer: [
+          { x: 0, y: 0 },
+          { x: 1, y: 0 },
+          { x: 0, y: 1 },
+        ],
+        depth: 0.1,
+      },
+    };
+    const { members, errors } = place(
+      [plate, { ...plate, id: "face", drawn: true }],
+      [],
+    );
+    assert.deepEqual(errors, []);
+    assert.ok(members.get("plate")!.form!.solids.length > 0);
+    assert.deepEqual(members.get("face")!.form!.solids, []);
+    assert.deepEqual(
+      place([{ ...LEG, drawn: true }], []).errors.map(({ axis }) => axis),
+      ["leg"],
+    );
+  });
+
   it("places an assembly by one of its own parts", () => {
     const table: IAutoMovieModelDeclaration = declare(
       [TOP, LEG],

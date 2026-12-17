@@ -190,6 +190,10 @@ function startModelAnchor(
     if (read === undefined)
       throw new Error(`"${anchor.part}" is no part that has stations`);
     local = read(anchor.station);
+  } else if (anchor.limb !== undefined) {
+    if (part.limb === undefined)
+      throw new Error(`"${anchor.part}" is no extrusion, so it has no limb`);
+    local = part.limb(anchor.limb).frame;
   } else if (anchor.align !== undefined) {
     const bounds: IModelBounds | null = measureModelBounds(part);
     if (bounds === null)

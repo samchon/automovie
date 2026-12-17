@@ -45,6 +45,13 @@ export interface IAutoMovieModelAnchor {
    */
   station?: IAutoMovieModelAnchor.IStation;
 
+  /**
+   * The middle of a limb of an `extrusion`, between one of its holes and its
+   * outline. Its frame has `+X` along the limb toward the greater coordinate and
+   * `+Y` out of the stated face.
+   */
+  limb?: IAutoMovieModelAnchor.ILimb;
+
   /** A joint or site whose frame is the starting frame. */
   contact?: string;
 
@@ -188,6 +195,22 @@ export namespace IAutoMovieModelAnchor {
      * `+Y` along the section's first axis. A straight bar takes none.
      */
     angle?: number;
+  }
+
+  /** Which limb of an extrusion, and the face its frame looks out of. */
+  export interface ILimb {
+    /**
+     * The hole beside the limb, from 0 in the order of `holes`.
+     *
+     * @type uint32
+     */
+    hole: number;
+
+    /** The side of the hole the limb lies on. */
+    side: "x-min" | "x-max" | "y-min" | "y-max";
+
+    /** The flat face the frame's `+Y` points out of. */
+    face: "z-min" | "z-max";
   }
 
   /** A straight line from one point until it ends. */

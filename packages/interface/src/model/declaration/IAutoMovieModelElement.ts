@@ -17,6 +17,12 @@ export interface IAutoMovieModelElement {
   shape: IAutoMovieModelShape;
 
   /**
+   * Draws the shape as one whole surface without mass or collider, for a part
+   * another part weighs and collides for. Only an `extrusion` takes it.
+   */
+  drawn?: true;
+
+  /**
    * Flat sRGB swatch; a mid grey when absent.
    *
    * @pattern ^#[0-9A-Fa-f]{6}$

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelShapeExtrusion,
   IAutoMovieProfilePoint,
   IAutoMovieRigidTransform,
@@ -9,18 +10,6 @@ import { measurePlanarArea } from "../../planar-area/measurePlanarArea";
 import { quaternionFromBasis } from "../../rotation/rotationOperations/quaternionFromBasis";
 import { cross } from "../../vectors/vector3/cross";
 import { sampleModelOutline } from "./sampleModelOutline";
-
-/** Which limb of an extrusion, and the face its frame looks out of. */
-export interface IModelLimbRequest {
-  /** The hole beside the limb, from 0 in the order of `holes`. */
-  readonly hole: number;
-
-  /** The side of the hole the limb lies on. */
-  readonly side: "x-min" | "x-max" | "y-min" | "y-max";
-
-  /** The flat face the frame's `+Y` points out of. */
-  readonly face: "z-min" | "z-max";
-}
 
 /** The straight part of a limb, where both its edges bound it. */
 export interface IModelLimb {
@@ -55,7 +44,7 @@ export interface IModelLimb {
  */
 export function stationModelLimb(
   shape: IAutoMovieModelShapeExtrusion,
-  { hole, side, face }: IModelLimbRequest,
+  { hole, side, face }: IAutoMovieModelAnchor.ILimb,
 ): IModelLimb {
   const ring = shape.holes?.[hole];
   if (ring === undefined)

@@ -25,6 +25,7 @@ export function readModelAnchor(
     [
       "align",
       "station",
+      "limb",
       "contact",
       "stands",
       "touch",
@@ -42,7 +43,9 @@ export function readModelAnchor(
     if (anchor.stands !== undefined)
       throw new Error("only the model's own frame rises for what stands on it");
   } else if (
-    ["station", "touch", "nearest", "farthest"].includes(starts[0] ?? "")
+    ["station", "limb", "touch", "nearest", "farthest"].includes(
+      starts[0] ?? "",
+    )
   )
     throw new Error(`the model's own frame has no ${starts[0]}`);
   else if (anchor.align !== undefined)

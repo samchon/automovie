@@ -1,9 +1,13 @@
-import type { IAutoMovieModelShape } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelShape,
+} from "@automovie/interface";
 
 import type { IModelForm } from "./IModelForm";
 import type { IModelSolid } from "./IModelSolid";
 import { createModelCell } from "./shapes/createModelCell";
 import { createModelPrimitive } from "./shapes/createModelPrimitive";
+import { drawModelExtrusion } from "./shapes/drawModelExtrusion";
 import { formModelDome } from "./shapes/formModelDome";
 import { formModelEllipsoid } from "./shapes/formModelEllipsoid";
 import { formModelExtrusion } from "./shapes/formModelExtrusion";
@@ -18,8 +22,10 @@ import { formModelStone } from "./shapes/formModelStone";
 import { formModelSweep } from "./shapes/formModelSweep";
 import { formModelTaper } from "./shapes/formModelTaper";
 import { formModelTorus } from "./shapes/formModelTorus";
+import { formModelTrack } from "./shapes/formModelTrack";
 import { formModelTube } from "./shapes/formModelTube";
 import { readModelPoint } from "./shapes/readModelPoint";
+import { stationModelLimb, type IModelLimb } from "./shapes/stationModelLimb";
 import { stationModelLoft } from "./shapes/stationModelLoft";
 import { stationModelPath } from "./shapes/stationModelPath";
 import { stationModelTaper } from "./shapes/stationModelTaper";
@@ -34,10 +40,16 @@ export type ModelOwnShape = Exclude<
 /**
  * Call the service of a shape that depends on nothing but itself.
  *
+ * @param turns The turns of a coiled torus, from {@link windModelTorus}.
+ * @param drawn Whether an extrusion is only drawn, without solids.
  * @throws {Error} If the shape bounds no volume or its input is invalid; the
  *   message completes a sentence about the part.
  */
-export function formModelShape(shape: ModelOwnShape): IModelForm {
+export function formModelShape(
+  shape: ModelOwnShape,
+  turns: number = 1,
+  drawn: boolean = false,
+): IModelForm {
   switch (shape.type) {
     case "path":
       return {
@@ -47,7 +59,11 @@ export function formModelShape(shape: ModelOwnShape): IModelForm {
     case "convex":
       return solid([createModelCell(shape.points.map(readModelPoint))]);
     case "extrusion":
-      return solid(formModelExtrusion(shape));
+      return {
+        ...(drawn ? drawModelExtrusion(shape) : solid(formModelExtrusion(shape))),
+        limb: (request: IAutoMovieModelAnchor.ILimb): IModelLimb =>
+          stationModelLimb(shape, request),
+      };
     case "loft":
       return {
         ...solid(formModelLoft(shape)),
@@ -77,13 +93,11 @@ export function formModelShape(shape: ModelOwnShape): IModelForm {
     case "sheet":
       return formModelSheet(shape);
     case "torus":
-      if (shape.winds !== undefined)
-        throw new Error(
-          "the model compiler cannot count the turns of a coiled rope yet",
-        );
-      return solid(formModelTorus(shape));
+      return solid(formModelTorus(shape, turns));
     case "net":
       return formModelNet(shape);
+    case "track":
+      return formModelTrack(shape);
     case "masonry":
       return formModelMasonry(shape);
     default:
