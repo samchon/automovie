@@ -4,8 +4,6 @@ Work backward from the intended outcome to the displayed entry. Set the event ti
 
 ## Reduce the search
 
-Run the existing reach calculation on the same entry, endpoint and constraints before adding a search. If a special case bypasses it, compare the admitted poses and residuals with that calculation restored. Keep a new search only for freedoms the existing solution leaves unresolved.
-
 Start with closed forms. For links of lengths $a,b>0$ and target distance $d$, reject a target outside this interval.
 
 ```math

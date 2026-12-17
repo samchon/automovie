@@ -21,13 +21,11 @@ Take the earliest step that produces the required result.
 
 [Measure the full cost](../verification/SKILL.md#measure-the-whole-performance) at unchanged quality.
 
-## Start from an existing method
+## Start from open source
 
-Before writing a solver, bound or search, look for one in this SDK, then in open-source code whose license permits the use. Read its implementation and tests as well as its description.
+Before writing a solver, bound or search, look for one in open-source code whose license permits the use. Read its implementation and tests as well as its description.
 
 List the conditions the method relies on, such as a fixed topology, a straight path or joints without limits. Check each one against the action. Where one fails, restrict the method to inputs that meet it, or change the method there and test the change. Port the tests of the behavior you keep.
-
-Replace the method only after a counterexample that meets its conditions disproves it. Keep that counterexample as a test.
 
 ## Prepare by input
 
