@@ -16,6 +16,7 @@ import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanR
 import type { IAutoMovieMotionHumanEffectorHand } from "../templates/interaction/IAutoMovieMotionHumanEffectorHand";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
+import type { IAutoMovieMotionHumanGripMaterial } from "./IAutoMovieMotionHumanGripMaterial";
 import type { IAutoMovieMotionHumanGripPress } from "./IAutoMovieMotionHumanGripPress";
 import type { IAutoMovieMotionHumanGripSlide } from "./IAutoMovieMotionHumanGripSlide";
 import type { IAutoMovieMotionHumanGripSwing } from "./IAutoMovieMotionHumanGripSwing";
@@ -86,10 +87,10 @@ export namespace IAutoMovieMotionHumanGrip {
     /**
      * The site gripped: a prop's affordance (`entity` the prop, `site` the
      * affordance id), a partner's touch site (`entity` the partner, `site` a body
-     * region such as `palmRight`), or one of the performer's own regions (`entity`
-     * absent).
+     * region such as `palmRight`), one of the performer's own regions (`entity`
+     * absent), or the material of a soft prop.
      */
-    target: IAutoMovieMotionFrameTargetSite;
+    target: IAutoMovieMotionFrameTargetSite | IAutoMovieMotionHumanGripMaterial;
     /** The hand. */
     side: AutoMovieHumanSide;
     /** The grip kind; the affordance's own when absent, `power` on a body. */
@@ -198,31 +199,6 @@ export namespace IAutoMovieMotionHumanGrip {
      * reach (a handle taken while the body leans toward it). `clear` when absent.
      */
     open?: "clear" | "closure";
-  }
-
-  /** Both hands sharing one handle without taking custody of the prop. */
-  export interface ITogether<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends Pick<
-    IOn<Instant>,
-    "phases" | "target" | "grip" | "start" | "time" | "back"
-  > {
-    /**
-     * The left hand's share along the handle, 0 to 1 from -X to +X.
-     *
-     * @minimum 0
-     * @maximum 1
-     */
-    left: number;
-    /**
-     * The right hand's share along the handle, 0 to 1 from -X to +X.
-     *
-     * @minimum 0
-     * @maximum 1
-     */
-    right: number;
-    /** The instant both hands open and leave the handle. */
-    release: Instant;
   }
 
   /**
@@ -378,45 +354,6 @@ export namespace IAutoMovieMotionHumanGrip {
     angle: number;
     /** Straight approach and withdrawal distance along the contact's +Y, metres. */
     clearance: number;
-  }
-
-  /**
-   * A hand gathering a soft prop over a window (a cover drawn up, a towel taken from
-   * a rail): the fingers close into the cloth wherever another part brings the hand,
-   * and the prop binds a declared material particle or its nearest particle there.
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface ISoft<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The hand. */
-    side: AutoMovieHumanSide;
-
-    /** The soft prop's subject. */
-    prop: string;
-
-    /**
-     * Its free physical particle to hold. At the native step nearest closure,
-     * it must already meet the displayed grip socket within the film's site
-     * bound. Absent binds the nearest eligible particle at that step.
-     */
-    particle?: number;
-
-    /**
-     * The instant the fingers start to close, so the hand arrives gathered and its
-     * fingers never trail into the body the cloth lies on; `at` when absent.
-     */
-    start?: Instant;
-
-    /** The instant the fingers are closed in the cloth. */
-    time: Instant;
-
-    /** The instant they let go. */
-    end: Instant;
   }
 
   /** A digit. */

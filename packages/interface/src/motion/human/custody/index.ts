@@ -1,9 +1,9 @@
 export type * from "./IAutoMovieMotionHumanCustody";
 export type * from "./IAutoMovieMotionHumanCustodyAimAngle";
 export type * from "./IAutoMovieMotionHumanCustodyAimAt";
-export type * from "./IAutoMovieMotionHumanCustodyAimSpeed";
 export type * from "./IAutoMovieMotionHumanCustodyAimVelocity";
 export type * from "./IAutoMovieMotionHumanCustodyDeflect";
+export type * from "./IAutoMovieMotionHumanCustodyHand";
 export type * from "./IAutoMovieMotionHumanCustodyJuggled";
 export type * from "./IAutoMovieMotionHumanCustodyJuggledBeat";
 export type * from "./IAutoMovieMotionHumanCustodyMount";

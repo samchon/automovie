@@ -1,7 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { AutoMovieGripKind } from "../../../model/AutoMovieGripKind";
 import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionPropLaunchAimSpeed } from "../../entity/prop/IAutoMovieMotionPropLaunchAimSpeed";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
@@ -23,11 +22,11 @@ import type {
 import type {
   IAutoMovieMotionHumanCustodyAimAt,
 } from "./IAutoMovieMotionHumanCustodyAimAt";
-import type { IAutoMovieMotionHumanCustodyAimSpeed } from "./IAutoMovieMotionHumanCustodyAimSpeed";
 import type {
   IAutoMovieMotionHumanCustodyAimVelocity,
 } from "./IAutoMovieMotionHumanCustodyAimVelocity";
 import type { IAutoMovieMotionHumanCustodyDeflect } from "./IAutoMovieMotionHumanCustodyDeflect";
+import type { IAutoMovieMotionHumanCustodyHand } from "./IAutoMovieMotionHumanCustodyHand";
 import type {
   IAutoMovieMotionHumanCustodyMount,
 } from "./IAutoMovieMotionHumanCustodyMount";
@@ -303,22 +302,6 @@ export namespace IAutoMovieMotionHumanCustody {
     end?: Instant;
   }
 
-  /** Transfer an unheld prop to a contact on another prop at an authored cue. */
-  export interface IMount<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-    /** The instant the receiving prop takes custody. */
-    time: Instant;
-    /** A loose prop or a prop currently on another carrier. */
-    prop: string;
-    /** The prop that receives it. */
-    onto: string;
-    /** The receiving prop's contact that carries it. */
-    point: string;
-  }
-
   /**
    * A held prop moved along an authored path of poses.
    *
@@ -452,6 +435,31 @@ export namespace IAutoMovieMotionHumanCustody {
      * the grip spans one eligible action.
      */
     followDisplayedHand?: true;
+    /**
+     * The arm's swing through the release. The releasing hands meet the aim's
+     * velocity at `time`. Other parts bring the hands there when absent.
+     */
+    swing?: ISwing<Instant>;
+  }
+
+  /**
+   * The arm's movement before and after a release.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISwing<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The wind-up starts. */
+    start: Instant;
+    /** The wind-up is fullest. */
+    back?: Instant;
+    /** The arm's stages into the release, which state the style of the throw. */
+    stages?: readonly IAutoMovieMotionHumanReach.IStage<Instant>[];
+    /** Where the prop leaves the hand. */
+    point?: IAutoMovieMotionFrameTarget;
+    /** The follow-through has ended. */
+    end: Instant;
   }
 
   /**
@@ -559,66 +567,21 @@ export namespace IAutoMovieMotionHumanCustody {
     | IAutoMovieMotionHumanCustodyAimVelocity
     | IAutoMovieMotionHumanCustodyDeflect;
 
-  /** `bend`'s inputs. */
-  export interface IBendPole<
+  /**
+   * A prop that changes its holder at one instant, without moving a body.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ITransfer<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The pole's subject. */
+    /** The prop. */
     prop: string;
 
-    /** Where the tip is planted. */
-    plant: IAutoMovieMotionFrameTarget;
+    /** Who or what holds it from `time`. */
+    to: IAutoMovieMotionHumanCustodyHand | IAutoMovieMotionHumanCustodyMount;
 
-    /** The top hand. */
-    side: AutoMovieHumanSide;
-
-    /** The bend starts. */
-    start: Instant;
-
-    /** The bend ends. */
-    end: Instant;
-  }
-
-  /** `seize`'s inputs. */
-  export interface ISeize<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The prop's subject. */
-    prop: string;
-
-    /** The partner holding it. */
-    from: string;
-
-    /** The taking hand. */
-    hand: AutoMovieHumanSide;
-
-    /** The grip kind; the prop's own when absent. */
-    grip?: AutoMovieGripKind;
-
-    /** The grip closes and the holder's hand opens. */
-    time: Instant;
-  }
-
-  /** `cede`'s inputs. */
-  export interface ICede<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The prop's subject. */
-    prop: string;
-
-    /** The partner taking it. */
-    to: string;
-
-    /** The hand opens. */
+    /** The instant the new holder has it and the old one no longer does. */
     time: Instant;
   }
 
@@ -765,53 +728,6 @@ export namespace IAutoMovieMotionHumanCustody {
   export type IPushResistance =
     | IAutoMovieMotionHumanCustodyPushForce
     | IAutoMovieMotionHumanCustodyPushWeight;
-
-  /**
-   * A held prop thrown: the wind-up, the release and the follow-through
-   * (`toss`).
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface IToss<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The prop, held as the act enters. */
-    prop: string;
-
-    /** The throwing hands, one or two. */
-    sides: readonly AutoMovieHumanSide[];
-
-    /** Where the prop goes. */
-    aim: ITossAim;
-
-    /** The arm's path into the release; `overhand` when absent. */
-    style?: "overhand" | "sidearm" | "underhand" | "chest" | "overhead" | "hook";
-
-    /** The release point; the style's place on the body when absent. */
-    point?: IAutoMovieMotionFrameTarget;
-
-    /** The wind-up starts. */
-    start: Instant;
-
-    /** The wind-up is fullest; the style's share of the swing when absent. */
-    back?: Instant;
-
-    /** The prop leaves the hand. */
-    time: Instant;
-
-    /** The arm has followed through and is back. */
-    end: Instant;
-  }
-
-  /** Where a tossed prop goes. */
-  export type ITossAim =
-    | IAutoMovieMotionHumanCustodyAimAt
-    | IAutoMovieMotionHumanCustodyAimAngle
-    | IAutoMovieMotionHumanCustodyAimSpeed
-    | IAutoMovieMotionHumanCustodyAimVelocity;
 
   /** A juggling pattern. */
   export interface IJugglePattern {

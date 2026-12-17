@@ -9,6 +9,7 @@ export type * from "./IAutoMovieMotionHumanGraspUseMouth";
 export type * from "./IAutoMovieMotionHumanGraspUsePlace";
 export type * from "./IAutoMovieMotionHumanGraspUseRegion";
 export type * from "./IAutoMovieMotionHumanGrip";
+export type * from "./IAutoMovieMotionHumanGripMaterial";
 export type * from "./IAutoMovieMotionHumanGripPress";
 export type * from "./IAutoMovieMotionHumanGripSlide";
 export type * from "./IAutoMovieMotionHumanGripSwing";

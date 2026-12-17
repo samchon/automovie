@@ -1,24 +1,20 @@
 import type {
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanPartCustodyBend,
   IAutoMovieMotionHumanPartCustodyCarry,
-  IAutoMovieMotionHumanPartCustodyCede,
   IAutoMovieMotionHumanPartCustodyCradle,
   IAutoMovieMotionHumanPartCustodyGive,
   IAutoMovieMotionHumanPartCustodyJuggle,
   IAutoMovieMotionHumanPartCustodyLaunch,
   IAutoMovieMotionHumanPartCustodyLoose,
-  IAutoMovieMotionHumanPartCustodyMount,
   IAutoMovieMotionHumanPartCustodyMove,
   IAutoMovieMotionHumanPartCustodyPlace,
   IAutoMovieMotionHumanPartCustodyPush,
   IAutoMovieMotionHumanPartCustodyReceive,
   IAutoMovieMotionHumanPartCustodyRegrip,
-  IAutoMovieMotionHumanPartCustodySeize,
   IAutoMovieMotionHumanPartCustodyShare,
   IAutoMovieMotionHumanPartCustodyStrike,
   IAutoMovieMotionHumanPartCustodyTool,
-  IAutoMovieMotionHumanPartCustodyToss,
+  IAutoMovieMotionHumanPartCustodyTransfer,
 } from "@automovie/interface";
 
 /**
@@ -89,28 +85,20 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Take a prop out of the hand of a partner who does not give it.
+   * Give a prop another holder at one instant, without moving a body.
    *
-   * @param props The prop, its holder, the taking hand and the instant the grip
-   *   closes.
-   * @returns The taker's half. The holder performs {@link cede}.
-   */
-  export function seize<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanCustody.ISeize<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartCustodySeize<Instant> {
-    return { type: "custodySeize", props };
-  }
-
-  /**
-   * Lose a held prop to a partner who takes it.
+   * Use it when a hand takes a prop that its holder does not offer, when the
+   * holder loses it, or when another prop takes it up. Close the taking hand
+   * with `AutoMovieMotionHumanGrip.on` and open the losing one with
+   * `AutoMovieMotionHumanHand.shape`.
    *
-   * @param props The prop, its taker and the instant the hand opens.
-   * @returns The holder's half. The taker performs {@link seize}.
+   * @param props The prop, its new holder and the instant.
+   * @returns The transfer.
    */
-  export function cede<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanCustody.ICede<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartCustodyCede<Instant> {
-    return { type: "custodyCede", props };
+  export function transfer<Instant extends string>(
+    props: IAutoMovieMotionHumanCustody.ITransfer<Instant>,
+  ): IAutoMovieMotionHumanPartCustodyTransfer<Instant> {
+    return { type: "custodyTransfer", props };
   }
 
   /**
@@ -140,19 +128,6 @@ export namespace AutoMovieMotionHumanCustody {
     props: Omit<IAutoMovieMotionHumanCustody.IRegrip<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartCustodyRegrip<Instant> {
     return { type: "custodyRegrip", props };
-  }
-
-  /**
-   * Hand a prop that no hand holds over to another prop's contact.
-   *
-   * @param props The prop, its new carrier, the carrier's contact and the
-   *   instant it takes the prop.
-   * @returns The transfer.
-   */
-  export function mount<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanCustody.IMount<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartCustodyMount<Instant> {
-    return { type: "custodyMount", props };
   }
 
   /**
@@ -199,27 +174,15 @@ export namespace AutoMovieMotionHumanCustody {
   /**
    * Release a held prop into flight.
    *
-   * @param props The prop, the releasing hands, the release and where the prop
-   *   goes: a target, a velocity, a rebound or the velocity of the hand.
+   * @param props The prop, the releasing hands, the release, where the prop
+   *   goes (a target, a velocity, a rebound or the velocity of the hand) and
+   *   the optional swing that throws it.
    * @returns The end of the hold and the flight.
    */
   export function prepareLaunch<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanCustody.ILaunch<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartCustodyLaunch<Instant> {
     return { type: "custodyLaunch", props };
-  }
-
-  /**
-   * Wind up, throw a held prop and follow through.
-   *
-   * @param props The prop, the throwing hands, the style, where the prop goes
-   *   and the instants.
-   * @returns The throw and the flight.
-   */
-  export function toss<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanCustody.IToss<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartCustodyToss<Instant> {
-    return { type: "custodyToss", props };
   }
 
   /**
@@ -259,18 +222,6 @@ export namespace AutoMovieMotionHumanCustody {
     props: Omit<IAutoMovieMotionHumanCustody.IJuggle<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartCustodyJuggle<Instant> {
     return { type: "custodyJuggle", props };
-  }
-
-  /**
-   * Bend a held pole between its planted tip and the top hand.
-   *
-   * @param props The pole, its plant, the top hand and the interval.
-   * @returns The bent pole.
-   */
-  export function bend<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanCustody.IBendPole<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartCustodyBend<Instant> {
-    return { type: "custodyBend", props };
   }
 
   /**

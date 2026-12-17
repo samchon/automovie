@@ -3,8 +3,6 @@ import type {
   IAutoMovieMotionHumanPartGripDrive,
   IAutoMovieMotionHumanPartGripDriveTool,
   IAutoMovieMotionHumanPartGripOn,
-  IAutoMovieMotionHumanPartGripSoft,
-  IAutoMovieMotionHumanPartGripTogether,
   IAutoMovieMotionHumanPartHandBack,
 } from "@automovie/interface";
 
@@ -43,6 +41,9 @@ export namespace AutoMovieMotionHumanGrip {
    * no custody unless `take` says so. `stages` place the gripped prop, and the
    * hand follows it. `place` sets the prop down at the release.
    *
+   * Give each hand its own `along` share to hold one handle with both hands.
+   * Target a soft prop's material to gather it in the fingers.
+   *
    * @param props The site, the hand, the instants, and the freedoms, stages and
    *   later use of the grip.
    * @returns The grip, with a `grip` event at the closure and a `release` event
@@ -52,22 +53,6 @@ export namespace AutoMovieMotionHumanGrip {
     props: Omit<IAutoMovieMotionHumanGrip.IOn<Instant>, "phases" | "beneath">,
   ): IAutoMovieMotionHumanPartGripOn<Instant> {
     return { type: "gripOn", props };
-  }
-
-  /**
-   * Close both hands on distinct points of one handle and open them together.
-   *
-   * Use it to brace a long handle that another performer or the scene carries.
-   * For two distinct sites, bind one {@link on} for each.
-   *
-   * @param props The handle, each hand's share along it from its -X end and the
-   *   instants of the approach, the closure, the release and the return.
-   * @returns Both grips, with one `grip` and one `release` event.
-   */
-  export function together<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanGrip.ITogether<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartGripTogether<Instant> {
-    return { type: "gripTogether", props };
   }
 
   /**
@@ -99,20 +84,5 @@ export namespace AutoMovieMotionHumanGrip {
     props: Omit<IAutoMovieMotionHumanGrip.IToolDrive<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartGripDriveTool<Instant> {
     return { type: "gripDriveTool", props };
-  }
-
-  /**
-   * Gather a soft prop in the fingers, hold it and let go.
-   *
-   * Another part brings the hand to the cloth. Name `particle` to hold one free
-   * material point. Otherwise the hand takes the nearest one.
-   *
-   * @param props The hand, the soft prop, the held particle and the instants.
-   * @returns The closed fingers and the hold on the material.
-   */
-  export function soft<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanGrip.ISoft<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartGripSoft<Instant> {
-    return { type: "gripSoft", props };
   }
 }
