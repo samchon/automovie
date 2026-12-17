@@ -16,6 +16,7 @@ export type * from "./IAutoMovieMotionHumanPhasesRanged";
 export type * from "./IAutoMovieMotionHumanPhasesReaction";
 export type * from "./IAutoMovieMotionHumanPhasesScaled";
 export type * from "./IAutoMovieMotionHumanPhasesSided";
+export type * from "./IAutoMovieMotionHumanPhasesSplit";
 export type * from "./IAutoMovieMotionHumanPhasesTempo";
 export type * from "./IAutoMovieMotionHumanPhasesTransport";
 export type * from "./IAutoMovieMotionHumanPhasesTravel";

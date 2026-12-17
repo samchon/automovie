@@ -12,12 +12,15 @@ import type { IAutoMovieMotionHumanPhasesAimed } from "./IAutoMovieMotionHumanPh
 import type { IAutoMovieMotionHumanPhasesBeat } from "./IAutoMovieMotionHumanPhasesBeat";
 import type { IAutoMovieMotionHumanPhasesCueTrack } from "./IAutoMovieMotionHumanPhasesCueTrack";
 import type { IAutoMovieMotionHumanPhasesEntered } from "./IAutoMovieMotionHumanPhasesEntered";
+import type { IAutoMovieMotionHumanPhasesFilm } from "./IAutoMovieMotionHumanPhasesFilm";
+import type { IAutoMovieMotionHumanPhasesLongest } from "./IAutoMovieMotionHumanPhasesLongest";
 import type { IAutoMovieMotionHumanPhasesPaced } from "./IAutoMovieMotionHumanPhasesPaced";
 import type { IAutoMovieMotionHumanPhasesPart } from "./IAutoMovieMotionHumanPhasesPart";
 import type { IAutoMovieMotionHumanPhasesRanged } from "./IAutoMovieMotionHumanPhasesRanged";
 import type { IAutoMovieMotionHumanPhasesReaction } from "./IAutoMovieMotionHumanPhasesReaction";
 import type { IAutoMovieMotionHumanPhasesScaled } from "./IAutoMovieMotionHumanPhasesScaled";
 import type { IAutoMovieMotionHumanPhasesSided } from "./IAutoMovieMotionHumanPhasesSided";
+import type { IAutoMovieMotionHumanPhasesSplit } from "./IAutoMovieMotionHumanPhasesSplit";
 import type { IAutoMovieMotionHumanPhasesTempo } from "./IAutoMovieMotionHumanPhasesTempo";
 import type { IAutoMovieMotionHumanPhasesTransport } from "./IAutoMovieMotionHumanPhasesTransport";
 import type { IAutoMovieMotionHumanPhasesUntil } from "./IAutoMovieMotionHumanPhasesUntil";
@@ -83,20 +86,24 @@ export namespace IAutoMovieMotionHumanPhases {
   /**
    * A phase's length: seconds, a movement the body times (aimed or in free
    * space, at the performer's skill), the time an operation takes, an amount at
-   * a measured pace, a part of another length, the length of whichever side
-   * acts, a default or a quantity that varies, a span of an entity's published
-   * cycle, the beat or second it ends at, or the time another action gives: a wait for its event,
-   * a reaction to it or the rhythm of the one before.
+   * a measured pace, a part of another length, the longest of several, the
+   * length of whichever side acts, a default or a quantity that varies, a span
+   * of an entity's published cycle, the beat, film second or marked second it
+   * ends at, or the time another action gives: a wait for its event, a reaction
+   * to it or the rhythm of the one before.
    */
   export type Length =
     | IAutoMovieMotionPhases.Length
     | IAutoMovieMotionHumanPhasesEntered
     | IAutoMovieMotionHumanPhasesReaction
     | IAutoMovieMotionHumanPhasesUntil
+    | IAutoMovieMotionHumanPhasesFilm
+    | IAutoMovieMotionHumanPhasesLongest
     | IAutoMovieMotionHumanPhasesAimed
     | IAutoMovieMotionHumanPhasesTransport
     | IAutoMovieMotionHumanPhasesPaced
     | IAutoMovieMotionHumanPhasesPart
+    | IAutoMovieMotionHumanPhasesSplit
     | IAutoMovieMotionHumanPhasesSided
     | IAutoMovieMotionHumanQuantity
     | IAutoMovieMotionHumanOperationLength

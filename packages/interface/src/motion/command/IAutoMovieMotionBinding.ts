@@ -13,6 +13,7 @@ import type { IAutoMovieMotionScalarInput } from "./IAutoMovieMotionScalarInput"
 import type { IAutoMovieMotionSecondsInput } from "./IAutoMovieMotionSecondsInput";
 import type { IAutoMovieMotionSelectorInput } from "./IAutoMovieMotionSelectorInput";
 import type { IAutoMovieMotionVehicleCourseBinding } from "./IAutoMovieMotionVehicleCourseBinding";
+import type { IAutoMovieMotionMovementBinding } from "./movement/IAutoMovieMotionMovementBinding";
 
 /** One value or live handle in a prepared program environment. */
 export type IAutoMovieMotionBinding =
@@ -27,6 +28,7 @@ export type IAutoMovieMotionBinding =
   | IAutoMovieMotionHumanInput
   | IAutoMovieMotionLeggedSupportBinding
   | IAutoMovieMotionLeggedTimingBinding
+  | IAutoMovieMotionMovementBinding
   | IAutoMovieMotionOpaqueInput
   | IAutoMovieMotionScalarInput
   | IAutoMovieMotionSecondsInput

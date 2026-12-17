@@ -110,5 +110,6 @@ export namespace AutoMovieMotionFactory {
     readonly "leggedMove.support": Name<P, "leggedSupport">;
     readonly "animalDraft.movement": ISlot<"leggedMove", Scope>;
     readonly "animalDraft.cart": Name<P, "draftCart">;
+    readonly "movement.movement": Name<P, "movement">;
   }>;
 }

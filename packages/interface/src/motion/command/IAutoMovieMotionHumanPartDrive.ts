@@ -1,10 +1,12 @@
 import type { IAutoMovieMotionHumanDriveKeys } from "./IAutoMovieMotionHumanDriveKeys";
 
-/** Prepare a scalar drive when a preceding action has established its keys. */
-export interface IAutoMovieMotionHumanPartDrive {
-  /** Drive a prop articulation. */
+/** Drive an articulation of a prop that no hand has to move. */
+export interface IAutoMovieMotionHumanPartDrive<
+  Instant extends string = string,
+> {
+  /** The operation that produces the part. */
   readonly type: "drive";
 
-  /** Live key values with explicit tangent policies. */
-  readonly props: IAutoMovieMotionHumanDriveKeys;
+  /** The articulation and its travel. */
+  readonly props: IAutoMovieMotionHumanDriveKeys<Instant>;
 }

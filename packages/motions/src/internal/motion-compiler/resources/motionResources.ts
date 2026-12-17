@@ -402,6 +402,13 @@ export function motionResources(
             "publication",
             "outcome",
           );
+        case "movement":
+          return plan(
+            [input(law.movement, "movement", "record", "mixed", "trajectory")],
+            result("outcome", "record", "trajectory", "mixed"),
+            "publication",
+            "outcome",
+          );
         case "flightLaunch":
           return plan(
             [

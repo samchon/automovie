@@ -104,6 +104,7 @@ export function traceMotionOutput(
     case "pickUpLift":
     case "leggedFootfalls":
     case "leggedMove":
+    case "movement":
     case "scalar":
       return output;
   }

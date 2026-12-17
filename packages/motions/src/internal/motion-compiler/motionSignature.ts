@@ -225,6 +225,14 @@ export function motionSignature(
             result: "output",
             outcome: true,
           };
+        case "movement":
+          return {
+            operands: [],
+            inputs: [[law.movement, "movement", "law.movement", "prepare"]],
+            effect: false,
+            result: "output",
+            outcome: true,
+          };
         case "flightLaunch":
           return {
             operands: [],

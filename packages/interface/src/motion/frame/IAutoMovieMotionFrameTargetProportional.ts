@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieBodyMeasure } from "../../skeleton/IAutoMovieBodyMeasure";
+import type { IAutoMovieMotionHumanQuantity } from "../human/authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanVariation } from "../human/authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 
@@ -103,10 +104,14 @@ export namespace IAutoMovieMotionFrameTargetProportional {
     y: IAutoMovieVector3;
   }
 
-  /** Degrees, degrees read at the performer's skill, or a share of a joint's range. */
+  /**
+   * Degrees, degrees read at the performer's skill, a quantity in degrees whose
+   * repeats share one habit, or a share of a joint's range.
+   */
   export type Angle =
     | number
     | IAutoMovieMotionHumanVariation.IRange
+    | IAutoMovieMotionHumanQuantity
     | IJointShare;
 
   /** A turn that fits the performer's own joint. */

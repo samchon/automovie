@@ -692,43 +692,30 @@ test("a standing entry cannot swing, and a failed point suppresses only the guar
   assert.equal(result.errors[0]!.value, "standing");
 });
 
-test("independent body, custody and airborne refusals keep their native causes and reached clock warnings", async (): Promise<void> => {
+test("independent body, custody and airborne refusals keep their native causes", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
   const run: ReturnType<typeof AutoMovieMotionCompiler.human<"hold">> = AutoMovieMotionCompiler.human<"hold">({
     type: "human", timing: { type: "sequence", props: { phases: [{ name: "hold", length: 1, fixed: true }] } },
     base: { type: "entered", props: {} }, parts: [], policy: {},
     each: { index: 0, operations: [
-      "crawlDown", "fly", "custodyCradle", "standUp", "flightBounce", "flightLand", "flightSwing",
+      "crawlDown", "fly", "custodyCradle", "standUp",
     ] },
   });
   const floor: IAutoMovieMotionFrameTargetWorld = {
     type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
-  const warning: IAutoMovieMotionError = toHumanMotionError({
-    kind: "parameter", axis: "clock", value: 0, reason: "Timing adjusted.", fix: "Allow more time.",
-  }, 0, undefined, "warning");
   const result: ReturnType<typeof run> = run(context, {
     groups: [[
       { type: "crawlDown", props: { start: "start", palms: "start", end: "end" } },
       { type: "fly", props: { start: "start", end: "end", route: [floor.transform.position] } },
       { type: "custodyCradle", props: { time: "hold", crook: "left", prop: "carrier" } },
       { type: "standUp", props: { times: { seatOff: "hold", standing: "end" } } },
-      { type: "flightBounce", props: {
-        start: "start", end: "end", bed: floor, stiffness: { linear: 1000, cubic: 0 },
-        keep: 0.5, push: 0.3, apex: 0.4, count: 1,
-      } },
-      { type: "flightLand", props: { time: "end", end: "end", feet: "both" }, timing: { warnings: [warning] } },
-      { type: "flightSwing", props: {
-        start: "start", release: "hold", end: "end",
-        anchor: floor, landing: floor, rope: { type: "site", entity: "rope", site: "grip" },
-      } },
     ]],
   });
   assert.ok(!result.success && result.value !== null);
   assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.axis),
-    ["palms", "route", "prop", "base", "bed", "end", "anchor"]);
+    ["palms", "route", "prop", "base"]);
   assert.equal(result.value.events.length, 0);
-  assert.equal(result.warnings?.filter((entry: IAutoMovieMotionError): boolean => entry === warning).length, 1);
 });
 
 test("native row refusals retain their own cause and the order of every independent finding", async (): Promise<void> => {

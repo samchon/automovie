@@ -11,11 +11,9 @@ import { prepareBaseClimb } from "../../action-preparation/prepareBaseClimb";
 import { prepareBaseHangingSwing } from "../../action-preparation/prepareBaseHangingSwing";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanReachThread } from "../../action-preparation/prepareHumanReachThread";
-import { prepareHumanFlightBouncePart } from "../../airborne-motion/prepareHumanFlightBouncePart";
 import { prepareHumanReachOverHead } from "../../apparel/overhead/prepareHumanReachOverHead";
 import { prepareHumanOpenPalmReturn } from "../../arm-targeting/prepareHumanOpenPalmReturn";
 import { prepareHumanBalanceKeep } from "../../balance-authoring/prepareHumanBalanceKeep";
-import { prepareHumanBalanceLeanInto } from "../../balance-authoring/prepareHumanBalanceLeanInto";
 import { baseBrace } from "../../base/baseBrace";
 import { baseFly } from "../../base/baseFly";
 import { baseFootwork } from "../../base/baseFootwork";
@@ -33,7 +31,6 @@ import { baseSupport } from "../../base/baseSupport";
 import { baseTravel } from "../../base/baseTravel";
 import { bearingBear } from "../../bearing/bearingBear";
 import { bearingCompress } from "../../bearing/bearingCompress";
-import { prepareHumanFlightSwingPart } from "../../body-kinematics/prepareHumanFlightSwingPart";
 import { ballistic } from "../../custody/ballistic";
 import { custodyGive } from "../../custody/custodyGive";
 import { custodyLaunch } from "../../custody/custodyLaunch";
@@ -61,7 +58,6 @@ import { handShape } from "../../hand/handShape";
 import { prepareAuthoredHumanHeadPlacement } from "../../head-placement/prepareAuthoredHumanHeadPlacement";
 import { prepareHumanReachFace } from "../../held-prop/prepareHumanReachFace";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { prepareHumanFlightLanding } from "../../jump/prepareHumanFlightLanding";
 import { readHumanMeetingLinkPart } from "../../linked-meeting/readHumanMeetingLinkPart";
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -90,6 +86,8 @@ import { retainHumanTravelClock } from "../../travel-actions/retainHumanTravelCl
 import { prepareAuthoredHumanTrunkLean } from "../../trunk-authoring/prepareAuthoredHumanTrunkLean";
 import { prepareAuthoredHumanTrunkTurn } from "../../trunk-authoring/prepareAuthoredHumanTrunkTurn";
 import { prepareAuthoredHumanTrunkCrouch } from "../../trunk-crouch/prepareAuthoredHumanTrunkCrouch";
+import { prepareFlightLand } from "../flight/prepareFlightLand";
+import { prepareBalanceLeanInto } from "../physics/prepareBalanceLeanInto";
 import { humanOperandPath } from "./humanOperandPath";
 import { prepareEnteredStandingBase } from "./prepareEnteredStandingBase";
 import { prepareHumanClosure } from "./prepareHumanClosure";
@@ -120,10 +118,12 @@ export function prepareHumanOperand<Instant extends string>(
   if (type === operation) {
     switch (type) {
       case "balanceLeanInto":
-        return prepareHumanBalanceLeanInto(context, {
-          ...operand.props,
+        return prepareBalanceLeanInto(
+          context,
           phases,
-        });
+          operand.props,
+          humanOperandPath(index, group),
+        );
       case "meetingLink":
         return readHumanMeetingLinkPart(context, { ...operand.props, phases });
       case "reachBoth": {
@@ -207,11 +207,6 @@ export function prepareHumanOperand<Instant extends string>(
         return prepareCustodyCradle(context, { ...operand.props, phases });
       case "standUp":
         return baseStandUp(context, { ...operand.props, phases });
-      case "flightBounce":
-        return prepareHumanFlightBouncePart(context, {
-          ...operand.props,
-          phases,
-        });
       case "stepShuffle":
         return stepShuffleResult(context, { ...operand.props, phases });
       case "reachStrike":
@@ -262,15 +257,12 @@ export function prepareHumanOperand<Instant extends string>(
           operand.timing,
         );
       case "flightLand":
-        return withContactWarnings(
-          prepareHumanFlightLanding(context, { ...operand.props, phases }),
-          operand.timing,
-        );
-      case "flightSwing":
-        return prepareHumanFlightSwingPart(context, {
-          ...operand.props,
+        return prepareFlightLand(
+          context,
           phases,
-        });
+          operand.props,
+          humanOperandPath(index, group),
+        );
       case "travel": {
         const retain: typeof operand.retain = operand.retain;
         if (retain !== undefined && (!supportedBase || retain !== "trackEnd"))
@@ -354,7 +346,12 @@ export function prepareHumanOperand<Instant extends string>(
       case "poseKeys":
         return poseKeysResult(context, { ...operand.props, phases });
       case "drive":
-        return prepareHumanDriveKeys(context, operand.props);
+        return prepareHumanDriveKeys(
+          context,
+          phases,
+          operand.props,
+          humanOperandPath(index, group),
+        );
       case "gestureBind": {
         const bound: ReturnType<typeof operand.stroke.bind> = operand.stroke.bind(
           operand.phases,

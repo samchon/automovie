@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionFrameTargetAimed } from "./IAutoMovieMotionFrameTargetAimed";
 import type { IAutoMovieMotionFrameTargetBetween } from "./IAutoMovieMotionFrameTargetBetween";
 import type { IAutoMovieMotionFrameTargetHeld } from "./IAutoMovieMotionFrameTargetHeld";
+import type { IAutoMovieMotionFrameTargetKept } from "./IAutoMovieMotionFrameTargetKept";
 import type { IAutoMovieMotionFrameTargetLink } from "./IAutoMovieMotionFrameTargetLink";
 import type { IAutoMovieMotionFrameTargetMeeting } from "./IAutoMovieMotionFrameTargetMeeting";
 import type { IAutoMovieMotionFrameTargetMirror } from "./IAutoMovieMotionFrameTargetMirror";
@@ -13,6 +14,7 @@ import type { IAutoMovieMotionFrameTargetScattered } from "./IAutoMovieMotionFra
 import type { IAutoMovieMotionFrameTargetSegment } from "./IAutoMovieMotionFrameTargetSegment";
 import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionFrameTargetStation } from "./IAutoMovieMotionFrameTargetStation";
+import type { IAutoMovieMotionFrameTargetString } from "./IAutoMovieMotionFrameTargetString";
 import type { IAutoMovieMotionFrameTargetSurface } from "./IAutoMovieMotionFrameTargetSurface";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "./IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionFrameTargetTurn } from "./IAutoMovieMotionFrameTargetTurn";
@@ -28,7 +30,8 @@ import type { IAutoMovieMotionFrameTargetWorn } from "./IAutoMovieMotionFrameTar
  * mirror, a default place, the surface under a point, a prop a hand holds, a
  * point of a prop a body wears, a place at the performer's own proportions, a
  * seeded offset from another target, where the performer stands to use a site,
- * or a contact several performers share.
+ * a playing place on an instrument's string, or a contact several performers
+ * share.
  *
  * A frame target is a reference, never a copied value: when the thing it names
  * moves, the frame read at a later second moves with it. The entity may be any
@@ -43,6 +46,7 @@ export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTargetSite
   | IAutoMovieMotionFrameTargetLink
   | IAutoMovieMotionFrameTargetSegment
+  | IAutoMovieMotionFrameTargetKept
   | IAutoMovieMotionFrameTargetOffset
   | IAutoMovieMotionFrameTargetSurfacePatch<
       IAutoMovieMotionFrameTarget,
@@ -60,6 +64,7 @@ export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTargetProportional
   | IAutoMovieMotionFrameTargetScattered
   | IAutoMovieMotionFrameTargetStation
+  | IAutoMovieMotionFrameTargetString
   | IAutoMovieMotionFrameTargetMeeting
   | IAutoMovieMotionFrameTargetWithin;
 

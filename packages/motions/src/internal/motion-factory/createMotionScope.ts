@@ -84,6 +84,9 @@ export function createMotionScope<P extends Factory.IParameters, Scope extends s
         value =
           { type: "animalDraft", movement: ordinal(law.movement, "law.movement", source), cart: law.cart };
         break;
+      case "movement":
+        value = { type: "movement", movement: law.movement };
+        break;
       default:
         throw new TypeError(`${name} / ${source} / law.type is unknown.`, {
           cause: law satisfies never,
