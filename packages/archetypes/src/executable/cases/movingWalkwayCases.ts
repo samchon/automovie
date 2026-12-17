@@ -46,12 +46,36 @@ export const movingWalkwayCases: Readonly<Record<string, IArchetypeCase>> = {
       rail("right", "y", HANDRAIL),
       rail("left", "z", LENGTH / 2),
       rail("right", "z", LENGTH / 2),
-      {
-        name: "a handrail is as long as the band",
-        read: { type: "size", site: "leftHandrail", of: "length" },
-        equals: LENGTH,
-        within: 1e-9,
-      },
+      ...(["left", "right"] as const).flatMap((side): IArchetypePromise[] => [
+        {
+          name: `the ${side} handrail is as long as the band`,
+          read: { type: "size", site: `${side}Handrail`, of: "length" },
+          equals: LENGTH,
+          within: 1e-9,
+        },
+        {
+          name: `the ${side} handrail begins at the entry comb`,
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: [`${side}Rail`], align: { z: "min" } },
+            along: "z",
+          },
+          equals: 0,
+          within: 1e-6,
+        },
+        {
+          name: `the ${side} handrail ends at the exit comb`,
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: [`${side}Rail`], align: { z: "max" } },
+            along: "z",
+          },
+          equals: LENGTH,
+          within: 1e-6,
+        },
+      ]),
       {
         name: "the band is as long as it is asked",
         read: { type: "size", site: "band", of: "depth" },
