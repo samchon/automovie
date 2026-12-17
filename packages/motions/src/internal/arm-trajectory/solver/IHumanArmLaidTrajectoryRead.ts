@@ -18,6 +18,8 @@ export interface IHumanArmLaidTrajectoryRead {
 
   /** Whether the authored problem was reflected to use the right-first frame. */
   readonly mirrored?: true;
+  /** Exact breakpoints and three speeds of a fresh native lay. */
+  readonly pace?: readonly [number, number, number, number, number];
 
   /**
    * The context builder.

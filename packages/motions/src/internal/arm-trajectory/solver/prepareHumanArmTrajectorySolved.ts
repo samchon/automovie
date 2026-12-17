@@ -21,6 +21,7 @@ export function prepareHumanArmTrajectorySolved(
 ): (x: number[][][], rates?: IHumanArmTrajectoryKnotRates) => IHumanArmTrajectorySolved {
   return (x: number[][][], rates: IHumanArmTrajectoryKnotRates = bounded(x)): IHumanArmTrajectorySolved => {
     return {
+      nativeRates: rates,
       trajectories: x.map(
         (
           _: number[][],

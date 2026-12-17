@@ -20,6 +20,7 @@ import type {
 
 import { humanOverlayChannels } from "../action-channels/humanOverlayChannels";
 import { same } from "../arm-trajectory/clearance/human-arm-seed/same";
+import type { IAlignedArmTrial } from "../arm-trajectory/solver/IAlignedArmTrial";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
 import {
@@ -53,6 +54,7 @@ import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHu
 import { DISPLAY_ON_REFUSAL } from "../performance-cues/DISPLAY_ON_REFUSAL";
 import { admitHumanEvents } from "../performance-cues/admitHumanEvents";
 import { prepareHumanPlacedTiming } from "../performance-schedule/prepareHumanPlacedTiming";
+import type { IAlignedArmSlot } from "../performance-schedule/IAlignedArmSlot";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanPlacementDependency } from "../performance-state/IHumanPlacementDependency";
 import type { IHumanPlacementSession } from "../performance-state/IHumanPlacementSession";
@@ -103,6 +105,7 @@ export function preparePlaceHumanIntent(
   admitCut?: IAutoMovieScheduleContext["checkCut"],
   reserveEntry?: IAutoMovieScheduleContext["reserveEntry"],
   settlementTrace?: IMotionSettlementBinding,
+  armSlot?: IAlignedArmSlot,
 ): (start: number, clock?: HumanPlacementClock) => IAutoMovieResult<
   IAutoMovieIntentTiming,
   IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"],
@@ -183,6 +186,14 @@ export function preparePlaceHumanIntent(
   > {
     const recorded: number = meetings.records.length;
     const timings: number = self.timings.length;
+    const prefix = entries.length;
+    const pending = armSlot?.pending;
+    if (armSlot !== undefined && clock === undefined) delete armSlot.pending;
+    const armTrial: IAlignedArmTrial | undefined =
+      armSlot === undefined || over || clock !== undefined ? undefined :
+        trial ? { mode: "record" } :
+          pending?.intent === intent && pending.start === start && pending.prefix === prefix
+            ? pending.trial : undefined;
     let notices: Set<IAutoMovieMotionError> | undefined;
     // The current preparation may supply a display even when it failed.
     // A later placement refusal must retain those earlier findings too.
@@ -257,7 +268,12 @@ export function preparePlaceHumanIntent(
                 (notices ??= new Set()).add(finding);
               },
             };
-      const attempt: ReturnType<typeof pace> = pace(authoring, results);
+      let attempt: ReturnType<typeof pace>;
+      try {
+        attempt = pace(authoring, results, armTrial);
+      } finally {
+        if (armTrial?.mode === "check") delete armTrial.check;
+      }
       refusals = attempt.motion.success ? [] : attempt.motion.errors;
       return {
         ...attempt,
@@ -705,7 +721,15 @@ export function preparePlaceHumanIntent(
               locatedNotice(finding, where, context.entry.posture.root),
           ),
         };
-    if (trial) return realized;
+    if (trial) {
+      if (armSlot !== undefined && armTrial?.check !== undefined && realized.success &&
+          entries.length === prefix && !settledRead && firstEntry === 0 &&
+          meetings.records.length === recorded && self.timings.length === timings) {
+        armTrial.mode = "check";
+        armSlot.pending = { intent, start, prefix, trial: armTrial };
+      }
+      return realized;
+    }
     const accepted = attempted ? undefined : admitCut?.(timing);
     if (accepted?.success === false) return incomplete(context.entry.posture.root, accepted.errors);
     const end: number = start + (accepted?.value ?? timing.duration);

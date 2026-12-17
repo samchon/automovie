@@ -43,6 +43,7 @@ import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandoned
 import { recordPlacedHumanActionEvents } from "../performance-cues/recordPlacedHumanActionEvents";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanScheduleActiveSpan } from "./IHumanScheduleActiveSpan";
+import type { IAlignedArmSlot } from "./IAlignedArmSlot";
 import { createHumanScheduleRefusal } from "./createHumanScheduleRefusal";
 import { prepareHumanScheduleAlignment } from "./prepareHumanScheduleAlignment";
 import { readHumanScheduleLatency } from "./readHumanScheduleLatency";
@@ -66,6 +67,7 @@ export function resolveHumanPerformanceSchedule(
   explanation?: IMotionScheduleBinding,
 ): IAutoMovieSchedule {
   const observe = (globalThis as IAutoMoviePreparationHost).__automovieMotionPhase;
+  const arms: IAlignedArmSlot = {};
   const tracing: IMotionScheduleTrace | undefined =
     explanation && prepareScheduleTrace(explanation);
   const certifiedStops: Map<IAutoMovieIntent, IAutoMovieMotionHumanSegment> =
@@ -131,6 +133,7 @@ export function resolveHumanPerformanceSchedule(
           context.checkCut,
           context.reserveEntry,
           tracing?.current(),
+          arms,
         )(context.start);
         // A dependent alignment can refuse at this same second. Keep the
         // producer finding in the order the placements actually attempted.
@@ -267,6 +270,8 @@ export function resolveHumanPerformanceSchedule(
       const where: IHumanMotionAbortPlace =
         readHumanPerformanceWhere(self, intent);
       const finish = observe?.("alignment", intent.subject, intent.capability);
+      delete arms.pending;
+      const trial: IAlignedArmSlot = {};
       try {
         const aligned = prepareHumanScheduleAlignment(
           self,
@@ -275,6 +280,7 @@ export function resolveHumanPerformanceSchedule(
           context,
           meetings,
           prefixes,
+          trial,
         )(target + readHumanScheduleLatency(self, intent, context, where));
         if (!aligned.success) {
           for (const finding of aligned.errors) collect(finding, target);
@@ -282,6 +288,7 @@ export function resolveHumanPerformanceSchedule(
           tracing?.refused();
           return undefined;
         }
+        if (trial.pending?.start === aligned.value) arms.pending = trial.pending;
         return aligned.value;
       } catch (error) {
         if (!isHumanMotionAbort(error) || error.structural) throw error;
@@ -294,6 +301,7 @@ export function resolveHumanPerformanceSchedule(
       }
     },
   }, tracing?.callback);
+  delete arms.pending;
   for (const warning of result.warnings ?? []) collect(warning);
   if (result.success) return result.value;
   for (const finding of result.errors) {

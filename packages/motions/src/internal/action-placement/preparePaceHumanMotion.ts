@@ -6,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAlignedArmTrial } from "../arm-trajectory/solver/IAlignedArmTrial";
 import { preserveHumanSettlement } from "../part-composition/preserveHumanSettlement";
 import type { IRefusedGroup } from "./IRefusedGroup";
 import type { ISource } from "./ISource";
@@ -51,6 +52,7 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
 ): (
   context: IAutoMovieMotionHumanActionContext,
   previous?: IPreparePaceHumanMotionResults,
+  armTrial?: IAlignedArmTrial,
 ) => IPreparePaceHumanMotionPaced<IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback | null>> {
   type Outcome = IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback | null>;
   type Trial = ISource & {
@@ -61,6 +63,7 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
   return (
     context: IAutoMovieMotionHumanActionContext,
     previous?: IPreparePaceHumanMotionResults,
+    armTrial?: IAlignedArmTrial,
   ): IPreparePaceHumanMotionPaced<Outcome> => {
     const first: number = context.tempo ?? 1;
     function attempt(
@@ -79,6 +82,8 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
           },
           placing,
         );
+      if (armTrial !== undefined && earlier === undefined && tempo === first)
+        handover.armTrial = armTrial;
       let notices: IAutoMovieMotionError[] | undefined;
       const motion: Outcome = prepare(preserveHumanSettlement(paced, {
         ...paced,

@@ -155,6 +155,7 @@ export function prepareLaidHumanArmTrajectory(
   // In readmission the canonical context already carries the original pace.
   let heldPlacements: IHoldPace["placed"];
   let context: IHumanArmTrajectoryModelContext = canonical;
+  let pace: IHumanArmLaidTrajectoryRead["pace"];
   if (earlier === undefined) {
     let speed: IHumanArmTrajectoryModelContext["speed"] | undefined =
       inheritedPace;
@@ -172,13 +173,14 @@ export function prepareLaidHumanArmTrajectory(
         widest,
         tempo,
       );
-      speed = prepareSpeed(
+      pace = [
         times[first]!,
         times[last]!,
         paced(reach.laid.pace),
         paced(widest),
         paced(back.laid.pace),
-      );
+      ];
+      speed = prepareSpeed(...pace);
     }
     context = { ...canonical, speed };
   }
@@ -313,6 +315,7 @@ export function prepareLaidHumanArmTrajectory(
     refused: worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? "" : worst.term,
     read: {
       problem: read,
+      ...(pace === undefined ? {} : { pace }),
       ...(mirrored === true ? { mirrored } : {}),
       of,
       context,

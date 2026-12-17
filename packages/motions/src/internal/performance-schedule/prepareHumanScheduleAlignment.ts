@@ -18,6 +18,7 @@ import { readHumanPerformancePerson } from "../human-performance-reading/readHum
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
+import type { IAlignedArmSlot } from "./IAlignedArmSlot";
 import { prepareContactClock } from "./prepare-human-schedule-alignment/prepareContactClock";
 import { predictContactStart } from "./prepare-human-schedule-alignment/predictContactStart";
 import { prepareLead } from "./prepare-human-schedule-alignment/prepareLead";
@@ -33,20 +34,13 @@ export function prepareHumanScheduleAlignment(
   context: IAutoMovieScheduleAlignment,
   meetings: HumanMeetingIndex,
   prefixes: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
+  arms?: IAlignedArmSlot,
 ): (target: number) => IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], null> {
   const person: IAutoMovieMotionHumanSegment.IPerson =
     readHumanPerformancePerson(self, intent.subject);
   const previous: IAutoMovieMotionHumanSegment | undefined =
     intent.parameters?.over === true ? undefined : person.segments.at(-1);
   const floor: number = Math.max(0, previous?.entryTime ?? 0);
-  const leadAt = prepareLead(
-    self,
-    intent,
-    instant,
-    context.entries,
-    meetings,
-    prefixes,
-  );
   return (target: number) => {
     // A real on-demand placement may extend the prefix during a lead trial.
     // Share repeated measurements only while the committed entries agree.
@@ -91,19 +85,28 @@ export function prepareHumanScheduleAlignment(
     // plan gave. Keep a measured bracket within the legal starts.
     const rounds: number =
       Math.ceil(Math.log2(Math.max(1, Math.abs(target - floor) / HUMAN_SCHEDULE_CUT_TOLERANCE))) + 1;
-    if (departure === undefined && instant === "ready" && intent.parameters?.over !== true) {
-      const clock = prepareContactClock(intent, self.people);
-      if (clock !== undefined)
-        start = predictContactStart(
-          target, floor, rounds,
-          (trial) => {
-            const hint = leadAt(trial, clock);
-            return hint.success ? hint.value : undefined;
-          },
-          (trial) => measured(trial).value,
-          () => context.entries.length,
-        );
-    }
+    const clock = departure === undefined && instant === "ready" && intent.parameters?.over !== true
+      ? prepareContactClock(intent, self.people)
+      : undefined;
+    const leadAt = prepareLead(
+      self,
+      intent,
+      instant,
+      context.entries,
+      meetings,
+      prefixes,
+      clock === undefined ? undefined : arms,
+    );
+    if (clock !== undefined)
+      start = predictContactStart(
+        target, floor, rounds,
+        (trial) => {
+          const hint = leadAt(trial, clock);
+          return hint.success ? hint.value : undefined;
+        },
+        (trial) => measured(trial).value,
+        () => context.entries.length,
+      );
     let moved: number = Infinity;
     for (let round: number = 0; round < rounds; ++round) {
       planned = Math.max(floor, start);

@@ -19,6 +19,7 @@ import type {
   IAdmittedHumanArmTrajectory,
 } from "../arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import { repairHumanArmFreeTiming } from "../arm-trajectory/solver/repairHumanArmFreeTiming";
+import { solveAlignedArm } from "../arm-trajectory/solver/solveAlignedArm";
 import { certifyHumanArmTracks } from "../arm-trajectory/timing/certifyHumanArmTracks";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanArmRefusal } from "../bone-symmetry/mirrorHumanArmRefusal";
@@ -178,7 +179,7 @@ export function motionHumanArmPlannedSolve(
               )
             : undefined;
         const times: readonly number[] = laid?.read.context.times ?? waypoints();
-        result = humanArmTrajectorySolve(
+        const fresh = () => humanArmTrajectorySolve(
           (knots: readonly number[]): IHumanArmTrajectoryProblem =>
             problem(knots, guesses),
           times,
@@ -190,6 +191,9 @@ export function motionHumanArmPlannedSolve(
           plan?.stretches === true,
           told,
         );
+        result = plan?.armTrial === undefined || earlier !== undefined || laid === undefined
+          ? fresh()
+          : solveAlignedArm(plan.armTrial, laid.read, plan.stretches === true, fresh);
       } catch (error: unknown) {
         if (!isHumanMotionAbort(error) || error.structural) throw error;
         return reject(error.findings?.map((finding) =>
