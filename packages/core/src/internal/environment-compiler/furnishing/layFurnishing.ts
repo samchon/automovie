@@ -75,11 +75,16 @@ export function layFurnishing(
     reportFurnishFaults(placed, standing, floor, stated, refuse);
     standing.push(placed);
   };
-  for (const placed of placeFurnishSet(set, floor.walls, refuse))
+  for (const placed of placeFurnishSet(set, floor.walls, refuse)) {
+    const { relation } = placed.piece.stated;
     stand(placed, {
       path: (part): string => `${placed.piece.path}.${part}`,
-      origin: placed.piece.stated.relation.type === "at",
+      origin: relation.type === "at",
+      ...(relation.type === "at" && relation.axis !== undefined
+        ? { axis: relation.axis }
+        : {}),
     });
+  }
   const moves: ReadonlyMap<string, IFurnishPlaced>[] = rows.map((row) =>
     moveFurnishPieces(row, floor),
   );
@@ -92,9 +97,12 @@ export function layFurnishing(
           nameFurnishMember(stated, number, piece) === placed.name,
       );
       // What lies on a moved piece went with it, and no move names it.
+      const axis: string | undefined =
+        move === -1 ? undefined : stated.moves![move]!.relation.axis;
       stand(placed, {
         path: (): string => (move === -1 ? path : `${path}.${move}.relation`),
         origin: move !== -1,
+        ...(axis === undefined ? {} : { axis }),
       });
     }
   }

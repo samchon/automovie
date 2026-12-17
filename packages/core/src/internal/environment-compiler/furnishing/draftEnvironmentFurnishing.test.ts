@@ -209,6 +209,19 @@ describe("draftEnvironmentFurnishing", (): void => {
       "a clear origin at this heading",
     );
     compile(room([sofa, shelf(turned.x, turned.z, 30)]));
+    // A piece whose author wrote its origin elsewhere is named by that field.
+    const [overlap] = refuse(
+      room([
+        sofa,
+        piece("shelf", SHELF, {
+          type: "at",
+          at: { x: 0.8, z: 0.5 },
+          axis: "overrides.shelf",
+        }),
+      ]),
+    );
+    assert.equal("axis" in overlap! && overlap.axis, "overrides.shelf");
+    assert.equal(overlap!.path, "entries.room.content.pieces.shelf.relation");
 
     const [none] = refuse({
       type: "furnishing",
@@ -422,6 +435,21 @@ describe("draftEnvironmentFurnishing", (): void => {
       maximum: 2,
       unit: "m",
     });
+    // Its axis is the field the author wrote, and its path still the relation.
+    const [written] = refuse(
+      rows(2, {}, [
+        {
+          number: 2,
+          piece: "table",
+          relation: { type: "at", at: { x: 2.5, z: 0 }, axis: "overrides.desk-2" },
+        },
+      ]),
+    );
+    assert.equal("axis" in written! && written.axis, "overrides.desk-2.x");
+    assert.equal(
+      written!.path,
+      "entries.room.content.rows.desk.moves.0.relation.at.x",
+    );
 
     // The lead goes by the group's name, also when it moves.
     const led = rows(2, {}, [twice]);

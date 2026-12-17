@@ -99,7 +99,7 @@ export function declareFurnishing(
       Object.entries(layout.overrides ?? {}).map(
         ([role, override]): [string, IAutoMovieEnvironmentRelationAt] => [
           role,
-          furnishingOrigin(override),
+          { ...furnishingOrigin(override), axis: `overrides.${role}` },
         ],
       ),
     );
