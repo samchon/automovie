@@ -266,6 +266,38 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       ],
     },
     {
+      // From behind the partner, the right arm goes round the flank and the
+      // palm lies on the partner's right chest.
+      name: "reach-wrap-from-behind",
+      performers: [
+        { subject: "a", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.45 }, yaw: 0 },
+      ],
+      composition: parted(
+        AutoMovieMotionHumanReach.wrap({
+          side: "right",
+          partner: "b",
+          time: "hold",
+          end: "lower",
+          back: "end",
+        } as never),
+        AutoMovieMotionHumanChain.subject("b").play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 4 },
+        }),
+      ),
+      promises: [
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "palmRight" },
+          b: { type: "region", subject: "b", region: "chestRight" },
+          during: { type: "at", instants: [HOLD] },
+        },
+        ...hangsAgain(),
+      ],
+    },
+    {
       name: "reach-arm-far-point-without-recourse",
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, []),
@@ -346,8 +378,11 @@ function betweenStage(): object {
 }
 
 /** Stand, then perform the reach part the test names. */
-function parted(part: object): IMotionFeatureCase["composition"] {
-  return AutoMovieMotionHumanChain.subject("a")
+function parted(
+  part: object,
+  partner?: AutoMovieMotionHumanChain,
+): IMotionFeatureCase["composition"] {
+  const chain = AutoMovieMotionHumanChain.subject("a")
     .play({
       name: "stand",
       template: AutoMovieMotionHumanEveryday.stand,
@@ -357,7 +392,8 @@ function parted(part: object): IMotionFeatureCase["composition"] {
       name: "reach",
       template: armTo,
       params: { point: NEAR, recourse: [], part },
-    }).node;
+    });
+  return (partner === undefined ? chain : chain.with(partner)).node;
 }
 
 /** A palm of a side laid on a world point. */
