@@ -32,14 +32,12 @@ export function controlHumanPath(
     (): [number, number] => [0, 0],
   );
   const fastControls: number[] = new Array<number>(n).fill(0);
-  const slowControls: number[] = new Array<number>(n).fill(0);
   const controlled: IHumanPathControlled = {
     success: false,
     stages,
     solve,
     controllable,
     fastControls,
-    slowControls,
   };
   controllable[n] = [problem.end * problem.end, problem.end * problem.end];
   for (let i: number = n - 1; i >= 0; --i) {
@@ -59,7 +57,6 @@ export function controlHumanPath(
     );
     if (!down.feasible) return controlled;
     controllable[i]![0] = Math.max(0, down.optvar[1]);
-    slowControls[i] = down.optvar[0];
   }
   return { ...controlled, success: true };
 }

@@ -1,10 +1,10 @@
 import type { IMotionCertificate } from "./IMotionCertificate";
-import type { IMotionCertificateUncertain } from "./IMotionCertificateUncertain";
 import type { IMotionMargin } from "./IMotionMargin";
 import type { IMotionMarginProof } from "./IMotionMarginProof";
 import type { IMotionSpan } from "./IMotionSpan";
 import { coversMotionSpan } from "./coversMotionSpan";
-import { proveMotionMargin } from "./proveMotionMargin";
+import { intersectMotionSpans } from "./intersectMotionSpans";
+import { prepareProveMotionMargin } from "./prepareProveMotionMargin";
 import { uniteMotionSpan } from "./uniteMotionSpan";
 
 /**
@@ -23,34 +23,49 @@ import { uniteMotionSpan } from "./uniteMotionSpan";
  * bc815168ed1b95608acf4d42c659827a5fc79ba0 (BSD-2-Clause, Copyright (c) 2014,
  * 2015, 2016, 2018 CNRS, Florent Lamiraux, Joseph Mirabel and Diane Bury).
  *
- * hpp-core never finishes on shapes that touch. Here a gap in which a margin
- * changes by no more than its resolution is reported as uncertain, and the
- * search for a violation continues.
+ * hpp-core never finishes on shapes that touch. Here the first gap in which a
+ * margin changes by no more than its resolution ends the search as uncertain,
+ * as hpp-core ends at the first failure.
  *
  * The motion must be continuous over the span. It is read at `start` and
  * between the two ends but never at `end`, so a span can close at a jump.
  *
  * @param state What the margins read, prepared once per second sampled.
+ * @param retained The spans each margin has already proven and no change has
+ *   touched since, as a failed certificate returns them. None when absent.
  */
 export function certifyMotionMargins<State>(
   path: IMotionSpan,
   state: (time: number) => State,
   margins: readonly IMotionMargin<State>[],
+  retained?: readonly (readonly IMotionSpan[])[],
 ): IMotionCertificate {
   const { start, end }: IMotionSpan = path;
   const proofs: IMotionMarginProof<State>[] = margins.map(
     (margin: IMotionMargin<State>, index: number) => ({
       index,
       margin,
-      peak: margin.rate(start, end),
-      proven: [],
+      prove: prepareProveMotionMargin(margin, path),
+      proven: retained?.[index] ?? [],
     }),
   );
-  let valid: readonly IMotionSpan[] = [{ start, end: start }];
-  let uncertain: IMotionCertificateUncertain | undefined;
-  let gap: IMotionSpan = path;
-  let time: number = start;
-  for (;;) {
+  // Searching moves the proofs, so a failure reads them by their place.
+  const listed: readonly IMotionMarginProof<State>[] = [...proofs];
+  const proven = (): (readonly IMotionSpan[])[] =>
+    listed.map((proof: IMotionMarginProof<State>) => proof.proven);
+  let valid: readonly IMotionSpan[] = proofs.reduce(
+    (spans: readonly IMotionSpan[], proof: IMotionMarginProof<State>) =>
+      intersectMotionSpans(spans, proof.proven),
+    [path],
+  );
+  while (!coversMotionSpan(valid, path)) {
+    const opened: boolean = valid[0]?.start === start;
+    const gap: IMotionSpan = opened
+      ? { start: valid[0]!.end, end: valid[1]?.start ?? end }
+      : { start, end: valid[0]?.start ?? end };
+    const time: number = opened
+      ? gap.start + (gap.end - gap.start) / 2
+      : start;
     let needed: IMotionSpan = gap;
     let least: number = 0;
     let sampled: { state: State } | undefined;
@@ -63,27 +78,27 @@ export function certifyMotionMargins<State>(
           success: false,
           type: "violated",
           index: proof.index,
+          span: gap,
           time,
           margin: value,
+          proven: proven(),
         };
-      const own: IMotionSpan | undefined = proveMotionMargin(
-        proof,
-        path,
+      const own: IMotionSpan | undefined = proof.prove(
+        sampled.state,
         gap,
         time,
         value,
       );
-      proof.proven = uniteMotionSpan(proof.proven, own ?? gap);
-      if (own === undefined) {
-        uncertain ??= {
+      if (own === undefined)
+        return {
           success: false,
           type: "uncertain",
           index: proof.index,
           span: gap,
           margin: value,
+          proven: proven(),
         };
-        continue;
-      }
+      proof.proven = uniteMotionSpan(proof.proven, own);
       if (own.end < needed.end) least = place;
       needed = {
         start: Math.max(needed.start, own.start),
@@ -93,8 +108,6 @@ export function certifyMotionMargins<State>(
     if (least !== 0)
       [proofs[0], proofs[least]] = [proofs[least]!, proofs[0]!];
     valid = uniteMotionSpan(valid, needed);
-    if (coversMotionSpan(valid, path)) return uncertain ?? { success: true };
-    gap = { start: valid[0]!.end, end: valid[1]?.start ?? end };
-    time = gap.start + (gap.end - gap.start) / 2;
   }
+  return { success: true };
 }

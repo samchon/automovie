@@ -14,13 +14,11 @@ import { traverseHumanPath } from "./traverseHumanPath";
  * (python/toppra/algorithm/reachabilitybased/desired_duration_algorithm.py) of
  * github.com/hungpham2511/toppra at 8a2a9252e42089f1082d8d5d69b9852f32d0b338,
  * MIT, Copyright (c) 2017 Hung Pham: the fastest and the slowest traversal mix
- * by one factor, and a bisection finds the factor of the requested length. A
- * mix of two feasible traversals is feasible (Johnson and Hauser 2012,
- * "Optimal acceleration-bounded trajectory planning in dynamic environments
- * along a specified path", Lemma 1).
+ * by one factor, and a bisection finds the factor of the requested length.
  *
  * The original returns its nearest traversal for a length out of reach. Here
- * that length has no pace.
+ * that length has no pace, and a pace is returned only once its own length has
+ * met the request.
  */
 export function prepareHumanPathPace(
   problem: IHumanPathParameterizationProblem,

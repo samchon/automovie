@@ -17,7 +17,4 @@ export interface IHumanPathControlled {
 
   /** The path acceleration that admits each interval's greatest squared speed. */
   fastControls: readonly number[];
-
-  /** The path acceleration that admits each interval's least squared speed. */
-  slowControls: readonly number[];
 }

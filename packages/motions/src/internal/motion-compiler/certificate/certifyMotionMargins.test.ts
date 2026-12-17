@@ -12,7 +12,12 @@ function margin(
   rate: (start: number, end: number) => number,
   resolution: number = 1e-9,
 ): IMotionMargin<number> {
-  return { read: (time: number): number => read(time), rate, resolution };
+  return {
+    type: "rate",
+    read: (time: number): number => read(time),
+    rate,
+    resolution,
+  };
 }
 
 const second = (time: number): number => time;
@@ -124,15 +129,39 @@ describe("certifyMotionMargins", () => {
     assert.ok(!pressed.success && pressed.type === "violated");
   });
 
-  test("searches on for a violation behind an undecided span", () => {
-    const result = certifyMotionMargins({ start: 0, end: 1 }, second, [
-      margin(
-        (t) => (t < 0.5 ? Math.abs(t - 0.25) : 0.25 - 2 * (t - 0.5)),
-        () => 2,
-      ),
-    ]);
-    assert.ok(!result.success && result.type === "violated");
-    assert.ok(result.time > 0.625);
+  test("decides every swing that a bound on travel holds", () => {
+    // A point swings 1 m out and back, bounded by how far it goes from a read.
+    const swing = (room: number) =>
+      certifyMotionMargins({ start: 0, end: 1 }, second, [
+        {
+          type: "travel",
+          read: (t: number): number => room - Math.sin(Math.PI * t),
+          travel: (_t: number, start: number, end: number): number =>
+            Math.min(1, Math.PI * (end - start)),
+          resolution: 1e-9,
+        },
+      ]);
+    assert.deepEqual(swing(1.001), { success: true });
+    const struck = swing(0.999);
+    assert.ok(!struck.success && struck.type === "violated");
+    assert.ok(Math.sin(Math.PI * struck.time) > 0.999);
+  });
+
+  test("reads little along a margin that stays at zero while its parts move", () => {
+    for (const type of ["rate", "travel"] as const) {
+      let reads: number = 0;
+      const read = (): number => {
+        ++reads;
+        return 0;
+      };
+      const result = certifyMotionMargins({ start: 0, end: 1 }, second, [
+        type === "rate"
+          ? { type, read, rate: () => 1, resolution: 1e-6 }
+          : { type, read, travel: (_t, a, b) => b - a, resolution: 1e-6 },
+      ]);
+      assert.ok(!result.success && result.type === "uncertain");
+      assert.ok(reads <= 22, `${type} ${reads}`);
+    }
   });
 
   test("never certifies a margin without a bound or a reading", () => {
@@ -144,6 +173,10 @@ describe("certifyMotionMargins", () => {
         ),
       ]);
       assert.ok(!result.success && result.type === "uncertain");
+      const unbounded = certifyMotionMargins({ start: 0, end: 1 }, second, [
+        { type: "travel", read: () => 1, travel: () => rate, resolution: 1e-9 },
+      ]);
+      assert.ok(!unbounded.success && unbounded.type === "uncertain");
     }
     const unread = certifyMotionMargins({ start: 0, end: 1 }, second, [
       margin(
@@ -158,6 +191,7 @@ describe("certifyMotionMargins", () => {
     const reads: [number, number] = [0, 0];
     const states: number[] = [];
     const count = (pair: 0 | 1, gap: number): IMotionMargin<number> => ({
+      type: "rate",
       read: (): number => {
         ++reads[pair];
         return gap;
@@ -179,6 +213,50 @@ describe("certifyMotionMargins", () => {
     assert.ok(reads[1] >= 10 && reads[1] <= 32, `${reads[1]}`);
     assert.equal(states.length, reads[1]);
     assert.equal(new Set(states).size, states.length);
+  });
+
+  test("keeps the proofs outside a repaired window and reads only inside it", () => {
+    // One pair is struck near 0.5 until it is repaired, another stays clear.
+    const times: number[] = [];
+    const pairs = (dip: number): IMotionMargin<number>[] => [
+      margin(() => 0.1, () => 1),
+      margin(
+        (t) => {
+          times.push(t);
+          return 0.2 - Math.max(0, dip * (1 - 10 * Math.abs(t - 0.5)));
+        },
+        (a, b) => (b < 0.4 || a > 0.6 ? 0.5 : Math.max(0.5, 10 * dip)),
+      ),
+    ];
+    const failed = certifyMotionMargins({ start: 0, end: 1 }, second, pairs(0.3));
+    assert.ok(!failed.success && failed.type === "violated");
+    assert.equal(failed.index, 1);
+    assert.ok(failed.span.start <= failed.time && failed.time <= failed.span.end);
+    assert.ok(failed.proven[1]!.every(({ start, end }) => end < 0.5 || start > 0.5));
+    // The repair changes the second pair between 0.4 and 0.6 alone.
+    const retained = [
+      [{ start: 0, end: 1 }],
+      [
+        { start: 0, end: 0.4 },
+        { start: 0.6, end: 1 },
+      ],
+    ];
+    times.length = 0;
+    const repaired = certifyMotionMargins(
+      { start: 0, end: 1 },
+      second,
+      pairs(0.05),
+      retained,
+    );
+    assert.deepEqual(repaired, { success: true });
+    assert.ok(times.length > 0 && times.every((t) => t >= 0.4 && t <= 0.6));
+    const again = certifyMotionMargins(
+      { start: 0, end: 1 },
+      second,
+      pairs(0.3),
+      retained,
+    );
+    assert.ok(!again.success && again.type === "violated");
   });
 
   test("does not read the last second, where a jump can follow", () => {
