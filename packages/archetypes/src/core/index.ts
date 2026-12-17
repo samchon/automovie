@@ -14,7 +14,6 @@ export * from "./AutoMovieArchetypeMarks";
 export * from "./AutoMovieArchetypeMass";
 export * from "./AutoMovieArchetypeMaterial";
 export * from "./AutoMovieArchetypeOval";
-export * from "./AutoMovieArchetypePassage";
 export * from "./AutoMovieArchetypeRestitution";
 export * from "./AutoMovieArchetypeRide";
 export * from "./AutoMovieArchetypeSite";
