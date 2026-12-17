@@ -83,6 +83,7 @@ export type * from "./IAutoMovieStoryInterval";
 export type * from "./IAutoMovieStorySyncOutcome";
 export type * from "./IAutoMovieStorySyncPoint";
 export type * from "./IAutoMovieSummarizeCompiledSlotChunks";
+export type * from "./IAutoMovieTimedOccupancy";
 export type * from "./IAutoMovieWorldBlock";
 export type * from "./IAutoMovieWorldBounds";
 export type * from "./IAutoMovieWorldDesign";
