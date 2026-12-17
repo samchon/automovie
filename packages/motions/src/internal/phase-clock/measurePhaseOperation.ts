@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanOperationScope } from "../motion-compiler/timing/IHumanOperationScope";
 import type { IHumanOperationTiming } from "../motion-compiler/timing/IHumanOperationTiming";
 import { timeHumanOperation } from "../motion-compiler/timing/timeHumanOperation";
 import type { IPhaseTimingMeasured } from "./IPhaseTimingMeasured";
@@ -15,11 +16,13 @@ export function measurePhaseOperation(
   context: IAutoMovieMotionHumanActionContext,
   axis: string,
   { operation, start, end }: IAutoMovieMotionHumanOperationLength,
+  scope?: IHumanOperationScope,
 ): IAutoMovieResult<IPhaseTimingMeasured, IAutoMovieMotionError, null> {
   const timed: ReturnType<typeof timeHumanOperation> = timeHumanOperation(
     context,
     `${axis}.operation`,
     operation,
+    scope,
   );
   if (!timed.success) return timed;
   const { seconds, events, uses }: IHumanOperationTiming = timed.value;

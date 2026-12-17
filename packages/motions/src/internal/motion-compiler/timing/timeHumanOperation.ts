@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanOperand,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -9,8 +10,11 @@ import type {
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { entersOneFooted } from "../composition/entersOneFooted";
-import { measureFlightFall } from "../flight/measureFlightFall";
 import { readHumanSide } from "../composition/readHumanSide";
+import { measureFlight } from "../flight/measureFlight";
+import { measureFlightFall } from "../flight/measureFlightFall";
+import { measureFlightTakeoffRelease } from "../flight/measureFlightTakeoffRelease";
+import type { IHumanOperationScope } from "./IHumanOperationScope";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
 import { timeHumanClimb } from "./timeHumanClimb";
 import { timeHumanDrive } from "./timeHumanDrive";
@@ -33,12 +37,14 @@ import { timeHumanTrace } from "./timeHumanTrace";
  * Time an operation from the entered body, before its action has a clock.
  *
  * Each law reads what the operation states and the entry, never the instants'
- * seconds, since those instants are what it helps to place.
+ * seconds, since those instants are what it helps to place. A flight layered
+ * over a takeoff leaves with the release of the push timed before it.
  */
 export function timeHumanOperation(
   context: IAutoMovieMotionHumanActionContext,
   axis: string,
   operation: IAutoMovieMotionHumanOperand,
+  scope?: IHumanOperationScope,
 ): IAutoMovieResult<IHumanOperationTiming, IAutoMovieMotionError, null> {
   const props: string = `${axis}.props`;
   switch (operation.type) {
@@ -54,6 +60,7 @@ export function timeHumanOperation(
               context,
               `${axis}.${side.value}`,
               operation[side.value],
+              scope,
             ),
             side,
           )
@@ -61,7 +68,7 @@ export function timeHumanOperation(
     }
     case "freeHand":
       return context.entry.holds[operation.side] === undefined
-        ? timeHumanOperation(context, `${axis}.operation`, operation.operation)
+        ? timeHumanOperation(context, `${axis}.operation`, operation.operation, scope)
         : nothing();
     case "holdsProp":
       return chosen(
@@ -148,6 +155,38 @@ export function timeHumanOperation(
       return timeHumanSwim(context, operation.props);
     case "flightFall":
       return measureFlightFall(context, operation.props, props);
+    case "flight": {
+      const takeoff: IAutoMovieMotionHumanFlight.ITakeoff<string> | undefined =
+        scope?.takeoff(operation);
+      if (takeoff === undefined)
+        return measureFlight(context, operation.props, undefined, props);
+      const start: number | undefined = scope!.opened(takeoff.start);
+      const time: number | undefined = scope!.opened(takeoff.time);
+      const lowest: number | undefined =
+        takeoff.lowest === undefined ? undefined : scope!.opened(takeoff.lowest);
+      if (start === undefined || time === undefined ||
+        (takeoff.lowest !== undefined && lowest === undefined))
+        return refuseHumanMotion({
+          kind: "parameter",
+          performer: context.subject,
+          axis: `${axis}.takeoff`,
+          value: takeoff.time,
+          reason: "the flight leaves with its takeoff's release, so the push must open before the flight's phase is timed",
+          fix: "place the takeoff's instants in phases before the flight's",
+        }, context.offset);
+      const release: ReturnType<typeof measureFlightTakeoffRelease> =
+        measureFlightTakeoffRelease(
+          context,
+          takeoff,
+          { start, time, ...(lowest === undefined ? {} : { lowest }) },
+          `${axis}.takeoff`,
+        );
+      if (!release.success) return release;
+      return withContactWarnings(
+        measureFlight(context, operation.props, release.value, props),
+        release,
+      );
+    }
     default:
       return refuseHumanMotion({
         kind: "parameter",
@@ -170,10 +209,10 @@ export function timeHumanOperation(
       readonly otherwise?: IAutoMovieMotionHumanOperand;
     },
   ): IAutoMovieResult<IHumanOperationTiming, IAutoMovieMotionError, null> {
-    if (applies) return timeHumanOperation(context, `${axis}.then`, then);
+    if (applies) return timeHumanOperation(context, `${axis}.then`, then, scope);
     return otherwise === undefined
       ? nothing()
-      : timeHumanOperation(context, `${axis}.otherwise`, otherwise);
+      : timeHumanOperation(context, `${axis}.otherwise`, otherwise, scope);
   }
 }
 

@@ -25,9 +25,15 @@ import { readHumanLayers } from "./readHumanLayers";
 import { readHumanPreparedPart } from "./readHumanPreparedPart";
 import { selectHumanSlots } from "./selectHumanSlots";
 
-/** Bind an admitted part to its native preparation or an earlier outcome by identity. */
+/**
+ * Bind an admitted part to its native preparation or an earlier outcome by identity.
+ *
+ * @param part The part.
+ * @param takeoff The operand index of the takeoff a flight part is layered over.
+ */
 export function compileHumanPart<Instant extends string>(
   part: IAutoMovieMotionHumanPart<Instant>,
+  takeoff?: number,
 ): (
   context: IAutoMovieMotionHumanActionContext,
   phases: IAutoMovieMotionHumanPhases<Instant>,
@@ -81,9 +87,28 @@ export function compileHumanPart<Instant extends string>(
       const { operation, index, over, requires, skipEmpty } = part;
       if (over === undefined && !skipEmpty && requires === undefined)
         return (context: Context, phases: Clock, binding: Binding): Outcome =>
-          prepareHumanOperand(
-            context, phases, operation, binding?.operands?.[index], index,
-          );
+          operate(context, phases, binding, context);
+      /**
+       * Prepare the bound operand. A paired flight also gets its takeoff and
+       * the context the takeoff saw, before this part was layered over it.
+       */
+      function operate(
+        context: Context,
+        phases: Clock,
+        binding: Binding,
+        entered: Context,
+      ): Outcome {
+        const held: IAutoMovieMotionHumanOperand<Instant> | undefined =
+          takeoff === undefined ? undefined : binding?.operands?.[takeoff];
+        return held?.type !== "flightTakeoff"
+          ? prepareHumanOperand(
+              context, phases, operation, binding?.operands?.[index], index,
+            )
+          : prepareHumanOperand(
+              context, phases, operation, binding?.operands?.[index], index,
+              undefined, undefined, { props: held.props, context: entered },
+            );
+      }
       return (
         context: Context,
         phases: Clock,
@@ -116,6 +141,7 @@ export function compileHumanPart<Instant extends string>(
           keys = sequence.keys;
           if (keys.length === 0) return undefined;
         }
+        const entered: Context = context;
         // Accepted values can be live, so read them after every guard. An
         // explicit empty list still requests a fresh layer.
         if (selected !== undefined)
@@ -134,13 +160,7 @@ export function compileHumanPart<Instant extends string>(
             keys: keys!,
           });
         }
-        return prepareHumanOperand(
-          context,
-          phases,
-          operation,
-          binding?.operands?.[index],
-          index,
-        );
+        return operate(context, phases, binding, entered);
       };
     }
     case "claim":

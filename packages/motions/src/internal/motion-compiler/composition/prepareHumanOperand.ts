@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartHoldsProp,
   IAutoMovieMotionHumanPhases,
@@ -56,9 +57,11 @@ import { handDriveHeld } from "../../hand/handDriveHeld";
 import { handShape } from "../../hand/handShape";
 import { prepareAuthoredHumanHeadPlacement } from "../../head-placement/prepareAuthoredHumanHeadPlacement";
 import { prepareHumanReachFace } from "../../held-prop/prepareHumanReachFace";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanMeetingLinkPart } from "../../linked-meeting/readHumanMeetingLinkPart";
 import { poseAdd } from "../../pose/poseAdd";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { poseKeysResult } from "../../pose/poseKeysResult";
 import { prepare as prepareStepOver } from "../../prepared-tracks/prepare-step-over/prepare";
 import { prepareCustodyJuggle } from "../../prepared-tracks/prepareCustodyJuggle";
@@ -86,8 +89,11 @@ import { hatchJointLimits } from "../coupled/hatchJointLimits";
 import { prepareJointLimits } from "../coupled/prepareJointLimits";
 import { prepareKeepClear } from "../coupled/prepareKeepClear";
 import { prepareMeetingPose } from "../coupled/prepareMeetingPose";
+import { measureFlightTakeoffRelease } from "../flight/measureFlightTakeoffRelease";
+import { prepareFlight } from "../flight/prepareFlight";
 import { prepareFlightFall } from "../flight/prepareFlightFall";
 import { prepareFlightLand } from "../flight/prepareFlightLand";
+import { prepareFlightTakeoff } from "../flight/prepareFlightTakeoff";
 import { prepareCustodyBend } from "../grip/prepareCustodyBend";
 import { prepareCustodyTool } from "../grip/prepareCustodyTool";
 import { prepareCustodyTransfer } from "../grip/prepareCustodyTransfer";
@@ -106,7 +112,12 @@ import { prepareHumanClosure } from "./prepareHumanClosure";
 import { prepareHumanDriveKeys } from "./prepareHumanDriveKeys";
 import { readHumanSide } from "./readHumanSide";
 
-/** Run one reached operation against its bound clock, preserving the source operand address. */
+/**
+ * Run one reached operation against its bound clock, preserving the source operand address.
+ *
+ * @param takeoff The takeoff a flight is layered over, whose release it leaves
+ *   with, and the context the takeoff was prepared in.
+ */
 export function prepareHumanOperand<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   phases: IAutoMovieMotionHumanPhases<Instant>,
@@ -115,6 +126,10 @@ export function prepareHumanOperand<Instant extends string>(
   index: number,
   group?: number,
   path: string = humanOperandPath(index, group),
+  takeoff?: {
+    readonly props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>;
+    readonly context: IAutoMovieMotionHumanActionContext;
+  },
 ): IAutoMovieMotionHumanAuthoring.IPartOutcome {
   if (operand === undefined)
     return refuseHumanMotion({
@@ -312,6 +327,29 @@ export function prepareHumanOperand<Instant extends string>(
         return prepareFlightLand(context, phases, operand.props, path);
       case "flightFall":
         return prepareFlightFall(context, phases, operand.props, path);
+      case "flightTakeoff":
+        return prepareFlightTakeoff(context, phases, operand.props, path);
+      case "flight": {
+        if (takeoff === undefined)
+          return prepareFlight(context, phases, operand.props, undefined, path);
+        // The same push the flight's phase was timed from, read as the
+        // takeoff read it, before the flight was layered over it.
+        const { props: push, context: pushed } = takeoff;
+        const window = readHumanValidation(context, () => ({
+          start: phases.time(push.start),
+          time: phases.time(push.time),
+          ...(push.lowest === undefined ? {} : { lowest: phases.time(push.lowest) }),
+        }));
+        if (!window.success) return window;
+        const release: ReturnType<typeof measureFlightTakeoffRelease> =
+          measureFlightTakeoffRelease(pushed, push, window.value, `${path}.takeoff`);
+        if (!release.success) return withContactWarnings(release, window);
+        return withContactWarnings(
+          prepareFlight(context, phases, operand.props, release.value, path),
+          window,
+          release,
+        );
+      }
       case "travel":
         return baseTravel(context, { ...operand.props, phases });
       case "stepLocomote":

@@ -9,6 +9,7 @@ import type {
 import { gripWidth } from "../grip/gripWidth";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { entersOneFooted } from "../motion-compiler/composition/entersOneFooted";
+import type { IHumanOperationScope } from "../motion-compiler/timing/IHumanOperationScope";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { settleHumanQuantity } from "../seeded-variation/settleHumanQuantity";
 import { varyHumanAccuracy } from "../seeded-variation/varyHumanAccuracy";
@@ -41,6 +42,7 @@ import { readScaledPhaseLength } from "./readScaledPhaseLength";
  * @param axis The length's axis.
  * @param length The length.
  * @param repeat Earlier phases of the sequence that drew the same range.
+ * @param scope What a timed operation reads besides the entry.
  * @returns The seconds and the variation reads they made.
  */
 export function measurePhaseLength(
@@ -48,6 +50,7 @@ export function measurePhaseLength(
   axis: string,
   length: Exclude<IAutoMovieMotionHumanPhases.Length, AnchoredPhaseLength>,
   repeat: number = 0,
+  scope?: IHumanOperationScope,
 ): IAutoMovieResult<IPhaseTimingMeasured, IAutoMovieMotionError, null> {
   if (typeof length === "number")
     return measured(admitPhaseDuration(axis, length));
@@ -61,7 +64,7 @@ export function measurePhaseLength(
       fix: "give the phase a length of 0 or more seconds or a timed movement",
     });
   if (length.type === "operation")
-    return measurePhaseOperation(context, axis, length);
+    return measurePhaseOperation(context, axis, length, scope);
   if (
     length.type === "default" ||
     length.type === "range" ||

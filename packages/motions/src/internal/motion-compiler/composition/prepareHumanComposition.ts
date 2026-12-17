@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanComposition,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStage,
@@ -19,6 +20,7 @@ import { admitsHumanSlots } from "./admitsHumanSlots";
 import { appendHumanGroup } from "./appendHumanGroup";
 import { appendHumanTail } from "./appendHumanTail";
 import { compileHumanPart } from "./compileHumanPart";
+import { findHumanFlightTakeoffs } from "./findHumanFlightTakeoffs";
 import { prepareHumanInputs } from "./prepareHumanInputs";
 import { prepareHumanOccurrence } from "./prepareHumanOccurrence";
 import { prepareHumanPolicyPublication } from "./prepareHumanPolicyPublication";
@@ -119,9 +121,15 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
   );
   type Part = (typeof program.parts)[number];
   // Only the places of one part have a reader. Their groups wait for a binding.
+  const takeoffs: ReadonlyMap<number, number> = findHumanFlightTakeoffs(program);
   const steps: (Reader | undefined)[] = program.parts.map(
     (part: Part): Reader | undefined =>
-      part.type === "inputs" ? undefined : compileHumanPart<Instant>(part),
+      part.type === "inputs"
+        ? undefined
+        : compileHumanPart<Instant>(
+            part,
+            part.type === "input" ? takeoffs.get(part.index) : undefined,
+          ),
   );
   const first: Part | undefined = program.parts[0];
   const abort: boolean = first?.type === "input" &&
@@ -148,10 +156,26 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     const occurrence: ReturnType<typeof decide> = decide(context, binding);
     if (!occurrence.success) return occurrence;
     ({ context, binding } = occurrence.value);
+    // Operands can be live, so the pairing reads them only when a flight is timed.
+    const bound: typeof binding = binding;
     const timed: Timed = resolveHumanCompositionTiming(
       context,
       timing,
       binding,
+      takeoffs.size === 0
+        ? undefined
+        : (operation: IAutoMovieMotionHumanOperand) => {
+            const operands: readonly IAutoMovieMotionHumanOperand<Instant>[] | undefined =
+              bound?.operands;
+            if (operands === undefined) return undefined;
+            for (const [flight, takeoff] of takeoffs)
+              if (operands[flight] === operation) {
+                const under: IAutoMovieMotionHumanOperand<Instant> | undefined =
+                  operands[takeoff];
+                return under?.type === "flightTakeoff" ? under.props : undefined;
+              }
+            return undefined;
+          },
     );
     if (!timed.success) return timed;
     const phases: IAutoMovieMotionHumanPhases<Instant> = timed.value;

@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, test } from "vitest";
 
+import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { measurePhaseOperation } from "../../phase-clock/measurePhaseOperation";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
@@ -42,6 +43,29 @@ const timed = (operation: IAutoMovieMotionHumanOperand): IHumanOperationTiming =
 
 const second = ({ events }: IHumanOperationTiming, name: string): number =>
   events.find((event) => event.name === name)!.time;
+
+test("a flight over a takeoff waits for the push to open, and is timed from it", (): void => {
+  const launch = { type: "course", apex: 0.15 } as const;
+  const flight = AutoMovieMotionHumanFlight.arc({ start: "flight", end: "end", launch });
+  const takeoff = AutoMovieMotionHumanFlight.takeoff({
+    start: "start", time: "flight", feet: "both", launch, depth: 80,
+  });
+  const scope = (opened: number | undefined) => ({
+    takeoff: (operation: IAutoMovieMotionHumanOperand) =>
+      operation === flight ? takeoff.props : undefined,
+    opened: (instant: string): number | undefined =>
+      instant === "start" ? 0 : opened,
+  });
+  const waiting = readMotionFinding(
+    timeHumanOperation(context, "length.operation", flight, scope(undefined)),
+  );
+  assert.equal(waiting.axis, "length.operation.takeoff");
+  const flown: IHumanOperationTiming = requireMotionValue(
+    timeHumanOperation(context, "length.operation", flight, scope(0.5)),
+  );
+  assert.ok(flown.seconds > 0);
+  assert.deepEqual(flown.events.map(({ name }) => name), ["apex"]);
+});
 
 test("a farther goal takes longer, and a held goal adds no time", (): void => {
   const reach = (z: number, end?: string): IHumanOperationTiming =>

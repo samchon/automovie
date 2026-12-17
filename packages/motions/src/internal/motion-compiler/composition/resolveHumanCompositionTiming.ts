@@ -9,12 +9,18 @@ import type {
 import { prepareAgreedHumanPhases } from "../../authored-motion-timing/prepareAgreedHumanPhases";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
+import type { IHumanOperationScope } from "../timing/IHumanOperationScope";
 
-/** Bind a live clock or run the timing law once with overrides in declared phase order. */
+/**
+ * Bind a live clock or run the timing law once with overrides in declared phase order.
+ *
+ * @param takeoff The takeoff each timed flight is layered over.
+ */
 export function resolveHumanCompositionTiming<Phase extends string, Alias extends string>(
   context: IAutoMovieMotionHumanActionContext,
   timing: Exclude<IAutoMovieMotionHumanComposition<Phase, Alias>["timing"], IAutoMovieMotionHumanSummaryTiming>,
   binding?: IAutoMovieMotionHumanBinding<Phase, Alias>,
+  takeoff?: IHumanOperationScope["takeoff"],
 ): ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<Phase, Alias>> {
   if (timing.type === "agreed")
     return prepareAgreedHumanPhases(
@@ -27,6 +33,8 @@ export function resolveHumanCompositionTiming<Phase extends string, Alias extend
     return prepareAuthoredHumanPhaseSequenceResult(
       context,
       override(timing.props, binding?.lengths),
+      undefined,
+      takeoff,
     );
   if (timing.type === "input") {
     const declared: IAutoMovieMotionHumanPhases.ISequence<Phase, Alias> | undefined =
@@ -45,6 +53,8 @@ export function resolveHumanCompositionTiming<Phase extends string, Alias extend
       : prepareAuthoredHumanPhaseSequenceResult(
           context,
           override(declared, binding?.lengths),
+          undefined,
+          takeoff,
         );
   }
   const clock: IAutoMovieMotionHumanPhases<Phase | Alias | "start" | "end"> | undefined =
