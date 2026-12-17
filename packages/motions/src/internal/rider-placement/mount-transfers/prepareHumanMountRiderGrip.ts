@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import type { IHumanRideHandsMaterialGrip } from "../riding/IHumanRideHandsMaterialGrip";
 import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
 import { prepareHumanMountRiderWrist } from "./prepareHumanMountRiderWrist";
 
@@ -32,15 +33,33 @@ export function prepareHumanMountRiderGrip(
   return (posture, grip): IAutoMovieHumanLimbGoal => {
     const { point, fingers, contact, rotation }: IHumanMountRiderWrist =
       wrist(posture, grip);
-    return {
+    const orientation = rotation ?? rotationOf({
+      fingers,
+      palm: AutoMovieCoreVector3.scale(grip.normal, -1),
+    });
+    const material: IHumanRideHandsMaterialGrip = grip;
+    const arm: IAutoMovieHumanLimbGoal = {
       point,
-      rotation: rotation ?? rotationOf({
-        fingers,
-        palm: AutoMovieCoreVector3.scale(grip.normal, -1),
-      }),
+      rotation: orientation,
       bend: hangOf(posture),
       ...(contact === undefined ? {} : { contact }),
       planted: true,
     };
+    // A crossed grip turns about the shaft through the palm. Keeping
+    // the wrist planted instead moves the palm when the joint turns.
+    if (contact === undefined && material.cross !== undefined &&
+      material.palmDepth !== undefined && grip.axis !== undefined) {
+      const inverse = AutoMovieCoreQuaternion.inverse(orientation);
+      arm.contact = AutoMovieCoreQuaternion.rotateVector(
+        inverse, AutoMovieCoreVector3.subtract(grip.point, point),
+      );
+      arm.freedom = {
+        type: "cylinder",
+        axis: AutoMovieCoreQuaternion.rotateVector(inverse, grip.axis),
+      };
+      arm.reach = "exact";
+      arm.elbow = "strain";
+    }
+    return arm;
   };
 }

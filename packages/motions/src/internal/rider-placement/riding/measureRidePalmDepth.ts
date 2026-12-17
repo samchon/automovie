@@ -27,6 +27,7 @@ import { HUMAN_MOUNT_RIDER_CENTRE } from "../mount-transfers/HUMAN_MOUNT_RIDER_C
  * Parameter side: The hand.
  * Parameter surfaces: The body's surface rays at rest, built once by the caller.
  * Parameter bar: A centred capsule crossing the palm, if identified.
+ * Parameter cross: Signed crossing angle in degrees from the transverse grip.
  * Returns: The depth, metres.
  */
 export function measureRidePalmDepth(
@@ -34,6 +35,7 @@ export function measureRidePalmDepth(
   side: AutoMovieHumanSide,
   surfaces: AutoMovieCoreHumanoidSurfaceRays.ITools,
   bar?: IAutoMoviePhysicalShapeCapsule,
+  cross: number = 0,
 ): number {
   const palm: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
@@ -65,8 +67,11 @@ export function measureRidePalmDepth(
   const hand = body.profile.segments.find((segment) => segment.bone === palm.bone);
   if (hand === undefined) return depth;
   const frame: IAutoMovieRigidTransform = { position: bone.worldPosition, rotation: bone.worldRotation };
+  const transverse = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.cross(normal, fingers));
   const offset: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.cross(normal, fingers)),
+    cross === 0 ? transverse : AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareAxisAngle(normal)(cross), transverse,
+    ),
     bar.halfLength,
   );
   const radii: readonly [number, number] = [bar.radius, bar.radius];

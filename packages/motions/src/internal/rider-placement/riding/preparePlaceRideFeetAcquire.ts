@@ -13,7 +13,7 @@ import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
  * its forward slope.
  */
 export function preparePlaceRideFeetAcquire(
-  foot: IPlaceRideFeetRideFoot,
+  foot: Pick<IPlaceRideFeetRideFoot, "contact">,
 ): (
   goal: IAutoMovieHumanLimbGoal,
   target: IAutoMovieMotionHumanProp.IPlacedPoint,

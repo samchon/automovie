@@ -20,11 +20,11 @@ import { measureRidePalmDepth } from "./measureRidePalmDepth";
  */
 /**
  * Measure, once, the palm depth of every holding hand whose handle is a round
- * riding handle on a fixed seat and declares no depth of its own.
+ * riding handle on a working seat and declares no depth of its own.
  * Parameter body: The body.
  * Parameter handles: The ride's handles by hand.
  * Parameter holding: The hands that hold.
- * Parameter fixedSeat: Whether the rider sits a fixed seat.
+ * Parameter workingSeat: Whether the rider works fixed or sliding handles.
  * Parameter prop: Rest geometry for measuring a declared bar when available.
  * Returns: The depth of each hand that needs one, which the caller sets on
  * its handle.
@@ -33,7 +33,7 @@ export function measureRidePalmDepthHandles(
   body: IAutoMovieMotionHumanBody,
   handles: Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>>,
   holding: readonly AutoMovieHumanSide[],
-  fixedSeat: boolean,
+  workingSeat: boolean,
   prop?: IAutoMovieMotionHumanProp,
 ): Partial<Record<AutoMovieHumanSide, number>> {
   const rounded: AutoMovieHumanSide[] = holding.filter(
@@ -43,7 +43,7 @@ export function measureRidePalmDepthHandles(
       )!;
       const a: IAutoMovieAffordance | undefined = held.affordance;
       return (
-        fixedSeat &&
+        workingSeat &&
         held.palmDepth === undefined &&
         a?.kind === "handle" &&
         a.rides !== undefined &&
@@ -59,7 +59,7 @@ export function measureRidePalmDepthHandles(
   const depths: Partial<Record<AutoMovieHumanSide, number>> = {};
   for (const side of rounded) {
     const depth: number = measureRidePalmDepth(
-      body, side, surfaces, capsule(handles[side]!.affordance!, prop),
+      body, side, surfaces, capsule(handles[side]!.affordance!, prop), handles[side]!.cross,
     );
     if (side === "left") depths.left = depth;
     else depths.right = depth;

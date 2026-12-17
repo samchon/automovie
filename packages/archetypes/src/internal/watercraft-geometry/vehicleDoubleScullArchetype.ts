@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/water/AutoMovieArchetypeDoubleScull";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
@@ -44,11 +45,13 @@ export function vehicleDoubleScullArchetype(
   const beam: number = hull.dimensions.beam! / 2;
   const oars: IAutoMovieVehicle.IGroupedOarLift<AutoMovieArchetypeDoubleScull.Affordance>["lift"] = [];
   const sweep: AutoMovieArchetypeDoubleScull.Affordance[] = [];
+  const feather: AutoMovieArchetypeDoubleScull.Affordance[] = [];
   let limit: number = Infinity;
   for (const side of ["Left", "Right"] as const) {
     for (const station of ["bow", "stroke"] as const) {
       const link = `${station}${side}Sweep` as const;
       sweep.push(link);
+      feather.push(`${station}${side}Feather`);
       limit = Math.min(limit, hull.affordance(link).travel!);
     }
     const dip = hull.affordance(`bow${side}Dip`);
@@ -63,10 +66,32 @@ export function vehicleDoubleScullArchetype(
       outboard - DOUBLE_SCULL_BLADE_LENGTH,
       blade.depth! / 2,
       params.bladeClearance,
+      blade.width! / 2,
     );
     if (!(profile.working >= -dip.reverse! && profile.clear <= dip.travel!))
       refuse("bladeClearance", params.bladeClearance, `the ${side.toLowerCase()} oar cannot cover the blade and then clear the water within its hinge travel`, "Use a clearance the scull's dip joint can reach.");
-    oars.push({ links: [`bow${side}Dip`, `stroke${side}Dip`], ...profile });
+    // British Rowing, The Perfect Stroke, "Crossover": the upper (left)
+    // hand stays farther from the trunk on both passages. Allocate each
+    // hand half a grip length fore and aft at square. Use the shortest
+    // horizontal lever allowed by the dip so the blades keep their depths.
+    const handle = hull.affordance(`bow${side}Handle`);
+    const lever: number = AutoMovieCoreVector3.distance(
+      handle.frame.translation,
+      dip.frame.translation,
+    ) * Math.cos(Math.max(dip.reverse!, dip.travel!) * AutoMovieArchetypeUnits.DEGREE);
+    const angle: number = Math.asin(handle.length! / (2 * lever)) / AutoMovieArchetypeUnits.DEGREE;
+    oars.push({
+      links: [`bow${side}Dip`, `stroke${side}Dip`],
+      blade: {
+        pivot: dip.frame.translation.y,
+        outboard,
+        depth: blade.depth!,
+        thickness: blade.width!,
+        clearance: params.bladeClearance,
+      },
+      crossover: side === "Left" ? angle : -angle,
+      ...profile,
+    });
   }
   if (errors.length !== 0) return refusedArchetypeConstruction(errors);
   const value: IAutoMovieVehicleHull<AutoMovieArchetypeDoubleScull.Affordance> = {
@@ -79,6 +104,7 @@ export function vehicleDoubleScullArchetype(
     ],
     oars: {
       sweep,
+      feather,
       lift: oars,
       stroke: params.stroke,
       catch: Math.min(BOAT_OARS_ARC.catch, limit),

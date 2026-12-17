@@ -3,6 +3,7 @@ import {
   AutoMovieCoreFilmTolerance,
   AutoMovieCorePhysics,
   AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
 } from "@automovie/core";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -47,6 +48,27 @@ test("the full grip rests against the palm even where its centre ray misses a de
       palmDepth: depth,
     };
     const wrist = place(posture, grip);
+    const material: IHumanRideHandsMaterialGrip = {
+      ...grip,
+      cross: (left ? -1 : 1) * Math.acos(Math.min(1, body.measure.handBreadth / site.length!)) * 180 / Math.PI,
+    };
+    const crossed = place(posture, material);
+    assert.ok(crossed.rotation && crossed.contact && crossed.freedom?.type === "cylinder");
+    const roll = AutoMovieCoreQuaternion.prepareAxisAngle(crossed.freedom.axis);
+    for (const degrees of [-45, 0, 45]) {
+      const turned = AutoMovieCoreQuaternion.multiply(crossed.rotation, roll(degrees));
+      const origin = AutoMovieCoreVector3.subtract(grip.point,
+        AutoMovieCoreQuaternion.rotateVector(turned, crossed.contact));
+      if (degrees === 0)
+        assert.ok(AutoMovieCoreVector3.distance(origin, crossed.point) < 1e-12);
+      for (const sign of [-1, 1]) {
+        const end = sign * site.length! / 2;
+        const socket = AutoMovieCoreVector3.addScaled(crossed.contact, crossed.freedom.axis, end);
+        const actual = AutoMovieCoreVector3.add(origin, AutoMovieCoreQuaternion.rotateVector(turned, socket));
+        const expected = AutoMovieCoreVector3.addScaled(grip.point, grip.axis!, end);
+        assert.ok(AutoMovieCoreVector3.distance(actual, expected) < 1e-12);
+      }
+    }
     const pose = { position: wrist.point, rotation: wrist.rotation! };
     const gap = Math.min(...hand.shapes.map((shape) =>
       AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, bar)(pose, origin)));

@@ -345,6 +345,28 @@ export namespace IAutoMovieVehicle {
     /** Dip links that share one blade geometry. */
     links: readonly Link[];
 
+    /**
+     * Signed offset of each dip's parent sweep at the handles' crossover,
+     * degrees toward the catch. Omit for parallel timing. The offset eases
+     * to zero at both ends of the stroke. Its magnitude must be less than
+     * `catch * finish / (catch + finish)` to keep both sweeps monotone.
+     */
+    crossover?: number;
+
+    /** Rectangular blade geometry for a continuous feathered recovery, in metres. */
+    blade?: {
+      /** Oarlock height above the water. */
+      pivot: number;
+      /** Distance from the lock to the centre of the blade's outer edge. */
+      outboard: number;
+      /** Blade span perpendicular to the loom when upright. */
+      depth: number;
+      /** Thickness perpendicular to the blade face. */
+      thickness: number;
+      /** Required water gap under the recovered tip. */
+      clearance: number;
+    };
+
     /** Degrees at the blade's working depth. */
     working: number;
 

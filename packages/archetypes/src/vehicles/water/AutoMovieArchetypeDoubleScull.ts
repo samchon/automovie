@@ -58,16 +58,18 @@ export namespace AutoMovieArchetypeDoubleScull {
    *   wheel turning up to 60 degrees to either side.
    * - `bowLeftDip` and the like: each oar's dip about a level axis at the lock,
    *   up to 15 degrees one way and 20 the other, riding its sweep; it carries
-   *   the oar's grip, shaft and blade.
+   *   the oar's grip, shaft and feather joint.
+   * - `bowLeftFeather` and the like: a quarter turn about the loom from
+   *   the upright drive blade to the flat recovery blade.
    * - `bowLeftHandle` and the like: each oar's handle, a handle one hand holds in
    *   a power grip round its 34 mm, riding its dip; any turn about it is the
    *   same grasp.
    * - `bowLeftBladeTip` and the like: each blade's outer end, a surface 0.22 m
-   *   deep whose `+Y` points out along the oar, riding its dip.
+   *   deep whose `+Y` points out along the oar, riding its feather joint.
    */
   export type Affordance =
     | `${Station}${"Seat" | "Slide"}`
-    | `${Station}${Side}${"Foot" | "Handle" | "Sweep" | "Dip" | "BladeTip"}`;
+    | `${Station}${Side}${"Foot" | "Handle" | "Sweep" | "Dip" | "Feather" | "BladeTip"}`;
   /** Overall length, beam, and oar length in metres, complete mass in kilograms. */
   export type Dimension = "length" | "beam" | "oarLength" | "mass";
   /** Optional scene ID and values equal to the figures in {@link BANDS}. */

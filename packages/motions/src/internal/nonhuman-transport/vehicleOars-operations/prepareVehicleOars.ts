@@ -42,6 +42,51 @@ export function prepareVehicleOars<Link extends string>(
   const liftGroups: readonly IAutoMovieVehicle.IOarLift<Link>[] = oars.touch === undefined
     ? oars.lift
     : [{ links: oars.lift, working: 0, touch: oars.touch, clear: oars.clear }];
+  const crossing: Map<Link, number> = new Map();
+  const limit: number = oars.catch * oars.finish / arc;
+  for (const [index, group] of liftGroups.entries()) {
+    if (group.blade !== undefined && (
+      !oars.feather?.length || (oars.feathered ?? 90) !== 90 ||
+      !Object.values(group.blade).every((value) => Number.isFinite(value) && value > 0) ||
+      group.blade.pivot >= group.blade.outboard ||
+      group.blade.clearance - group.blade.pivot >= group.blade.outboard
+    ))
+      return refuseVehicleDriveError({
+        axis: `vehicle.oars.lift[${index}].blade`,
+        value: group.blade,
+        feasible: null,
+        reason: "A feathered blade needs a quarter turn and a reachable tip height.",
+        fix: "Provide a 90 degree feather and positive finite blade dimensions within the loom's reach.",
+      });
+    const angle: number | undefined = group.crossover;
+    if (angle === undefined || angle === 0) continue;
+    // In a stroke from +c to -f the unique quadratic through the
+    // two end stops and offset a at square is a(c-s)(s+f)/(cf).
+    // Its greatest absolute slope is |a|(c+f)/(cf), at either stop.
+    if (!(Math.abs(angle) < limit))
+      return refuseVehicleDriveError({
+        axis: `vehicle.oars.lift[${index}].crossover`,
+        value: angle,
+        feasible: null,
+        reason: "The crossover would stall or reverse the sweep.",
+        fix: "Use a magnitude below catch times finish divided by their sum.",
+      });
+    for (const link of group.links) {
+      const parent = rig.bones.find((bone) => bone.bone === link)?.parent;
+      if (parent === undefined || parent === null || !oars.sweep.includes(parent) || crossing.has(parent))
+        return refuseVehicleDriveError({
+          axis: `vehicle.oars.lift[${index}].links`,
+          value: link,
+          feasible: null,
+          reason: "A crossing dip needs its own parent sweep.",
+          fix: "Place each crossing dip directly under a distinct sweep link.",
+        });
+      crossing.set(parent, angle / limit);
+    }
+  }
+  const together: readonly Link[] = crossing.size === 0
+    ? oars.sweep
+    : oars.sweep.filter((link) => !crossing.has(link));
   const slide: IAutoMovieVehicle.IRowingSlide<Link> | undefined = oars.slide;
   const seats: [Link, number][] = [];
   if (slide !== undefined) {
@@ -99,7 +144,8 @@ export function prepareVehicleOars<Link extends string>(
       const drive: number = drivePart((60 * state.speed) / oars.stroke);
       const driving: boolean = p < drive;
       const phase: number = driving ? p / drive : (p - drive) / (1 - drive);
-      const turned: number = arc * share(phase);
+      const fraction: number = share(phase);
+      const turned: number = arc * fraction;
       const sweep: number = driving
         ? oars.catch - turned
         : -oars.finish + turned;
@@ -110,16 +156,31 @@ export function prepareVehicleOars<Link extends string>(
       const sinceFinish: number = finishRatio(sweep + oars.finish);
       const covered: number = Math.min(share(sinceCatch), share(sinceFinish));
       const travels: Partial<Record<Link, number>> = {};
-      for (const link of oars.sweep) travels[link] = sweep;
+      for (const link of together) travels[link] = sweep;
+      if (crossing.size !== 0) {
+        // The eased stroke already has zero velocity and acceleration at
+        // both stops. The product is the same in either stroke direction.
+        const blend: number = turned * (1 - fraction);
+        for (const [link, slope] of crossing) travels[link] = sweep + blend * slope;
+      }
+      const feathered: number = driving ? 0 : (oars.feathered ?? 90) * covered;
+      const turning: boolean = !driving && !!oars.feather?.length && covered > 0 && covered < 1;
+      const roll: number = feathered * Math.PI / 180;
+      const upright: number = turning ? Math.cos(roll) / 2 : 0;
+      const flat: number = turning ? Math.sin(roll) / 2 : 0;
       for (const group of liftGroups) {
-        const lift: number = driving
-          ? group.working * covered + group.touch * (1 - covered)
-          : group.touch + (group.clear - group.touch) * covered;
+        let lift: number;
+        if (driving) lift = group.working * covered + group.touch * (1 - covered);
+        else if (turning && group.blade !== undefined) {
+          // The lower corner at dip d is pivot + outboard sin(d) - edge cos(d).
+          // Invert this projection at the requested gap while the blade turns.
+          const { pivot, outboard, depth, thickness, clearance } = group.blade;
+          const edge: number = depth * upright + thickness * flat;
+          lift = (Math.asin((clearance * covered - pivot) / Math.hypot(outboard, edge)) +
+            Math.atan2(edge, outboard)) * 180 / Math.PI;
+        } else lift = group.touch + (group.clear - group.touch) * covered;
         for (const link of group.links) travels[link] = lift;
       }
-      const feathered: number = driving
-        ? 0
-        : (oars.feathered ?? 90) * covered;
       for (const link of oars.feather ?? []) travels[link] = feathered;
       if (slide !== undefined && seats.length > 0) {
         const extension: number = driving

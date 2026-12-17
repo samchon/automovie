@@ -43,6 +43,7 @@ export function scullDoubleScull(
   const up: IAutoMovieVector3 = UP;
   const turn: AutoMovieArchetypeDoubleScull.Affordance = `${name}Sweep`;
   const dip: AutoMovieArchetypeDoubleScull.Affordance = `${name}Dip`;
+  const feather: AutoMovieArchetypeDoubleScull.Affordance = `${name}Feather`;
   const grip: string = `${name}-grip`;
   const shaft: string = `${name}-shaft`;
   const blade: string = `${name}-blade`;
@@ -97,8 +98,19 @@ export function scullDoubleScull(
     extent: null,
     travel: 15,
     reverse: 20,
-    parts: [grip, shaft, blade],
+    parts: [grip, shaft],
     rides: turn,
+  });
+  // The round shaft and grip are invariant under roll about their axis.
+  // The blade and its material tip frame must follow the feather instead.
+  builder.affordance({
+    id: feather,
+    kind: "hinge",
+    frame: AutoMovieArchetypeFrame.facing(pivot, along, up),
+    extent: null,
+    travel: 90,
+    parts: [blade],
+    rides: dip,
   });
   builder.affordance({
     id: `${name}Handle`,
@@ -126,6 +138,6 @@ export function scullDoubleScull(
     extent: null,
     width: 0.012,
     depth: 0.22,
-    rides: dip,
+    rides: feather,
   });
 }

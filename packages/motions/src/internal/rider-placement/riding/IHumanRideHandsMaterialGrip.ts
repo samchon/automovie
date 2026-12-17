@@ -19,12 +19,14 @@ export interface IHumanRideHandsMaterialGrip
    * station.
    */
   palmDepth?: number;
+  /** Signed roll of the palm around a round handle, in degrees. */
+  roll?: number;
   /**
    * A rein meets the body's actual wrist-relative palm surface.
    */
   reinPalm?: IPreparedRideReinPalm;
   /**
-   * Degrees a rein's hold turns about its outward normal from fingers square
+   * Degrees a hold turns about its outward normal from fingers square
    * across the line: the angle the line crosses the fist at
    * (`crossRideReinGrip`); none holds the fingers square.
    */
