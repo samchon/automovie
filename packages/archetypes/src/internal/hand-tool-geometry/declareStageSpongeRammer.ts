@@ -53,7 +53,7 @@ export function declareStageSpongeRammer(
       {
         id: "sponge",
         color: "#3b3631",
-        share: wool / mass,
+        mass: wool,
         radius: spongeDiameter / 2 + loops,
         height: sponge,
       },

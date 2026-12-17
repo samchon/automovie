@@ -30,7 +30,7 @@ export function declareStageWorm(
   const staff: IStageImplementRod = {
     id: "staff",
     color: "#c8a874",
-    share: 1 - wormMass / mass,
+    mass: mass - wormMass,
     radius: shaftDiameter / 2,
     height: length - iron,
   };
