@@ -54,18 +54,12 @@ Directors, writers and reviewers pursue perfection. Each inspects the work first
 
 You must read each applicable `SKILL.md` and only the pages it directs you to for this task. When the scope changes, read any newly applicable skills before continuing.
 
-Before working in a folder with its own `AGENTS.md`, such as a package, `test/` or `website/`, read that file and the local skills it applies to the task.
-
 | Skill | Use when |
 | --- | --- |
 | [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Change geometry, rigs, assets, materials or lighting |
-| [Archetypes](packages/archetypes/AGENTS.md) | Design or optimize parametric models, interaction sites and physical properties |
 | [benchmark-campaign](.agents/skills/benchmark-campaign/SKILL.md) | Measure AutoMovie on real productions |
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
-| [Exchange](packages/exchange/AGENTS.md) | Decode external media, adopt external motion or export glTF and GLB |
-| [Human](packages/human/AGENTS.md) | Generate, parameterize, rig, research or audit the realistic human figure |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
-| [Motions](packages/motions/AGENTS.md) | Design or verify action laws, compose templates, implement primitives or compile motion |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |
 | [project](.agents/skills/project/SKILL.md) | Decide scope, package ownership or commands |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write a document, issue or PR, or change `AGENTS.md` or a skill |
@@ -73,3 +67,26 @@ Before working in a folder with its own `AGENTS.md`, such as a package, `test/` 
 | [review](.agents/skills/review/SKILL.md) | Review or self-review |
 | [scaffold-prompting](.agents/skills/scaffold-prompting/SKILL.md) | Change instructions shipped to productions |
 | [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect pictures or change a viewer or capture |
+
+## Workspace members
+
+Each workspace member's `AGENTS.md` defines what it owns and routes its local skills. Before working in a member, read that file and the local skills it applies to the task.
+
+| Member | Use when |
+| --- | --- |
+| [archetypes](packages/archetypes/AGENTS.md) | Design or optimize parametric models, garments, interaction sites and physical properties |
+| [cli](packages/cli/AGENTS.md) | Change the scaffold, shipped instructions or launcher |
+| [config](config/AGENTS.md) | Change shared TypeScript, lint, Vitest or build configuration, or shared test helpers |
+| [core](packages/core/AGENTS.md) | Change numerics, geometry, kinematics, simulation or dependency ordering |
+| [evidence](packages/evidence/AGENTS.md) | Change the optional integration for existing review data |
+| [exchange](packages/exchange/AGENTS.md) | Decode external media, adopt external motion or export glTF and GLB |
+| [gallery](gallery/AGENTS.md) | Change the scene catalog, playground compositions, takes or scene checks |
+| [host](packages/host/AGENTS.md) | Change production commands, processes or file publication |
+| [human](packages/human/AGENTS.md) | Generate, parameterize, rig, research or audit the realistic human figure |
+| [interface](packages/interface/AGENTS.md) | Design or change shared contracts and the authoring AST |
+| [motions](packages/motions/AGENTS.md) | Design or verify action laws, compose templates, implement primitives or compile motion |
+| [recovery](packages/recovery/AGENTS.md) | Reconstruct meshes or derive Human parameters from photos |
+| [render](packages/render/AGENTS.md) | Build, draw, inspect or capture scenes |
+| [test](test/AGENTS.md) | Write host scenarios, installed SDK cases or benchmarks |
+| [viewer](packages/viewer/AGENTS.md) | Change the interactive inspector, transport or audio playback |
+| [website](website/AGENTS.md) | Change site pages, static export or its browser checks |

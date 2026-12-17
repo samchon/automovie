@@ -2,6 +2,11 @@
 
 `@automovie/test` owns workspace host scenarios, installed SDK fixtures, benchmarks and the no-emit test program. Keep Vitest suites and their fixtures in the owning package, including [unit tests](../.agents/skills/development/testing/unit.md) that call another package in memory.
 
+| Task | Skill |
+| --- | --- |
+| Prove behavior across a process, installation, browser or file boundary | [Host scenarios](.agents/skills/scenarios/SKILL.md) |
+| Compare implementations by timing | [Benchmarks](.agents/skills/benchmarks/SKILL.md) |
+
 ## Layout
 
 Follow the [workspace host layout](../.agents/skills/development/testing/e2e.md#workspace-hosts) for scenarios and fixtures.

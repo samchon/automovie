@@ -2,13 +2,18 @@
 
 `@automovie/core` owns universal motion primitives and the deterministic admission, staging, geometry, kinematics, simulation and playback machinery. Action laws and their vocabulary belong to `motions`, and contracts to `interface`. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
 
+Read each applicable skill before starting.
+
+| Task | Skill |
+| --- | --- |
+| Decide a sign, bound an error, isolate roots or keep results reproducible | [Numerics](.agents/skills/numerics/SKILL.md) |
+| Construct, publish or query curves, surfaces, solids and meshes | [Geometry](.agents/skills/geometry/SKILL.md) |
+| Solve chains, apply joint ranges or integrate physical responses | [Dynamics](.agents/skills/dynamics/SKILL.md) |
+| Order calculations that other packages declare | [Dependency planning](.agents/skills/planning/SKILL.md) |
+
 ## Kernels
 
 Parameterize every motion kernel by entity links, effectors and typed data, never by an action. Stage kernels so only live inputs remain at sample time. Check [the motion exports](src/motion/index.ts) before porting a kernel, and extend the existing owner first. [Pose by time](../motions/.agents/skills/optimization/SKILL.md#prepare-by-input) · [Algorithms](../../.agents/skills/development/convention.md#algorithms) · [Public SDK](../../.agents/skills/development/convention.md#public-sdk)
-
-Pre-pack immutable hull coordinates, bounds, precomputed matrices and extreme-vertex tables into typed arrays at construction or preparation rather than rebuilding or rotating vertices per query. Define any internal symbol attached to a public geometric object as non-enumerable (`Object.defineProperty` with `enumerable: false`) so structural equality checks and object inspections ignore it.
-
-Screen shape pairs with bounding-sphere or AABB broadphase checks before running certified exact GJK or EPA, and use exact single-pass error-bounded screening before invoking higher-cost fallbacks. Factor symmetric positive-definite normal systems with Cholesky decomposition gated on a scaled Schur pivot before falling back to general elimination, and stop iterative descents once the caller's admission predicate or `AutoMovieCoreFilmTolerance` holds.
 
 ## Determinism
 
