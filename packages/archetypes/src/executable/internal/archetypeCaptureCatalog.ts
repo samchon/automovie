@@ -76,7 +76,6 @@ import { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArche
 import { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import { AutoMovieArchetypeDeck } from "../../vehicles/water/AutoMovieArchetypeDeck";
 import { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
-import { PLANT_FOCUS_READERS } from "./PLANT_FOCUS_READERS";
 import { archetypeCaptureAnimals } from "./archetypeCaptureAnimals";
 import { archetypeCaptureArmoury } from "./archetypeCaptureArmoury";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
@@ -336,7 +335,7 @@ export function archetypeCaptureCatalog(): Readonly<
       createStillArchetypeCaptureSubject({
         flower: requireArchetypeFixture(AutoMovieArchetypeFlower.create()),
         "flower-bent": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeFlower.create()).articulate({ stem: 30 })),
-      }, {}, PLANT_FOCUS_READERS.flower),
+      }),
     // The bluestem clump, and its culms bent 30 degrees toward +Z.
     grass: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
@@ -348,7 +347,7 @@ export function archetypeCaptureCatalog(): Readonly<
           culm3: 30,
           culm4: 30,
         })),
-      }, {}, PLANT_FOCUS_READERS.grass),
+      }),
     // The boxwood, and its stems bent 10 degrees toward +Z.
     shrub: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
@@ -358,18 +357,7 @@ export function archetypeCaptureCatalog(): Readonly<
           stem1: 10,
           stem2: 10,
         })),
-      }, {}, PLANT_FOCUS_READERS.shrub),
-    // Every tree as it stands, and the oak with the lower branches that give it forks.
-    trees: (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject({
-        ...archetypeCaptureKinds(
-          "tree",
-          AutoMovieArchetypeTree.KINDS,
-          (kind: AutoMovieArchetypeTree.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeTree.create({ kind })),
-        ),
-        "tree-branched": requireArchetypeFixture(AutoMovieArchetypeTree.create({ kind: "whiteOak", branches: 3 })),
-      }, {}, PLANT_FOCUS_READERS.tree),
+      }),
     // The towel, the sheet and the flag on its staff, and the rope and the lace, each at rest.
     textiles: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({

@@ -13,7 +13,6 @@ import {
   AutoMovieRenderThreeKind,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderDrawSubject,
-  type IAutoMovieRenderDrawView,
   type IAutoMovieRenderModelObject,
 } from "@automovie/render";
 import * as THREE from "three";
@@ -44,8 +43,7 @@ import { inspectArchetypeContacts } from "./internal/inspectArchetypeContacts";
  * archetype lasts one frame; a ridden one lasts its ride, and seeking rebuilds
  * the model at that second under its root's placement. The delivery camera
  * stands three-quarters to the front; the instrument's named views, fitted to
- * what is drawn, are how it is read. A plant also offers the close views
- * `focus/<member>/<feature>` of `PLANT_FOCUS_READERS`. The props are not read.
+ * what is drawn, are how it is read. The props are not read.
  *
  * Placed inspection of furniture and vehicles measures declared table and
  * car assembly relations. Collider findings describe the physical proxy.
@@ -118,13 +116,6 @@ const GAP: number = 0.15;
  * member's diagonal.
  */
 const MARGIN: number = 0.05;
-
-/*
- * A focus view's reach at its point, as a share of the frame's radius: the
- * distance of 4.615 radii at a 28 degree angle in ProcThreeTree 68fe2ed
- * (test/canopy.js, MIT), kept at this camera's angle.
- */
-const FOCUS_MARGIN: number = 4.615 * Math.tan(THREE.MathUtils.degToRad(14));
 
 /*
  * Frames per second of a moving subject's clock.
@@ -314,26 +305,6 @@ function build(
     );
   camera.lookAt(centre);
   camera.updateMatrixWorld(true);
-
-  // A still member's close views, from the parts drawn at its place.
-  const views: Record<string, () => IAutoMovieRenderDrawView> = {};
-  entry.members.forEach((member: IArchetypeCaptureMember, index: number): void => {
-    for (const [feature, { point, direction, size: radius }] of Object.entries(
-      member.focus?.(current[index]!.parts) ?? {},
-    )) {
-      const distance: number =
-        (FOCUS_MARGIN * radius) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const view: IAutoMovieRenderDrawView = {
-        position: {
-          x: point.x + direction.x * distance,
-          y: point.y + direction.y * distance,
-          z: point.z + direction.z * distance,
-        },
-        target: point,
-      };
-      views[`focus/${member.name}/${feature}`] = (): IAutoMovieRenderDrawView => view;
-    }
-  });
   return {
     scene,
     camera,
@@ -346,7 +317,6 @@ function build(
       label,
     })),
     marks: (): readonly IAutoMovieMark[] => marks,
-    views,
     ...(contacts === undefined ? {} : {
       inspectPlaced: (
         sample: IAutoMovieRenderDrawScene.IPlacedSample,
