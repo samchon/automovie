@@ -1,3 +1,5 @@
+export type * from "./AutoMovieQuadrupedGait";
+export type * from "./AutoMovieQuadrupedLimb";
 export type * from "./IAutoMovieGait";
 export type * from "./IAutoMovieGaitCycle";
 export type * from "./IAutoMovieGaitLimb";
