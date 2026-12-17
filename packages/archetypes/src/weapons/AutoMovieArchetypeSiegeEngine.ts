@@ -2,9 +2,9 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SIEGE_BANDS } from "../internal/siege-geometry/SIEGE_BANDS";
+import { createSiegeEngineArchetype } from "../internal/siege-geometry/createSiegeEngineArchetype";
 import { SIEGE_ENGINE_KINDS } from "../internal/stage-mechanisms/SIEGE_ENGINE_KINDS";
 import { SIEGE_ENGINE_UNITS } from "../internal/stage-mechanisms/SIEGE_ENGINE_UNITS";
-import { createSiegeEngineArchetype } from "../internal/stage-mechanisms/createSiegeEngineArchetype";
 
 /** Trebuchets and mangonels that throw a stone. */
 export namespace AutoMovieArchetypeSiegeEngine {
@@ -17,24 +17,20 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * The engine stands on its base at the origin, its arm across its posts'
    * crossshaft, the long end toward `+Z` and level at rest. `arm` is the
    * throwing arm's hinge, a positive travel raising the long end; it is cocked
-   * by its reverse, the long end down. The unsourced arm/cradle section is
-   * designed together to clear model floor zero over every declared angle;
-   * fixed base/control stock stays separate. A trebuchet's `counterweight`
-   * hangs from the short end on a hinge that turns against the arm, so it stays
-   * plumb. `pouch` is the inner floor of the real-section arm-tip cradle,
-   * joined to the arm by two folded sling spans, with no independent sling
-   * swing. `pin` is the real release rod, its cocked-tip drawbar and fixed
-   * guide/trestle. `winch` is the cross-post windlass with its radial crank and
-   * axial grip, turning by its ratio as the arm is wound. `frame` is the base
-   * the crew stands on. `armMass`, `counterweight` and `projectile` describe
-   * the throwing arm and are separate from the shares of the parts in `mass`.
+   * by its reverse, the long end down. A trebuchet's `counterweight` hangs from
+   * the short end on a hinge that turns against the arm, so it stays plumb.
+   * `pouch` is the floor of the cradle on the arm's tip, joined to the arm by
+   * two folded slings; the sling has no swing of its own. `pin` is the release
+   * rod, whose drawbar reaches the tip of the cocked arm, sliding on a trestle.
+   * `winch` is the windlass between the posts with its crank and grip, turning
+   * by its ratio as the arm is wound. `frame` is the base the crew stands on.
+   * `armMass`, `counterweight` and `projectile` describe the throwing arm and
+   * are separate from the shares of the parts in `mass`.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
    *   absent, the middle of each band.
-   * @returns The admitted model or independent authored input findings.
-   * @throws {RangeError} If no positive representable moving section or fitting
-   *   clears its complete declared angular floor domain.
+   * @returns The model, or every finding about the parameters.
    */
   export function create(
     params: AutoMovieArchetypeSiegeEngine.IParams,
