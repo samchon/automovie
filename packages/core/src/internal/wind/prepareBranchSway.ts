@@ -2,13 +2,13 @@ import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieCoreVector3 as Vector } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreWind } from "../../physics/dynamics/AutoMovieCoreWind";
-import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
+import type { IBranchBeam } from "./IBranchBeam";
 import type { IPreparedWindField } from "./IPreparedWindField";
 import type { IWindSpectrum } from "./IWindSpectrum";
-import { taperedTipCompliance } from "./taperedTipCompliance";
+import { measureBranchBeam } from "./measureBranchBeam";
+import { respondBranchMode } from "./respondBranchMode";
 import { windSpectrum } from "./windSpectrum";
 
 /**
@@ -23,36 +23,22 @@ export function prepareBranchSway(
 ):
   | IAutoMovieResult.ISuccess<AutoMovieCoreWind.ISway, never>
   | IKernelRefusal<"branch"> {
-  const { length, radius, tip, stiffness, density, leaves, damping } = branch;
+  const measured: ReturnType<typeof measureBranchBeam> = measureBranchBeam(branch);
+  if (!measured.success) return measured;
   const directionLength: number = Vector.length(branch.direction);
-  for (const [name, value, unit] of [
-    ["length", length, "m"],
-    ["radius", radius, "m"],
-    ["tip", tip, "m"],
-    ["stiffness", stiffness, "Pa"],
-    ["density", density, "kg/m³"],
-    ["direction", directionLength, "1"],
-  ] as const)
-    if (value <= 0)
-      return refuseKernel(
-        "branch", `branch.${name}`, value, "Use a positive value.", { unit, minimum: 0 },
-      );
-  if (leaves < 0)
+  if (directionLength <= 0)
     return refuseKernel(
-      "branch", "branch.leaves", leaves, "Use a nonnegative leaf area.",
-      { unit: "m²", minimum: 0 },
+      "branch", "branch.direction", directionLength, "Use a positive value.",
+      { unit: "1", minimum: 0 },
     );
-  if (damping <= 0 || damping >= 1)
-    return refuseKernel(
-      "branch", "branch.damping", damping, "Use a damping ratio strictly between 0 and 1.",
-      { unit: "1", minimum: 0, maximum: 1 },
-    );
+  const beam: IBranchBeam = measured.value;
+  const { taper, loadToSlope, loadToTip } = beam;
 
   const direction: IAutoMovieVector3 = Vector.normalize(branch.direction);
   const midpoint: IAutoMovieVector3 = Vector.addScaled(
     branch.base,
     direction,
-    length / 2,
+    branch.length / 2,
   );
   const fallback: IAutoMovieVector3 = Vector.normalize(
     Vector.cross(
@@ -60,17 +46,6 @@ export function prepareBranchSway(
       Math.abs(direction.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 },
     ),
   );
-  const taper: number = tip / radius;
-  const rigidity: number = stiffness * Math.PI * powBinary64(radius, 4) / 4;
-  const tipShape: number = taperedTipCompliance(taper);
-  // Use unit-coefficient transverse drag across the mean projected bark area
-  // and distribute the declared leaf area over the same span.
-  const drag: number = 0.5 * AIR_DENSITY * (radius + tip + leaves / length);
-  const loadToSlope: number = drag * powBinary64(length, 3) / (6 * rigidity);
-  const loadToTip: number = drag * powBinary64(length, 4) * tipShape /
-    (2 *
-    rigidity);
-
   const bend = (
     across: IAutoMovieVector3,
     pressure: number,
@@ -143,26 +118,15 @@ export function prepareBranchSway(
       axis: { ...steady.axis },
     }), mean);
   }
-  // One lumped mode, using the tapered beam's tip stiffness under a point load
-  // and the frustum mass in Habel et al., equation 16.
-  const mass: number = density * Math.PI * length * (radius * radius +
-    radius * tip +
-    tip * tip) /
-    3;
-  const omega: number = Math.sqrt(
-    (3 * rigidity * taper) / (mass * powBinary64(length, 3)),
-  );
   const modes: IWindSpectrum["harmonics"][number][] = spectrum.harmonics.map((
     { amplitude, rate, phase },
   ) => {
-    const relative: number = rate / omega;
-    const inPhase: number = 1 - relative * relative;
-    const outOfPhase: number = 2 * damping * relative;
+    const { gain, lag } = respondBranchMode(beam, rate);
     return {
       // Linearize squared flow speed about its transverse mean.
-      amplitude: (2 * mean * amplitude) / Math.hypot(inPhase, outOfPhase),
+      amplitude: 2 * mean * amplitude * gain,
       rate,
-      phase: phase + Math.atan2(outOfPhase, inPhase),
+      phase: phase + lag,
     };
   });
   return bounded((t) => {
