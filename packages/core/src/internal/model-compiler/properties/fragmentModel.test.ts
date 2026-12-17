@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import type { IModelContext } from "../IModelContext";
+import type { IModelForm } from "../IModelForm";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
 import { createModelContext } from "../createModelContext";
 import { formModelShape } from "../formModelShape";
@@ -83,6 +84,45 @@ describe("fragmentModel", () => {
     assert.ok(base!.parts.length > 1);
     assert.ok(!("affordances" in base!));
     assert.deepEqual(top, { id: "top", parts: ["body"], affordances: ["rim"] });
+  });
+
+  it("sends each loose block of a wall off alone and leaves the rest", () => {
+    const wall = {
+      type: "masonry",
+      width: 2,
+      height: 0.8,
+      depth: 0.2,
+      block: { width: 0.4, height: 0.2 },
+      loose: { x: 0, bottom: 0.2, width: 0.9, height: 0.4 },
+    } as const;
+    const context: IModelContext = declare([
+      { id: "block", parts: ["foot"], each: "loose" },
+    ]);
+    const form: IModelForm = formModelShape(wall);
+    context.members.get("foot")!.form = form;
+    const fragments: IAutoMovieCompiledModel.IFragment[] =
+      fragmentModel(context);
+    assert.deepEqual(context.errors, []);
+    // Courses 2 and 3 hold blocks whose middles lie within 0.45 m of the middle:
+    // two at 0.2 m either side, and three at 0 and 0.4 m.
+    assert.equal(fragments.length, 5);
+    assert.ok(fragments.length < form.solids.length);
+    for (const { id, parts } of fragments) {
+      assert.equal(parts.length, 1);
+      assert.equal(parts[0], id.replace("block", "foot"));
+      const { position } = form.solids[Number(id.slice(6))]!.local;
+      assert.ok(Math.abs(position.x) <= 0.45);
+    }
+  });
+
+  it("refuses loose solids of a part without any, or with a site", () => {
+    assert.deepEqual(
+      refuse([
+        { id: "a", parts: ["foot"], each: "loose" },
+        { id: "b", parts: ["body"], each: "loose", sites: ["rim"] },
+      ]),
+      ["a", "b"],
+    );
   });
 
   it("gives a part or a site to one fragment only", () => {

@@ -26,15 +26,25 @@ export function fragmentModel(
   const holders: Map<string, string> = new Map();
   for (const fragment of context.declaration.fragments ?? [])
     attemptModel(context, "parameter", fragment.id, fragment, (): void => {
-      if (ids.has(fragment.id))
-        throw new Error(`two fragments are named "${fragment.id}"`);
-      ids.add(fragment.id);
       if (fragment.parts.length === 0) throw new Error("it takes no part");
+      const sites: readonly string[] = fragment.sites ?? [];
+      if (fragment.each === "loose") {
+        if (sites.length !== 0)
+          throw new Error("no site tells which loose solid it leaves with");
+        for (const name of fragment.parts)
+          for (const [n, part] of readLoose(context, name)) {
+            const id: string = `${fragment.id}-${n}`;
+            register(id);
+            claim(owners, [part], id);
+            fragments.push({ id, parts: [part] });
+          }
+        return;
+      }
+      register(fragment.id);
       const parts: string[] = fragment.parts.flatMap(
         (name: string): readonly string[] => readModelPart(context, name).ids,
       );
       claim(owners, parts, fragment.id);
-      const sites: readonly string[] = fragment.sites ?? [];
       for (const site of sites) checkSite(context, site);
       claim(holders, sites, fragment.id);
       fragments.push({
@@ -44,6 +54,24 @@ export function fragmentModel(
       });
     });
   return fragments;
+
+  function register(id: string): void {
+    if (ids.has(id)) throw new Error(`two fragments are named "${id}"`);
+    ids.add(id);
+  }
+}
+
+/** The loose solids of a part by their number, with their published ids. */
+function readLoose(
+  context: IModelContext,
+  name: string,
+): (readonly [number, string])[] {
+  const { member, cell, inner } = findModelMember(context, name);
+  const loose: readonly number[] =
+    cell === null && inner === null ? (member.form!.loose ?? []) : [];
+  if (loose.length === 0) throw new Error(`"${name}" has no loose solids`);
+  const published: readonly string[] = readModelPart(context, name).ids;
+  return loose.map((n: number) => [n, published[n]!] as const);
 }
 
 function claim(
