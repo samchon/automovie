@@ -16,7 +16,7 @@ const GRIP_DIAMETER: readonly [number, number] = [0.025, 0.03];
 /** The authored grip length and sling height, metres. */
 const GRIP: number = 0.2;
 const SLING: number = 0.12;
-const SLINGS = ["sling0", "sling1", "sling2", "sling3"];
+const SLINGS = ["sling-0", "sling-1", "sling-2", "sling-3"];
 
 type Mallet = Extract<ReturnType<typeof createPoloMalletArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 

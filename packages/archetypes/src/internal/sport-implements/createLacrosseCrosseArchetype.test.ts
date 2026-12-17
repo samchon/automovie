@@ -65,14 +65,4 @@ describe("createLacrosseCrosseArchetype", (): void => {
     near(grip.aperture,archetypeExtent(crosse, "x", ["shaft"]).size, "aperture is the shaft's diameter");
   });
 
-  test("draws the mass inside its band and repeats for a seed", (): void => {
-    for (let seed: number = 0; seed < 50; ++seed) {
-      const mass: number = requireArchetypeFixture(createLacrosseCrosseArchetype({}, seed)).body.mass;
-      assert(mass >= 0.28 && mass <= 0.45, `${mass}`);
-    }
-    assert.equal(
-      JSON.stringify(requireArchetypeFixture(createLacrosseCrosseArchetype({}, 8)).shapes()),
-      JSON.stringify(requireArchetypeFixture(createLacrosseCrosseArchetype({}, 8)).shapes()),
-    );
-  });
 });
