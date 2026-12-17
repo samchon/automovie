@@ -1,0 +1,414 @@
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
+import { BIRD_BANDS } from "./BIRD_BANDS";
+
+/** A standing pigeon with its wings spread level on four hinges. */
+export function declareBird(
+  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeBird.Dimension>,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeBird.Affordance,
+  AutoMovieArchetypeBird.Dimension
+> {
+  const { length, span, mass } = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeBird.Dimension, number>
+  >;
+  const { minimum, maximum } = BIRD_BANDS.length;
+
+  // The bones are Johnston's at the middle of the length band.
+  const scale: number = (2 * length) / (minimum + maximum);
+  const arm: number = (HUMERUS + ULNA) * scale;
+  const tibiotarsus: number = TIBIOTARSUS * scale;
+  const tarsus: number = TARSOMETATARSUS * scale;
+
+  // Half the tibiotarsus shows below the belly, above the bare tarsus.
+  const radius: number = TRUNK_RADIUS * length;
+  const reach: number = TRUNK_REACH * length;
+  const centre: number = tarsus + tibiotarsus / 2 + radius;
+  const head: number = HEAD_RADIUS * length;
+  const ahead: number = (NECK_REACH + BILL) * length + head;
+
+  const chord: number = span / ASPECT_RATIO;
+  const armChord: number = ARM_CHORD * chord;
+  const lead: number = LEAD_SHARE * armChord;
+  const thickness: number = WING_THICKNESS * length;
+  const hand: number = span / 2 - SHOULDER_INSET * radius - arm;
+  const leg: number = LEG_RADIUS * length;
+
+  const parts: IAutoMovieModelElement[] = [
+    {
+      id: "trunk",
+      color: PLUMAGE,
+      shape: {
+        type: "strut",
+        radius,
+        from: { part: null, offset: { y: centre, z: -reach } },
+        to: { part: null, offset: { y: centre, z: reach } },
+      },
+    },
+    { id: "breast", color: PLUMAGE, shape: { type: "sphere", radius } },
+    { id: "rump", color: PLUMAGE, shape: { type: "sphere", radius } },
+    {
+      id: "neck",
+      color: HOOD,
+      shape: {
+        type: "strut",
+        radius: NECK_RADIUS * length,
+        from: { part: "breast", axes: "model", offset: { y: radius / 2 } },
+        to: { part: "head" },
+      },
+    },
+    { id: "head", color: HOOD, shape: { type: "sphere", radius: head } },
+    {
+      id: "bill",
+      color: HORN,
+      shape: {
+        type: "strut",
+        radius: BILL_RADIUS * length,
+        from: { part: "head", axes: "model", offset: { z: head * 0.8 } },
+        to: { part: "head", axes: "model", offset: { z: head + BILL * length } },
+      },
+    },
+    {
+      id: "tail",
+      color: PLUMAGE,
+      shape: {
+        type: "box",
+        width: TAIL_WIDTH * length,
+        height: thickness,
+        // The tail ends where the bill's tip lies one length ahead.
+        depth: length - ahead - 2 * reach - radius / 2,
+      },
+    },
+  ];
+  const breast: IAutoMovieModelAnchor = { part: "trunk", align: { y: "max" } };
+  const rump: IAutoMovieModelAnchor = { part: "trunk", align: { y: "min" } };
+  const connections: IAutoMovieModelConnection[] = [
+    { parent: breast, child: { part: "breast" } },
+    { parent: rump, child: { part: "rump" } },
+    {
+      parent: {
+        ...breast,
+        axes: "model",
+        offset: { y: radius + NECK_RISE * length, z: NECK_REACH * length },
+      },
+      child: { part: "head" },
+    },
+    {
+      parent: { ...rump, axes: "model", offset: { z: -radius / 2 } },
+      child: { part: "tail", align: { z: "max" } },
+    },
+  ];
+  const joints: IAutoMovieModelJoint<AutoMovieArchetypeBird.Affordance>[] = [];
+
+  for (const [side, x, inner, outer] of SIDES) {
+    const tibia: string = `${side}-tibiotarsus`;
+    const shank: string = `${side}-tarsometatarsus`;
+    const toes: string = `${side}-toes`;
+    const footprint: number = x * LEG_INSET * radius;
+    parts.push(
+      {
+        id: tibia,
+        color: SKIN,
+        shape: {
+          type: "strut",
+          radius: leg,
+          from: {
+            part: shank,
+            align: { y: "max" },
+            axes: "model",
+            turn: { x: TIBIA_SLOPE },
+            reach: { y: tibiotarsus },
+          },
+          to: { part: shank, align: { y: "max" } },
+        },
+      },
+      {
+        id: shank,
+        color: SKIN,
+        shape: {
+          type: "strut",
+          radius: leg,
+          from: { part: null, offset: { x: footprint, y: leg } },
+          to: {
+            part: null,
+            offset: { x: footprint, y: leg },
+            turn: { x: -TARSUS_SLOPE },
+            reach: { y: tarsus },
+          },
+        },
+      },
+      {
+        id: toes,
+        color: SKIN,
+        shape: {
+          type: "box",
+          width: 2 * leg,
+          height: leg,
+          depth: MIDDLE_TOE * scale,
+        },
+      },
+    );
+    connections.push({
+      parent: { part: null, offset: { x: footprint } },
+      child: { part: toes, align: { y: "min", z: "min" } },
+    });
+    const sagittal = {
+      axes: "model",
+      facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+    } as const;
+    joints.push(
+      {
+        id: `${side}Knee`,
+        kind: "hinge",
+        at: { part: tibia, align: { y: "min" }, ...sagittal },
+        rides: null,
+        travel: STROKE,
+        reverse: STROKE,
+        carries: [tibia],
+      },
+      {
+        id: `${side}Hock`,
+        kind: "hinge",
+        at: { part: tibia, align: { y: "max" }, ...sagittal },
+        travel: STROKE,
+        reverse: STROKE,
+        carries: [shank],
+      },
+      {
+        id: `${side}Foot`,
+        kind: "hinge",
+        at: { part: shank, align: { y: "min" }, ...sagittal },
+        travel: STROKE,
+        reverse: STROKE,
+        carries: [toes],
+      },
+    );
+
+    const armWing: string = `${side}-arm-wing`;
+    const handWing: string = `${side}-hand-wing`;
+    const shoulder = {
+      part: null,
+      offset: {
+        x: x * SHOULDER_INSET * radius,
+        y: centre + radius / 2,
+        z: SHOULDER_AHEAD * length,
+      },
+    } as const;
+    const out = { x, y: 0, z: 0 };
+    parts.push(
+      {
+        id: armWing,
+        color: PLUMAGE,
+        shape: { type: "box", width: arm, height: thickness, depth: armChord },
+      },
+      {
+        id: handWing,
+        color: PRIMARIES,
+        shape: {
+          type: "extrusion",
+          outer: [
+            { x: 0, y: lead },
+            { x: x * hand, y: 0 },
+            { x: x * hand, y: -TIP_CHORD * chord },
+            { x: 0, y: lead - armChord },
+          ],
+          holes: [],
+          depth: thickness,
+        },
+      },
+    );
+    connections.push(
+      {
+        parent: {
+          ...shoulder,
+          offset: { ...shoulder.offset, z: shoulder.offset.z + lead },
+        },
+        child: { part: armWing, align: { x: inner, z: "max" } },
+      },
+      {
+        // One thickness under the arm wing, as the primaries tuck beneath the secondaries: a swept hand slides under the arm.
+        parent: {
+          part: armWing,
+          align: { x: outer, z: "max" },
+          offset: { y: -thickness, z: -lead },
+          turn: { x: 90 },
+        },
+        child: { part: handWing },
+      },
+    );
+    joints.push(
+      {
+        id: `${side}Shoulder`,
+        kind: "hinge",
+        at: { ...shoulder, facing: { out: { x: 0, y: 0, z: x }, along: out } },
+        travel: STROKE,
+        reverse: STROKE,
+        carries: [armWing],
+      },
+      {
+        id: `${side}Wrist`,
+        kind: "hinge",
+        at: {
+          part: armWing,
+          align: { x: outer, z: "max" },
+          offset: { z: -lead },
+          facing: { out: { x: 0, y: x, z: 0 }, along: out },
+        },
+        travel: TUCK,
+        carries: [handWing],
+      },
+    );
+  }
+  return {
+    id,
+    name: "bird",
+    dimensions,
+    parts,
+    connections,
+    joints,
+    physics: { mass, material: "skin", acoustic: "soft" },
+  };
+}
+
+/** Each side, its sense along X and the ends of its arm wing. */
+const SIDES = [
+  ["left", 1, "min", "max"],
+  ["right", -1, "max", "min"],
+] as const;
+
+/**
+ * Mean adult male rock pigeon bone lengths, metres: Johnston (1990), Variation
+ * in size and shape in pigeons, Columba livia, Wilson Bulletin 102:213-225,
+ * table 2 (105 males)
+ * (https://sora.unm.edu/sites/default/files/journals/wilson/v102n02/p0213-p0225.pdf).
+ */
+const HUMERUS: number = 0.0454;
+
+/** See `HUMERUS`. */
+const ULNA: number = 0.0549;
+
+/** See `HUMERUS`. */
+const TIBIOTARSUS: number = 0.0581;
+
+/** See `HUMERUS`. */
+const TARSOMETATARSUS: number = 0.0317;
+
+/**
+ * Middle toe, metres. The midpoint of the two Archangel pigeons in Cole
+ * and Hollander (1950), The American Naturalist 84:275-307, table IV
+ * (https://www.jstor.org/stable/2458113).
+ */
+const MIDDLE_TOE: number = 0.029;
+
+/**
+ * The authored standing silhouette's tarsus angle from vertical, degrees.
+ * The ankle sits behind the toe, with the concealed knee ahead of the ankle.
+ */
+const TARSUS_SLOPE: number = 22.5;
+
+/** The corresponding tibiotarsus angle of the standing silhouette. */
+const TIBIA_SLOPE: number = 30;
+
+/**
+ * The rock pigeon's aspect ratio, span squared over wing area: 0.647 m and
+ * 0.064 m^2 in Pennycuick (1990), Predicting wingbeat frequency and
+ * wavelength of birds, J. Exp. Biol. 150:171-185 (DOI
+ * 10.1242/jeb.150.1.171).
+ */
+const ASPECT_RATIO: number = (0.647 * 0.647) / 0.064;
+
+/**
+ * Drawing shares of the length, read off a standing pigeon's side profile;
+ * provisional, no measurement supports them: the trunk's radius and the
+ * half-length between its end balls, the neck's rise and reach ahead of the
+ * breast, the head's radius and the bill's reach beyond it, the tail's width,
+ * the wing's thickness and the shoulder's place ahead of the trunk's middle.
+ */
+const TRUNK_RADIUS: number = 0.1;
+
+/** See `TRUNK_RADIUS`. */
+const TRUNK_REACH: number = 0.21;
+
+/** See `TRUNK_RADIUS`. */
+const NECK_RISE: number = 0.1;
+
+/** See `TRUNK_RADIUS`. */
+const NECK_REACH: number = 0.08;
+
+/** See `TRUNK_RADIUS`. */
+const NECK_RADIUS: number = 0.045;
+
+/** See `TRUNK_RADIUS`. */
+const HEAD_RADIUS: number = 0.07;
+
+/** See `TRUNK_RADIUS`. */
+const BILL: number = 0.07;
+
+/** See `TRUNK_RADIUS`. */
+const BILL_RADIUS: number = 0.012;
+
+/** See `TRUNK_RADIUS`. */
+const TAIL_WIDTH: number = 0.22;
+
+/** See `TRUNK_RADIUS`. */
+const WING_THICKNESS: number = 0.012;
+
+/** See `TRUNK_RADIUS`. */
+const SHOULDER_AHEAD: number = 0.12;
+
+/** See `TRUNK_RADIUS`. */
+const LEG_RADIUS: number = 0.012;
+
+/**
+ * Shares of the trunk's radius, provisional: the shoulder's and the leg's
+ * distance from the midline.
+ */
+const SHOULDER_INSET: number = 0.7;
+
+/** See `SHOULDER_INSET`. */
+const LEG_INSET: number = 0.25;
+
+/**
+ * Shares of the mean chord, provisional: the arm wing's chord, the tip's, and
+ * the share of the arm's chord ahead of the bone line.
+ */
+const ARM_CHORD: number = 1.15;
+
+/** See `ARM_CHORD`. */
+const TIP_CHORD: number = 0.45;
+
+/** See `ARM_CHORD`. */
+const LEAD_SHARE: number = 0.15;
+
+/**
+ * Degrees each shoulder travels either way: the wing from straight down to
+ * straight up, the widest a drawn stroke reaches.
+ */
+const STROKE: number = 90;
+
+/** Degrees a wrist sweeps its hand back: laid along the body, tucked. */
+const TUCK: number = 90;
+
+/** Colours: a feral pigeon's grey plumage, its darker hood and primaries, horn and skin. */
+const PLUMAGE: string = "#8f949e";
+
+/** See `PLUMAGE`. */
+const HOOD: string = "#5f6774";
+
+/** See `PLUMAGE`. */
+const PRIMARIES: string = "#4a4f58";
+
+/** See `PLUMAGE`. */
+const HORN: string = "#3b3936";
+
+/** See `PLUMAGE`. */
+const SKIN: string = "#b5605a";

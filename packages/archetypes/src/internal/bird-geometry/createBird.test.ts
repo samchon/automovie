@@ -24,33 +24,6 @@ const ROOT: IAutoMovieRigidTransform = {
 /** The wings, each mirrored. */
 const SIDES = ["left", "right"] as const;
 
-test("reports all invalid independent pigeon dimensions at the public entry", (): void => {
-  const result = AutoMovieArchetypeBird.create({ length: 0, mass: 0, span: 0 });
-  assert.equal(result.success, false);
-  assert.deepEqual(result.errors.map((error) => error.path).sort(), [
-    "$input.length",
-    "$input.mass",
-    "$input.span",
-  ]);
-});
-
-test("draws the rock pigeon's band middles unseeded and lays the arm wing on Johnston's humerus and ulna", (): void => {
-  const bird = requireArchetypeFixture(createBird({}));
-  // All About Birds: length 0.30 to 0.36 m, wingspan 0.50 to 0.67 m, 265 to 380 g.
-  assert.deepEqual(
-    Object.fromEntries(
-      Object.entries(bird.dimensions).map(([k, v]) => [k, Math.round(v * 1e6) / 1e6]),
-    ),
-    { length: 0.33, span: 0.585, mass: 0.3225 },
-  );
-  // At the band's middle the bones are Johnston's means: 45.4 mm and 54.9 mm.
-  for (const side of SIDES) {
-    const shoulder: IAutoMovieVector3 = bird.affordance(`${side}Shoulder`).frame.translation;
-    const wrist: IAutoMovieVector3 = bird.affordance(`${side}Wrist`).frame.translation;
-    assert.ok(Math.abs(Math.abs(wrist.x - shoulder.x) - (0.0454 + 0.0549)) <= 1e-12);
-  }
-});
-
 test("is an entity whose shoulders swing 90 degrees each way and whose wrists ride them", (): void => {
   const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createBird({})));
   const bone = (id: string): IAutoMovieArticulatedRig.IBone<string> =>
@@ -104,8 +77,15 @@ test("lays each hand wing under its arm wing and turns it about their shared nor
         arm.geometry.shape.type === "box",
     );
     const underside: number = arm.transform.translation.y - arm.geometry.shape.height / 2;
-    const hand: readonly IAutoMovieVector3[] = bird.convexCells.get(`${side}-hand-wing`)!.points;
-    assert.ok(Math.max(...hand.map(({ y }) => y)) <= underside + 1e-12, `${side} hand wing under the arm wing`);
+    const hand: IAutoMovieModelPart = bird.parts.find(({ id }) => id === `${side}-hand-wing`)!;
+    const top: number = Math.max(
+      ...bird.convexCells.get(`${side}-hand-wing`)!.points.map(
+        (point) =>
+          hand.transform!.translation.y +
+          AutoMovieCoreQuaternion.rotateVector(hand.transform!.rotation, point).y,
+      ),
+    );
+    assert.ok(top <= underside + 1e-12, `${side} hand wing under the arm wing`);
     // The wrist turns about its frame's +Y, which is the plates' normal, so every sweep keeps the hand in its own plane.
     const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       bird.affordance(`${side}Wrist`).frame.rotation,

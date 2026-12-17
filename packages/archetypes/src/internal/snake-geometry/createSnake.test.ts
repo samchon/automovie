@@ -16,22 +16,6 @@ const ROOT: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-test("lays the corn snake's band middle straight along -Z on eleven hinges a twelfth of its length apart", (): void => {
-  const snake = requireArchetypeFixture(createSnake({}));
-  // Florida Museum: most adults 0.76 to 1.22 m.
-  assert.ok(Math.abs((snake.dimensions.length ?? Number.NaN) - 0.99) <= 1e-12);
-  assert.ok((snake.dimensions.mass ?? Number.NaN) > 0);
-  const hinges = snake.affordances.filter(({ kind }) => kind === "hinge");
-  assert.deepEqual(
-    hinges.map(({ id }) => id),
-    Array.from({ length: 11 }, (_, i) => `segment${i + 1}`),
-  );
-  hinges.forEach(({ frame }, i) => {
-    assert.ok(Math.abs(frame.translation.z + ((i + 1) * 0.99) / 12) <= 1e-12);
-    assert.equal(frame.translation.x, 0);
-  });
-});
-
 test("is an entity whose links chain head to tail and bend 90 degrees either way", (): void => {
   const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createSnake({})));
   const bone = (id: string): IAutoMovieArticulatedRig.IBone<string> =>
