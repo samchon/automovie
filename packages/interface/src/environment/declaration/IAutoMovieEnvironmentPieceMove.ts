@@ -2,7 +2,8 @@ import type { IAutoMovieEnvironmentRelationAt } from "./IAutoMovieEnvironmentRel
 
 /**
  * One piece of one group of a row, standing elsewhere than its group puts it. It
- * takes its place before the groups are laid, so they pass over it.
+ * takes its place before the groups are laid, so they pass over it. Whatever lies
+ * `on` it goes with it, and the rest of the group stays.
  */
 export interface IAutoMovieEnvironmentPieceMove {
   /**

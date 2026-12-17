@@ -10,7 +10,9 @@ import type { IAutoMovieEnvironmentRoomSpace } from "./IAutoMovieEnvironmentRoom
  * piece is measured by the box of its model at rest, its front is the model's
  * `+Z`, its left `+X`, and it takes the room as its floor. A piece that meets a
  * wall, another piece or a free space is refused with both ids and the depth; a
- * relation that rests one piece on another is no such meeting.
+ * relation that rests one piece on another is no such meeting. Boxes that only
+ * touch do not meet, and neither does a piece that hangs clear above another. A
+ * free space or a flight holds the floor under everything.
  *
  * Every joint and site of a piece is the anchor `<piece>/<id>`, and the piece's
  * own frame is `<piece>`.

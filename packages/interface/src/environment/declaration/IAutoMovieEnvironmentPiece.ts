@@ -1,3 +1,4 @@
+import type { IAutoMoviePropSpec } from "../../harness/IAutoMoviePropSpec";
 import type { IAutoMovieEnvironmentFreeSpace } from "./IAutoMovieEnvironmentFreeSpace";
 import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentModelSource";
 import type { IAutoMovieEnvironmentRelation } from "./IAutoMovieEnvironmentRelation";
@@ -15,4 +16,10 @@ export interface IAutoMovieEnvironmentPiece {
 
   /** Floor it keeps free on its sides. */
   clear?: readonly IAutoMovieEnvironmentFreeSpace[];
+
+  /**
+   * Registers the piece as a prop that motions and checks can name. Absent, it is
+   * scenery only.
+   */
+  prop?: Omit<IAutoMoviePropSpec, "node" | "model">;
 }
