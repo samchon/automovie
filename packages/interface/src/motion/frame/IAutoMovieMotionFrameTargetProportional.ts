@@ -5,8 +5,8 @@ import type { IAutoMovieMotionHumanVariation } from "../human/authoring/IAutoMov
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 
 /**
- * A frame beside another target, at distances stated in the acting performer's
- * own body measures, so that one place fits every body.
+ * A frame beside another target, at distances stated in a performer's own body
+ * measures, so that one place fits every body.
  *
  * @example
  *   // One forearm's girth outside the left ear, half a forearm ahead of the jaw.
@@ -72,15 +72,24 @@ export namespace IAutoMovieMotionFrameTargetProportional {
     /** The target whose origin the component is measured from; `of` when absent. */
     from?: IAutoMovieMotionFrameTarget;
 
-    /** Shares of the performer's body measures, added together. */
+    /** Whose body the shares are of; the acting performer when absent. */
+    person?: string;
+
+    /** Shares of that person's body measures, added together. */
     shares?: Readonly<Partial<Record<keyof IAutoMovieBodyMeasure, number>>>;
+
+    /**
+     * Multiples of round props' radii by subject, added to the shares, such as
+     * one radius from a ball's centre to the palm on it. None when absent.
+     */
+    radii?: Readonly<Record<string, number>>;
 
     /** Metres added to the shares; none when absent. */
     metres?: number;
 
     /**
-     * A factor on the shares and metres, drawn once per key at the performer's
-     * skill; none when absent.
+     * A factor on the shares, radii and metres, drawn once per key at the
+     * performer's skill; none when absent.
      */
     factor?: IAutoMovieMotionHumanVariation.IRange;
   }
