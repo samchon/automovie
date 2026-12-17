@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
+
+function even(value: number): AutoMovieArchetypeTrousers.IQuarters {
+  return {
+    frontLeft: value,
+    frontRight: value,
+    backLeft: value,
+    backRight: value,
+  };
+}
+
+const leg: AutoMovieArchetypeTrousers.ILeg = {
+  thigh: 0.5,
+  ease: 0.04,
+  knee: 0.34,
+  kneeGirth: 0.38,
+  hem: 0.4,
+  passage: 0.33,
+  inseam: 0.72,
+};
+
+/** A plain pair of trousers cut for a 0.76 m waist and a 0.92 m seat. */
+const params: AutoMovieArchetypeTrousers.IParams = {
+  waist: even(0.19),
+  waistEase: even(0),
+  seat: even(0.23),
+  seatEase: even(0.01),
+  crotch: { front: 0.335, back: 0.355 },
+  crotchEase: { front: 0, back: 0.01 },
+  centre: { front: 0.01, back: 0.03 },
+  rise: 0.32,
+  depth: 0.17,
+  band: 0.035,
+  left: leg,
+  right: leg,
+  segments: 12,
+  levels: [],
+  darts: [
+    { quarter: "backLeft", intake: 0.02, depth: 0.1, centre: 0.08 },
+    { quarter: "backRight", intake: 0.02, depth: 0.1, centre: 0.08 },
+  ],
+  allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
+};
+
+describe("AutoMovieArchetypeTrousers", (): void => {
+  it("cuts a pair from a wearer's measures", (): void => {
+    assert.equal(AutoMovieArchetypeTrousers.draft(params).success, true);
+  });
+
+  it("cuts the same pair whichever leg is longer, one quarter changed apart", (): void => {
+    const longer = { ...leg, inseam: 0.78 };
+    assert.equal(
+      AutoMovieArchetypeTrousers.draft({ ...params, left: longer }).success,
+      true,
+    );
+    assert.equal(
+      AutoMovieArchetypeTrousers.draft({ ...params, right: longer }).success,
+      true,
+    );
+  });
+
+  it("refuses a leg whose inseam is shorter than the rise below the fork", (): void => {
+    assert.equal(
+      AutoMovieArchetypeTrousers.draft({
+        ...params,
+        left: { ...leg, inseam: -0.1 },
+      }).success,
+      false,
+    );
+  });
+
+  it("refuses a seat ease that takes the seat narrower than the waist", (): void => {
+    assert.equal(
+      AutoMovieArchetypeTrousers.draft({ ...params, seatEase: even(-0.2) })
+        .success,
+      false,
+    );
+  });
+});
