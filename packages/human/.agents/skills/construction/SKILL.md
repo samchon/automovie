@@ -43,7 +43,12 @@ Use conic sections where each ray from the path meets the outline once. Split th
 
 Share one realized atlas across binding, appearance and export. Keep modelled skin free of genitals and nipples.
 
-Use [mesh recovery](../../../../../.agents/skills/3d-modeling/crafting/recovery.md) to investigate general laws or calibrate pure presets.
+## Reconstruct an individual
+
+1. Read existing section curves at their original knots. Apply [mesh recovery](../../../../../.agents/skills/3d-modeling/crafting/recovery.md) only where a mesh is the sole source. Fit editable arcs to those cuts and reserve intermediate sections for verification.
+2. Absorb relief into the main loft where each ray still meets one boundary. Join an independent protrusion by union. Carve or trim an opening and continue its shared boundary into the lining.
+3. Derive each coefficient from the individual's measurements and the anatomical relation it controls. Keep private origins and readings local. A residual copied from another person cannot supply missing measurements.
+4. Regenerate from the parameters alone. Compare signed section errors, landmark positions and relief depths at the measured and reserved stations. Edit one measurement and check the dependent features and their unaffected neighbours.
 
 ## Connections
 

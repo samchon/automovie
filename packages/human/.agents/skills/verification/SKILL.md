@@ -17,6 +17,14 @@ Test shared operators in Core and the rigid polygon figure with its owner. Inspe
 
 Run affected suites with `pnpm --filter @automovie/human test <path>`. For skeleton, placement or contact changes, include the affected motion suites.
 
+## Compare construction stages
+
+Measure the same anatomical sections on the original curves, assembled surface, bound neutral and posed mesh. Locate the first stage that changes the detail. At each delivered resolution, check unused vertices, winding, boundary incidence and self-intersections on the complete assembly. Report the vertex and archive budgets separately for each resolution.
+
+## Verify independence
+
+Generate and edit an independent person with the reference presets unavailable. Inspect both the public import graph and the packed source, declarations and compiled files. Check the provenance of measurements in generically named tables and comments. As a negative control, exclude a file that the public entry imports through an intermediate module. Require the package check to report that broken import.
+
 ## Visual debugging and capture
 
 Use [inspection commands](../../../docs/inspection.md#commands) from the Human package. Open clay, curve overlays (`--marks "curve/*"`) and close views of the part, its neighbours and the assembled figure.

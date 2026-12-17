@@ -8,6 +8,10 @@ Declare each output’s prerequisites. Prepare joint frames, section curves and 
 
 Stop before tessellation when the surface formula suffices. Prepare mesh, binding and [appearance](appearance.md) only for their consumers.
 
+## Preserve material coordinates
+
+Measure construction stations in the declared units along the surface. For a shared ring, record how its meridians determine the common station. Remove unreferenced rows before normalizing each retained chart. Remap attachments and preserve distinct seam coordinates at coincident positions.
+
 ## Share a rig
 
 Prepare the joint subset once per immutable rig and detail level. Trace requested outputs through skin influences, corrective drivers, attachments, contacts and parent chains.

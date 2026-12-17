@@ -1,7 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
 } from "@automovie/interface";
 
 import { humanEmptyProbesBetween } from "../../internal/native-body/empty-probes/humanEmptyProbesBetween";
@@ -84,6 +83,16 @@ export namespace AutoMovieHumanEmptyProbes {
     reflected: boolean;
   }
 
+  /** A cutting family and the operation used to construct its cavity. */
+  export interface ICutter {
+    /** The original centre line and sections in calibration millimetres. */
+    readonly family: IAutoMovieHumanConicLoft.IFamily;
+    /** Also probe the reflection across the median plane. */
+    readonly mirrored: boolean;
+    /** Evaluate the same cutter that the host construction subtracts. */
+    readonly cut: (family: IAutoMovieHumanConicLoft.IFamily) => IAutoMovieHumanConicLoft.IFamily;
+  }
+
   /**
    * What a person's listing reads: its cutters, the family split below the
    * crotch into two legs, and its adjacent fingers.
@@ -93,7 +102,7 @@ export namespace AutoMovieHumanEmptyProbes {
      * The stored cutters, each with its mirroring and the cut the figure lofts
      * from it.
      */
-    cutters: IAutoMovieHumanF1.Cutters;
+    cutters: readonly ICutter[];
 
     /** The leg family; its twin is the other leg. */
     leg: IAutoMovieHumanConicLoft.IFamily;
