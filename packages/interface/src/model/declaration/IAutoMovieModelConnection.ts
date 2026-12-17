@@ -1,3 +1,4 @@
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /**
@@ -17,4 +18,38 @@ export interface IAutoMovieModelConnection {
 
   /** The anchor on the part that is placed. */
   child: IAutoMovieModelAnchor & { part: string };
+
+  /**
+   * Moves the placed part along a direction until it keeps a gap from other
+   * parts, as a yoke's beam lies over a neck. Only the connection that places a
+   * part takes it.
+   */
+  clear?: IAutoMovieModelConnection.IClear;
+}
+export namespace IAutoMovieModelConnection {
+  /**
+   * Where a part comes to rest when it is brought back from far along `toward`:
+   * at the first place where it is `gap` from one of the named parts. The anchors
+   * still decide how it lies and where it is across that direction.
+   */
+  export interface IClear {
+    /** The solid parts it keeps the gap from. */
+    parts: readonly string[];
+
+    /** The way out, in the model's axes at rest, of any nonzero length. */
+    toward: IAutoMovieVector3;
+
+    /**
+     * Least distance between the solids, metres; 0 lets them touch.
+     *
+     * @minimum 0
+     */
+    gap: number;
+
+    /**
+     * Parts that hang from the placed one, whose solids keep the gap too. They
+     * must move with it as one piece.
+     */
+    with?: readonly string[];
+  }
 }

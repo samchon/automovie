@@ -6,12 +6,14 @@ import type {
 
 import { prepareDependencyPlan } from "../dependency/prepareDependencyPlan";
 import { prepareParent } from "../rigid-transforms/rigidTransform/prepareParent";
+import { addScaled } from "../vectors/vector3/addScaled";
 import type { IModelContext } from "./IModelContext";
 import type { IModelForm } from "./IModelForm";
 import type { IModelMember } from "./IModelMember";
 import { MODEL_CLOSED } from "./MODEL_CLOSED";
 import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
 import { attemptModel } from "./attemptModel";
+import { clearModelParts } from "./clearModelParts";
 import { compileModelDeclaration } from "./compileModelDeclaration";
 import { createModelError } from "./createModelError";
 import { findModelMember } from "./findModelMember";
@@ -63,6 +65,8 @@ export function placeModelMembers(
           throw new Error("a part cannot be connected to itself");
         if (laid[slots.get(child.id)!] === null && !placing.has(child))
           placing.set(child, connection);
+        else if (connection.clear !== undefined)
+          throw new Error("only the connection that places a part clears others");
         else closing.push(connection);
       },
     );
@@ -87,6 +91,10 @@ export function placeModelMembers(
         placing.get(member);
       if (connection === undefined) return;
       readModelAnchor(context, connection.parent, reads);
+      for (const name of connection.clear?.parts ?? [])
+        reads.add(findModelMember(context, name).member.id);
+      for (const name of connection.clear?.with ?? [])
+        findModelMember(context, name);
       const own: Set<string> = new Set();
       readModelAnchor(context, connection.child, own);
       own.delete(member.id);
@@ -154,7 +162,32 @@ export function placeModelMembers(
       if (!hangs || !raiseModelAnchor(context, stands, hanging, lay)) continue;
       standing.push([member, stands]);
     }
-    lay(member);
+    const clear: IAutoMovieModelConnection.IClear | undefined =
+      placing.get(member)?.clear;
+    if (!lay(member) || clear === undefined) continue;
+    const others: readonly string[] = clear.with ?? [];
+    const chain = plan.value.select(
+      others.map(
+        (name: string): number =>
+          slots.get(findModelMember(context, name).member.id)!,
+      ),
+    );
+    const along: IModelMember[] = (chain.success ? chain.value : [])
+      .map((slot: number): IModelMember => members[slot]!)
+      .filter(({ frame }: IModelMember): boolean => frame === null);
+    if (along.every(lay))
+      attemptModel(context, "parameter", member.id, clear, (): void => {
+        const { toward, shift } = clearModelParts(context, clear, [
+          member.id,
+          ...others,
+        ]);
+        const { position, rotation } = member.frame!;
+        member.frame = {
+          position: addScaled(position, toward, shift),
+          rotation,
+        };
+      });
+    for (const one of along) one.frame = null;
   }
   if (context.errors.length !== 0) return closing;
   for (const [member, stands] of standing)

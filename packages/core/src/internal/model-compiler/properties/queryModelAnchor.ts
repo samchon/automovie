@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { quadraticRoots } from "../../polynomial-roots/quadraticRoots";
-import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCompose";
 import { prepareDirection } from "../../rigid-transforms/rigidTransform/prepareDirection";
 import { prepareLocalDirection } from "../../rigid-transforms/rigidTransform/prepareLocalDirection";
 import { prepareLocalPoint } from "../../rigid-transforms/rigidTransform/prepareLocalPoint";
@@ -24,13 +23,13 @@ import type { IModelSolid } from "../IModelSolid";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
 import { orientModelAnchor } from "../orientModelAnchor";
 import { placeModelAnchor } from "../placeModelAnchor";
-import { readModelPart, type IModelPartReading } from "../readModelPart";
 import { supportModelSolid } from "../shapes/supportModelSolid";
 import {
   clipModelSolid,
   type IModelClip,
   type IModelCrossing,
 } from "./clipModelSolid";
+import { placeModelPart, type IModelPlacement } from "./placeModelPart";
 import { projectModelSolid, type IModelProjection } from "./projectModelSolid";
 
 /** An anchor that starts at a `cast`, the `nearest` or the `farthest` point. */
@@ -38,15 +37,6 @@ type IQuery = Pick<
   IAutoMovieModelAnchor,
   "part" | "cast" | "nearest" | "farthest"
 >;
-
-/** A named part placed in the model. */
-interface IPlaced {
-  readonly frame: IAutoMovieRigidTransform;
-  readonly solids: readonly (readonly [
-    IModelSolid,
-    IAutoMovieRigidTransform,
-  ])[];
-}
 
 /** A point on a solid's surface. */
 interface IFound extends Pick<IModelProjection, "point" | "normal"> {
@@ -71,10 +61,10 @@ export function queryModelAnchor(
   anchor: IQuery,
 ): IAutoMovieRigidTransform {
   const { part: name, cast, nearest, farthest } = anchor;
-  const part: IPlaced =
+  const part: IModelPlacement =
     name === null
       ? { frame: MODEL_ORIGIN, solids: [] }
-      : placePart(context, name);
+      : placeModelPart(context, name);
   if (cast !== undefined) return castLine(context, name, part, cast);
   if (part.solids.length === 0)
     throw new Error(
@@ -108,7 +98,7 @@ export function queryModelAnchor(
 function castLine(
   context: IModelContext,
   name: string | null,
-  part: IPlaced,
+  part: IModelPlacement,
   cast: IAutoMovieModelAnchor.ICast,
 ): IAutoMovieRigidTransform {
   const start: IAutoMovieRigidTransform = placeModelAnchor(context, cast.from);
@@ -209,23 +199,6 @@ function reachDistance(
   return reach;
 }
 
-function placePart(context: IModelContext, name: string): IPlaced {
-  const part: IModelPartReading = readModelPart(context, name);
-  if (part.member.frame === null)
-    throw new Error(
-      `a point of "${name}" found in the model asks how it lies, which its connection is computing`,
-    );
-  const frame: IAutoMovieRigidTransform = prepareCompose(part.member.frame)(
-    part.frame,
-  );
-  const compose: (local: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
-    prepareCompose(frame);
-  return {
-    frame,
-    solids: part.solids.map(([solid, local]) => [solid, compose(local)]),
-  };
-}
-
 /** The point where a line first enters or last leaves one solid. */
 function meet(
   solid: IModelSolid,
@@ -283,7 +256,10 @@ function least(found: readonly (IFound | null)[]): IFound | null {
 }
 
 /** The frame on a surface, its `+X` along the part's `+Y` or else its `+X`. */
-function face(part: IPlaced, { point, normal }: IFound): IAutoMovieRigidTransform {
+function face(
+  part: IModelPlacement,
+  { point, normal }: IFound,
+): IAutoMovieRigidTransform {
   const { rotation }: IAutoMovieRigidTransform = part.frame;
   const spine: IAutoMovieVector3 = rotateVector(rotation, UP);
   const along: IAutoMovieVector3 =
