@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUmbrella } from "../../props/household/AutoMovieArchetypeUmbrella";
 import { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
+import { AutoMovieArchetypeBowl } from "../../props/container/AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
 import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
@@ -349,6 +350,56 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { at: { x: 0.03, y: 0.085, z: -0.07 } },
         },
         equals: 0,
+      },
+    ],
+  },
+  "container-bowl": {
+    create: () => AutoMovieArchetypeBowl.create({}, 1),
+    promises: [
+      {
+        name: "the bowl rests on the floor at Y zero",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the bowl stands its height dimension tall",
+        read: {
+          type: "distance",
+          from: { parts: null, align: { y: "min" } },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the bowl is its diameter dimension across",
+        read: {
+          type: "distance",
+          from: { parts: null, align: { x: "min" } },
+          to: { parts: null, align: { x: "max" } },
+          along: "x",
+        },
+        equals: { read: { type: "dimension", id: "diameter" } },
+        within: 1e-9,
+      },
+      {
+        name: "the rim's face looks up",
+        read: { type: "angle", from: { site: "rim", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the bowl weighs its mass dimension",
+        read: { type: "mass" },
+        equals: { read: { type: "dimension", id: "mass" } },
+        within: 1e-9,
       },
     ],
   },
