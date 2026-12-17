@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IFlightLandingFoot } from "./IFlightLandingFoot";
@@ -11,7 +12,8 @@ export interface IFlightLanding {
   end: number;
   clockEnd: number;
   posture: IAutoMovieMotionHumanPosture;
-  speed: number;
+  /** The root's velocity at the touchdown, metres per second. */
+  velocity: IAutoMovieVector3;
   feet: Readonly<Record<AutoMovieHumanSide, IFlightLandingFoot>>;
   depth?: number;
   on?: IAutoMovieMotionHumanContactWindowPropSupport;

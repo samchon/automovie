@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export interface IFlightLandingTouchdown {
   posture: IAutoMovieMotionHumanPosture;
-  speed: number;
+  /** The root's incoming velocity, metres per second. */
+  velocity: IAutoMovieVector3;
 }

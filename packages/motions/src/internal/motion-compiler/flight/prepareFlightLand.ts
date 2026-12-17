@@ -14,18 +14,18 @@ import { fixedFlightSurface } from "../../flight/fixedFlightSurface";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { flightLandingTouchdown } from "../../jump/flightLandingTouchdown";
-import { prepareFlightLandingPart } from "../../jump/prepareFlightLandingPart";
 import { prepareHumanFlightOneFootSupport } from "../../jump/prepareHumanFlightOneFootSupport";
 import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { prepareFlightLandBothFeet } from "./prepareFlightLandBothFeet";
 import { prepareFlightLandFoot } from "./prepareFlightLandFoot";
 
 /**
  * Absorb a displayed touchdown on the feet that bear it.
  *
  * The incoming flight's last polynomial gives the touchdown's posture and
- * downward speed. The absorption brings that speed to rest over the planted
- * feet.
+ * velocity. {@link prepareLandingDescent} names the source of the absorption that
+ * brings it to rest over the planted feet.
  *
  * @param context The performer, with the flight prepared beneath the landing.
  * @param phases The clock that names the touchdown and the rest.
@@ -130,7 +130,7 @@ export function prepareFlightLand<Instant extends string>(
     support,
   );
   if (!incoming.success) return incoming;
-  const { posture, speed }: typeof incoming.value = incoming.value;
+  const { posture, velocity }: typeof incoming.value = incoming.value;
   const foot: ReturnType<typeof prepareFlightLandFoot> = prepareFlightLandFoot(
     context,
     { posture, plane, time: start, ...(target === undefined ? {} : { target }) },
@@ -153,16 +153,16 @@ export function prepareFlightLand<Instant extends string>(
       right,
     );
   return withContactWarnings(
-    prepareFlightLandingPart(context, {
+    prepareFlightLandBothFeet(context, {
       start,
       end,
       clockEnd: phases.end,
       posture,
-      speed,
+      velocity,
       feet: { left: left.value, right: right.value },
       ...(on === undefined ? {} : { on }),
       ...(depth === undefined ? {} : { depth }),
-    }),
+    }, path),
     incoming,
     left,
     right,

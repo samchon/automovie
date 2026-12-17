@@ -38,6 +38,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanMaterialContactFloorBones } from "../material-contact/geometry/prepareHumanMaterialContactFloorBones";
+import { prepareFlightLandOneFootCourse } from "../motion-compiler/flight/prepareFlightLandOneFootCourse";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { UP } from "../reference-frames/UP";
 import { humanBeneathPosed } from "../reference-frames/humanBeneathPosed";
@@ -51,7 +52,6 @@ import { oneFootReachRefusal } from "./oneFootReachRefusal";
 import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
-import { prepareOneFootLandingCourse } from "./prepareOneFootLandingCourse";
 import { prepareOneFootPushCourse } from "./prepareOneFootPushCourse";
 import { prepareOneFootRocker } from "./prepareOneFootRocker";
 
@@ -317,16 +317,17 @@ export function prepareHumanFlightOneFootSupport(
         props.heel,
         toeFloorClearance,
       );
-  const hip: IAutoMovieVector3 | undefined = props.type === "rebound" ||
-    (props.type === "landing" && props.depth === undefined)
+  const hip: IAutoMovieVector3 | undefined = props.type === "rebound"
     ? undefined
     : prepareHipJoints(body)(posture.root, humanPostureHeading(posture), posture.joints.hips)[side];
-  const depth: number = props.type === "rebound"
-    ? props.depth
-    : props.depth === undefined
-      ? 0.12 * body.measure.hipHeight
-      : prepareHumanPostureShort(body)(props.depth)(hip!, flat.ankle);
-  if (props.type !== "rebound") {
+  const depth: number = props.type === "landing"
+    ? 0
+    : props.type === "rebound"
+      ? props.depth
+      : props.depth === undefined
+        ? 0.12 * body.measure.hipHeight
+        : prepareHumanPostureShort(body)(props.depth)(hip!, flat.ankle);
+  if (props.type === "takeoff") {
     const compression = admitHumanNumericRange("depth", depth, {
       kind: "range",
       minimum: 0,
@@ -382,7 +383,20 @@ export function prepareHumanFlightOneFootSupport(
       rise = Math.min(rise, lifted!.y + Math.sqrt(vertical) - hip!.y);
   }
   const prepared: ReturnType<typeof prepareOneFootPushCourse> = props.type === "landing"
-    ? prepareOneFootLandingCourse(posture.root, v0, start, end, depth, share)
+    ? prepareFlightLandOneFootCourse(
+        body,
+        {
+          root: posture.root,
+          velocity: v0,
+          hip: hip!,
+          ankle: flat.ankle,
+          sole: fixedSole,
+          start,
+          end,
+          ...(props.depth === undefined ? {} : { depth: props.depth }),
+        },
+        context.offset + start,
+      )
     : prepareOneFootPushCourse(
         posture.root,
         v0,

@@ -15,7 +15,7 @@ import { prepareHumanBeneathObservation } from "../reference-frames/prepareHuman
 import type { IFlightLandingTouchdown } from "./IFlightLandingTouchdown";
 import { refuseFlightLanding } from "./refuseFlightLanding";
 
-/** Recover a keyed arc's incoming root and vertical tangent at its last key. */
+/** Recover a keyed arc's incoming root and tangent at its last key. */
 export function flightLandingTouchdown(
   context: IAutoMovieMotionHumanActionContext,
   time: number,
@@ -49,10 +49,13 @@ export function flightLandingTouchdown(
         0,
         Math.min(time, position.times[position.times.length - 1]!) - position.times[incoming]!,
       );
-      const first: number = (incoming * 3 + 1) * (position.degree + 1);
-      let rate: number = 0;
-      for (let degree: number = position.degree; degree > 0; --degree)
-        rate = rate * elapsed + degree * position.coefficients[first + degree]!;
+      const rate = (axis: number): number => {
+        const first: number = (incoming * 3 + axis) * (position.degree + 1);
+        let value: number = 0;
+        for (let degree: number = position.degree; degree > 0; --degree)
+          value = value * elapsed + degree * position.coefficients[first + degree]!;
+        return value;
+      };
       const observed: ReturnType<typeof beneath> = beneath(
         track.end === time
           ? Math.max(track.start, time - 2 * Number.EPSILON * Math.abs(time))
@@ -65,7 +68,7 @@ export function flightLandingTouchdown(
           ...humanPostureHeadingAngles(prepareReadPreparedRotation(rotation)(time)),
           root: prepareReadPreparedVector(position)(time),
         },
-        speed: -rate,
+        velocity: { x: rate(0), y: rate(1), z: rate(2) },
       } };
     }
   }
@@ -79,7 +82,7 @@ export function flightLandingTouchdown(
           ...entry,
           value: {
             posture: entry.value,
-            speed: -context.entry.velocity.linear.y,
+            velocity: context.entry.velocity.linear,
           },
         }
       : entry;
