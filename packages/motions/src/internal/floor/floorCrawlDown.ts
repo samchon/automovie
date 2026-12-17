@@ -1,51 +1,36 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanFloor } from "../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { compileFloorCrawlDown } from "./compileFloorCrawlDown";
+import { cutsFrom } from "./cutsFrom";
+import { prepareFloorBase } from "./prepareFloorBase";
 
-/**
- * Lower from standing to hands and knees on level ground.
- */
+/** Lowers onto the knees, plants the palms and settles on all fours. */
 export function floorCrawlDown(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFloor.ICrawlDown>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { toPalms, settle, hold }: AutoMovieMotionHumanFloor.ICrawlDown = context.params;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lower" | "palms" | "down">> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
+): ReturnType<typeof prepare> {
+  const { toPalms, settle, hold }: AutoMovieMotionHumanFloor.ICrawlDown =
+    context.params;
+  return prepare(context, {
+    timing: {
       phases: [
         { name: "lower", length: toPalms, fixed: true, event: false },
         { name: "palms", length: settle, fixed: true },
         { name: "down", length: hold ?? 0, fixed: true },
       ],
-    });
-  if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "lower" | "palms" | "down" | "end"> = clock.value;
-  return compileFloorCrawlDown(context, {
-    clocks: [phases],
+    },
     operands: [
-      {
-        type: "crawlDown",
-        props: {
-          start: "lower",
-          palms: "palms",
-          end: "down",
-        },
-      },
+      AutoMovieMotionHumanBase.crawlDown({
+        start: "lower",
+        palms: "palms",
+        end: "down",
+      }),
     ],
-    interrupts: defineHumanCuts({
-      rows: [
-        {
-          target: "crawl",
-          window: { start: "down", end: 1 },
-          blend: "deliberate",
-        },
-      ],
-    }),
+    family: "crawlDown",
+    decisive: "down",
+    interrupts: cutsFrom("down"),
   });
 }
+
+const prepare: ReturnType<typeof prepareFloorBase> =
+  prepareFloorBase("crawlDown");

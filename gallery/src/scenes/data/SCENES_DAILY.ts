@@ -487,7 +487,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           { kind: "prone", hold: 1 },
           { sync: { of: "fr-bang", event: "start", offset: 0.15 } },
         ),
-        act("getUp"),
+        act("getUp", { from: "prone" }),
         act("gesture", { kind: "shrug" }),
         act("walk", { to: to(0.5, 2) }),
       ]),

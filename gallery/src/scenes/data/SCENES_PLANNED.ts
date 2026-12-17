@@ -1032,7 +1032,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ]),
       person("sol", "m2", 1.5, -1.5, 0, [
         act("lieDown", { kind: "prone", hold: 0.4 }),
-        act("getUp"),
+        act("getUp", { from: "prone" }),
         act("walk", { to: to(1.5, 2.25), face: 0 }),
         act("climbLadder", {
           ladder: "rails",

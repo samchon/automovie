@@ -1,93 +1,47 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { FLOOR_LIE_DOWN } from "./FLOOR_LIE_DOWN";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { LIE_DOWN_STAGE } from "./LIE_DOWN_STAGE";
+import { cutsFrom } from "./cutsFrom";
 import { lieDownRoutes } from "./lieDownRoutes";
+import { prepareFloorBase } from "./prepareFloorBase";
 
-/**
- * Lower to the floor and hold the chosen posture.
- */
+/** Goes down through the postures that lead to the position and holds it. */
 export function floorLieDown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieDown.IParams>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const position: IAutoMovieMotionHumanLieDown.Position =
-    context.params.kind ?? "supine";
-  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "hold",
-    context.params.hold ?? 2,
-    { kind: "range", minimum: 0, maximum: null, unit: "s" },
-  );
-  if (!held.success) return held;
-  const hold: number = held.value;
-  const low: boolean = context.entry.base.kind !== "standing";
+  kind: IAutoMovieMotionHumanLieDown.Position = context.params.kind ?? "supine",
+  hold: number = context.params.hold ?? 2,
+): ReturnType<typeof prepare> {
   const route: readonly (readonly [IAutoMovieMotionHumanBase.FloorPosture, string])[] =
-    lieDownRoutes[position].filter(
-      ([posture]) => !(low && posture === "kneel"),
-    );
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      ...(context.params.manner === undefined
-        ? {}
-        : { manner: context.params.manner }),
+    context.params.from === "low"
+      ? lieDownRoutes[kind].filter(([posture]) => posture !== "kneel")
+      : lieDownRoutes[kind];
+  return prepare(context, {
+    timing: {
       phases: [
         { name: "getDown", length: { type: "range", range: LIE_DOWN_STAGE } },
-        ...route.slice(0, -1).map(
-          ([, name]): IAutoMovieMotionHumanPhases.IPhase<string> => ({
-            name,
-            length: { type: "range", range: LIE_DOWN_STAGE },
-          }),
+        ...route.map(([, name], index: number) =>
+          index === route.length - 1
+            ? { name, length: 0 }
+            : { name, length: { type: "range" as const, range: LIE_DOWN_STAGE } },
         ),
-        { name: route.at(-1)![1], length: 0 },
         { name: "settled", length: hold, still: true },
       ],
-    });
-  if (!timing.success) return withContactWarnings(timing, held);
-  const phases: IAutoMovieMotionHumanPhases<string> = timing.value;
-  return withContactWarnings(FLOOR_LIE_DOWN(context, {
-    interrupts: defineHumanCuts({
-      rows: [
-        {
-          target: "crawl",
-          window: { start: "settled", end: 1 },
-          blend: 0.4,
-        },
-        ...(position === "prone"
-          ? [
-              {
-                target: "getUp",
-                window: { start: "settled", end: 1 },
-                blend: "deliberate",
-              } as const,
-            ]
-          : []),
-      ],
-    }),
-    clocks: [phases],
+      manner: context.params.manner,
+    },
     operands: [
-      {
-        type: "lieDown",
-        props: {
-          start: "getDown",
-          route: route.map(
-            ([posture, time]): IAutoMovieMotionHumanBase.IFloorStage<string> => ({
-              posture,
-              time,
-            }),
-          ),
-        },
-      },
+      AutoMovieMotionHumanBase.lieDown({
+        start: "getDown",
+        route: route.map(([posture, time]) => ({ posture, time })),
+      }),
     ],
     decisive: "settled",
-  }), held, timing);
+    interrupts: cutsFrom("settled"),
+  });
 }
+
+const prepare: ReturnType<typeof prepareFloorBase> = prepareFloorBase("lieDown");

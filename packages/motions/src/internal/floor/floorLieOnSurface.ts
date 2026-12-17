@@ -4,77 +4,50 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { compileFloorLieOnSurface } from "./compileFloorLieOnSurface";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { LIE_ON_SURFACE_STAGE } from "./LIE_ON_SURFACE_STAGE";
+import { cutsFrom } from "./cutsFrom";
+import { prepareFloorBase } from "./prepareFloorBase";
 
-/**
- * Lie down on a raised surface from sitting on its edge, or sit back up.
- */
+/** Goes between the edge seat and the lying surface, by way of the side. */
 export function floorLieOnSurface(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieOnSurface>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const p: IAutoMovieMotionHumanLieOnSurface = context.params;
-  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "hold",
-    p.hold ?? 0,
-    { kind: "range", minimum: 0, maximum: null, unit: "s" },
-  );
-  if (!held.success) return held;
-  const hold: number = held.value;
-  const from: "lowering" | "sitUp" = p.rise === true ? "sitUp" : "lowering";
-  const end: "lateral" | "supine" | "seated" =
-    p.rise === true ? "seated" : (p.position ?? "supine");
-  const viaSide: boolean = (p.position ?? "supine") === "supine";
-  const stage: IAutoMovieMotionHumanPhases.Length = {
+): ReturnType<typeof prepare> {
+  const { prop, surface, edge, position, rise, hold, manner }: IAutoMovieMotionHumanLieOnSurface =
+    context.params;
+  const start: string = rise === true ? "sitUp" : "lowering";
+  const lain: "supine" | "lateral" = position ?? "supine";
+  const end: string = rise === true ? "seated" : lain;
+  const times: readonly string[] =
+    lain === "supine" ? ["lateral", end] : [end];
+  const length: IAutoMovieMotionHumanPhases.Length = {
     type: "range",
-    range: {
-      key: "lieOnSurface.stage",
-      novice: 1.2,
-      elite: 1.2,
-      unit: "s",
-      source: {
-        type: "provisional",
-        missing: "timing and trial variation as adults move between an edge seat and lying",
-      },
-      axis: "timing",
-      scatter: [0.12, 0.05],
-    },
+    range: LIE_ON_SURFACE_STAGE,
   };
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult(
-    context,
-    {
-      ...(p.manner === undefined ? {} : { manner: p.manner }),
+  return prepare(context, {
+    timing: {
       phases: [
-        { name: from, length: stage },
-        ...(viaSide ? [{ name: "lateral", length: stage }] : []),
+        { name: start, length },
+        ...(lain === "supine" ? [{ name: "lateral", length }] : []),
         { name: end, length: 0 },
-        { name: "settled", length: hold, still: true },
+        { name: "settled", length: hold ?? 0, still: true },
       ],
+      manner,
     },
-  );
-  if (!clock.success) return clock;
-  // The clock's warnings precede the base's, which precede composition's own.
-  return withContactWarnings(
-    compileFloorLieOnSurface(context, {
-      clocks: [clock.value],
-      operands: [
-        {
-          type: "lieOn",
-          props: {
-            start: from,
-            times: viaSide ? ["lateral", end] : [end],
-            prop: p.prop,
-            edge: p.edge,
-            ...(p.surface === undefined ? {} : { surface: p.surface }),
-            ...(p.position === undefined ? {} : { position: p.position }),
-            ...(p.rise === undefined ? {} : { rise: p.rise }),
-          },
-        },
-      ],
-    }),
-    clock,
-  );
+    operands: [
+      AutoMovieMotionHumanBase.lieOn({
+        prop,
+        surface,
+        edge,
+        position,
+        rise,
+        start,
+        times,
+      }),
+    ],
+    decisive: "settled",
+    interrupts: cutsFrom("settled"),
+  });
 }
+
+const prepare: ReturnType<typeof prepareFloorBase> = prepareFloorBase("lieOn");
