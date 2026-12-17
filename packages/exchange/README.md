@@ -2,11 +2,9 @@
 
 Decode glTF, GLB and VRM models, WAVE audio, PPM images and TrueType fonts. Export generated models, selections or scenes to glTF or GLB with supported rigs, morphs and bound animation. A hard-cut production yields one document per selected shot occurrence and a timeline. Your application owns file and network access.
 
-## Install or upgrade
+## Install
 
-New scaffolded productions include this package. To upgrade, replace `@automovie/ingest` with `@automovie/exchange` in imports and dependencies. Keep the `AutoMovieIngest*` names.
-
-- With the `automovie` catalog, add `@automovie/exchange` to that catalog in `pnpm-workspace.yaml` at the matching SDK version. Use `"@automovie/exchange": "catalog:automovie"` in each consuming production's `dependencies`. Remove the old catalog entry once all members have migrated. Run `pnpm install` from the workspace root.
+- With the `automovie` catalog, add `@automovie/exchange` to that catalog in `pnpm-workspace.yaml` at the matching SDK version. Use `"@automovie/exchange": "catalog:automovie"` in each consuming production's `dependencies`. Run `pnpm install` from the workspace root.
 - Without a catalog, use the matching SDK release in the consuming project's `dependencies` and run `pnpm install`.
 
 ## Decode WAVE audio

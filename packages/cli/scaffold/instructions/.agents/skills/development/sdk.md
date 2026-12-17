@@ -10,8 +10,6 @@ Import named values and types from package roots only. Never import SDK files th
 
 ## Media exchange
 
-<!-- @reference @automovie/exchange package exports and its README upgrade section, AutoMovieIngestAudio.decodeAsset and AutoMovieExport.admit. -->
+<!-- @reference @automovie/exchange package exports, AutoMovieIngestAudio.decodeAsset and AutoMovieExport.admit. -->
 
 Read input bytes and publish files in the production. Import decoders such as `AutoMovieIngestAudio` and the writer `AutoMovieExport` from `@automovie/exchange`. Inspect the conversion report before delivering a glTF or GLB asset.
-
-If a manifest or import still names `@automovie/ingest`, follow the upgrade in the installed `@automovie/exchange` README.
