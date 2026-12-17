@@ -9,5 +9,6 @@ export type * from "./IAutoMovieGaitTableFroude";
 export type * from "./IAutoMovieGaitTableMass";
 export type * from "./IAutoMovieGaitTableOverlap";
 export type * from "./IAutoMovieGaitTableSpeed";
+export type * from "./IAutoMovieMotionEquine";
 export type * from "./IAutoMovieMotionLegged";
 export type * from "./IAutoMovieMotionLeggedMoved";
