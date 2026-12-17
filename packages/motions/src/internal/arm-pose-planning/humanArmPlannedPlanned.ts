@@ -60,15 +60,13 @@ import { prepareProjectHumanLimb } from "./prepareProjectHumanLimb";
  * on another person reads them where the performer saw them when the plan
  * starts, never at a later second.
  *
- * The waypoints: the reach and the return spaced by the arc their blend
- * covers (`SPACING` of the farthest probe's travel, between `1 / LEAST` and a
- * frame), the hold at the least spacing (`LEAST` a second, the rate a site at
- * a daily reach's peak speed moves `SPACING` at), and every knot of the span
- * (`ISpan.knots`, an instant that carries a pose constraint) a waypoint of
- * its own; the solve then splits every interval that does not bound its
- * site's path or its probes' clearance (`HumanArmRefine`), down to the frame
- * grid at the finest, so a still hold keeps few waypoints and a stroke as
- * many as its motion needs. On the hold each arm's site is its goal's contact
+ * The waypoints (`motionHumanArmPlannedProblem`): the reach and the return
+ * spaced by their probes' travel, the hold where its sites' own path needs a
+ * knot, and every knot of the span (`ISpan.knots`, an instant that carries a
+ * pose constraint) a waypoint of its own. One curve joins them all, and the
+ * hand it plays between two waypoints is not read against the site here: a
+ * caller that needs the site kept there checks it and adds knots
+ * (`prepareHumanKeptReach`). On the hold each arm's site is its goal's contact
  * in the world; a site on a segment of another arm of the group rides that
  * arm as it is solved.
  * Parameter body: The body.

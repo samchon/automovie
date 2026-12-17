@@ -197,6 +197,16 @@ export function reachPrepareArm<Instant extends string>(
             end: props.phases.end,
             goal: trajectory.read,
             ...(fixedGoal ? { fixedGoal: true } : {}),
+            ...(single?.type === "goal"
+              ? {
+                  held: {
+                    start: props.phases.time(single.start),
+                    end: single.end === undefined
+                      ? trajectory.relax
+                      : props.phases.time(single.end),
+                  },
+                }
+              : {}),
             keep: props.keep,
             side: props.side,
             ...(on === undefined ? {} : { on }),

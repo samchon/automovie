@@ -175,7 +175,7 @@ const ROWS: readonly IRow[] = [
   },
   {
     name: "shove",
-    play: (chain, target) => chain.play({ name: "shove", template: AutoMovieMotionHumanStageFight.shove, params: { target, hand: "right", hold: 0 } }),
+    play: (chain, target) => chain.play({ name: "shove", template: AutoMovieMotionHumanStageFight.shove, params: { target, hand: "right" } }),
     region: "sternum",
     hand: "right",
     surfaces: ["palm"],

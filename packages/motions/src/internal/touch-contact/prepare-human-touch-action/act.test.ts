@@ -159,6 +159,41 @@ describe("act", async (): Promise<void> => {
       for (const t of [(start + end) / 2, end, start]) check(t);
     });
 
+  test("a press with no hold leaves the partner at the instant it lands", (): void => {
+    // A press has no stroke, so an authored hold of 0 puts ready and relax
+    // on one instant, as the bar fight's shove plays it.
+    const partner: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
+      at: { x: 0, y: 0, z: 0.6 },
+      yaw: 180,
+    }).entry.posture;
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams> =
+      motionActionContext<IAutoMovieMotionHumanTouch.IParams>(
+        body,
+        { kind: "press", hand: "right", effector: "palm", hold: 0, target: { kind: "person", subject: "b", region: "sternum" } },
+        { partners: [{ subject: "b", body, plan: { end: 6, events: [], contacts: [], posture: (): IAutoMovieMotionHumanPosture => partner } }] },
+      );
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(preparePaceHumanMotion(
+      (input: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanTouch.touch> =>
+        AutoMovieMotionHumanTouch.touch({ ...input, params: context.params }),
+    )(context).motion);
+    const [ready, relax] = ["ready", "relax"].map((name: string): number =>
+      plan.events.find((event: typeof plan.events[number]): boolean => event.name === name)!.time,
+    ) as [number, number];
+    assert.equal(ready, relax);
+    assert.ok(0 < ready && relax < plan.end);
+    const display: ReturnType<typeof motionActionContext.prepareDisplay> = motionActionContext.prepareDisplay(body);
+    const surface = body.surfaces.regions.sternum;
+    const site: IAutoMovieVector3 = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(
+      display(partner).bones[AutoMovieCoreBoneIndex[surface.bone]]!,
+    );
+    const posture: IAutoMovieMotionHumanPosture =
+      AutoMovieMotionHumanEvaluator.prepareRead(body, plan)(ready, [], undefined, context.entry.posture);
+    const palm: IAutoMovieVector3 =
+      AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "palm", "flat")(display(posture).bones).point;
+    const gap: number = AutoMovieCoreVector3.distance(palm, site);
+    assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `${gap} m from the sternum at ${ready} s`);
+  });
+
   function perform(params: IAutoMovieMotionHumanTouch.IParams): AutoMovieMotionHumanPerformance {
     return new AutoMovieMotionHumanPerformance({
       seed: "own-arm",

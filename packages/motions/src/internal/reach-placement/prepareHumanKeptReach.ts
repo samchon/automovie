@@ -29,6 +29,7 @@ import { observeStrokeGoal } from "../repeat-placement/observeStrokeGoal";
 import { canRepaceHumanReach } from "./canRepaceHumanReach";
 import type { IPartnerOverlap } from "./prepare-human-kept-reach-admission/IPartnerOverlap";
 import type { IKeptReach } from "./prepare-human-kept-reach/IKeptReach";
+import { prepareKeptSiteMiss } from "./prepare-human-kept-reach/prepareKeptSiteMiss";
 import { prepareHumanReachPartnerClearance } from "./prepareHumanReachPartnerClearance";
 
 /** Plan clearance over the swept arm, then play the joints that were checked. */
@@ -207,28 +208,37 @@ export function prepareHumanKeptReach(
   let played: IAutoMovieMotionHumanArmTrajectory.Played = planned.value[0]!;
   if (partner !== undefined) {
     const admit: ReturnType<typeof partner.admission> = partner.admission(side);
+    const { held }: IKeptReach = props;
+    const missAt: ReturnType<typeof prepareKeptSiteMiss> | undefined =
+      onPartner === undefined || held === undefined
+        ? undefined
+        : prepareKeptSiteMiss(context.body, side);
     for (let attempt = 0;; ++attempt) {
+      const misses: ISiteMiss[] = [];
       const admitted: ReturnType<typeof admit> = admit(
         refined,
         (t: number): Observation => {
           const measured: Observation = stations.get(t) ?? lower(t);
           if (!measured.success) return measured;
           const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(t);
-          return { ...measured, value: write(measured.value, arm, arm.digits) };
+          const displayed: IAutoMovieMotionHumanPosture = write(
+            measured.value, arm, arm.digits,
+          );
+          if (missAt !== undefined && t >= held!.start && t <= held!.end) {
+            const asked: Goal = observeStrokeGoal(props.goal, measured.value, t);
+            if (!asked.success) return asked;
+            const depth: number = missAt(displayed, asked.value);
+            if (depth > AutoMovieCoreFilmTolerance.SITE)
+              misses.push({ time: t, depth });
+          }
+          return { ...measured, value: displayed };
         },
         passing === undefined ? undefined : props.keep.clearance,
       );
       if (!admitted.success) return withContactWarnings(admitted, { warnings });
       if (admitted.warnings !== undefined) warnings.push(...admitted.warnings);
       const overlap: readonly IPartnerOverlap[] = admitted.value;
-      if (overlap.length === 0) break;
-      const worst: IPartnerOverlap = overlap.reduce(
-        (a: IPartnerOverlap, b: IPartnerOverlap): IPartnerOverlap =>
-          a.depth >= b.depth ? a : b,
-      );
-      // Insert only the deepest sample per contiguous overlap run (AutoKnots,
-      // Vitenti et al. 2024) rather than every quarter-frame sample, preventing
-      // repeated 4x grid subdivision from exploding the waypoint count.
+      if (overlap.length === 0 && misses.length === 0) break;
       const knots: Set<number> = new Set(refined.knots);
       let changed: boolean = false;
       const seen: IPartnerOverlap[] = [];
@@ -255,20 +265,19 @@ export function prepareHumanKeptReach(
         knots.add(hit.time);
         changed = true;
       }
-      const runGap: number = HUMAN_ARM_TRAJECTORY_STEP / 2;
-      let peak: IPartnerOverlap = overlap[0]!;
-      let lastTime: number = peak.time;
-      for (let i: number = 1; i < overlap.length; ++i) {
-        const current: IPartnerOverlap = overlap[i]!;
-        if (current.time - lastTime > runGap) {
-          constrain(peak);
-          peak = current;
-        } else if (current.depth > peak.depth) {
-          peak = current;
-        }
-        lastTime = current.time;
+      for (const peak of peaks(overlap)) constrain(peak);
+      // The waypoints meet the site, but the curve through them also carries
+      // the approach and the return and can leave a moving site between two.
+      // MoveIt 2 5399d2990c, cartesian_interpolator.cpp,
+      // `validateAndImproveInterval`: fit the arm inside the missed interval.
+      // One curve joins every waypoint, so the next pass reads the whole hold
+      // again. A miss at a waypoint gains nothing from another one there.
+      misses.sort((a: ISiteMiss, b: ISiteMiss): number => a.time - b.time);
+      for (const { time } of peaks(misses)) {
+        if (knots.has(time)) continue;
+        knots.add(time);
+        changed = true;
       }
-      constrain(peak);
       // Even an existing waypoint can acquire a new displayed pair.
       if (attempt === 2 || !changed) {
         // A measured collision rules out the displayed candidate only.
@@ -276,6 +285,24 @@ export function prepareHumanKeptReach(
         const stopped = !changed
           ? "the overlap supplied no new clearance constraint"
           : "the clearance refinement budget ran out";
+        if (overlap.length === 0) {
+          const miss: ISiteMiss = deepest(misses);
+          const lost: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
+            kind: "reach",
+            axis: "region",
+            value: miss.depth,
+            feasible: {
+              kind: "range",
+              minimum: 0,
+              maximum: AutoMovieCoreFilmTolerance.SITE,
+              unit: "m",
+            },
+            reason: `the displayed hand leaves its site on the partner by ${(miss.depth * 1000).toFixed(1)} mm at ${miss.time.toFixed(3)} s`,
+            fix: "stage the body nearer the touched side or slow the partner during the hold",
+          }, context.offset + miss.time);
+          return warnings.length === 0 ? lost : { ...lost, warnings };
+        }
+        const worst: IPartnerOverlap = deepest(overlap);
         const failed: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
           kind: "reach",
           axis: "region",
@@ -318,4 +345,32 @@ export function prepareHumanKeptReach(
       },
     },
   };
+}
+
+/** How far the displayed hand lies from its site at one sample, metres. */
+interface ISiteMiss {
+  time: number;
+  depth: number;
+}
+
+function deepest<T extends ISiteMiss>(samples: readonly T[]): T {
+  return samples.reduce((a: T, b: T): T => a.depth >= b.depth ? a : b);
+}
+
+/**
+ * The deepest sample per contiguous run (AutoKnots, Vitenti et al. 2024)
+ * rather than every quarter-frame sample, preventing repeated 4x grid
+ * subdivision from exploding the waypoint count.
+ */
+function peaks<T extends ISiteMiss>(samples: readonly T[]): T[] {
+  const runGap: number = HUMAN_ARM_TRAJECTORY_STEP / 2;
+  const out: T[] = [];
+  let last: number = -Infinity;
+  for (const current of samples) {
+    if (current.time - last > runGap) out.push(current);
+    else if (current.depth > out[out.length - 1]!.depth)
+      out[out.length - 1] = current;
+    last = current.time;
+  }
+  return out;
 }
