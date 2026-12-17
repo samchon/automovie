@@ -433,4 +433,88 @@ describe("compileModelDeclaration", () => {
   it("reports the same model for the same declaration", () => {
     assert.deepEqual(compile(), compile());
   });
+
+  it("covers three repeated thirds of a crown across its bands", () => {
+    const steps: number[] = [0, 1, 2, 3, 4, 5, 6].map((k) => k / 6);
+    for (const height of steps.map((t) => 1.524 + t * (6.096 - 1.524)))
+      for (const width of steps.map((t) => 1.524 + t * (4.572 - 1.524))) {
+        const base: number = 0.08 * height;
+        const middle: number = (base + height) / 2;
+        const across: number = width / 2;
+        const { parts } = compile({
+          parts: [
+            {
+              id: "third",
+              opacity: 0,
+              shape: {
+                type: "ellipsoid",
+                radii: { x: across, y: (height - base) / 2, z: across },
+                latitudes: 6,
+                longitudes: 6,
+                arc: { from: 30, to: 150 },
+              },
+            },
+            {
+              id: "stem",
+              shape: {
+                type: "strut",
+                radius: 0.01 * width,
+                from: { part: null, reach: { z: 0.06 * across } },
+                to: { part: null, reach: { y: middle, z: 0.4 * across } },
+              },
+            },
+            {
+              id: "crown",
+              shape: {
+                type: "skin",
+                tubes: [
+                  {
+                    type: "cover",
+                    parts: [0, 1, 2].map((k) => `third-${k}`),
+                    bones: [0, 1, 2].map((k) => `stem-${k}`),
+                  },
+                ],
+              },
+            },
+          ],
+          repeats: [
+            {
+              parts: ["third", "stem"],
+              at: { part: null, turn: { y: 60 } },
+              course: { type: "circle" },
+              count: 3,
+              joints: [
+                {
+                  id: "stem",
+                  kind: "hinge",
+                  at: {
+                    part: "stem",
+                    align: { y: "min" },
+                    axes: "model",
+                    facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
+                  },
+                  carries: ["stem", "third"],
+                  rides: null,
+                  travel: 90,
+                  reverse: 90,
+                },
+              ],
+            },
+          ],
+          connections: [
+            {
+              parent: { part: null, reach: { y: middle } },
+              child: { part: "third" },
+            },
+          ],
+          joints: [],
+          physics: { mass: 7, material: "wood" },
+        });
+        const crown: IAutoMovieCompiledModel["parts"][number] = parts.find(
+          ({ id }) => id === "crown",
+        )!;
+        assert.ok(crown.geometry.type === "mesh", `${height} by ${width}`);
+        assert.deepEqual(crown.geometry.mesh.partSkin!.joints.length, 3);
+      }
+  });
 });
