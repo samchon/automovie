@@ -17,6 +17,7 @@ import { createGarmentError } from "../garment-cut/createGarmentError";
 import { prepareGarmentFabric } from "../garment-fabric/prepareGarmentFabric";
 import type { IGarmentLevel } from "../garment-newton/IGarmentLevel";
 import { minimizeGarment } from "../garment-newton/minimizeGarment";
+import { garmentLeftAxis } from "../garment-wearer/garmentLeftAxis";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
 import type { IOpenGarment } from "./IOpenGarment";
@@ -74,6 +75,9 @@ export function wearGarment(
     reject("stretch", stretch, "a stretch limit is not negative");
   if (![at.x, at.y, at.z].every(Number.isFinite)) reject("at", at, "a place is finite");
   if (!topology || errors.length) return { success: false, value: null, errors };
+  // The quarters were measured against the same axis.
+  const left = garmentLeftAxis(wearer.joints, "pelvis");
+  if (!left.success) return refuse(left.errors);
 
   const prepared = prepareGarmentFabric(topology, pattern, fabric);
   if (!prepared.success) return refuse(prepared.errors);
@@ -87,7 +91,7 @@ export function wearGarment(
   const open: IOpenGarment = openGarmentSeams(topology, fabric.density);
   const pieces = prepareGarmentFabric(open.topology, pattern, fabric);
   if (!pieces.success) return refuse(pieces.errors);
-  const placed: Float64Array = placeGarment(topology, cut.placements, at);
+  const placed: Float64Array = placeGarment(topology, cut.placements, at, left.value);
   // Contact keeps each particle on its side of the skin, so it starts outside.
   const winding = createMeshWindingQuery({
     positions: Array.from(wearer.positions),

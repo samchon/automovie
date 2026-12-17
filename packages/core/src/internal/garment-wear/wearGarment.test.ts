@@ -213,7 +213,14 @@ function sew(
 describe("wearGarment", () => {
   it("stands each piece at its place and joins both sides midway", () => {
     const { topology, placements } = cut();
-    const positions = placeGarment(topology!, placements, support.at);
+    const positions = placeGarment(topology!, placements, support.at, { x: 1, y: 0, z: 0 });
+    // A wearer facing +X has the left along -Z.
+    const turned = placeGarment(topology!, placements, { x: 2, y: 1, z: 3 }, { x: 0, y: 0, z: -1 });
+    for (let i: number = 0; i < positions.length; i += 3) {
+      assert.ok(nclose(turned[i]!, 2 + positions[i + 2]!, 1e-15));
+      assert.ok(nclose(turned[i + 1]!, positions[i + 1]!, 1e-15));
+      assert.ok(nclose(turned[i + 2]!, 3 - positions[i]!, 1e-15));
+    }
     const { stitches, topology: open } = openGarmentSeams(topology!, fabric.density);
     const joined = closeGarmentSeams(topology!, positions);
     for (const [i, { x, y }] of topology!.flat.entries()) {
@@ -291,8 +298,50 @@ describe("wearGarment", () => {
     // The post reaches through the front, or holds the whole garment.
     assert.deepEqual(refused(sewn, { wearer: post(0.2) }), ["pieces[front].placement"]);
     assert.deepEqual(refused(sewn, { wearer: post(0.25) }), ["at"]);
+    // One hip alone does not tell which way the wearer faces.
+    assert.deepEqual(refused(sewn, {
+      wearer: { ...support.wearer, joints: { leftUpperLeg: { x: 0.05, y: 0.9, z: 0 } } },
+    }), ["joints"]);
     // A tube 0.6 around cannot close about a post 0.69 around without stretching.
     assert.deepEqual(refused(sewn, { wearer: post(0.11) }), ["stretch"]);
+  });
+
+  it("needs less stretch at the sides of a waist drawn square to them", () => {
+    // FreeSewing 8a8de5a271 (MIT), `designs/penelope/src/shape.mjs` `BuildMainShape`:
+    // the side of the waist lies 0.0615 of the seat's depth higher than the middle
+    // and the curve leaves it square to the side seam.
+    const [waist, hip, depth]: readonly number[] = [0.17, 0.225, 0.2];
+    const extension = (rise: number): number => {
+      const lean: number = Math.atan2(hip! - waist!, depth! + rise);
+      const handle: number = waist! / 4;
+      const inner = { x: waist! - handle * Math.cos(lean), y: rise - handle * Math.sin(lean) };
+      const fit = wearGarment(cut({
+        ...declaration,
+        pieces: declaration.pieces.map((piece) => ({
+          ...piece,
+          runs: [
+            {
+              id: "waist", from: { x: waist!, y: rise }, allowance: 0, opening: "waist",
+              ...(rise ? { bend: [inner, { x: hip! / 3, y: 0 }] as const, segments: 8 } : {}),
+            },
+            ...(rise ? [{
+              id: "waist.other", from: { x: 0, y: 0 }, allowance: 0, opening: "waist",
+              bend: [{ x: -hip! / 3, y: 0 }, { x: -inner.x, y: inner.y }] as const, segments: 8,
+            }] : []),
+            { id: "left", from: { x: -waist!, y: rise }, allowance: 0 },
+            { id: "hem", from: { x: -hip!, y: -depth! }, allowance: 0, opening: "hem" },
+            { id: "right", from: { x: hip!, y: -depth! }, allowance: 0 },
+          ],
+        })),
+      }), {
+        ...support, stretch: 1,
+        wearer: body(24, [[0, 0.75, 0.15, 0.15, 0.15], [0, 1, 0.1, 0.1, 0.1], [0, 1.1, 0.1, 0.1, 0.1]]),
+      });
+      assert.ok(fit.success, JSON.stringify(fit));
+      return fit.value.extension;
+    };
+    const [straight, curved] = [extension(0), extension(0.0615 * depth!)];
+    assert.ok(curved! < straight!, `${curved} of ${straight}`);
   });
 
   it("rests trousers of four quarters on a trunk with two legs", () => {

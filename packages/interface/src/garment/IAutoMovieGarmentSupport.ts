@@ -2,7 +2,11 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 import type { IAutoMovieGarmentWearer } from "../human/skin/IAutoMovieGarmentWearer";
 import type { IAutoMovieGarmentFabric } from "./IAutoMovieGarmentFabric";
 
-/** What a cut garment is worn on, in metres with `+Y` up and `+Z` forward. */
+/**
+ * What a cut garment is worn on, in metres with `+Y` up. The pieces stand about
+ * the wearer as its hip joints face, or with the front along `+Z` and the left
+ * along `+X` for a stand without joints.
+ */
 export interface IAutoMovieGarmentSupport {
   /** The body or stand that bears the cloth, without moving. */
   readonly wearer: IAutoMovieGarmentWearer;
