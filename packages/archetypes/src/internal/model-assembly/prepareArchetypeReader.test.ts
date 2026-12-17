@@ -4,6 +4,11 @@ import { test } from "vitest";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeTable as Table } from "../../furniture/AutoMovieArchetypeTable";
 import { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovieArchetypeCar";
+import type { ICarDraw } from "../road-vehicle-geometry/ICarDraw";
+import type { ICarSnapshot } from "../road-vehicle-geometry/ICarSnapshot";
+import { prepareCarSnapshot } from "../road-vehicle-geometry/prepareCarSnapshot";
+import { readCarOutput } from "../road-vehicle-geometry/readCarOutput";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import type { ITableSnapshot } from "../table-geometry/ITableSnapshot";
 import { prepareTableSnapshot } from "../table-geometry/prepareTableSnapshot";
 import { readTableOutput } from "../table-geometry/readTableOutput";
@@ -49,6 +54,30 @@ test("publishes only requested part masses on a successful read of this edit", (
   assert.equal(next.read(top).value, changed.value);
   assert.equal(reads, 6);
   assert.deepEqual(calls, ["top", "top", "absent", "absent", "top"]);
+});
+
+test("every car part is allocated once however often and in whatever order it is read", (): void => {
+  for (const kind of Car.KINDS) {
+    const calls: string[] = [];
+    const view: Car.IView = prepareArchetypeReader<
+      Car.IParams, ICarDraw["fields"], ICarSnapshot, Car.Affordance, Car.Dimension
+    >(
+      (params) => ({ ...params }),
+      prepareCarSnapshot,
+      (candidate, fields, request, partMass) =>
+        readCarOutput(candidate, fields, request, (part, resolve) =>
+          partMass(part, (name) => {
+            calls.push(name);
+            return resolve(name);
+          })),
+    ).edit({ kind }, 42);
+    const direct: Car.IOutputs["model"] = requireArchetypeFixture(Car.create({ kind }, 42));
+    const ids: string[] = direct.parts.map(({ id }) => id);
+    for (const order of [ids, ids.slice().reverse(), ids])
+      for (const part of order)
+        assert.equal(requireArchetypeFixture(view.read({ type: "partMass", part })), direct.masses[part]);
+    assert.deepEqual(calls, ids);
+  }
 });
 
 test("interleaved readers keep separate generations and admit a rejected edit once", (): void => {
