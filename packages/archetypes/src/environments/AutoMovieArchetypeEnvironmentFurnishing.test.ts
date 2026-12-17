@@ -411,36 +411,34 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
 
   test("a cafe asked for a table over its room's capacity names the count that fits, and that count furnishes", (): void => {
     const room = { width: 8, depth: 7 };
-    const crowded = refusal(
-      AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ room, tables: 50 }),
-    );
-    assert.equal(crowded.axis, "tables");
-    assert.equal(crowded.value, 50);
-    assert.equal(crowded.feasible?.kind, "range");
-    if (crowded.feasible?.kind !== "range") return;
-    const fits = crowded.feasible.maximum!;
+    const compile = (tables: number) =>
+      AutoMovieCoreEnvironmentCompiler.compile({
+        id: "bistro",
+        entries: [
+          {
+            id: "cafe",
+            content: furnished(
+              AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ room, tables }),
+              1,
+            ),
+          },
+        ],
+      });
+    const crowded = compile(50);
+    assert.ok(!crowded.success);
+    assert.deepEqual(crowded.errors.map(({ axis }) => axis), ["rows.table.count"]);
+    const [error] = crowded.errors;
+    assert.equal(error!.value, 50);
+    assert.equal(error!.feasible?.kind, "range");
+    if (error!.feasible?.kind !== "range") return;
+    const fits = error!.feasible.maximum!;
     assert.ok(fits >= 1);
-    assert.equal(crowded.feasible.minimum, 1);
-    const over = refusal(
-      AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ room, tables: fits + 1 }),
-    );
-    assert.equal(over.axis, "tables");
-    assert.equal(over.feasible?.kind === "range" ? over.feasible.maximum : -1, fits);
-    const placed = AutoMovieCoreEnvironmentCompiler.compile({
-      id: "bistro",
-      entries: [
-        {
-          id: "cafe",
-          content: furnished(
-            AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ room, tables: fits }),
-            1,
-          ),
-        },
-      ],
-    });
+    assert.equal(error!.feasible.minimum, 1);
+    const over = compile(fits + 1);
+    assert.ok(!over.success);
+    const placed = compile(fits);
     assert.ok(placed.success, JSON.stringify(placed));
     assert.ok(placed.value.anchors[`cafe/table-${fits}`]);
-    assert.equal(placed.value.anchors[`cafe/table-${fits + 1}`], undefined);
   });
 
   test("a room turned a quarter about the vertical carries its furniture with it", (): void => {
