@@ -7,6 +7,7 @@ import { climbFeatures } from "./climbFeatures";
 import { expressiveFeatures } from "./expressiveFeatures";
 import { drillFeatures } from "./drillFeatures";
 import { gazeFeatures } from "./gazeFeatures";
+import { armWrestleFeatures } from "./armWrestleFeatures";
 import { grapplingFeatures } from "./grapplingFeatures";
 import { everydayFeatures } from "./everydayFeatures";
 import { jugglingFeatures } from "./jugglingFeatures";
@@ -122,6 +123,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["strike", strikeFeatures],
     ["lead", leadFeatures],
     ["grappling", grapplingFeatures],
+    ["armWrestle", armWrestleFeatures],
     ["finger", fingerFeatures],
     ["reachArm", reachArmFeatures],
   ].map(([family, list]) => listFamily(family as string, list as Family));
