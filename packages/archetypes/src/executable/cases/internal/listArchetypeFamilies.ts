@@ -115,6 +115,23 @@ export function listArchetypeFamilies(): Readonly<
       listed[`${name}/${key}`] = {
         create: (params, seed) =>
           value.create({ ...base, ...choice, ...params }, seed),
+        alternatives: modelFormsOf(value, key, { ...base, ...choice }),
+        excludes: (form, dimension, figure) => {
+          const range = (
+            value as {
+              MODELS?: {
+                ranges?: Record<
+                  string,
+                  Record<string, { minimum: number; maximum: number }>
+                >;
+              };
+            }
+          ).MODELS?.ranges?.[form]?.[dimension];
+          return (
+            range !== undefined &&
+            (figure < range.minimum || range.maximum < figure)
+          );
+        },
         consumers: consumerOf(name, value),
         BANDS: (nested ? bands[key] : bands) as Record<
           string,
@@ -123,6 +140,37 @@ export function listArchetypeFamilies(): Readonly<
       };
   }
   return listed;
+}
+
+/**
+ * One form for each read model of a kind whose family states its models'
+ * figures (`MODELS.figures`): a model leaves free the dimensions its figures do
+ * not give, so each dimension's bounds are checked where some model leaves it
+ * free.
+ */
+function modelFormsOf(
+  family: {
+    create: (
+      params?: Record<string, unknown>,
+      seed?: number,
+    ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>;
+  },
+  kind: string,
+  base: Record<string, unknown>,
+): IArchetypeFamily["alternatives"] {
+  const models: Record<string, unknown> | undefined = (
+    family as {
+      MODELS?: { figures?: Record<string, Record<string, unknown>> };
+    }
+  ).MODELS?.figures?.[kind];
+  if (models === undefined) return undefined;
+  return Object.fromEntries(
+    Object.keys(models).map((model: string) => [
+      model,
+      (params?: Record<string, unknown>, seed?: number) =>
+        family.create({ ...base, model, ...params }, seed),
+    ]),
+  );
 }
 
 function alternativesOf(

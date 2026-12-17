@@ -26,13 +26,26 @@ export function inspectArchetypeFamilyBands(
       if (!(band.minimum < band.maximum)) return [];
       const findings: string[] = [];
       let moves: boolean = false;
+      let fixed: boolean = false;
       for (const [form, create] of forms) {
         const bodies: string[] = [];
         for (const value of [band.minimum, band.maximum]) {
+          if (form !== "" && family.excludes?.(form, dimension, value)) {
+            fixed = true;
+            continue;
+          }
           const where: string = `${dimension} at ${value}${form === "" ? "" : ` (${form})`}`;
           const built: AutoMovieArchetype.IAdmission<AutoMovieArchetype> =
             create({ [dimension]: value }, 1);
           if (!built.success) {
+            // A read model fixes some dimensions: the family refuses a value
+            // for one with the model's own figure as the reason, and that
+            // refusal is its promise, not a finding. The dimension is checked
+            // in each form whose model leaves it free.
+            if (fixedByModel(built)) {
+              fixed = true;
+              continue;
+            }
             findings.push(
               `${where} is refused: ${explainArchetypeRefusal(built)}`,
             );
@@ -47,12 +60,23 @@ export function inspectArchetypeFamilyBands(
         }
         if (bodies.length === 2 && bodies[0] !== bodies[1]) moves = true;
       }
-      if (!moves && forms.length > 0 && findings.every(notRefusal))
+      if (!moves && !fixed && forms.length > 0 && findings.every(notRefusal))
         findings.push(
           `${dimension} from ${band.minimum} to ${band.maximum} changes no extent, mass, joint, site, part or consumer`,
         );
       return findings;
     },
+  );
+}
+
+/** Whether every reason of a refusal names a model's own figure. */
+function fixedByModel(
+  refused: AutoMovieArchetype.IAdmission<AutoMovieArchetype>,
+): boolean {
+  return (
+    !refused.success &&
+    (refused.errors ?? []).length > 0 &&
+    (refused.errors ?? []).every((error) => /'s own figure, /.test(error.reason))
   );
 }
 

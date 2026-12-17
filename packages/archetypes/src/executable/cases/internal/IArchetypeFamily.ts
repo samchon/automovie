@@ -21,6 +21,13 @@ export interface IArchetypeFamily {
   alternatives?: Readonly<Record<string, IArchetypeFamily["create"]>>;
 
   /**
+   * Whether an alternative form's read model states a range that excludes a
+   * value of a dimension, so the form refuses it by its own contract and the
+   * dimension is checked in the forms that admit it.
+   */
+  excludes?: (form: string, dimension: string, value: number) => boolean;
+
+  /**
    * What else a model's published dimensions decide, read through the family's
    * own consumer: a swing's seat, a door's hinge resistance. Absent when the
    * model alone shows every dimension.
