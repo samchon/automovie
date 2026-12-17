@@ -119,6 +119,56 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
         ],
       }),
     ),
+    {
+      // The body is carried from standing onto hands and knees: the hands and
+      // knees bear where the second stance holds, and the feet bear no more.
+      name: "terrain-support-all-fours",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "support",
+        template: AutoMovieMotionHumanTerrain.support,
+        params: {
+          stances: [
+            {
+              contacts: [
+                { part: "leftFoot", kind: "bear" },
+                { part: "rightFoot", kind: "bear" },
+              ],
+              event: "standing",
+            },
+            {
+              contacts: [
+                { part: "leftHand", kind: "bear" },
+                { part: "rightHand", kind: "bear" },
+                { part: "leftKnee", kind: "bear" },
+                { part: "rightKnee", kind: "bear" },
+              ],
+              event: "allFours",
+            },
+          ],
+        },
+      }).node,
+      promises: [
+        { type: "order", instants: ["standing", "allFours"] },
+        // A knee bears through its lower leg.
+        ...(["leftHand", "rightHand", "leftLowerLeg", "rightLowerLeg"] as const).map(
+          (part): IMotionFeaturePromise => ({
+            type: "contact",
+            part,
+            open: true,
+            during: { type: "at", instants: ["allFours"] },
+          }),
+        ),
+        ...(["leftFoot", "rightFoot"] as const).map(
+          (part): IMotionFeaturePromise => ({
+            type: "contact",
+            part,
+            open: false,
+            during: { type: "at", instants: ["allFours"] },
+          }),
+        ),
+      ],
+    },
   ];
 }
 
