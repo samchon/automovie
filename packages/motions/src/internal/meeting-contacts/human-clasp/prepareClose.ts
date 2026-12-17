@@ -51,7 +51,7 @@ export function prepareClose(
     two.body,
   );
   const closeOne: ReturnType<typeof prepareCloseHumanGrip> =
-    prepareCloseHumanGrip(one.body, side, "power");
+    prepareCloseHumanGrip(one.body, side, "power", "partner");
   const readTwo: ReturnType<typeof preparePoseBones> = preparePoseBones(
     two.body,
     requested,
@@ -67,7 +67,7 @@ export function prepareClose(
     one.body,
   );
   const closeTwo: ReturnType<typeof prepareCloseHumanGrip> =
-    prepareCloseHumanGrip(two.body, side, "power");
+    prepareCloseHumanGrip(two.body, side, "power", "partner");
   const readOne: ReturnType<typeof preparePoseBones> = preparePoseBones(
     one.body,
     requested,

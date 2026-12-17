@@ -52,6 +52,7 @@ import { prepareThumbOpposition } from "./prepareThumbOpposition";
  * Parameter body: The body.
  * Parameter side: The hand.
  * Parameter kind: The grip kind.
+ * Parameter target: Whether the colliders describe an object or a partner.
  * Returns: The reader of the closed finger angles of that hand and each closing
  * digit's final gap to the object, metres, at the hand's planned world frame
  * (its wrist joint and its rotation from rest), the object's colliders in the
@@ -63,6 +64,7 @@ export function prepareCloseHumanGrip(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   kind: AutoMovieGripKind,
+  target: "object" | "partner" = "object",
 ): (
   hand: IAutoMovieMotionHumanHand.IWrist,
   colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
@@ -89,13 +91,17 @@ export function prepareCloseHumanGrip(
       left ? AutoMovieCoreBoneIndex.leftHand : AutoMovieCoreBoneIndex.rightHand
     ]!;
   const rows: readonly IRow[] = prepareRows(body, side, kind, neutral);
+  // A partner's forearm can look like a bar. The digits must close on
+  // the whole offered hand and forearm, preserving every measured gap.
+  const barWrap: boolean =
+    target === "object" && (kind === "power" || kind === "two-hand");
   // A slab held against the palm keeps the digits behind its far face; a
   // pinch or a hook takes a plate between digits on both its faces, so its
   // far face is where a digit closes (a shoe's heel counter pinched across
   // its wall). The grips that hold an object against the palm are the power
   // grip and the two-hand hold, each hand of which grips as a power grip.
   const faces: ReturnType<typeof prepareFarFaces> | undefined =
-    kind === "power" || kind === "two-hand"
+    barWrap
       ? prepareFarFaces(
           rest.worldPosition,
           AutoMovieCoreVector3.add(
@@ -130,13 +136,12 @@ export function prepareCloseHumanGrip(
     moved: readonly IAutoMovieCurlChainUntilContact.ICollider[],
     from: IAutoMovieMotionHumanPosture["joints"],
   ) => IAutoMovieMotionHumanPosture["joints"] =
-    kind === "power" || kind === "two-hand"
+    barWrap
       ? prepareWrapStart(body, side, rest, neutral)
       : (
           _moved: readonly IAutoMovieCurlChainUntilContact.ICollider[],
           from: IAutoMovieMotionHumanPosture["joints"],
         ): IAutoMovieMotionHumanPosture["joints"] => from;
-  const barWrap: boolean = kind === "power" || kind === "two-hand";
   let oppose: ReturnType<typeof prepareThumbOpposition> | undefined;
   return (
     hand: IAutoMovieMotionHumanHand.IWrist,
