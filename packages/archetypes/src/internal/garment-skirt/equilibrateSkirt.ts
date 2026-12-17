@@ -4,6 +4,7 @@ import type { ISkirtPlane } from "./ISkirtPlane";
 import type { ISkirtPrediction } from "./ISkirtPrediction";
 import type { ISkirtRefresh } from "./ISkirtRefresh";
 import type { ISkirtRest } from "./ISkirtRest";
+import type { ISkirtRestart } from "./ISkirtRestart";
 import { inspectSkirt } from "./inspectSkirt";
 import { prepareSkirtContact } from "./prepareSkirtContact";
 import { prepareSkirtProjection } from "./prepareSkirtProjection";
@@ -29,7 +30,7 @@ export function equilibrateSkirt(
   guard: number,
   loads?: Float64Array,
   prediction?: ISkirtPrediction,
-): Skirt.Result<ISkirtRefresh | ISkirtRest> {
+): Skirt.Result<ISkirtRefresh | ISkirtRest | ISkirtRestart> {
   const { masses } = cut.topology;
   const { steps, iterations, speed } = settings;
   const gravity: number = 9.80665;
@@ -99,7 +100,23 @@ export function equilibrateSkirt(
     // As in Codim-IPC's shell line search, reject an invalid trial before
     // committing any motion. In particular a momentum overshoot need not
     // invalidate a physically feasible drape.
-    if (inspectSkirt(cut.topology, next) !== null) {
+    const face: number | null = inspectSkirt(cut.topology, next);
+    if (face !== null) {
+      // The extrapolation across a support change can enter a fold
+      // that ordinary descent cannot leave. First restart momentum and
+      // shorten the step as usual. Only abandon this path if even a
+      // plain step within the coordinate guard reverses the same sheet.
+      if (origin && prediction && !accelerated && !verify) {
+        const { particles, indices } = cut.topology;
+        let movement: number = 0;
+        for (let j: number = 3 * face; j < 3 * face + 3; ++j) {
+          const i: number = 3 * particles[indices[j]!]!;
+          movement = Math.max(movement, Math.hypot(next[i]! - p[i]!,
+            next[i+1]! - p[i+1]!, next[i+2]! - p[i+2]!));
+        }
+        if (movement <= guard)
+          return { success: true, value: { type: "restart", face, steps: Math.ceil(n / iterations) } };
+      }
       backtrack();
       continue;
     }

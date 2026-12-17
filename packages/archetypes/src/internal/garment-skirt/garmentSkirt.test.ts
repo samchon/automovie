@@ -392,6 +392,27 @@ test("the skin and prescribed band share the weight of an orthotropic skirt", ()
   assert.ok(pin.y > 0);
 });
 
+test("an oval hip can settle without pushing a fold through its outward winding", () => {
+  const cut = admitted(Skirt.draft(input));
+  const support = { ...hanger, wearer: wearer(0.014, 0.103, 1.12) };
+  const { steps, iterations, speed, stretch } = settings;
+  const fabric = { id: "control", density: input.density, thickness: 0.001,
+    warp: 800, weft: 400, shear: 50, bending: 0.00001, damping: 0 };
+  // The predicted fold stalls before equilibrium. A shorter run must
+  // charge that attempt even if the fresh descent would fit by itself.
+  const budget: number = 550;
+  const short = Skirt.wear(cut, support, { steps: budget, iterations, speed, stretch, fabric });
+  assert.ok(!short.success && short.value === null);
+  const evidence = short.errors.find((error) => error.path === "steps")?.value;
+  assert.partialDeepStrictEqual(evidence, { budget, spent: budget });
+  const fit = admitted(Skirt.wear(cut, support, { steps, iterations, speed, stretch, fabric }));
+  assert.ok(fit.steps <= steps && fit.stretch <= stretch && fit.speed <= speed);
+  assert.ok(fit.skin.contacts > 0);
+  assert.ok(fit.skin.nearest !== null && fit.skin.nearest >= support.clearance);
+  assert.ok(nclose(fit.reaction + fit.skin.vertical, fit.mass * 9.80665,
+    fit.mass * speed / Math.sqrt(input.length / 9.80665)));
+});
+
 test("an exhausted skin correction distinguishes the last local fit from the global budget", () => {
   const cut = admitted(Skirt.draft(input));
   const { iterations, speed, stretch } = settings;

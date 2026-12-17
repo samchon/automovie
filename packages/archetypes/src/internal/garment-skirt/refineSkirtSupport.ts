@@ -7,6 +7,7 @@ import type { ISkirtEdge } from "./ISkirtEdge";
 import type { ISkirtEnergy } from "./ISkirtEnergy";
 import type { ISkirtPrediction } from "./ISkirtPrediction";
 import type { ISkirtRelaxation } from "./ISkirtRelaxation";
+import type { ISkirtRestart } from "./ISkirtRestart";
 import { admitSkirtFit } from "./admitSkirtFit";
 import { checkSkirtSupport } from "./checkSkirtSupport";
 import { inspectSkirtStrain } from "./inspectSkirtStrain";
@@ -55,6 +56,10 @@ export function refineSkirtSupport(
   let skin: Skirt.ISkinBalance | undefined;
   let prediction: ISkirtPrediction | undefined;
   let history: ISkirtRelaxation | undefined;
+  // Retain the exact local coordinates of the certified threaded start.
+  // Subtracting the waist again from world coordinates can lose bits.
+  const seed: Float64Array = p.slice();
+  let restart: ISkirtRestart | undefined;
   // Measure only the last rejected equilibrium, and only on failure.
   function diagnose() {
     if (!last) return undefined;
@@ -83,9 +88,22 @@ export function refineSkirtSupport(
       if (error.path !== "steps" || !local || typeof local !== "object" ||
           !("steps" in local) || typeof local.steps !== "number") return error;
       return { ...error, value: {
-        budget: settings.steps, spent: steps + local.steps, local, last: diagnose(),
+        budget: settings.steps, spent: steps + local.steps, local, last: diagnose(), restart,
       } };
     }) };
+    if (result.value.type === "restart") {
+      // Discard the extrapolated branch, including its contacts. No
+      // further prediction crosses a support change, so this can happen
+      // only once. The new descent spends the remaining budget.
+      steps += result.value.steps;
+      restart = { ...result.value, steps };
+      p.set(seed);
+      accepted = entry;
+      pairs = initial.value.support!;
+      prediction = undefined;
+      history = undefined;
+      continue;
+    }
     const { positions: trial, steps: consumed } = result.value.type === "refresh" ? result.value : result.value.fit;
     steps += consumed;
     // A static Newton step is not a playback interval. Preserve the side
@@ -103,7 +121,7 @@ export function refineSkirtSupport(
         break;
       }
       if (++steps >= settings.steps) return { success: false, value: null, errors: [
-        ...path.errors, skirtError("steps", { budget: settings.steps, spent: steps, last: diagnose() },
+        ...path.errors, skirtError("steps", { budget: settings.steps, spent: steps, last: diagnose(), restart },
           "a clear trial within the step budget"),
       ] };
       full = false;
@@ -124,7 +142,7 @@ export function refineSkirtSupport(
     // A contact requery alone is not a gradient restart. Carry only the
     // predicted iterate through a fully accepted move. Rebuild the metric
     // and project it onto the new constraints before it can be accepted.
-    prediction = full && result.value.type === "refresh" ? result.value.prediction : undefined;
+    prediction = !restart && full && result.value.type === "refresh" ? result.value.prediction : undefined;
     if (!full || result.value.type === "refresh") {
       history = undefined;
       continue;
@@ -180,6 +198,6 @@ export function refineSkirtSupport(
       { cut, support, settings, loads });
   }
   return { success: false, value: null, errors: [skirtError("skin",
-    { budget: settings.steps, spent: steps, last: diagnose() },
+    { budget: settings.steps, spent: steps, last: diagnose(), restart },
     "normal support from the actual skin within the step budget")] };
 }

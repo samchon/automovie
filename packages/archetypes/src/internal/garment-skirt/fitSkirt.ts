@@ -191,7 +191,7 @@ export function fitSkirt(
   }
   const result = settleSkirt(cut, support, law, p, pins, edges, planes, contactGuard, loads);
   if (!result.success) return result;
-  if (result.value.type === "refresh")
+  if (result.value.type !== "settled")
     return { success: false, value: null, errors: [skirtError("support", support, "fixed support planes")] };
   const { fit } = result.value;
   const end: AutoMovieCoreGarmentContact.Result = inspect(fit.positions, true, !!loads);

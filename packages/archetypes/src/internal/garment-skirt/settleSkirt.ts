@@ -4,6 +4,7 @@ import type { ISkirtEnergy } from "./ISkirtEnergy";
 import type { ISkirtPlane } from "./ISkirtPlane";
 import type { ISkirtPrediction } from "./ISkirtPrediction";
 import type { ISkirtRefresh } from "./ISkirtRefresh";
+import type { ISkirtRestart } from "./ISkirtRestart";
 import type { ISkirtSettled } from "./ISkirtSettled";
 import { equilibrateSkirt } from "./equilibrateSkirt";
 import { inspectSkirt } from "./inspectSkirt";
@@ -32,7 +33,7 @@ export function settleSkirt(
   guard: number,
   loads?: Float64Array,
   prediction?: ISkirtPrediction,
-): Skirt.Result<ISkirtSettled | ISkirtRefresh> {
+): Skirt.Result<ISkirtSettled | ISkirtRefresh | ISkirtRestart> {
   const { topology } = cut;
   const { masses, seams, particles, rims } = topology;
   const { iterations, steps, speed } = settings;
@@ -42,7 +43,7 @@ export function settleSkirt(
   if ("inverse" in settings) {
     const rest = equilibrateSkirt(cut, support, settings, p, columns, planes, guard, loads, prediction);
     if (!rest.success) return rest;
-    if (rest.value.type === "refresh") return { success: true, value: rest.value };
+    if (rest.value.type !== "rest") return { success: true, value: rest.value };
     const { steps, speed, reaction, contactReaction, balance } = rest.value;
     return observe(steps, speed, reaction, contactReaction, balance);
   }
