@@ -16,6 +16,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { handover } from "../../action-placement/prepare-pace-human-motion/handover";
+import { results } from "../../action-placement/prepare-pace-human-motion/results";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
@@ -23,6 +25,7 @@ import type { IRideFootSample } from "./IRideFootSample";
 import { prepareHumanRideSeatedRide } from "./humanRideRide-operations/prepareHumanRideSeatedRide";
 import { placeRideFeetAdmit } from "./placeRideFeetAdmit";
 import { enteringBall } from "./placeRideFeetSupports-operations/enteringBall";
+import { prepareRideFootFrames } from "./prepareRideFootFrames";
 
 const normal: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
@@ -67,6 +70,121 @@ describe("prepareHumanRideSeatedRide", () => {
 });
 
 describe("placeRideFeetAdmit", () => {
+  test("reuses only unchanged leg fits and still refuses the first moved plate", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams> =
+      motionActionContext(body, { on: "deck", duration: 0.125 }, { offset: 2 });
+    const sides = ["left", "right"] as const;
+    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
+    const points = { left: enteringBall(context, "left"), right: enteringBall(context, "right") };
+    const posture: IAutoMovieMotionHumanPosture = { ...context.entry.posture, limbs: {} };
+    const feet: IPlaceRideFeetRideFoot[] = sides.map((side) => {
+      const foot = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
+      const contact = body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"].point;
+      posture.limbs[`${side}Leg`] = {
+        point: { ...foot.worldPosition },
+        rotation: foot.worldRotation,
+        bend: bones[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+        contact,
+        planted: true,
+      };
+      return {
+        side, contact, id: side,
+        at: () => assert.fail("the plate belongs to the same observation"),
+      };
+    });
+    let maps: number = 0;
+    const observed: IAutoMovieMotionHumanBody = {
+      ...body,
+      poseResolution: {
+        ...body.poseResolution,
+        prepareBones(requested) {
+          const demand = body.poseResolution.prepareBones(requested);
+          if (requested.length !== 2 || !requested.includes("leftFoot") ||
+              !requested.includes("rightFoot")) return demand;
+          return {
+            ...demand,
+            map(pose) {
+              ++maps;
+              return demand.map(pose);
+            },
+          };
+        },
+      },
+    };
+    const placement = handover(undefined, undefined, true);
+    const times: number[] = [];
+    const read = (t: number): IRideFootSample => {
+      times.push(t);
+      return { posture, film: context.offset + t, ...points };
+    };
+    const placed = placeRideFeetAdmit({ ...context, body: observed, handover: placement }, feet, read, 0);
+    assert.ok(placed.success);
+    assert.equal(maps, 4);
+    times.length = 0;
+    const bend = posture.limbs.leftLeg!.bend;
+    const settle = (t: number): IRideFootSample => {
+      // Reuse the same mutable posture. Only one sample changes a leg.
+      posture.limbs.leftLeg!.bend = t === 1 / 24 ? { ...bend, z: bend.z + 0.02 } : bend;
+      const sample: IRideFootSample = read(t);
+      return t < 2 / 24 ? sample : {
+        ...sample, right: { ...points.right, x: points.right.x + 0.02 },
+      };
+    };
+    const settled = placeRideFeetAdmit({
+      ...context, body: observed, settled: true, handover: handover(results(placement)),
+    }, feet, settle, 0);
+    assert.equal(settled.success, false);
+    assert.deepEqual(times, [0, 1 / 24, 2 / 24]);
+    assert.equal(settled.errors[0]!.value, "right");
+    assert.equal(maps, 5);
+    const direct = placeRideFeetAdmit(context, feet, settle, 0);
+    assert.deepEqual(settled, direct);
+    assert.equal(placement.fixed?.rideFeet, undefined);
+
+    // A second placement can be replayed in any order. Time and getters
+    // still matter even if the returned values happen to agree.
+    const sockets = ["leftFoot", "rightFoot"] as const;
+    const replay = handover(undefined, undefined, true);
+    const writer = prepareRideFootFrames({ body: observed, handover: replay }, sockets);
+    const positions = [0, 1, 2].map((index) => {
+      posture.root = { ...posture.root, x: index / 100 };
+      return writer.read(index, 2 + index / 24, posture);
+    });
+    writer.admit();
+    const reader = prepareRideFootFrames({
+      body: observed, handover: handover(results(replay)),
+    }, sockets);
+    const written: number = maps;
+    for (const index of [2, 0, 1, 2, 0]) {
+      posture.root = { ...posture.root, x: index / 100 };
+      assert.deepEqual(reader.read(index, 2 + index / 24, posture), positions[index]);
+    }
+    assert.equal(maps, written);
+    // An independent arm still goes through direct joint admission.
+    const damaged: IAutoMovieMotionHumanPosture = { ...posture, joints: { ...posture.joints } };
+    Reflect.set(damaged.joints, "leftThumbDistal", null);
+    assert.throws(() => reader.read(0, 2, damaged), TypeError);
+    assert.deepEqual(reader.read(0, 3, posture), positions[0]);
+    assert.equal(maps, written + 1);
+    const left = posture.limbs.leftLeg!;
+    let reads: number = 0;
+    posture.limbs.leftLeg = {
+      ...left,
+      get point() {
+        ++reads;
+        return left.point;
+      },
+    };
+    assert.deepEqual(reader.read(0, 2, posture), positions[0]);
+    const replayed: number = reads;
+    reads = 0;
+    assert.deepEqual(prepareRideFootFrames(context, sockets).read(0, 2, posture), positions[0]);
+    assert.ok(reads > 0);
+    assert.equal(reads, replayed);
+    assert.equal(maps, written + 2);
+  });
+
   test("reads each acquired point once per 24 Hz sample and shares the rigid fallback", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const posture: IAutoMovieMotionHumanPosture = {

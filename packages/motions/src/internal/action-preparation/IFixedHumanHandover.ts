@@ -9,8 +9,10 @@ import type {
 
 import type { IFitted } from "../body-kinematics/prepare-human-grasp-search/IFitted";
 import type { IGraspDemandScore } from "../grasp/IGraspDemandScore";
+import type { IHumanAidWalkGripHand } from "../mobility-aids/support-steps/IHumanAidWalkGripHand";
 import type { IGripFits } from "../motion-compiler/contact/IGripFits";
 import type { IPhaseTiming } from "../phase-clock/IPhaseTiming";
+import type { IRideFootFits } from "../rider-placement/riding/IRideFootFits";
 import type { IFixedHumanPlan } from "./IFixedHumanPlan";
 
 /** A final placement may pass its independent subplans to the same action. */
@@ -26,6 +28,10 @@ export interface IFixedHumanHandover extends IAutoMovieMotionHumanActionContext.
   /** The unique sequence spanning the placed action, for settlement only. */
   placedSequence?: IPhaseTiming;
   fixed?: {
+    /** Placed leg fits, consumed by the ride that rechecks both plates. */
+    rideFeet?: IRideFootFits;
+    /** The walking grips at the placed aid frames and their matching body stations. */
+    aidGrip?: IFixedHumanPlan<IAutoMovieResult<readonly IHumanAidWalkGripHand[], IAutoMovieMotionError, null>>;
     /** Travel-dependent phase clocks in this placement, including silent boundaries. */
     sequences?: IPhaseTiming[];
     /** Fixed hand demands in stroke order, without the fitted poses. */
