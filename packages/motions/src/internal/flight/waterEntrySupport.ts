@@ -18,7 +18,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 /** The world height of a horizontal flight surface at action origin. */
 export function waterEntrySupport(
   context: IAutoMovieMotionHumanActionContext,
-  support: IAutoMovieMotionHumanFlight.IWaterEntry["support"],
+  support: NonNullable<IAutoMovieMotionHumanFlight.ITakeoff["support"]>,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   if (support.kind === "ground")
     return { success: true, value: support.height ?? 0 };
