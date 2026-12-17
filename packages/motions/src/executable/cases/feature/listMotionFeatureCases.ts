@@ -35,6 +35,7 @@ import { custodyFeatures } from "./custodyFeatures";
 import { reachFeatures } from "./reachFeatures";
 import { toolFeatures } from "./toolFeatures";
 import { handlingFeatures } from "./handlingFeatures";
+import { leadFeatures } from "./leadFeatures";
 import { socialFeatures } from "./socialFeatures";
 import { strikeFeatures } from "./strikeFeatures";
 import { touchFeatures } from "./touchFeatures";
@@ -110,6 +111,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["social", socialFeatures],
     ["handling", handlingFeatures],
     ["strike", strikeFeatures],
+    ["lead", leadFeatures],
   ].map(([family, list]) => listFamily(family as string, list as Family));
 }
 
