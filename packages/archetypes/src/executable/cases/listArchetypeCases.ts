@@ -27,6 +27,7 @@ import { handholdCases } from "./handholdCases";
 import { helicopterCases } from "./helicopterCases";
 import { kayakCases } from "./kayakCases";
 import { keyboardCases } from "./keyboardCases";
+import { instrumentCases } from "./instrumentCases";
 import { tackCases } from "./tackCases";
 import { lightingCases } from "./lightingCases";
 import { motorcycleCases } from "./motorcycleCases";
@@ -106,6 +107,7 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     ...paddleCases,
     ...kayakCases,
     ...cartCases,
+    ...instrumentCases,
     ...tackCases,
     ...handholdCases,
     ...domesticAnimalCases,
