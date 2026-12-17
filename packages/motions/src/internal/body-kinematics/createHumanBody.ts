@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { readHumanBendHanging } from "../bend-search/readHumanBendHanging";
 import {
   humanColliderPlacementSided,
 } from "../collider-placement/humanColliderPlacementSided";
@@ -192,13 +192,13 @@ export function createHumanBody(
     hanging,
     "left",
     (): IAutoMovieResolvedJointAngles | null =>
-      AutoMovieMotionHumanBend.hanging(unhung, "left"),
+      readHumanBendHanging(unhung, "left"),
   );
   defineLazyProperty(
     hanging,
     "right",
     (): IAutoMovieResolvedJointAngles | null =>
-      AutoMovieMotionHumanBend.hanging(unhung, "right"),
+      readHumanBendHanging(unhung, "right"),
   );
 
   const flatThumb: Record<AutoMovieHumanSide, number> = {} as Record<

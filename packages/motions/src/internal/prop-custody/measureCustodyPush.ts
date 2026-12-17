@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanMeasure } from "../../primitives/human/body/AutoMovieMotionHumanMeasure";
+import { prepareMeasureHumanFloor } from "../body-measure/prepareMeasureHumanFloor";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
@@ -175,7 +175,7 @@ export function measureCustodyPush(
   if (newtons === undefined)
     throw new Error("Admitted resistance needs an effort");
 
-  const floor: number = AutoMovieMotionHumanMeasure.prepareFloor(body)(feet);
+  const floor: number = prepareMeasureHumanFloor(body)(feet);
   // Equal handle force shares give F times their mean height as the moment.
   // The body's weight balances it at a horizontal offset F*h / W. Use hip
   // height as the effective rise of the body line for the trunk-angle proxy.
