@@ -43,6 +43,7 @@ import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTra
 import { prepareTrackHumanArmHolds } from "./prepareTrackHumanArmHolds";
 import { prepareUnseededHumanArmTrajectory } from "./prepareUnseededHumanArmTrajectory";
 import { readHumanArmRestInside } from "./readHumanArmRestInside";
+import { repairHumanArmFreeTiming } from "./repairHumanArmFreeTiming";
 import { repairHumanArmTrajectory } from "./repairHumanArmTrajectory";
 import { solveStationaryHumanArmHold } from "./solveStationaryHumanArmHold";
 
@@ -166,7 +167,7 @@ export function planHumanArmTrajectory(
     };
   const initialEvaluation: IHumanArmTrajectoryModelEvaluation = trajectory.read.evaluation!;
   if (initialEvaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-    return solved({
+    return solved(repairHumanArmFreeTiming(trajectory.read) ?? {
       trajectories: trajectory.trajectories,
       state: { times: [...fine.times], x: trajectory.read.x, penalty: 0 },
     });
@@ -246,6 +247,11 @@ export function planHumanArmTrajectory(
   }
 
   const laidTrajectory: IAdmittedHumanArmTrajectory = trajectory;
+  function playRepaired(path: IHumanArmTrajectoryReading): IHumanArmTrajectorySolved {
+    const rates = path.evaluation.materialRates ?? bounded(path.x);
+    return repairHumanArmFreeTiming(laidTrajectory.read, path, rates, bounded) ??
+      solvedAt(path.x, rates);
+  }
   // A repair can clear the hold while leaving a fast transport elsewhere.
   // TOPP-RA needs the clear path, including any changed stations. Retiming
   // can move a hand into a moving obstacle, so check every constraint again.
@@ -253,7 +259,7 @@ export function planHumanArmTrajectory(
     path: IHumanArmTrajectoryReading,
   ): ReturnType<typeof planHumanArmTrajectory> | IHumanArmTrajectoryReading {
     if (path.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-      return solved(solvedAt(path.x));
+      return solved(playRepaired(path));
     // Try closed-form TOPP-RA transport retiming first when it can satisfy
     // the pace bound within the existing span without introducing placement
     // obstructions (zero SQP solves on clear gestures and reaches). Fall back
@@ -264,7 +270,7 @@ export function planHumanArmTrajectory(
     if (retimed.success && retimed.ratio <= 1 && retimed.x !== path.x) {
       retimedEvaluation = evaluate(retimed.x);
       if (retimedEvaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-        return solved(solvedAt(retimed.x));
+        return solved(playRepaired({ x: retimed.x, evaluation: retimedEvaluation }));
     }
     // A fixed cue has no later clock. A free layout can also remove a
     // local speed peak after clearance repair. Only a free waypoint on
@@ -289,7 +295,7 @@ export function planHumanArmTrajectory(
           },
           true,
         ).reading;
-      if (smoothed !== undefined) return solved(solvedAt(smoothed.x));
+      if (smoothed !== undefined) return solved(playRepaired(smoothed));
     }
     if (!retimed.success) return slower(path);
     if (retimed.ratio > 1) return slower(path, span * retimed.ratio);
@@ -329,7 +335,7 @@ export function planHumanArmTrajectory(
     trajectory.read.evaluation!,
   );
   if (trajectory.admitted)
-    return solved({
+    return solved(repairHumanArmFreeTiming(trajectory.read) ?? {
       trajectories: trajectory.trajectories,
       state: { times: [...fine.times], x: trajectory.read.x, penalty: 0 },
     });
@@ -408,7 +414,7 @@ export function planHumanArmTrajectory(
       }).reading;
     return joined !== undefined &&
       joined.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
-      ? solved(solvedAt(joined.x))
+      ? solved(playRepaired(joined))
       : slower(clear);
   }
   // The refusal reads the path the plan stands at; the repair's nearest

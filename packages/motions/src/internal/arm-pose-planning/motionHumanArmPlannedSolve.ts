@@ -18,6 +18,7 @@ import { solve as humanArmTrajectorySolve } from "../arm-trajectory/human-arm-tr
 import type {
   IAdmittedHumanArmTrajectory,
 } from "../arm-trajectory/solver/IAdmittedHumanArmTrajectory";
+import { repairHumanArmFreeTiming } from "../arm-trajectory/solver/repairHumanArmFreeTiming";
 import { certifyHumanArmTracks } from "../arm-trajectory/timing/certifyHumanArmTracks";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanArmRefusal } from "../bone-symmetry/mirrorHumanArmRefusal";
@@ -208,7 +209,8 @@ export function motionHumanArmPlannedSolve(
   const times: readonly number[] = frames.map(
     ({ time }: IHumanArmPlannedInstant): number => time,
   );
-  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[] = solved ?? admitted!.trajectories;
+  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[] = solved ??
+    repairHumanArmFreeTiming(admitted!.read)?.trajectories ?? admitted!.trajectories;
   const value = arms.map((arm, a: number): IAutoMovieMotionHumanArmTrajectory.Played => {
     const digits: ReturnType<typeof prepareHumanArmPlayed> =
       prepareHumanArmPlayed(
