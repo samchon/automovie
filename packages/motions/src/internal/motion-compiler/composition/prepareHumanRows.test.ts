@@ -24,7 +24,6 @@ import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotio
 import { PLANNED_EVENTS_ON_REFUSAL } from "../../part-composition/PLANNED_EVENTS_ON_REFUSAL";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
-import { prepareHumanTravelClock } from "../../travel-actions/prepareHumanTravelClock";
 import { retainHumanTravelClock } from "../../travel-actions/retainHumanTravelClock";
 import { lowerHumanComposition } from "./lowerHumanComposition";
 import type { IHumanCompositionSignature } from "./IHumanCompositionSignature";
@@ -543,9 +542,14 @@ test("both overhead courses validate before entry but publish after it", async (
 
 test("a late stepping turn retains its clock warning and stance without running dependents", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
-  const clock: ReturnType<typeof prepareHumanTravelClock> = prepareHumanTravelClock(context, { seconds: 1.5 });
-  assert.ok(clock.success);
   type Phase = "move" | "wait" | "hold";
+  const clock: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<Phase>> =
+    prepareAuthoredHumanPhaseSequenceResult<Phase>(context, { phases: [
+      { name: "wait", length: 0, fixed: true, event: false },
+      { name: "move", length: 1.5, fixed: true },
+      { name: "hold", length: 0, fixed: true },
+    ] });
+  assert.ok(clock.success);
   const run: ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> = AutoMovieMotionCompiler.human<Phase>({
     type: "human", timing: { type: "supported", index: 0 },
     base: { type: "input", operation: "stepLocomote", index: 0 },
