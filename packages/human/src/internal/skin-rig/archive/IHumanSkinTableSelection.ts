@@ -5,5 +5,4 @@ export type IHumanSkinTableSelection =
       readonly tongueContact: boolean;
       readonly contact: boolean;
       readonly eyes: boolean;
-      readonly bodyRig: boolean;
     };

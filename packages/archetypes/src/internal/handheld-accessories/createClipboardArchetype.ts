@@ -1,11 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeClipboard } from "../../props/equipment/AutoMovieArchetypeClipboard";
-import { addPanelContactsStationeryDraw } from "./addPanelContactsStationeryDraw";
-import { prepareStationeryDraw } from "./prepareStationeryDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeClipboard } from "../../props/equipment/AutoMovieArchetypeClipboard";
+import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
+import { drawStationery } from "./drawStationery";
 
-/** Build a level A4 clipboard with its near edge at model `+Z`. */
+/** A level A4 clipboard, held at its near edge at `+Z`. */
 export function createClipboardArchetype(
   params: AutoMovieArchetypeClipboard.IParams = {},
   seed?: number,
@@ -13,23 +13,45 @@ export function createClipboardArchetype(
   AutoMovieArchetypeClipboard.Affordance,
   AutoMovieArchetypeClipboard.Dimension
 > {
-  const admitted = prepareStationeryDraw<AutoMovieArchetypeClipboard.Affordance>(
-    "clipboard",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawStationery("clipboard", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const width: number = d.width!;
-  const length: number = d.length!;
-  const thick: number = d.thickness!;
-
-  builder.box(
-    "board",
-    AutoMovieCoreVector3.create(width, thick, length),
-    AutoMovieCoreVector3.create(0, thick / 2, 0),
-    { color: "#8a6a4a" },
-  );
-  addPanelContactsStationeryDraw(builder, { width, length, thick }, 0);
-  return { success: true, value: builder.build(d.mass!) };
+  if (!dimensions.success) return dimensions;
+  const { width, length, thickness, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeClipboard.Dimension, number>>;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: STATIONERY_DRAW_NAMES.clipboard,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "board",
+        shape: { type: "box", width, height: thickness, depth: length },
+        color: "#8a6a4a",
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "board", align: { y: "min" } } },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "none",
+        at: { part: "board", align: { z: "max" } },
+        grip: "precision",
+        aperture: thickness,
+        length: width,
+      },
+      {
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: { part: "board", align: { y: "max" } },
+        width,
+        depth: length,
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "plastic" },
+  });
 }

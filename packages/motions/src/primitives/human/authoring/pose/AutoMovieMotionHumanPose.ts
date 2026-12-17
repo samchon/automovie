@@ -1,19 +1,9 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanGetUp,
-  IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPartAdd,
   IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanPose,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieResult,
 } from "@automovie/interface";
-
-import { GET_UP_POSES } from "../../../../internal/floor-support/recovery/GET_UP_POSES";
-import { LIE_DOWN_POSES } from "../../../../internal/floor-support/recovery/LIE_DOWN_POSES";
-import { posePrepareRest } from "../../../../internal/pose/posePrepareRest";
 
 /**
  * Declares whole-body shapes, angles added over the body, and the path of a
@@ -25,46 +15,6 @@ import { posePrepareRest } from "../../../../internal/pose/posePrepareRest";
  * `AutoMovieMotionHumanTrunk.lean`, a moving hand `AutoMovieMotionHumanReach`.
  */
 export namespace AutoMovieMotionHumanPose {
-  /**
-   * The joint angles of the stages a body passes through as it rises.
-   *
-   * Clinical degrees by bone, provisional. `halfKneel` leads with the right knee.
-   *
-   * @returns Fresh angles by stage.
-   */
-  export function risingAngles(): Record<
-    IAutoMovieMotionHumanGetUp.Stage,
-    IAutoMovieMotionHumanJoints.Angles
-  > {
-    return {
-      sit: structuredClone(GET_UP_POSES.sit.joints),
-      squat: structuredClone(GET_UP_POSES.squat.joints),
-      prone: structuredClone(GET_UP_POSES.prone.joints),
-      quadruped: structuredClone(GET_UP_POSES.quadruped.joints),
-      halfKneel: structuredClone(GET_UP_POSES.halfKneel.joints),
-      stood: structuredClone(GET_UP_POSES.stood.joints),
-    };
-  }
-
-  /**
-   * The joint angles of a body lying on its back, its front or either side.
-   *
-   * Clinical degrees by bone, provisional.
-   *
-   * @returns Fresh angles by posture.
-   */
-  export function lyingAngles(): Record<
-    "supine" | "prone" | "lateralLeft" | "lateralRight",
-    IAutoMovieMotionHumanJoints.Angles
-  > {
-    return {
-      supine: structuredClone(LIE_DOWN_POSES.supine.joints),
-      prone: structuredClone(LIE_DOWN_POSES.prone.joints),
-      lateralLeft: structuredClone(LIE_DOWN_POSES.lateralLeft.joints),
-      lateralRight: structuredClone(LIE_DOWN_POSES.lateralRight.joints),
-    };
-  }
-
   /**
    * Pass through whole-body postures stated in the world, over the entry or in a
    * moving frame.
@@ -140,21 +90,5 @@ export namespace AutoMovieMotionHumanPose {
     props: Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases" | "channels">,
   ): IAutoMovieMotionHumanPartPoseKeys<Instant> {
     return { type: "poseKeys", props: { ...props, channels: ["root"] } };
-  }
-
-  /**
-   * Measure the root height at which a posture rests on a level support.
-   *
-   * Place an entry posture with it. Inside an action, give `keys` the support.
-   *
-   * @param context The performer's occurrence.
-   * @param props The support.
-   * @returns The reader of the world height, or the support's finding.
-   */
-  export function prepareRest(
-    context: IAutoMovieMotionHumanActionContext,
-    props: Omit<IAutoMovieMotionHumanPose.IRest, "posture">,
-  ): IAutoMovieResult<(posture: IAutoMovieMotionHumanPosture) => number, IAutoMovieMotionError, null> {
-    return posePrepareRest(context, props);
   }
 }

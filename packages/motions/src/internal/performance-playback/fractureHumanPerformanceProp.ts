@@ -1,10 +1,10 @@
 import type {
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPropFracture,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import {
   findHumanProp,
 } from "../action-placement";
@@ -19,7 +19,7 @@ import { prepareHumanPropFracture } from "./prepareHumanPropFracture";
 export function fractureHumanPerformanceProp<
   Piece extends IAutoMovieMotionHumanObject.IModel,
 >(
-  performance: Pick<AutoMovieMotionHumanPerformance, "hits" | "prop">,
+  performance: Pick<IAutoMovieMotionHumanPerformance.IView, "hits" | "prop">,
   state: Pick<IHumanPerformanceState, "props" | "index">,
   request: IAutoMovieMotionHumanPropFracture.IRequest<Piece>,
 ): ReturnType<typeof prepareHumanPropFracture<Piece>> {

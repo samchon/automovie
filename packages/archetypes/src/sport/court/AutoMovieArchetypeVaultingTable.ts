@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { VAULTING_TABLE_BANDS } from "../../internal/sport-implements/VAULTING_TABLE_BANDS";
 import { VAULTING_TABLE_BASE } from "../../internal/sport-implements/VAULTING_TABLE_BASE";
 import { VAULTING_TABLE_COLUMN } from "../../internal/sport-implements/VAULTING_TABLE_COLUMN";
@@ -80,11 +80,11 @@ export namespace AutoMovieArchetypeVaultingTable {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = VAULTING_TABLE_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = VAULTING_TABLE_BANDS;
 }

@@ -1,11 +1,11 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieModelBand,
   IAutoMovieVehicle,
   IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { BICYCLE_BANDS } from "../../internal/vehicle-structures/BICYCLE_BANDS";
 import { BICYCLE_CHAINSTAY } from "../../internal/vehicle-structures/BICYCLE_CHAINSTAY";
 import { BICYCLE_LEAN } from "../../internal/vehicle-structures/BICYCLE_LEAN";
@@ -147,7 +147,7 @@ export namespace AutoMovieArchetypeBicycle {
    * The band of each free dimension; every one is provisional, read at
    * secondary sources or not at all.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     BICYCLE_BANDS;
 
   /**

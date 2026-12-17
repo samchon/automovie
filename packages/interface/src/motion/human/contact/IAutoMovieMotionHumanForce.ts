@@ -67,10 +67,15 @@ export namespace IAutoMovieMotionHumanForce {
   }
 
   /**
-   * How a pulled body answers the pull: it resists by a counter-lean, or is
-   * drawn along the pull until its base breaks.
+   * How a body answers the forces on it:
+   *
+   * - `resist`: it holds its base by a counter-lean.
+   * - `drawn`: it goes along a pull until its base breaks.
+   * - `absorb`: it sways over its planted feet and recovers.
+   * - `step`: it steps under its centre of mass.
+   * - `fall`: its base breaks and it goes down.
    */
-  export type Outcome = "resist" | "drawn";
+  export type Outcome = "resist" | "drawn" | "absorb" | "step" | "fall";
 
   /**
    * A throw's entry (tsukuri): the thrower brings its fulcrum under the region
@@ -96,14 +101,18 @@ export namespace IAutoMovieMotionHumanForce {
   }
 
   /**
-   * A body's answer to the sustained forces on it.
+   * A body's answer to the forces on it.
+   *
+   * A stepped answer publishes `tipped` halfway through its first swing and
+   * `caught` at its first landing.
    *
    * @template Instant The named instants of the clock.
    */
   export interface IRespond<Instant extends string = string> {
     /**
-     * The instant the answer begins. It answers the forces open then, or the
-     * first to open after it.
+     * The instant the answer begins. It answers the forces open then, an impulse
+     * that ends at or just before it and the onset acceleration of the support,
+     * or the first force to open after it.
      */
     readonly start: Instant;
 
@@ -120,8 +129,24 @@ export namespace IAutoMovieMotionHumanForce {
      */
     readonly impulse?: IAutoMovieVector3;
 
+    /** The speed a push gives the body, in place of `impulse`; none when absent. */
+    readonly push?: IPush;
+
     /** The fulcrum a drawn body turns over; it falls freely when absent. */
     readonly over?: IFulcrum;
+  }
+
+  /** A push stated by the speed at which the body leaves its stance. */
+  export interface IPush {
+    /**
+     * Metres per second of the body's centre of mass.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly speed: number;
+
+    /** What the body is pushed away from; a place ahead of it when absent. */
+    readonly from?: IAutoMovieMotionFrameTarget;
   }
 
   /** A thrower's fulcrum: the region of the thrower's body a drawn body turns over. */

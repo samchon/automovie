@@ -1,4 +1,5 @@
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { createArchetypeBand } from "../seeded-parameters/createArchetypeBand";
 import { HURDLE_RULE_SOURCE } from "./HURDLE_RULE_SOURCE";
 
@@ -8,7 +9,7 @@ import { HURDLE_RULE_SOURCE } from "./HURDLE_RULE_SOURCE";
 export function hurdleHeightBand(
   metres: number,
   race: string,
-): IAutoMovieArchetypeBand {
+): IAutoMovieModelBand {
   return createArchetypeBand(
     "m",
     metres - 0.003,

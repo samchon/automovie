@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HANDCUFFS_BANDS } from "../../internal/wearable-geometry/HANDCUFFS_BANDS";
 import { HANDCUFFS_MODELS } from "../../internal/wearable-geometry/HANDCUFFS_MODELS";
 import { HANDCUFFS_UNITS } from "../../internal/wearable-geometry/HANDCUFFS_UNITS";
@@ -72,7 +72,7 @@ export namespace AutoMovieArchetypeHandcuffs {
 
   /** Each dimension's unit, which its band and any model's figure share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = HANDCUFFS_UNITS;
 
   /**
@@ -111,6 +111,6 @@ export namespace AutoMovieArchetypeHandcuffs {
   }
 
   /** The band of the closed inside perimeter. */
-  export const BANDS: Readonly<Record<"perimeter", IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<"perimeter", IAutoMovieModelBand>> =
     HANDCUFFS_BANDS;
 }

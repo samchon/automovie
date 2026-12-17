@@ -12,7 +12,6 @@ export namespace AutoMovieArchetypePlatformBed {
    * @param seed Numeric seed for omitted values. Without it the mattress top is
    *   0.51 metres high.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypePlatformBed.IParams,

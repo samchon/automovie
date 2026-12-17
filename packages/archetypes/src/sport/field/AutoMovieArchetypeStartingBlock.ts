@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { STARTING_BLOCK_BANDS } from "../../internal/track-apparatus/STARTING_BLOCK_BANDS";
 import { STARTING_BLOCK_MODELS } from "../../internal/track-apparatus/STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_PLATE_THICKNESS } from "../../internal/track-apparatus/STARTING_BLOCK_PLATE_THICKNESS";
@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeStartingBlock {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = STARTING_BLOCK_UNITS;
 
   /** The settings a sprinter adjusts. */
@@ -110,6 +110,6 @@ export namespace AutoMovieArchetypeStartingBlock {
   }
 
   /** The band of each setting. */
-  export const BANDS: Readonly<Record<Setting, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Setting, IAutoMovieModelBand>> =
     STARTING_BLOCK_BANDS;
 }

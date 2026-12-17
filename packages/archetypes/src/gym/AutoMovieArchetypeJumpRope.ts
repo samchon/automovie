@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { JUMP_ROPE_BANDS } from "../internal/training-apparatus/JUMP_ROPE_BANDS";
 import { JUMP_ROPE_CABLES } from "../internal/training-apparatus/JUMP_ROPE_CABLES";
 import { JUMP_ROPE_CORD } from "../internal/training-apparatus/JUMP_ROPE_CORD";
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeJumpRope {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = JUMP_ROPE_UNITS;
 
   /** Rogue's cable lengths. */
@@ -115,7 +115,7 @@ export namespace AutoMovieArchetypeJumpRope {
   export const BANDS: Readonly<
     Record<
       Exclude<Dimension, "length" | "handleLength">,
-      IAutoMovieArchetypeBand
+      IAutoMovieModelBand
     >
   > = JUMP_ROPE_BANDS;
 }

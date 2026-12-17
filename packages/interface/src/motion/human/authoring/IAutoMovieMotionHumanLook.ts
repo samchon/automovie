@@ -11,6 +11,7 @@ import type {
 } from "../templates/interaction/IAutoMovieMotionHumanEffectorHeld";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanGaze } from "./IAutoMovieMotionHumanGaze";
+import type { IAutoMovieMotionHumanQuantity } from "./IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 
 /**
@@ -112,9 +113,9 @@ export namespace IAutoMovieMotionHumanLook {
 
     /**
      * For a `live` target on another performer, how many seconds earlier its pose is
-     * read: the looker's reaction delay. None when absent.
+     * read: the looker's reaction delay, which skill can change. None when absent.
      */
-    delay?: number;
+    delay?: number | IAutoMovieMotionHumanQuantity;
 
     /**
      * The arms that hang free while the trunk turns, let out as a swinging arm is so
@@ -149,8 +150,8 @@ export namespace IAutoMovieMotionHumanLook {
   }
 
   /**
-   * A head roll over a window of an act: the head tilted toward one shoulder and
-   * back, with no target to look at.
+   * A head tilted, and turned when asked, toward one shoulder over a window of an
+   * act and back, with no target to look at.
    *
    * @template Instant The instants the phases name.
    */
@@ -162,13 +163,21 @@ export namespace IAutoMovieMotionHumanLook {
 
     /**
      * The roll at the influence's full weight, degrees of lateral flexion, positive
-     * toward `toward`. A number fixes the roll. A range uses the
-     * performer's proficiency and that range's optional seeded scatter, with
-     * `unit: "degrees"`.
+     * toward `toward`. A number fixes the roll. A range or a quantity is read at the
+     * performer's skill, in degrees.
      */
-    roll: number | IAutoMovieMotionHumanVariation.IRange;
+    roll:
+      | number
+      | IAutoMovieMotionHumanVariation.IRange
+      | IAutoMovieMotionHumanQuantity;
 
-    /** The shoulder a positive roll approaches. Left when absent. */
+    /**
+     * The turn off the facing at the influence's full weight, degrees about the
+     * neck's long axis, positive toward `toward`. None when absent.
+     */
+    yaw?: number | IAutoMovieMotionHumanQuantity;
+
+    /** The shoulder a positive roll or turn approaches. Left when absent. */
     toward?: AutoMovieHumanSide;
   }
 

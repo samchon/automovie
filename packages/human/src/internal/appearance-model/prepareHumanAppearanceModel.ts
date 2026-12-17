@@ -21,8 +21,7 @@ import type { IHumanLashOutcome } from "../eyelashes/IHumanLashOutcome";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
 import { prepareHumanEyelashes } from "../eyelashes/prepareHumanEyelashes";
 import { HUMAN_HAIR_MIXTURES } from "../hair-material/HUMAN_HAIR_MIXTURES";
-import { HUMAN_HAIR_SWATCHES } from "../hair-material/HUMAN_HAIR_SWATCHES";
-import { humanHairCoverage } from "../hair-material/humanHairCoverage";
+import { bakeHumanHairCard } from "../hair-material/bakeHumanHairCard";
 import { humanHairMaterial } from "../hair-material/humanHairMaterial";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { listHumanScalpHairRefusals } from "../scalp-hair/listHumanScalpHairRefusals";
@@ -39,8 +38,8 @@ import { paintHumanAppearanceBody } from "./paintHumanAppearanceBody";
  * Put one person's hair, brows and lashes into a model any consumer can draw
  * or export.
  *
- * Scalp hair becomes cutout cards riding the head bone, with their coverage
- * image inside the model. Brows become the body's vertex factors, so they
+ * Scalp hair becomes cutout cards riding the head bone, with their strand
+ * colour and normal images inside the model. Brows become the body's vertex factors, so they
  * deform with it. Each side's lashes become a skinned part sharing the body's
  * joints and shape names. A shaved scalp, zero density and zero length leave no
  * part, material or image behind.
@@ -114,15 +113,11 @@ export function prepareHumanAppearanceModel(
     }
     if (hair !== null) {
       const color: AutoMovieHumanHairColor = appearance.hair!.color;
-      const material: IAutoMovieMaterial = humanHairMaterial(color, true);
+      const seed: number = appearance.skin?.seed ?? 0;
+      const material: IAutoMovieMaterial = humanHairMaterial(color, true, seed);
       parts.push(hair);
       materials.push(material);
-      const texture = material.baseColorTexture;
-      if (texture === null || texture === undefined)
-        throw new Error("Hair cards require a base color texture");
-      images.push(
-        atlas(color, typeof texture === "string" ? texture : texture.asset),
-      );
+      images.push(...strands(color, seed, material));
       losses.push(fibre(hair.id), {
         part: hair.id,
         feature: "physics",
@@ -135,7 +130,7 @@ export function prepareHumanAppearanceModel(
       const { part, bound }: IBoundLashes = bind(set);
       parts.push(part);
       materials.push({
-        ...humanHairMaterial(set.color, false, false),
+        ...humanHairMaterial(set.color, false),
         id: part.id,
       });
       losses.push(fibre(part.id));
@@ -245,7 +240,7 @@ export function prepareHumanAppearanceModel(
       part = {
         id: "hair", name: "hair", material: "hair.card", attachedBone: "head",
         transform: { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } },
-        geometry: { type: "mesh", mesh: prepared.create("cards") },
+        geometry: { type: "mesh", mesh: prepared.create() },
       };
     }
     scalp = { key, part };
@@ -268,20 +263,24 @@ interface IBoundLashes {
   readonly part: IAutoMovieModelPart;
 }
 
-/** Encode the strand coverage of a colour. Equal ids always hold equal bytes. */
-function atlas(color: AutoMovieHumanHairColor, id: string): IAutoMovieImage {
-  const pair: (typeof HUMAN_HAIR_MIXTURES)[AutoMovieHumanHairColor] = HUMAN_HAIR_MIXTURES[color];
-  return {
-    id,
-    mimeType: "image/png",
-    data: AutoMovieCorePicture.encodeAutoMoviePng(
-      humanHairCoverage(
-        pair === undefined
-          ? undefined
-          : [HUMAN_HAIR_SWATCHES[pair[0]], HUMAN_HAIR_SWATCHES[pair[1]]],
-      ),
-    ),
-  };
+/** Encode the images a card material binds. Equal ids always hold equal bytes. */
+function strands(
+  color: AutoMovieHumanHairColor,
+  seed: number,
+  material: IAutoMovieMaterial,
+): IAutoMovieImage[] {
+  const baked: ReturnType<typeof bakeHumanHairCard> = bakeHumanHairCard(color, seed);
+  return ([[material.baseColorTexture, baked.color], [material.normalTexture, baked.normal]] as const).map(
+    ([binding, image]): IAutoMovieImage => {
+      if (binding === null || binding === undefined)
+        throw new Error("Hair cards require a colour and a normal image.");
+      return {
+        id: typeof binding === "string" ? binding : binding.asset,
+        mimeType: "image/png",
+        data: AutoMovieCorePicture.encodeAutoMoviePng(image),
+      };
+    },
+  );
 }
 
 function fibre(part: string): IHumanAppearanceLoss {
@@ -290,7 +289,7 @@ function fibre(part: string): IHumanAppearanceLoss {
     feature: "material",
     loss: "approximated",
     profile: "rest",
-    reason: "An anisotropic surface reflection stands in for scattering through a hair fibre.",
+    reason: "A rough surface reflection stands in for scattering through a hair fibre.",
   };
 }
 
@@ -300,9 +299,13 @@ function refuseLash(fault: IHumanLashDiagnostic): string {
 
 /** Identify authored hair, whatever order its fields were written in. */
 function digest(appearance: IHumanAppearanceSource): string {
-  const { browPair, hair, lashPair }: IHumanAppearanceSource = appearance;
+  const { browPair, hair, lashPair, skin }: IHumanAppearanceSource = appearance;
+  // The seed reaches the drawing only through a mixture's strands.
+  const seed: number | undefined = hair !== undefined && HUMAN_HAIR_MIXTURES[hair.color] !== undefined
+    ? skin?.seed ?? 0
+    : undefined;
   return AutoMovieCorePicture.digestAutoMovieBytes(Uint8Array.from(
-    AutoMovieCorePicture.utf8Bytes(JSON.stringify({ browPair, hair, lashPair }, sortFields)),
+    AutoMovieCorePicture.utf8Bytes(JSON.stringify({ browPair, hair, lashPair, seed }, sortFields)),
   )).slice("sha256:".length);
 }
 

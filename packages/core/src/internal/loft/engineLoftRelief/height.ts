@@ -1,9 +1,9 @@
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { basis } from "./basis";
 import { jet } from "./jet";
 import { width } from "./width";
-import { wrap } from "./wrap";
 
 /** Read a relief's height and its station and phase partials. */
 export function height(
@@ -19,7 +19,7 @@ export function height(
     return [j[0]!, j[1]!, j[2]!];
   }
   const span: number = width(relief);
-  const offset: number = wrap(t - relief.phases.start);
+  const offset: number = positiveModulo(t - relief.phases.start, 2 * Math.PI);
   if (offset >= span) return [0, 0, 0];
   const u: number = ((s - s0) / (s1 - s0)) * (relief.rows - 3);
   const v: number = (offset / span) * (relief.columns - 3);

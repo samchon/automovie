@@ -11,7 +11,6 @@ import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryProbeBox } from "../clearance/humanArmTrajectoryProbeBox";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import { prepareExact as humanArmTrajectoryOverlapPrepareExact } from "../human-arm-trajectory-overlap/prepareExact";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmLinkStations } from "../kinematics/HumanArmLinkStations";
 import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
@@ -98,8 +97,6 @@ export function prepareDeepest(
     number,
     ReturnType<typeof prepareHumanLinkCertificateCertify>
   > = certifyTable;
-  const exactAt: (k: number) => (index: number) => boolean =
-    humanArmTrajectoryOverlapPrepareExact(c, a);
   interface IFrameNear {
     readonly skip: ReturnType<typeof prepareHumanArmShapeSkip>;
     readonly reachable: readonly number[];
@@ -145,14 +142,14 @@ export function prepareDeepest(
       nearByWaypoint[k] = cached;
       continue;
     }
-    const exact: (index: number) => boolean = exactAt(k);
-    // External segments are read as solids by prepareEmbedded, including a
-    // target the arm holds.
+    // Segments no body carries are read by prepareEmbedded's solids alone,
+    // including a target the arm holds. Another person's keep their probes
+    // too, because the partner audit reads both.
     const builtNear: readonly INear[] = reachableList.flatMap(
       (shape: number): INear[] => {
-        if (exact(shape)) return [];
         const s: IAutoMovieMotionHumanArmGeometry.IShape =
           frame.shapes[shape]!;
+        if (s.external === true) return [];
         // Each fixed pose binds its box, solid and distance reader only
         // when a pair first survives the preceding screens.
         return [{ index: shape, shape: s }];

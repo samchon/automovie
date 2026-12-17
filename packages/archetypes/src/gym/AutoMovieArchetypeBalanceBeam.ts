@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BALANCE_BEAM_BANDS } from "../internal/balance-apparatus/BALANCE_BEAM_BANDS";
 import { BALANCE_BEAM_UNITS } from "../internal/balance-apparatus/BALANCE_BEAM_UNITS";
 import { createBalanceBeamArchetype } from "../internal/balance-apparatus/createBalanceBeamArchetype";
@@ -56,10 +56,10 @@ export namespace AutoMovieArchetypeBalanceBeam {
 
   /** Metres for geometry and kilograms for model mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = BALANCE_BEAM_UNITS;
 
   /** Competition tolerances and a provisional mass for the coarse model. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     BALANCE_BEAM_BANDS;
 }

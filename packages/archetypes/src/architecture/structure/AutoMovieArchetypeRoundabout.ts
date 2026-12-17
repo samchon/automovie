@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { ROUNDABOUT_BANDS } from "../../internal/mounted-fixtures/ROUNDABOUT_BANDS";
 import { ROUNDABOUT_UNITS } from "../../internal/mounted-fixtures/ROUNDABOUT_UNITS";
 import { createRoundaboutArchetype } from "../../internal/mounted-fixtures/createRoundaboutArchetype";
@@ -66,11 +66,11 @@ export namespace AutoMovieArchetypeRoundabout {
 
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = ROUNDABOUT_UNITS;
 
   /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     ROUNDABOUT_BANDS;
 
   /**

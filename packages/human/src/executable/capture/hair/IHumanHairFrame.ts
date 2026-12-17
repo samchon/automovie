@@ -7,7 +7,6 @@ import type { IHumanCaptureBodyView } from "../IHumanCaptureBodyView";
 export interface IHumanHairFrame {
   readonly name: string;
   readonly appearance?: Pick<IAutoMovieHumanAppearance, "hair" | "browPair">;
-  readonly representation: "direct" | "cards";
   readonly action: IHumanCaptureAction;
   readonly view: IHumanCaptureBodyView;
   /** Isolate a diffuse reference in the identical scene lighting. */

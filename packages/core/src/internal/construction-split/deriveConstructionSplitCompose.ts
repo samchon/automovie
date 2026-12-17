@@ -13,6 +13,7 @@ import { createConstructionSkinCut } from "../construction-skin/createConstructi
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
 import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
@@ -255,13 +256,13 @@ export function deriveConstructionSplitCompose(
       function free(psi: number): boolean {
         return composition.lobes[i]!.some(
           ([from, to]: [number, number]): boolean => {
-            const x: number = (((psi - from) % turn) + turn) % turn;
+            const x: number = positiveModulo(psi - from, turn);
             return x > 0 && x < to - from;
           },
         );
       }
       // The arc from fork 0 to fork 1 that no lobe holds, by increasing or by decreasing phase.
-      const up: number = pa + ((((pb - pa) % turn) + turn) % turn);
+      const up: number = pa + positiveModulo(pb - pa, turn);
       const to: number = free((pa + up) / 2) ? up - turn : up;
       function at(
         psi: number,

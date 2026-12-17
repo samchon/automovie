@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
-import { flinch } from "../../internal/human-reaction/contact-response/flinch";
 import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import { measureStrikingFistRadius } from "../../internal/striking-contact/measureStrikingFistRadius";
 import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
@@ -80,7 +79,7 @@ export function* reactionCases(
         body,
         AutoMovieMotionHumanChain.subject("a").play({
           name: "flinch",
-          template: flinch,
+          template: AutoMovieMotionHumanReaction.flinch,
           params: { target: from },
         }),
       );

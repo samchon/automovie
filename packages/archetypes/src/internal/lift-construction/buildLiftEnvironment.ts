@@ -1,396 +1,394 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreTransform } from "@automovie/core";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieArchetypeError,
   IAutoMovieBuiltElement,
-  IAutoMovieBuiltOpening,
   IAutoMovieBuiltSpace,
   IAutoMovieBuiltSurface,
-  IAutoMovieGeometryError,
-  IAutoMovieModel,
-  IAutoMovieModelPart,
-  IAutoMoviePropSpec,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePlanarPoint,
   IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { ELEVATOR_LEAF } from "../passenger-conveyance/ELEVATOR_LEAF";
+import { ELEVATOR_WALL } from "../passenger-conveyance/ELEVATOR_WALL";
+import { declareElevatorCab } from "../passenger-conveyance/declareElevatorCab";
+import { declareElevatorCall } from "../passenger-conveyance/declareElevatorCall";
+import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { IBuildLiftEnvironmentProps } from "./IBuildLiftEnvironmentProps";
 import type { IBuildLiftEnvironmentResult } from "./IBuildLiftEnvironmentResult";
-import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";
-import { LIFT_LEAVES as LEAVES } from "./LIFT_LEAVES";
-import { boxLiftShaftParts } from "./boxLiftShaftParts";
-import { isolatedLiftModel as isolated } from "./isolatedLiftModel";
-import { liftBoxPart as boxPart } from "./liftBoxPart";
-import { liftElement as element } from "./liftElement";
-import { liftLandingOperation as landingOperation } from "./liftLandingOperation";
+import { declareLiftShaft } from "./declareLiftShaft";
 import { liftLandingSpace } from "./liftLandingSpace";
-import { liftLeafCorner as leafCorner } from "./liftLeafCorner";
-import { liftProp as asProp } from "./liftProp";
-import { liftRectangle as rectangle } from "./liftRectangle";
-import { liftShaftParts } from "./liftShaftParts";
+
+type Model = AutoMovieArchetype<string, string, null>;
+
+const ROOT: string = "shaft";
+
+/** The two leaves by the side they open to. */
+const LEAVES = [
+  ["leftDoor", 1, "min"],
+  ["rightDoor", -1, "max"],
+] as const;
 
 /**
- * Assemble the cab, hoistway and declared landings on a single lift axis. The
- * stock cab sets both door layers and the width of the boarding strips. Each
- * landing has a fixed call plate and a full bearing surface. The lift unit's
- * connector records each stopped location for admission by the building engine.
- * All transforms inside the model are in metres.
+ * A lift's models and its building record: the shaft, the cab with its leaves,
+ * and at every stop a landing, a call plate, two landing leaves and a room. The
+ * connector holds the cab's travel and each opening its leaves'.
  */
-export function buildLiftEnvironment(
-  props: IBuildLiftEnvironmentProps,
-): IAutoMovieResult<IBuildLiftEnvironmentResult, IAutoMovieArchetypeError | IAutoMovieGeometryError, null> {
-  const { context, car, gap, landingDepth, stops, rest } = props;
-  const root: string = "shaft";
+export function buildLiftEnvironment({
+  context,
+  dimensions,
+  car: d,
+  gap,
+  landingDepth,
+  stops,
+  rest,
+}: IBuildLiftEnvironmentProps): IAutoMovieResult<
+  IBuildLiftEnvironmentResult,
+  IAutoMovieArchetypeError,
+  null
+> {
+  const half: number = d.door / 2;
   const minimum: number = stops[0]!.height;
   const maximum: number = stops[stops.length - 1]!.height;
-  const aperture: number = car.affordance("entrance").width!;
-  const doorHeight: number = car.affordance("entrance").height!;
-  const width: number = car.affordance("floor").width!;
-  const depth: number = car.affordance("floor").depth!;
-  const leafThickness: number = boxPart(car, "leftDoor-leaf").geometry.shape
-    .depth;
-  const side: ReturnType<typeof boxPart> = boxPart(car, "side-left");
-  const wallThickness: number = side.geometry.shape.width;
-  if (gap <= leafThickness)
-    return refuseArchetypeOperation({
-      archetype: "lift",
-      axis: "gap",
-      kind: "parameter",
-      value: gap,
-      reason: `Lift ${context.id} gap must exceed the cab leaf thickness of ${leafThickness} metres.`,
-      fix: "Increase the gap beyond the cab leaf thickness.",
-      feasible: { kind: "range", minimum: leafThickness, maximum: null, open: "minimum", unit: "m" },
-    });
-  const shaftWidth: number =
-    2 * (Math.max(width / 2 + wallThickness, aperture) + gap + wallThickness);
-  const back: number = -depth - 2 * wallThickness - gap;
-  const front: number = gap + leafThickness + wallThickness;
-  const bottom: number = minimum - wallThickness;
-  const top: number = maximum + car.dimensions.height! + 2 * wallThickness;
-  const shaftHeight: number = top - bottom;
-  const floorMaterial: string | null = boxPart(car, "floor").material;
-  const shaft = liftShaftParts({
-    width: shaftWidth,
-    height: shaftHeight,
-    thickness: wallThickness,
-    openings: stops.map((sill) => ({
-      id: sill.id,
-      x: (shaftWidth - aperture) / 2,
-      y: sill.height - bottom,
-      width: aperture,
-      height: doorHeight,
-    })),
-    centerY: (top + bottom) / 2,
-    front,
-    back,
-    material: side.material,
-  });
-  if (!shaft.success) return shaft;
-  const walls: IAutoMovieModel = isolated(
-    car,
-    `${context.id}/walls`,
-    shaft.value,
-  );
-  const cab: IAutoMovieModel = isolated(
-    car,
-    `${context.id}/cab`,
-    car.parts.filter(
-      (part: IAutoMovieModelPart): boolean =>
-        part.id !== "call-station" &&
-        !LEAVES.some((leaf): boolean => part.id === `${leaf}-leaf`),
-    ),
-    [
-      car.affordance("entrance"),
-      car.affordance("floor"),
-      { ...car.affordance("floor"), id: "sill", width: aperture },
-    ],
-  );
-  const callPart: ReturnType<typeof boxPart> = boxPart(car, "call-station");
-  const callShift: number =
-    front -
-    (callPart.transform.translation.z - callPart.geometry.shape.depth / 2);
-  const models: IAutoMovieModel[] = [walls, cab];
-  const runtimeProps: IAutoMoviePropSpec[] = [asProp(cab)];
+  const rise: number = maximum - minimum;
+  const width: number =
+    2 *
+    (Math.max(d.width / 2 + ELEVATOR_WALL, d.door) + gap + ELEVATOR_WALL);
+  const front: number = gap + ELEVATOR_LEAF + ELEVATOR_WALL;
+  const bottom: number = minimum - ELEVATOR_WALL;
+  const top: number = maximum + d.height + 2 * ELEVATOR_WALL;
+
+  const errors: IAutoMovieArchetypeError[] = [];
+  const models: Model[] = [];
+  const staged: Model[] = [];
   const elements: IAutoMovieBuiltElement[] = [
     {
-      id: root,
+      id: ROOT,
       kind: "shaft",
       parent: null,
       transform: context.frame,
-      space: root,
+      space: ROOT,
       model: null,
     },
-    element(
-      "walls",
-      "shaft-walls",
-      root,
-      root,
-      AutoMovieCoreVector3.create(0, 0, 0),
-      walls.id,
-    ),
-    element(
-      "cab",
-      "cab",
-      root,
-      root,
-      AutoMovieCoreVector3.create(0, minimum, 0),
-      cab.id,
-    ),
   ];
   const spaces: IAutoMovieBuiltSpace[] = [
-    { id: root, kind: "shaft", parent: null, cells: [] },
+    { id: ROOT, kind: "shaft", parent: null, cells: [] },
   ];
   const surfaces: IAutoMovieBuiltSurface[] = [];
-  const anchors: Record<string, IAutoMovieTransform> = Object.create(null);
-  function world(x: number, y: number, z: number): IAutoMovieVector3 {
-    return AutoMovieArchetypeFrame.point(
-      context.frame,
-      AutoMovieCoreVector3.create(x, y, z),
+  const anchors: Record<string, IAutoMovieTransform> = {};
+
+  function placed(at: Partial<IAutoMovieVector3>): IAutoMovieTransform {
+    return AutoMovieCoreTransform.compose(context.frame, upright(at));
+  }
+  function upright(
+    at: Partial<IAutoMovieVector3> | undefined,
+  ): IAutoMovieTransform {
+    return AutoMovieCoreTransform.of(
+      { x: 0, y: 0, z: 0, ...at },
+      AutoMovieCoreQuaternion.identity(),
     );
   }
-  function anchorFrame(x: number, y: number, z: number): IAutoMovieTransform {
-    return AutoMovieArchetypeFrame.compose(
-      context.frame,
-      AutoMovieArchetypeFrame.upright(AutoMovieCoreVector3.create(x, y, z)),
-    );
+  function add(
+    element: Pick<IAutoMovieBuiltElement, "id" | "kind"> & {
+      parent?: string;
+      space?: string;
+      at?: Partial<IAutoMovieVector3>;
+    },
+    declaration?: Pick<
+      IAutoMovieModelDeclaration,
+      "parts" | "connections" | "joints" | "sites"
+    >,
+  ): Model | null {
+    const { id, kind, parent = ROOT, space = ROOT, at } = element;
+    elements.push({
+      id,
+      kind,
+      parent,
+      space,
+      transform: upright(at),
+      model: declaration === undefined ? null : `${context.id}/${id}`,
+    });
+    if (declaration === undefined) return null;
+    const model = AutoMovieArchetype.compile<string, string, null>({
+      id: `${context.id}/${id}`,
+      name: kind,
+      dimensions,
+      ...declaration,
+      physics: null,
+    });
+    if (model.success) models.push(model.value);
+    else errors.push(...model.errors);
+    return model.value;
   }
-  function leafOffset(
-    leaf: "leftDoor" | "rightDoor",
-    opened: boolean,
-  ): IAutoMovieVector3 {
-    const slider: IAutoMovieAffordance = car.affordance(leaf);
-    return AutoMovieCoreVector3.scale(
-      AutoMovieArchetypeFrame.axis(slider.frame, "x"),
-      opened ? slider.travel! : 0,
-    );
+  function stage(model: Model | null): void {
+    if (model !== null) staged.push(model);
   }
-  for (const leaf of LEAVES) {
-    const part: IAutoMovieModelPart = boxPart(car, `${leaf}-leaf`);
-    const id: string = `cab/${leaf}`;
-    const model: IAutoMovieModel = isolated(car, `${context.id}/${id}`, [part]);
-    models.push(model);
-    elements.push(
-      element(
-        id,
-        "cab-door",
-        "cab",
-        root,
-        leafOffset(leaf, rest.doors === "open"),
-        model.id,
-      ),
-    );
+  /** A doorway's outline in the front wall, its sill at a height. */
+  function doorway(sill: number): IAutoMoviePlanarPoint[] {
+    return [
+      { x: -half, y: sill },
+      { x: half, y: sill },
+      { x: half, y: sill + d.doorHeight },
+      { x: -half, y: sill + d.doorHeight },
+    ];
   }
+  const leaf = {
+    size: [half, d.doorHeight, ELEVATOR_LEAF],
+    color: "#c3c8cd",
+  } as const;
+
+  add(
+    { id: "walls", kind: "shaft-walls" },
+    declareLiftShaft({
+      width,
+      bottom,
+      top,
+      front,
+      back: -d.depth - 2 * ELEVATOR_WALL - gap,
+      doorways: stops.map(({ height }) => doorway(height)),
+    }),
+  );
+  const cab = declareElevatorCab(d);
+  stage(
+    add(
+      { id: "cab", kind: "cab", at: { y: minimum } },
+      {
+        ...declareBoxes(cab.rows),
+        sites: [
+          ...cab.sites,
+          {
+            id: "sill",
+            kind: "surface",
+            at: { part: "floor", align: { y: "max" } },
+            width: d.door,
+            depth: d.depth,
+          },
+        ],
+      },
+    ),
+  );
+  for (const [id, sign, inner] of LEAVES)
+    add(
+      {
+        id: `cab/${id}`,
+        kind: "cab-door",
+        parent: "cab",
+        at: { x: rest.doors === "open" ? sign * half : 0 },
+      },
+      declareBoxes([
+        {
+          id: `${id}-leaf`,
+          on: { part: null },
+          by: { x: inner, y: "min", z: "min" },
+          ...leaf,
+        },
+      ]),
+    );
 
   for (const { id, height } of stops) {
-    const local: string = `stops/${id}`;
-    const landing: string = `${local}/landing`;
-    const call: string = `${local}/call`;
-    const doors: string = `${local}/doors`;
-    const landingFloor: IAutoMovieAffordance = {
-      id: "floor",
+    const space: string = `stops/${id}`;
+    const floor = {
       kind: "surface",
-      extent: null,
-      width: shaftWidth,
+      at: { part: "slab", align: { y: "max" } },
       depth: landingDepth,
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(0, 0, landingDepth / 2),
-      ),
-    };
-    const landingModel: IAutoMovieModel = isolated(
-      car,
-      `${context.id}/${landing}`,
-      [
-        boxLiftShaftParts(
-          "slab",
-          floorMaterial,
-          shaftWidth,
-          wallThickness,
-          landingDepth,
-          AutoMovieCoreVector3.create(0, -wallThickness / 2, landingDepth / 2),
-        ),
-      ],
-      [landingFloor, { ...landingFloor, id: "sill", width: aperture }],
-    );
-    const callModel: IAutoMovieModel = isolated(
-      car,
-      `${context.id}/${call}`,
-      [callPart],
-      [car.affordance("call")],
-    );
-    models.push(landingModel, callModel);
-    runtimeProps.push(asProp(landingModel), asProp(callModel));
-    elements.push(
-      element(
-        landing,
-        "landing-floor",
-        root,
-        local,
-        AutoMovieCoreVector3.create(0, height, gap),
-        landingModel.id,
-      ),
-      element(
-        call,
-        "call-button",
-        root,
-        local,
-        AutoMovieCoreVector3.create(0, height, callShift),
-        callModel.id,
-      ),
-      element(
-        doors,
-        "landing-doors",
-        root,
-        local,
-        AutoMovieCoreVector3.create(0, height, gap),
-        null,
-      ),
-    );
-    // A landing leaf's element stands at its closed leaf's least corner, so
-    // the opening panel's `width` by `height` rectangle from that origin is
-    // the leaf for either side; the opening's state slides it open.
-    for (const leaf of LEAVES) {
-      const leafId: string = `${doors}/${leaf}`;
-      const part: ReturnType<typeof boxPart> = boxPart(car, `${leaf}-leaf`);
-      const corner: IAutoMovieVector3 = leafCorner(part);
-      const model: IAutoMovieModel = isolated(car, `${context.id}/${leafId}`, [
+    } as const;
+    stage(
+      add(
         {
-          ...part,
-          transform: {
-            ...part.transform,
-            translation: AutoMovieCoreVector3.subtract(
-              part.transform.translation,
-              corner,
-            ),
-          },
+          id: `${space}/landing`,
+          kind: "landing-floor",
+          space,
+          at: { y: height, z: gap },
         },
-      ]);
-      models.push(model);
-      elements.push(
-        element(leafId, "landing-door", doors, local, corner, model.id),
+        {
+          ...declareBoxes([
+            {
+              id: "slab",
+              size: [width, ELEVATOR_WALL, landingDepth],
+              on: { part: null },
+              by: { y: "max", z: "min" },
+              color: "#5d6166",
+            },
+          ]),
+          sites: [
+            { id: "floor", ...floor, width },
+            { id: "sill", ...floor, width: d.door },
+          ],
+        },
+      ),
+    );
+    // Midway across the car's +X return: no source places it.
+    const call = declareElevatorCall({
+      part: null,
+      offset: { x: (d.width + d.door) / 4, y: d.callHeight, z: front },
+    });
+    const plate: Model | null = add(
+      { id: `${space}/call`, kind: "call-button", space, at: { y: height } },
+      { ...declareBoxes([call.row]), joints: [call.joint] },
+    );
+    stage(plate);
+    add({
+      id: `${space}/doors`,
+      kind: "landing-doors",
+      space,
+      at: { y: height, z: gap },
+    });
+    // A leaf's element stands at its least corner, where its panel starts.
+    for (const [leafId, sign] of LEAVES)
+      add(
+        {
+          id: `${space}/doors/${leafId}`,
+          kind: "landing-door",
+          parent: `${space}/doors`,
+          space,
+          at: { x: sign > 0 ? 0 : -half },
+        },
+        declareBoxes([
+          {
+            id: `${leafId}-leaf`,
+            on: { part: null },
+            by: { x: "min", y: "min", z: "min" },
+            ...leaf,
+          },
+        ]),
       );
-    }
-    const sill: IAutoMovieTransform = anchorFrame(0, height, 0);
-    const { space, support }: ReturnType<typeof liftLandingSpace> =
-      liftLandingSpace(
-        local,
-        context.id,
-        root,
-        sill,
-        shaftWidth,
-        doorHeight,
-        gap,
-        landingDepth,
-      );
-    spaces.push(space);
-    surfaces.push(support);
+    const sill: IAutoMovieTransform = placed({ y: height });
+    const landing = liftLandingSpace(
+      space,
+      context.id,
+      ROOT,
+      sill,
+      width,
+      d.doorHeight,
+      gap,
+      landingDepth,
+    );
+    spaces.push(landing.space);
+    surfaces.push(landing.support);
     anchors[id] = sill;
-    anchors[`${id}/approach`] = anchorFrame(0, height, gap + landingDepth);
-    anchors[`${id}/call`] = AutoMovieArchetypeFrame.compose(
-      anchorFrame(0, height, callShift),
-      car.affordance("call").frame,
-    );
+    anchors[`${id}/approach`] = placed({ y: height, z: gap + landingDepth });
+    if (plate !== null) anchors[`${id}/call`] = plate.placed("call", sill);
   }
-  const rise: number = maximum - minimum;
-  const value: IBuildLiftEnvironmentResult = {
-    anchors,
-    props: runtimeProps,
-    environment: {
-      id: context.id,
-      version: 1,
-      units: "meter",
-      buildings: [{ id: "lift", element: root, space: root }],
-      models,
-      modelReferences: [],
-      elements,
-      spaces,
-      boundaries: [
-        {
-          id: "front",
-          kind: "wall",
-          spaces: [root],
-          elements: ["walls"],
-          face: {
-            origin: world(0, bottom, front - wallThickness / 2),
-            rotation: context.frame.rotation,
-            outline: rectangle(-shaftWidth / 2, 0, shaftWidth / 2, shaftHeight),
-            thickness: wallThickness,
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  return {
+    success: true,
+    value: {
+      anchors,
+      props: staged.map((model) => ({
+        node: model.id,
+        model,
+        articulation: null,
+      })),
+      environment: {
+        id: context.id,
+        version: 1,
+        units: "meter",
+        buildings: [{ id: "lift", element: ROOT, space: ROOT }],
+        models,
+        modelReferences: [],
+        elements,
+        spaces,
+        boundaries: [
+          {
+            id: "front",
+            kind: "wall",
+            spaces: [ROOT],
+            elements: ["walls"],
+            face: {
+              origin: placed({ y: bottom, z: front - ELEVATOR_WALL / 2 })
+                .translation,
+              rotation: context.frame.rotation,
+              outline: [
+                { x: -width / 2, y: 0 },
+                { x: width / 2, y: 0 },
+                { x: width / 2, y: top - bottom },
+                { x: -width / 2, y: top - bottom },
+              ],
+              thickness: ELEVATOR_WALL,
+            },
           },
-        },
-      ],
-      openings: stops.map(
-        ({ id, height }: ILiftStopHeightsStop): IAutoMovieBuiltOpening => ({
+        ],
+        openings: stops.map(({ id, height }) => ({
           id: `stops/${id}/opening`,
           kind: "lift-door",
           boundary: "front",
           fill: `stops/${id}/doors`,
-          profile: {
-            outline: rectangle(
-              -aperture / 2,
-              height - bottom,
-              aperture / 2,
-              height - bottom + doorHeight,
-            ),
+          profile: { outline: doorway(height - bottom) },
+          operation: {
+            panels: LEAVES.map(([leafId, sign]) => ({
+              id: leafId,
+              element: `stops/${id}/doors/${leafId}`,
+              width: half,
+              height: d.doorHeight,
+              motion: {
+                kind: "prismatic",
+                axis: { x: sign, y: 0, z: 0 },
+                min: 0,
+                max: half,
+              },
+            })),
+            states: (
+              [
+                ["closed", 0],
+                ["open", half],
+              ] as const
+            ).map(([state, value]) => ({
+              id: state,
+              panels: LEAVES.map(([panel]) => ({ panel, value })),
+            })),
+            state: rest.stop === id ? rest.doors : "closed",
+            hardware: [],
           },
-          operation: landingOperation(
-            car,
-            `stops/${id}/doors`,
-            rest.stop === id && rest.doors === "open",
-          ),
-        }),
-      ),
-      connectors: [
-        {
-          id: "travel",
-          kind: "lift",
-          from: `stops/${stops[0]!.id}`,
-          to: `stops/${stops[stops.length - 1]!.id}`,
-          bidirectional: true,
-          route: [world(0, minimum, 0), world(0, maximum, 0)],
-          width: aperture,
-          clearHeight: doorHeight,
-          elements: ["cab"],
-          landings: stops
-            .slice(1, -1)
-            .map(({ id, height }: ILiftStopHeightsStop) => ({
+        })),
+        connectors: [
+          {
+            id: "travel",
+            kind: "lift",
+            from: `stops/${stops[0]!.id}`,
+            to: `stops/${stops[stops.length - 1]!.id}`,
+            bidirectional: true,
+            route: [minimum, maximum].map((y) => placed({ y }).translation),
+            width: d.door,
+            clearHeight: d.doorHeight,
+            elements: ["cab"],
+            landings: stops.slice(1, -1).map(({ id, height }) => ({
               space: `stops/${id}`,
               at: (height - minimum) / rise,
             })),
-          operation: {
-            carriages: [
-              {
-                id: "cab",
-                element: "cab",
-                motion: {
-                  kind: "prismatic",
-                  axis: AutoMovieCoreVector3.create(0, 1, 0),
-                  min: 0,
-                  max: rise,
-                },
-              },
-            ],
-            states: stops.map(({ id, height }: ILiftStopHeightsStop) => ({
-              id,
-              drive: "still",
+            operation: {
               carriages: [
                 {
-                  carriage: "cab",
-                  value: height - minimum,
-                  serves: `stops/${id}`,
+                  id: "cab",
+                  element: "cab",
+                  motion: {
+                    kind: "prismatic",
+                    axis: { x: 0, y: 1, z: 0 },
+                    min: 0,
+                    max: rise,
+                  },
                 },
               ],
-            })),
-            state: rest.stop,
+              states: stops.map(({ id, height }) => ({
+                id,
+                drive: "still",
+                carriages: [
+                  {
+                    carriage: "cab",
+                    value: height - minimum,
+                    serves: `stops/${id}`,
+                  },
+                ],
+              })),
+              state: rest.stop,
+            },
           },
-        },
-      ],
-      surfaces,
-      walkable: surfaces.map(
-        (entry: IAutoMovieBuiltSurface): string => entry.surface.id,
-      ),
+        ],
+        surfaces,
+        walkable: surfaces.map(({ surface }) => surface.id),
+      },
     },
   };
-  return { success: true, value, warnings: shaft.warnings };
 }

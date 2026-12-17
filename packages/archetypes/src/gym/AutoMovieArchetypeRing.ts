@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { RING_APRON } from "../internal/suspended-apparatus/RING_APRON";
 import { RING_BANDS } from "../internal/suspended-apparatus/RING_BANDS";
 import { RING_LEVELS } from "../internal/suspended-apparatus/RING_LEVELS";
@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeRing {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = RING_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -96,6 +96,6 @@ export namespace AutoMovieArchetypeRing {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     RING_BANDS;
 }

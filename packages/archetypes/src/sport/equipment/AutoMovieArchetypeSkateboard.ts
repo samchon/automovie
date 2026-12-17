@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SKATEBOARD_BANDS } from "../../internal/sport-implements/SKATEBOARD_BANDS";
 import { SKATEBOARD_MODELS } from "../../internal/sport-implements/SKATEBOARD_MODELS";
 import { SKATEBOARD_UNITS } from "../../internal/sport-implements/SKATEBOARD_UNITS";
@@ -108,7 +108,7 @@ export namespace AutoMovieArchetypeSkateboard {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SKATEBOARD_UNITS;
 
   /** The free dimensions, each drawn from its band. */
@@ -127,6 +127,6 @@ export namespace AutoMovieArchetypeSkateboard {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Free, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Free, IAutoMovieModelBand>> =
     SKATEBOARD_BANDS;
 }

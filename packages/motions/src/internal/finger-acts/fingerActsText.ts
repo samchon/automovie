@@ -1,28 +1,22 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanPartHandSequence,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanFingerActs } from "../../templates/interaction/handling/AutoMovieMotionHumanFingerActs";
+import { actWithHolder } from "../prop-custody/actWithHolder";
 import { SIDES } from "../reference-frames/SIDES";
-import { HELD_TEXT } from "./HELD_TEXT";
 import type { IStroke } from "./IStroke";
-import { prepareHeldText } from "./prepareHeldText";
-import { prepareTextThumbs } from "./prepareTextThumbs";
+import { THUMB_TEXT } from "./THUMB_TEXT";
 import { recoveredCuts } from "./recoveredCuts";
 import { thumbKeys } from "./thumbKeys";
 
-/**
- * Text with both thumbs on a stationary touchscreen.
- */
+/** Tap the keys with both thumbs, or with one while the other hand holds the screen. */
 export function fingerActsText(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IText>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof THUMB_TEXT> {
   const { taps, settle, held }: AutoMovieMotionHumanFingerActs.IText =
     context.params;
   const strokes: readonly IStroke[] = taps.map(
@@ -34,10 +28,12 @@ export function fingerActsText(
       approaching: `tap${i + 1}Approach`,
     }),
   );
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: strokes.flatMap(
-        (stroke: IStroke, i: number): IAutoMovieMotionHumanPhases.IPhase[] => [
+  const first: IStroke = strokes[0]!;
+  const last: IStroke = strokes.at(-1)!;
+  return THUMB_TEXT(context, {
+    timing: {
+      phases: [
+        ...strokes.flatMap((stroke: IStroke): IAutoMovieMotionHumanPhases.IPhase[] => [
           {
             name: stroke.approaching,
             length: stroke.approach,
@@ -46,49 +42,71 @@ export function fingerActsText(
           },
           { name: stroke.landed, length: stroke.dwell, fixed: true },
           { name: stroke.released, length: stroke.lift, fixed: true },
-          {
-            name: stroke.lifted,
-            length: i === strokes.length - 1 ? settle : 0,
-            fixed: true,
-          },
-        ],
-      ),
-    });
-  if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const last: IStroke = strokes.at(-1)!;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-    held === undefined
-      ? prepareTextThumbs(context, {
-          clocks: [phases],
-          operands: SIDES.map((
-            side: AutoMovieHumanSide,
-          ): IAutoMovieMotionHumanPartHandSequence => ({
-            type: "handSequence",
-            get props(): IAutoMovieMotionHumanPartHandSequence["props"] {
-              return { side, keys: thumbKeys(strokes, side), back: "end" };
+          { name: stroke.lifted, length: stroke === last ? settle : 0, fixed: true },
+        ]),
+      ],
+    },
+    groups: [
+      held === undefined
+        ? SIDES.map(typing)
+        : [...holding(held, first.side), typing(first.side)],
+    ],
+    decisive: last.landed,
+    interrupts: recoveredCuts(last.lifted),
+  });
+
+  /** One thumb's taps, its digits back at their entered angles by the end. */
+  function typing(side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
+    return {
+      type: "handSequence",
+      props: { side, keys: thumbKeys(strokes, side), back: "end" },
+    };
+  }
+
+  /** One hand keeps the device while the other wrist stays before its screen. */
+  function holding(
+    { prop, screen, wrist, move }: AutoMovieMotionHumanFingerActs.IHeldText,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanOperand[] {
+    return [
+      actWithHolder(prop, undefined, (holder: AutoMovieHumanSide) =>
+        move === undefined
+          ? {
+              type: "custodyCarry",
+              props: { prop, sides: [holder], start: "start", end: "end" },
+            }
+          : {
+              type: "custodyMove",
+              props: {
+                prop,
+                lead: holder,
+                frame: move.frame,
+                path: [{ time: last.landed, pose: move.pose }],
+              },
+            }),
+      {
+        type: "reachArm",
+        props: {
+          side,
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: { type: "hand", side, surface: "wrist" },
+                target: {
+                  type: "offset",
+                  of: { type: "site", entity: prop, site: screen },
+                  transform: wrist,
+                },
+                align: "frame",
+              },
+              start: first.landed,
+              end: last.lifted,
             },
-          })),
-          decisive: last.landed,
-          get interrupts(): ReturnType<typeof recoveredCuts> {
-            return recoveredCuts(last.lifted);
-          },
-        })
-      : HELD_TEXT(context, {
-          clocks: [phases],
-          decisive: last.landed,
-          // The entered base is prepared before this live list is read.
-          get tails(): readonly (readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[])[] {
-            return [prepareHeldText(context, held, phases, strokes)];
-          },
-          get interrupts(): ReturnType<typeof recoveredCuts> {
-            return recoveredCuts(last.lifted);
-          },
-        });
-  return clock.warnings === undefined
-    ? prepared
-    : {
-        ...prepared,
-        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
-      };
+          ],
+          back: "end",
+        },
+      },
+    ];
+  }
 }

@@ -8,6 +8,7 @@ import type {
 import { AutoMovieCoreSolidBlend as Blend } from "../../geometry/solid/AutoMovieCoreSolidBlend";
 import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { powBinary64 } from "../binary64/binary64Operations";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { smootherstep } from "../unit-step/smootherstep";
@@ -60,8 +61,7 @@ export function roundSplitBandForks(
     const dh: number = (3 * (1 - s) ** 2) / length;
     const ddh: number = (-6 * (1 - s)) / (length * length);
     for (const fork of forks) {
-      const x: number =
-        v - fork.clock - turn * Math.round((v - fork.clock) / turn);
+      const x: number = nearestCycle(v - fork.clock, 0, turn);
       const width: number = (u * h * h) / fork.speed;
       if (Math.abs(x) >= width) continue;
       const dw: number = (h * h + 2 * u * h * dh) / fork.speed;
@@ -155,8 +155,7 @@ export function roundSplitBandForks(
       let insideFork: boolean = false;
       for (let i: number = 0; i < forks.length; ++i) {
         const fork = forks[i]!;
-        const x: number =
-          v - fork.clock - turn * Math.round((v - fork.clock) / turn);
+        const x: number = nearestCycle(v - fork.clock, 0, turn);
         const width: number = (u * h * h) / fork.speed;
         if (Math.abs(x) < width) {
           insideFork = true;

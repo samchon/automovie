@@ -21,8 +21,12 @@ import { appendNested } from "../validation-shared/appendNested";
 import type { IRetargetHumanoidMotionSourceSpan } from "./IRetargetHumanoidMotionSourceSpan";
 import type { IRetargetHumanoidMotionTargetSpan } from "./IRetargetHumanoidMotionTargetSpan";
 import { RETARGET_EPSILON } from "./RETARGET_EPSILON";
+import type { IAbsentBones } from "./IAbsentBones";
 import { characterizeRig } from "./characterizeRig";
 import { collectRequiredBones } from "./collectRequiredBones";
+import { foldAbsentBones } from "./foldAbsentBones";
+import { planAbsentBones } from "./planAbsentBones";
+import { restHipsHeight } from "./restHipsHeight";
 import { restVerticalSpan } from "./restVerticalSpan";
 import { retargetMotion } from "./retargetMotion";
 import { retargetingPreparePreserveRetargetContacts } from "./retargetingPreparePreserveRetargetContacts";
@@ -32,18 +36,29 @@ import { validateSkeleton } from "./validateSkeleton";
 
 /**
  * Retarget an admitted clinical clip from one normalized rig to another,
- * scaling root translation by positive explicit scale or target/source rest
- * height and preserving root rotation. Source, rig/mapping and enabled
- * static-contact or target-ROM failures return null with located findings. Dynamic ground callback
- * failures propagate, and contact residual warnings may accompany a
- * successful motion.
+ * scaling root translation by positive explicit scale or target/source rest hips
+ * height and preserving root rotation. A chest, upper chest, neck or shoulder the
+ * target lacks passes its rotation to the bones below it. Source, rig/mapping and
+ * enabled static-contact or target-ROM failures return null with located
+ * findings. Dynamic ground callback failures propagate, and contact residual
+ * warnings may accompany a successful motion.
+ *
+ * The hips ratio is the one of `Vrm10Retarget.Retarget` in vrm-c's UniVRM at
+ * 0c9d3359e6. MIT License, Copyright (c) 2020 VRM Consortium, Copyright (c) 2018
+ * Masataka SUMI for MToon.
  */
 export function retargetingRetargetHumanoidMotion(
   props: IAutoMovieHumanoidRetargetProps,
 ): IAutoMovieHumanoidRetargetResult {
   const collector: IAutoMovieViolationCollector =
     new AutoMovieCoreViolationCollector();
-  const requiredBones: AutoMovieHumanoidBone[] = collectRequiredBones(props);
+  const bones: IAbsentBones = planAbsentBones(
+    collectRequiredBones(props),
+    props.requiredBones ?? [],
+    props.source,
+    props.target,
+  );
+  const requiredBones: AutoMovieHumanoidBone[] = bones.required;
 
   const sourceValidation: IAutoMovieConstraintValidation =
     AutoMovieCoreMotionValidation.validateMotion({
@@ -156,18 +171,18 @@ export function retargetingRetargetHumanoidMotion(
       targetHeight,
     );
 
+  const sourceHips: number =
+    sourceSpan === null ? 0 : restHipsHeight(props.source, sourceSpan.floor);
+  const targetHips: number =
+    targetSpan === null ? 0 : restHipsHeight(props.target, targetSpan.floor);
   const rootScale: number =
     props.rootScale ??
-    (sourceHeight !== null &&
-    targetHeight !== null &&
-    sourceHeight > RETARGET_EPSILON
-      ? targetHeight / sourceHeight
-      : 0);
+    (sourceHips > RETARGET_EPSILON ? targetHips / sourceHips : 0);
   if (rootScale <= 0)
     collector.push(
       "range",
       "$input.rootScale",
-      "rootScale must be > 0",
+      "rootScale must be > 0; without one, both rigs need rest hips above the ground",
       props.rootScale ?? rootScale,
     );
 
@@ -198,7 +213,13 @@ export function retargetingRetargetHumanoidMotion(
     restFrames: targetRestFrames,
   });
   const scaled: IAutoMovieMotion = retargetMotion(
-    props.motion,
+    foldAbsentBones(
+      props.motion,
+      bones,
+      props.source,
+      sourceJointAxes,
+      sourceRestFrames,
+    ),
     props.target.id,
     rootScale,
     props.id,

@@ -4,12 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { segmentIntersectsBox } from "../segment-geometry/segmentIntersectsBox";
 import { boxCorners } from "../vectors/vector3";
 import { BOX_EDGES } from "./BOX_EDGES";
 import { frustumCorners } from "./frustumCorners";
 import { localSegmentMeetsPerspectiveFrustum } from "./localSegmentMeetsPerspectiveFrustum";
 import { prepareCameraLocal } from "./prepareCameraLocal";
-import { segmentMeetsBox } from "./segmentMeetsBox";
 
 /**
  * Clip both sets of edges, visiting the box's viewing depths before clipping
@@ -41,7 +41,6 @@ export function projectFrustumBox(
       return true;
   const lens: IAutoMovieVector3[] = frustumCorners(props, halfX, crop);
   for (const [from, to] of BOX_EDGES)
-    if (segmentMeetsBox(lens[from]!, lens[to]!, props.min, props.max))
-      return true;
+    if (segmentIntersectsBox(lens[from]!, lens[to]!, props)) return true;
   return false;
 }

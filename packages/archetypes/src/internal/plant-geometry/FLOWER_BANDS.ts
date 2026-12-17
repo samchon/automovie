@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
 
 /** NC State Extension's Plant Toolbox entry for the oxeye daisy. */
@@ -8,7 +9,7 @@ const NC_STATE: string =
 
 /** The oxeye daisy's (Leucanthemum vulgare) height, bloom, leaf and mass. */
 export const FLOWER_BANDS: Readonly<
-  Record<AutoMovieArchetypeFlower.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeFlower.Dimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     0.3048,

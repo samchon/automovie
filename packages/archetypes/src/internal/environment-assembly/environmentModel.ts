@@ -1,3 +1,4 @@
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentModel,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { environmentFrameError } from "./environmentFrameError";
 import { placeEnvironmentSpace } from "./placeEnvironmentSpace";
@@ -44,7 +44,7 @@ export function environmentModel(
     for (const [name, local] of localAnchors) {
       const error: string | undefined = invalidAnchors.get(name);
       if (error === undefined)
-        anchors.push([name, AutoMovieArchetypeFrame.compose(frame, local)]);
+        anchors.push([name, AutoMovieCoreTransform.compose(frame, local)]);
       else errors.push(createArchetypeError({
         kind: "parameter",
         archetype: id,

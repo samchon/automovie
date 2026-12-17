@@ -102,6 +102,7 @@ function declareTransitBus(
             facing: { out: UP, along: { x: 0, y: 0, z: sign } },
           },
           carries: [`${leaf}-panel`, `${leaf}-window`, `${leaf}-cap`],
+          rides: null,
           travel: bus.leaf,
           ...(sign === 1
             ? {}

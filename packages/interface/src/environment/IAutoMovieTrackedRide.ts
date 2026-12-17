@@ -1,19 +1,19 @@
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
-import type { IAutoMovieTrackPath } from "./IAutoMovieTrackPath";
+import type { IAutoMovieMotionSpatialPath } from "../motion/command/movement/IAutoMovieMotionSpatialPath";
 
 /** A path, its car at rest and its stations for a scoped scenic ride module. */
 export interface IAutoMovieTrackedRide {
-  /** Spatial path in module-local metres, from the reusable path producer. */
-  path: IAutoMovieTrackPath.IPrepared;
+  /**
+   * The track in module-local metres, its banking as `tilt`. The motion that
+   * carries the car runs on the same path.
+   */
+  path: IAutoMovieMotionSpatialPath;
   /**
    * Rigid generated model with a side-facing boarding support and a named seat
    * or grip.
    */
   car: IAutoMovieModel;
-  /**
-   * Side threshold surface id of the car. Its local X must point to an
-   * identifiable side of the car.
-   */
+  /** Threshold surface id of the car, off its centre on one side. */
   boarding: string;
   /**
    * Metres along the path at which the car stands.
@@ -21,7 +21,10 @@ export interface IAutoMovieTrackedRide {
    * @minimum 0
    */
   rest: number;
-  /** Metres along the path of each named station, on level boarding surfaces. */
+  /**
+   * Metres along the path of each named station, on level boarding surfaces. A
+   * closed track's start and end is 0.
+   */
   stops: Readonly<Record<string, number>>;
   /**
    * Rail-center spacing in metres, wider than the 0.1 m rail. Default 1.2.

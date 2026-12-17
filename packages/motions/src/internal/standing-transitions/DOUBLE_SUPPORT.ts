@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPhasesScaled } from "@automovie/interface";
 
 /**
- * Entry and transfer each take 8% of the legacy crossing clock in
- * `everyday/internal/stepOverPath.ts`, which sets the provisional timing.
+ * How long both feet bear before the lead foot lifts and again before the trail
+ * foot does: 8% each of a 2.4 s crossing (provisional).
  */
 export const DOUBLE_SUPPORT: IAutoMovieMotionHumanPhasesScaled = {
   type: "scaled",

@@ -6,9 +6,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import type { Sample } from "../../../internal/evaluator/Sample";
 import { evaluatorPrepareRead } from "../../../internal/evaluator/evaluatorPrepareRead";
-import { evaluatorPrepareSample } from "../../../internal/evaluator/evaluatorPrepareSample";
 
 /**
  * Reads prepared motions. It is the one place a motion is evaluated, so no
@@ -69,21 +67,5 @@ export namespace AutoMovieMotionHumanEvaluator {
     beneath?: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture {
     return evaluatorPrepareRead(body, motion);
-  }
-
-  /**
-   * Prepare a reader of the posture and closed goals at an action second.
-   *
-   * Use the body the motion was prepared for. Set `still` when later tracks
-   * leave the goals unchanged, so eligible leg fits can be reused. Pass `near`
-   * to continue fits by posture slot. Reapply planted limbs after composing
-   * the remaining tracks.
-   */
-  export function prepareSample(
-    body: IAutoMovieMotionHumanBody,
-    motion: IAutoMovieMotionHumanPrepared,
-    still: boolean,
-  ): Sample {
-    return evaluatorPrepareSample(body, motion, still);
   }
 }

@@ -1,5 +1,6 @@
 import type { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { bracketedCrossing } from "../numeric-search/bracketedSearch/bracketedCrossing";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 
 /**
  * Find the band clock in [0, turn) whose rail phase stands at the target's
@@ -17,8 +18,8 @@ export function invertConstructionRailPhase(
   target: number,
 ): number {
   const base: number = phase(0);
-  const x: number = sense * (target - base);
-  const goal: number = base + sense * (x - turn * Math.floor(x / turn));
+  const goal: number =
+    base + sense * positiveModulo(sense * (target - base), turn);
   function past(clock: number): number {
     return sense * (phase(clock) - goal);
   }

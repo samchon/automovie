@@ -11,6 +11,7 @@ import type { MovementResult } from "../MovementResult";
 import { locateMovementFindings } from "../locateMovementFindings";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementTravel } from "./IMovementTravel";
+import { prepareMovementReach } from "./prepareMovementReach";
 import type { IMovementRig } from "./prepareMovementRig";
 
 /**
@@ -110,8 +111,8 @@ export function prepareBandTravel(
           start: -Infinity,
           end: Infinity,
           settled: Infinity,
-          range: null,
           at,
+          reach: prepareMovementReach(at, -Infinity, Infinity),
         },
       ],
       cycles: [cycle.value],

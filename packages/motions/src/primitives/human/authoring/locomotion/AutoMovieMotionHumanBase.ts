@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanCrabWalk,
   IAutoMovieMotionHumanKneel,
@@ -32,11 +31,9 @@ import type {
   IAutoMovieMotionHumanPartTravel,
   IAutoMovieMotionHumanPartTumble,
   IAutoMovieMotionHumanRopeTraverseRope,
-  IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanTimedOperation,
   IAutoMovieMotionHumanTravelCar,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { declareCarEntry } from "../../../../internal/base/declareCarEntry";
@@ -45,9 +42,9 @@ import { declareKneeling } from "../../../../internal/base/declareKneeling";
 import { declareSitting } from "../../../../internal/base/declareSitting";
 import type { KneelingInstant } from "../../../../internal/base/KneelingInstant";
 import { prepareKneelingClock } from "../../../../internal/base/prepareKneelingClock";
+import { seatTarget } from "../../../../internal/base/seatTarget";
 import { STOOD_POSTURE } from "../../../../internal/base/STOOD_POSTURE";
 import { HUMAN_ROLL_TUCK } from "../../../../internal/floor-support/travel/HUMAN_ROLL_TUCK";
-import { point as seatedPoint } from "../../../../internal/seated-placement/seated/point";
 
 /**
  * Declares what carries the body.
@@ -72,20 +69,6 @@ import { point as seatedPoint } from "../../../../internal/seated-placement/seat
  */
 export namespace AutoMovieMotionHumanBase {
   /**
-   * Read where a body's seat socket rests on a seat, in world metres.
-   *
-   * @param body The sitter's rest geometry.
-   * @param seat The sitting surface.
-   * @returns The point, raised by the height the thighs need over the surface.
-   */
-  export function seatPoint(
-    body: IAutoMovieMotionHumanBody,
-    seat: IAutoMovieMotionHumanSeated.ISeat,
-  ): IAutoMovieVector3 {
-    return seatedPoint(body, seat);
-  }
-
-  /**
    * Keep the entered posture and supports.
    *
    * A hand that holds a prop at the entry stays with the prop's custody.
@@ -94,7 +77,7 @@ export namespace AutoMovieMotionHumanBase {
    * @returns The held entry.
    */
   export function entered(
-    props: Omit<IAutoMovieMotionHumanBase.IEntered, "phases"> = {},
+    props: IAutoMovieMotionHumanBase.IEntry = {},
   ): IAutoMovieMotionHumanPartEntered {
     return { type: "entered", props };
   }
@@ -106,7 +89,7 @@ export namespace AutoMovieMotionHumanBase {
    * @returns The held standing entry.
    */
   export function enteredStanding(
-    props: Omit<IAutoMovieMotionHumanBase.IEntered, "phases"> = {},
+    props: IAutoMovieMotionHumanBase.IEntry = {},
   ): IAutoMovieMotionHumanPartEnteredStanding {
     return { type: "enteredStanding", props };
   }
@@ -271,13 +254,14 @@ export namespace AutoMovieMotionHumanBase {
         type: "sided",
         by: {
           type: "toward",
-          target: {
-            type: "world",
-            transform: {
+          target: seatTarget(
+            props.seat,
+            props.seat.point,
+            props.seat.at && {
               position: props.seat.at,
               rotation: { x: 0, y: 0, z: 0, w: 1 },
             },
-          },
+          ) ?? { type: "root", entity: props.seat.carrier },
         },
         left: declareCarEntry(props.seat, "left"),
         right: declareCarEntry(props.seat, "right"),

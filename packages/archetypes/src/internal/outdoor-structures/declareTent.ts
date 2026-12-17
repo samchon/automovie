@@ -37,11 +37,9 @@ export function declareTent(
     Record<AutoMovieArchetypeTent.Dimension, number>
   >;
   const color: string = "#c9c2a8";
-  const half: number = width / 2;
-  const rise: number = centre - wall;
   const roofs = [
-    { roof: "roofLeft", eave: "max", sign: 1 },
-    { roof: "roofRight", eave: "min", sign: -1 },
+    { roof: "roofLeft", eave: "max" },
+    { roof: "roofRight", eave: "min" },
   ] as const;
   const ends = [
     { end: "vestibuleFront", outer: "max", inner: "min" },
@@ -57,14 +55,25 @@ export function declareTent(
         color,
         shape: { type: "box", width, height: wall, depth: ridge },
       },
-      ...roofs.map(({ roof }) => ({
+      ...roofs.map(({ roof, eave }) => ({
         id: roof,
         color,
+        // The line climbs the gable at the front, so its board runs back by the
+        // ridge's length and is as wide as the slab is thick.
         shape: {
-          type: "box" as const,
-          width: Math.hypot(half, rise),
-          height: width * TENT_SLAB,
-          depth: ridge,
+          type: "plate" as const,
+          width: width * TENT_SLAB,
+          thickness: ridge,
+          from: {
+            part: "walls",
+            align: { x: eave, y: "max" as const, z: "max" as const },
+          },
+          to: {
+            part: "walls",
+            align: { y: "max" as const, z: "max" as const },
+            offset: { y: centre - wall },
+          },
+          lies: "above" as const,
         },
       })),
       ...ends.map(({ end }) => ({
@@ -80,18 +89,6 @@ export function declareTent(
     ],
     connections: [
       { parent: { part: null }, child: { part: "walls", align: { y: "min" } } },
-      ...roofs.map(({ roof, eave, sign }) => ({
-        parent: {
-          part: "walls",
-          align: { x: eave, y: "max" as const },
-          offset: { x: (-sign * half) / 2, y: rise / 2 },
-          facing: {
-            out: { x: sign * rise, y: half, z: 0 },
-            along: { x: half, y: -sign * rise, z: 0 },
-          },
-        },
-        child: { part: roof },
-      })),
       ...ends.map(({ end, outer, inner }) => ({
         parent: { part: "walls", align: { y: "min" as const, z: outer } },
         child: { part: end, align: { y: "min" as const, z: inner } },

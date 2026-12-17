@@ -1,14 +1,12 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeObstacle } from "../../architecture/structure/AutoMovieArchetypeObstacle";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /**
  * Units of the recorded obstacle dimensions.
  */
 export const fixtureDrawObstacle: Readonly<
-  Record<
-    AutoMovieArchetypeObstacle.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeObstacle.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   height: "m",

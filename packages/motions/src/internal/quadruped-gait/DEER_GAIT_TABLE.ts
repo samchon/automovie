@@ -4,14 +4,16 @@ import type {
   IAutoMovieGaitTable,
 } from "@automovie/interface";
 
+import { DEER_GAIT_GALLOP } from "./DEER_GAIT_GALLOP";
 import { EQUINE_GAIT_FOLLOW } from "./EQUINE_GAIT_FOLLOW";
 import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
 import { QUADRUPED_GAIT_LIMBS } from "./QUADRUPED_GAIT_LIMBS";
 
 /**
- * A sika deer's walk at one measured speed.
+ * A sika deer's walk at one measured speed and a deer's rotary gallop
+ * (`DEER_GAIT_GALLOP`).
  *
- * Catavitello, Ivanenko and Lacquaniti 2018, eLife 7:e38190,
+ * The walk is from Catavitello, Ivanenko and Lacquaniti 2018, eLife 7:e38190,
  * doi:10.7554/eLife.38190, Table 1 and the source data of Figure 2, figure
  * supplement 2, `Cervusnippon` rows: three sika walking freely in Nara at
  * 0.78 m/s. Sheet D gives the stride in seconds, C the stance percentages, and B
@@ -28,7 +30,7 @@ export const DEER_GAIT_TABLE: IAutoMovieGaitTable<
   AutoMovieQuadrupedLimb
 > = {
   limbs: QUADRUPED_GAIT_LIMBS,
-  order: ["walk"],
+  order: ["walk", "gallop"],
   gaits: {
     walk: {
       ...EQUINE_GAIT_TABLE.gaits.walk!,
@@ -49,6 +51,7 @@ export const DEER_GAIT_TABLE: IAutoMovieGaitTable<
         },
       ],
     },
+    gallop: DEER_GAIT_GALLOP,
   },
   // The default height for a query: adult males in Ochiai and Asada 1995, Chiba 3(2):223-232, Table 3.
   reference: 0.836,

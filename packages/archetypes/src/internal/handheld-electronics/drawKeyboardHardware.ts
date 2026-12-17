@@ -1,108 +1,48 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import type {
+  IAutoMovieModelDraw,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import type { IKeyboardHardwareDrawResult } from "./IKeyboardHardwareDrawResult";
-import type { IKeyboardHardwareModel } from "./IKeyboardHardwareModel";
-import type { IKeyboardHardwareParams } from "./IKeyboardHardwareParams";
-import { KEYBOARD_HARDWARE_BANDS } from "./KEYBOARD_HARDWARE_BANDS";
-import { KEYBOARD_HARDWARE_MARGIN } from "./KEYBOARD_HARDWARE_MARGIN";
+import type { AutoMovieArchetypeKeyboard } from "../../props/instrument/AutoMovieArchetypeKeyboard";
 import { KEYBOARD_HARDWARE_MODELS } from "./KEYBOARD_HARDWARE_MODELS";
-import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_UNITS } from "./KEYBOARD_HARDWARE_UNITS";
-import type { KeyboardHardwareDimension } from "./KeyboardHardwareDimension";
-import type { KeyboardHardwareDrawContact } from "./KeyboardHardwareDrawContact";
-import type { KeyboardHardwareKind } from "./KeyboardHardwareKind";
-import type { KeyboardHardwareModel } from "./KeyboardHardwareModel";
 
-/**
- * Draws the original dimensions in metres and builds the base and key
- * contacts.
- */
-export function drawKeyboardHardware<Id extends string>(
-  kind: KeyboardHardwareKind,
-  params: Omit<IKeyboardHardwareParams, "kind">,
+/** The dimensions of a keyboard or a laptop, one of the read models whole. */
+export function drawKeyboardHardware(
+  kind: AutoMovieArchetypeKeyboard.Kind,
+  params: Omit<AutoMovieArchetypeKeyboard.IParams, "kind">,
   seed: number | undefined,
-): AutoMovieArchetype.IAdmission<IKeyboardHardwareDrawResult<Id>> {
-  if (!Object.hasOwn(KEYBOARD_HARDWARE_BANDS, kind))
-    return refuseArchetypeVariant("keyboard", "kind", kind, KEYBOARD_HARDWARE_BANDS);
-  const errors: IAutoMovieArchetypeError[] = [];
-  const drawKeyboardHardware: AutoMovieArchetypeDrawSession<KeyboardHardwareDimension> =
-    new AutoMovieArchetypeDrawSession<KeyboardHardwareDimension>(
-      "keyboard",
-      KEYBOARD_HARDWARE_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const drawn: Partial<Record<KeyboardHardwareDimension, number>> = drawKeyboardHardware.dimensions(
-    KEYBOARD_HARDWARE_BANDS[kind],
-  );
-  // Each kind is one of Apple's read models whole.
-  const model: IKeyboardHardwareModel = drawKeyboardHardware.model<KeyboardHardwareModel>(
-    "model",
-    params.model,
-    KEYBOARD_HARDWARE_MODELS[kind],
-  );
-  const read: Partial<Record<KeyboardHardwareDimension, number>> = {
-    ...drawn,
-    ...model.figures,
-  };
-  const d: Record<KeyboardHardwareDimension, number> = {
-    width: read.width!,
-    depth: read.depth!,
-    height: read.height!,
-    mass: read.mass!,
-  };
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<KeyboardHardwareDrawContact | Id, KeyboardHardwareDimension> =
-    new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "plastic",
-      id: params.id,
-      name: kind,
-      draw: drawKeyboardHardware,
-    });
-  builder.box(
-    "base",
-    AutoMovieCoreVector3.create(d.width, d.height, d.depth),
-    AutoMovieCoreVector3.create(0, d.height / 2, 0),
-    {
-      color: kind === "laptop" ? "#8a8d91" : "#2c2f33",
+): IAutoMovieModelDraw<
+  AutoMovieArchetypeKeyboard.Dimension,
+  {
+    kind: AutoMovieArchetypeKeyboard.Kind;
+    model?: AutoMovieArchetypeKeyboard.Model;
+  }
+> {
+  const option = (
+    of: AutoMovieArchetypeKeyboard.Kind,
+  ): IAutoMovieModelOption<AutoMovieArchetypeKeyboard.Dimension> => ({
+    choices: {
+      model: {
+        value: params.model,
+        options: Object.fromEntries(
+          Object.entries(KEYBOARD_HARDWARE_MODELS[of]).map(
+            ([model, figures]) => [model, { figures }],
+          ),
+        ),
+      },
     },
-  );
-  // The key field: five rows deep from a margin at the front, as wide as
-  // the base less a margin each side.
-  const rows: number = 5 * KEYBOARD_HARDWARE_PITCH;
-  const front: number = d.depth / 2 - KEYBOARD_HARDWARE_MARGIN;
-  builder.affordance({
-    id: "keys",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, d.height, front - rows / 2),
-    ),
-    extent: null,
-    width: d.width - 2 * KEYBOARD_HARDWARE_MARGIN,
-    depth: rows,
   });
-  builder.affordance({
-    id: "homeRow",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(
-        0,
-        d.height,
-        front - 2.5 * KEYBOARD_HARDWARE_PITCH,
-      ),
-    ),
-    extent: null,
-    width: 10 * KEYBOARD_HARDWARE_PITCH,
-    depth: KEYBOARD_HARDWARE_PITCH,
-  });
-  return { success: true, value: { builder, d } };
+  return {
+    family: "keyboard",
+    units: KEYBOARD_HARDWARE_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: kind,
+        options: { keyboard: option("keyboard"), laptop: option("laptop") },
+      },
+    },
+  };
 }

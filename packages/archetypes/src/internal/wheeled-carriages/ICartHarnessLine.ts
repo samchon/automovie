@@ -8,9 +8,15 @@ export interface ICartHarnessLine {
   /** The strap's radius, metres. */
   radius: number;
 
+  /**
+   * The strap's whole length from its front end, metres. What its places leave
+   * of it hangs behind the cart's site. Taut between its ends when absent.
+   */
+  length?: number;
+
   /** The horse's sites it runs through, in order from its front end. */
   horse: readonly string[];
 
-  /** The cart's site it ends at. */
+  /** The cart's site it runs to. */
   cart: AutoMovieArchetypeCart.Affordance;
 }

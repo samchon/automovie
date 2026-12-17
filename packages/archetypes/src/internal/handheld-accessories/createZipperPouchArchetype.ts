@@ -1,197 +1,234 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
-  IAutoMovieAffordanceCoupling,
-  IAutoMovieVector3,
+  IAutoMovieModelConnection,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeZipperPouch } from "../../props/container/AutoMovieArchetypeZipperPouch";
+import type { AutoMovieArchetypeZipperPouch } from "../../props/container/AutoMovieArchetypeZipperPouch";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
-/** A stationary accessory pouch whose straight zipper opens a hollow interior. */
+const WIDTH: number = 0.21;
+const DEPTH: number = 0.1;
+const HEIGHT: number = 0.12;
+const SKIN: number = 0.002;
+
+/** The tab's size along the zipper and its height above the pouch, metres. */
+const TAB: number = 0.008;
+const TAB_RISE: number = 0.009;
+
+/** Where the closed tab stands and how far it runs, metres. */
+const START: number = -0.09;
+const TRAVEL: number = 0.18;
+
+/** The length of a lip along the zipper, metres. */
+const LIP: number = 0.039;
+
+/** How far a lip swings up, degrees. */
+const OPEN: number = 66;
+
+const METAL: string = "#363638";
+
+const SIDES = [
+  { sign: -1, outer: "min", inner: "max" },
+  { sign: 1, outer: "max", inner: "min" },
+] as const;
+
+/**
+ * Four pairs of lips covering the zipper. Each opens only after its far edge is
+ * fully behind the slider's stem, and is open 20 millimetres later or where the
+ * tab stops.
+ */
+const LIPS = [0, 1, 2, 3].flatMap((index) => {
+  const edge: number = LIP * (index - 1);
+  const cleared: number = edge - START + TAB / 2;
+  return SIDES.map((side) => ({
+    ...side,
+    id: `lip-${index}-${side.sign}`,
+    edge,
+    cleared,
+    opened: Math.min(TRAVEL, cleared + 0.02),
+  }));
+});
+
+/** A fabric pouch whose straight zipper opens a hollow interior. */
 export function createZipperPouchArchetype(
   params: AutoMovieArchetypeZipperPouch.IParams = {},
 ): AutoMovieArchetype<string, never> {
-  const width: number = 0.21;
-  const depth: number = 0.1;
-  const height: number = 0.12;
-  const skin: number = 0.002;
-  const tabHeight: number = 0.003;
-  const tabLength: number = 0.008;
-  const start: number = -0.09;
-  const travel: number = 0.18;
-  const tabY: number = height + 0.009;
-  const builder: AutoMovieArchetypeBuilder<string, never> =
-    new AutoMovieArchetypeBuilder({
+  return readArchetypeOperation(
+    AutoMovieArchetype.compile<string, never>({
       id: params.id,
       name: "zipper pouch",
-      material: "fabric",
-      draw: new AutoMovieArchetypeDrawSession<never>(
-        "zipper-pouch",
-        {},
-        undefined,
-      ),
-    });
-
-  builder.box(
-    "bottom",
-    AutoMovieCoreVector3.create(width, skin, depth),
-    AutoMovieCoreVector3.create(0, skin / 2, 0),
-  );
-  for (const sign of [-1, 1]) {
-    builder.box(
-      `wall-${sign}`,
-      AutoMovieCoreVector3.create(width, height - skin, skin),
-      AutoMovieCoreVector3.create(
-        0,
-        (height - skin) / 2,
-        (sign * (depth - skin)) / 2,
-      ),
-    );
-    builder.box(
-      `end-${sign}`,
-      AutoMovieCoreVector3.create(skin, height, depth - 2 * skin),
-      AutoMovieCoreVector3.create((sign * (width - skin)) / 2, height / 2, 0),
-    );
-    builder.box(
-      `seam-end-${sign}`,
-      AutoMovieCoreVector3.create(0.027, skin, depth),
-      AutoMovieCoreVector3.create(
-        (sign * (width - 0.027)) / 2,
-        height - skin / 2,
-        0,
-      ),
-    );
-    builder.box(
-      `stop-${sign}`,
-      AutoMovieCoreVector3.create(skin, 0.003, 0.012),
-      AutoMovieCoreVector3.create(
-        sign * (Math.abs(start) + tabLength / 2 + skin / 2),
-        height + 0.0015,
-        0,
-      ),
-      { color: "#363638" },
-    );
-  }
-
-  // The stem is behind the grasp point so the underside remains accessible.
-  builder.box(
-    "slider-stem",
-    AutoMovieCoreVector3.create(tabLength, tabY - height, 0.004),
-    AutoMovieCoreVector3.create(start, (height + tabY) / 2, 0),
-    { color: "#363638" },
-  );
-  builder.box(
-    "tab",
-    AutoMovieCoreVector3.create(tabLength, tabHeight, 0.016),
-    AutoMovieCoreVector3.create(start, tabY, -0.006),
-    {
-      color: "#707075",
-    },
-  );
-  builder.affordance({
-    id: "zipper",
-    kind: "slider",
-    extent: null,
-    travel,
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(start, height, 0),
-    ),
-    parts: ["slider-stem", "tab"],
-  });
-  for (const [contact, facing] of [
-    ["thumb", 1],
-    ["index", -1],
-  ] as const) {
-    const point: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-      start,
-      tabY + (facing * tabHeight) / 2,
-      -0.012,
-    );
-    builder.affordance({
-      id: contact,
-      kind: "surface",
-      extent: null,
-      rides: "zipper",
-      frame: {
-        ...AutoMovieArchetypeFrame.upright(point),
-        rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
-          AutoMovieCoreVector3.create(1, 0, 0),
-)(
-          facing > 0 ? 0 : 180,
-        ),
+      dimensions: {
+        family: "zipper-pouch",
+        values: {},
+        choices: {},
+        bands: {},
+        figures: {},
+        units: {},
       },
-    });
-  }
-  builder.affordance({
-    id: "brace",
-    kind: "surface",
-    extent: null,
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(start - 0.008, height, -0.032),
-    ),
-  });
-
-  // The near seam ends cover the plate-to-casing joint. Each coupled pair
-  // opens only after its far edge is fully behind the slider stem.
-  const section: number = 0.039;
-  const first: number = -2 * section;
-  const openAngle: number = 66;
-  for (let index: number = 0; index < 4; ++index) {
-    const edge: number = first + (index + 1) * section;
-    const cleared: number = edge - start + tabLength / 2;
-    const opened: number = Math.min(travel, cleared + 0.02);
-    for (const side of [-1, 1]) {
-      const lip: string = `lip-${index}-${side}`;
-      builder.box(
-        lip,
-        AutoMovieCoreVector3.create(section, skin, depth / 2),
-        AutoMovieCoreVector3.create(
-          edge - section / 2,
-          height - skin / 2,
-          (side * depth) / 4,
+      parts: [
+        {
+          id: "bottom",
+          shape: { type: "box", width: WIDTH, height: SKIN, depth: DEPTH },
+        },
+        ...SIDES.flatMap(({ sign }): IAutoMovieModelElement[] => [
+          {
+            id: `wall-${sign}`,
+            shape: {
+              type: "box",
+              width: WIDTH,
+              height: HEIGHT - SKIN,
+              depth: SKIN,
+            },
+          },
+          {
+            id: `end-${sign}`,
+            shape: {
+              type: "box",
+              width: SKIN,
+              height: HEIGHT,
+              depth: DEPTH - 2 * SKIN,
+            },
+          },
+          {
+            id: `seam-end-${sign}`,
+            shape: { type: "box", width: 0.027, height: SKIN, depth: DEPTH },
+          },
+          {
+            id: `stop-${sign}`,
+            shape: { type: "box", width: SKIN, height: 0.003, depth: 0.012 },
+            color: METAL,
+          },
+        ]),
+        {
+          id: "slider-stem",
+          shape: { type: "box", width: TAB, height: TAB_RISE, depth: 0.004 },
+          color: METAL,
+        },
+        {
+          id: "tab",
+          shape: { type: "box", width: TAB, height: 0.003, depth: 0.016 },
+          color: "#707075",
+        },
+        ...LIPS.map(
+          ({ id }): IAutoMovieModelElement => ({
+            id,
+            shape: { type: "box", width: LIP, height: SKIN, depth: DEPTH / 2 },
+          }),
         ),
-      );
-      builder.affordance({
-        id: `hinge-${lip}`,
-        kind: "hinge",
-        extent: null,
-        travel: openAngle,
-        parts: [lip],
-        frame: {
-          // Raise each lip about its underside so its thickness sweeps away from the seam.
-          ...AutoMovieArchetypeFrame.upright(
-            AutoMovieCoreVector3.create(
-              edge - section / 2,
-              height - skin,
-              (side * depth) / 2,
-            ),
-          ),
-          rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
-            AutoMovieCoreVector3.create(0, 0, 1),
-)(
-            -side * 90,
-          ),
+      ],
+      connections: [
+        {
+          parent: { part: null },
+          child: { part: "bottom", align: { y: "min" } },
         },
-        follows: {
-          type: "table",
-          id: "zipper",
-          table: [
-            { leader: 0, follower: 0 },
-            { leader: cleared, follower: 0 },
-            { leader: opened, follower: openAngle },
-            ...(opened < travel
-              ? ([
-                  { leader: travel, follower: openAngle },
-                ] satisfies IAutoMovieAffordanceCoupling.IPoint[])
-              : []),
+        ...SIDES.flatMap(
+          ({ sign, outer, inner }): IAutoMovieModelConnection[] => [
+            {
+              parent: { part: "bottom", align: { y: "min", z: outer } },
+              child: { part: `wall-${sign}`, align: { y: "min", z: outer } },
+            },
+            {
+              parent: { part: "bottom", align: { x: outer, y: "min" } },
+              child: { part: `end-${sign}`, align: { x: outer, y: "min" } },
+            },
+            {
+              parent: { part: `end-${sign}`, align: { x: outer, y: "max" } },
+              child: { part: `seam-end-${sign}`, align: { x: outer, y: "max" } },
+            },
+            {
+              parent: {
+                part: null,
+                offset: { x: sign * (TRAVEL + TAB) * 0.5, y: HEIGHT },
+              },
+              child: { part: `stop-${sign}`, align: { x: inner, y: "min" } },
+            },
           ],
+        ),
+        {
+          parent: { part: null, offset: { x: START, y: HEIGHT } },
+          child: { part: "slider-stem", align: { y: "min" } },
         },
-      });
-    }
-  }
-  // The source gives dimensions, so the empty mass is a staging estimate.
-  return builder.build(0.06);
+        {
+          // Forward of the stem, so a fingertip reaches the tab's underside.
+          parent: {
+            part: "slider-stem",
+            align: { y: "max" },
+            offset: { z: -0.006 },
+          },
+          child: { part: "tab" },
+        },
+        ...LIPS.map(
+          ({ id, edge, inner }): IAutoMovieModelConnection => ({
+            parent: { part: null, offset: { x: edge, y: HEIGHT } },
+            child: { part: id, align: { x: "max", y: "max", z: inner } },
+          }),
+        ),
+      ],
+      joints: [
+        {
+          id: "zipper",
+          kind: "slider",
+          at: { part: null, offset: { x: START, y: HEIGHT } },
+          travel: TRAVEL,
+          carries: ["slider-stem", "tab"],
+        },
+        ...LIPS.map(
+          ({ id, sign, outer, cleared, opened }): IAutoMovieModelJoint => ({
+            id: `hinge-${id}`,
+            kind: "hinge",
+            // About the underside, so the thickness swings away from the seam.
+            at: {
+              part: id,
+              align: { y: "min", z: outer },
+              turn: { z: -90 * sign },
+            },
+            travel: OPEN,
+            carries: [id],
+            rides: null,
+            follows: {
+              type: "table",
+              id: "zipper",
+              table: [
+                { leader: 0, follower: 0 },
+                { leader: cleared, follower: 0 },
+                { leader: opened, follower: OPEN },
+                ...(opened < TRAVEL
+                  ? [{ leader: TRAVEL, follower: OPEN }]
+                  : []),
+              ],
+            },
+          }),
+        ),
+      ],
+      sites: [
+        {
+          id: "thumb",
+          kind: "surface",
+          at: { part: "tab", align: { y: "max" }, offset: { z: -0.006 } },
+        },
+        {
+          id: "index",
+          kind: "surface",
+          at: {
+            part: "tab",
+            align: { y: "min" },
+            offset: { z: -0.006 },
+            turn: { x: 180 },
+          },
+        },
+        {
+          id: "brace",
+          kind: "surface",
+          at: {
+            part: null,
+            offset: { x: START - 0.008, y: HEIGHT, z: -0.032 },
+          },
+        },
+      ],
+      // The source gives dimensions, so the empty mass is a staging estimate.
+      physics: { mass: 0.06, material: "fabric" },
+    }),
+  );
 }

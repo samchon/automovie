@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { LONG_GUN_BANDS } from "../internal/firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_MODELS } from "../internal/firearm-geometry/LONG_GUN_MODELS";
 import { LONG_GUN_FORE_END } from "../internal/stage-mechanisms/LONG_GUN_FORE_END";
@@ -137,7 +137,7 @@ export namespace AutoMovieArchetypeLongGun {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = LONG_GUN_UNITS;
 
   /**
@@ -213,6 +213,6 @@ export namespace AutoMovieArchetypeLongGun {
 
   /** The band of each free dimension a model leaves, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = LONG_GUN_BANDS;
 }

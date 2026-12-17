@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSkateboard } from "../../sport/equipment/AutoMovieArchetypeSkateboard";
 
 /** Each skateboard dimension's unit. */
 export const SKATEBOARD_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeSkateboard.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeSkateboard.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   length: "m",

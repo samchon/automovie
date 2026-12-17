@@ -2,7 +2,7 @@ import type { IAutoMovieGait, IAutoMovieTransform } from "@automovie/interface";
 
 import { of } from "../../rigid-transforms/transform/of";
 import { identity } from "../../rotation/quaternion/identity";
-import { wrap01 } from "./wrap01";
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 
 /** Prepare a gait's root bob by cycle seconds, null when it declares none. */
 export function prepareGaitRoot(
@@ -13,7 +13,7 @@ export function prepareGaitRoot(
   const { phase, center, amplitude }: NonNullable<IAutoMovieGait["rootBob"]> =
     gait.rootBob;
   return (t: number): IAutoMovieTransform => {
-    const cycle: number = wrap01(t / period + phase);
+    const cycle: number = positiveModulo(t / period + phase, 1);
     return of(
       {
         x: 0,

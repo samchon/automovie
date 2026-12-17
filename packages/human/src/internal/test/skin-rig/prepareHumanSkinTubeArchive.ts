@@ -26,12 +26,7 @@ export async function prepareHumanSkinArchive(
       ...createHumanSkinTubeFace(),
       revision: spec.revision,
       ...(spec.skeletonId === undefined ? {} : { skeletonId: spec.skeletonId }),
-      ...(spec.method === undefined ? {} : { method: spec.method }),
-      ...(spec.correctives === undefined
-        ? {}
-        : { correctives: spec.correctives }),
       ...(spec.contact === undefined ? {} : { contact: spec.contact }),
-      ...(spec.bodyRig === undefined ? {} : { bodyRig: spec.bodyRig }),
     },
   );
   return {

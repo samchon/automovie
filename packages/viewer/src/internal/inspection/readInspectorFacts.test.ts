@@ -61,6 +61,22 @@ describe("readInspectorFacts", (): void => {
     assert.deepEqual(facts.views, ["wide", "close", ...named]);
   });
 
+  test("orders the action events and leaves out those off the subject's clock", (): void => {
+    const event = (seconds: number, name: string) => ({ seconds, performer: "a", action: "pickUp", name });
+    const facts: IAutoMovieViewerInspectorScene.IFacts = readInspectorFacts({
+      instance: {
+        scene: new THREE.Scene(),
+        actionEvents: [event(2, "lifted"), event(-0.5, "lead-in"), event(0, "start"), event(2.5, "late"), event(1, "gripClosed")],
+        width: 1,
+        height: 1,
+        durationSeconds: 2,
+        fps: 24,
+      },
+      seconds: 0,
+    });
+    assert.deepEqual(facts.actionEvents.map(({ name }): string => name), ["start", "gripClosed", "lifted"]);
+  });
+
   test("lists nothing for an empty scene", (): void => {
     const facts: IAutoMovieViewerInspectorScene.IFacts = readInspectorFacts({
       instance: {
@@ -73,5 +89,6 @@ describe("readInspectorFacts", (): void => {
       seconds: 0,
     });
     assert.deepEqual(facts.paths, []);
+    assert.deepEqual(facts.actionEvents, []);
   });
 });

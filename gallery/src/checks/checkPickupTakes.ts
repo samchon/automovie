@@ -69,8 +69,14 @@ export namespace checkPickupTakes {
     /** The largest distance of the wrist from its closing frame in the prop, metres. */
     slip: number;
 
+    /** The film second of the largest slip, the latest of equal ones. */
+    slipAt: number;
+
     /** The largest turn of the wrist from its closing frame in the prop, radians. */
     turn: number;
+
+    /** The film second of the largest turn, the latest of equal ones. */
+    turnAt: number;
   }
 
   /**
@@ -212,13 +218,17 @@ export namespace checkPickupTakes {
     };
     const grasp: IAutoMovieRigidTransform = local(closed);
     let slip: number = 0;
+    let slipAt: number = released;
     let turn: number = 0;
+    let turnAt: number = released;
     for (const t of times(closed, released)) {
       const now: IAutoMovieRigidTransform = local(t);
-      slip = Math.max(slip, AutoMovieCoreVector3.distance(now.position, grasp.position));
-      turn = Math.max(turn, AutoMovieCoreQuaternion.angle(now.rotation, grasp.rotation));
+      const moved: number = AutoMovieCoreVector3.distance(now.position, grasp.position);
+      const turned: number = AutoMovieCoreQuaternion.angle(now.rotation, grasp.rotation);
+      if (moved > slip) [slip, slipAt] = [moved, t];
+      if (turned > turn) [turn, turnAt] = [turned, t];
     }
-    return { subject, side, prop, closed, released, slip, turn };
+    return { subject, side, prop, closed, released, slip, slipAt, turn, turnAt };
   }
 
   /**
@@ -239,11 +249,21 @@ export namespace checkPickupTakes {
   ): ICustody {
     const custody: ICustody = hold(performance, entry, prop);
     const label: string = `${custody.subject}'s ${custody.side} hand on ${prop}`;
+    const doing = (t: number): string => {
+      const acts: string[] = performance
+        .segments(custody.subject)
+        .filter(({ offset, end }: IAutoMovieMotionHumanSegment): boolean => offset <= t && t <= end)
+        .map(({ name, offset }: IAutoMovieMotionHumanSegment): string => `${name} from ${offset} s`);
+      return `at ${t} s of its hold from ${custody.closed} s, in ${acts.join(" and ")}`;
+    };
     assert.ok(custody.released > custody.closed, `${label} holds it after closing`);
-    assert.ok(custody.slip <= AutoMovieCoreFilmTolerance.SITE, `${label} slips ${custody.slip} m`);
+    assert.ok(
+      custody.slip <= AutoMovieCoreFilmTolerance.SITE,
+      `${label} slips ${custody.slip} m ${doing(custody.slipAt)}`,
+    );
     assert.ok(
       custody.turn <= (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
-      `${label} turns ${custody.turn} rad`,
+      `${label} turns ${custody.turn} rad ${doing(custody.turnAt)}`,
     );
     const half: number = (custody.closed + custody.released) / 2;
     const read: (t: number) => IAutoMovieRigidTransform = performance.prop(prop);

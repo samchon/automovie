@@ -1,89 +1,23 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-
 import type { AutoMovieArchetypeRoundabout } from "../../architecture/structure/AutoMovieArchetypeRoundabout";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { ROUNDABOUT_BAR as BAR } from "./ROUNDABOUT_BAR";
-import { ROUNDABOUT_INBOARD as INBOARD } from "./ROUNDABOUT_INBOARD";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
+import { declareRoundaboutDisc } from "./declareRoundaboutDisc";
 
-/**
- * The disc with its four grab bars as one rigid model whose origin is on the
- * spindle at ground level: the platform's top at the roundabout's height, bar
- * `k` at the angle `k` quarter turns from `+z` toward `+x`, just inboard of the
- * rim.
- */
+/** Compile the turning disc of one roundabout. */
 export function discRoundaboutArchetype(
-  roundabout: Pick<AutoMovieArchetype<AutoMovieArchetypeRoundabout.Affordance, AutoMovieArchetypeRoundabout.Dimension>, "dimensions">,
-): AutoMovieArchetype<AutoMovieArchetypeRoundabout.DiscAffordance, AutoMovieArchetypeRoundabout.DiscDimension> {
-  const radius: number = roundabout.dimensions.radius!;
-  const height: number = roundabout.dimensions.height!;
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRoundabout.DiscDimension> =
-    new AutoMovieArchetypeDrawSession(
-      "roundaboutDisc",
-      { radius: "m", height: "m", mass: "kg" },
-      undefined,
-      {},
-    );
-  draw.derive("radius", radius);
-  draw.derive("height", height);
-  // 60 kg a square metre of steel deck: a provisional construction estimate.
-  const mass: number = draw.derive("mass", 60 * Math.PI * radius * radius);
-  const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeRoundabout.DiscAffordance, AutoMovieArchetypeRoundabout.DiscDimension> =
-    new AutoMovieArchetypeBuilder({
-      name: "roundabout disc",
-      material: "steel",
-      draw,
-    });
-  builder.rod(
-    "platform",
-    radius,
-    AutoMovieCoreVector3.create(0, height - 0.03, 0),
-    AutoMovieCoreVector3.create(0, height, 0),
-    { color: "#3a86ff" },
+  roundabout: Pick<
+    AutoMovieArchetype<
+      AutoMovieArchetypeRoundabout.Affordance,
+      AutoMovieArchetypeRoundabout.Dimension
+    >,
+    "dimensions"
+  >,
+): AutoMovieArchetype<
+  AutoMovieArchetypeRoundabout.DiscAffordance,
+  AutoMovieArchetypeRoundabout.DiscDimension
+> {
+  const { radius, height } = roundabout.dimensions;
+  return requireStockArchetype(
+    AutoMovieArchetype.compile(declareRoundaboutDisc(radius!, height!)),
   );
-  builder.affordance({
-    id: "platform",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, height, 0),
-    ),
-    extent: null,
-    width: 2 * radius,
-    depth: 2 * radius,
-  });
-  const ids: readonly AutoMovieArchetypeRoundabout.DiscAffordance[] = [
-    "bar0",
-    "bar1",
-    "bar2",
-    "bar3",
-  ];
-  for (const [k, id] of ids.entries()) {
-    const angle: number = (k * Math.PI) / 2;
-    const out: number = radius - INBOARD;
-    const at = AutoMovieCoreVector3.create(
-      out * Math.sin(angle),
-      height + BAR,
-      out * Math.cos(angle),
-    );
-    builder.rod(`${id}Post`, 0.02, { ...at, y: height }, at, {
-      color: "#333333",
-    });
-    builder.affordance({
-      id,
-      kind: "handle",
-      symmetry: "round",
-      grip: "power",
-      frame: AutoMovieArchetypeFrame.facing(
-        at,
-        AutoMovieCoreVector3.create(Math.sin(angle), 0, Math.cos(angle)),
-        AutoMovieCoreVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      length: 0.2,
-      aperture: 0.03,
-    });
-  }
-  return builder.build(mass);
 }

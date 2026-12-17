@@ -3,21 +3,22 @@ import type * as THREE from "three";
 
 /** One capture's immutable borrowed surfaces and resident base-level pixel storage. */
 export interface IHumanHairMaterials {
-  /** Borrow a surface until disposal. Omit the call for shaved or absent hair. */
-  get(
-    color: AutoMovieHumanHairColor,
-    masked: boolean,
-  ): THREE.MeshPhysicalMaterial;
+  /**
+   * Borrow the cutout surface of hair cards. Omit the call for shaved or absent
+   * hair.
+   *
+   * @param seed Appearance seed that draws gray's white share, zero by default.
+   */
+  card(color: AutoMovieHumanHairColor, seed?: number): THREE.MeshPhysicalMaterial;
 
   /**
-   * Borrow the opaque surface of one modelled strand, such as a lash. It is the
-   * ribbon surface, except that a mixture, which one strand cannot show, takes
-   * its display swatch.
+   * Borrow the opaque surface of one modelled strand, such as a lash. A mixture,
+   * which one strand cannot show, takes its display swatch.
    */
   shaft(color: AutoMovieHumanHairColor): THREE.MeshPhysicalMaterial;
 
   /**
-   * Retained raw RGBA bytes, excluding any driver overhead.
+   * Retained raw RGBA bytes, excluding mip levels and any driver overhead.
    *
    * @minimum 0
    * @multipleOf 1
@@ -25,20 +26,19 @@ export interface IHumanHairMaterials {
   readonly textureBytes: number;
 
   /**
-   * Resident material variants, at most two per colour and a shaft of gray.
+   * Resident material variants, at most two per single colour, a gray shaft and
+   * one gray card per seed.
    *
    * @minimum 0
-   * @maximum 19
    * @multipleOf 1
    */
   readonly materialCount: number;
 
   /**
-   * Lifetime atlas builds including retired ones: the white coverage and the
-   * gray mixture.
+   * Lifetime card bakes including retired ones: the white strands and one gray
+   * mixture per seed.
    *
    * @minimum 0
-   * @maximum 2
    * @multipleOf 1
    */
   readonly coverageBuilds: number;

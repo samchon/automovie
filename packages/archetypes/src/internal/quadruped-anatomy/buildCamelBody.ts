@@ -29,17 +29,10 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  * Egyptian limb controls keep the existing ratios to the 1.847 m pooled
  * reference, uniformly scaled to the selected height as provisional
  * construction. They are not new measurements of that morphotype's limbs.
- * @param withersHeight Admitted instance height in metres; only undefined
- * defaults to the selected reference, while null is invalid.
- * @param cohort Whole pooled or classified adult-female reference; pooled by
- * default.
- * @returns Fresh coarse body controls; the producer owns the separate hump and
- * tack.
- * @throws {RangeError} For a nonpositive instance height.
+ * @param cohort The pooled reference or one whole morphotype.
  */
 export function buildCamelBody(
-  withersHeight?: number,
-  cohort: CamelCohortsName = CAMEL_COHORTS_DEFAULT,
+  cohort: CamelCohortsName,
 ): AutoMovieArchetypeQuadrupedBody.IBody {
   const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
   const scale: number =
@@ -68,7 +61,6 @@ export function buildCamelBody(
       CAMEL_LIMB_SEGMENTS.hind[3] * scale,
     ],
     construction: CAMEL_BODY_CONSTRUCTION,
-    withersHeight: withersHeight === undefined ? m.withers : withersHeight,
     colors: { coat: "#aa7951", tail: "#664830" },
   });
 }

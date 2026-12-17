@@ -1,16 +1,17 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSnorkel } from "../../props/equipment/AutoMovieArchetypeSnorkel";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SNORKEL_BANDS } from "./SNORKEL_BANDS";
 import { SNORKEL_UNITS } from "./SNORKEL_UNITS";
 
-/** Build a snorkel with a mouthpiece and a vertical tube beside the head. */
+/** The tube's radius, metres. */
+const RADIUS: number = 0.011;
+
+/** The barrel's foot beside the head, seen from the mouth. */
+const FOOT = { part: null, offset: { x: 0.04, z: -0.03 } } as const;
+
+/** A snorkel with a mouthpiece and a vertical tube beside the head. */
 export function createSnorkelArchetype(
   params: AutoMovieArchetypeSnorkel.IParams = {},
   seed?: number,
@@ -18,62 +19,54 @@ export function createSnorkelArchetype(
   AutoMovieArchetypeSnorkel.Affordance,
   AutoMovieArchetypeSnorkel.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSnorkel.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "snorkel",
-      SNORKEL_UNITS,
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeSnorkel.Dimension>({
+      family: "snorkel",
+      units: SNORKEL_UNITS,
       seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeSnorkel.Dimension, number> =
-    draw.dimensions(SNORKEL_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSnorkel.Affordance,
-    AutoMovieArchetypeSnorkel.Dimension
-  > = new AutoMovieArchetypeBuilder({
+      fixed: params,
+      bands: SNORKEL_BANDS,
+    });
+  if (!dimensions.success) return dimensions;
+  const { length, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeSnorkel.Dimension, number>
+  >;
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "a snorkel",
-    material: "rubber",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "barrel",
+        shape: { type: "cylinder", radius: RADIUS, height: length },
+        color: "#f2c230",
+      },
+      {
+        id: "mouthpiece",
+        shape: {
+          type: "strut",
+          radius: RADIUS,
+          from: { part: null },
+          to: FOOT,
+        },
+        color: "#1f2a36",
+      },
+    ],
+    connections: [
+      { parent: FOOT, child: { part: "barrel", align: { y: "min" } } },
+    ],
+    sites: [
+      {
+        id: "wear",
+        kind: "socket",
+        at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
+      },
+      {
+        id: "top",
+        kind: "socket",
+        at: { part: "barrel", align: { y: "max" } },
+      },
+    ],
+    physics: { mass, material: "rubber" },
   });
-  builder.rod(
-    "barrel",
-    0.011,
-    AutoMovieCoreVector3.create(0.04, 0, -0.03),
-    AutoMovieCoreVector3.create(0.04, d.length, -0.03),
-    {
-      color: "#f2c230",
-    },
-  );
-  builder.rod(
-    "mouthpiece",
-    0.011,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0.04, 0, -0.03),
-    {
-      color: "#1f2a36",
-    },
-  );
-  builder.affordance({
-    id: "wear",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "top",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0.04, d.length, -0.03),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

@@ -1,7 +1,7 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HURDLE_RULE_SOURCE } from "../../internal/track-apparatus/HURDLE_RULE_SOURCE";
 import { createHurdleArchetype } from "../../internal/track-apparatus/createHurdleArchetype";
 import { hurdleHeightBand as autoMovieArchetypeHurdleDataHeight } from "../../internal/track-apparatus/hurdleHeightBand";
@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeHurdle {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = {
     height: "m",
     width: "m",
@@ -108,7 +108,7 @@ export namespace AutoMovieArchetypeHurdle {
   };
 
   /** The height band of each race. */
-  export const HEIGHTS: Readonly<Record<Kind, IAutoMovieArchetypeBand>> = {
+  export const HEIGHTS: Readonly<Record<Kind, IAutoMovieModelBand>> = {
     men110: autoMovieArchetypeHurdleDataHeight(1.067, "men's 110 m"),
     women100: autoMovieArchetypeHurdleDataHeight(0.838, "women's 100 m"),
     men400: autoMovieArchetypeHurdleDataHeight(0.914, "men's 400 m"),
@@ -117,7 +117,7 @@ export namespace AutoMovieArchetypeHurdle {
 
   /** The bands every race shares. */
   export const SHARED: Readonly<
-    Record<"width" | "mass", IAutoMovieArchetypeBand>
+    Record<"width" | "mass", IAutoMovieModelBand>
   > = {
     width: AutoMovieArchetypeBand.metres(
       1.18,
@@ -138,7 +138,7 @@ export namespace AutoMovieArchetypeHurdle {
    * every producer draws from and the gallery lists.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = {
     men110: { ...SHARED, height: HEIGHTS.men110 },
     women100: { ...SHARED, height: HEIGHTS.women100 },

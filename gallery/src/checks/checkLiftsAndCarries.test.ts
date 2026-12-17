@@ -4,8 +4,8 @@ import { AutoMovieMotionHumanVerdicts, type AutoMovieMotionHumanPerformance } fr
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { SceneTrack } from "../scenes/SceneTrack";
 import { checkSceneTakes } from "./checkSceneTakes";
+import { prepareContactTrack } from "./prepareContactTrack";
 
 /** Samples a second for the verdicts and the decoded comparison. */
 const RATE: number = 120;
@@ -38,12 +38,11 @@ describe("lifts and carries", () => {
   test.each([0, 1, 2, 3])("the helpers' four hands hold the walker in the baked track on take %i", (index: number) => {
     const played: checkSceneTakes.IPlayed = play(index);
     const { performance, baked } = played;
-    const track: SceneTrack.IPrepared = SceneTrack.prepare(baked.track);
+    const track = prepareContactTrack(baked);
     let windows: number = 0;
     for (const helper of ["gia", "hux"]) {
-      const walk = performance.segments(helper).find(({ name }) => name === "supportWalk");
+      const walk = performance.segments(helper).find(({ name }) => name === "supportingWalk");
       assert.ok(walk, `${helper} walks the injured walker`);
-      const group: number = baked.timeline.tracks.findIndex(({ subject }) => subject === helper);
       const bones: (t: number) => IAutoMovieResolvedBones = performance.bones(helper);
       for (const contact of walk.motion.contacts) {
         if (contact.support.kind !== "person" || contact.support.subject !== "ivo") continue;
@@ -52,10 +51,13 @@ describe("lifts and carries", () => {
         const from: number = walk.offset + contact.start * walk.motion.end;
         const to: number = walk.offset + contact.end * walk.motion.end;
         const bone: number = AutoMovieCoreBoneIndex[contact.part];
+        const decoded: (t: number) => IAutoMovieResolvedBones =
+          track.bones(helper, walk.context.body.skeleton.bones, new Set([contact.part]));
         for (let i: number = 0; from + i / RATE <= to; ++i) {
           const time: number = from + i / RATE;
-          const decoded = track.sample(time)[group]!.find((placement) => placement.bone === contact.part)!;
-          const error: number = AutoMovieCoreVector3.distance(decoded.position, bones(time)[bone]!.worldPosition);
+          const error: number = AutoMovieCoreVector3.distance(
+            decoded(time)[bone]!.worldPosition, bones(time)[bone]!.worldPosition,
+          );
           // The page draws the decoded hand: it must stay where the
           // performance holds it on the walker, within a contact site.
           assert.ok(

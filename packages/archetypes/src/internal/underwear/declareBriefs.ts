@@ -1,0 +1,129 @@
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeUnderwear as Underwear } from "../../garment/AutoMovieArchetypeUnderwear";
+import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { sewRuns } from "../garment-pattern/sewRuns";
+import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
+import { BRIEFS_BACK_LEG, briefsPoints } from "./briefsPoints";
+
+type Face = "front" | "back";
+type Side = "left" | "right";
+
+const FACES: readonly Face[] = ["front", "back"];
+const SIDES: readonly Side[] = ["left", "right"];
+
+/**
+ * Briefs of a front that reaches under the crotch and a back, each in two halves
+ * from the centre line outward.
+ *
+ * They follow FreeSewing's `designs/umbra` of freesewing/freesewing `8a8de5a271`
+ * (MIT), without its bulge and its pockets. The source cuts each face in one and
+ * folds its draft along the centre line, so the centre seams stand where that fold
+ * lies.
+ */
+export function declareBriefs(params: Underwear.IParams): IAutoMovieGarmentDeclaration {
+  const { measures } = params;
+  const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
+  return {
+    name: "briefs",
+    density: params.support.fabric.density,
+    spacing: params.spacing,
+    pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face))),
+    seams: [
+      sewRuns("front.centre", "left.front", "right.front", ["centre"]),
+      sewRuns("back.centre", "right.back", "left.back", ["centre"]),
+      ...SIDES.flatMap((side) => {
+        // The piece named first is the one its chart does not mirror.
+        const [a, b]: readonly Face[] =
+          side === "left" ? FACES : [...FACES].reverse();
+        return ["side", "split"].map((run) => ({
+          ...sewRuns(`${side}.${run}`, `${side}.${a}`, `${side}.${b}`, [run]),
+          // Both faces find the same edge, each in its own chart.
+          ease: "spread" as const,
+        }));
+      }),
+    ],
+    holds: [{ opening: "waist" }],
+    limits: [
+      ...garmentLimits(
+        "measures",
+        measures,
+        ["waist", "hips", "seat", "waistToHips", "crossSeamFront"],
+        { above: 0, reason: "a measure is positive" },
+      ),
+      {
+        path: "measures.waistToSeat",
+        value: (waistToSeat - waistToHips) * UMBRA_BLOCK.rise * UMBRA_BLOCK.scale.y,
+        minimum: measures.seat * UMBRA_BLOCK.least,
+        reason: "enough cloth is left at the side above the leg opening",
+      },
+      {
+        path: "measures.crossSeamFront",
+        value: crossSeamFront,
+        above: waistToSeat,
+        below: crossSeam - waistToSeat,
+        reason: "the crotch lies below the seat in front and behind",
+      },
+      {
+        path: "allowance",
+        value: params.allowance,
+        minimum: 0,
+        reason: "a cut line lies outside its stitch line",
+      },
+    ],
+  };
+}
+
+/** One half of the front or the back. */
+function piece(
+  params: Underwear.IParams,
+  side: Side,
+  face: Face,
+): IAutoMovieGarmentDeclaration.IPiece {
+  const { segments, allowance } = params;
+  const isFront: boolean = face === "front";
+  const curve = { segments, allowance };
+  const leg = { opening: `${side}.leg`, ...curve };
+  return {
+    id: `${side}.${face}`,
+    grain: { x: 0, y: 1 },
+    mirror: (side === "left") !== isFront,
+    placement: {
+      translation: {
+        x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
+        y: 0,
+        z: GARMENT_STAND.bottoms[face],
+      },
+      turn: { y: isFront ? 0 : 180 },
+    },
+    points: briefsPoints(params.measures, face),
+    // `front.mjs` 33-39, and `base.mjs` 341-345, 365-371 and 437-445.
+    runs: [
+      { id: "split", from: "centreSplit", allowance },
+      { id: "leg.crotch", from: "split", along: BRIEFS_BACK_LEG[face], ...leg },
+      isFront
+        ? {
+            id: "leg",
+            from: "gusset",
+            bend: ["gussetFront", "legHandle"],
+            ...leg,
+          }
+        : {
+            id: "leg",
+            from: "middle",
+            bend: ["middleOut", "backLegHandle"],
+            ...leg,
+          },
+      { id: "side", from: isFront ? "leg" : "backLeg", allowance },
+      {
+        id: "waist",
+        from: isFront ? "waist" : "backWaist",
+        bend: ["waistHandle", "centreHandle"],
+        opening: "waist",
+        ...curve,
+      },
+      { id: "centre", from: "centre", allowance },
+    ],
+  };
+}

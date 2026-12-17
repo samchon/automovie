@@ -179,8 +179,10 @@ export namespace IAutoMovieMotionHumanArmGeometry {
      * sets it; a law never does. Such a segment is measured against the arm's
      * own solids at every waypoint by their exact convex distance (GJK with its
      * penetration depth, Gilbert, Johnson and Keerthi 1988). The arm's surface
-     * probes also sweep it between waypoints. A body's segment, with this
-     * absent, is read by the probes alone.
+     * probes also sweep it between waypoints. Another person's segment, with
+     * this absent and its part past the own-body parts, is read both by that
+     * distance and by the probes; the arm's own body is read by its part
+     * reference and the probes.
      */
     external?: true;
 

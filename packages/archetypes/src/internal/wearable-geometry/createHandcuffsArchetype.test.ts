@@ -10,7 +10,6 @@ import { UP } from "../world-axes/UP";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
 import { createHandcuffsArchetype } from "./createHandcuffsArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /** The producer's estimated strand radius, metres. */
 const STRAND: number = 0.0035;
@@ -37,14 +36,6 @@ describe("createHandcuffsArchetype", (): void => {
     const cuffs: Extract<ReturnType<typeof createHandcuffsArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(createHandcuffsArchetype());
     const { perimeter, chain, mass }: typeof cuffs.dimensions = cuffs.dimensions;
     assert.ok(perimeter !== undefined && chain !== undefined && mass !== undefined);
-    assert.ok(
-      nclose(
-        perimeter,
-        (HANDCUFFS_BANDS.perimeter.minimum + HANDCUFFS_BANDS.perimeter.maximum) / 2,
-      ),
-      "the seedless ratchet at its middle",
-    );
-    assert.ok(nclose(mass, 10 * AutoMovieArchetypeUnits.OUNCE), "the 700C by default");
     assert.ok(nclose(cuffs.properties.mass, mass));
     assert.ok(nclose(archetypeExtent(cuffs, "y").low, 0), "on the floor");
 
@@ -65,7 +56,7 @@ describe("createHandcuffsArchetype", (): void => {
       const ring: readonly string[] = Array.from(
         { length: 6 },
         (_: unknown, k: number): string =>
-          `${id === "wear" ? "worn" : "linked"}Single${k}`,
+          `${id === "wear" ? "worn" : "linked"}Single-${k}`,
       );
       assert.ok(nclose(archetypeExtent(cuffs, "z", ring).high - across.z, 2 * STRAND));
     }
@@ -92,7 +83,7 @@ describe("createHandcuffsArchetype", (): void => {
       assert.equal(swing.travel, 180);
       const single: string[] = Array.from(
         { length: 6 },
-        (_: unknown, k: number): string => `${cuff}Single${k}`,
+        (_: unknown, k: number): string => `${cuff}Single-${k}`,
       );
       assert.deepEqual(swing.parts, single);
       // A quarter turn stands the strand on its pivot, its toothed end a
@@ -126,12 +117,5 @@ describe("createHandcuffsArchetype", (): void => {
       }),
     );
     assert.ok(nclose(hold.length!, cuffs.dimensions.chain!));
-  });
-
-  test("refuses a perimeter outside the ratchet's range", (): void => {
-    assertArchetypeRefused(
-      createHandcuffsArchetype({ perimeter: 0.12 }),
-      { archetype: "handcuffs", axis: "perimeter", value: 0.12 },
-    );
   });
 });

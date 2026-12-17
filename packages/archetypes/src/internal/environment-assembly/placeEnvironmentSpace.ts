@@ -1,4 +1,7 @@
-import { AutoMovieCoreProductionValidation } from "@automovie/core";
+import {
+  AutoMovieCoreProductionValidation,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieError,
@@ -9,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { placeEnvironmentHeight as placeHeight } from "./placeEnvironmentHeight";
 
@@ -48,11 +50,17 @@ export function placeEnvironmentSpace(
       warnings,
     };
 
+  const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    AutoMovieCoreRigidTransform.preparePoint({
+      position: frame.translation,
+      rotation: frame.rotation,
+    });
+
   /**
    * Project a footprint vertex into world XZ, whose ring Y carries no height.
    */
   function point(vertex: IAutoMovieVector3): IAutoMovieVector3 {
-    const placed: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(frame, {
+    const placed: IAutoMovieVector3 = place({
       x: vertex.x,
       y: 0,
       z: vertex.z,
@@ -87,9 +95,9 @@ export function placeEnvironmentSpace(
       ...(surface.holes === undefined ? {} : { holes: surface.holes.map((
         ring,
       ) => ring.map(point)) }),
-      ...(surface.anchor === undefined ? {} : { anchor: AutoMovieArchetypeFrame.point(frame, surface.anchor) }),
+      ...(surface.anchor === undefined ? {} : { anchor: place(surface.anchor) }),
       ...(surface.rampTo === undefined || surface.rampTo === null ? {} : {
-        rampTo: AutoMovieArchetypeFrame.point(frame, surface.rampTo),
+        rampTo: place(surface.rampTo),
       }),
       ...(placedHeight === undefined ? {} : { height: placedHeight.value }),
     });

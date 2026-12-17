@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /**
  * A diameter band from a rule's circumference limits, metres.
@@ -9,7 +10,7 @@ export function ballDiameterBand(
   maximum: number,
   source: string,
   provisional: boolean = false,
-): IAutoMovieArchetypeBand {
+): IAutoMovieModelBand {
   return AutoMovieArchetypeBand.metres(
     minimum / Math.PI,
     maximum / Math.PI,

@@ -1,10 +1,8 @@
-import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieSteerCrowd } from "../../trajectory/IAutoMovieSteerCrowd";
+import type { IAutoMovieMotionHumanCueTrack } from "../performance/IAutoMovieMotionHumanCueTrack";
 import type { IAutoMovieMotionHumanEnsemble } from "../performance/IAutoMovieMotionHumanEnsemble";
-import type { IAutoMovieMotionHumanCrowd } from "../templates/interaction/IAutoMovieMotionHumanCrowd";
 import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
 import type { IAutoMovieMotionHumanResponse } from "../templates/interaction/IAutoMovieMotionHumanResponse";
 import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
@@ -35,7 +33,7 @@ export namespace IAutoMovieMotionHumanGroup {
     end?: number;
   }
 
-  /** Members walking or running to goals on prepared travel stations. */
+  /** Members walking or running to goals around one another. */
   export interface ICrowd {
     /** The group. */
     ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
@@ -55,13 +53,10 @@ export namespace IAutoMovieMotionHumanGroup {
     /** When each member sets out after `start`; `reaction` when absent. */
     latency?: IAutoMovieMotionHumanResponse.Latency;
 
-    /** Ordinary avoidance when calm or absent, and authored pressure when panic. */
-    mood?: "calm" | "panic";
-
     /**
-     * Planar shoulder-disc response for `mood: "panic"` and individual members.
-     * The requested speed remains subject to each member's steering cap.
-     * An overlap at consecutive steering knots refuses the travel station.
+     * How a panicking crowd's overlapping shoulders press and rub, and the speed
+     * they want; the crowd is calm when absent. A panicking crowd has no
+     * `groups`.
      */
     panic?: IAutoMovieSteerCrowd.IPanic;
 
@@ -71,13 +66,6 @@ export namespace IAutoMovieMotionHumanGroup {
     /** Disjoint groups that retain their world offsets and follow the first member's goals. */
     groups?: readonly IAutoMovieMotionHumanEnsemble.IGroup[];
   }
-
-  /** `crowd`'s result. */
-  export type ICrowdResult = IAutoMovieResult<
-    IAutoMovieMotionHumanCrowd.IResult,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanCrowd.IResult | null
-  >;
 
   /** A queue whose head leaves and whose others step up. */
   export interface IQueue {
@@ -92,21 +80,6 @@ export namespace IAutoMovieMotionHumanGroup {
 
     /** Seconds each member waits after the one ahead leaves; 0 when absent. */
     delay?: number;
-  }
-
-  /** One member's move along a queue or a manoeuvre. */
-  export interface IMove {
-    /** The member's index. */
-    member: number;
-
-    /** The film second it sets out. */
-    time: number;
-
-    /** Points it passes, world metres, the last where it stops. */
-    path: readonly IAutoMovieVector3[];
-
-    /** Heading on arrival, degrees about +Y from +Z. */
-    facing: number;
   }
 
   /** A wave of raised bodies passing through a seated crowd. */
@@ -135,14 +108,12 @@ export namespace IAutoMovieMotionHumanGroup {
     /** The member's index. */
     member: number;
 
-    /** The film second it starts to rise. */
-    rise: number;
-
-    /** The film second it is raised highest. */
-    peak: number;
-
-    /** The film second it is back down. */
-    down: number;
+    /**
+     * The wave over the member's seat, as a cue track: `rise` when they start to
+     * rise, `peak` when they are raised highest and `down` when they are back
+     * down.
+     */
+    passing: IAutoMovieMotionHumanCueTrack.IPassing;
   }
 
   /** Hand clapping that falls into step and out of it. */
@@ -171,7 +142,7 @@ export namespace IAutoMovieMotionHumanGroup {
     /** The member's index. */
     member: number;
 
-    /** The film second of each clap, in order. */
-    claps: readonly number[];
+    /** The member's claps, as a cue track with a `beat` at each. */
+    claps: IAutoMovieMotionHumanCueTrack.IPulse;
   }
 }

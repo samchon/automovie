@@ -1,6 +1,10 @@
 import type { IAutoMovieMotionLegged } from "../../entity/legged/IAutoMovieMotionLegged";
+import type { IAutoMovieMotionLeggedAttention } from "../../entity/legged/IAutoMovieMotionLeggedAttention";
 import type { IAutoMovieMotionLeggedBreath } from "../../entity/legged/IAutoMovieMotionLeggedBreath";
 import type { IAutoMovieMotionLeggedFigure } from "../../entity/legged/IAutoMovieMotionLeggedFigure";
+import type { IAutoMovieMotionLeggedLameness } from "../../entity/legged/IAutoMovieMotionLeggedLameness";
+import type { IAutoMovieMotionLeggedPull } from "../../entity/legged/IAutoMovieMotionLeggedPull";
+import type { IAutoMovieMotionLeggedTwitch } from "../../entity/legged/IAutoMovieMotionLeggedTwitch";
 import type { IAutoMovieMotionTrajectoryBeside } from "./IAutoMovieMotionTrajectoryBeside";
 
 /**
@@ -24,15 +28,21 @@ export interface IAutoMovieMotionMovementLegged
     | IAutoMovieMotionLegged.IProps["trajectory"]
     | IAutoMovieMotionTrajectoryBeside;
 
-  /**
-   * The share of its sound load a limb still bears, by effector, for a lame
-   * animal. The head and the stances answer to it. Sound when absent.
-   */
-  readonly bears?: Readonly<Record<string, number>>;
+  /** The limb it spares and how far its body shows it; sound when absent. */
+  readonly lameness?: IAutoMovieMotionLeggedLameness;
 
   /** What it does over stretches of the gait; the plain gait when absent. */
   readonly figures?: readonly IAutoMovieMotionLeggedFigure[];
 
+  /** What it turns to, in windows that do not overlap; nothing when absent. */
+  readonly attention?: readonly IAutoMovieMotionLeggedAttention[];
+
   /** Its breathing; none shown when absent. */
   readonly breath?: IAutoMovieMotionLeggedBreath;
+
+  /** The load it draws; none when absent. */
+  readonly pull?: IAutoMovieMotionLeggedPull;
+
+  /** Twitches of its skin, in any order; none when absent. */
+  readonly twitches?: readonly IAutoMovieMotionLeggedTwitch[];
 }

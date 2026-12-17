@@ -6,6 +6,7 @@ import type {
 } from "../../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanReach } from "../../reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPhasesDefault } from "../../timing/IAutoMovieMotionHumanPhasesDefault";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanTraceCircle } from "./IAutoMovieMotionHumanTraceCircle";
 import type { IAutoMovieMotionHumanTracePolyline } from "./IAutoMovieMotionHumanTracePolyline";
@@ -108,6 +109,12 @@ export namespace IAutoMovieMotionHumanTrace {
     ratios?: readonly number[];
 
     /**
+     * The instant each of a polyline's points is passed, in order, instead of
+     * `ratios` (a needle point at its entry, below the cloth and out again).
+     */
+    times?: readonly Instant[];
+
+    /**
      * The elbow's bend along the path. The opening bend supplies the hint
      * when absent. A hand-surface trace keeps the rule on the arm that
      * displays the contact, subject to reach and clearance.
@@ -115,12 +122,12 @@ export namespace IAutoMovieMotionHumanTrace {
     elbow?: IAutoMovieMotionHumanReach.IElbow;
 
     /**
-     * The pace along the path, metres per second: the action's own cited pace.
-     * It sizes the phase that takes its length from this trace
-     * (`AutoMovieMotionHumanTrace.length`).
+     * The pace along the path, metres per second: the action's own cited pace,
+     * or a default the compiler reads. It sizes the phase that takes its
+     * length from this trace (`AutoMovieMotionHumanTrace.length`).
      *
      * @exclusiveMinimum 0
      */
-    speed?: number;
+    speed?: number | IAutoMovieMotionHumanPhasesDefault;
   }
 }

@@ -43,9 +43,13 @@ for (const [fill, threshold] of [[0, 40], [1, 30]] satisfies [number, number][])
     assert(Math.abs(
       split.remainder.body.mass + fragmentMass - bottle.body.mass,
     ) < 1e-9);
-    assert.equal(piece.velocity.x, 0);
-    assert.equal(piece.velocity.y, 0);
-    assert(Math.abs(piece.velocity.z - momentum.z / fragmentMass) < 1e-9);
+    // Every piece leaves with the whole bottle's motion, so together they carry the hit's momentum.
+    assert.equal(split.velocity.x, 0);
+    assert.equal(split.velocity.y, 0);
+    assert(Math.abs(
+      (split.remainder.body.mass + fragmentMass) * split.velocity.z - momentum.z,
+    ) < 1e-9);
+    assert(Object.values(split.angularVelocity).every((rate) => rate === 0));
   });
 }
 

@@ -1,0 +1,139 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
+import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
+import { SCENES } from "../scenes/SCENES";
+import { SCENE_FPS } from "../scenes/SCENE_FPS";
+import { SceneBuild } from "../scenes/data/SceneBuild";
+import { TakeCompute } from "../takes/package/TakeCompute";
+import { takeEntityMotion } from "../takes/package/takeEntityMotion";
+import { checkReadOrder } from "./checkReadOrder";
+import type { checkSceneTakes } from "./checkSceneTakes";
+import type { compareReadOrders } from "./compareReadOrders";
+import { sceneChecks } from "./sceneChecks";
+
+/** A hinge that turns steadily and changes its segment at two seconds. */
+function hinge(seconds: number): IAutoMovieVector3 {
+  return { x: seconds, y: seconds < 2 ? 0 : 1, z: -0 };
+}
+
+function verdict(read: (seconds: number) => unknown, edges?: readonly number[]): string | null {
+  return checkReadOrder.judge("fixture", new Map([["hinge", { read, edges }]]), 3);
+}
+
+/**
+ * 1. A reader that depends on its second alone passes.
+ * 2. A reader that adds a little at each call fails, and the verdict names the
+ *    scene, the channel, the order, the second and the read before it.
+ * 3. A reader that returns the same storage each time is not misled into a
+ *    pass or a failure: the steady one passes and the accumulating one fails.
+ * 4. A reader that keeps the segment it entered fails at the cut, between the
+ *    two seconds that only the declared edge visits.
+ * 5. Negative zero is not zero.
+ */
+describe("the read order check", () => {
+  test("passes a reader that depends on its second alone", () => {
+    assert.equal(verdict(hinge, [2]), null);
+  });
+
+  test("fails a reader that accumulates over its calls", () => {
+    let calls: number = 0;
+    const failure: string | null = verdict((seconds) => ({ ...hinge(seconds), x: seconds + 1e-12 * ++calls }));
+    assert.match(failure ?? "", /^fixture: hinge differs .* in backward order at \S+ s, read after \S+ s$/);
+  });
+
+  test("copies a reading before its storage is written again", () => {
+    const steady: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    assert.equal(verdict((seconds) => Object.assign(steady, hinge(seconds))), null);
+    const drifting: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    assert.match(verdict((seconds) => {
+      drifting.x += seconds;
+      return drifting;
+    }) ?? "", /hinge differs/);
+  });
+
+  test("fails at the cut a reader that keeps the segment it entered", () => {
+    let entered: boolean = false;
+    const failure: string | null = verdict((seconds) => {
+      entered ||= seconds > 2;
+      return { ...hinge(seconds), y: entered ? 1 : 0 };
+    }, [2]);
+    assert.match(failure ?? "", /in backward order at 2 s, read after 2\.000001 s$/);
+  });
+
+  test("tells negative zero from zero", () => {
+    const seen: Set<number> = new Set();
+    assert.match(verdict((seconds) => {
+      if (seen.has(seconds)) return -0;
+      seen.add(seconds);
+      return 0;
+    }) ?? "", /hinge differs/);
+  });
+
+  test("excuses a declared channel only while it depends on the order", () => {
+    let calls: number = 0;
+    const counting: ReadonlyMap<string, compareReadOrders.IChannel> = new Map([["cloth", { read: () => ++calls }]]);
+    const excuse: checkReadOrder.IException = { scene: "fixture", channel: "cloth", reason: "a fixture" };
+    assert.equal(checkReadOrder.judge("fixture", counting, 1, [excuse]), null);
+    assert.match(checkReadOrder.judge("another", counting, 1, [excuse]) ?? "", /cloth differs/);
+    const steady: ReadonlyMap<string, compareReadOrders.IChannel> = new Map([["cloth", { read: hinge }]]);
+    assert.match(checkReadOrder.judge("fixture", steady, 1, [excuse]) ?? "", /remove it from/);
+  });
+});
+
+/** The scene verdict reads a played performance in every order, unasked. */
+test("the scene verdict fails a performance whose pose depends on its last read", () => {
+  const { act, person } = SceneBuild;
+  const composition: IPlaygroundComposition = {
+    version: 3,
+    seed: "read-order",
+    performers: [person("actor", "m1", 0, 0, 0, [act("stand", { hold: 0.5 })])],
+    mutuals: [],
+  };
+  const built = PlaygroundPerformance.prepare(composition);
+  const baked = TakeCompute.take(composition, SCENE_FPS);
+  assert(built.success && "track" in baked);
+  const { performance } = built.value;
+  // No named check reads a job of this id, so the verdict is the order's alone.
+  const scene = SCENES[0]!;
+  const job: checkSceneTakes.ITakeJob = { id: "read-order", index: 0, label: "read order" };
+  const result: checkSceneTakes.IResult = {
+    success: true,
+    value: { scene, take: scene.takes[0]!, composition, performance, baked },
+  };
+  assert.equal(sceneChecks.judge(job, result), null);
+
+  const read = performance.pose("actor");
+  let last: number = 0;
+  performance.pose = () => (seconds) => {
+    const shown = read(last);
+    last = seconds;
+    return shown;
+  };
+  assert.match(sceneChecks.judge(job, result) ?? "", /^Read order: \S+: pose:actor differs .* in backward order/);
+});
+
+/** Every played entity study, read from one preparation with its cue edges. */
+describe("entity studies read the same in every order", () => {
+  const studies = SCENES.filter(({ id, composition }) =>
+    sceneChecks.PLAYED.includes(id) && composition?.entityMotion !== undefined);
+
+  test("some study is read", () => {
+    assert(studies.length > 0);
+  });
+
+  for (const { id, composition } of studies)
+    test(id, () => {
+      const motion = composition!.entityMotion!;
+      const { record, live } = takeEntityMotion(composition!, motion, TakeCompute.PROP, false);
+      const recorded = record(SCENE_FPS);
+      assert(recorded.success, id);
+      assert(live.size > 0, `${id} has no live reader`);
+      const cues: number[] = recorded.value.timeline.tracks.flatMap(({ spans }) =>
+        spans.flatMap(({ from, to, events }) => [from, to, ...events.map(({ seconds }) => seconds)]));
+      const channels = new Map([...live].map(([name, read]) => [name, { read, edges: cues }] as const));
+      assert.equal(checkReadOrder.judge(id, channels, motion.end), null);
+    });
+});

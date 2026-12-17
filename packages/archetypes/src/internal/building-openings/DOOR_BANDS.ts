@@ -1,7 +1,8 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { DOOR_LEAF } from "./DOOR_LEAF";
 import { DOOR_SWING } from "./DOOR_SWING";
@@ -14,7 +15,7 @@ export const DOOR_BANDS: Readonly<
   Record<
     AutoMovieArchetypeDoor.Hardware | "sliding",
     Readonly<
-      Partial<Record<AutoMovieArchetypeDoor.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeDoor.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

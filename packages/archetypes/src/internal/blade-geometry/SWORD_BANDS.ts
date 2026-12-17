@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { SWORD_DAGGER_SOURCE } from "./SWORD_DAGGER_SOURCE";
 import { SWORD_ESTIMATE_SOURCE } from "./SWORD_ESTIMATE_SOURCE";
@@ -24,7 +25,7 @@ export const SWORD_BANDS: Readonly<
     AutoMovieArchetypeSword.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeSword.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeSword.Dimension, IAutoMovieModelBand>
       >
     >
   >

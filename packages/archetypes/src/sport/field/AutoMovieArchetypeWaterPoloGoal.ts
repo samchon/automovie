@@ -1,8 +1,7 @@
 import "@automovie/core";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { WATER_POLO_GOAL_BANDS } from "../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
 import { WATER_POLO_GOAL_UNITS } from "../../internal/field-and-court/WATER_POLO_GOAL_UNITS";
 import { createWaterPoloGoalArchetype } from "../../internal/field-and-court/createWaterPoloGoalArchetype";
@@ -47,12 +46,12 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   }
   /** Units of each assembled reference figure. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = WATER_POLO_GOAL_UNITS;
   /**
    * The fixed opening and bar section, with a model pocket beyond the required
    * clearance.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     WATER_POLO_GOAL_BANDS;
 }

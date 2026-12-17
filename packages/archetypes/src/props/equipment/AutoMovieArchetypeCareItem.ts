@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GROOMING_PROP_DRAW_BANDS } from "../../internal/handheld-accessories/GROOMING_PROP_DRAW_BANDS";
 import { GROOMING_PROP_DRAW_BULLET } from "../../internal/handheld-accessories/GROOMING_PROP_DRAW_BULLET";
 import { GROOMING_PROP_DRAW_CARTRIDGE } from "../../internal/handheld-accessories/GROOMING_PROP_DRAW_CARTRIDGE";
@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeCareItem {
 
   /** Units for the saved recipe's dimensions and model figures. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = GROOMING_PROP_DRAW_UNITS;
 
   /**
@@ -116,7 +116,7 @@ export namespace AutoMovieArchetypeCareItem {
 
   /** Allowed length bands in metres for each Alltub diameter. */
   export const TUBE_LENGTHS: Readonly<
-    Partial<Record<Model, IAutoMovieArchetypeBand>>
+    Partial<Record<Model, IAutoMovieModelBand>>
   > = GROOMING_PROP_DRAW_TUBE_LENGTHS;
 
   /**
@@ -124,7 +124,7 @@ export namespace AutoMovieArchetypeCareItem {
    * length band.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = GROOMING_PROP_DRAW_BANDS;
 
   /**

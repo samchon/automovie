@@ -10,7 +10,6 @@ import type {
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { prepareHumanBalanceCentre } from "../../balance-reading/prepareHumanBalanceCentre";
 import type { IHumanTrajectorySpan } from "./IHumanTrajectorySpan";
-import { prepareHumanTrajectory } from "./prepareHumanTrajectory";
 import { prepareHumanTrajectorySolver } from "./prepareHumanTrajectorySolver";
 
 /** A one-second trajectory at half film frames has 48 knot intervals. */
@@ -40,7 +39,11 @@ describe("prepareHumanTrajectorySolver", async () => {
     end: 1,
     startPosition: 0,
   };
-  const trajectory: (seconds: number) => number = prepareHumanTrajectory(props);
+  const solver = prepareHumanTrajectorySolver(body, 0);
+  const trajectory: (seconds: number) => number = solver.prepare({
+    ...props,
+    posture: (seconds: number) => (along: number): IAutoMovieMotionHumanPosture => posture(seconds, along),
+  });
   /**
    * Rounding envelope in metres: coordinates below 2 m, 64 rounded terms per
    * segment and knot for rest placement, mass reduction, recurrence and
@@ -49,7 +52,6 @@ describe("prepareHumanTrajectorySolver", async () => {
   const rounding: number = 2 * Number.EPSILON * 64 * (body.massModel.segments.length + 1) * (INTERVALS + 1);
   /** The centre relaxing to the target with time constant 1 / omega, as hips. */
   const expected = (t: number): number => 0.3 - k + (k - 0.3) * Math.exp(-omega * t);
-  const solver = prepareHumanTrajectorySolver(body, 0);
   /** The span with a posture that logs each timed frame and each hip fit read from it. */
   const logged = (frames: number[], samples: number[]): IHumanTrajectorySpan => ({
     ...props,
@@ -86,10 +88,7 @@ describe("prepareHumanTrajectorySolver", async () => {
   });
 
   test("keeps the original continuation when a fixed posture cannot reach the endpoint", () => {
-    const fixed: IAutoMovieMotionHumanTrajectory.IProps = {
-      ...props,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => posture(seconds, 0),
-    };
-    assert.equal(solver.end({ ...fixed, posture: () => () => posture(0, 0) }), prepareHumanTrajectory(fixed)(fixed.end));
+    const fixed: IHumanTrajectorySpan = { ...props, posture: () => () => posture(0, 0) };
+    assert.equal(solver.end(fixed), solver.prepare(fixed)(fixed.end));
   });
 });

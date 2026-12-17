@@ -24,9 +24,9 @@ import { detailHumanHair } from "./detailHumanHair";
  * The registration takes figure metres into the head joint's rest frame,
  * so rigid motion follows the rendered head whatever its pose at mounting.
  * Each new cut indexes the cranial wall, samples its guides and releases the
- * temporary ray index, so retained memory stays at the guide frames and
- * buffers. At most the shown cut and one staged cut stay resident, each with
- * one buffer set per requested representation, shared across dyes.
+ * temporary ray index, so retained memory stays at the guides and their cards.
+ * At most the shown cut and one staged cut stay resident, each with one buffer
+ * shared across dyes.
  *
  * @param skin Immutable prepared rest body in figure metres.
  * @param head Rendered head joint that carries the hair.
@@ -43,7 +43,6 @@ export function prepareHumanHairMount(
   let staged: IHumanHairCut | null = null;
   let mesh: THREE.Mesh | undefined;
   let cuts: number = 0;
-  let buffers: number = 0;
   let camera: number | null = null;
   let disposed: boolean = false;
 
@@ -53,32 +52,23 @@ export function prepareHumanHairMount(
     const geometry: THREE.BufferGeometry = mesh.geometry;
     const { density, width }: IHumanHairDetail =
       camera === null ? { density: 1, width: 1 } : readHumanHairDetail(camera);
-    let ends: Uint32Array | undefined = shown.ends.get(geometry);
-    if (ends === undefined) {
+    if (shown.ends === null) {
       if (density === 1) return;
-      ends = detailHumanHair(geometry, shown.crop);
-      shown.ends.set(geometry, ends);
+      shown.ends = detailHumanHair(geometry, shown.crop);
       shown.bytes += geometry.morphAttributes.position![0]!.array.byteLength;
     }
     geometry.setDrawRange(
       0,
-      ends[Math.max(1, Math.floor(density * ends.length)) - 1]!,
+      shown.ends[Math.max(1, Math.floor(density * shown.ends.length)) - 1]!,
     );
     mesh.updateMorphTargets();
     mesh.morphTargetInfluences![0] = width - 1;
   }
 
-  function release(cut: IHumanHairCut): void {
-    for (const geometry of cut.buffers.values()) geometry.dispose();
-    cut.buffers.clear();
-    cut.ends.clear();
-    cut.bytes = 0;
-  }
-
   return {
     stage(
       hair: IAutoMovieHumanScalpHair | undefined,
-      representation: "direct" | "cards",
+      seed: number,
     ): IHumanHairDraw | null {
       if (disposed) throw new Error("The scalp mount has been disposed.");
       if (hair === undefined || hair.length === 0) return null;
@@ -87,30 +77,24 @@ export function prepareHumanHairMount(
         shown?.key === key ? shown : staged?.key === key ? staged : undefined;
       if (cut === undefined) {
         const crop: IHumanScalpHair = prepareHumanHeadHair(skin, hair)!;
-        ++cuts;
-        if (staged !== null) release(staged);
-        cut = { key, crop, buffers: new Map(), ends: new Map(), bytes: 0 };
-        staged = cut;
-      }
-      let geometry: THREE.BufferGeometry | undefined = cut.buffers.get(representation);
-      if (geometry === undefined) {
-        const data: IAutoMovieMesh = cut.crop.create(representation);
-        geometry = new THREE.BufferGeometry();
+        const data: IAutoMovieMesh = crop.create();
+        const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.Float32BufferAttribute(data.positions, 3));
         geometry.setAttribute("normal", new THREE.Float32BufferAttribute(data.normals!, 3));
         geometry.setAttribute("uv", new THREE.Float32BufferAttribute(data.uvs!, 2));
         geometry.setIndex(data.indices!);
+        let bytes: number = geometry.index!.array.byteLength;
         for (const attribute of Object.values(geometry.attributes))
-          cut.bytes += attribute.array.byteLength;
-        cut.bytes += geometry.index!.array.byteLength;
-        cut.buffers.set(representation, geometry);
-        ++buffers;
+          bytes += attribute.array.byteLength;
+        ++cuts;
+        staged?.geometry.dispose();
+        cut = { key, crop, geometry, ends: null, bytes };
+        staged = cut;
       }
       return {
-        name: "scalp." + representation,
         crop: cut.crop,
-        geometry,
-        material: materials.get(hair.color, representation === "cards"),
+        geometry: cut.geometry,
+        material: materials.card(hair.color, seed),
       };
     },
     show(draw: IHumanHairDraw | null): void {
@@ -121,10 +105,11 @@ export function prepareHumanHairMount(
       }
       const cut: IHumanHairCut | null =
         shown?.crop === draw.crop ? shown : staged?.crop === draw.crop ? staged : null;
-      if (cut === null || ![...cut.buffers.values()].includes(draw.geometry))
+      if (cut === null)
         throw new Error("The scalp draw is no longer held by its mount.");
       if (mesh === undefined) {
         mesh = new THREE.Mesh(draw.geometry, draw.material);
+        mesh.name = "scalp.cards";
         mesh.matrixAutoUpdate = false;
         mesh.matrix.copy(local);
         mesh.castShadow = true;
@@ -133,12 +118,11 @@ export function prepareHumanHairMount(
         mesh.geometry = draw.geometry;
         mesh.material = draw.material;
       }
-      mesh.name = draw.name;
       if (mesh.parent !== head) head.add(mesh);
       mesh.updateMatrixWorld(true);
       if (cut !== shown) {
-        // Swap first, so the released buffers are no longer drawn.
-        if (shown !== null) release(shown);
+        // Swap first, so the released buffer is no longer drawn.
+        shown?.geometry.dispose();
         shown = cut;
         staged = null;
       }
@@ -153,7 +137,6 @@ export function prepareHumanHairMount(
     },
     profile: {
       get cuts(): number { return cuts; },
-      get buffers(): number { return buffers; },
       get bytes(): number { return (shown?.bytes ?? 0) + (staged?.bytes ?? 0); },
       get guides(): number { return mesh?.parent === head ? shown!.crop.guides : 0; },
       get atlasBytes(): number { return materials.textureBytes; },
@@ -168,7 +151,7 @@ export function prepareHumanHairMount(
       const failures: unknown[] = [];
       for (const cut of [shown, staged]) {
         if (cut === null) continue;
-        try { release(cut); } catch (error) { failures.push(error); }
+        try { cut.geometry.dispose(); } catch (error) { failures.push(error); }
       }
       shown = null;
       staged = null;

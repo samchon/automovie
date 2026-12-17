@@ -1,6 +1,8 @@
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieExternalMotionNodeInspection,
+  IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -34,13 +36,19 @@ export function inspectedBoneBasis(
       nodeToBone.get(parentId);
     if (mappedParent !== undefined) {
       let rest: IAutoMovieTransform = node.transform;
-      for (const helper of helpers)
+      let turn: IAutoMovieQuaternion | null = null;
+      for (const helper of helpers) {
         rest = composeLocalTransform(helper.transform, rest);
-      return { parent: mappedParent, rest };
+        const own: IAutoMovieQuaternion = helper.transform.rotation;
+        if (own.x === 0 && own.y === 0 && own.z === 0) continue;
+        turn =
+          turn === null ? own : AutoMovieCoreQuaternion.multiply(own, turn);
+      }
+      return { parent: mappedParent, rest, helper: turn };
     }
     const parent: IAutoMovieExternalMotionNodeInspection = nodes.get(parentId)!;
     helpers.push(parent);
     parentId = parent.parent;
   }
-  return { parent: null, rest: node.transform };
+  return { parent: null, rest: node.transform, helper: null };
 }

@@ -23,7 +23,6 @@ export namespace AutoMovieArchetypeHingedCabinet {
    *   for band midpoints, a 95 degree wardrobe hinge or a 12 by 12 inch locker
    *   body.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeHingedCabinet.IParams,

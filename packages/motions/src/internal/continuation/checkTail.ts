@@ -1,16 +1,16 @@
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanPlayback,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import { refuse } from "./refuse";
 
 /**
  * Require both takes' tails to start at the actual group boundary.
  */
 export function checkTail(
-  performance: Pick<AutoMovieMotionHumanPerformance, "schedule">,
+  performance: Pick<IAutoMovieMotionHumanPlayback, "schedule">,
   retained: number,
   join: number,
 ): IAutoMovieMotionError | undefined {

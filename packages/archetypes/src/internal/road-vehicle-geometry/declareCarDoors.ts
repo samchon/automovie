@@ -139,6 +139,7 @@ function hinged(l: ICarLayout, { role, name, sign, hinge, end }: IDoor): ICarGro
           facing: { out: { x: 0, y: -sign, z: 0 }, along: AFT },
         },
         carries: [leaf, handle],
+        rides: null,
         travel: l.d.doorSwing,
       },
       {
@@ -278,6 +279,7 @@ function sliding(l: ICarLayout): ICarGroup {
           facing: { out: { x: kerb, y: 0, z: 0 }, along: AFT },
         },
         carries: ["door-sliding"],
+        rides: null,
         grip: "hook",
         travel: width,
       },

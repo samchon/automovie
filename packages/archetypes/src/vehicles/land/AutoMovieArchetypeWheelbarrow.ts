@@ -2,19 +2,19 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createWheelbarrowArchetype } from "../../internal/wheeled-carriages/createWheelbarrowArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
-/** Canonical producer and authoring contract for Wheelbarrow. */
+/** A wheelbarrow pushed by hand. */
 export namespace AutoMovieArchetypeWheelbarrow {
   /**
    * Wheelbarrow.
    *
-   * A hand-pushed tray with a central wheel and distinct left and right grips.
-   * It rests on the floor with its handles at −Z.
+   * A tray over one front wheel and two legs, with two handles reaching back to
+   * `-Z`. It rests on its wheel and legs.
    *
-   * @param params The scene identity and the dimensions and catalogue choices
-   *   this carrier admits.
-   * @param seed Resolves omitted settings.
-   * @returns The digital model and its contacts, or the independent findings
-   *   for the selected catalogue profile.
+   * @param params The model's id and any free dimension the author fixes.
+   * @param seed Draws every dimension left free; absent, the middle of each
+   *   band.
+   * @returns The model with its contact sites, or a finding for each refused
+   *   value.
    */
   export function create(
     params: AutoMovieArchetypeWheelbarrow.IParams | undefined = undefined,
@@ -27,8 +27,8 @@ export namespace AutoMovieArchetypeWheelbarrow {
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The wheelbarrow's dimensions, metres and the mass in kilograms, each as
+   * `AutoMovieArchetypeCart.Dimension` documents it.
    */
   export type Dimension =
     | "gripDiameter"
@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeWheelbarrow {
 
   /**
    * The carts' shared affordance ids, documented on
-   * `AutoMovieArchetypeCart.Affordance`. This producer builds the handgrips
+   * `AutoMovieArchetypeCart.Affordance`. A wheelbarrow has the handgrips
    * `leftHandle` and `rightHandle` and the tray's `load`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;

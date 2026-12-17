@@ -1,5 +1,6 @@
 import type { AutoMovieHumanoidRegion } from "../../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionFrameTarget } from "../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionObstacleAperture } from "../schedule/IAutoMovieMotionObstacleAperture";
 
 /**
  * Keep parts of the body off an obstacle while the body passes it: the head
@@ -20,10 +21,15 @@ export interface IAutoMovieMotionHumanPartKeepClear<
      */
     readonly regions: readonly AutoMovieHumanoidRegion[];
 
-    /** The obstacle: a surface to stay in front of, or an opening to fit through. */
+    /**
+     * The obstacle: a surface to stay in front of, a thing to miss or an opening
+     * to fit through.
+     */
     readonly obstacle:
       | IAutoMovieMotionHumanPartKeepClear.ISurface
-      | IAutoMovieMotionHumanPartKeepClear.IAperture;
+      | IAutoMovieMotionHumanPartKeepClear.IEntity
+      | IAutoMovieMotionHumanPartKeepClear.IAperture
+      | IAutoMovieMotionHumanPartKeepClear.IOpening;
 
     /** Metres kept between the parts and the obstacle; the default gap when absent. */
     readonly gap?: number;
@@ -47,6 +53,15 @@ export namespace IAutoMovieMotionHumanPartKeepClear {
     readonly frame: IAutoMovieMotionFrameTarget;
   }
 
+  /** A thing the body passes without touching any of it, such as a high-jump bar. */
+  export interface IEntity {
+    /** Discriminator. */
+    readonly type: "entity";
+
+    /** The thing's subject. */
+    readonly entity: string;
+  }
+
   /** An opening the body fits through. */
   export interface IAperture {
     /** Discriminator. */
@@ -57,5 +72,14 @@ export namespace IAutoMovieMotionHumanPartKeepClear {
 
     /** The opening's id; the subject's only one when absent. */
     readonly id?: string;
+  }
+
+  /** An opening the body fits through, stated by its own measure. */
+  export interface IOpening {
+    /** Discriminator. */
+    readonly type: "opening";
+
+    /** The opening, where it stands as the passage starts. */
+    readonly opening: IAutoMovieMotionObstacleAperture;
   }
 }

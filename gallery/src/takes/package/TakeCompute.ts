@@ -218,7 +218,7 @@ export namespace TakeCompute {
       }
       return (fps: number): ITake | IRefusedTake => {
         try {
-          const recorded = entity(fps);
+          const recorded = entity.record(fps);
           if (!recorded.success)
             return {
               refusal: playgroundRefusal(recorded.errors, recorded.warnings),
@@ -285,7 +285,7 @@ export namespace TakeCompute {
       );
       const textileSetup = built.textiles === undefined
         ? undefined
-        : prepareTakeTextiles(built, objects);
+        : prepareTakeTextiles(built, objects, composition.garments ?? []);
       for (const finding of textileSetup?.warnings ?? [])
         if (!warnings.includes(finding)) warnings.push(finding);
       if (textileSetup !== undefined && !textileSetup.success) {

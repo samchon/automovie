@@ -37,7 +37,8 @@ export namespace AutoMovieMotionRail {
   }
 
   /**
-   * Run a train along a track.
+   * Run a train along a track: a railway consist, or a roller coaster's cars
+   * over its hills, banks and loops.
    *
    * The first car's leading point follows `run` and each following car keeps
    * its arc distance behind it. The trip publishes `depart` and `arrive`.

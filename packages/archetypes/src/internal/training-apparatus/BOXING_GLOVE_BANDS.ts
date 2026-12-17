@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBoxingGlove } from "../../gym/AutoMovieArchetypeBoxingGlove";
 import { BOXING_GLOVE_IBA_SOURCE } from "./BOXING_GLOVE_IBA_SOURCE";
 
 /** The band of each boxing glove dimension but its mass. */
 export const BOXING_GLOVE_BANDS: Readonly<
-  Record<Exclude<AutoMovieArchetypeBoxingGlove.Dimension, "mass">, IAutoMovieArchetypeBand>
+  Record<Exclude<AutoMovieArchetypeBoxingGlove.Dimension, "mass">, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     0.2,

@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieMotionHumanLayerSource,
+  IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -26,8 +26,8 @@ export function anchorHumanPerformanceLayers(
     const own: IAutoMovieMotionHumanPerformanceState.ILayerState[] = [];
     layered.push({ subject, layers: own });
     for (const layer of layers) {
-      const scheduled: IAutoMovieMotionHumanLayerSource = layer.source;
-      if (scheduled.type === "wholeFilm" || scheduled.anchor === undefined) {
+      const scheduled: IAutoMovieMotionHumanLayer.IInput = layer.source;
+      if (scheduled.type !== "scheduled" || scheduled.anchor === undefined) {
         own.push(layer);
         continue;
       }

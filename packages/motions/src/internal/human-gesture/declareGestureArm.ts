@@ -58,6 +58,7 @@ export function declareGestureArm(
     stroke?.type === "swing" ? peak : centre;
   return {
     side,
+    start: "prepare",
     shape: arm.shape,
     ...(arm.elbow === undefined ? {} : { elbow: elbow(arm.elbow) }),
     stages: [

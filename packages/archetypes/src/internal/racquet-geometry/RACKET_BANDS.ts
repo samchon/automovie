@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeRacket } from "../../sport/equipment/AutoMovieArchetypeRacket";
 import { MAKER_UNREAD_SOURCE } from "../sport-implements/MAKER_UNREAD_SOURCE";
 import { RACKET_BABOLAT_SOURCE } from "./RACKET_BABOLAT_SOURCE";
@@ -15,7 +16,7 @@ import { RACKET_WSF_SOURCE } from "./RACKET_WSF_SOURCE";
 export const RACKET_BANDS: Readonly<
   Record<
     AutoMovieArchetypeRacket.Kind,
-    Readonly<Record<AutoMovieArchetypeRacket.Dimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypeRacket.Dimension, IAutoMovieModelBand>>
   >
 > = {
   tennis: {

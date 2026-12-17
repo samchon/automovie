@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { THROWING_CIRCLE_BANDS } from "../../internal/sport-implements/THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_LINE } from "../../internal/sport-implements/THROWING_CIRCLE_LINE";
 import { THROWING_CIRCLE_UNITS } from "../../internal/sport-implements/THROWING_CIRCLE_UNITS";
@@ -81,11 +81,11 @@ export namespace AutoMovieArchetypeThrowingCircle {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = THROWING_CIRCLE_UNITS;
 
   /** The bands of each event. */
   export const BANDS: Readonly<
-    Record<Event, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Event, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = THROWING_CIRCLE_BANDS;
 }

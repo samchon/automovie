@@ -1,5 +1,6 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { TORCH_HEAD } from "../../internal/practical-lighting/TORCH_HEAD";
 import { TORCH_HEAD_DIAMETER } from "../../internal/practical-lighting/TORCH_HEAD_DIAMETER";
 import { TORCH_MODELS } from "../../internal/practical-lighting/TORCH_MODELS";
@@ -23,7 +24,6 @@ export namespace AutoMovieArchetypeTorch {
    * @param seed Numeric seed for the model when omitted. Omit it for
    *   `twoCellD`, 0.254 metres long and 0.674 kilograms.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeTorch.IParams | undefined = undefined,
@@ -54,9 +54,8 @@ export namespace AutoMovieArchetypeTorch {
   export type Dimension = "length" | "diameter" | "mass";
 
   /** Units used by both recorded flashlight models. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = TORCH_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    TORCH_UNITS;
 
   /**
    * Scene ID and model selection. The selected catalogue row supplies length,

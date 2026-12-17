@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { LARIAT_BANDS } from "../../internal/sport-implements/LARIAT_BANDS";
 import { LARIAT_COIL } from "../../internal/sport-implements/LARIAT_COIL";
 import { LARIAT_HONDO } from "../../internal/sport-implements/LARIAT_HONDO";
@@ -75,10 +75,10 @@ export namespace AutoMovieArchetypeLariat {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = LARIAT_UNITS;
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     LARIAT_BANDS;
 }

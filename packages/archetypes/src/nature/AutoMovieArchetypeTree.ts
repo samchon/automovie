@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { TREE_BANDS } from "../internal/vegetation-geometry/TREE_BANDS";
 import { TREE_BRANCH_BANDS } from "../internal/vegetation-geometry/TREE_BRANCH_BANDS";
 import { TREE_BREAST_HEIGHT } from "../internal/vegetation-geometry/TREE_BREAST_HEIGHT";
@@ -148,7 +148,7 @@ export namespace AutoMovieArchetypeTree {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = TREE_UNITS;
 
   /**
@@ -203,11 +203,11 @@ export namespace AutoMovieArchetypeTree {
    * from a standing reach to beyond a jump's.
    */
   export const BRANCH_BANDS: Readonly<
-    Record<BranchDimension, IAutoMovieArchetypeBand>
+    Record<BranchDimension, IAutoMovieModelBand>
   > = TREE_BRANCH_BANDS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<TreeDimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<TreeDimension, IAutoMovieModelBand>>>
   > = TREE_BANDS;
 }

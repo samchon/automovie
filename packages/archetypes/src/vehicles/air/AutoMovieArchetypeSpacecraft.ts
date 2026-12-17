@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SPACECRAFT_BANDS } from "../../internal/vehicle-structures/SPACECRAFT_BANDS";
 import { SPACECRAFT_UNITS } from "../../internal/vehicle-structures/SPACECRAFT_UNITS";
 import { createSpacecraftArchetype } from "../../internal/vehicle-structures/createSpacecraftArchetype";
@@ -103,6 +105,6 @@ export namespace AutoMovieArchetypeSpacecraft {
    * supports.
    */
   export const BANDS: Readonly<
-    Record<DrawnDimension, IAutoMovieArchetypeBand>
+    Record<DrawnDimension, IAutoMovieModelBand>
   > = SPACECRAFT_BANDS;
 }

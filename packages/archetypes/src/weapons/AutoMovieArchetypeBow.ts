@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BOW_BANDS } from "../internal/archery-geometry/BOW_BANDS";
 import { createBowArchetype } from "../internal/archery-geometry/createBowArchetype";
 import { BOW_BRACE } from "../internal/stage-prop-geometry/BOW_BRACE";
@@ -210,7 +210,7 @@ export namespace AutoMovieArchetypeBow {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = BOW_UNITS;
 
   /**
@@ -271,7 +271,7 @@ export namespace AutoMovieArchetypeBow {
     Partial<
       Record<
         Model,
-        Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>
+        Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>
       >
     >
   > = BOW_BRACES;
@@ -322,7 +322,7 @@ export namespace AutoMovieArchetypeBow {
    * kind; a recurve's brace is its model's (`BRACES`).
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BOW_BANDS;
 
   /**

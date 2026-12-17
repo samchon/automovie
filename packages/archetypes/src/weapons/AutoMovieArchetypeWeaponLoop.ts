@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { WEAPON_LOOP_BANDS } from "../internal/costume-fittings/WEAPON_LOOP_BANDS";
 import { WEAPON_LOOP_KINDS } from "../internal/costume-fittings/WEAPON_LOOP_KINDS";
 import { WEAPON_LOOP_MODELS } from "../internal/costume-fittings/WEAPON_LOOP_MODELS";
@@ -72,7 +72,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = WEAPON_LOOP_UNITS;
 
   /**
@@ -136,6 +136,6 @@ export namespace AutoMovieArchetypeWeaponLoop {
 
   /** The band of each free dimension a ring leaves, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = WEAPON_LOOP_BANDS;
 }

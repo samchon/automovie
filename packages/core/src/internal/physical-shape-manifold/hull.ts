@@ -1,3 +1,4 @@
+import { walkFloorHull } from "../planar-polygon/walkFloorHull";
 import type { IFlat } from "./IFlat";
 
 /*
@@ -47,39 +48,9 @@ export function hull(points: readonly IFlat[], band: number): IFlat[] {
     }
     if (!duplicate) sorted[uLen++] = p;
   }
-  if (uLen <= 2) {
-    sorted.length = uLen;
-    return sorted;
-  }
-
-  const result: IFlat[] = [];
-  // Lower hull.
-  for (let i: number = 0; i < uLen; ++i) {
-    const p: IFlat = sorted[i]!;
-    while (result.length >= 2) {
-      const o: IFlat = result[result.length - 2]!;
-      const a: IFlat = result[result.length - 1]!;
-      if ((a.x - o.x) * (p.y - o.y) - (a.y - o.y) * (p.x - o.x) <= 0)
-        result.pop();
-      else break;
-    }
-    result.push(p);
-  }
-  result.pop();
-  const lowerLen: number = result.length;
-  // Upper hull.
-  for (let i: number = uLen - 1; i >= 0; --i) {
-    const p: IFlat = sorted[i]!;
-    while (result.length >= lowerLen + 2) {
-      const o: IFlat = result[result.length - 2]!;
-      const a: IFlat = result[result.length - 1]!;
-      if ((a.x - o.x) * (p.y - o.y) - (a.y - o.y) * (p.x - o.x) <= 0)
-        result.pop();
-      else break;
-    }
-    result.push(p);
-  }
-  result.pop();
+  sorted.length = uLen;
+  if (uLen <= 2) return sorted;
+  const result: IFlat[] = walkFloorHull(sorted);
   if (result.length >= 3) return result;
   // Collinear: the two extreme points.
   return [sorted[0]!, sorted[uLen - 1]!];

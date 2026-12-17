@@ -2,19 +2,19 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createWagonArchetype } from "../../internal/wheeled-carriages/createWagonArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
-/** Canonical producer and authoring contract for Wagon. */
+/** A four-wheeled wagon, after the United States Army's six-mule wagon. */
 export namespace AutoMovieArchetypeWagon {
   /**
    * Four-wheeled wagon.
    *
-   * The rear axle crosses X at the origin. The front axle steers the pole and
-   * the bed supports freight.
+   * The rear axle runs along `X` under the origin. The tongue turns with the
+   * front axle, and an open body of boards stands over both axles.
    *
-   * @param params The scene identity and the dimensions and catalogue choices
-   *   this carrier admits.
-   * @param seed Resolves omitted settings.
-   * @returns The digital model and its contacts, or the independent findings
-   *   for the selected catalogue profile.
+   * @param params The model's id and any free dimension the author fixes.
+   * @param seed Draws every dimension left free; absent, the middle of each
+   *   band.
+   * @returns The model with its contact sites, or a finding for each refused
+   *   value.
    */
   export function create(
     params: AutoMovieArchetypeWagon.IParams | undefined = undefined,
@@ -27,8 +27,8 @@ export namespace AutoMovieArchetypeWagon {
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The wagon's dimensions, metres and the mass in kilograms, each as
+   * `AutoMovieArchetypeCart.Dimension` documents it.
    */
   export type Dimension =
     | "bedDepth"
@@ -43,7 +43,7 @@ export namespace AutoMovieArchetypeWagon {
 
   /**
    * The carts' shared affordance ids, documented on
-   * `AutoMovieArchetypeCart.Affordance`. This producer builds `bed`,
+   * `AutoMovieArchetypeCart.Affordance`. A wagon has `bed`,
    * `coupling`, `drawbarPitch`, `frontAxle`, `frontLeftSpin`, `frontRightSpin`,
    * `rearLeftSpin` and `rearRightSpin`.
    */

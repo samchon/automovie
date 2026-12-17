@@ -29,7 +29,7 @@ import { playMovement } from "./playMovement";
 /**
  * Move a quadruped archetype along a trajectory by the legged law
  * (`AutoMovieMotionLegged.move`) over the animal's entity
- * (`AutoMovieArchetypeQuadrupedEntity.of`), as the playground's ride reader.
+ * (`AutoMovieCoreEntity.fromModel`), as the playground's ride reader.
  *
  * The trajectory is planned by the engine (`AutoMovieCoreMotionTrajectoryPlanner`), and the
  * table of the animal's kind times its footfalls at its withers height, hip
@@ -153,7 +153,9 @@ export namespace playgroundLeggedMove {
     );
     if (!planned.success) return { ...planned, value: null };
     const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = {
-      ...archetypes.AutoMovieArchetypeQuadrupedEntity.of(animal),
+      ...(AutoMovieCoreEntity.fromModel(
+        animal,
+      ) as IAutoMovieEntity<AutoMovieQuadrupedLink>),
       id: subject,
     };
     const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =

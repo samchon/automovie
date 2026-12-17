@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SHOT_BANDS } from "../../internal/sport-implements/SHOT_BANDS";
 import { SHOT_UNITS } from "../../internal/sport-implements/SHOT_UNITS";
 import { createShotArchetype } from "../../internal/sport-implements/createShotArchetype";
@@ -43,12 +43,12 @@ export namespace AutoMovieArchetypeShot {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SHOT_UNITS;
 
   /** The band of each free dimension, by category. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = SHOT_BANDS;
 
   /**

@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypeScenicShip {
    * still-water line, with the bow toward +Z and +Y up. The boarding side and
    * its passage are along +X. The deck and boarding frames lie on the deck top.
    * Boarding faces inward along the frame's +Z. Each oared bench's seat frame
-   * points its +Z axis toward the ship's aft (−Z). Each kind has an
-   * unobstructed aft work area and helm standing position.
+   * points its +Z axis toward the ship's aft (−Z), as a rower sits. Each kind
+   * has an unobstructed aft work area and helm standing position.
    *
    * Hull solids, fixed oars and sails, and a wheelhouse with an open
    * aft entry model film silhouettes. The model has no interior below deck or

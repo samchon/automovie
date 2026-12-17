@@ -1,13 +1,14 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DOOR_ADA } from "./DOOR_ADA";
 
 /**
  * The bands every door shares.
  */
 export const DOOR_LEAF: Readonly<
-  Partial<Record<AutoMovieArchetypeDoor.Dimension, IAutoMovieArchetypeBand>>
+  Partial<Record<AutoMovieArchetypeDoor.Dimension, IAutoMovieModelBand>>
 > = {
   force: AutoMovieArchetypeBand.of(
     "N",

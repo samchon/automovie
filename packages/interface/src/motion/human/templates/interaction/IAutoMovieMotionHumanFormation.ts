@@ -1,10 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieFormationLayout } from "../../../../production/formation/IAutoMovieFormationLayout";
 import type { IAutoMovieMotionHumanActionContext } from "../../action/IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanQuantity } from "../../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanFormationFixed } from "./IAutoMovieMotionHumanFormationFixed";
 import type { IAutoMovieMotionHumanFormationGuide } from "./IAutoMovieMotionHumanFormationGuide";
 import type { IAutoMovieMotionHumanFormationHeading } from "./IAutoMovieMotionHumanFormationHeading";
 import type { IAutoMovieMotionHumanFormationLegacySpeedMarks } from "./IAutoMovieMotionHumanFormationLegacySpeedMarks";
+import type { IAutoMovieMotionHumanFormationMember } from "./IAutoMovieMotionHumanFormationMember";
 import type { IAutoMovieMotionHumanFormationPath } from "./IAutoMovieMotionHumanFormationPath";
 import type { IAutoMovieMotionHumanFormationSpeed } from "./IAutoMovieMotionHumanFormationSpeed";
 import type { IAutoMovieMotionHumanFormationTrajectory } from "./IAutoMovieMotionHumanFormationTrajectory";
@@ -70,19 +72,18 @@ export namespace IAutoMovieMotionHumanFormation {
     end?: number;
 
     /**
-     * The member's slow deviation from its slot: its
-     * bound, metres, and the stream seed its lateral and depth deviations are
-     * drawn from; none when absent.
+     * The member's slow deviation from its slot, sideways and in depth; none
+     * when absent.
      */
     dress?: IStationDress;
   }
 
   /** The dress object of {@link IStation}. */
   export interface IStationDress {
-    /** Maximum station drift in metres. */
-    bound: number;
-    /** Stable seed for deterministic station drift. */
-    seed: string;
+    /** Maximum station drift in metres, which the member's skill can change. */
+    bound: number | IAutoMovieMotionHumanQuantity;
+    /** Seed of the drift; the performer's own draw when absent. */
+    seed?: string;
   }
 
   /** One block of members. */
@@ -129,6 +130,7 @@ export namespace IAutoMovieMotionHumanFormation {
   export type IFrame =
     | IAutoMovieMotionHumanFormationFixed
     | IAutoMovieMotionHumanFormationGuide
+    | IAutoMovieMotionHumanFormationMember
     | IAutoMovieMotionHumanFormationPath
     | IAutoMovieMotionHumanFormationTrajectory;
 

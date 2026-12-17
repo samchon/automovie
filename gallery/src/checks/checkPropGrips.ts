@@ -165,5 +165,21 @@ function window(
     const slip: number = AutoMovieCoreVector3.distance(local(time), expected(time));
     if (slip > worst.slip) worst = { ...worst, time, slip };
   }
+  if (segment.name.startsWith("rideSeated") && to - from > 2) {
+    const rows: string[] = [];
+    for (let i: number = 0; i <= 30; ++i) {
+      const time: number = worst.time + (i - 15) / 120;
+      const now: IAutoMovieVector3 = local(time);
+      const all = bones(time);
+      const hand = all[AutoMovieCoreBoneIndex[part]]!;
+      const body = all[AutoMovieCoreBoneIndex.hips]!;
+      const inverse = AutoMovieCoreQuaternion.inverse(frame(time).rotation);
+      const seat = AutoMovieCoreQuaternion.rotateVector(inverse, AutoMovieCoreVector3.subtract(body.worldPosition, frame(time).position));
+      const grip = AutoMovieCoreQuaternion.rotateVector(inverse, AutoMovieCoreVector3.subtract(held(time), frame(time).position));
+      const wrist = AutoMovieCoreQuaternion.rotateVector(inverse, AutoMovieCoreVector3.subtract(hand.worldPosition, frame(time).position));
+      rows.push(`${time.toFixed(3)} slip ${(AutoMovieCoreVector3.distance(now, expected(time)) * 1000).toFixed(1)} local ${[now.x, now.y, now.z].map((v) => (v * 1000).toFixed(1)).join(",")} wrist ${[wrist.x, wrist.y, wrist.z].map((v) => v.toFixed(4)).join(",")} grip ${[grip.x, grip.y, grip.z].map((v) => v.toFixed(4)).join(",")} hips ${[seat.x, seat.y, seat.z].map((v) => v.toFixed(4)).join(",")} turn ${(AutoMovieCoreQuaternion.angle(AutoMovieCoreQuaternion.multiply(inverse, hand.worldRotation), AutoMovieCoreQuaternion.multiply(AutoMovieCoreQuaternion.inverse(frame(from).rotation), bones(from)[AutoMovieCoreBoneIndex[part]]!.worldRotation)) * 180 / Math.PI).toFixed(1)}`);
+    }
+    console.log(`DIAG ${subject} ${segment.name} ${segment.offset.toFixed(3)} ${from.toFixed(3)}-${to.toFixed(3)} worst ${(worst.slip * 1000).toFixed(1)} at ${worst.time.toFixed(3)}\n${rows.join("\n")}`);
+  }
   return worst;
 }

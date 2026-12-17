@@ -84,13 +84,8 @@ export function playgroundEntityGroupLaw(
         : playgroundEntityLaw.bind(animal, { ...leading, entity: move.entity }, prepared, restLinks);
       const errors: IAutoMovieError[] = [
         ...(vehicle.success ? [] : vehicle.errors),
-        ...(moved.success ? [] : moved.errors.map((error): IAutoMovieError => ({
-          ...error,
-          location: {
-            ...error.location,
-            subject: error.location?.subject ?? law.subjects[error.domain === "motion" ? 0 : 1]!,
-          },
-        }))),
+        ...(moved.success ? [] : moved.errors.map((error): IAutoMovieError =>
+          PlaygroundConstraintRefusal.placed(error, law.subjects[error.domain === "motion" ? 0 : 1]!))),
       ];
       if (errors.length > 0)
         return { success: false, warnings, errors, value: leader === null ? null : [leader, null] };
@@ -187,8 +182,11 @@ function play(
 ): IAutoMovieResult<readonly playgroundEntityLaw.IPlan[], IAutoMovieError, readonly playgroundEntityLaw.IPlan[] | null> {
   const moved: ReturnType<typeof playMovement> =
     PlaygroundConstraintRefusal.located(playMovement(movement), subject);
-  if (moved.value === null) return { ...moved, value: null };
-  return { ...moved, value: moved.value.bodies.map((body, index) => fromRoot(body, mount?.(index))) };
+  const plans = ({ bodies }: IAutoMovieMotionMoved): playgroundEntityLaw.IPlan[] =>
+    bodies.map((body, index) => fromRoot(body, mount?.(index)));
+  return moved.success
+    ? { ...moved, value: plans(moved.value) }
+    : { ...moved, value: moved.value === null ? null : plans(moved.value) };
 }
 
 /** A model centred on its own length, placed by its front. */

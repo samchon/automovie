@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SWORD_BANDS } from "../internal/blade-geometry/SWORD_BANDS";
 import { SWORD_MODELS } from "../internal/blade-geometry/SWORD_MODELS";
 import { CREATE_SWORD_SHAPES_KINDS } from "../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_KINDS";
@@ -145,7 +145,7 @@ export namespace AutoMovieArchetypeSword {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SWORD_UNITS;
 
   /**
@@ -219,6 +219,6 @@ export namespace AutoMovieArchetypeSword {
 
   /** The band of each free dimension a model leaves, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SWORD_BANDS;
 }

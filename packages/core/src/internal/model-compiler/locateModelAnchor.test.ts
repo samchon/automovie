@@ -188,6 +188,45 @@ describe("locateModelAnchor", () => {
     );
   });
 
+  it("turns until a point first lies on a plane", () => {
+    const pivot = { part: "post", axes: "model", reach: { x: 2 } } as const;
+    const { position: centre } = find({ part: "post" });
+    const level = (y: number): IAutoMovieModelAnchor => ({
+      part: null,
+      offset: { y },
+    });
+    for (const [about, height] of [
+      [{ x: 0, y: 0, z: -3 }, centre.y - 0.5],
+      [{ x: 0, y: 0, z: 1 }, centre.y + 0.5],
+    ] as const) {
+      const point: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+      const { position } = find({
+        ...pivot,
+        until: { about, point, plane: level(height) },
+      });
+      // The point's height is half its arm, so the arm has turned 30 degrees.
+      assert.ok(
+        vclose(position, {
+          x: centre.x + 2 * Math.sqrt(0.75),
+          y: centre.y + 2 * (height - centre.y),
+          z: centre.z,
+        }),
+      );
+    }
+    assert.throws(
+      () =>
+        find({
+          ...pivot,
+          until: {
+            about: { x: 0, y: 0, z: 1 },
+            point: { x: 1, y: 0, z: 0 },
+            plane: level(centre.y + 1.1),
+          },
+        }),
+      /no turn/,
+    );
+  });
+
   it("refuses two starting points", () => {
     assert.throws(() =>
       find({ part: "post", station: { at: 0 }, align: { y: "min" } }),

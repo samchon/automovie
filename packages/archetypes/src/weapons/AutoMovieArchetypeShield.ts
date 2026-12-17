@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SHIELD_BANDS } from "../internal/stage-prop-geometry/SHIELD_BANDS";
 import { SHIELD_BOARD } from "../internal/stage-prop-geometry/SHIELD_BOARD";
 import { SHIELD_BOSS } from "../internal/stage-prop-geometry/SHIELD_BOSS";
@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeShield {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SHIELD_UNITS;
 
   /**
@@ -165,6 +165,6 @@ export namespace AutoMovieArchetypeShield {
 
   /** The band of each free dimension a model leaves, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SHIELD_BANDS;
 }

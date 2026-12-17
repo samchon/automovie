@@ -14,8 +14,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
 
 import { SceneTrack } from "../scenes/SceneTrack";
+import { canonicalBoneOf, storedFigureToWorld } from "./readStoredFigure";
 
 /**
  * Certify that a decoded figure's colliders keep clear of fixed obstacles over
@@ -132,6 +134,7 @@ export namespace certifyTrackClearance {
    *
    * @param input The track, figure and obstacles.
    * @returns The intervals refuted or left uncertified, and the least distance.
+   * @throws {AssertionError} When the track carries no joint for a collider.
    */
   export function certify(input: IInput): IResult {
     const reader: SceneTrack.IPrepared = SceneTrack.prepare(input.track);
@@ -142,6 +145,14 @@ export namespace certifyTrackClearance {
     const joints: readonly IJoint[] = bindJoints(order, figure);
     const reach: ReadonlyMap<AutoMovieHumanoidBone, number> = segmentReach(input.segments);
     const obstacles: readonly IPreparedObstacle[] = input.obstacles.map(prepareObstacle);
+    const rows: Map<string, number> = new Map();
+    for (const [row, joint] of order.entries()) {
+      const bone: AutoMovieHumanoidBone | undefined = canonicalBoneOf(joint);
+      if (bone !== undefined) rows.set(bone, row);
+    }
+    // A placement leaves out a collider whose bone is missing, so an unread
+    // collider would otherwise pass as clear.
+    for (const bone of reach.keys()) assert(rows.has(bone), `The track carries no ${bone}`);
     const finest: number = input.finest ?? 64;
     const times: (frame: number) => number = frameTimes(input.track);
     const last: number = input.track.frames - 1;
@@ -151,7 +162,7 @@ export namespace certifyTrackClearance {
     const context: ISplitContext = {
       input,
       reader,
-      rows: new Map(order.map((bone: string, row: number): [string, number] => [bone, row])),
+      rows,
       reach,
       distance: prepareDistances(input, obstacles, reach),
       result,
@@ -179,18 +190,19 @@ export namespace certifyTrackClearance {
   }
 
   /**
-   * Resolve one decoded pose of a figure group to rig bones.
+   * Resolve one decoded pose of a figure group to rig bones in world space.
    *
-   * @param placements The group's decoded placements.
-   * @returns Bones by their rig index; bones the rig lacks are left out.
+   * @param placements The group's decoded placements, as the display stores them.
+   * @returns Bones by their rig index; joints the rig lacks are left out.
    */
   export function resolve(placements: readonly SceneTrack.IPlacement[]): IAutoMovieResolvedBone[] {
     const bones: IAutoMovieResolvedBone[] = [];
-    for (const { bone, position, rotation } of placements) {
-      const index: number | undefined = AutoMovieCoreBoneIndex[bone as AutoMovieHumanoidBone];
-      if (index === undefined) continue;
-      bones[index] = {
-        bone: bone as AutoMovieHumanoidBone,
+    for (const placement of placements) {
+      const bone: AutoMovieHumanoidBone | undefined = canonicalBoneOf(placement.bone);
+      if (bone === undefined) continue;
+      const { position, rotation }: IAutoMovieRigidTransform = storedFigureToWorld(placement);
+      bones[AutoMovieCoreBoneIndex[bone]] = {
+        bone,
         localRotation: { x: 0, y: 0, z: 0, w: 1 },
         worldPosition: position,
         worldRotation: rotation,
@@ -436,8 +448,7 @@ function splitInterval(context: ISplitContext, interval: IIntervalBounds, pieces
     for (const [key, near] of first.distances) {
       const far: number = second.distances.get(key) ?? Infinity;
       const bone: AutoMovieHumanoidBone = key.slice(0, key.indexOf("|")) as AutoMovieHumanoidBone;
-      const row: number | undefined = rows.get(bone);
-      if (row === undefined) throw new Error(`The track carries no ${bone}`);
+      const row: number = rows.get(bone)!;
       const travel: number =
         AutoMovieCoreVector3.distance(first.positions[row]!, second.positions[row]!) / 2 +
         padding[row]! / (pieces * pieces) +

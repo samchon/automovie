@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 
 import { SceneTrack } from "../scenes/SceneTrack";
 import type { ITake } from "../takes/structures/ITake";
+import { storedFigureToWorld, storedJointName } from "./readStoredFigure";
 
 /** Bind the same decoded pose reader as the scene player once per take. */
 export function prepareContactTrack(baked: Pick<ITake, "track" | "figures" | "props">) {
@@ -44,8 +45,7 @@ export function prepareContactTrack(baked: Pick<ITake, "track" | "figures" | "pr
       if (parent !== null) needed.add(parent);
     }
     const slots = [...needed].map((bone) => {
-      // Human's canonical Toes carrier starts at the first hallux joint.
-      const name = bone.replace(/Toes$/, "HalluxProximal");
+      const name = storedJointName(bone);
       const i = baked.track.orders[group]!.indexOf(name);
       assert(i >= 0, `missing displayed ${subject} ${name}`);
       const parent = parents.get(bone);
@@ -62,12 +62,9 @@ export function prepareContactTrack(baked: Pick<ITake, "track" | "figures" | "pr
       track.seek(time);
       const pose: IAutoMovieResolvedBone[] = [];
       for (const { bone, index, offset } of slots) {
-        const { position: p, rotation: q } = read(offset);
-        // Invert humanCanonicalBodyPrepareDisplay's X/Z reflection.
-        const worldRotation = { x: -q.z, y: -q.y, z: -q.x, w: q.w };
+        const { position, rotation } = storedFigureToWorld(read(offset));
         pose[index] = {
-          bone, worldRotation, localRotation: worldRotation,
-          worldPosition: { x: p.z, y: p.y, z: p.x },
+          bone, worldRotation: rotation, localRotation: rotation, worldPosition: position,
         };
       }
       for (const { index, parent } of demanded)

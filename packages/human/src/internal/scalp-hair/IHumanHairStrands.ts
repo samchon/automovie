@@ -9,4 +9,7 @@ export interface IHumanHairStrands {
    * @minItems 2
    */
   readonly starts: Uint32Array;
+
+  /** Outward unit skin normal at each guide's root, three numbers each. */
+  readonly normals: Float64Array;
 }

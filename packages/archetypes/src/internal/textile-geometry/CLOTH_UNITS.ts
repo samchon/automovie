@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCloth } from "../../props/household/AutoMovieArchetypeCloth";
 
 /** Each cloth dimension's unit. */
 export const CLOTH_UNITS: Readonly<
-  Record<AutoMovieArchetypeCloth.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeCloth.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   length: "m",

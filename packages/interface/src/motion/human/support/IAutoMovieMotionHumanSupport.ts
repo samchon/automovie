@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovi
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
-import type { IAutoMovieMotionHumanLieDown } from "../templates/interaction/IAutoMovieMotionHumanLieDown";
+import type { IAutoMovieMotionHumanPose } from "../posture/IAutoMovieMotionHumanPose";
 
 /**
  * A body support: a hand or foot taking the body's weight on a place.
@@ -138,7 +138,7 @@ export namespace IAutoMovieMotionHumanSupport {
      * and its joints (degrees); the posture the body enters with when absent. A
      * stance without targets is shaped by it: kneeling, squatting, standing.
      */
-    prefer?: IAutoMovieMotionHumanLieDown.IPose;
+    prefer?: IAutoMovieMotionHumanPose.IBodyShape;
 
     /**
      * The parts the stance lets go free: each lifts off the contact it bore by

@@ -241,6 +241,9 @@ export function selectFilmSubject<VerdictSource>(
                 : { trailDiscontinuities: playback.discontinuities }),
             }),
         ...(playedCues === undefined ? {} : { playedCues }),
+        ...(production.actionEvents === undefined
+          ? {}
+          : { actionEvents: production.actionEvents }),
         // Every film reads its trails through the source, so a selected trail
         // keeps its exact clocks and projection for retained comparison even
         // without path walks.

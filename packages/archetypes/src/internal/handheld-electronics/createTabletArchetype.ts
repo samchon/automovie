@@ -1,15 +1,23 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
-import { AutoMovieArchetypeTablet } from "../../props/instrument/AutoMovieArchetypeTablet";
-import { fullFaceHandheldDevice } from "./fullFaceHandheldDevice";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** Build the tablet resting on its bottom edge with `screen` facing model `+Z`. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTablet } from "../../props/instrument/AutoMovieArchetypeTablet";
+import { declareFacedDevice } from "./declareFacedDevice";
+import { drawHandheldDevice } from "./drawHandheldDevice";
+
+/** An upright tablet with its `screen` facing model `+Z`. */
 export function createTabletArchetype(
-  params: Omit<AutoMovieArchetypeTablet.IParams, "model"> & Pick<AutoMovieArchetypeDevice.IParams, "model"> = {},
+  params: AutoMovieArchetypeTablet.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeTablet.Affordance,
   AutoMovieArchetypeTablet.Dimension
 > {
-  return fullFaceHandheldDevice("tablet", "tablet", params, seed, "screen");
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawHandheldDevice("tablet", params, seed),
+  );
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareFacedDevice(dimensions.value, params.id, "tablet", "screen"),
+  );
 }

@@ -1,7 +1,7 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CELL_FRONT_BANDS } from "../../internal/mounted-fixtures/CELL_FRONT_BANDS";
 import { CELL_FRONT_UNITS } from "../../internal/mounted-fixtures/CELL_FRONT_UNITS";
 import { createCellFrontArchetype } from "../../internal/mounted-fixtures/createCellFrontArchetype";
@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeCellFront {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = CELL_FRONT_UNITS;
 
   /**
@@ -97,6 +97,6 @@ export namespace AutoMovieArchetypeCellFront {
   };
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     CELL_FRONT_BANDS;
 }

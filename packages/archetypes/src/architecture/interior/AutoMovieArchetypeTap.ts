@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { TAP_BANDS } from "../../internal/plumbing-fixtures/TAP_BANDS";
 import { TAP_SPOUT } from "../../internal/plumbing-fixtures/TAP_SPOUT";
 import { TAP_TURN } from "../../internal/plumbing-fixtures/TAP_TURN";
@@ -59,9 +59,8 @@ export namespace AutoMovieArchetypeTap {
   export type Dimension = "height" | "diameter" | "reach" | "outlet" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = TAP_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    TAP_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -70,6 +69,6 @@ export namespace AutoMovieArchetypeTap {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     TAP_BANDS;
 }

@@ -1,13 +1,12 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { PROJECTILE_BANDS } from "../internal/projectile-geometry/PROJECTILE_BANDS";
 import { createProjectileArchetype } from "../internal/projectile-geometry/createProjectileArchetype";
 import { PROJECTILE_ASH } from "../internal/stage-prop-geometry/PROJECTILE_ASH";
 import { PROJECTILE_FLIGHT } from "../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_FUZE } from "../internal/stage-prop-geometry/PROJECTILE_FUZE";
 import { PROJECTILE_MODELS } from "../internal/stage-prop-geometry/PROJECTILE_MODELS";
-import { PROJECTILE_OUTCOME } from "../internal/stage-prop-geometry/PROJECTILE_OUTCOME";
 import { PROJECTILE_STEEL_OVER_ASH } from "../internal/stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
 import { PROJECTILE_UNITS } from "../internal/stage-prop-geometry/PROJECTILE_UNITS";
 import { projectileFlight } from "../internal/stage-prop-geometry/projectileFlight";
@@ -43,10 +42,9 @@ export namespace AutoMovieArchetypeProjectile {
    * body's friction is that material's on concrete; a ball's lead has no
    * measured pair, so its body carries no friction. A projectile is an ordinary
    * archetype: it moves only by a grip or a flight, never by itself, and its
-   * flight data is its model body's (`flight`): its drag, its restitution where
-   * it bounces or rolls and its depth where it sticks, each only where a source
-   * read it, with how it is held in flight and how its flight ends (`ATTITUDE`,
-   * `OUTCOME`), for a flight law to run. A cartridge, the paper tube of a
+   * flight data is its model body's (`flight`): its drag and its restitution on
+   * soil, each only where a source read it, with how it is held in flight
+   * (`ATTITUDE`), for a flight law to run. A cartridge, the paper tube of a
    * musket's ball and powder, stands along `+Y` from its ball end at the origin
    * to its powder end: `grip` is its paper pinched between the thumb and two
    * fingers, and `end` its powder end, which the teeth bite off to prime and
@@ -201,16 +199,6 @@ export namespace AutoMovieArchetypeProjectile {
   };
 
   /**
-   * How each launched kind's flight ends: `stick`, it embeds where it strikes;
-   * `bounce`, it rebounds and then rolls, as a round shot and a stone do;
-   * `roll`, it rolls where it lands. A cartridge is loaded, not launched, so it
-   * has none.
-   */
-  export const OUTCOME: Readonly<
-    Record<Exclude<Kind, "cartridge">, "stick" | "bounce" | "roll">
-  > = PROJECTILE_OUTCOME;
-
-  /**
    * The flight data read, each with its source, metres and dimensionless
    * coefficients:
    *
@@ -230,18 +218,6 @@ export namespace AutoMovieArchetypeProjectile {
    *   https://www.bisp-surf.de/Record/PU201304002489); its reference area,
    *   which the abstract does not state, taken as the shaft's cross-section,
    *   provisional.
-   * - `ballEmbed`: a musket ball's depth in wood, ".626-inch ball embedded ¾ inch
-   *   in a dry loblolly pine post" (Scott et al., Colonial Era Firearm Bullet
-   *   Performance, American Society of Arms Collectors, 2017, rev. 2024, p. 72,
-   *   https://americansocietyofarmscollectors.org/wp-content/uploads/2024/07/I-Roundball-Shooting-Phase-1-Report-Revised-3-20-24.pdf).
-   * - `arrowEmbed`: an arrow's depth in wood, a target arrow from a 65 lb bow at
-   *   7 yards through an oak board 1 in thick, "a total depth of 2 inches"
-   *   (Pope, A Study of Bows and Arrows, 1923, p. 357,
-   *   https://digitalassets.lib.berkeley.edu/anthpubs/ucb/text/ucp013-011.pdf).
-   * - `shotEmbed`: a round shot's least depth in earth, "a 6-pounder from 3½ feet
-   *   to 4½ feet; ... 12-pounder from 8½ feet to 10 feet" in "common earth, dug
-   *   up and well rammed" (Griffiths, The Artillerist's Manual, 1856, p. 199,
-   *   https://www.gutenberg.org/ebooks/73341), the least of each range.
    * - `ground`: a restitution for a sphere striking soil, 0.30, the rockfall
    *   default for soil (Benoît et al., Evaluation of coefficients of
    *   restitution for rockfall modeling, 20th ICSMGE, 2022, p. 2381, Table 2,
@@ -254,7 +230,7 @@ export namespace AutoMovieArchetypeProjectile {
    * its middle (Weapons of Warre's arrowhead chapter is not online; the
    * Fletchers' Company's Mary Rose page gives none, its heads having corroded
    * away); a crossbow bolt's drag (Mukaiyama et al. 2011's wind-tunnel study
-   * was seen only in search results) and its depth in a target; a sphere's
+   * was seen only in search results); a sphere's
    * rolling resistance on grass or ground; an iron, lead or grenade body's
    * restitution on ground measured as such; the M67 safety pin's pull and
    * travel (TM 43-0001-29 and FM 3-23.30 give the fuze's 4 to 5 s and the pin's
@@ -263,16 +239,12 @@ export namespace AutoMovieArchetypeProjectile {
    */
   export const FLIGHT: Readonly<IFlight> = PROJECTILE_FLIGHT;
 
-  /**
-   * A launched kind's flight data for its body, from its read object and its
-   * radius in metres: `projectileFlight`.
-   */
+  /** A launched kind's flight data for its body, from its radius in metres. */
   export function flight(
     kind: Exclude<Kind, "cartridge">,
-    model: Model | undefined,
     radius: number,
   ): IFlightResult {
-    return projectileFlight(kind, model, radius);
+    return projectileFlight(kind, radius);
   }
 
   /**
@@ -283,11 +255,8 @@ export namespace AutoMovieArchetypeProjectile {
     /** Its air drag; absent for a bolt. */
     drag?: IFlightDrag;
 
-    /** Its restitution on the ground; absent for a kind that sticks. */
+    /** Its restitution on soil; absent for a ball, an arrow and a bolt. */
     restitution?: number;
-
-    /** How it sticks where it strikes; absent for a kind with no depth. */
-    outcome?: IFlightOutcome;
   }
 
   /** A launched body's air drag. */
@@ -300,12 +269,6 @@ export namespace AutoMovieArchetypeProjectile {
      * the shaft.
      */
     area: number;
-  }
-
-  /** How a launched body sticks where it strikes. */
-  export interface IFlightOutcome {
-    /** The depth it embeds, metres. */
-    embed?: number;
   }
 
   /**
@@ -408,7 +371,7 @@ export namespace AutoMovieArchetypeProjectile {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = PROJECTILE_UNITS;
 
   /**
@@ -442,25 +405,16 @@ export namespace AutoMovieArchetypeProjectile {
    * the figure.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = PROJECTILE_BANDS;
 
-  /** The read drag, embedding and restitution data, the shape of `FLIGHT`. */
+  /** The read drag and restitution data, the shape of `FLIGHT`. */
   export interface IFlight {
     /** A sphere's drag coefficient on its cross-sectional area. */
     sphere: number;
 
     /** An arrow's drag coefficient on its shaft's cross-section. */
     arrow: number;
-
-    /** A musket ball's depth in wood, metres. */
-    ballEmbed: number;
-
-    /** An arrow's depth in wood, metres. */
-    arrowEmbed: number;
-
-    /** A round shot's least depth in earth by read shot, metres. */
-    shotEmbed: Readonly<Partial<Record<Model, number>>>;
 
     /**
      * The normal restitution of a sphere striking soil: the ratio of rebound to

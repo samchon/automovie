@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { BALL_BUILD_BANDS } from "../../internal/ball-equipment/BALL_BUILD_BANDS";
 import { BALL_BUILD_COLORS } from "../../internal/ball-equipment/BALL_BUILD_COLORS";
 import { BALL_BUILD_KINDS } from "../../internal/ball-equipment/BALL_BUILD_KINDS";
@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeBall {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = BALL_BUILD_UNITS;
 
   /**
@@ -111,6 +111,6 @@ export namespace AutoMovieArchetypeBall {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BALL_BUILD_BANDS;
 }

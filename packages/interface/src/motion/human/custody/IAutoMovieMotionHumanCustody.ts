@@ -48,6 +48,7 @@ import type {
 import type {
   IAutoMovieMotionHumanCustodyRegripShift,
 } from "./IAutoMovieMotionHumanCustodyRegripShift";
+import type { IAutoMovieMotionHumanCustodyRegripStow } from "./IAutoMovieMotionHumanCustodyRegripStow";
 import type {
   IAutoMovieMotionHumanCustodyRegripTwist,
 } from "./IAutoMovieMotionHumanCustodyRegripTwist";
@@ -258,7 +259,17 @@ export namespace IAutoMovieMotionHumanCustody {
     outcome?: IAutoMovieMotionHumanHandover.Outcome;
     /** How the prop is turned while offered; `hand` when absent. */
     orientation?: Orientation;
-    /** Stages after the hand-over (a withdrawn prop brought back). */
+    /** The instant the prop stands at the meeting; `contact` when absent. */
+    time?: Instant;
+    /**
+     * The instant the hand lets go in a transfer, or takes the kept prop back
+     * otherwise; `release` when absent.
+     */
+    release?: Instant;
+    /**
+     * Stages after the hand-over. The hand goes back to where it was as the
+     * action was entered, by the action's end, when absent.
+     */
     stages?: readonly IAutoMovieMotionHumanReach.IStage<Instant>[];
   }
 
@@ -282,7 +293,17 @@ export namespace IAutoMovieMotionHumanCustody {
     meeting: IAutoMovieMotionHumanMeeting.IShared;
     /** How the hand-over ends; `transfer` when absent. */
     outcome?: IAutoMovieMotionHumanHandover.Outcome;
-    /** Stages after the take (brought to the carrying posture). */
+    /**
+     * The instant the hand has closed on the prop in a transfer, or stopped short
+     * of it by `place.setback` in a withdrawal; `contact` when absent.
+     */
+    time?: Instant;
+    /** The instant the hand leaves the meeting; `release` when absent. */
+    release?: Instant;
+    /**
+     * Stages after the take (brought to the carrying posture). The hand goes back
+     * to where it was as the action was entered, by the action's end, when absent.
+     */
     stages?: readonly IAutoMovieMotionHumanReach.IStage<Instant>[];
   }
 
@@ -298,6 +319,20 @@ export namespace IAutoMovieMotionHumanCustody {
      * the action is entered, such as its own height kept through a slide.
      */
     pose: IAutoMovieRigidTransform | IAutoMovieMotionFrameTarget;
+    /**
+     * What the prop rests against here, such as a bar on the chest. The pose moves
+     * along the surface's normal until the prop touches it. The pose stands as
+     * stated when absent.
+     */
+    against?: IKeyContact;
+  }
+
+  /** A held prop's site resting against a surface. */
+  export interface IKeyContact {
+    /** The prop's site whose material touches. */
+    site: string;
+    /** The touched surface, +Y out of it. */
+    target: IAutoMovieMotionFrameTarget;
   }
 
   /**
@@ -344,6 +379,12 @@ export namespace IAutoMovieMotionHumanCustody {
     /** How the prop is turned between keys; `hand` when absent. */
     orientation?: Orientation;
     /**
+     * The prop's site it may turn about, along the site's +X, as a bar that looks
+     * the same however it rolls. One turn holds over the whole path. The poses fix
+     * every turn when absent.
+     */
+    turnsAbout?: string;
+    /**
      * How the body helps when a key lies beyond the arm, tried in order
      * (`lower`, `lean`, `turn`, `step`); the defaults' `reach.recourse`
      * when absent; an empty list refuses instead.
@@ -383,6 +424,7 @@ export namespace IAutoMovieMotionHumanCustody {
     | IAutoMovieMotionHumanCustodyRegripTwist
     | IAutoMovieMotionHumanCustodyRegripShift
     | IAutoMovieMotionHumanCustodyRegripRoll
+    | IAutoMovieMotionHumanCustodyRegripStow
     | IAutoMovieMotionHumanCustodyRegripPass;
 
   /**
@@ -434,7 +476,10 @@ export namespace IAutoMovieMotionHumanCustody {
   > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
-    /** The prop; the swing is mimed when absent. */
+    /**
+     * The prop. When absent, an `inherit` aim releases what the hands hold as the
+     * action is entered, and any other aim mimes the swing.
+     */
     prop?: string;
     /**
      * The point of another prop it leaves from, which the releasing hands hold
@@ -499,8 +544,8 @@ export namespace IAutoMovieMotionHumanCustody {
   }
 
   /**
-   * A prop loosed from a launcher the hand holds back (an arrow on a drawn
-   * string): it leaves along its own line at the launcher's speed.
+   * A prop loosed from a launcher: an arrow from a drawn string along its own
+   * line, or a bullet out of a muzzle. It also keeps the launcher's velocity.
    *
    * @template Instant The instants the phases name.
    */
@@ -511,14 +556,15 @@ export namespace IAutoMovieMotionHumanCustody {
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The loosed prop. */
     prop: string;
-    /** The hand that opens on the launcher. */
-    side: AutoMovieHumanSide;
+    /**
+     * The hand that opens on the launcher, as on a bowstring. No hand opens when
+     * absent, as for a trigger.
+     */
+    side?: AutoMovieHumanSide;
     /** The loosing instant. */
     time: Instant;
-    /** The prop's point its line leaves from (the nock). */
-    from: string;
-    /** The prop's point its line runs to (the tip). */
-    to: string;
+    /** What it leaves along. */
+    line: ILooseLine;
     /**
      * Metres per second along the line, not negative.
      *
@@ -526,6 +572,25 @@ export namespace IAutoMovieMotionHumanCustody {
      */
     speed: number;
   }
+
+  /** The line a loosed prop leaves along. */
+  export type ILooseLine =
+    | {
+        /** The loosed prop's own line. */
+        type: "own";
+        /** Its point the line runs from (the nock). */
+        from: string;
+        /** Its point the line runs to (the tip). */
+        to: string;
+      }
+    | {
+        /** The mouth of the launcher, left along the mouth's +Y. */
+        type: "mouth";
+        /** The launcher's subject. */
+        prop: string;
+        /** The launcher's site (the muzzle). */
+        site: string;
+      };
 
   /** `cradle`'s inputs. */
   export interface ICradle<
@@ -730,6 +795,12 @@ export namespace IAutoMovieMotionHumanCustody {
 
     /** The path's frame; the world when absent. */
     frame?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * How the hands meet the handles: closed around them, or open palms bearing
+     * on the faces the force acts against. `grip` when absent.
+     */
+    contact?: "grip" | "palm";
 
     /**
      * The trunk starts leaning into the haul and the hands leave where they

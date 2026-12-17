@@ -19,20 +19,30 @@ export function performLayered<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   action: ILayeredAction<Instant>,
 ): ReturnType<typeof whole> {
+  const { overlay = false, ...bound }: typeof action = action;
+  return (overlay ? layer : whole)(context, bind(bound));
+}
+
+/** Bind an action's clock and layers, with what may happen instead. */
+function bind<Instant extends string>(
+  action: Omit<ILayeredAction<Instant>, "overlay">,
+): IAutoMovieMotionHumanBinding<string, string> {
   const {
     timing,
-    overlay = false,
     body = [],
     limbs = [],
     effects = [],
+    instead,
     ...policy
   }: typeof action = action;
-  const binding: IAutoMovieMotionHumanBinding<string, string> = {
+  return {
     ...policy,
     timing: timing as IAutoMovieMotionHumanPhases.ISequence<string, string>,
     groups: [body, limbs, effects] as readonly (readonly IAutoMovieMotionHumanOperand[])[],
+    ...(instead === undefined
+      ? {}
+      : { instead: { when: instead.when, play: bind(instead.play) } }),
   };
-  return (overlay ? layer : whole)(context, binding);
 }
 
 const whole: ReturnType<typeof declare> = declare(false);

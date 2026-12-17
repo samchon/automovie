@@ -2,6 +2,7 @@ import type { IAutoMovieMotionError } from "../../../../errors/IAutoMovieMotionE
 import type { IAutoMovieResult } from "../../../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanSideRule } from "../../../command/IAutoMovieMotionHumanSideRule";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanBase } from "../../authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindowGround } from "../../contact/IAutoMovieMotionHumanContactWindowGround";
@@ -97,6 +98,26 @@ export namespace IAutoMovieMotionHumanFlight {
     /**
      * The positive share of the measurement.
      * @exclusiveMinimum 0
+     */
+    share: number;
+  }
+
+  /** A take-off apex that also grows with how far the course travels level. */
+  export interface ITravelApex {
+    /** The variant's tag. */
+    type: "travel";
+
+    /**
+     * Hip heights above `start`.
+     *
+     * @minimum 0
+     */
+    hipHeight: number;
+
+    /**
+     * The share of the course's level travel added to them.
+     *
+     * @minimum 0
      */
     share: number;
   }
@@ -197,7 +218,8 @@ export namespace IAutoMovieMotionHumanFlight {
   /** Turns made in the air. */
   export interface ITurns {
     /**
-     * Turns, positive to tip the head forward. `hipFirst` turns backward, up to
+     * Turns, positive to tip the head forward, or toward the performer's left
+     * about the sagittal axis. `hipFirst` turns backward, up to
      * a quarter turn, so the pelvis reaches the ground before any other part.
      */
     somersaults: number | "hipFirst";
@@ -368,8 +390,8 @@ export namespace IAutoMovieMotionHumanFlight {
     /** The last foot leaves. */
     time: Instant;
 
-    /** The feet that push: both, or the only bearing one. */
-    feet: "both" | AutoMovieHumanSide;
+    /** The feet that push: both, the only bearing one, or the one a rule names. */
+    feet: "both" | AutoMovieHumanSide | IAutoMovieMotionHumanSideRule;
 
     /** What the feet push off; what they already stand on when absent. */
     support?:
@@ -475,7 +497,8 @@ export namespace IAutoMovieMotionHumanFlight {
     give?: IGive;
 
     /**
-     * Knee flexion at the deepest, degrees, 0 to 130; by the speed when absent.
+     * Knee flexion the landing may reach, degrees, 0 to 130; by the speed when
+     * absent. A slow arrival or a short recovery stops shallower.
      * @minimum 0
      * @maximum 130
      */

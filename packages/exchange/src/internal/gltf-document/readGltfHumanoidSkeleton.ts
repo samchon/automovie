@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import type { Document, Node, Skin } from "@gltf-transform/core";
 
+import { claimHumanoidBones } from "../gltf/rig/claimHumanoidBones";
 import { composeLocalTransform } from "../gltf/rig/composeLocalTransform";
-import { humanoidBoneOfName } from "../gltf/rig/humanoidBoneOfName";
 import { readGltfNodeTransform } from "./readGltfNodeTransform";
 
 /**
@@ -31,45 +31,47 @@ export function readGltfHumanoidSkeleton(
   const skins: Skin[] = doc.getRoot().listSkins();
   if (skins.length === 0) return null;
 
-  const slotByNode: Map<Node, AutoMovieHumanoidBone> = new Map<
-    Node,
-    AutoMovieHumanoidBone
-  >();
-  const used: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
-  for (const skin of skins)
-    for (const joint of skin.listJoints()) {
-      const slot: AutoMovieHumanoidBone | undefined = humanoidBoneOfName(
-        joint.getName(),
-      );
-      if (slot !== undefined && used.has(slot) === false) {
-        slotByNode.set(joint, slot);
-        used.add(slot);
-      }
-    }
-  if (used.has("hips") === false) return null;
-
   const parentNode: Map<Node, Node> = new Map<Node, Node>();
   for (const node of doc.getRoot().listNodes())
     for (const child of node.listChildren()) parentNode.set(child, node);
 
+  // Joints first, in skin order, so each slot's first claimant is the earliest
+  // joint. Other nodes only carry the hierarchy.
+  const joints: Set<Node> = new Set<Node>(
+    skins.flatMap((skin: Skin): Node[] => skin.listJoints()),
+  );
+  const nodes: Node[] = [
+    ...new Set<Node>([...joints, ...doc.getRoot().listNodes()]),
+  ];
+  const places: Map<Node, number> = new Map<Node, number>(
+    nodes.map((node: Node, place: number): [Node, number] => [node, place]),
+  );
+  refuseCycle(nodes, parentNode);
+  const claims: Map<AutoMovieHumanoidBone, number[]> = claimHumanoidBones(
+    nodes.map((node: Node): string | null =>
+      joints.has(node) ? node.getName() : null,
+    ),
+    nodes.map((node: Node): number | undefined =>
+      places.get(parentNode.get(node)!),
+    ),
+  );
+  if (claims.has("hips") === false) return null;
+  const slotByNode: Map<Node, AutoMovieHumanoidBone> = new Map<
+    Node,
+    AutoMovieHumanoidBone
+  >(
+    [...claims].map(([bone, [place]]: [AutoMovieHumanoidBone, number[]]): [
+      Node,
+      AutoMovieHumanoidBone,
+    ] => [nodes[place!]!, bone]),
+  );
+
   const bones: IAutoMovieBone[] = [];
   for (const [node, slot] of slotByNode) {
     const helpers: Node[] = [];
-
-    // glTF's node hierarchy is a set of disjoint strict trees (glTF 2.0,
-    // section 3.5, "Nodes and Hierarchy"), so the walk meets each ancestor
-    // once and ends after at most every node; a document whose children
-    // loop, which glTF-transform's `addChild` does not prevent, is refused
-    // instead of circled.
-    const walked: Set<Node> = new Set<Node>([node]);
     let ancestor: Node | undefined = parentNode.get(node);
     let parent: AutoMovieHumanoidBone | null = null;
     while (ancestor !== undefined) {
-      if (walked.has(ancestor))
-        throw new Error(
-          `glTF node "${node.getName()}" has an ancestor cycle through "${ancestor.getName()}"`,
-        );
-      walked.add(ancestor);
       const mapped: AutoMovieHumanoidBone | undefined =
         slotByNode.get(ancestor);
       if (mapped !== undefined) {
@@ -86,4 +88,31 @@ export function readGltfHumanoidSkeleton(
     bones.push({ bone: slot, parent, rest, constraint: null });
   }
   return { id: skeletonId, bones };
+}
+
+/**
+ * Refuses a node whose ancestors loop.
+ *
+ * glTF's node hierarchy is a set of disjoint strict trees (glTF 2.0, section
+ * 3.5, "Nodes and Hierarchy"), but glTF-transform's `addChild` does not prevent
+ * a loop.
+ */
+function refuseCycle(
+  nodes: readonly Node[],
+  parentNode: ReadonlyMap<Node, Node>,
+): void {
+  const rooted: Set<Node> = new Set<Node>();
+  for (const node of nodes) {
+    const walked: Set<Node> = new Set<Node>();
+    let ancestor: Node | undefined = node;
+    while (ancestor !== undefined && rooted.has(ancestor) === false) {
+      if (walked.has(ancestor))
+        throw new Error(
+          `glTF node "${node.getName()}" has an ancestor cycle through "${ancestor.getName()}"`,
+        );
+      walked.add(ancestor);
+      ancestor = parentNode.get(ancestor);
+    }
+    for (const visited of walked) rooted.add(visited);
+  }
 }

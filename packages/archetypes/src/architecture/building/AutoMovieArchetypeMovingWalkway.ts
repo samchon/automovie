@@ -1,6 +1,9 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { MOVING_WALKWAY_BANDS } from "../../internal/passenger-conveyance/MOVING_WALKWAY_BANDS";
 import { MOVING_WALKWAY_RAIL_OFFSET } from "../../internal/passenger-conveyance/MOVING_WALKWAY_RAIL_OFFSET";
 import { MOVING_WALKWAY_UNITS } from "../../internal/passenger-conveyance/MOVING_WALKWAY_UNITS";
@@ -83,12 +86,11 @@ export namespace AutoMovieArchetypeMovingWalkway {
   export const RAIL_OFFSET: number = MOVING_WALKWAY_RAIL_OFFSET;
 
   /** Units recorded in the model's draw provenance. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = MOVING_WALKWAY_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MOVING_WALKWAY_UNITS;
 
   /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     MOVING_WALKWAY_BANDS;
 
   /**

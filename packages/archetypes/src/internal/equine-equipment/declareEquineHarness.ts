@@ -1,0 +1,341 @@
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
+
+import type { IBarRow } from "../vehicle-structures/IBarRow";
+import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
+import { declareBars } from "../vehicle-structures/declareBars";
+import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
+import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
+import { EQUINE_HARNESS_HEAD } from "./EQUINE_HARNESS_HEAD";
+import { EQUINE_HARNESS_LEATHER } from "./EQUINE_HARNESS_LEATHER";
+import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
+import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
+import type { IEquineTackForm } from "./IEquineTackForm";
+import type { IEquineTackProps } from "./IEquineTackProps";
+import { placeEquineMouth } from "./placeEquineMouth";
+import { placeEquineRump } from "./placeEquineRump";
+
+/**
+ * The driving harness: breast collar and neck strap, driving saddle with tugs,
+ * terrets and girth, backstrap and crupper, breeching on its hip straps, and the
+ * bridle with blinkers and a bit.
+ */
+export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
+  const { d, body, back, side: flank, axis, saddle } = props;
+  const {
+    strap: radius,
+    pad,
+    terret,
+    ring,
+    blinker,
+    arc: segments,
+  } = EQUINE_HARNESS_ESTIMATES;
+  const strap = { color: EQUINE_HARNESS_LEATHER, share: 0 } as const;
+  const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
+  const head: number = body.head.radius * d.withersHeight;
+  const last: number = segments - 1;
+  const poll = { part: "head", align: { y: "min" }, axes: "model" } as const;
+  const collar: IAutoMovieModelAnchor = {
+    part: "leftForeHumerus",
+    align: { y: "min" },
+    ...UPRIGHT,
+  };
+  const breeching: IAutoMovieModelAnchor = {
+    ...placeEquineRump({ y: -d.breechingDrop }),
+    ...UPRIGHT,
+  };
+  /** The girth's end: 60 degrees round the barrel, half its half width out. */
+  const billet = (sign: 1 | -1): IAutoMovieModelAnchor => ({
+    part: "trunk",
+    cast: {
+      from: { part: null, offset: { x: (sign * flank) / 2, y: back, z: saddle } },
+      toward: { x: 0, y: -1, z: 0 },
+    },
+  });
+  const sides = EQUINE_HARNESS_SIDES.map(([side, sign]) => {
+    const left: boolean = sign > 0;
+    const toward = { x: sign, y: 0, z: 0 };
+    /** A curved strap's end on this side, for one that begins on the left. */
+    const endOf = (id: string): IAutoMovieModelAnchor => ({
+      part: `${id}-${left ? 0 : last}`,
+      align: { y: left ? "min" : "max" },
+    });
+    const bars: IBarRow[] = [
+      {
+        // From 60 degrees round the collar, over the neck ahead of the withers.
+        id: `neck-strap-${side}`,
+        ...strap,
+        radius,
+        from: {
+          part: `collar-${left ? segments / 3 - 1 : segments - segments / 3}`,
+          align: { y: left ? "max" : "min" },
+        },
+        to: {
+          part: "neck",
+          align: { y: "min", z: "min" },
+          offset: { z: -radius },
+        },
+      },
+      {
+        id: `crown-${side}`,
+        ...strap,
+        radius,
+        from: { ...poll, offset: { y: head + radius } },
+        to: { ...poll, offset: { x: sign * (head + radius) } },
+      },
+      {
+        id: `cheek-${side}`,
+        ...strap,
+        radius,
+        from: { ...poll, offset: { x: sign * (head + radius) } },
+        to: { part: `bit-${side}` },
+      },
+    ];
+    const straps: IAutoMovieModelElement[] = [
+      {
+        // From just behind the elbow to the shoulder joint's plane.
+        id: `collar-${side}`,
+        ...strap,
+        shape: {
+          type: "strap",
+          round: "trunk",
+          plane: collar,
+          toward,
+          from: { part: `${side}ForeRadius`, align: { y: "min" } },
+          to: endOf("collar"),
+          radius,
+          segments: 1,
+        },
+      },
+      {
+        // From the stifle back to the hindquarters.
+        id: `breeching-${side}`,
+        ...strap,
+        shape: {
+          type: "strap",
+          round: "trunk",
+          plane: breeching,
+          toward,
+          from: { part: `${side}HindTibia`, align: { y: "min" } },
+          to: endOf("breeching"),
+          radius,
+          segments: 1,
+        },
+      },
+      {
+        id: `hip-${side}`,
+        ...strap,
+        shape: {
+          type: "strap",
+          round: "hindquarters",
+          plane: {
+            ...placeEquineRump(),
+            facing: { out: { x: 0, y: 0, z: 1 } },
+          },
+          toward,
+          from: { part: "crupper", align: { y: "min" } },
+          to: endOf("breeching"),
+          radius,
+          segments: 2,
+        },
+      },
+    ];
+    const ball = (
+      id: string,
+      size: number,
+      look: typeof strap | typeof metal,
+      parent: IAutoMovieModelAnchor,
+    ): { part: IAutoMovieModelElement; connection: IAutoMovieModelConnection } => ({
+      part: { id, ...look, shape: { type: "sphere", radius: size } },
+      connection: { parent, child: { part: id } },
+    });
+    const balls = [
+      ball(EQUINE_HARNESS_ENDS.draft[side], ring, metal, {
+        part: `collar-${side}-0`,
+        align: { y: "min" },
+      }),
+      ball(EQUINE_HARNESS_ENDS.ring[side], ring, metal, {
+        part: `neck-strap-${side}`,
+      }),
+      ball(EQUINE_HARNESS_ENDS.terret[side], ring, metal, {
+        part: "pad",
+        align: { y: "min" },
+        offset: { x: sign * terret.x, y: terret.rise },
+      }),
+      ball(`tug-${side}`, 2 * ring, strap, {
+        part: null,
+        offset: { x: sign * (flank + radius), y: axis, z: saddle },
+      }),
+      ball(
+        EQUINE_HARNESS_ENDS.bit[side],
+        ring,
+        metal,
+        placeEquineMouth(props, sign * (head + radius)),
+      ),
+    ];
+    return {
+      parts: [
+        ...declareBars(bars),
+        ...straps,
+        ...balls.map(({ part }) => part),
+        {
+          id: `blinker-${side}`,
+          ...strap,
+          shape: {
+            type: "box",
+            width: 0.01,
+            height: blinker.height,
+            depth: blinker.length,
+          },
+        } satisfies IAutoMovieModelElement,
+      ],
+      connections: [
+        ...balls.map(({ connection }) => connection),
+        {
+          parent: {
+            part: `cheek-${side}`,
+            station: { at: blinker.along },
+            offset: { x: sign * radius },
+            ...UPRIGHT,
+          },
+          child: { part: `blinker-${side}` },
+        },
+      ],
+      sites: (
+        [
+          ["Draft", "draft"],
+          ["Bit", "bit"],
+          ["Ring", "ring"],
+          ["Terret", "terret"],
+        ] as const
+      ).map(
+        ([name, end]) =>
+          ({
+            id: `${side}${name}`,
+            kind: "hook",
+            at: { part: EQUINE_HARNESS_ENDS[end][side], ...UPRIGHT },
+          }) as const,
+      ),
+    };
+  });
+  return {
+    parts: [
+      {
+        id: "pad",
+        ...strap,
+        shape: {
+          type: "box",
+          width: pad.width,
+          height: pad.thickness,
+          depth: pad.length,
+        },
+      },
+      {
+        id: "collar",
+        ...strap,
+        shape: {
+          type: "strap",
+          round: "trunk",
+          plane: collar,
+          toward: { x: 0, y: 0, z: 1 },
+          from: { part: "leftForeHumerus", align: { y: "min" } },
+          to: { part: "rightForeHumerus", align: { y: "min" } },
+          radius,
+          segments,
+        },
+      },
+      {
+        id: "girth",
+        ...strap,
+        shape: {
+          type: "strap",
+          round: "trunk",
+          plane: { part: "pad", facing: { out: { x: 0, y: 0, z: 1 } } },
+          toward: { x: 0, y: -1, z: 0 },
+          from: billet(1),
+          to: billet(-1),
+          radius,
+          segments,
+        },
+      },
+      {
+        id: "breeching",
+        ...strap,
+        shape: {
+          type: "strap",
+          round: "hindquarters",
+          plane: breeching,
+          toward: { x: 0, y: 0, z: -1 },
+          from: placeEquineRump({ x: flank }),
+          to: placeEquineRump({ x: -flank }),
+          radius,
+          segments,
+        },
+      },
+      ...declareBars([
+        {
+          // From the top of the croup down to the tail's root.
+          id: "crupper",
+          ...strap,
+          radius,
+          from: placeEquineRump({ y: back - axis + radius }),
+          to: {
+            part: "hindquarters",
+            nearest: { part: "tail", align: { y: "min" } },
+            reach: { y: radius },
+          },
+        },
+        {
+          id: "bit",
+          ...metal,
+          radius: ring / 2,
+          from: { part: "bit-left" },
+          to: { part: "bit-right" },
+        },
+      ]),
+      ...sides.flatMap(({ parts }) => parts),
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: back, z: saddle } },
+        child: { part: "pad", align: { y: "min" } },
+      },
+      ...sides.flatMap(({ connections }) => connections),
+    ],
+    lines: [
+      {
+        id: "backstrap",
+        ...strap,
+        from: {
+          part: "pad",
+          align: { y: "min", z: "min" },
+          offset: { y: radius },
+        },
+        to: { part: "crupper", align: { y: "min" } },
+        radius,
+      },
+    ],
+    sites: [
+      {
+        id: "hitch",
+        kind: "hook",
+        at: { part: null, offset: { y: axis, z: saddle } },
+      },
+      ...sides.flatMap(({ sites }) => sites),
+    ],
+    carried: {
+      head: EQUINE_HARNESS_HEAD,
+      hindquarters: [
+        "crupper",
+        "breeching",
+        "breeching-left",
+        "breeching-right",
+        "hip-left",
+        "hip-right",
+      ],
+    },
+  };
+}

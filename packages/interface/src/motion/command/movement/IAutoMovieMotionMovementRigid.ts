@@ -2,6 +2,7 @@ import type { IAutoMovieWind } from "../../../physics/IAutoMovieWind";
 import type { IAutoMovieMotionRigidBody } from "./IAutoMovieMotionRigidBody";
 import type { IAutoMovieMotionRigidBreak } from "./IAutoMovieMotionRigidBreak";
 import type { IAutoMovieMotionRigidCloth } from "./IAutoMovieMotionRigidCloth";
+import type { IAutoMovieMotionRigidTarget } from "./IAutoMovieMotionRigidTarget";
 import type { IAutoMovieMotionRigidWatch } from "./IAutoMovieMotionRigidWatch";
 import type { IAutoMovieMotionSupportPlane } from "./IAutoMovieMotionSupportPlane";
 
@@ -18,6 +19,12 @@ export interface IAutoMovieMotionMovementRigid {
 
   /** Planes the bodies meet besides the fixed ones; none when absent. */
   readonly planes?: readonly IAutoMovieMotionSupportPlane[];
+
+  /**
+   * What a flying shaft may strike and stay in. The first one struck publishes
+   * `impact` and `impact:<id>`. None when absent.
+   */
+  readonly targets?: readonly IAutoMovieMotionRigidTarget[];
 
   /** A pinned cloth that pushes the bodies and is pushed; none when absent. */
   readonly cloth?: IAutoMovieMotionRigidCloth;

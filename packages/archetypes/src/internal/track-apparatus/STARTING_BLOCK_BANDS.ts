@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStartingBlock } from "../../sport/field/AutoMovieArchetypeStartingBlock";
 import { STARTING_BLOCK_UNREAD_SOURCE } from "./STARTING_BLOCK_UNREAD_SOURCE";
 
 /** The band of each starting block setting. */
 export const STARTING_BLOCK_BANDS: Readonly<
-  Record<AutoMovieArchetypeStartingBlock.Setting, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeStartingBlock.Setting, IAutoMovieModelBand>
 > = {
   setback: AutoMovieArchetypeBand.metres(
     0.1,

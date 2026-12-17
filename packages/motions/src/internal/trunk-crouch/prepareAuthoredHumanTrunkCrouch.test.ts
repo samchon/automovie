@@ -25,7 +25,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
@@ -135,8 +135,8 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
   /** How far any displayed sole point has left its standing height, metres. */
   function tipped(bones: IAutoMovieResolvedBones): number {
     return Math.max(...sides.flatMap((side: AutoMovieHumanSide): number[] => {
-      const sockets: ReturnType<typeof AutoMovieMotionHumanFoot.prepareDisplayedSockets> =
-        AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, side);
+      const sockets: ReturnType<typeof prepareHumanFootSockets> =
+        prepareHumanFootSockets(body, side);
       const before: ReturnType<typeof sockets> = sockets(standing);
       return sockets(bones).map((socket, i: number): number => Math.abs(socket.point.y - before[i]!.point.y));
     }));
@@ -148,7 +148,7 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
    * thigh's from straight down under the hip joint.
    */
   function tilt(bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide, joint: "Foot" | "UpperLeg"): number {
-    const [heel, , toe] = AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, side)(standing);
+    const [heel, , toe] = prepareHumanFootSockets(body, side)(standing);
     const forward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({ x: toe!.point.x - heel!.point.x, y: 0, z: toe!.point.z - heel!.point.z });
     const segment: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       bones[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,

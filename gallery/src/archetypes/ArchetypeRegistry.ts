@@ -1,6 +1,7 @@
 import * as archetypes from "@automovie/archetypes";
 import type {
   IAutoMovieArchetypeError,
+  IAutoMovieCompiledModel,
   IAutoMovieMotionMovement,
   IAutoMovieTransform,
   IAutoMovieResult,
@@ -452,7 +453,7 @@ export namespace ArchetypeRegistry {
   export type Model = archetypes.AutoMovieArchetype<
     string,
     string,
-    archetypes.AutoMovieArchetypeMass.IProperties | null
+    IAutoMovieCompiledModel.IMassProperties | null
   >;
 
   /** A factory and only the metadata website consumers use. */

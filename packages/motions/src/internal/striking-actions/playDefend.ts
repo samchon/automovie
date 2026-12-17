@@ -19,6 +19,7 @@ import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { actBySide } from "../guard-pose/actBySide";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { performLayered } from "../layered-action/performLayered";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { placeByHip } from "./placeByHip";
@@ -85,19 +86,13 @@ export function playDefend(
   if (!strike.success) return strike;
   const { at }: { at?: IAutoMovieMotionTarget } = strike.value.params;
   if (at?.kind !== "person" || at.subject !== context.subject)
-    return {
-      success: false,
-      value: null,
-      errors: [
-        {
-          kind: "parameter",
-          axis: "against",
-          value: p.against,
-          reason: "a defence answers a strike aimed at the defender's own body",
-          fix: "name the anchor of a strike whose target is this performer",
-        },
-      ],
-    };
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: "against",
+      value: p.against,
+      reason: "a defence answers a strike aimed at the defender's own body",
+      fix: "name the anchor of a strike whose target is this performer",
+    });
   const incoming: IAutoMovieMotionHumanSideRule = {
     type: "incoming",
     against: p.against,
@@ -121,7 +116,7 @@ export function playDefend(
       ...(p.kind === "check"
         ? []
         : [
-            AutoMovieMotionHumanStep.shuffle({
+            AutoMovieMotionHumanStep.shuffle<Instant>({
               travel: { x: 0, y: 0, z: 0 },
               start: "start",
               end: "release",
@@ -292,7 +287,7 @@ function arm(
 function offer(
   limb: AutoMovieHumanLimb,
 ): IAutoMovieMotionHumanOperand<Instant> {
-  return AutoMovieMotionHumanWeapon.offer({
+  return AutoMovieMotionHumanWeapon.offer<Instant>({
     limb,
     start: "read",
     end: "release",

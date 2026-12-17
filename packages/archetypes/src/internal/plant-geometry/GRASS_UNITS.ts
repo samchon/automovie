@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
 
 /** The unit of each grass dimension. */
 export const GRASS_UNITS: Readonly<
-  Record<AutoMovieArchetypeGrass.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeGrass.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
   width: "m",

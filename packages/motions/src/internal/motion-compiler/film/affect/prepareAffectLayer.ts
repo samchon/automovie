@@ -1,9 +1,9 @@
 import type {
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieMotionError,
-  IAutoMovieMotionHumanAffect,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPulses,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -22,7 +22,7 @@ import { prepareAffectDisplay } from "./prepareAffectDisplay";
  * @returns The layer, or the findings with the layer of the other displays.
  */
 export function prepareAffectLayer(
-  displays: readonly IAutoMovieMotionHumanAffect.IDisplay[],
+  displays: readonly IAutoMovieMotionHumanPulses[],
   instant: (
     time: AutoMovieMotionHumanScheduledInstant,
   ) => IAutoMovieResult<number, IAutoMovieMotionError, null>,

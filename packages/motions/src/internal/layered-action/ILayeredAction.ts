@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanBinding,
+  IAutoMovieMotionHumanChance,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
@@ -31,4 +32,13 @@ export interface ILayeredAction<Instant extends string>
 
   /** What the limbs do to a prop or a partner; nothing when absent. */
   effects?: readonly IAutoMovieMotionHumanOperand<Instant>[];
+
+  /** What happens instead of all this when a chance falls; nothing when absent. */
+  instead?: {
+    /** The chance, which the compiler draws from the seed. */
+    when: IAutoMovieMotionHumanChance;
+
+    /** The other action, which plays over or alone as this one does. */
+    play: Omit<ILayeredAction<string>, "overlay">;
+  };
 }

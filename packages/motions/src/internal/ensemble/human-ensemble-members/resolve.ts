@@ -18,38 +18,17 @@ import { HUMAN_ENSEMBLE_PRESETS } from "../HUMAN_ENSEMBLE_PRESETS";
 import { NAMES as HUMAN_ATTRIBUTE_NAMES } from "../human-attribute/NAMES";
 import { draw as humanAttributeDraw } from "../human-attribute/draw";
 import { stream as humanAttributeStream } from "../human-attribute/stream";
-import type { IPrepared as IHumanFormationPrepared } from "../human-formation/IPrepared";
-import { count as humanFormationCount } from "../human-formation/count";
-import { create as humanFormationCreate } from "../human-formation/create";
 import { local as humanFormationLocal } from "../human-formation/local";
 import { rear as humanFormationRear } from "../human-formation/rear";
-import type { Placement } from "./Placement";
 import { flank } from "./flank";
 import { normalizePick } from "./normalizePick";
-import { normalizePlaces } from "./normalizePlaces";
-import { placeOf } from "./placeOf";
-
-/*
- * How an ensemble's members are resolved from its input (`HumanEnsemble`):
- * each member's attributes and proficiency drawn from the group's distributions
- * by its own keys, its body drawn from the pool, its place its formation slot
- * at second 0 or the place given, then the roles filled in the order given from
- * the members each pick names, and each member's detail read once its role is
- * known.
- */
 
 /**
- * Resolve an ensemble's members, as `HumanEnsemble` documents.
- *
- * @param input The ensemble.
- * @param read Reads a guide's placed root, when the formation follows a
- * guide.
- * @returns The ensemble, or a finding when the count, the pool, a distribution, a role or
- * a place cannot be met, naming the ensemble and the axis.
+ * Cast a group: each member's body, proficiency and attributes by keyed draws,
+ * their place or slot, then the roles in the order given.
  */
 export function resolve(
   input: IAutoMovieMotionHumanEnsemble.IInput,
-  read?: IAutoMovieMotionHumanFormation.Reader,
 ): IAutoMovieResult<IAutoMovieMotionHumanEnsemble.IEnsemble, IAutoMovieMotionError, null> {
   const warnings: IAutoMovieMotionError[] = [];
   function refuse(
@@ -92,35 +71,7 @@ export function resolve(
       "an ensemble uses a formation or places",
       "give only one source of member placement",
     );
-  const admitted: ReturnType<typeof humanFormationCreate> | undefined =
-    input.formation === undefined
-      ? undefined
-      : humanFormationCreate(input.formation, read);
-  if (admitted?.success === false) return { ...admitted, value: null };
-  if (admitted?.warnings !== undefined) warnings.push(...admitted.warnings);
-  const prepared: IHumanFormationPrepared | undefined = admitted?.value;
-  const formation: IAutoMovieMotionHumanFormation | undefined = prepared?.formation;
-  if (formation !== undefined) {
-    const slots: number = humanFormationCount(formation);
-    if (slots < input.count)
-      return refuse(
-        "formation",
-        slots,
-        `the formation holds ${slots} slots for ${input.count} members`,
-        "give the formation a slot for every member",
-        { kind: "range", minimum: input.count, maximum: null, unit: "" },
-      );
-  }
-  let placement: Placement;
-  if (prepared === undefined) {
-    const places: ReturnType<typeof normalizePlaces> = normalizePlaces(
-      input,
-      refuse,
-    );
-    if (!places.success) return places;
-    if (places.warnings !== undefined) warnings.push(...places.warnings);
-    placement = places.value;
-  } else placement = { type: "formation", prepared };
+  const formation: IAutoMovieMotionHumanFormation | undefined = input.formation;
 
   // The distributions: the preset's rows, overridden by the input's.
   const preset: IAutoMovieMotionHumanEnsemblePreset | undefined =
@@ -164,9 +115,6 @@ export function resolve(
     return withContactWarnings(proficiencyDraw, { warnings });
   if (proficiencyDraw.warnings !== undefined)
     warnings.push(...proficiencyDraw.warnings);
-  const origin: IAutoMovieMotionHumanFormation.IFrameResult | undefined = prepared?.frame(
-    0,
-  );
 
   // Each member's own draws, keyed by its index.
   const drawn: IAutoMovieMotionHumanEnsemble.IMember[] = [];
@@ -189,23 +137,22 @@ export function resolve(
       ),
     );
     let slot: IAutoMovieMotionHumanFormation.ILocal | null = null;
-    let place: IAutoMovieMotionHumanEnsemble.IPlace;
-    if (placement.type === "formation") {
+    let place: IAutoMovieMotionHumanEnsemble.IMember["place"];
+    if (formation !== undefined) {
       const local: ReturnType<typeof humanFormationLocal> =
-        humanFormationLocal(placement.prepared.formation, index);
+        humanFormationLocal(formation, index);
       if (!local.success) return withContactWarnings(local, { warnings });
-      if (local.warnings !== undefined) warnings.push(...local.warnings);
       slot = local.value;
-      place = placeOf(origin!, slot);
-    } else if (placement.type === "rule") place = placement.read(index);
-    else {
-      const listed: IAutoMovieMotionHumanEnsemble.IPlace | undefined = placement.values[index];
+      place = { formation, slot: index };
+    } else {
+      const listed: IAutoMovieMotionHumanEnsemble.IPlace | undefined =
+        input.places?.[index];
       if (listed === undefined)
         return refuse(
           "places",
-          placement.values.length,
-          `${placement.values.length} places for ${input.count} members`,
-          "give a place for every member",
+          input.places?.length ?? 0,
+          `${input.places?.length ?? 0} places for ${input.count} members`,
+          "give a formation, or a place for every member",
         );
       place = listed;
     }
@@ -292,14 +239,12 @@ export function resolve(
         ...m,
         role,
         detail:
-          input.detail === undefined
-            ? m.detail
-            : input.detail({
-                index: m.index,
-                role,
-                block: m.slot?.block ?? null,
-                rank: m.slot?.rank ?? null,
-              }),
+          input.detail?.find(
+            (row: IAutoMovieMotionHumanEnsemble.IDetail): boolean =>
+              (row.role === undefined || row.role === role) &&
+              (row.block === undefined || row.block === m.slot?.block) &&
+              (row.rank === undefined || row.rank === m.slot?.rank),
+          )?.detail ?? m.detail,
       };
     },
   );

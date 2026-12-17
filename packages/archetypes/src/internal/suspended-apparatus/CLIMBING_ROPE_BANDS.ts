@@ -1,10 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeClimbingRope } from "../../gym/AutoMovieArchetypeClimbingRope";
 
 /** The band of each free dimension. */
 export const CLIMBING_ROPE_BANDS: Readonly<
-  Record<AutoMovieArchetypeClimbingRope.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeClimbingRope.Dimension, IAutoMovieModelBand>
 > = {
   anchor: AutoMovieArchetypeBand.metres(
     4,

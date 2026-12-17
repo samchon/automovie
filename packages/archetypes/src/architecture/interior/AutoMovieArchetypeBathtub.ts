@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createBathtubArchetype } from "../../internal/mounted-fixtures/createBathtubArchetype";
+import { createBathtubArchetype } from "../../internal/plumbing-fixtures/createBathtubArchetype";
 
 /** Public operations for Auto Movie Archetype Bathtub. */
 export namespace AutoMovieArchetypeBathtub {
@@ -14,7 +14,6 @@ export namespace AutoMovieArchetypeBathtub {
    *   bands.
    * @param seed Resolves unspecified values.
    * @returns The admitted fixture or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeBathtub.IParams | undefined = undefined,

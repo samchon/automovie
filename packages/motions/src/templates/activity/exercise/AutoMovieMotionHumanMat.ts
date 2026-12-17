@@ -4,8 +4,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanConditioning,
   IAutoMovieMotionHumanGymMachine,
-  IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
@@ -13,51 +11,36 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitHumanEntryBase } from "../../../internal/action-entry/admitHumanEntryBase";
-import { admitHumanEntryPlanted } from "../../../internal/action-entry/admitHumanEntryPlanted";
 import type { IMatRow } from "../../../internal/exercise-floor/IMatRow";
-import type { IMatSalutationPoses } from "../../../internal/exercise-floor/IMatSalutationPoses";
-import { MAT_POSES } from "../../../internal/exercise-floor/MAT_POSES";
 import { MAT_PUSH_UP_ROWS } from "../../../internal/exercise-floor/MAT_PUSH_UP_ROWS";
 import { MAT_ROWS } from "../../../internal/exercise-floor/MAT_ROWS";
 import type { MatFamily } from "../../../internal/exercise-floor/MatFamily";
-import { compileHipThrust } from "../../../internal/exercise-floor/compileHipThrust";
-import { matSalutationPoses } from "../../../internal/exercise-floor/matSalutationPoses";
+import { burpee as jumpFromPlank } from "../../../internal/exercise-floor/burpee";
+import { hipThrust as thrustHips } from "../../../internal/exercise-floor/hipThrust";
 import { matStances } from "../../../internal/exercise-floor/matStances";
-import { prepareBurpee } from "../../../internal/exercise-floor/prepareBurpee";
-import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
-import { humanValidationFailure } from "../../../internal/human-refusal-diagnostics/humanValidationFailure";
-import { refuseHumanMotion } from "../../../internal/human-refusal-diagnostics/refuseHumanMotion";
-import { prepareBenchPress } from "../../../internal/workout-planning/machine/prepareBenchPress";
-import { AutoMovieMotionHumanLimits } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
+import { benchPress as pressOnBench } from "../../../internal/workout-planning/machine/benchPress";
 import { AutoMovieMotionHumanTerrain } from "../../locomotion/terrain/AutoMovieMotionHumanTerrain";
 
 /**
- * Floor exercises on a mat, each a row of the supported-stance planner
+ * Floor exercises on a mat, each an ordered set of supported stances
  * ({@link AutoMovieMotionHumanTerrain.support}).
  *
- * Every exercise rests in one support: the straight-arm front support on
- * palms and toes, lying on the back with the knees bent, the leaning seat, or
- * hands and knees. From standing the body crouches with the palms on the
- * floor ahead (`palms`) or behind, then steps the feet back into the front
- * support (`stepBack`, `plank`), sits (`seated`) and lies back (`lying`) or
- * leans with the hands free, the feet set again (`sat`), or kneels
- * (`kneeled`). Entered resting
- * in the exercise's own support, as after a set that stayed down, it starts
- * there; entered lying or sitting for the other, it props on the hands
- * (`propped`) and lies or sits. Unless `stay` is set it comes up to the
- * crouch (`crouched`) and stands at `stood`, the palms let go. A push-up on a
- * raised surface rests in the front support with its palms or its toes on
- * that surface, entered from standing and left by standing up. Moves take a
- * provisional second, each one the performer's own trial of it.
+ * Every exercise rests in one support: the straight-arm front support on palms
+ * and toes, lying on the back with the knees bent, the leaning seat, or hands
+ * and knees. From standing the body crouches onto its palms (`palms`) and steps
+ * back into the front support (`stepBack`, `plank`), sits (`seated`) and lies
+ * back (`lying`) or leans with the hands free (`sat`), or kneels (`kneeled`). A
+ * body that enters resting in the exercise's own support starts there. Unless
+ * `stay` is set it comes up (`crouched`) and stands at `stood`. A move takes a
+ * second unless stated otherwise (provisional).
  */
 export namespace AutoMovieMotionHumanMat {
   /**
    * Plant both palms, kick to a long plank, lower to the chest, press and jump.
    *
-   * @param context The standing entry with foot and palm stations and an authored clock.
-   * @returns The support sequence through the last landing.
-   * @throws {Error} For a missing support, invalid timing or an infeasible fit.
+   * @param context The standing entry with foot and palm stations and the
+   *   authored seconds.
+   * @returns The burpees, decided at the last `landed<n>`.
    * @see https://www.crossfit.com/essentials/the-burpee
    * @mechanics delegated
    */
@@ -68,18 +51,17 @@ export namespace AutoMovieMotionHumanMat {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareBurpee(context);
+    return jumpFromPlank(context);
   }
 
   /**
    * Lie onto a bench with a held bar, take its second grip, lower and press.
    *
-   * The back bears on the real bench and both feet keep their stations.
-   * The bar keeps custody through the authored chest pauses and lockouts.
+   * The back bears on the bench and both feet keep their places. The bar's shaft
+   * rests on the chest through each pause.
    *
-   * @param context The standing lifter, bench, bar and authored placement keys.
-   * @returns The support transfer, chest pauses and final lockout.
-   * @throws {Error} For a bad entry, occupied hand, unsupported bench or unreachable bar pose.
+   * @param context The standing lifter, bench, bar and authored bar poses.
+   * @returns The presses, decided at `locked`.
    * @see https://www.powerlifting.sport/about-ipf/disciplines
    * @mechanics delegated
    */
@@ -90,7 +72,7 @@ export namespace AutoMovieMotionHumanMat {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareBenchPress(context);
+    return pressOnBench(context);
   }
 
   /** A set of repetitions. */
@@ -131,13 +113,13 @@ export namespace AutoMovieMotionHumanMat {
 
   /**
    * Lower onto a bench edge, drive the hips up with both feet planted, and
-   * stand after the last repetition. The upper back bears at the same point
-   * throughout the set. Each `thrust<i>` reaches the open hip key and each
-   * `lower<i>` returns to the authored trunk angle.
+   * stand after the last repetition.
    *
-   * @param context The standing performer, bench edge and repetition clock.
-   * @returns The prepared transfers and repetitions, with findings for an
-   *   unsupported entry, unreachable bench edge, invalid times or lowering angle.
+   * The upper back bears at the same point throughout the set. Each `thrust<i>`
+   * opens the hips and each `lower<i>` returns to the authored trunk angle.
+   *
+   * @param context The standing performer, bench edge and authored seconds.
+   * @returns The set, decided at the last `thrust<i>`.
    * @mechanics delegated
    */
   export function hipThrust(
@@ -147,77 +129,7 @@ export namespace AutoMovieMotionHumanMat {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const { on, enter, rise, lower, recover, loweredAngle, count, hold = 0 }: IHipThrust = context.params;
-    const errors: IAutoMovieMotionError[] = [];
-    for (const check of [
-      admitHumanEntryBase(context, ["standing"]),
-      admitHumanEntryPlanted(context),
-      admitHumanNumericRange("count", count, { kind: "range", minimum: 1, maximum: null, whole: true, unit: "" }),
-      ...(["enter", "rise", "lower", "recover"] as const).map(
-        (
-          axis: "enter" | "rise" | "lower" | "recover",
-        ): IAutoMovieResult<number, IAutoMovieMotionError, null> =>
-          admitHumanNumericRange(axis, context.params[axis], { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" }),
-      ),
-      admitHumanNumericRange("loweredAngle", loweredAngle, { kind: "range", minimum: 0, maximum: 90, open: "both", unit: "deg" }),
-      admitHumanNumericRange("hold", hold, { kind: "range", minimum: 0, maximum: null, unit: "s" }),
-    ]) if (!check.success) errors.push(...check.errors);
-    if (errors.length !== 0) return humanValidationFailure(context, errors);
-    const feet: readonly IAutoMovieMotionHumanSupport.IContact[] = [
-      { part: "leftFoot", kind: "bear" },
-      { part: "rightFoot", kind: "bear" },
-    ];
-    const back: IAutoMovieMotionHumanSupport.IContact = {
-      part: "back",
-      kind: "bear",
-      target: "on",
-    };
-    const support: readonly IAutoMovieMotionHumanSupport.IContact[] = [
-      back,
-      ...feet,
-    ];
-    const down: IAutoMovieMotionHumanLieDown.IPose = {
-      ...MAT_POSES.hook,
-      pitch: -90 + loweredAngle,
-    };
-    // At full extension the torso and thighs continue horizontally from the
-    // bench, with a right angle at the knees to plant the soles below them.
-    const open: IAutoMovieMotionHumanLieDown.IPose = {
-      ...MAT_POSES.bridged,
-      pitch: -90,
-      joints: {
-        ...MAT_POSES.bridged.joints,
-        leftLowerLeg: [90, 0, 0],
-        rightLowerLeg: [90, 0, 0],
-        leftFoot: [0, 0, 0],
-        rightFoot: [0, 0, 0],
-      },
-    };
-    const { pitch, roll, joints }: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const stances: IAutoMovieMotionHumanSupport.IStance[] = [
-      {
-        contacts: [back, ...feet.map((
-          foot: IAutoMovieMotionHumanSupport.IContact,
-        ): IAutoMovieMotionHumanSupport.IContact => ({ ...foot, step: true }))],
-        prefer: down, duration: enter, event: "benchOn",
-      },
-      ...matStances.repeat(count, [
-        { name: "thrust", contacts: support, prefer: open, seconds: rise, top: true },
-        { name: "lower", contacts: support, prefer: down, seconds: lower },
-      ], hold),
-      {
-        contacts: feet, free: ["back"], prefer: { pitch, roll, joints },
-        duration: recover, event: "stood",
-      },
-    ];
-    return compileHipThrust(
-      context,
-      {
-        props: { stances, on, ends: { kind: "standing" } },
-        decisive: `thrust${count}`,
-      },
-      {},
-    );
+    return thrustHips(context);
   }
 
   /**
@@ -242,8 +154,8 @@ export namespace AutoMovieMotionHumanMat {
 
     /**
      * The raised surface an `incline` set's palms or a `decline` set's toes
-     * bear on, such as a bench's top; required by those two variants and
-     * refused by the others.
+     * bear on, such as a bench's top. Only those two variants read it, and both
+     * need it.
      */
     on?: IAutoMovieMotionTarget;
 
@@ -291,35 +203,17 @@ export namespace AutoMovieMotionHumanMat {
   /**
    * Do a set of push-ups in one of their variants.
    *
-   * In the variant's support each repetition lowers the chest to `bottom<i>`
-   * and presses back to `top<i>`, one-based, a provisional second each. The
-   * `wide` hands are set with the upper arms abducted 25° and the elbows
-   * flare to 55° at the bottom (after the wide base of Cogley et al. 2005).
-   * The `pike` set first raises the hips to a right angle at `piked`, lowers
-   * the head between the hands, and returns to the front support at
-   * `rested`. An `incline` set bends from standing onto its palms on `on`
-   * (`palms`) and steps the feet back; it ends stepping in under them
-   * (`upright`) and standing. A `decline` set crouches, steps back into the
-   * front support on the floor (`floorPlank`), lifts the feet one by one
-   * onto `on` at the toes (`footUp`, `plank`) and ends stepping them down to
-   * the floor by the palms. The front support's second step sets both feet
-   * down anew, where the straight body reaches from the palms. The support
-   * planner fits every key to the surfaces, so the body's line follows the
-   * surface's height; the keyed angles are provisional, after ACSM's
-   * Guidelines, 11th ed.
-   *
-   * Scenarios:
-   * 1. A member drops from standing, does two push-ups and stands.
-   * 2. A set that stays down hands over to a plank.
-   * 3. A member does incline push-ups with the palms on a bench ahead.
+   * Each repetition lowers the chest to `bottom<i>` and presses back to
+   * `top<i>`, one-based. The `wide` elbows flare to 55° at the bottom (after the
+   * wide base of Cogley et al. 2005). The `pike` set first raises the hips at
+   * `piked` and returns to the front support at `rested`. An `incline` set
+   * bends onto its palms on `on` and ends stepping in under them (`upright`). A
+   * `decline` set takes the front support on the floor (`floorPlank`) and lifts
+   * the feet one by one onto `on` (`footUp`, `plank`). The angles are
+   * provisional, after ACSM's Guidelines, 11th ed.
    *
    * @param context The standing or floor entry and the set.
-   * @returns The prepared set on the support planner's clock.
-   * @throws {Error} `parameter` on `count` when it is
-   *   not a positive whole number, on `on` when an `incline` or `decline`
-   *   set lacks it or another variant names it, and as
-   *   {@link AutoMovieMotionHumanTerrain.support} when a stance cannot be
-   *   reached.
+   * @returns The set.
    * @mechanics delegated
    */
   export function pushUp(
@@ -329,46 +223,19 @@ export namespace AutoMovieMotionHumanMat {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const { count, stay, on } = context.params;
-    const variant: PushUpVariant = context.params.variant ?? "standard";
-    const surface: boolean = variant === "incline" || variant === "decline";
-    if (surface !== (on !== undefined))
-      return refuseHumanMotion({
-        kind: "parameter",
-        axis: "on",
-        value: on ?? null,
-        reason: surface
-          ? `an ${variant} push-up bears on a raised surface`
-          : `a ${variant} push-up bears on the floor alone`,
-        fix: surface
-          ? "name the surface the set bears on"
-          : "omit on, or choose the incline or decline variant",
-      });
-    return set(
-      context,
-      MAT_ROWS[MAT_PUSH_UP_ROWS[variant]],
-      { count, ...(stay === undefined ? {} : { stay }) },
-      on,
-    );
+    const { variant = "standard", on, ...params }: IPushUp = context.params;
+    return set(context, MAT_ROWS[MAT_PUSH_UP_ROWS[variant]], params, on);
   }
 
   /**
    * Hold a straight-arm side plank on one hand.
    *
-   * The body goes into the front support, turns a quarter onto the bearing
-   * arm at `sided`, the free hand lifted to rest along the trunk and the feet
-   * set down stacked, holds still until `held`, and comes back down onto both
-   * palms at `plank`. The pose rolls the plank's straight body line onto its
-   * side (provisional, after ACSM's Guidelines, 11th ed.).
-   *
-   * Scenarios:
-   * 1. A member holds a side plank on each arm between core exercises.
+   * From the front support the body turns a quarter onto the bearing arm at
+   * `sided` with the feet stacked, holds still until `held`, and comes back down
+   * onto both palms at `plank`.
    *
    * @param context The standing or floor entry and the hold.
-   * @returns The prepared side plank on the support planner's clock.
-   * @throws {Error} `parameter` on `hold` when it is not
-   *   above zero, and as {@link AutoMovieMotionHumanTerrain.support} when a
-   *   stance cannot be reached.
+   * @returns The side plank.
    * @mechanics delegated
    */
   export function sidePlank(
@@ -378,28 +245,13 @@ export namespace AutoMovieMotionHumanMat {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const held: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
-      "hold",
-      context.params.hold,
-      {
-        kind: "range",
-        minimum: 0,
-        maximum: null,
-        open: "minimum",
-        unit: "s",
-      },
-    );
-    if (!held.success) return held;
-    const hold: number = held.value;
-    const bearing: AutoMovieHumanSide = context.params.side ?? "right";
-    return planned(
-      context,
-      "front",
-      context.params.stay,
-      matStances.side(bearing, hold),
-      undefined,
-      bearing,
-    );
+    const { side = "right", hold, stay }: ISidePlank = context.params;
+    return planned(context, {
+      family: "front",
+      work: matStances.side(side, hold),
+      stay,
+      lead: side,
+    });
   }
 
   /**
@@ -407,14 +259,8 @@ export namespace AutoMovieMotionHumanMat {
    *
    * The body goes into the front support, then holds it still until `held`.
    *
-   * Scenarios:
-   * 1. A member holds a three-second plank after bird dogs.
-   *
    * @param context The standing or floor entry and the hold.
-   * @returns The prepared plank on the support planner's clock.
-   * @throws {Error} `parameter` on `hold` when it is not
-   *   above zero, and as {@link AutoMovieMotionHumanTerrain.support} when a
-   *   stance cannot be reached.
+   * @returns The plank.
    * @mechanics delegated
    */
   export function plank(
@@ -424,25 +270,12 @@ export namespace AutoMovieMotionHumanMat {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const held: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
-      "hold",
-      context.params.hold,
-      {
-        kind: "range",
-        minimum: 0,
-        maximum: null,
-        open: "minimum",
-        unit: "s",
-      },
-    );
-    if (!held.success) return held;
-    const hold: number = held.value;
-    return planned(
-      context,
-      "front",
-      context.params.stay,
-      matStances.still("front", hold),
-    );
+    const { hold, stay }: IPlank = context.params;
+    return planned(context, {
+      family: "front",
+      work: matStances.still("front", hold),
+      stay,
+    });
   }
 
   /**
@@ -452,13 +285,8 @@ export namespace AutoMovieMotionHumanMat {
    * at `leftBack<i>`, then the right at `right<i>` and `rightBack<i>`, 0.4 s
    * each.
    *
-   * Scenarios:
-   * 1. After a glute bridge that stayed down, six climbers and a stand.
-   *
    * @param context The standing or floor entry and the set.
-   * @returns The prepared set on the support planner's clock.
-   * @throws {Error} As {@link pushUp}, and `parameter`
-   *   on a negative `hold`.
+   * @returns The set.
    * @mechanics delegated
    */
   export function mountainClimber(
@@ -477,12 +305,8 @@ export namespace AutoMovieMotionHumanMat {
    * Each repetition curls the shoulders off the floor at `curl<i>` and lays
    * them back at `lower<i>`.
    *
-   * Scenarios:
-   * 1. Two crunches that stay down for bicycle crunches.
-   *
    * @param context The standing or floor entry and the set.
-   * @returns The prepared set on the support planner's clock.
-   * @throws {Error} As {@link mountainClimber}.
+   * @returns The set.
    * @mechanics delegated
    */
   export function crunch(
@@ -501,12 +325,8 @@ export namespace AutoMovieMotionHumanMat {
    * Each repetition brings the trunk up toward the knees at `up<i>` and lays
    * it back at `down<i>`, 1.2 s each.
    *
-   * Scenarios:
-   * 1. Two sit-ups before a lying leg raise.
-   *
    * @param context The standing or floor entry and the set.
-   * @returns The prepared set on the support planner's clock.
-   * @throws {Error} As {@link mountainClimber}.
+   * @returns The set.
    * @mechanics delegated
    */
   export function sitUp(
@@ -526,12 +346,8 @@ export namespace AutoMovieMotionHumanMat {
    * the trunk toward the left knee drawn in at `left<i>` and the right at
    * `right<i>`, and the body lies back with the soles down at `rested`.
    *
-   * Scenarios:
-   * 1. Four bicycle crunches after crunches that stayed down.
-   *
    * @param context The standing or floor entry and the set.
-   * @returns The prepared set on the support planner's clock.
-   * @throws {Error} As {@link mountainClimber}.
+   * @returns The set.
    * @mechanics delegated
    */
   export function bicycleCrunch(
@@ -551,12 +367,8 @@ export namespace AutoMovieMotionHumanMat {
    * lowers them straight at `lower<i>`, 1.2 s each; the knees bend back to
    * the soles at `rested`.
    *
-   * Scenarios:
-   * 1. One leg raise after sit-ups.
-   *
    * @param context The standing or floor entry and the set.
-   * @returns The prepared set on the support planner's clock.
-   * @throws {Error} As {@link mountainClimber}.
+   * @returns The set.
    * @mechanics delegated
    */
   export function lyingLegRaise(
@@ -575,12 +387,8 @@ export namespace AutoMovieMotionHumanMat {
    * Each repetition lifts the hips in line with the thighs at `bridge<i>` and
    * lowers them at `lower<i>`.
    *
-   * Scenarios:
-   * 1. Two bridges that stay down for mountain climbers.
-   *
    * @param context The standing or floor entry and the set.
-   * @returns The prepared set on the support planner's clock.
-   * @throws {Error} As {@link mountainClimber}.
+   * @returns The set.
    * @mechanics delegated
    */
   export function gluteBridge(
@@ -600,12 +408,8 @@ export namespace AutoMovieMotionHumanMat {
    * `left<i>` and to the right at `right<i>`, 0.6 s each, and the trunk faces
    * ahead again at `rested`.
    *
-   * Scenarios:
-   * 1. Six twists after bicycle crunches.
-   *
    * @param context The standing or floor entry and the set.
-   * @returns The prepared set on the support planner's clock.
-   * @throws {Error} As {@link mountainClimber}.
+   * @returns The set.
    * @mechanics delegated
    */
   export function russianTwist(
@@ -625,12 +429,8 @@ export namespace AutoMovieMotionHumanMat {
    * `reachRight<i>`, returns at `returnRight<i>`, then the other pair at
    * `reachLeft<i>` and `returnLeft<i>`, 1.2 s each.
    *
-   * Scenarios:
-   * 1. Two bird dogs that stay down before a plank.
-   *
    * @param context The standing or floor entry and the set.
-   * @returns The prepared set on the support planner's clock.
-   * @throws {Error} As {@link mountainClimber}.
+   * @returns The set.
    * @mechanics delegated
    */
   export function birdDog(
@@ -647,43 +447,19 @@ export namespace AutoMovieMotionHumanMat {
    * Flow through one round of the sun salutation (K. Pattabhi Jois, Yoga
    * Mala, 1999, Surya Namaskara A).
    *
-   * From standing the arms rise overhead at `raised`; the body folds forward
-   * over straight legs onto the palms on the floor before the feet at `palms`
-   * and steps
-   * back into the front support (`stepBack`, `plank`), lowers into the
-   * push-up's bottom at `lowered`, lifts the chest over straight arms with
-   * the hips low at `upward`, and raises the hips to a right angle, the head
-   * between the arms, into the downward dog at `downward`, held still to
-   * `downwardHeld` when `hold` is above zero. Unless `stay` is set, the feet
-   * step in between the palms into the fold (`stepIn`, `folded`), the body
-   * rises with the arms overhead at `reached`, and they lower at `stood`.
-   * Entered in the front support, as after a set that stayed down, it starts
-   * lowering. Moves take the mat's provisional second. The raised arms, the
-   * fold and both dogs go to the ends of the performer's own ranges, as
-   * Iyengar's techniques direct (Light on Yoga, 1966): the shoulders at full
-   * flexion overhead, the fold's spine and chest at full flexion over hips
-   * folded on straight legs as far as the pike's (Uttanasana), and the upward
-   * dog's hips, spine, chest and neck at full extension. The downward dog
-   * keeps the pike's legs. The fold's hips and the dog's heels stop at the
-   * pike's straight legs, since the limits give the hip's range with no
-   * coupling to the knee.
-   *
-   * Scenarios:
-   * 1. A class flows through a round of the sun salutation between standing
-   *    poses.
+   * From standing the arms rise overhead at `raised`, and the body folds over
+   * straight legs onto the palms (`palms`) and steps back into the front support
+   * (`stepBack`, `plank`). It lowers at `lowered`, lifts the chest at `upward`,
+   * raises the hips into the downward dog at `downward` and holds it to
+   * `downwardHeld`. Unless `stay` is set the feet step in (`stepIn`, `folded`)
+   * and the body rises with the arms overhead (`reached`) and stands (`stood`).
+   * Entered in the front support, it starts lowering. The raised arms, the fold
+   * and the upward dog go to the ends of the performer's own ranges (Iyengar,
+   * Light on Yoga, 1966).
    *
    * @param context The standing or floor entry and the round.
-   * @returns The prepared round on the support planner's clock, with
-   *   `parameter` findings on a negative `hold`,
-   *   on `body` when the body leaves free a range the postures reach the end
-   *   of, and as {@link AutoMovieMotionHumanTerrain.support} when a stance
-   *   cannot be reached.
-   * @mechanics local the raised arms, the fold, the upward dog and the
-   *   downward dog at the ends of the performer's joint ranges, the fold's
-   *   pelvis pitched by the pike's straight-legged hip flexion with the spine
-   *   and chest sharing the rest of the trunk's hang and the arms plumb, the
-   *   upward dog's pelvis pitched by the hips' extension and its arms plumb
-   *   under the shoulders (`matSalutationPoses`)
+   * @returns The round.
+   * @mechanics delegated
    */
   export function sunSalutation(
     context: IAutoMovieMotionHumanActionContext<ISunSalutation>,
@@ -692,107 +468,67 @@ export namespace AutoMovieMotionHumanMat {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const held: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
-      "hold",
-      context.params.hold ?? 0,
-      {
-        kind: "range",
-        minimum: 0,
-        maximum: null,
-        unit: "s",
-      },
-    );
-    const poses: IAutoMovieResult<IMatSalutationPoses, IAutoMovieMotionError, null> =
-      matSalutationPoses(AutoMovieMotionHumanLimits.of(context));
-    if (!held.success || !poses.success)
-      return humanValidationFailure(context, [
-        ...(held.success ? [] : held.errors),
-        ...(poses.success ? [] : poses.errors),
-      ]);
+    const { hold = 0, stay = false }: ISunSalutation = context.params;
     return AutoMovieMotionHumanTerrain.support({
       ...context,
-      params: {
-        stances: matStances.salute(
-          context.entry,
-          poses.value,
-          held.value,
-          context.params.stay === true,
-        ),
-      },
+      params: matStances.salute(hold, stay),
     });
   }
 
-  /** Bound the set and plan the row's repetitions. */
-  function set<Params>(
-    context: IAutoMovieMotionHumanActionContext<Params>,
+  /** Repeat a row between its opening and its rest. */
+  function set(
+    context: IAutoMovieMotionHumanActionContext,
     row: IMatRow,
-    params: ISet,
+    { count, hold = 0, stay }: ISet,
     on?: IAutoMovieMotionTarget,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const repetitions: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
-      "count",
-      params.count,
-      {
-        kind: "range",
-        minimum: 1,
-        maximum: Number.MAX_SAFE_INTEGER,
-        whole: true,
-        unit: "",
-      },
-    );
-    if (!repetitions.success) return repetitions;
-    const held: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(
-      "hold",
-      params.hold ?? 0,
-      {
-        kind: "range",
-        minimum: 0,
-        maximum: null,
-        unit: "s",
-      },
-    );
-    if (!held.success) return held;
-    const count: number = repetitions.value;
-    const hold: number = held.value;
-    const rest = matStances.rest(row.family);
-    return planned(
-      context,
-      row.family,
-      params.stay,
-      [
+  ): ReturnType<typeof AutoMovieMotionHumanTerrain.support> {
+    return planned(context, {
+      family: row.family,
+      work: [
         ...(row.open === undefined ? [] : [matStances.once(row.open)]),
         ...matStances.repeat(count, row.cycle, hold),
-        ...(row.close === true ? [{ contacts: rest.contacts, prefer: rest.prefer, duration: 1, event: "rested" }] : []),
+        ...(row.close === true
+          ? [{ ...matStances.rest(row.family), duration: 1, event: "rested" }]
+          : []),
       ],
+      stay,
       on,
-    );
+    });
   }
 
-  /** Wrap the exercise's stances in the entry and exit its family needs. */
-  function planned<Params>(
-    context: IAutoMovieMotionHumanActionContext<Params>,
-    family: MatFamily,
-    stay: boolean | undefined,
-    work: readonly IAutoMovieMotionHumanSupport.IStance[],
-    on?: IAutoMovieMotionTarget,
-    lead?: AutoMovieHumanSide,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const stances: IAutoMovieMotionHumanSupport.IStance[] = [
-      ...matStances.enter(context.entry, family),
-      ...work,
-      ...(stay === true ? [] : matStances.leave(family, lead)),
-    ];
+  /** An exercise between the way into its support and the way out. */
+  interface IPlanned {
+    /** The support it rests in. */
+    family: MatFamily;
+
+    /** The exercise's own stances. */
+    work: readonly IAutoMovieMotionHumanSupport.IStance[];
+
+    /** Stay in the support at the end. */
+    stay?: boolean;
+
+    /** The raised surface it bears on. */
+    on?: IAutoMovieMotionTarget;
+
+    /** The foot that steps in first on the way out. */
+    lead?: AutoMovieHumanSide;
+  }
+
+  /** Enter the support, do the work and stand unless the body stays. */
+  function planned(
+    context: IAutoMovieMotionHumanActionContext,
+    { family, work, stay = false, on, lead }: IPlanned,
+  ): ReturnType<typeof AutoMovieMotionHumanTerrain.support> {
     return AutoMovieMotionHumanTerrain.support({
       ...context,
-      params: { stances, ...(on === undefined ? {} : { on }) },
+      params: {
+        enter: matStances.enter(family),
+        stances: [
+          ...work,
+          ...(stay ? [] : matStances.leave(family, lead)),
+        ],
+        on,
+      },
     });
   }
 }

@@ -34,7 +34,7 @@ const WHEEL_MARK = to(0.64, 0);
 const JACK_MARK = to(0.22, 0.54);
 const WORK = { approachSeconds: 0.65, strokeSeconds: 0.86, returnSeconds: 0.6 };
 
-function socket(entity: string, site: string): Required<IAutoMovieMotionFrameTargetSite> {
+function socket(entity: string, site: string): IAutoMovieMotionFrameTargetSite & { entity: string } {
   return { type: "site", entity, site };
 }
 

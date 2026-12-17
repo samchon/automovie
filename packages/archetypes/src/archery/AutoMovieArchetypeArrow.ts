@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ARROW_BANDS } from "../internal/archery-arrow/ARROW_BANDS";
 import { ARROW_MODELS } from "../internal/archery-arrow/ARROW_MODELS";
 import { ARROW_UNITS } from "../internal/archery-arrow/ARROW_UNITS";
@@ -18,8 +18,7 @@ export namespace AutoMovieArchetypeArrow {
    * `nock`), `nockGrip` (precision pinch ahead of the nock for quiver draw and
    * nocking), `shaft` (precision handle along the wooden shaft), and `point`
    * (with `tip` alias) at `(0, length, 0)`. Its body carries wood resting
-   * friction and the cited aerodynamic drag and wood-embedding depth
-   * (Miyazaki et al. 2013; Pope 1923).
+   * friction and the cited aerodynamic drag (Miyazaki et al. 2013).
    *
    * @param params Optional specimen choice, free dimension overrides and id.
    * @param seed Draws unspecified specimen and free dimensions; midpoints and
@@ -65,7 +64,7 @@ export namespace AutoMovieArchetypeArrow {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = ARROW_UNITS;
 
   /** Historical specimen figures whole, default first. */
@@ -74,7 +73,7 @@ export namespace AutoMovieArchetypeArrow {
   > = ARROW_MODELS;
 
   /** The band of each free dimension left open by a specimen. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     ARROW_BANDS;
 
   /** The authored parameters for constructing an arrow. */

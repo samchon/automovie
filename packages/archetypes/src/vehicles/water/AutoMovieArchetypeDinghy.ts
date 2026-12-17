@@ -1,6 +1,9 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DINGHY_BANDS } from "../../internal/watercraft-geometry/DINGHY_BANDS";
 import { DINGHY_EXTENSION } from "../../internal/watercraft-geometry/DINGHY_EXTENSION";
 import { DINGHY_UNITS } from "../../internal/watercraft-geometry/DINGHY_UNITS";
@@ -96,14 +99,13 @@ export namespace AutoMovieArchetypeDinghy {
     id?: string;
   }
   /** Units of fixed reference dimensions. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = DINGHY_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    DINGHY_UNITS;
   /**
    * Fixed reference hull envelope and estimated complete mass.
    *
    * The 82 kg includes the published 73 kg hull and a staged 9 kg rig.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     DINGHY_BANDS;
 }

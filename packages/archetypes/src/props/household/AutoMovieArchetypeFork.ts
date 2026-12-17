@@ -12,8 +12,7 @@ export namespace AutoMovieArchetypeFork {
    * @param seed Numeric seed for omitted band values. The default handle
    *   diameter is 0.0095 metres. Length is 0.19 metres and mass 0.045
    *   kilograms.
-   * @returns The admitted model or independent authored input findings.tines.
-
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: Pick<

@@ -17,12 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareHumanAuditHeldSole } from "../floor-contact-audit/prepareHumanAuditHeldSole";
 import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import type { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
@@ -118,7 +118,7 @@ export function prepareFixedHumanReachLower(
           ? declared.point
           : offset!(posture.joints[`${foot}Toes`]?.[0]);
       const anchor = local(entered.point);
-      const sole = AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, foot);
+      const sole = prepareHumanFootSockets(body, foot);
       const holds = (bones: IAutoMovieResolvedBones): boolean => {
         const point = local(held(bones).point);
         return (

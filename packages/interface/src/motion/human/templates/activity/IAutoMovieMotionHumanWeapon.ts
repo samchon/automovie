@@ -114,9 +114,26 @@ export namespace IAutoMovieMotionHumanWeapon {
 
     /**
      * The effector's peak speed, metres per second, from a novice to an elite
-     * on the `speed` axis. Required for a limb strike; a head strike reads none.
+     * on the `speed` axis. A limb strike needs it or `speed`; a head strike
+     * reads neither.
      */
     peak?: IAutoMovieMotionHumanVariation.IRange;
+
+    /**
+     * The effector's speed at contact, metres per second, stated instead of
+     * `peak`.
+     *
+     * @exclusiveMinimum 0
+     */
+    speed?: number;
+
+    /**
+     * Metres the effector runs on along `through` past the contact; as far as
+     * its speed carries it when absent.
+     *
+     * @minimum 0
+     */
+    follow?: number;
 
     /** The instant the strike launches. */
     start: Instant;

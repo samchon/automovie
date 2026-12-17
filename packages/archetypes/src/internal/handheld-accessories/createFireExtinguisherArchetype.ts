@@ -1,166 +1,175 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeFireExtinguisher } from "../../props/equipment/AutoMovieArchetypeFireExtinguisher";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFireExtinguisher } from "../../props/equipment/AutoMovieArchetypeFireExtinguisher";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { FIRE_EXTINGUISHER_SIZE } from "./FIRE_EXTINGUISHER_SIZE";
 
-/** A stored-pressure fire extinguisher standing on its base. */
+/** The valve's and the levers' height above the cylinder's shoulder. */
+const HEAD: number = 0.08;
+
+/** The valve's depth along `Z`. */
+const VALVE: number = 0.04;
+
+/** The length of the carrying handle, the lever above it, and their middle. */
+const HANDLE: number = 0.11;
+const HANDLE_AT: number = -0.035;
+
+/** How far the carrying handle runs behind the valve, free for the hand. */
+const FREE: number = HANDLE / 2 - HANDLE_AT - VALVE / 2;
+
+const BLACK: string = "#2a2a2a";
+
+/**
+ * A stored-pressure fire extinguisher standing on its base: a cylinder, a valve
+ * on its shoulder, the carrying handle and the lever behind the valve, the
+ * safety pin across it and the horn ahead of it.
+ */
 export function createFireExtinguisherArchetype(
   params: AutoMovieArchetypeFireExtinguisher.IParams = {},
 ): AutoMovieArchetype<
   AutoMovieArchetypeFireExtinguisher.Affordance,
   AutoMovieArchetypeFireExtinguisher.Dimension
 > {
-  const r: number = FIRE_EXTINGUISHER_SIZE.diameter / 2;
-  const body: number = FIRE_EXTINGUISHER_SIZE.height - 0.08;
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFireExtinguisher.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "fireExtinguisher",
-      { height: "m", diameter: "m", mass: "kg" },
-      undefined,
-    );
-  draw.derive("height", FIRE_EXTINGUISHER_SIZE.height);
-  draw.derive("diameter", FIRE_EXTINGUISHER_SIZE.diameter);
-  draw.derive("mass", FIRE_EXTINGUISHER_SIZE.mass);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeFireExtinguisher.Affordance,
-    AutoMovieArchetypeFireExtinguisher.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id ?? "extinguisher",
-    name: "fire extinguisher",
-    material: "steel",
-    draw,
-  });
-  // The valve's depth along `Z`, and the handle's run behind it: its middle
-  // and its length.
-  const valve: number = 0.04;
-  const handleAt: number = -0.035;
-  const handleLength: number = 0.11;
-  // The hand closes on the handle's free run, from the valve's back face to
-  // the handle's end, clear of the valve and the pin's ring before it.
-  const back: number = -valve / 2;
-  const end: number = handleAt - handleLength / 2;
-  builder.rod(
-    "cylinder",
-    r,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, body, 0),
-    { color: "#b3201b" },
+  const { height, diameter, mass, lever, pin } = FIRE_EXTINGUISHER_SIZE;
+  const shoulder = { part: "cylinder", align: { y: "max" } } as const;
+  return readArchetypeOperation(
+    AutoMovieArchetype.compile({
+      id: params.id ?? "extinguisher",
+      name: "fire extinguisher",
+      dimensions: {
+        family: "fireExtinguisher",
+        values: { height, diameter, mass },
+        choices: {},
+        bands: {},
+        figures: {},
+        units: { height: "m", diameter: "m", mass: "kg" },
+      },
+      parts: [
+        {
+          id: "cylinder",
+          shape: {
+            type: "cylinder",
+            radius: diameter / 2,
+            height: height - HEAD,
+          },
+          color: "#b3201b",
+        },
+        {
+          id: "valve",
+          shape: { type: "box", width: 0.03, height: 0.04, depth: VALVE },
+          color: "#3a3a3a",
+        },
+        {
+          id: "handle",
+          shape: { type: "box", width: 0.025, height: 0.012, depth: HANDLE },
+          color: BLACK,
+        },
+        {
+          id: "lever",
+          shape: { type: "box", width: 0.025, height: 0.01, depth: HANDLE },
+          color: BLACK,
+        },
+        {
+          id: "pin",
+          shape: {
+            type: "strut",
+            radius: 0.003,
+            from: { ...shoulder, offset: { x: -0.02, y: 0.055, z: 0.01 } },
+            to: { ...shoulder, offset: { x: 0.02, y: 0.055, z: 0.01 } },
+          },
+          color: "#c9ccd0",
+        },
+        {
+          id: "horn",
+          shape: {
+            type: "strut",
+            radius: 0.01,
+            from: { ...shoulder, offset: { y: 0.04, z: 0.02 } },
+            to: { ...shoulder, offset: { y: 0.03, z: 0.09 } },
+          },
+          color: BLACK,
+        },
+      ],
+      connections: [
+        {
+          parent: { part: null },
+          child: { part: "cylinder", align: { y: "min" } },
+        },
+        { parent: shoulder, child: { part: "valve", align: { y: "min" } } },
+        {
+          parent: { ...shoulder, offset: { y: 0.045, z: HANDLE_AT } },
+          child: { part: "handle" },
+        },
+        {
+          parent: { ...shoulder, offset: { y: 0.07, z: HANDLE_AT } },
+          child: { part: "lever" },
+        },
+      ],
+      joints: [
+        {
+          id: "lever",
+          kind: "hinge",
+          at: {
+            ...shoulder,
+            offset: { y: 0.07, z: 0.015 },
+            facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+          },
+          travel: lever,
+          carries: ["lever"],
+        },
+        {
+          // The lever's free end, pressed with it.
+          id: "leverTip",
+          kind: "button",
+          at: { ...shoulder, offset: { y: 0.075, z: -0.08 } },
+          carries: [],
+          rides: "lever",
+        },
+        {
+          id: "pin",
+          kind: "slider",
+          at: { ...shoulder, offset: { x: 0.02, y: 0.055, z: 0.01 } },
+          travel: pin,
+          carries: ["pin"],
+        },
+      ],
+      sites: [
+        {
+          // The hand closes on the handle clear of the valve and the pin's ring.
+          id: "handle",
+          kind: "handle",
+          symmetry: "none",
+          at: {
+            part: "handle",
+            align: { y: "min", z: "min" },
+            offset: { z: FREE / 2 },
+            facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+          },
+          grip: "power",
+          aperture: 0.03,
+          length: FREE,
+        },
+        {
+          id: "ring",
+          kind: "handle",
+          symmetry: "round",
+          at: { ...shoulder, offset: { x: 0.035, y: 0.055, z: 0.01 } },
+          rides: "pin",
+          grip: "precision",
+          aperture: 0.025,
+          length: 0.025,
+        },
+        {
+          id: "nozzle",
+          kind: "socket",
+          at: {
+            part: "horn",
+            align: { y: "max" },
+            axes: "model",
+            facing: { out: { x: 0, y: 0, z: 1 } },
+          },
+        },
+      ],
+      physics: { mass, material: "steel" },
+    }),
   );
-  builder.box(
-    "valve",
-    AutoMovieCoreVector3.create(0.03, 0.04, valve),
-    AutoMovieCoreVector3.create(0, body + 0.02, 0),
-    {
-      color: "#3a3a3a",
-    },
-  );
-  builder.box(
-    "handle",
-    AutoMovieCoreVector3.create(0.025, 0.012, handleLength),
-    AutoMovieCoreVector3.create(0, body + 0.045, handleAt),
-    {
-      color: "#2a2a2a",
-    },
-  );
-  builder.box(
-    "lever",
-    AutoMovieCoreVector3.create(0.025, 0.01, 0.11),
-    AutoMovieCoreVector3.create(0, body + 0.07, -0.035),
-    {
-      color: "#2a2a2a",
-    },
-  );
-  builder.rod(
-    "pin",
-    0.003,
-    AutoMovieCoreVector3.create(-0.02, body + 0.055, 0.01),
-    AutoMovieCoreVector3.create(0.02, body + 0.055, 0.01),
-    { color: "#c9ccd0" },
-  );
-  builder.rod(
-    "horn",
-    0.01,
-    AutoMovieCoreVector3.create(0, body + 0.04, 0.02),
-    AutoMovieCoreVector3.create(0, body + 0.03, 0.09),
-    {
-      color: "#2a2a2a",
-    },
-  );
-  builder.affordance({
-    id: "handle",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, body + 0.039, (back + end) / 2),
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(0, 0, -1),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 0.03,
-    length: back - end,
-  });
-  builder.affordance({
-    id: "lever",
-    kind: "hinge",
-    extent: null,
-    travel: FIRE_EXTINGUISHER_SIZE.lever,
-    parts: ["lever"],
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, body + 0.07, 0.015),
-      AutoMovieCoreVector3.create(1, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, -1),
-    ),
-  });
-  builder.affordance({
-    id: "leverTip",
-    kind: "button",
-    rides: "lever",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, body + 0.075, -0.08),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "pin",
-    kind: "slider",
-    extent: null,
-    travel: FIRE_EXTINGUISHER_SIZE.pin,
-    parts: ["pin"],
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0.02, body + 0.055, 0.01),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-  });
-  builder.affordance({
-    id: "ring",
-    kind: "handle",
-    symmetry: "round",
-    rides: "pin",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0.035, body + 0.055, 0.01),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: 0.025,
-    length: 0.025,
-  });
-  builder.affordance({
-    id: "nozzle",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, body + 0.03, 0.09),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  return builder.build(FIRE_EXTINGUISHER_SIZE.mass);
 }

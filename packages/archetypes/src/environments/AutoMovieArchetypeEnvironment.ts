@@ -299,8 +299,10 @@ export namespace AutoMovieArchetypeEnvironment {
     rest: ILiftRest;
 
     /**
-     * Metres between the cab floor edge and the fixed landing edge, greater
-     * than the cab leaf depth.
+     * Metres between the cab floor edge and the fixed landing edge, at least
+     * the cab leaf's depth of 0.03.
+     *
+     * @minimum 0.03
      */
     gap: number;
 

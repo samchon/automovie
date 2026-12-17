@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GOLF_CLUB_BANDS } from "../../internal/sport-implements/GOLF_CLUB_BANDS";
 import { GOLF_CLUB_GRIP_LENGTH } from "../../internal/sport-implements/GOLF_CLUB_GRIP_LENGTH";
 import { GOLF_CLUB_HEAD_HEIGHT } from "../../internal/sport-implements/GOLF_CLUB_HEAD_HEIGHT";
@@ -101,11 +101,11 @@ export namespace AutoMovieArchetypeGolfClub {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = GOLF_CLUB_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = GOLF_CLUB_BANDS;
 }

@@ -1,12 +1,11 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRemote } from "../../props/instrument/AutoMovieArchetypeRemote";
-import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
-import { caseBodyHandheldDevice } from "./caseBodyHandheldDevice";
-import { drawHandheldDevice } from "./drawHandheldDevice";
-import { frontHandheldDevice } from "./frontHandheldDevice";
-import { smallGripsHandheldDevice } from "./smallGripsHandheldDevice";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** Build the remote upright on its bottom edge, facing model `+Z`. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRemote } from "../../props/instrument/AutoMovieArchetypeRemote";
+import { declareRemote } from "./declareRemote";
+import { drawHandheldDevice } from "./drawHandheldDevice";
+
+/** An upright remote control facing model `+Z`. */
 export function createRemoteArchetype(
   params: AutoMovieArchetypeRemote.IParams = {},
   seed?: number,
@@ -14,28 +13,9 @@ export function createRemoteArchetype(
   AutoMovieArchetypeRemote.Affordance,
   AutoMovieArchetypeRemote.Dimension
 > {
-  const admitted = drawHandheldDevice<AutoMovieArchetypeRemote.Affordance>(
-    "remote",
-    "remote control",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawHandheldDevice("remote", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, size } = admitted.value;
-  const {
-    width,
-    height,
-    thickness: depth,
-  }: Record<HandheldDeviceDimension, number> = size;
-  caseBodyHandheldDevice(builder, width, height, depth);
-  for (const affordance of smallGripsHandheldDevice(width, height, depth))
-    builder.affordance(affordance);
-
-  builder.affordance({
-    id: "button",
-    kind: "button",
-    frame: frontHandheldDevice(height * 0.75, depth),
-    extent: null,
-  });
-  return { success: true, value: builder.build(size.mass) };
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declareRemote(dimensions.value, params.id));
 }

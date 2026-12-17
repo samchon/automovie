@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypePullUpBar } from "../../gym/AutoMovieArchetypePullUpBar";
 import { PULL_UP_BAR_FIG_SOURCE } from "../suspended-apparatus/PULL_UP_BAR_FIG_SOURCE";
 
@@ -7,7 +8,7 @@ import { PULL_UP_BAR_FIG_SOURCE } from "../suspended-apparatus/PULL_UP_BAR_FIG_S
 export const PULL_UP_BAR_BANDS: Readonly<
   Record<
     AutoMovieArchetypePullUpBar.Kind,
-    Readonly<Record<AutoMovieArchetypePullUpBar.Dimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypePullUpBar.Dimension, IAutoMovieModelBand>>
   >
 > = {
   gym: {

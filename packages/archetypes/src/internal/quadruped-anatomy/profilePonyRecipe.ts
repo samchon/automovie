@@ -29,7 +29,6 @@ export function profilePonyRecipe(
     },
     bands: PONY_RECIPE_BANDS,
     figures,
-    girth: (): number => figures.girth!,
     body: {
       ...HORSE_BODY,
       lengths: lengthsEquineSegments(EQUINE_SEGMENTS_BREEDS[breed]),

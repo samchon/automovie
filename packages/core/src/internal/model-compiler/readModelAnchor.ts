@@ -36,8 +36,11 @@ export function readModelAnchor(
   ).filter((name): boolean => anchor[name] !== undefined);
   if (starts.length > 1)
     throw new Error(`an anchor takes one of ${starts.join(" and ")}`);
-  if (anchor.turn !== undefined && anchor.facing !== undefined)
-    throw new Error("an anchor takes one of turn and facing");
+  const turns: string[] = (["turn", "facing", "until"] as const).filter(
+    (name): boolean => anchor[name] !== undefined,
+  );
+  if (turns.length > 1)
+    throw new Error(`an anchor takes one of ${turns.join(" and ")}`);
   if (anchor.part !== null) {
     reads.add(findModelMember(context, anchor.part).member.id);
     if (anchor.stands !== undefined)
@@ -57,6 +60,7 @@ export function readModelAnchor(
   for (const other of [
     touch?.about,
     nearest,
+    anchor.until?.plane,
     cast?.from,
     typeof stop === "object"
       ? "plane" in stop

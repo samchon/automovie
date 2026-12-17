@@ -1,8 +1,7 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 
 /**
- * A body type whose proportions and gait differ from an able adult's
- * (`AutoMovieMotionHumanVariation.profile`).
+ * A body type whose proportions and gait differ from an able adult's.
  */
 export interface IAutoMovieMotionHumanVariationProfile {
   /** The body type. */

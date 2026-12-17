@@ -16,7 +16,7 @@ export function prepareHumanCarryWalk(
 ): ReturnType<typeof RIGID_CARRY> {
   const { prop, leftSite, rightSite, to, arrival, speed }: AutoMovieMotionHumanCarrying.IRigidRow =
     context.params;
-  const walk: IAutoMovieMotionHumanPartStepLocomote<CarryPhase>= {
+  const walk: IAutoMovieMotionHumanPartStepLocomote<CarryPhase> = {
     type: "stepLocomote",
     props: {
       mode: "walk",

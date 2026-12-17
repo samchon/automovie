@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanComposition,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionPlan,
   IAutoMovieMotionProgram,
@@ -12,6 +14,7 @@ import type {
 
 import { compileMotionProgram } from "../../internal/motion-compiler/compileMotionProgram";
 import { compileHumanComposition } from "../../internal/motion-compiler/composition/compileHumanComposition";
+import { compileMotionFilm } from "../../internal/motion-compiler/film/compileMotionFilm";
 
 /** Compile reusable motion declarations and bind their live inputs on demand. */
 export namespace AutoMovieMotionCompiler {
@@ -53,5 +56,24 @@ export namespace AutoMovieMotionCompiler {
     IAutoMovieMotionHumanPrepared | null
   > {
     return compileHumanComposition(program);
+  }
+
+  /**
+   * Prepare a whole film of people and props once.
+   *
+   * The compiler gathers every performer, prop, entity and force, places the
+   * actions on the film clock and solves what depends on one another together.
+   * The playback it returns only reads. An operation without a service is
+   * refused by name among the playback's errors, and the rest still plays.
+   *
+   * @param input The seed, the performers, the props and the composition.
+   * @returns The playback of the prepared film.
+   * @throws {Error} For structural errors, such as an unknown subject,
+   *   colliding entity ids or a declared read cycle.
+   */
+  export function film(
+    input: IAutoMovieMotionHumanPerformance.IInput,
+  ): IAutoMovieMotionHumanPlayback {
+    return compileMotionFilm(input);
   }
 }

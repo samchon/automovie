@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { bearing } from "../engineLoftRelief/bearing";
 import { direction } from "../engineLoftRelief/direction";
 import { jet as reliefJet } from "../engineLoftRelief/jet";
 import { second } from "../engineLoftRelief/second";
-import { wrap } from "../engineLoftRelief/wrap";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 import { applyReliefBearingDisplacement1 } from "./applyReliefBearingDisplacement1";
 import { applyReliefDirectionDisplacement1 } from "./applyReliefDirectionDisplacement1";
@@ -65,7 +65,7 @@ export function prepareReliefJetStation(
       if ("relief" in entry) {
         preparedEntry = entry;
         relief = entry.relief;
-        const offset: number = wrap(t - entry.phaseStart);
+        const offset: number = positiveModulo(t - entry.phaseStart, 2 * Math.PI);
         if (offset >= entry.span) continue;
         fillReliefStationBasis(entry);
         const [iv, wv, dv, ev] = second(

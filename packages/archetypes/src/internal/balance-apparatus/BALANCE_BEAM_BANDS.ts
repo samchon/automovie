@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBalanceBeam } from "../../gym/AutoMovieArchetypeBalanceBeam";
 import { BALANCE_BEAM_NORMS_SOURCE } from "./BALANCE_BEAM_NORMS_SOURCE";
 
 /** The balance beam's competition tolerances and a provisional mass for the coarse model. */
 export const BALANCE_BEAM_BANDS: Readonly<
-  Record<AutoMovieArchetypeBalanceBeam.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeBalanceBeam.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(4.99, 5.01, BALANCE_BEAM_NORMS_SOURCE),
   height: AutoMovieArchetypeBand.metres(1.24, 1.26, BALANCE_BEAM_NORMS_SOURCE),

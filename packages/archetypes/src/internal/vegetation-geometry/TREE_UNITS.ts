@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const TREE_UNITS: Readonly<
-  Record<AutoMovieArchetypeTree.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeTree.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
   dbh: "m",

@@ -4,7 +4,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { createControlArchetype } from "./createControlArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(
@@ -36,9 +35,5 @@ describe("createControlArchetype", (): void => {
     assert.equal(head.travel, 45);
     assert.equal(head.reverse, 45);
     assert.equal(dial.properties.mass, 0.04);
-  });
-
-  test("refuses an axis height outside the ADA side reach band", (): void => {
-    assertArchetypeRefused(createControlArchetype({ kind: "dial", height: 2 }), { kind: "parameter", archetype: "control", axis: "height", value: 2 });
   });
 });

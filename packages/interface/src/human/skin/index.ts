@@ -18,7 +18,6 @@ export type * from "./IAutoMovieHumanPreparedSkinJaw";
 export type * from "./IAutoMovieHumanPreparedSkinMouthPart";
 export type * from "./IAutoMovieHumanScalpHair";
 export type * from "./IAutoMovieHumanSkinAppearance";
-export type * from "./IAutoMovieHumanSkinDiscardSummary";
 export type * from "./IAutoMovieHumanSkinInstance";
 export type * from "./IAutoMovieHumanSkinInstancePatch";
 export type * from "./IAutoMovieHumanSkinInstanceSnapshot";

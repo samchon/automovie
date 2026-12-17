@@ -1,6 +1,6 @@
 import "@automovie/core";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 
 /*
@@ -11,7 +11,7 @@ import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetyp
  * The recorded dimension units, metres for lengths and kilograms for mass.
  */
 export const GOAL_BUILD_UNITS: Readonly<
-  Record<AutoMovieArchetypeGoal.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeGoal.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   height: "m",

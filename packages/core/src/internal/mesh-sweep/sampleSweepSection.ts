@@ -5,6 +5,7 @@ import type {
 
 import { powBinary64 } from "../binary64/binary64Operations";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import { locateSpan } from "../sorted-search/locateSpan";
 import type { ISampleSweepSectionCurve } from "./ISampleSweepSectionCurve";
 import { SWEEP_POLAR_BISECTIONS } from "./SWEEP_POLAR_BISECTIONS";
@@ -109,9 +110,7 @@ export function sampleSweepSection(
     throw new Error("section curve must turn once about its origin");
   function angleAt(t: number, near: number): number {
     const p: IAutoMovieSweepSection.IPoint = curve.point(t);
-    let phi: number = Math.atan2(p.y, p.x);
-    phi += 2 * Math.PI * Math.round((near - phi) / (2 * Math.PI));
-    return phi;
+    return nearestCycle(Math.atan2(p.y, p.x), near, 2 * Math.PI);
   }
   return angles.map((target: number): number => {
     // the target on the walk's unwrapped scale

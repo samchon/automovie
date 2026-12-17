@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanProp,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import { refuse } from "./refuse";
 import { same } from "./same";
 
@@ -13,13 +13,13 @@ import { same } from "./same";
  * route.
  */
 export function checkFlights(
-  source: Pick<AutoMovieMotionHumanPerformance, "flights">,
-  branch: Pick<AutoMovieMotionHumanPerformance, "flights">,
+  source: Pick<IAutoMovieMotionHumanPlayback, "flights">,
+  branch: Pick<IAutoMovieMotionHumanPlayback, "flights">,
   prop: Pick<IAutoMovieMotionHumanProp, "subject">,
   join: number,
 ): IAutoMovieMotionError | undefined {
   function prefix(
-    performance: Pick<AutoMovieMotionHumanPerformance, "flights">,
+    performance: Pick<IAutoMovieMotionHumanPlayback, "flights">,
   ): IAutoMovieResult<unknown[][], IAutoMovieMotionError, null> {
     const value: unknown[][] = [];
     for (const flight of performance.flights(prop.subject)) {

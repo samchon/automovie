@@ -8,10 +8,9 @@ import { axisAngle } from "../rotation/quaternion/axisAngle";
 import { multiply } from "../rotation/quaternion/multiply";
 import { normalize } from "../rotation/quaternion/normalize";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { solveCirclePlane } from "../rotation/rotationOperations/solveCirclePlane";
-import { subtract } from "../vectors/vector3/subtract";
 import type { IModelContext } from "./IModelContext";
 import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
+import { firstModelTurn } from "./firstModelTurn";
 import { orientModelAnchor } from "./orientModelAnchor";
 import { relateModelPart } from "./properties/relateModelPart";
 
@@ -20,8 +19,7 @@ import { relateModelPart } from "./properties/relateModelPart";
  * the `+X` of a frame, with `+X` along that axis and `+Y` facing down at that
  * moment.
  *
- * Each corner's turn is the circle and plane of {@link solveCirclePlane}, and
- * the first corner has the least.
+ * The first corner is the one with the least {@link firstModelTurn}.
  *
  * @param about The frame, in the model.
  * @returns The contact's frame in the model at rest.
@@ -49,17 +47,15 @@ export function touchModelPart(
       preparePoint(frame);
     for (const point of cell.points) {
       const corner: IAutoMovieVector3 = place(point);
-      for (const turn of solveCirclePlane(
-        { x: 0, y: 1, z: 0 },
-        subtract(corner, about.position),
+      const turn: number | null = firstModelTurn(
+        about.position,
         axis,
-        -about.position.y,
-      )) {
-        const forward: number = turn < 0 ? turn + 2 * Math.PI : turn;
-        if (forward >= least) continue;
-        first = corner;
-        least = forward;
-      }
+        corner,
+        MODEL_ORIGIN,
+      );
+      if (turn === null || turn >= least) continue;
+      first = corner;
+      least = turn;
     }
   }
   if (first === null)

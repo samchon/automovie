@@ -33,6 +33,7 @@ import { readExactHingedSwivelDeviation } from "../kinematics/hinged-swivel/read
 import { readHingedSwivelSecondKey } from "../kinematics/hinged-swivel/readHingedSwivelSecondKey";
 import { settleHingedSwivelScore } from "../kinematics/hinged-swivel/settleHingedSwivelScore";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { shortestDegrees } from "../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import type { IHingedArmSolve } from "../two-bone-reach/IHingedArmSolve";
 import type { IHingedArmArticulationOpening } from "./IHingedArmArticulationOpening";
 import type { IHingedArmArticulationPruned } from "./IHingedArmArticulationPruned";
@@ -404,9 +405,10 @@ export function prepareHingedArmArticulation(
     // start is refined otherwise.
       const nearestSwivel: number | null =
       props.nearest === undefined ? null : props.nearest(posed, near.swivel);
-      const turn: number =
-      nearestSwivel === null ? 0 : nearestSwivel - near.swivel;
-      const delta: number = turn - 360 * Math.round(turn / 360);
+      const delta: number =
+      nearestSwivel === null
+        ? 0
+        : shortestDegrees(nearestSwivel - near.swivel);
       const met:
       | ((
           upper: IAutoMovieQuaternion,

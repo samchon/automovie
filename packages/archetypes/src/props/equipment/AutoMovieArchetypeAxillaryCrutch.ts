@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AXILLARY_CRUTCH_BANDS } from "../../internal/handheld-accessories/AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_GRIP } from "../../internal/handheld-accessories/AXILLARY_CRUTCH_GRIP";
 import { AXILLARY_CRUTCH_GRIP_LENGTH } from "../../internal/handheld-accessories/AXILLARY_CRUTCH_GRIP_LENGTH";
@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = AXILLARY_CRUTCH_UNITS;
 
   /** The dimensions fixed by the author, and an optional scene id. */
@@ -95,6 +95,6 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
   }
 
   /** The sourced bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     AXILLARY_CRUTCH_BANDS;
 }

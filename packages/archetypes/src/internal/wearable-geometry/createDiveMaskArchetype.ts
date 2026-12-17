@@ -1,16 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDiveMask } from "../../props/equipment/AutoMovieArchetypeDiveMask";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { DIVE_MASK_BANDS } from "./DIVE_MASK_BANDS";
 import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
 
-/** A diving mask over the eyes and nose. */
+/** A diving mask over the eyes and nose, its lens on the origin. */
 export function createDiveMaskArchetype(
   params: AutoMovieArchetypeDiveMask.IParams = {},
   seed?: number,
@@ -18,60 +13,56 @@ export function createDiveMaskArchetype(
   AutoMovieArchetypeDiveMask.Affordance,
   AutoMovieArchetypeDiveMask.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiveMask.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "diveMask",
-      DIVE_MASK_UNITS,
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeDiveMask.Dimension>({
+      family: "diveMask",
+      units: DIVE_MASK_UNITS,
       seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeDiveMask.Dimension, number> =
-    draw.dimensions(DIVE_MASK_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeDiveMask.Affordance,
-    AutoMovieArchetypeDiveMask.Dimension
-  > = new AutoMovieArchetypeBuilder({
+      fixed: params,
+      bands: DIVE_MASK_BANDS,
+    });
+  if (!dimensions.success) return dimensions;
+  const { width, height, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeDiveMask.Dimension, number>
+  >;
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "a diving mask",
-    material: "rubber",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "lens",
+        shape: { type: "box", width, height, depth: 0.03 },
+        color: "#9fd3e8",
+      },
+      {
+        id: "strap",
+        shape: { type: "box", width: width + 0.04, height: 0.02, depth: 0.01 },
+        color: "#1f2a36",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: "lens", offset: { z: -0.06 } },
+        child: { part: "strap" },
+      },
+    ],
+    sites: [
+      {
+        id: "wear",
+        kind: "socket",
+        at: {
+          part: "lens",
+          offset: { z: -0.02 },
+          facing: { out: { x: 0, y: 0, z: -1 } },
+        },
+      },
+      {
+        id: "nose",
+        kind: "socket",
+        at: { part: "lens", align: { y: "min" }, offset: { z: 0.01 } },
+      },
+    ],
+    physics: { mass, material: "rubber" },
   });
-  builder.box(
-    "lens",
-    AutoMovieCoreVector3.create(d.width, d.height, 0.03),
-    AutoMovieCoreVector3.create(0, 0, 0),
-    {
-      color: "#9fd3e8",
-    },
-  );
-  builder.box(
-    "strap",
-    AutoMovieCoreVector3.create(d.width + 0.04, 0.02, 0.01),
-    AutoMovieCoreVector3.create(0, 0, -0.06),
-    {
-      color: "#1f2a36",
-    },
-  );
-  builder.affordance({
-    id: "wear",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, -0.02),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "nose",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, -d.height / 2, 0.01),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

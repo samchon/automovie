@@ -1,20 +1,14 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTorch } from "../../props/equipment/AutoMovieArchetypeTorch";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import type { ITorchModel } from "./ITorchModel";
 import { TORCH_HEAD } from "./TORCH_HEAD";
 import { TORCH_HEAD_DIAMETER } from "./TORCH_HEAD_DIAMETER";
 import { TORCH_MODELS } from "./TORCH_MODELS";
 import { TORCH_PRESS } from "./TORCH_PRESS";
 import { TORCH_UNITS } from "./TORCH_UNITS";
 
-/** Build a Maglite-style flashlight standing on its tail along `+Y`. */
+/** A Maglite-style flashlight standing on its tail, its lens at the top. */
 export function createTorchArchetype(
   params: AutoMovieArchetypeTorch.IParams = {},
   seed?: number,
@@ -22,89 +16,92 @@ export function createTorchArchetype(
   AutoMovieArchetypeTorch.Affordance,
   AutoMovieArchetypeTorch.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTorch.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTorch.Dimension>(
-      "torch",
-      TORCH_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  // A torch is one of the maker's models whole.
-  const model: ITorchModel = draw.model<AutoMovieArchetypeTorch.Model>(
-    "model",
-    params.model,
-    TORCH_MODELS,
-  );
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const d: Record<AutoMovieArchetypeTorch.Dimension, number> = {
-    length: model.figures.length!,
-    diameter: model.figures.diameter!,
-    mass: model.figures.mass!,
-  };
-  const builder: AutoMovieArchetypeBuilder<
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeTorch.Dimension,
+    { model: AutoMovieArchetypeTorch.Model }
+  >({
+    family: "torch",
+    units: TORCH_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      model: {
+        value: params.model,
+        options: {
+          twoCellD: { figures: TORCH_MODELS.twoCellD },
+          threeCellD: { figures: TORCH_MODELS.threeCellD },
+        },
+      },
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  const { length, diameter, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeTorch.Dimension, number>
+  >;
+  const barrel: number = length - TORCH_HEAD;
+  return AutoMovieArchetype.compile<
     AutoMovieArchetypeTorch.Affordance,
     AutoMovieArchetypeTorch.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "aluminium",
+  >({
     id: params.id,
     name: "torch",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "barrel",
+        shape: {
+          type: "strut",
+          radius: diameter / 2,
+          from: { part: null },
+          to: { part: null, offset: { y: barrel } },
+        },
+        color: "#2c2f33",
+      },
+      {
+        id: "head",
+        shape: {
+          type: "strut",
+          radius: TORCH_HEAD_DIAMETER / 2,
+          from: { part: null, offset: { y: barrel } },
+          to: { part: null, offset: { y: length } },
+        },
+        color: "#3a3d42",
+      },
+    ],
+    joints: [
+      {
+        id: "switch",
+        kind: "button",
+        at: {
+          part: null,
+          offset: { y: barrel - 0.02, z: diameter / 2 },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: TORCH_PRESS,
+        carries: [],
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: null,
+          offset: { y: barrel / 2 },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        aperture: diameter,
+        length: barrel,
+      },
+      {
+        id: "lens",
+        kind: "surface",
+        direction: "along",
+        at: { part: null, offset: { y: length } },
+      },
+    ],
+    physics: { mass, material: "aluminium" },
   });
-  const barrel: number = d.length - TORCH_HEAD;
-  const r: number = d.diameter / 2;
-  builder.rod(
-    "barrel",
-    r,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, barrel, 0),
-    { color: "#2c2f33" },
-  );
-  builder.rod(
-    "head",
-    TORCH_HEAD_DIAMETER / 2,
-    AutoMovieCoreVector3.create(0, barrel, 0),
-    AutoMovieCoreVector3.create(0, d.length, 0),
-    {
-      color: "#3a3d42",
-    },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, barrel / 2, 0),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: d.diameter,
-    length: barrel,
-  });
-  builder.affordance({
-    id: "lens",
-    kind: "surface",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, d.length, 0),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "switch",
-    kind: "button",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, barrel - 0.02, r),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    travel: TORCH_PRESS,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

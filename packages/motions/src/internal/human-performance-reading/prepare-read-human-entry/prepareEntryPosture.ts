@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { evaluatorPrepareSample } from "../../evaluator/evaluatorPrepareSample";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../part-composition/orderHumanTracks";
 import { prepareReadHumanEntryPosture } from "../../part-composition/prepareReadHumanEntryPosture";
@@ -36,8 +36,8 @@ export function prepareEntryPosture(
     prepareReadHumanEntryPosture(person.performer.body, previous, track);
   const layers: readonly IAutoMovieMotionHumanSegment.ILayered[] =
     person.layers.filter(
-      ({ layer }: IAutoMovieMotionHumanSegment.ILayered): boolean =>
-        layer.name !== BREATH,
+      ({ name }: IAutoMovieMotionHumanSegment.ILayered): boolean =>
+        name !== BREATH,
     );
   if (layers.length === 0) return readPosture;
   // The layers are laid over the posture itself, whose goals stay open.
@@ -49,8 +49,8 @@ export function prepareEntryPosture(
         part,
     ),
   );
-  const lay: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareSample> =
-    AutoMovieMotionHumanEvaluator.prepareSample(
+  const lay: ReturnType<typeof evaluatorPrepareSample> =
+    evaluatorPrepareSample(
       person.performer.body,
       {
         ...joined,

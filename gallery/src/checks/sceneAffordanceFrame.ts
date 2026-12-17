@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeFrame } from "@automovie/archetypes";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformance,
@@ -83,7 +83,7 @@ export namespace sceneAffordanceFrame {
         const site: IAutoMovieAffordance = posed.affordance(id);
         return {
           site,
-          pose: AutoMovieArchetypeFrame.compose(base, site.frame),
+          pose: AutoMovieCoreTransform.compose(base, site.frame),
         };
       };
     };

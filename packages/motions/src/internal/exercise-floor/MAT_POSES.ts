@@ -29,8 +29,6 @@ const PLANK: IAutoMovieMotionHumanLieDown.IPose = {
     rightUpperArm: [68, 5, 0],
     leftLowerArm: [5, 0, 0],
     rightLowerArm: [5, 0, 0],
-    leftHand: [-90, 0, 0],
-    rightHand: [-90, 0, 0],
     leftUpperLeg: [0, 0, 0],
     rightUpperLeg: [0, 0, 0],
     leftLowerLeg: [0, 0, 0],
@@ -51,10 +49,6 @@ const HOOK: IAutoMovieMotionHumanLieDown.IPose = {
     rightUpperLeg: [45, 5, 0],
     leftLowerLeg: [90, 0, 0],
     rightLowerLeg: [90, 0, 0],
-    // The shank leans 45° from the vertical, its foot end ahead of the knee,
-    // so the ankle plantarflexes by that lean to lay the sole flat.
-    leftFoot: [-45, 0, 0],
-    rightFoot: [-45, 0, 0],
     leftUpperArm: [0, 10, 0],
     rightUpperArm: [0, 10, 0],
     leftLowerArm: [10, 0, 0],
@@ -249,8 +243,6 @@ const LEAN: IAutoMovieMotionHumanLieDown.IPose = {
     rightUpperArm: [70, 5, 0],
     leftLowerArm: [5, 0, 0],
     rightLowerArm: [5, 0, 0],
-    leftHand: [-60, 0, 0],
-    rightHand: [-60, 0, 0],
   },
 };
 
@@ -273,7 +265,6 @@ function sidePlank(
       ...FLAT,
       [`${side}UpperArm`]: [0, PLANK.pitch, 0],
       [`${side}LowerArm`]: [5, 0, 0],
-      [`${side}Hand`]: [-90, 0, 0],
       [`${other}UpperArm`]: [0, 5, 0],
       [`${other}LowerArm`]: [10, 0, 0],
       leftUpperLeg: [0, 0, 0],
@@ -290,6 +281,9 @@ function sidePlank(
  * The floor postures of the mat exercises (provisional angles, after the
  * exercise figures of ACSM's Guidelines for Exercise Testing and
  * Prescription, 11th ed.).
+ *
+ * The wrist of a palm and the ankle of a sole that bear flat are left out, since
+ * they follow from the surface.
  *
  * - `plank`, the straight-arm front support; `bottom`, the push-up's lowered
  *   key with the elbows near a right angle; `widePlank`/`wideBottom`, the
@@ -428,9 +422,6 @@ export const MAT_POSES = {
       ...HOOK.joints,
       leftUpperLeg: [0, 5, 0],
       rightUpperLeg: [0, 5, 0],
-      // Counter the shank's remaining tilt with the soles still flat.
-      leftFoot: [-20, 0, 0],
-      rightFoot: [-20, 0, 0],
     },
   },
   vSit: V_SIT,

@@ -27,7 +27,7 @@ export function shapeEquineIcelandicProfile(
         "Jensen et al. 2019, Acta Vet Scand 61:63 Table 2, 43 adult Icelandic horses (https://doi.org/10.1186/s13028-019-0498-5)",
       ),
     },
-    girth: (height: number): number => (height * 1.66) / 1.38,
+    girth: 1.66 / 1.38,
     mass: 366,
   };
 }

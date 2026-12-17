@@ -2,19 +2,21 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createHorseCartArchetype } from "../../internal/wheeled-carriages/createHorseCartArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
-/** Canonical producer and authoring contract for Horse Cart. */
+/** A two-wheeled cart drawn by one horse. */
 export namespace AutoMovieArchetypeHorseCart {
   /**
    * Horse-drawn two-wheeled cart.
    *
-   * The axle crosses X at the origin. The coupling is ahead along +Z. The seat,
-   * footboard and driving-line contacts move with the cart.
+   * The axle runs along `X` under the origin, below the seat. Two shafts reach
+   * forward along `+Z` to the horse's tugs, and the traces hook to a single
+   * tree as wide as the horse's barrel.
    *
-   * @param params The scene identity and the dimensions and catalogue choices
-   *   this carrier admits.
-   * @param seed Resolves omitted settings.
-   * @returns The digital model and its contacts, or the independent findings
-   *   for the selected catalogue profile.
+   * @param params The model's id, which read cart and shafts, and any free
+   *   dimension the author fixes.
+   * @param seed Draws every choice and dimension left free; absent, the first
+   *   model and shafts and the middle of each band.
+   * @returns The model with its contact sites, or a finding for each refused
+   *   value.
    */
   export function create(
     params: AutoMovieArchetypeHorseCart.IParams | undefined = undefined,
@@ -33,8 +35,9 @@ export namespace AutoMovieArchetypeHorseCart {
   export type Model = "multiUse" | "dennettGig";
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The cart's dimensions, metres and the mass in kilograms, each as
+   * `AutoMovieArchetypeCart.Dimension` documents it. `girth` follows
+   * `withersHeight`.
    */
   export type Dimension =
     | "clearance"
@@ -48,20 +51,21 @@ export namespace AutoMovieArchetypeHorseCart {
 
   /**
    * The carts' shared affordance ids, documented on
-   * `AutoMovieArchetypeCart.Affordance`. This producer builds `coupling`,
-   * `seat`, `footboard`, `leftSpin`, `rightSpin`, `leftLine`, `rightLine`,
-   * `leftLineGrip`, `rightLineGrip`, `leftLineEnd` and `rightLineEnd`.
+   * `AutoMovieArchetypeCart.Affordance`. A horse cart has `coupling`,
+   * `seat`, `footboard`, `leftSpin`, `rightSpin`, `leftTrace`, `rightTrace`,
+   * `leftLineGrip` and `rightLineGrip`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
-  /** The model identity, dimensions and this form's catalogue choices. */
+  /** The model's id, its free dimensions, which cart and which shafts. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
     "id" | "track" | "clearance" | "seatHeight" | "withersHeight" | "mass"
   > {
-    /** A model from this form's catalogue. */
+    /** Which read cart; drawn from the seed when absent. */
     model?: Model;
-    /** A measured shaft option for the selected cart. */
+
+    /** Which read shafts, for `multiUse`; drawn from the seed when absent. */
     shaft?: AutoMovieArchetypeCart.Shaft;
   }
 }

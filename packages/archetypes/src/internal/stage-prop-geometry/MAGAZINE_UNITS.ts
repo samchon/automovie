@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
 
 /** Each magazine dimension's unit. */
 export const MAGAZINE_UNITS: Readonly<
-  Record<AutoMovieArchetypeMagazine.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeMagazine.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   width: "m",

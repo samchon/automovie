@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IHandheldDeviceParams } from "../../internal/handheld-electronics/IHandheldDeviceParams";
 import { createTabletArchetype } from "../../internal/handheld-electronics/createTabletArchetype";
 
 /**
@@ -17,7 +16,6 @@ export namespace AutoMovieArchetypeTablet {
    * @param params Optional scene ID and model. The ID defaults to `device`.
    * @param seed Numeric seed for an omitted model. Omit it for `wifi`.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeTablet.IParams | undefined = undefined,
@@ -51,7 +49,10 @@ export namespace AutoMovieArchetypeTablet {
   export type Affordance = "grip" | "screen";
 
   /** Optional scene ID and Wi-Fi or cellular configuration. */
-  export interface IParams extends Pick<IHandheldDeviceParams, "id"> {
+  export interface IParams {
+    /** Scene object ID, defaulting to `device`. */
+    id?: string;
+
     /** Selects the dimension and mass record. Defaults to `wifi` without a seed. */
     model?: Model;
   }

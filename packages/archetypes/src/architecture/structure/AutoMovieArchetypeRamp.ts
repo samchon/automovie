@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { RAMP_BANDS } from "../../internal/building-access/RAMP_BANDS";
 import { RAMP_LANDING } from "../../internal/building-access/RAMP_LANDING";
 import { RAMP_UNITS } from "../../internal/building-access/RAMP_UNITS";
@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeRamp {
    * `mass`.
    */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = RAMP_UNITS;
 
   /**
@@ -73,6 +73,6 @@ export namespace AutoMovieArchetypeRamp {
    * Accepts slope 1:20?1:12, rise 0.15?0.76 m, width 0.915?1.2 m and mass
    * 200?600 kg, including both ends.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     RAMP_BANDS;
 }

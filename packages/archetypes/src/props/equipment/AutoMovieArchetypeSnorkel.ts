@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SNORKEL_BANDS } from "../../internal/handheld-accessories/SNORKEL_BANDS";
 import { SNORKEL_UNITS } from "../../internal/handheld-accessories/SNORKEL_UNITS";
 import { createSnorkelArchetype } from "../../internal/handheld-accessories/createSnorkelArchetype";
@@ -45,10 +45,10 @@ export namespace AutoMovieArchetypeSnorkel {
 
   /** Units for the tube's vertical rise and mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SNORKEL_UNITS;
 
   /** Staging bands for the rise and mass of one snorkel. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SNORKEL_BANDS;
 }

@@ -15,7 +15,6 @@ export namespace AutoMovieArchetypePendantLamp {
    * @param seed Numeric seed for omitted values. Omit it for a 1.4986 metre
    *   cord, a 0.381 metre shade diameter and a 0.2794 metre shade height.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypePendantLamp.IParams | undefined = undefined,

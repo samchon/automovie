@@ -28,7 +28,6 @@ export function profileMuleRecipe(
     },
     bands: MULE_RECIPE_BANDS,
     figures,
-    girth: (): number => figures.girth!,
     mass: figures.mass!,
     body: {
       ...HORSE_BODY,

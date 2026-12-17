@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { WOODEN_DUMMY_BANDS } from "../internal/training-apparatus/WOODEN_DUMMY_BANDS";
 import { WOODEN_DUMMY_MIDDLE_TO_LEG } from "../internal/training-apparatus/WOODEN_DUMMY_MIDDLE_TO_LEG";
 import { WOODEN_DUMMY_UNITS } from "../internal/training-apparatus/WOODEN_DUMMY_UNITS";
@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeWoodenDummy {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = WOODEN_DUMMY_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -87,6 +87,6 @@ export namespace AutoMovieArchetypeWoodenDummy {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     WOODEN_DUMMY_BANDS;
 }

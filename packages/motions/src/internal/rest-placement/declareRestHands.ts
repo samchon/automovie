@@ -16,16 +16,17 @@ export function declareRestHands(
   | IAutoMovieMotionHumanPartReachArm<"lowered" | "placed" | "end">
   | IAutoMovieMotionHumanPartReachBoth<"lowered" | "placed" | "end">
   | undefined {
-  if (left === "crossed" || right === "crossed")
+  if (left === "crossed")
     return AutoMovieMotionHumanBend.crossed({ folded: "placed" });
-  if (left !== "side" && right !== "side")
+  // The paired places name both hands, so `right` is never crossed alone.
+  if (left !== "side" && right !== "side" && right !== "crossed")
     return AutoMovieMotionHumanReach.both({
       left: declareRestArm("left", left, right),
       right: declareRestArm("right", right, left),
     });
   if (left !== "side")
     return AutoMovieMotionHumanReach.arm(declareRestArm("left", left, right));
-  if (right !== "side")
+  if (right !== "side" && right !== "crossed")
     return AutoMovieMotionHumanReach.arm(declareRestArm("right", right, left));
   return undefined;
 }

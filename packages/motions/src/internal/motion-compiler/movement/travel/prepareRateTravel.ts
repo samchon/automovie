@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieAngleRange,
   IAutoMovieMotionInterval,
   IAutoMovieMotionTravelRate,
 } from "@automovie/interface";
@@ -7,6 +8,7 @@ import type { IMovementRoot } from "../IMovementRoot";
 import type { MovementResult } from "../MovementResult";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementTravel } from "./IMovementTravel";
+import { prepareMovementReach } from "./prepareMovementReach";
 import type { IMovementRig } from "./prepareMovementRig";
 
 /** Degrees a second of one unit of rate. */
@@ -118,6 +120,10 @@ export function prepareRateTravel(
     return segment.turned + turn(segment, within);
   };
   const opening: number = value(span.start);
+  const at = (t: number): number => value(t) - opening;
+  const rates: number[] = segments.flatMap(({ from, to }): number[] => [from, to]);
+  const least: number = Math.min(...rates);
+  const greatest: number = Math.max(...rates);
   return {
     success: true,
     value: {
@@ -129,8 +135,21 @@ export function prepareRateTravel(
           start: span.start,
           end: span.end,
           settled: span.end,
-          range: null,
-          at: (t: number): number => value(t) - opening,
+          breaks: segments
+            .flatMap(({ start, seconds }): number[] => [start, start + seconds])
+            .filter((t): boolean => t > span.start && t < span.end),
+          at,
+          reach: (from: number, to: number): IAutoMovieAngleRange => {
+            const first: number = Math.max(span.start, Math.min(from, span.end));
+            const last: number = Math.max(span.start, Math.min(to, span.end));
+            // Rates of one sign turn the shaft one way. Others bound its turn.
+            return least >= 0 || greatest <= 0 || first === last
+              ? prepareMovementReach.hull([at(first), at(last)])
+              : {
+                  min: at(first) + least * (last - first),
+                  max: at(first) + greatest * (last - first),
+                };
+          },
         },
       ],
     },
@@ -147,7 +166,7 @@ export function prepareRateTravel(
     return (
       from * changing +
       (to - from) * seconds * blend +
-      to * Math.max(0, passed - seconds)
+      (to === 0 ? 0 : to * Math.max(0, passed - seconds))
     );
   }
 

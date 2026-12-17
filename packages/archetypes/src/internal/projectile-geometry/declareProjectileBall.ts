@@ -101,13 +101,7 @@ export function declareProjectileBall(
       )[kind],
       acoustic: "metal",
       ...(kind === "ball" ? {} : { rests: surface.surface }),
-      ...projectileFlight(
-        kind,
-        dimensions.choices.model as
-          | AutoMovieArchetypeProjectile.Model
-          | undefined,
-        diameter / 2,
-      ),
+      ...projectileFlight(kind, diameter / 2),
     },
   };
 }

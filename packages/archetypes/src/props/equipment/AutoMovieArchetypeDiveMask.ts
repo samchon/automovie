@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DIVE_MASK_BANDS } from "../../internal/wearable-geometry/DIVE_MASK_BANDS";
 import { DIVE_MASK_UNITS } from "../../internal/wearable-geometry/DIVE_MASK_UNITS";
 import { createDiveMaskArchetype } from "../../internal/wearable-geometry/createDiveMaskArchetype";
@@ -51,10 +51,10 @@ export namespace AutoMovieArchetypeDiveMask {
 
   /** Units of each dimension. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = DIVE_MASK_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     DIVE_MASK_BANDS;
 }

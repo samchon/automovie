@@ -1,4 +1,8 @@
-import { AutoMovieCoreAffordanceValidation } from "@automovie/core";
+import {
+  AutoMovieCoreAffordanceValidation,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMark,
@@ -6,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeMarks } from "../../core/AutoMovieArchetypeMarks";
 
 /** The marks of affordances. */
@@ -21,7 +24,12 @@ export function ofMarksArchetype(
     const frame: IAutoMovieTransform =
       placement === undefined
         ? affordance.frame
-        : AutoMovieArchetypeFrame.compose(placement, affordance.frame);
+        : AutoMovieCoreTransform.compose(placement, affordance.frame);
+    const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+      AutoMovieCoreRigidTransform.preparePoint({
+        position: frame.translation,
+        rotation: frame.rotation,
+      });
     const base: Omit<IAutoMovieMark, "shape"> = {
       path: `${path}/affordance/${affordance.id}`,
       kind: `affordance/${affordance.kind}`,
@@ -31,14 +39,10 @@ export function ofMarksArchetype(
       anchor: null,
     };
     function at(x: number, y: number, z: number): number[] {
-      const p: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(frame, {
-        x,
-        y,
-        z,
-      });
+      const p: IAutoMovieVector3 = place({ x, y, z });
       return [p.x, p.y, p.z];
     }
-    const out: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(frame, "y");
+    const out: IAutoMovieVector3 = AutoMovieCoreTransform.axis(frame, "y");
     marks.push({
       ...base,
       shape: {

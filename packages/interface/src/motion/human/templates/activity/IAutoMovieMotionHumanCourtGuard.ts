@@ -8,7 +8,9 @@ export interface IAutoMovieMotionHumanCourtGuard {
   opponent: string;
 
   /** A world point in metres, or a named site on a moving prop. */
-  protect: IAutoMovieVector3 | Required<IAutoMovieMotionFrameTargetSite>;
+  protect:
+    | IAutoMovieVector3
+    | (IAutoMovieMotionFrameTargetSite & { entity: string });
 
   /** Requested separation from the attacker toward the protected point, metres. */
   gap: number;

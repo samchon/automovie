@@ -24,7 +24,6 @@ export namespace AutoMovieArchetypeBed {
    * @param seed Numeric seed for free dimensions and the loose mattress size.
    *   Omit it for band midpoints and a single loose mattress.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeBed.IParams,

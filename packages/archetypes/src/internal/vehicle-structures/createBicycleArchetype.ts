@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
 import { AXLE } from "./AXLE";
 import { BICYCLE_BANDS } from "./BICYCLE_BANDS";
@@ -50,21 +49,8 @@ function declareBicycle(
     Record<AutoMovieArchetypeBicycle.Dimension, number>
   >;
   const radius: number = d.wheelDiameter / 2;
-  // The chain stay's run on the ground, from its length and its drop.
-  const stayRun: number = Math.sqrt(
-    BICYCLE_CHAINSTAY ** 2 - (radius - d.bottomBracket) ** 2,
-  );
   // The stem's rise above the horizontal, degrees.
   const rise: number = 90 - d.headAngle + BICYCLE_STEM_RISE;
-  // The fork's length along the steering axis, which stands its wheel on the ground.
-  const head: number = d.headAngle * AutoMovieArchetypeUnits.DEGREE;
-  const fork: number =
-    (d.bottomBracket +
-      d.saddleHeight * Math.sin(d.seatAngle * AutoMovieArchetypeUnits.DEGREE) -
-      d.stem * Math.sin(rise * AutoMovieArchetypeUnits.DEGREE) +
-      d.forkOffset * Math.cos(head) -
-      radius) /
-    Math.sin(head);
 
   const bracket: IAutoMovieModelAnchor = {
     part: null,
@@ -96,18 +82,33 @@ function declareBicycle(
     [
       "chain-stay",
       bracket,
-      { part: null, offset: { y: radius, z: -stayRun } },
+      // Back at the axle's height until the stay's length from the bracket.
+      {
+        part: null,
+        cast: {
+          from: { part: null, offset: { y: radius } },
+          toward: { x: 0, y: 0, z: -1 },
+          stop: { distance: BICYCLE_CHAINSTAY, from: bracket },
+        },
+      },
     ],
     ["seat-stay", cluster, { part: "chain-stay", align: { y: "max" } }],
     [
       "fork",
       steerer,
+      // Down beside the steering axis, the fork's offset ahead, to the axle's height.
       {
-        part: "stem",
-        align: { y: "min" },
-        axes: "model",
-        turn: { x: d.headAngle - 90 },
-        reach: { y: -fork, z: d.forkOffset },
+        part: null,
+        cast: {
+          from: {
+            part: "stem",
+            align: { y: "min" },
+            axes: "model",
+            turn: { x: d.headAngle + 90 },
+            reach: { z: -d.forkOffset },
+          },
+          stop: { plane: { part: null, offset: { y: radius } } },
+        },
       },
     ],
     ["stem", steerer, bars],

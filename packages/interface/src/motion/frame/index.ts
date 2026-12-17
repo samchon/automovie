@@ -5,6 +5,8 @@ export type * from "./IAutoMovieMotionFrameSample";
 export type * from "./IAutoMovieMotionFrameTarget";
 export type * from "./IAutoMovieMotionFrameTargetAimed";
 export type * from "./IAutoMovieMotionFrameTargetBetween";
+export type * from "./IAutoMovieMotionFrameTargetCentre";
+export type * from "./IAutoMovieMotionFrameTargetExtended";
 export type * from "./IAutoMovieMotionFrameTargetHeld";
 export type * from "./IAutoMovieMotionFrameTargetKept";
 export type * from "./IAutoMovieMotionFrameTargetLink";

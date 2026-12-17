@@ -1,47 +1,18 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { layQuadrupedEquipmentArchetype } from "../../internal/quadruped-anatomy/layQuadrupedEquipmentArchetype";
-import type { IQuadrupedEquipmentPlan } from "../../internal/quadruped-equipment/IQuadrupedEquipmentPlan";
-import { prepareQuadrupedEquipmentArchetype } from "../../internal/quadruped-equipment/prepareQuadrupedEquipmentArchetype";
-import { refusedArchetypeConstruction } from "../../internal/seeded-parameters/refusedArchetypeConstruction";
-import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-
 /**
- * A yoke and a pack frame laid on a quadruped's rest landmarks, every dimension
- * authored in metres.
+ * A yoke and a pack frame on a quadruped, every dimension authored in metres.
  *
  * The model faces `+Z` with its left on `+X`. The yoke is a crossbeam ahead of
  * the neck root with a U hook, `hitch`; the pack frame is two side pads on
  * rails joined by over-back crossbars, with a U hook on each side, `leftLoad`
  * and `rightLoad`. Bearing rails touch the neck or the flanks and carry each
- * frame, which otherwise keeps its authored clearance from the body and from
- * any extra body spheres the producer emits (`ISphere`). The geometry and the
- * hook contacts come from the same plan.
+ * frame, which otherwise keeps its authored clearance from the body and from a
+ * camel's hump.
  *
  * The assemblies claim no maker specification, measured fit, padding, pressure
  * distribution or load rating, and the caller supplies the body-plus-equipment
  * mass.
  */
 export namespace AutoMovieArchetypeQuadrupedEquipment {
-  /**
-   * One extra spherical body part the producer emits, in model metres; the
-   * equipment keeps its clearance from it.
-   */
-  export interface ISphere {
-    /** Identity of the emitted body sphere. */
-    readonly id: string;
-    /**
-     * Primitive sphere radius, positive finite metres.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly radius: number;
-    /** Primitive centre in the neutral model frame, metres. */
-    readonly centre: Readonly<IAutoMovieVector3>;
-  }
-
   /**
    * The affordance ids the equipment adds to a quadruped:
    *
@@ -166,68 +137,5 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
      * pad's length.
      */
     hook: IHook;
-  }
-
-  /**
-   * Add admitted yoke/pack geometry and their three possible real hook sites.
-   *
-   * @param builder The animal builder, whose caller supplies total
-   *   equipment-inclusive mass.
-   * @param rig Canonical +Z-forward rest landmarks of that animal.
-   * @param params Complete authored metre dimensions for each requested
-   *   assembly.
-   * @param archetype The producer identity reported by a parameter refusal.
-   * @param spheres Additional emitted body spheres, in neutral model metres;
-   *   defaults to an empty list and is copied during planning.
-   * @returns Completion or the invalid dimensions, rig fit or clearance findings.
-   *   A failed preflight leaves the builder untouched.
-   * @throws {Error} If the producer already used one of this equipment's part
-   *   identities.
-   */
-  export function lay(
-    builder: AutoMovieArchetypeBuilder<
-      Affordance,
-      AutoMovieArchetypeQuadrupedBody.Dimension
-    >,
-    rig: AutoMovieArchetypeQuadrupedBody.IRig,
-    params: IParams,
-    archetype: string,
-    spheres: readonly ISphere[] | undefined = undefined,
-  ): AutoMovieArchetype.IAdmission<undefined> {
-    return layQuadrupedEquipmentArchetype(
-      builder,
-      rig,
-      params,
-      archetype,
-      spheres,
-    );
-  }
-
-  /**
-   * Admit and plan complete authored equipment without mutating a builder.
-   *
-   * @param rig Neutral body landmarks and dimensions, metres.
-   * @param params Complete authored assemblies; absence plans no parts.
-   * @param archetype Producer identity used by actionable refusals.
-   * @param spheres Additional body spheres in neutral model metres; defaults to
-   *   an empty list, distinct from the ordinary rig envelope.
-   * @returns A fixed-size equipment plan with independent additional-sphere
-   *   copies, ready for one or more independent emissions.
-   *   Invalid assembly dimensions, sphere radii or body clearance leave no plan.
-   */
-  export function prepare(
-    rig: AutoMovieArchetypeQuadrupedBody.IRig,
-    params: IParams,
-    archetype: string,
-    spheres: readonly ISphere[] | undefined = undefined,
-  ): AutoMovieArchetype.IAdmission<IQuadrupedEquipmentPlan> {
-    const prepared: AutoMovieArchetype.IAdmission<IQuadrupedEquipmentPlan> =
-      prepareQuadrupedEquipmentArchetype(rig, params, archetype, spheres);
-    return prepared.success
-      ? prepared
-      : {
-          ...refusedArchetypeConstruction(prepared.errors),
-          warnings: prepared.warnings,
-        };
   }
 }

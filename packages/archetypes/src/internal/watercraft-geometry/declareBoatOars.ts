@@ -8,15 +8,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
-import { BOAT_OARS_ARC } from "./BOAT_OARS_ARC";
+import { BOAT_OARLOCK_SWEEP } from "./BOAT_OARLOCK_SWEEP";
 import { BOAT_OARS_BLADE_PAINT } from "./BOAT_OARS_BLADE_PAINT";
+import { BOAT_OARS_CLEAR } from "./BOAT_OARS_CLEAR";
 import { BOAT_OARS_GRIP } from "./BOAT_OARS_GRIP";
 import { BOAT_OARS_HANDLE } from "./BOAT_OARS_HANDLE";
+import { BOAT_OARS_INBOARD } from "./BOAT_OARS_INBOARD";
 import { BOAT_OARS_LOOM } from "./BOAT_OARS_LOOM";
+import { BOAT_OARS_RATIO } from "./BOAT_OARS_RATIO";
 import { BOAT_OARS_THICKNESS } from "./BOAT_OARS_THICKNESS";
 import { BOAT_OARS_WOOD } from "./BOAT_OARS_WOOD";
-import type { IBoatOarsGeometry } from "./IBoatOarsGeometry";
-import { geometryBoatOars } from "./geometryBoatOars";
+import { BOAT_RECIPE_LOCK } from "./BOAT_RECIPE_LOCK";
 
 /** The oars' share of a boat's declaration. */
 export type BoatOars = Pick<
@@ -31,7 +33,9 @@ export type BoatOars = Pick<
 export function declareBoatOars(
   d: Readonly<Record<AutoMovieArchetypeBoat.Dimension, number>>,
 ): BoatOars {
-  const g: IBoatOarsGeometry = geometryBoatOars(d);
+  const inboard: number = d.beam / 2 + BOAT_OARS_INBOARD;
+  const outboard: number = inboard * BOAT_OARS_RATIO - inboard;
+  const root: number = outboard - d.bladeLength;
   const wood = { color: BOAT_OARS_WOOD, surface: "wood" } as const;
   const sides = (
     [
@@ -41,17 +45,25 @@ export function declareBoatOars(
   ).map(([side, sign]) => {
     const lock: IAutoMovieModelAnchor = {
       part: null,
-      offset: { x: (sign * g.span) / 2, y: g.pivot },
+      offset: {
+        x: (sign * d.beam) / 2,
+        y: d.depth - d.draft + BOAT_RECIPE_LOCK,
+      },
     };
     return {
       side,
       sign,
       lock,
-      // A place along the oar, metres outboard of the lock.
-      along: (outboard: number): IAutoMovieModelAnchor => ({
+      // A place along the oar, metres outboard of the lock. The oar is lowered
+      // until the blade's upper root corner meets the water.
+      along: (distance: number): IAutoMovieModelAnchor => ({
         ...lock,
-        turn: { z: -sign * g.rest },
-        reach: { x: sign * outboard },
+        until: {
+          about: { x: 0, y: 0, z: -sign },
+          point: { x: sign * root, y: d.bladeWidth / 2, z: 0 },
+          plane: { part: null },
+        },
+        reach: { x: sign * distance },
       }),
     };
   });
@@ -62,8 +74,8 @@ export function declareBoatOars(
         shape: {
           type: "strut",
           radius: BOAT_OARS_LOOM / 2,
-          from: along(BOAT_OARS_GRIP - g.inboard),
-          to: along(g.outboard - d.bladeLength),
+          from: along(BOAT_OARS_GRIP - inboard),
+          to: along(root),
         },
         ...wood,
       },
@@ -72,8 +84,8 @@ export function declareBoatOars(
         shape: {
           type: "strut",
           radius: BOAT_OARS_HANDLE / 2,
-          from: along(-g.inboard),
-          to: along(BOAT_OARS_GRIP - g.inboard),
+          from: along(-inboard),
+          to: along(BOAT_OARS_GRIP - inboard),
         },
         ...wood,
       },
@@ -90,7 +102,7 @@ export function declareBoatOars(
     ]),
     connections: sides.map(
       ({ side, sign, along }): IAutoMovieModelConnection => ({
-        parent: along(g.outboard),
+        parent: along(outboard),
         child: {
           part: `blade-${side}`,
           align: { x: sign > 0 ? "max" : "min" },
@@ -113,7 +125,7 @@ export function declareBoatOars(
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          travel: BOAT_OARS_ARC.catch,
+          travel: BOAT_OARLOCK_SWEEP,
           carries: [],
         },
         {
@@ -126,26 +138,52 @@ export function declareBoatOars(
               along: { x: sign, y: 0, z: 0 },
             },
           },
-          travel: g.clear,
+          // It lifts until the blade's lower tip corner stands clear.
+          travel: {
+            point: {
+              part: `blade-${side}`,
+              align: { x: sign > 0 ? "max" : "min", y: "min" },
+            },
+            plane: { part: null, offset: { y: BOAT_OARS_CLEAR } },
+          },
           carries: [`oar-${side}`, `grip-${side}`, `blade-${side}`],
           rides: `${side}Oarlock`,
         },
       ],
     ),
-    sites: sides.map(
-      ({ side }): IAutoMovieModelSite<AutoMovieArchetypeBoat.Affordance> => ({
-        id: `${side}Handle`,
-        kind: "handle",
-        symmetry: "round",
-        at: {
-          part: `grip-${side}`,
-          axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
+    sites: sides.flatMap(
+      ({
+        side,
+        sign,
+      }): IAutoMovieModelSite<AutoMovieArchetypeBoat.Affordance>[] => [
+        {
+          id: `${side}Handle`,
+          kind: "handle",
+          symmetry: "round",
+          at: {
+            part: `grip-${side}`,
+            axes: "model",
+            facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
+          },
+          grip: "power",
+          aperture: BOAT_OARS_HANDLE,
+          length: BOAT_OARS_GRIP,
         },
-        grip: "power",
-        aperture: BOAT_OARS_HANDLE,
-        length: BOAT_OARS_GRIP,
-      }),
+        {
+          id: `${side}BladeTip`,
+          kind: "surface",
+          at: {
+            part: `blade-${side}`,
+            align: { x: sign > 0 ? "max" : "min" },
+            facing: {
+              out: { x: sign, y: 0, z: 0 },
+              along: { x: 0, y: 0, z: 1 },
+            },
+          },
+          width: BOAT_OARS_THICKNESS,
+          depth: d.bladeWidth,
+        },
+      ],
     ),
   };
 }

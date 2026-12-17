@@ -8,10 +8,9 @@ import type { IHumanScalpBinding } from "../hair-surface/IHumanScalpBinding";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
 import { prepareHumanScalpSurface } from "../hair-surface/prepareHumanScalpSurface";
 import type { IHumanScalpHair } from "./IHumanScalpHair";
-import type { IHumanScalpLayout } from "./IHumanScalpLayout";
 import { isHumanHairlineShaped } from "./isHumanHairlineShaped";
 import { listHumanScalpHairRefusals } from "./listHumanScalpHairRefusals";
-import { prepareHumanScalpHair } from "./prepareHumanScalpHair";
+import { prepareHumanDrapedHair } from "./prepareHumanDrapedHair";
 import { shapeHumanHairline } from "./shapeHumanHairline";
 
 const DEGREE: number = Math.PI / 180;
@@ -19,11 +18,8 @@ const DEGREE: number = Math.PI / 180;
 /**
  * Cut one authored hair on a generated head, for every consumer of it.
  *
- * The crop keeps the R4 pilot's swept allocation. ESTIMATE for the short
- * cut: combed hair lies flatter and more aligned, so it emerges at 4 to 20
- * degrees with a 15 degree half spread around the styled direction. A draped
- * cut takes only the roots, width and hairline of these layouts and combs over
- * the head's own skin.
+ * ESTIMATE: 1,601 cards 18 mm wide over 128 azimuth cells, the allocation whose
+ * coverage the crop pilot inspected.
  *
  * The indexes of the head live only during the call. The guides outlive them.
  *
@@ -43,47 +39,28 @@ export function prepareHumanHeadHair(
   if (hair.length === 0) return null;
   if (!isHumanHairlineShaped(hair.hairline))
     throw new Error("Expected an admitted hairline.");
-  // The round planar cuts read no cranium, so index it on first use.
-  let solid: IHumanHairCranium | undefined;
-  function cranium(): IHumanHairCranium {
-    solid ??= prepareHumanHairCranium(skin);
-    return solid;
-  }
+  const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
   const line: typeof boundary = hair.hairline === "round"
     ? boundary
-    : shapeHumanHairline(hair.hairline, boundary, cranium().height);
-  let surface: IHumanScalpBinding | undefined = prepareHumanScalpSurface(
+    : shapeHumanHairline(hair.hairline, boundary, cranium.height);
+  let binding: IHumanScalpBinding | undefined = prepareHumanScalpSurface(
     skin,
     line,
   );
-  const short: boolean = hair.style === "short";
-  const layout: IHumanScalpLayout = {
-    rings: 24,
-    sectors: 128,
-    width: 0.018,
-    rise: (short ? 20 : 25) * DEGREE,
-    sweep: {
-      boundary: line,
-      minimumRise: 4 * DEGREE,
-      turn: (short ? 0 : 30) * DEGREE,
-      spread: (short ? 15 : 50) * DEGREE,
-    },
-  };
-  const result: IHumanScalpHair | null = prepareHumanScalpHair(
+  const result: IHumanScalpHair = prepareHumanDrapedHair(
     {
-      generation: surface.generation,
+      generation: binding.generation,
       sample: (
         a: number,
         t: number,
       ): ReturnType<IHumanScalpBinding["sample"]> =>
-        surface!.sample(a, t),
+        binding!.sample(a, t),
     },
-    hair,
-    layout,
     cranium,
+    hair,
+    { count: 1601, sectors: 128, width: 0.018, boundary: line },
   );
-  surface = undefined;
-  solid = undefined;
+  binding = undefined;
   return result;
 }
 

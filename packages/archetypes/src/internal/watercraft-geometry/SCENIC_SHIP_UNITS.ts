@@ -1,11 +1,12 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeScenicShip } from "../../vehicles/water/AutoMovieArchetypeScenicShip";
 
 /**
  * SI units for the recorded staging dimensions.
  */
 export const SCENIC_SHIP_UNITS: Readonly<
-  Record<AutoMovieArchetypeScenicShip.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeScenicShip.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   beam: "m",

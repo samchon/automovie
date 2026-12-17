@@ -3,11 +3,13 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanSignature,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFootSockets } from "../internal/foot-support/prepareHumanFootSockets";
 import { HUMAN_SIGNATURE_CONTACT } from "../internal/human-signature/HUMAN_SIGNATURE_CONTACT";
 import { HUMAN_SIGNATURE_HELD } from "../internal/human-signature/HUMAN_SIGNATURE_HELD";
 import { HUMAN_SIGNATURE_SLIDE } from "../internal/human-signature/HUMAN_SIGNATURE_SLIDE";
@@ -208,6 +210,21 @@ export namespace AutoMovieMotionHumanSignature {
     reader: IAutoMovieMotionHumanSignature.IReader,
   ): (t: number) => IAutoMovieVector3 {
     return prepareHumanSignatureCentre(reader);
+  }
+
+  /**
+   * A displayed foot's heel, ball and toe sockets.
+   *
+   * @param body The performer's body.
+   * @param side The foot.
+   * @returns The reader of the three sockets from displayed bones, world metres,
+   *   heel first.
+   */
+  export function prepareFootSockets(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+  ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanFoot.ISocket[] {
+    return prepareHumanFootSockets(body, side);
   }
 
   /** The lowest sole socket of a foot, world metres. */

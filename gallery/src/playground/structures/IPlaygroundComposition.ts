@@ -1,8 +1,8 @@
-import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
+  IAutoMovieMotionHumanCueTrack,
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
@@ -26,7 +26,7 @@ import type { IPlaygroundOcean, IPlaygroundWaterLaw } from "./IPlaygroundWaterLa
 export interface IPlaygroundComposition {
   /**
    * The format's version: 1 has people only, 2 adds `objects`, and 3 adds
-   * authored impulses. `PlaygroundAddress` reads all three.
+   * authored impulses and garments. `PlaygroundAddress` reads all three.
    */
   version: 1 | 2 | 3;
 
@@ -44,6 +44,12 @@ export interface IPlaygroundComposition {
    * absent.
    */
   objects?: IPlaygroundComposition.IObject[];
+
+  /**
+   * The sewn garments the performers wear, each cut to its wearer's measures;
+   * none when absent.
+   */
+  garments?: IPlaygroundComposition.IGarment[];
 
   /** Entity laws for a scene with no human chain. */
   entityMotion?: IPlaygroundComposition.IEntityMotion;
@@ -66,7 +72,12 @@ export interface IPlaygroundComposition {
    * `IAutoMovieMotionTrajectory.IPlan.instants`, and any its support adds) as the
    * track `<subject>:trajectory`.
    */
-  cues?: Readonly<Record<string, readonly IPlaygroundComposition.ICue[]>>;
+  cues?: Readonly<
+    Record<
+      string,
+      readonly IPlaygroundComposition.ICue[] | IAutoMovieMotionHumanCueTrack
+    >
+  >;
 }
 export namespace IPlaygroundComposition {
   /** A finite view of entity plans, including plans that run indefinitely. */
@@ -84,7 +95,19 @@ export namespace IPlaygroundComposition {
     water?: IPlaygroundWaterLaw[];
 
     /** One projected cloth surface on the study clock. */
-    cloth?: IClothExchange | ITrouserBend | ITrouserLift;
+    cloth?: IClothExchange;
+  }
+
+  /** One garment cut for a performer, worn from the film's start. */
+  export interface IGarment {
+    /** The garment's subject id, unique among the objects and performers. */
+    subject: string;
+
+    /** What is cut. */
+    kind: "trousers";
+
+    /** The wearing performer's subject id. */
+    wearer: string;
   }
 
   /** One named instant of a cue track. */
@@ -282,18 +305,18 @@ export namespace IPlaygroundComposition {
 
   /**
    * A costume piece fitted to its wearer (`createArmour`): the object is built
-   * with the wearer's own body measure and worn where
-   * `AutoMovieArchetypeArmour.assembleCostumeArmour` binds it on that body, so
-   * another body in a take gets its own fit. Every fitted piece of one wearer
-   * is bound together, at most one per slot. A piece split over several bones
-   * (a gauntlet's fingers) is refused, since one object places one model.
+   * with the wearer's own body measure and seated on the body part its kind
+   * covers (`AutoMovieArchetypeArmour.bone`, `AutoMovieMotionProp.wear`), so
+   * another body in a take gets its own fit. A wearer takes one fitted piece a
+   * bone. A piece split over several bones (a gauntlet's fingers) is refused,
+   * since one object places one model.
    */
   export interface IWornFitted {
     /** The wearer's subject id. */
     subject: string;
 
-    /** The body part it covers (`AutoMovieArchetypeArmour.IAssemblySlot`). */
-    slot: AutoMovieArchetypeArmour.IAssemblySlot;
+    /** The limb a limb piece covers; the left one when absent. */
+    side?: "left" | "right";
   }
 
   /** An object worn at an offset on a bone. */
@@ -427,20 +450,6 @@ export namespace IPlaygroundComposition {
     subject: string;
     capsule: string;
     velocity: IAutoMovieVector3;
-  }
-
-  /** Bend the left knee of the supported cut, in degrees from vertical. */
-  export interface ITrouserBend {
-    name: "AutoMovieMotionGarmentPose.prepare";
-    subject: string;
-    bend: number;
-  }
-
-  /** Raise the entire supported cut, in metres. */
-  export interface ITrouserLift {
-    name: "AutoMovieMotionGarmentPose.carry";
-    subject: string;
-    lift: number;
   }
 
   interface IRowingTiming {

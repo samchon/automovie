@@ -2,19 +2,20 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createCarriageArchetype } from "../../internal/wheeled-carriages/createCarriageArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
-/** Canonical producer and authoring contract for Carriage. */
+/** A closed horse-drawn carriage, a brougham. */
 export namespace AutoMovieArchetypeCarriage {
   /**
    * Enclosed passenger carriage.
    *
-   * The front axle steers the forward pole and the doors articulate
-   * independently. The interior seat and side apertures serve boarding.
+   * A closed body with a seat stands between the rear wheels behind the box.
+   * Each side has a hinged door, and the pole turns with the front axle.
    *
-   * @param params The scene identity and the dimensions and catalogue choices
-   *   this carrier admits.
-   * @param seed Resolves omitted settings.
-   * @returns The digital model and its contacts, or the independent findings
-   *   for the selected catalogue profile.
+   * @param params The model's id, which read brougham, and any free dimension
+   *   the author fixes.
+   * @param seed Draws every choice and dimension left free; absent, the first
+   *   model and the middle of each band.
+   * @returns The model with its contact sites, or a finding for each refused
+   *   value.
    */
   export function create(
     params: AutoMovieArchetypeCarriage.IParams | undefined = undefined,
@@ -33,8 +34,8 @@ export namespace AutoMovieArchetypeCarriage {
   export type Model = "brewster" | "minerStevens" | "peters";
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The carriage's dimensions, metres and the mass in kilograms, each as
+   * `AutoMovieArchetypeCart.Dimension` documents it.
    */
   export type Dimension =
     | "frontWheelDiameter"
@@ -47,19 +48,19 @@ export namespace AutoMovieArchetypeCarriage {
 
   /**
    * The carts' shared affordance ids, documented on
-   * `AutoMovieArchetypeCart.Affordance`. This producer builds `box`,
-   * `coupling`, `drawbarPitch`, `frontAxle`, `frontLeftSpin`, `frontRightSpin`,
+   * `AutoMovieArchetypeCart.Affordance`. A carriage has `box`, `coupling`,
+   * `drawbarPitch`, `frontAxle`, `frontLeftSpin`, `frontRightSpin`,
    * `rearLeftSpin`, `rearRightSpin`, `leftDoor`, `rightDoor`, `leftAperture`,
-   * `rightAperture` and `seat`.
+   * `rightAperture`, `leftLineGrip`, `rightLineGrip` and `seat`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
-  /** The model identity, dimensions and this form's catalogue choices. */
+  /** The model's id, its free dimensions and which brougham. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
     "id" | "wheelbase" | "mass"
   > {
-    /** A model from this form's catalogue. */
+    /** Which read brougham; drawn from the seed when absent. */
     model?: Model;
   }
 }

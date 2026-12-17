@@ -40,7 +40,7 @@ function declareCarriage(
 ): ICartForm[] {
   const { hubs, floor, seat, box, door, pole, lock } =
     AutoMovieArchetypeCart.CARRIAGE;
-  const { apart, ahead: hands } = AutoMovieArchetypeCart.BOX_HANDS;
+  const { apart, ahead: reach } = AutoMovieArchetypeCart.BOX_HANDS;
   const track: number = d.width - hubs;
   const front: number = d.frontWheelDiameter / 2;
   // The body runs from the rear to behind the front wheels' reach, between the
@@ -149,8 +149,8 @@ function declareCarriage(
           width: door.width,
           height: door.height,
         })),
-        // The driver's two rein hands, ahead of the box at the elbow's height;
-        // a team's reins run from the bits to them.
+        // A team's reins run from the bits to these grips, ahead of the box at
+        // the elbow's height.
         ...CART_SIDES.map(({ side, sign }) => ({
           id: `${side}LineGrip` as const,
           kind: "rein" as const,
@@ -159,7 +159,7 @@ function declareCarriage(
             ...placeCart(
               (sign * apart) / 2,
               box + AutoMovieArchetypeCart.REST.elbow,
-              d.wheelbase + 0.225 + hands,
+              d.wheelbase + 0.225 + reach,
             ),
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },

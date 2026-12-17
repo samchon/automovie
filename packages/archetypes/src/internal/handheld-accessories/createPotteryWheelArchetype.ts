@@ -1,15 +1,17 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypePotteryWheel } from "../../props/household/AutoMovieArchetypePotteryWheel";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypePotteryWheel } from "../../props/household/AutoMovieArchetypePotteryWheel";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { POTTERY_WHEEL_SIZE } from "./POTTERY_WHEEL_SIZE";
 
+/** The wheel head's thickness and the clay's solid foot, metres. */
+const LAYER: number = 0.03;
+
+const CLAY: string = "#9c6b4a";
+
 /**
- * A potter's wheel: a wheel head turning on a stand, with a form of clay thrown
- * on it whose wall rises as the hands draw it up.
+ * A wheel head turning on a column, with a centred clay form whose wall rises.
+ *
+ * The column leaves room for a seated potter's legs on both sides.
  */
 export function createPotteryWheelArchetype(
   params: AutoMovieArchetypePotteryWheel.IParams = {},
@@ -17,113 +19,96 @@ export function createPotteryWheelArchetype(
   AutoMovieArchetypePotteryWheel.Affordance,
   AutoMovieArchetypePotteryWheel.Dimension
 > {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePotteryWheel.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "potteryWheel",
-      { height: "m", clay: "m", rise: "m", mass: "kg" },
-      undefined,
-    );
-  draw.derive("height", POTTERY_WHEEL_SIZE.height);
-  draw.derive("clay", POTTERY_WHEEL_SIZE.clay);
-  draw.derive("rise", POTTERY_WHEEL_SIZE.rise);
-  draw.derive("mass", POTTERY_WHEEL_SIZE.mass);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypePotteryWheel.Affordance,
-    AutoMovieArchetypePotteryWheel.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id ?? "potteryWheel",
-    name: "potter's wheel",
-    material: "steel",
-    draw,
-  });
-  const top: number = POTTERY_WHEEL_SIZE.height;
-  // A column under the head, so a seated potter's legs straddle it.
-  builder.rod(
-    "stand",
-    0.06,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, top - 0.03, 0),
-    {
-      color: "#5b6168",
-    },
+  const { height, head, clay, wall, start, rise, mass } = POTTERY_WHEEL_SIZE;
+  const stand = { part: "stand", align: { y: "max" } } as const;
+  const lump = { part: "lump", align: { y: "max" } } as const;
+  const rim = { part: "wall", align: { y: "max" } } as const;
+  return readArchetypeOperation(
+    AutoMovieArchetype.compile({
+      id: params.id,
+      name: "potter's wheel",
+      dimensions: {
+        family: "potteryWheel",
+        values: { height, clay, rise, mass },
+        choices: {},
+        bands: {},
+        figures: {},
+        units: { height: "m", clay: "m", rise: "m", mass: "kg" },
+      },
+      parts: [
+        {
+          id: "stand",
+          shape: { type: "cylinder", radius: 0.06, height: height - LAYER },
+          color: "#5b6168",
+        },
+        {
+          id: "head",
+          shape: { type: "cylinder", radius: head / 2, height: LAYER },
+          color: "#8a8f94",
+        },
+        {
+          id: "lump",
+          shape: { type: "cylinder", radius: clay, height: LAYER },
+          color: CLAY,
+        },
+        {
+          id: "wall",
+          shape: { type: "cylinder", radius: clay, height: start - LAYER },
+          color: CLAY,
+        },
+      ],
+      connections: [
+        {
+          parent: { part: null },
+          child: { part: "stand", align: { y: "min" } },
+        },
+        { parent: stand, child: { part: "head", align: { y: "min" } } },
+        {
+          parent: { part: "head", align: { y: "max" } },
+          child: { part: "lump", align: { y: "min" } },
+        },
+        { parent: lump, child: { part: "wall", align: { y: "min" } } },
+      ],
+      joints: [
+        {
+          id: "head",
+          kind: "crank",
+          at: { ...stand, offset: { y: LAYER } },
+          carries: ["head"],
+        },
+        {
+          id: "raise",
+          kind: "slider",
+          at: {
+            ...lump,
+            offset: { y: start - LAYER },
+            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+          },
+          travel: rise,
+          carries: ["wall"],
+        },
+      ],
+      sites: [
+        {
+          id: "outside",
+          kind: "socket",
+          at: {
+            ...rim,
+            offset: { z: clay },
+            facing: { out: { x: 0, y: 0, z: 1 } },
+          },
+        },
+        {
+          id: "inside",
+          kind: "socket",
+          at: {
+            ...rim,
+            offset: { z: clay - wall },
+            facing: { out: { x: 0, y: 0, z: -1 } },
+          },
+        },
+      ],
+      physics: { mass, material: "steel" },
+    }),
   );
-  builder.rod(
-    "head",
-    POTTERY_WHEEL_SIZE.head / 2,
-    AutoMovieCoreVector3.create(0, top - 0.03, 0),
-    AutoMovieCoreVector3.create(0, top, 0),
-    {
-      color: "#8a8f94",
-    },
-  );
-  builder.rod(
-    "lump",
-    POTTERY_WHEEL_SIZE.clay,
-    AutoMovieCoreVector3.create(0, top, 0),
-    AutoMovieCoreVector3.create(0, top + 0.03, 0),
-    {
-      color: "#9c6b4a",
-    },
-  );
-  builder.rod(
-    "wall",
-    POTTERY_WHEEL_SIZE.clay,
-    AutoMovieCoreVector3.create(0, top + 0.03, 0),
-    AutoMovieCoreVector3.create(0, top + POTTERY_WHEEL_SIZE.start, 0),
-    {
-      color: "#9c6b4a",
-    },
-  );
-  builder.affordance({
-    id: "head",
-    kind: "crank",
-    extent: null,
-    parts: ["head"],
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, top, 0),
-    ),
-  });
-  builder.affordance({
-    id: "raise",
-    kind: "slider",
-    extent: null,
-    travel: POTTERY_WHEEL_SIZE.rise,
-    parts: ["wall"],
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, top + POTTERY_WHEEL_SIZE.start, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-  });
-  builder.affordance({
-    id: "outside",
-    kind: "socket",
-    rides: "raise",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        0,
-        top + POTTERY_WHEEL_SIZE.start,
-        POTTERY_WHEEL_SIZE.clay,
-      ),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "inside",
-    kind: "socket",
-    rides: "raise",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        0,
-        top + POTTERY_WHEEL_SIZE.start,
-        POTTERY_WHEEL_SIZE.clay - POTTERY_WHEEL_SIZE.wall,
-      ),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  return builder.build(POTTERY_WHEEL_SIZE.mass);
 }

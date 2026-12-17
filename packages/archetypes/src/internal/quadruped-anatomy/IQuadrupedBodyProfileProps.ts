@@ -30,9 +30,4 @@ export interface IQuadrupedBodyProfileProps {
    * Authored display colors; no photometric measurement is implied.
    */
   colors: Readonly<IQuadrupedProportionsColors>;
-
-  /**
-   * Admitted instance height in metres, defaulting to the reference height.
-   */
-  withersHeight?: number;
 }

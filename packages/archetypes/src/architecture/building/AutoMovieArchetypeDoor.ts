@@ -1,8 +1,10 @@
-import type { IAutoMovieHingeResistance } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieHingeResistance,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CREATE_DOOR_MEASURES_BREAKING } from "../../internal/building-openings/CREATE_DOOR_MEASURES_BREAKING";
 import { CREATE_DOOR_MEASURES_HARDWARE } from "../../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
 import { CREATE_DOOR_MEASURES_KINDS } from "../../internal/building-openings/CREATE_DOOR_MEASURES_KINDS";
@@ -148,7 +150,7 @@ export namespace AutoMovieArchetypeDoor {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = DOOR_UNITS;
 
   /** The leaf's nominal widths, ANSI/SDI A250.8's. */
@@ -237,7 +239,7 @@ export namespace AutoMovieArchetypeDoor {
   export const BANDS: Readonly<
     Record<
       Hardware | "sliding",
-      Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>
+      Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>
     >
   > = DOOR_BANDS;
 

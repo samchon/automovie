@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SMOKING_CIGARETTE_SOURCE } from "./SMOKING_CIGARETTE_SOURCE";
 import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
 import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
@@ -8,7 +9,7 @@ import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
  * The band of each free dimension, by kind; a lighter's are its model's.
  */
 export const SMOKING_PROP_DRAW_BANDS: Readonly<
-  Record<SmokingPropDrawKind, Readonly<Partial<Record<SmokingPropDrawDimension, IAutoMovieArchetypeBand>>>>
+  Record<SmokingPropDrawKind, Readonly<Partial<Record<SmokingPropDrawDimension, IAutoMovieModelBand>>>>
 > = {
   cigarette: {
     length: AutoMovieArchetypeBand.metres(

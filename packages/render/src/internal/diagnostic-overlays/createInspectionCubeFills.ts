@@ -24,6 +24,5 @@ export function createInspectionCubeFills(
     );
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.frustumCulled = false;
-  mesh.renderOrder = Number.MAX_SAFE_INTEGER - 1;
   return mesh;
 }

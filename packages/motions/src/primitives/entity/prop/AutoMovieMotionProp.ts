@@ -5,8 +5,11 @@ import type {
   IAutoMovieMotionHumanPrecisionDeck,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
+  IAutoMovieMotionMateSegment,
   IAutoMovieMotionMovement,
+  IAutoMovieMotionMovementDrawn,
   IAutoMovieMotionMovementEntity,
+  IAutoMovieMotionMovementLine,
   IAutoMovieMotionMovementMate,
   IAutoMovieMotionMovementRigid,
   IAutoMovieMotionProp,
@@ -25,7 +28,8 @@ import type {
 
 /**
  * Props that move by themselves: their own joints, a roll, a slide, a fall, a
- * break, the wind, and the bodies a released ball strikes.
+ * break, the wind, and the bodies a released ball strikes. A {@link line} runs
+ * between other things and a {@link drag} follows one.
  */
 export namespace AutoMovieMotionProp {
   /** A rigid entity and what it is let go with. */
@@ -105,6 +109,9 @@ export namespace AutoMovieMotionProp {
 
     /** The film second it breaks, or the source's cue, such as `landing`. */
     time: IAutoMovieMotionRigidBreak["time"];
+
+    /** The movement that publishes the cue; the source when absent. */
+    by?: IAutoMovieMotionMovement;
 
     /** The source geometry in its model frame. */
     geometry: IFractureGeometry;
@@ -212,23 +219,17 @@ export namespace AutoMovieMotionProp {
    * The pieces keep the place they break in. Publishes `fracture`.
    */
   export function fracture(props: IFracture): IAutoMovieMotionMovementRigid {
-    const { source, time, geometry } = props;
-    return {
-      type: "rigid",
-      bodies: [],
-      breaks: { source, time, ...geometry, held: true },
-    };
+    return { type: "rigid", bodies: [], breaks: { ...broken(props), held: true } };
   }
 
   /** Break a prop and drop its pieces from rest onto a level floor. */
   export function fractureFall(props: IFractureFall): IAutoMovieMotionMovementRigid {
-    const { source, time, geometry, end, floor, friction } = props;
     return {
       type: "rigid",
       bodies: [],
-      breaks: { source, time, ...geometry },
-      planes: [level(floor, friction)],
-      end,
+      breaks: broken(props),
+      planes: [level(props.floor, props.friction)],
+      end: props.end,
     };
   }
 
@@ -236,13 +237,12 @@ export namespace AutoMovieMotionProp {
   export function fractureSeparate(
     props: IFractureSeparation,
   ): IAutoMovieMotionMovementRigid {
-    const { source, time, geometry, end, floor, friction, velocities } = props;
     return {
       type: "rigid",
       bodies: [],
-      breaks: { source, time, ...geometry, velocities },
-      planes: [level(floor, friction)],
-      end,
+      breaks: { ...broken(props), velocities: props.velocities },
+      planes: [level(props.floor, props.friction)],
+      end: props.end,
     };
   }
 
@@ -478,6 +478,45 @@ export namespace AutoMovieMotionProp {
     hip: IAutoMovieMotionHumanSheath.IHang,
   ): IAutoMovieMotionMovementMate {
     return { type: "mate", seat: { type: "hip", body, ...hip } };
+  }
+
+  /**
+   * Wear a piece on the body part it covers, so it rides that bone: a helmet on
+   * the head, a greave on the lower leg, a gauntlet whose fingers close with the
+   * hand.
+   */
+  export function wear(
+    props: Omit<IAutoMovieMotionMateSegment, "type">,
+  ): IAutoMovieMotionMovementMate {
+    return { type: "mate", seat: { type: "segment", ...props } };
+  }
+
+  /**
+   * Draw a strap, rope or cord taut between things that move on their own: a
+   * trace from the collar to the single tree, a driving line from the bit
+   * through the terrets to the driver's hands, a lead from the halter to the
+   * leader's hand.
+   */
+  export function line(
+    props: Omit<IAutoMovieMotionMovementLine, "type">,
+  ): IAutoMovieMotionMovementLine {
+    return { type: "line", ...props };
+  }
+
+  /**
+   * Drag a load without wheels behind a moving entity: a harrow, a log, a
+   * sledge.
+   */
+  export function drag(
+    props: Omit<IAutoMovieMotionMovementDrawn, "type">,
+  ): IAutoMovieMotionMovementDrawn {
+    return { type: "drawn", ...props };
+  }
+
+  /** The source, its cue and its partition, as one break. */
+  function broken(props: IFracture): IAutoMovieMotionRigidBreak {
+    const { source, time, by, geometry } = props;
+    return { source, time, ...(by === undefined ? {} : { by }), ...geometry };
   }
 
   /** A level plane at a world height. */

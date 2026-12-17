@@ -1,13 +1,11 @@
-import type { IAutoMovieModelAnchor } from "@automovie/interface";
-
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeHorseCart } from "../../vehicles/land/AutoMovieArchetypeHorseCart";
+import { EQUINE_HARNESS_ESTIMATES } from "../equine-equipment/EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_SADDLE_BEHIND } from "../equine-equipment/EQUINE_SADDLE_BEHIND";
-import type { IEquineHarnessPlaces } from "../equine-equipment/IEquineHarnessPlaces";
-import { placeEquineHarness } from "../equine-equipment/placeEquineHarness";
 import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
 import { HORSE_GIRTH } from "../quadruped-anatomy/HORSE_GIRTH";
+import { HORSE_SHOULDER } from "../quadruped-anatomy/HORSE_SHOULDER";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { boxBetween } from "../vehicle-structures/boxBetween";
@@ -54,25 +52,27 @@ export function createHorseCartArchetype(
 
 /**
  * A body on the axle with a seat over it, two shafts reaching forward level at
- * the horse's tugs, a single tree for the traces and the driving lines' held
- * runs behind the terrets.
+ * the horse's tugs, and a single tree as wide as the barrel, level with the
+ * points of shoulder, for the traces. The driving lines' grips stand at elbow
+ * height above the seat, a third of the way from it to the single tree, which
+ * is an estimate.
  */
 function declareHorseCart(
   d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
 ): ICartForm[] {
-  const { COLORS, SHAFT_RADIUS, SINGLE_TREE } = AutoMovieArchetypeCart;
-  const horse: IEquineHarnessPlaces = placeEquineHarness({
-    body: HORSE_BODY,
-    withers: d.withersHeight,
-    girth: d.girth,
-  });
+  const { COLORS, LINE, REST, SHAFT_RADIUS, SINGLE_TREE } =
+    AutoMovieArchetypeCart;
+  const { terret } = EQUINE_HARNESS_ESTIMATES;
+  const back: number = HORSE_BODY.back * d.withersHeight;
+  const side: number = HORSE_BODY.section.across * d.girth;
+  const draft: number = HORSE_SHOULDER * d.withersHeight;
   const radius: number = d.wheelDiameter / 2;
   const half: number = d.track / 2 - 0.08;
   const seat: number = d.seatHeight;
   const edge: number = 0.15;
-  const tug: number = horse.hitch.y;
-  // The shafts pass either side of the barrel at its widest.
-  const shaft: number = horse.side + SHAFT_RADIUS;
+  // The tugs hang at the barrel's axis, and the shafts pass either side of it.
+  const tug: number = back - HORSE_BODY.section.along * d.girth;
+  const shaft: number = side + SHAFT_RADIUS;
   const tip: number = SINGLE_TREE + d.shaftLength;
   const coupling: number = tip - EQUINE_SADDLE_BEHIND;
   const paint = { color: COLORS.paint };
@@ -108,16 +108,16 @@ function declareHorseCart(
       parts: [
         ...parts,
         ...declareBars([
-          ...CART_SIDES.flatMap(({ side, sign }): IBarRow[] => [
+          ...CART_SIDES.flatMap(({ side: name, sign }): IBarRow[] => [
             {
-              id: `shaft-${side}`,
+              id: `shaft-${name}`,
               radius: SHAFT_RADIUS,
               from: placeCart(sign * shaft, tug, SINGLE_TREE),
               to: placeCart(sign * shaft, tug, tip),
               ...wood,
             },
             {
-              id: `strut-${side}`,
+              id: `strut-${name}`,
               radius: SHAFT_RADIUS,
               from: placeCart(sign * half, radius + 0.04, SINGLE_TREE),
               to: placeCart(sign * shaft, tug, SINGLE_TREE),
@@ -135,14 +135,14 @@ function declareHorseCart(
             id: "stay",
             radius: SHAFT_RADIUS / 2,
             from: placeCart(0, tug, SINGLE_TREE),
-            to: placeCart(0, horse.draft.y, SINGLE_TREE),
+            to: placeCart(0, draft, SINGLE_TREE),
             color: COLORS.metal,
           },
           {
             id: "single-tree",
             radius: SHAFT_RADIUS,
-            from: placeCart(-horse.draft.x, horse.draft.y, SINGLE_TREE),
-            to: placeCart(horse.draft.x, horse.draft.y, SINGLE_TREE),
+            from: placeCart(-side, draft, SINGLE_TREE),
+            to: placeCart(side, draft, SINGLE_TREE),
             ...wood,
           },
         ]),
@@ -174,14 +174,35 @@ function declareHorseCart(
           kind: "hook",
           at: { part: "single-tree", align: { y: "min" }, ...UPRIGHT },
         },
+        ...CART_SIDES.map(
+          ({ side: name, sign }) =>
+            ({
+              id: `${name}LineGrip`,
+              kind: "rein",
+              symmetry: "round",
+              at: {
+                ...placeCart(
+                  sign * terret.x,
+                  seat + REST.elbow,
+                  edge + (SINGLE_TREE - edge) / 3,
+                ),
+                facing: {
+                  out: { x: 0, y: 1, z: 0 },
+                  along: {
+                    to: placeCart(
+                      sign * terret.x,
+                      back + terret.rise,
+                      coupling,
+                    ),
+                  },
+                },
+              },
+              grip: "power",
+              aperture: LINE,
+            }) as const,
+        ),
       ],
     },
-    declareCartLines(
-      horse,
-      coupling,
-      { y: seat + AutoMovieArchetypeCart.REST.elbow, z: edge },
-      edge + (SINGLE_TREE - edge) / 3,
-    ),
     declareCartWheels({
       track: d.track,
       radius,
@@ -191,64 +212,4 @@ function declareHorseCart(
       spins: ["leftSpin", "rightSpin"],
     }),
   ];
-}
-
-/**
- * The driving lines' held runs, from each terret back toward the driver's
- * elbows. The driver's hands take them at the station `hand` ahead of the axle,
- * which is an estimate, or at their ends where they are shorter.
- */
-function declareCartLines(
-  horse: IEquineHarnessPlaces,
-  coupling: number,
-  rest: Readonly<{ y: number; z: number }>,
-  hand: number,
-): ICartForm {
-  const { bit, ring, terret } = horse;
-  // What the bit, the neck strap's ring and the terret take up of the line.
-  const run: number =
-    AutoMovieArchetypeCart.LINES -
-    Math.hypot(ring.x - bit.x, ring.y - bit.y, ring.z - bit.z) -
-    Math.hypot(terret.x - ring.x, terret.y - ring.y, terret.z - ring.z);
-  const ahead: number = coupling - hand;
-  const slope: number = (terret.y - rest.y) / (coupling - rest.z);
-  const held: number = Math.min(run, ahead * Math.hypot(1, slope));
-  const round = { kind: "rein", symmetry: "round" } as const;
-  return {
-    parts: [],
-    sites: CART_SIDES.flatMap(({ side, sign }) => {
-      const x: number = sign * terret.x;
-      // `+X` runs forward along the line from `from` to the terret.
-      const line = (
-        from: IAutoMovieModelAnchor,
-        back: number,
-      ): IAutoMovieModelAnchor => ({
-        ...placeCart(x, terret.y, coupling),
-        facing: { along: { from }, out: { x: 0, y: 1, z: 0 } },
-        reach: { x: -back },
-      });
-      return [
-        {
-          ...round,
-          id: `${side}Line` as const,
-          at: line(placeCart(0, rest.y, rest.z), run / 2),
-          grip: "power" as const,
-          aperture: AutoMovieArchetypeCart.LINE,
-          length: run,
-        },
-        {
-          ...round,
-          id: `${side}LineGrip` as const,
-          at: line(placeCart(x, rest.y, rest.z), held),
-          grip: "power" as const,
-          aperture: AutoMovieArchetypeCart.LINE,
-        },
-        {
-          ...round,
-          id: `${side}LineEnd` as const,
-          at: line(placeCart(x, rest.y, rest.z), run),
-        },
-      ];
-    }),
-  };
 }

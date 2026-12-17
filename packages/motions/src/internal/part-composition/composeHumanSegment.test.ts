@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanComposed,
-  IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
@@ -116,7 +115,7 @@ function layer(
   joins: string[],
 ): IAutoMovieMotionHumanSegment.ILayered {
   return {
-    layer: { name, prepare: () => prepareHumanPart({ events }) },
+    name,
     start: 0,
     end: Infinity,
     fade: 0,
@@ -686,14 +685,10 @@ describe("composeHumanSegment still window", () => {
     assertDeepClose(next(4.5), 4.5, "the next action uses its own clock");
 
     const part = preparedMotion.part();
-    const layer: IAutoMovieMotionHumanLayer = {
-      name: "sway",
-      prepare: () => part,
-    };
     const layered = composeHumanSegment(
       {
         ...placed,
-        layers: [{ layer, start: -Infinity, end: Infinity, fade: 0, part }],
+        layers: [{ name: "sway", start: -Infinity, end: Infinity, fade: 0, part }],
       },
       first,
     ).representative;

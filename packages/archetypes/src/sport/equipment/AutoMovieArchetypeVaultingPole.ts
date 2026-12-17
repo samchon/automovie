@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { VAULTING_POLE_BANDS } from "../../internal/sport-implements/VAULTING_POLE_BANDS";
 import { VAULTING_POLE_BREAK } from "../../internal/sport-implements/VAULTING_POLE_BREAK";
 import { VAULTING_POLE_HAND } from "../../internal/sport-implements/VAULTING_POLE_HAND";
@@ -121,7 +121,7 @@ export namespace AutoMovieArchetypeVaultingPole {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = VAULTING_POLE_UNITS;
 
   /** UCS Spirit's series read with a length. */
@@ -154,6 +154,6 @@ export namespace AutoMovieArchetypeVaultingPole {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "length">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "length">, IAutoMovieModelBand>
   > = VAULTING_POLE_BANDS;
 }

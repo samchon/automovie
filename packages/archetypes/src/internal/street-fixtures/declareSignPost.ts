@@ -75,9 +75,7 @@ export function declareSignPost(
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
-        width: head,
-        depth: head,
-        outline: octagon.map(({ x, y }) => ({ x, y: 0, z: y })),
+        outline: "face",
       },
       {
         id: "post",

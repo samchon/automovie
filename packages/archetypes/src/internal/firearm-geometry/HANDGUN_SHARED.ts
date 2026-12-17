@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HANDGUN_TRIGGER_SOURCE } from "./HANDGUN_TRIGGER_SOURCE";
 import { HANDGUN_UNPUBLISHED_SOURCE } from "./HANDGUN_UNPUBLISHED_SOURCE";
 
@@ -10,7 +11,7 @@ import { HANDGUN_UNPUBLISHED_SOURCE } from "./HANDGUN_UNPUBLISHED_SOURCE";
 export const HANDGUN_SHARED: Readonly<
   Record<
     "width" | "triggerReach" | "triggerTravel" | "gripDepth",
-    IAutoMovieArchetypeBand
+    IAutoMovieModelBand
   >
 > = {
   width: AutoMovieArchetypeBand.metres(

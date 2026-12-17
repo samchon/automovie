@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStillRings } from "../../gym/AutoMovieArchetypeStillRings";
 import { STILL_RINGS_NORMS_SOURCE } from "./STILL_RINGS_NORMS_SOURCE";
 
 /** The still rings' official dimensional bands and a provisional mass for the coarse frame. */
 export const STILL_RINGS_BANDS: Readonly<
-  Record<AutoMovieArchetypeStillRings.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeStillRings.Dimension, IAutoMovieModelBand>
 > = {
   opening: AutoMovieArchetypeBand.metres(0.179, 0.181, STILL_RINGS_NORMS_SOURCE),
   diameter: AutoMovieArchetypeBand.metres(

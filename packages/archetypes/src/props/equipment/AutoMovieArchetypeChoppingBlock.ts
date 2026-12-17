@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CHOPPING_BLOCK_BANDS } from "../../internal/handheld-accessories/CHOPPING_BLOCK_BANDS";
 import { CHOPPING_BLOCK_UNITS } from "../../internal/handheld-accessories/CHOPPING_BLOCK_UNITS";
 import { createChoppingBlockArchetype } from "../../internal/handheld-accessories/createChoppingBlockArchetype";
@@ -45,10 +45,10 @@ export namespace AutoMovieArchetypeChoppingBlock {
 
   /** Units of each dimension. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = CHOPPING_BLOCK_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     CHOPPING_BLOCK_BANDS;
 }

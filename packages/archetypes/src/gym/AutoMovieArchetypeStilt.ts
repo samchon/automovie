@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { STILT_BANDS } from "../internal/balance-apparatus/STILT_BANDS";
 import { STILT_PLATFORM } from "../internal/balance-apparatus/STILT_PLATFORM";
 import { STILT_POLE } from "../internal/balance-apparatus/STILT_POLE";
@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeStilt {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = STILT_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -64,6 +64,6 @@ export namespace AutoMovieArchetypeStilt {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     STILT_BANDS;
 }

@@ -1,12 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypePen } from "../../props/equipment/AutoMovieArchetypePen";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypePen } from "../../props/equipment/AutoMovieArchetypePen";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
-import { prepareStationeryDraw } from "./prepareStationeryDraw";
+import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
+import { drawStationery } from "./drawStationery";
 
-/** Build a cylindrical pen with its base at Z zero and tip toward `+Z`. */
+/** A cylindrical pen lying along `+Z`, its writing tip at the far end. */
 export function createPenArchetype(
   params: Pick<
     IStationeryDrawParams,
@@ -17,45 +17,51 @@ export function createPenArchetype(
   AutoMovieArchetypePen.Affordance,
   AutoMovieArchetypePen.Dimension
 > {
-  const admitted = prepareStationeryDraw<AutoMovieArchetypePen.Affordance>(
-    "pen",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawStationery("pen", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length!;
-  const thick: number = d.thickness!;
-
-  builder.rod(
-    "barrel",
-    thick / 2,
-    AutoMovieCoreVector3.create(0, thick / 2, 0),
-    AutoMovieCoreVector3.create(0, thick / 2, length),
-    { color: "#2a4d8f" },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, thick / 2, length - 0.03),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: thick,
+  if (!dimensions.success) return dimensions;
+  const { length, thickness, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypePen.Dimension, number>
+  >;
+  const radius: number = thickness / 2;
+  const tip = { part: "barrel", align: { y: "max" }, axes: "model" } as const;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: STATIONERY_DRAW_NAMES.pen,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "barrel",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null, offset: { y: radius } },
+          to: { part: null, offset: { y: radius, z: length } },
+        },
+        color: "#2a4d8f",
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          ...tip,
+          offset: { z: -0.03 },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "precision",
+        aperture: thickness,
+      },
+      {
+        id: "face",
+        kind: "surface",
+        direction: "along",
+        at: { ...tip, facing: { out: { x: 0, y: 0, z: 1 } } },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "plastic" },
   });
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, thick / 2, length),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass!) };
 }

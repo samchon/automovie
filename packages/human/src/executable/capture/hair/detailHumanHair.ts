@@ -3,6 +3,7 @@ import * as THREE from "three";
 import {
   orderHumanHairGuides,
   widenHumanHair,
+  type IHumanHairStrands,
   type IHumanScalpHair,
 } from "../../../internal/scalp-hair";
 
@@ -24,14 +25,11 @@ export function detailHumanHair(
   const index: THREE.BufferAttribute | null = geometry.index;
   if (index === null) throw new Error("Expected indexed hair.");
   const source: number[] = Array.from(index.array);
-  const starts: Uint32Array | undefined = hair.strands?.starts;
-  // A planar guide always takes the same share. A draped one takes a share of
-  // its segments.
-  const unit: number = starts === undefined
-    ? source.length / hair.guides
-    : source.length / (starts[hair.guides]! - hair.guides);
+  const { starts }: IHumanHairStrands = hair.strands;
+  // Every segment takes the same count, and a guide has one fewer than points.
+  const unit: number = source.length / (starts[hair.guides]! - hair.guides);
   function start(guide: number): number {
-    return unit * (starts === undefined ? guide : starts[guide]! - guide);
+    return unit * (starts[guide]! - guide);
   }
   const ends: Uint32Array = new Uint32Array(hair.guides);
   let offset: number = 0;

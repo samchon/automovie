@@ -1,11 +1,11 @@
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 
-/*
- * Shared construction inputs of the non-equid cohort producers.
- */
 /**
- * The affordance ids the non-equid producers (dog, cat, deer, camel, ox and
- * the like) may build, documented on
- * `AutoMovieArchetypeQuadrupedEquipment.Affordance`.
+ * The joints and sites of a four-legged animal that is not an equid: one joint
+ * under each bone's id, and the tack's sites
+ * (`AutoMovieArchetypeQuadrupedEquipment.Affordance`).
  */
-export type CreateCohortQuadrupedAffordance = AutoMovieArchetypeQuadrupedEquipment.Affordance;
+export type CreateCohortQuadrupedAffordance =
+  | AutoMovieArchetypeQuadrupedBody.Bone
+  | AutoMovieArchetypeQuadrupedEquipment.Affordance;

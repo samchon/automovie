@@ -5,7 +5,6 @@ import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumano
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetMeeting } from "../../../frame/IAutoMovieMotionFrameTargetMeeting";
 import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieMotionFrameTargetSite";
-import type { IAutoMovieMotionFrameTargetWorld } from "../../../frame/IAutoMovieMotionFrameTargetWorld";
 import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanArmWrestle } from "../../body/IAutoMovieMotionHumanArmWrestle";
 import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
@@ -68,18 +67,22 @@ export namespace IAutoMovieMotionHumanMeeting {
     kind: "armWrestle";
 
     /**
-     * The still faces that carry the elbows, by role. Each elbow already rests on
-     * its face's origin at the seated entry.
+     * The still faces that carry the elbows, by role. Each elbow is planted where
+     * its own seated arm brings the hand to the clasp.
      */
     elbows: Readonly<
       Record<"first" | "second", IAutoMovieMotionHumanArmWrestle.IParamsPad>
     >;
 
     /**
-     * The clasp's frame: +Y out of the first role's palm, +Z along both roles'
-     * fingers. The second role's palm faces the opposite way.
+     * The world point the clasp stands over, metres. Its height is the surface's.
+     * The fingers point up, and both arms settle the clasp's height and the way
+     * the palms face.
      */
-    clasp: IAutoMovieMotionFrameTargetWorld;
+    over: IAutoMovieVector3;
+
+    /** The table face under the clasp. */
+    surface: IAutoMovieMotionHumanArmWrestle.IParamsPad;
   }
 
   /** A contact as its roles declare it. */

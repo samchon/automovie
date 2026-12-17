@@ -45,7 +45,7 @@ export function declareSword(
         id: "blade",
         color: "#c9ccd1",
         shape: {
-          type: "blade",
+          type: "bar",
           length: bladeLength,
           bend: shape.curve,
           width: SWORD_THICKNESS,

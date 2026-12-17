@@ -1,4 +1,8 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentModule,
@@ -7,7 +11,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { BUILDING_DOOR_PANEL } from "./BUILDING_DOOR_PANEL";
 import type { IBuildingAssembly } from "./IBuildingAssembly";
@@ -80,11 +83,11 @@ export function addBuildingOpening(
         AutoMovieCoreVector3.create(0, 1, 0),
       )(180)
     : AutoMovieCoreQuaternion.identity();
-  const datum: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+  const datum: IAutoMovieTransform = AutoMovieCoreTransform.compose(
     local,
     buildingFrame(AutoMovieCoreVector3.create(center, sill, 0), facing),
   );
-  const world: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+  const world: IAutoMovieTransform = AutoMovieCoreTransform.compose(
     context.frame,
     datum,
   );
@@ -99,7 +102,7 @@ export function addBuildingOpening(
       ["head", clearCenter, clearHeight],
     ] as const)
       assembly.anchors[`${leafKey}/clear/${edge}`] =
-        AutoMovieArchetypeFrame.compose(
+        AutoMovieCoreTransform.compose(
           world,
           buildingFrame(AutoMovieCoreVector3.create(x, y, 0)),
         );
@@ -157,7 +160,7 @@ export function addBuildingOpening(
       leafKey,
       "door leaf",
       room,
-      AutoMovieArchetypeFrame.compose(datum, door.leafFrame),
+      AutoMovieCoreTransform.compose(datum, door.leafFrame),
       door.leaf,
     );
     assembly.props.push({ node: id, model: door.leaf, articulation: null });

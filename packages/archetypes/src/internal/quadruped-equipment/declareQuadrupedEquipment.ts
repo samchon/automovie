@@ -10,7 +10,7 @@ export function declareQuadrupedEquipment(
 ): IQuadrupedFragment<AutoMovieArchetypeQuadrupedEquipment.Affordance> {
   const { yoke, pack } = props.params;
   const forms = [
-    ...(yoke === undefined ? [] : [declareQuadrupedYoke(props, yoke)]),
+    ...(yoke === undefined ? [] : [declareQuadrupedYoke(yoke)]),
     ...(pack === undefined ? [] : [declareQuadrupedPack(props, pack)]),
   ];
   const onNeck: readonly string[] = forms.flatMap(

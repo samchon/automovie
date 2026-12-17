@@ -1,7 +1,6 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
-  IAutoMovieVehicle,
   IAutoMovieVehicleHull,
 } from "@automovie/interface";
 
@@ -13,13 +12,10 @@ import { BOAT_RECIPE_ESTIMATES } from "../../internal/watercraft-geometry/BOAT_R
 import { BOAT_RECIPE_LAUNCH } from "../../internal/watercraft-geometry/BOAT_RECIPE_LAUNCH";
 import { BOAT_RECIPE_LOCK } from "../../internal/watercraft-geometry/BOAT_RECIPE_LOCK";
 import { BOAT_RECIPE_RAIL } from "../../internal/watercraft-geometry/BOAT_RECIPE_RAIL";
-import { BOAT_RECIPE_RATES } from "../../internal/watercraft-geometry/BOAT_RECIPE_RATES";
 import { BOAT_RECIPE_ROWBOAT } from "../../internal/watercraft-geometry/BOAT_RECIPE_ROWBOAT";
-import { BOAT_RECIPE_STROKE } from "../../internal/watercraft-geometry/BOAT_RECIPE_STROKE";
 import { BOAT_RECIPE_THWART } from "../../internal/watercraft-geometry/BOAT_RECIPE_THWART";
 import { BOAT_RECIPE_TRANSOM } from "../../internal/watercraft-geometry/BOAT_RECIPE_TRANSOM";
 import { BOAT_RECIPE_UNITS } from "../../internal/watercraft-geometry/BOAT_RECIPE_UNITS";
-import { BOAT_SLIP } from "../../internal/watercraft-geometry/BOAT_SLIP";
 import { createBoatArchetype } from "../../internal/watercraft-geometry/createBoatArchetype";
 import { vehicleBoatArchetype } from "../../internal/watercraft-geometry/vehicleBoatArchetype";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
@@ -35,9 +31,9 @@ export namespace AutoMovieArchetypeBoat {
    * local `+Z`. Canoe thwarts face forward. Rowing thwarts face aft, and the
    * rowboat's `sternSeat` faces forward. The `floor`, `gunwale`, `bow`, and
    * `stern` mark surfaces and edges for standing and boarding. A rowboat has
-   * two built-in oars with lock, lift, and hand sites. {@link vehicle} gives the
-   * hull and oars that a vehicle law (`AutoMovieMotionVehicle.drive`) floats
-   * and rows along a trajectory.
+   * two built-in oars with lock, lift, hand, and blade sites. {@link vehicle}
+   * gives the hull and oars that `AutoMovieMotionRowing.pull` rows along a
+   * trajectory.
    *
    * @param params Saved boat kind, scene ID, and the applicable catalogue
    *   choices and fixed dimensions. A `launch` uses its dedicated hull.
@@ -215,6 +211,8 @@ export namespace AutoMovieArchetypeBoat {
    *   oarlock; a positive travel raises the blade out of the water from its
    *   working depth.
    * - `leftHandle`, `rightHandle`: each oar's handle, riding its oar.
+   * - `leftBladeTip`, `rightBladeTip`: each blade's outer end, a surface as deep
+   *   as the blade whose `+Y` points out along the oar, riding its oar.
    */
   export type Affordance =
     | "thwart0"
@@ -232,7 +230,9 @@ export namespace AutoMovieArchetypeBoat {
     | "leftOar"
     | "rightOar"
     | "leftHandle"
-    | "rightHandle";
+    | "rightHandle"
+    | "leftBladeTip"
+    | "rightBladeTip";
 
   /** Every affordance id, for a caller that reads an id at run time. */
   export const AFFORDANCES: readonly Affordance[] = [
@@ -252,6 +252,8 @@ export namespace AutoMovieArchetypeBoat {
     "rightOar",
     "leftHandle",
     "rightHandle",
+    "leftBladeTip",
+    "rightBladeTip",
   ];
 
   /**
@@ -342,15 +344,8 @@ export namespace AutoMovieArchetypeBoat {
    *
    * The hull floats on its reference waterline: its support points are the
    * waterline's ends on the centre line and its beam at midships, at the
-   * origin's height. A rowboat's oars sweep on their oarlocks and lift on their
-   * oars through World Rowing's cycle (2015 media guide glossary, p. 12,
-   * https://d2cx26qpfwuhvu.cloudfront.net/worldrowing/wp-content/uploads/2020/12/04181521/GlossaryofRowingTerms_Neutral.pdf):
-   * the boat covers `STROKE` metres a stroke, the oars sweep the men's single
-   * sculls' 62 degrees to the catch and 43.5 to the finish (the source of
-   * `SLIP`), the blade enters over `SLIP.catch` and leaves over `SLIP.finish`,
-   * and the drive takes Kleshnev's share of the cycle, 0.84 r + 25.1 percent at
-   * r strokes a minute inside `RATES` (ISBS 1996, p. 321). Its pinned oars do
-   * not feather. A canoe and a launch have no oars.
+   * origin's height. A rowboat has one rower on a fixed seat whose two pinned
+   * oars do not feather. A canoe and a launch have no oars.
    *
    * @param boat The boat.
    * @returns The boat's vehicle sheet.
@@ -360,36 +355,6 @@ export namespace AutoMovieArchetypeBoat {
   ): IAutoMovieVehicleHull<Affordance> {
     return vehicleBoatArchetype(boat);
   }
-
-  /**
-   * The sweep the blade travels entering the water after the catch and leaving
-   * it before the finish, degrees: 7.7 and 14.1, the men's single sculls' catch
-   * and finish slips below 196 N and 98 N of gate force (Holt et al. 2020,
-   * Frontiers in Sports and Active Living 2:589013, Table 1). Those are
-   * sliding-seat boats; a fixed thwart's slips no source read gives, so on a
-   * rowboat this is a provisional value.
-   */
-  export const SLIP: Readonly<IAutoMovieVehicle.ISlip> = BOAT_SLIP;
-
-  /**
-   * The distance the boat covers each stroke, metres, a provisional value: no
-   * source read gives a fixed-seat rowboat's; the source to read is a measured
-   * distance per stroke of one, or one boat's speed and stroke rate measured
-   * together. Searched for #3497 without a figure: fixed-seat distance per
-   * stroke for skiffs, gigs and whalers; Cornish pilot gig stroke rate and
-   * speed; Whitehall strokes a minute and knots (only guesses and marketing);
-   * Navy whaleboat and cutter pulling drill; Agius et al. 2023, The Kinematics
-   * of Fixed-Seat Rowing (Bioengineering 10(7):774), which measures the body
-   * only; USNI Proceedings June 1890, Navy Boats, which gives no speed under
-   * oars.
-   */
-  export const STROKE: number = BOAT_RECIPE_STROKE;
-
-  /**
-   * The stroke rate's range inside which Kleshnev measured the drive's share,
-   * strokes a minute (ISBS 1996, p. 321).
-   */
-  export const RATES: readonly [number, number] = BOAT_RECIPE_RATES;
 
   /** The bottom board's estimated size, `bottom` of `ESTIMATES`. */
   export interface IEstimatesBottom {

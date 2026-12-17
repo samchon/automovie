@@ -1,5 +1,7 @@
 import type { IAutoMovieMotionFrameTargetAimed } from "./IAutoMovieMotionFrameTargetAimed";
 import type { IAutoMovieMotionFrameTargetBetween } from "./IAutoMovieMotionFrameTargetBetween";
+import type { IAutoMovieMotionFrameTargetCentre } from "./IAutoMovieMotionFrameTargetCentre";
+import type { IAutoMovieMotionFrameTargetExtended } from "./IAutoMovieMotionFrameTargetExtended";
 import type { IAutoMovieMotionFrameTargetHeld } from "./IAutoMovieMotionFrameTargetHeld";
 import type { IAutoMovieMotionFrameTargetKept } from "./IAutoMovieMotionFrameTargetKept";
 import type { IAutoMovieMotionFrameTargetLink } from "./IAutoMovieMotionFrameTargetLink";
@@ -24,14 +26,14 @@ import type { IAutoMovieMotionFrameTargetWorn } from "./IAutoMovieMotionFrameTar
 
 /**
  * A frame an action is directed at, named by what it is attached to and read at
- * the sampled second: the world, an entity's root, a site on an entity (an
+ * the sampled second: the world, an entity's root, a ball's centre, a site on an entity (an
  * affordance, a contact site, a body region), a link of an entity's rig (a
  * bone), an offset from another target, another target's reflection in a
  * mirror, a default place, the surface under a point, a prop a hand holds, a
  * point of a prop a body wears, a place at the performer's own proportions, a
- * seeded offset from another target, where the performer stands to use a site,
- * a playing place on an instrument's string, or a contact several performers
- * share.
+ * seeded offset from another target, the point of a line a limb stretches to,
+ * where the performer stands to use a site, a playing place on an instrument's
+ * string, or a contact several performers share.
  *
  * A frame target is a reference, never a copied value: when the thing it names
  * moves, the frame read at a later second moves with it. The entity may be any
@@ -43,6 +45,7 @@ import type { IAutoMovieMotionFrameTargetWorn } from "./IAutoMovieMotionFrameTar
 export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTargetWorld
   | IAutoMovieMotionFrameTargetRoot
+  | IAutoMovieMotionFrameTargetCentre
   | IAutoMovieMotionFrameTargetSite
   | IAutoMovieMotionFrameTargetLink
   | IAutoMovieMotionFrameTargetSegment
@@ -56,6 +59,7 @@ export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTargetTurn
   | IAutoMovieMotionFrameTargetBetween
   | IAutoMovieMotionFrameTargetAimed
+  | IAutoMovieMotionFrameTargetExtended
   | IAutoMovieMotionFrameTargetPlace
   | IAutoMovieMotionFrameTargetRing
   | IAutoMovieMotionFrameTargetSurface

@@ -31,7 +31,9 @@ import { relateModelPart } from "./relateModelPart";
  * `support_map_aabb` of Parry `b3c3584ce9`
  * (`src/bounding_volume/aabb_utils.rs`) measures it. A grip on a torus without a
  * stated length runs along one of its straight segments, and one on a limb takes
- * what the limb measures.
+ * what the limb measures. That width is the one a hand wraps. A grip that pinches
+ * measures the side between the fingers instead (Feix, Bullock and Dollar 2014,
+ * IEEE Transactions on Haptics 7(3), "grasped dimension").
  *
  * @param frame The site's frame in the model.
  * @param span The distance between its two ends, or `null`.
@@ -81,6 +83,13 @@ export function completeModelSite(
     if (at.limb !== undefined) {
       const limb = readModelPart(context, at.part).limb!(at.limb);
       fields.length ??= limb.length;
+      if (
+        fields.aperture === undefined &&
+        (site.grip === "precision" || site.grip === "lateral")
+      )
+        throw new Error(
+          `a ${site.grip} grip pinches two sides of the limb, so state its aperture`,
+        );
       fields.aperture ??= limb.aperture;
     } else if (fields.length === undefined) {
       const { member, inner } = findModelMember(context, at.part);

@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeAxillaryCrutch } from "../../props/equipment/AutoMovieArchetypeAxillaryCrutch";
 import { AXILLARY_CRUTCH_LENGTH_SOURCE } from "../mobility-aid-geometry/AXILLARY_CRUTCH_LENGTH_SOURCE";
 import { AXILLARY_CRUTCH_MASS_SOURCE } from "../mobility-aid-geometry/AXILLARY_CRUTCH_MASS_SOURCE";
@@ -8,7 +9,7 @@ import { AXILLARY_CRUTCH_TUBE_SOURCE } from "../mobility-aid-geometry/AXILLARY_C
 
 /** The sourced bands. */
 export const AXILLARY_CRUTCH_BANDS: Readonly<
-  Record<AutoMovieArchetypeAxillaryCrutch.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeAxillaryCrutch.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     45 * AutoMovieArchetypeUnits.INCH,

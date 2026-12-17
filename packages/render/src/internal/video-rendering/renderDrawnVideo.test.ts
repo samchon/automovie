@@ -184,7 +184,57 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(png[COLOUR_TYPE_OFFSET], 2);
   });
 
-  test("reports the sound host failure before drawing a transparent layer", async (): Promise<void> => {
+  /**
+   * Each string gives the picture drawn at every quarter second, one letter a
+   * picture. Eight equal letters before a change are shown for exactly the
+   * two-second minimum. At the film's end it takes a ninth, because no changed
+   * frame closes the run.
+   */
+  test("warns once for each picture that stays unchanged for two seconds", async (): Promise<void> => {
+    async function freezes(shown: string): Promise<unknown[]> {
+      const { events, props }: IHost = host({ ...SUBJECT, durationSeconds: shown.length / 4 }, {});
+      const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo({
+        ...props,
+        session: {
+          ...props.session,
+          frame: async (seconds: number): Promise<IAutoMovieDrawnPass[]> => [{
+            pass: "beauty",
+            picture: {
+              width: 2,
+              height: 2,
+              pixels: new Uint8ClampedArray(16).fill(shown.charCodeAt(seconds * 4)),
+            },
+          }],
+        },
+      });
+      assert.equal(requireVideoValue(result).frames.length, shown.length);
+      assert.equal(events.at(-1), `encode out.mp4 ${shown.length}`);
+      return (result.warnings ?? []).map(({ kind, severity, value }) => ({ kind, severity, value }));
+    }
+    function freeze(from: number, to: number): unknown {
+      return {
+        kind: "draw",
+        severity: "warning",
+        value: {
+          frames: [from, to],
+          seconds: [from / 4, to / 4],
+          count: to - from + 1,
+          cause: "unknown",
+        },
+      };
+    }
+    assert.deepEqual(await freezes("abcdefghijkl"), []);
+    assert.deepEqual(await freezes("abbbbbbbc"), []);
+    assert.deepEqual(await freezes("abcccccccc"), []);
+    assert.deepEqual(await freezes("aaaaaaaabc"), [freeze(0, 7)]);
+    assert.deepEqual(await freezes("abbbbbbbbc"), [freeze(1, 8)]);
+    assert.deepEqual(await freezes("abccccccccc"), [freeze(2, 10)]);
+    assert.deepEqual(await freezes("aaaaaaaaabbbbbbbbbb"), [freeze(0, 8), freeze(9, 18)]);
+    // A picture that returns after another starts a run of its own.
+    assert.deepEqual(await freezes("aaaaabaaaaa"), []);
+  });
+
+  test("reports the sound host failure before drawing a transparent layer",async (): Promise<void> => {
     const cause: Error = new Error("Dialogue track rejected by the draw host");
     const { events, props }: IHost = host({
       ...SUBJECT,

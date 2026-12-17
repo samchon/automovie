@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeRing } from "../../gym/AutoMovieArchetypeRing";
 import { RING_AIBA_SOURCE } from "./RING_AIBA_SOURCE";
 
 /** The band of each free ring dimension. */
 export const RING_BANDS: Readonly<
-  Record<AutoMovieArchetypeRing.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeRing.Dimension, IAutoMovieModelBand>
 > = {
   size: AutoMovieArchetypeBand.metres(
     6.1,

@@ -16,4 +16,10 @@ export interface IAutoMovieMotionFrameTargetMeeting {
 
   /** The role whose contact this is, one of the meeting's. */
   role: string;
+
+  /**
+   * Which of the role's contacts: the one made with the partner, or the elbow
+   * planted beneath it in a meeting that states `elbows`. `partner` when absent.
+   */
+  contact?: "partner" | "elbow";
 }

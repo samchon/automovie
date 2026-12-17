@@ -43,12 +43,12 @@ import {
 } from "../selectMotionKnots";
 
 /**
- * The reference rate of a cubic-spline clip's grid, samples per second.
+ * The reference rate of an eased clip's grid, samples per second.
  */
 const IMPORT_SAMPLE_RATE: number = 120;
 
 /**
- * The default bound of a cubic-spline lowering: the resolution to which the
+ * The default bound of an eased lowering: the resolution to which the
  * engine resolves a joint's angle, and 0.1 mm, finer than every clearance and
  * contact verdict, which read millimetres.
  */
@@ -62,11 +62,11 @@ const IMPORT_TOLERANCE: IAutoMovieMotionKeyTolerance = {
  * union of source key times. Every mapped node needs a rotation track; only
  * hips translation is supported, all tracks share step, linear or
  * cubic-spline interpolation, and unsupported/missing/duplicate content
- * throws. Key orientations are retained within clinical inversion tolerance;
- * inter-key linear clinical interpolation generally differs from quaternion
- * slerp. A cubic-spline clip gains linear keyframes between its keys until
- * the lowered motion stays within the props' tolerance of the glTF cubic
- * Hermite source at every reference sample.
+ * throws. Key orientations are retained within clinical inversion tolerance.
+ * Clinical angles easing linearly between two keys generally follow neither
+ * the slerp nor the cubic Hermite curve of glTF, so a linear or cubic-spline
+ * clip gains keyframes between its keys until the lowered motion stays within
+ * the props' tolerance of its source at every reference sample.
  */
 export function importedNodeClipToAutoMovieMotion(
   props: IAutoMovieImportedNodeMotionProps,
@@ -219,8 +219,8 @@ export function importedNodeClipToAutoMovieMotion(
       : prepareRoot(rootTrack, hips!.source.rest.translation);
   const readers: readonly ILowerBone[] = bones.map(prepareLowerBone);
 
-  // A clinical keyframe cannot ease by a cubic, so a cubic-spline clip lowers
-  // to linearly eased keyframes and gains the knots its bound needs.
+  // A clinical keyframe can ease neither by a cubic nor along a slerp, so those
+  // clips lower to linearly eased keyframes and gain the knots the bound needs.
   const easing: IAutoMovieKeyframe["easing"] =
     law === "step" ? "step" : "linear";
   const sampleClip: AutoMovieCoreSequence.ISampleClip =
@@ -259,7 +259,7 @@ export function importedNodeClipToAutoMovieMotion(
     keyframes: [],
     gaitCycle: null,
   };
-  if (law !== "cubicspline") {
+  if (law === "step") {
     motion.keyframes = keyTimes.map(
       (time: number): IAutoMovieKeyframe => lower(time).keyframe,
     );

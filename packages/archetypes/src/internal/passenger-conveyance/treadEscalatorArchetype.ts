@@ -1,77 +1,96 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/building/AutoMovieArchetypeEscalator";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
+import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
 import { ESCALATOR_PLATE } from "./ESCALATOR_PLATE";
 import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
 
 /**
- * One moving step as its own rigid model: a tread one pitch deep whose `tread`
- * surface lies at its local origin, the point `station` places, with the
- * handrail grip point above it on each side.
+ * One moving step as its own rigid model, its top at the origin, with the
+ * stretch of handrail beside it on each side.
  */
 export function treadEscalatorArchetype(
-  escalator: Pick<AutoMovieArchetype<AutoMovieArchetypeEscalator.Affordance, AutoMovieArchetypeEscalator.Dimension>, "dimensions">,
-): AutoMovieArchetype<AutoMovieArchetypeEscalator.TreadAffordance, AutoMovieArchetypeEscalator.TreadDimension> {
-  const width: number = escalator.dimensions.width!;
-  const handrail: number = escalator.dimensions.handrail!;
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEscalator.TreadDimension> =
-    new AutoMovieArchetypeDrawSession(
-      "escalatorTread",
-      { width: "m", depth: "m", mass: "kg" },
-      undefined,
-      {},
-    );
-  draw.derive("width", width);
-  draw.derive("depth", ESCALATOR_PITCH);
-  draw.derive("mass", 15);
-  const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeEscalator.TreadAffordance, AutoMovieArchetypeEscalator.TreadDimension> =
-    new AutoMovieArchetypeBuilder({
+  escalator: Pick<
+    AutoMovieArchetype<
+      AutoMovieArchetypeEscalator.Affordance,
+      AutoMovieArchetypeEscalator.Dimension
+    >,
+    "dimensions"
+  >,
+): AutoMovieArchetype<
+  AutoMovieArchetypeEscalator.TreadAffordance,
+  AutoMovieArchetypeEscalator.TreadDimension
+> {
+  const { width, handrail } = escalator.dimensions as Readonly<
+    Record<AutoMovieArchetypeEscalator.Dimension, number>
+  >;
+  const mass: number = 15;
+  return readArchetypeOperation(
+    AutoMovieArchetype.compile<
+      AutoMovieArchetypeEscalator.TreadAffordance,
+      AutoMovieArchetypeEscalator.TreadDimension
+    >({
       name: "escalator tread",
-      material: "aluminium",
-      draw,
-    });
-  builder.box(
-    "tread",
-    AutoMovieCoreVector3.create(width, ESCALATOR_PLATE, ESCALATOR_PITCH),
-    AutoMovieCoreVector3.create(0, -ESCALATOR_PLATE / 2, 0),
-    { color: "#3a3f46" },
-  );
-  builder.affordance({
-    id: "tread",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, 0),
-    ),
-    extent: null,
-    width,
-    depth: ESCALATOR_PITCH,
-  });
-
-  // The handrails run at the step band's speed (EN 115-1), so the grip
-  // point above a tread keeps its offset from it.
-  for (const side of [-1, 1] as const)
-    builder.affordance({
-      id: side < 0 ? "rightRail" : "leftRail",
-      kind: "handle",
-      symmetry: "round",
-      grip: "power",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(
-          side * (width / 2 + ESCALATOR_RAIL_OFFSET),
-          handrail,
-          0,
+      dimensions: readArchetypeOperation(
+        AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeEscalator.TreadDimension>(
+          {
+            family: "escalatorTread",
+            units: { width: "m", depth: "m", mass: "kg" },
+          },
         ),
-        AutoMovieCoreVector3.create(0, 1, 0),
-        AutoMovieCoreVector3.create(0, 0, 1),
       ),
-      extent: null,
-      length: ESCALATOR_PITCH,
-      aperture: 0.08,
-    });
-  return builder.build(15);
+      derived: { width, depth: ESCALATOR_PITCH, mass },
+      ...declareBoxes([
+        {
+          id: "tread",
+          size: [width, ESCALATOR_PLATE, ESCALATOR_PITCH],
+          on: { part: null },
+          by: { y: "max" },
+          color: "#3a3f46",
+        },
+      ]),
+      sites: [
+        {
+          id: "tread",
+          kind: "surface",
+          at: { part: "tread", align: { y: "max" } },
+          width,
+          depth: ESCALATOR_PITCH,
+        },
+        // The handrails run at the step band's speed (EN 115-1), so the grip
+        // above a step keeps its place beside it.
+        ...(
+          [
+            ["leftRail", 1],
+            ["rightRail", -1],
+          ] as const
+        ).map(
+          ([id, sign]) =>
+            ({
+              id,
+              kind: "handle",
+              symmetry: "round",
+              grip: "power",
+              at: {
+                part: null,
+                offset: {
+                  x: sign * (width / 2 + ESCALATOR_RAIL_OFFSET),
+                  y: handrail,
+                },
+                facing: {
+                  out: { x: 0, y: 1, z: 0 },
+                  along: { x: 0, y: 0, z: 1 },
+                },
+              },
+              length: ESCALATOR_PITCH,
+              aperture: 0.08,
+            }) as const,
+        ),
+      ],
+      physics: { mass, material: "aluminium" },
+    }),
+  );
 }

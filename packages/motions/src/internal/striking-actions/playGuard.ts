@@ -63,12 +63,12 @@ export function playGuard(
         ready: "set",
         end: "end",
       }),
-      AutoMovieMotionHumanHand.shape({
+      AutoMovieMotionHumanHand.shape<"start">({
         side: "left",
         shape: "fist",
         start: "start",
       }),
-      AutoMovieMotionHumanHand.shape({
+      AutoMovieMotionHumanHand.shape<"start">({
         side: "right",
         shape: "fist",
         start: "start",

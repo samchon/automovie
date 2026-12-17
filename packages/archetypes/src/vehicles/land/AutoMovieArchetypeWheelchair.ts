@@ -1,10 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieModelBand,
   IAutoMovieVehicleDifferential,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { vehicleWheelchairArchetype } from "../../internal/vehicle-structures/vehicleWheelchairArchetype";
 import { WHEELCHAIR_RECIPE_KINDS } from "../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
@@ -241,7 +241,7 @@ export namespace AutoMovieArchetypeWheelchair {
   export function ranges(
     kind: Kind,
     model: Model,
-  ): Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>> {
+  ): Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> {
     return rangesWheelchairRecipe(kind, model);
   }
 

@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSpinningRod } from "../../props/tool/AutoMovieArchetypeSpinningRod";
 
 /** Each dimension's unit. */
 export const SPINNING_ROD_UNITS: Readonly<
-  Record<AutoMovieArchetypeSpinningRod.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeSpinningRod.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   mass: "kg",

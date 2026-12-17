@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { along } from "../engineLoftRelief/along";
 import { basis } from "../engineLoftRelief/basis";
 import { jet } from "../engineLoftRelief/jet";
 import { width } from "../engineLoftRelief/width";
-import { wrap } from "../engineLoftRelief/wrap";
 import { admitPole } from "./admitPole";
 
 /**
@@ -106,7 +106,7 @@ export function prepareReliefPointStation(
       if ("relief" in entry) {
         preparedEntry = entry;
         relief = entry.relief;
-        const offset: number = wrap(t - entry.phaseStart);
+        const offset: number = positiveModulo(t - entry.phaseStart, 2 * Math.PI);
         if (offset >= entry.span) continue;
         const [iv, wv, dv] = basis(
           (offset / entry.span) * (relief.columns - 3),

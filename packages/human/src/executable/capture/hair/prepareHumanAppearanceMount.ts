@@ -103,7 +103,7 @@ export function prepareHumanAppearanceMount(
     readSource,
   );
   let shownHair: IAutoMovieHumanScalpHair | undefined;
-  let shownRepresentation: "direct" | "cards" | undefined;
+  let shownSeed: number = 0;
   let shownBrows: IHumanAppearanceChoice["browPair"];
   let disposed: boolean = false;
   data[MOUNTED] = true;
@@ -141,7 +141,6 @@ export function prepareHumanAppearanceMount(
   return {
     apply(
       choice: IHumanAppearanceChoice | undefined,
-      representation: "direct" | "cards",
       distance: number | null = null,
     ): void {
       check();
@@ -164,17 +163,17 @@ export function prepareHumanAppearanceMount(
         );
       // Stage everything that can fail before the first visible change.
       // The painter validates the complete pair before writing colours.
+      const seed: number = choice?.skin?.seed ?? 0;
       const changed: boolean = scalp === undefined ? shownHair !== undefined :
-        shownHair === undefined || shownRepresentation !== representation ||
-        scalp.style !== shownHair.style || scalp.length !== shownHair.length ||
+        shownHair === undefined || seed !== shownSeed || scalp.style !== shownHair.style || scalp.length !== shownHair.length ||
         scalp.curl !== shownHair.curl || scalp.hairline !== shownHair.hairline || scalp.color !== shownHair.color;
-      const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(scalp, representation) : undefined;
+      const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(scalp, seed) : undefined;
       if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right)
         painter.apply(brows(next));
       if (draw !== undefined) hair.show(draw);
       hair.detail(distance);
       shownHair = scalp;
-      shownRepresentation = representation;
+      shownSeed = seed;
       shownBrows = next;
     },
     profile: { hair: hair.profile, brow },

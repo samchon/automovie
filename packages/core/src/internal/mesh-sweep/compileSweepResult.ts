@@ -15,6 +15,7 @@ import type {
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import {
   add,
   cross,
@@ -179,7 +180,7 @@ export function compileSweepResult(
   function guided(u: number, angle: number, radii?: Float64Array): number {
     const at: number = Math.min(1, Math.max(0, u));
     const x: number =
-      ((((angle / (2 * Math.PI)) % 1) + 1) % 1) * SWEEP_GUIDE_DIRECTIONS;
+      positiveModulo(angle / (2 * Math.PI), 1) * SWEEP_GUIDE_DIRECTIONS;
     const d: number = Math.floor(x) % SWEEP_GUIDE_DIRECTIONS;
     const next: number = (d + 1) % SWEEP_GUIDE_DIRECTIONS;
     const t: number = x - Math.floor(x);

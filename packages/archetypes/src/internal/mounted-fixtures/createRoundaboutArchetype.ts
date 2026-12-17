@@ -1,19 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeRoundabout } from "../../architecture/structure/AutoMovieArchetypeRoundabout";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { ROUNDABOUT_BANDS } from "./ROUNDABOUT_BANDS";
 import { ROUNDABOUT_UNITS } from "./ROUNDABOUT_UNITS";
+import { declareRoundabout } from "./declareRoundabout";
 
-/**
- * A playground roundabout's base: the spindle the disc turns on, whose axis is
- * `+y` through the origin, with the ground at `y = 0`.
- */
+/** Draw and compile a playground roundabout's base. */
 export function createRoundaboutArchetype(
   params: AutoMovieArchetypeRoundabout.IParams = {},
   seed?: number,
@@ -21,48 +14,18 @@ export function createRoundaboutArchetype(
   AutoMovieArchetypeRoundabout.Affordance,
   AutoMovieArchetypeRoundabout.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRoundabout.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "roundabout",
-      ROUNDABOUT_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const {
-    radius,
-    height,
-    mass,
-  }: Record<AutoMovieArchetypeRoundabout.Dimension, number> = draw.dimensions(
-    ROUNDABOUT_BANDS,
-  );
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeRoundabout.Affordance,
-    AutoMovieArchetypeRoundabout.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id,
-    name: "roundabout",
-    material: "steel",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeRoundabout.Dimension,
+    object
+  >({
+    family: "roundabout",
+    units: ROUNDABOUT_UNITS,
+    seed,
+    fixed: params,
+    bands: ROUNDABOUT_BANDS,
   });
-  builder.rod(
-    "spindle",
-    0.06,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, height - 0.03, 0),
-    { color: "#555555" },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareRoundabout(dimensions.value, params.id),
   );
-  builder.affordance({
-    id: "ground",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, 0),
-    ),
-    extent: null,
-    width: 2 * radius + 2,
-    depth: 2 * radius + 2,
-  });
-  return { success: true, value: builder.build(mass) };
 }

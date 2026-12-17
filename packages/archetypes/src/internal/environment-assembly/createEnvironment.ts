@@ -26,7 +26,6 @@ import type {
   IAutoMovieWallMount,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { environmentFrameError } from "./environmentFrameError";
@@ -201,7 +200,7 @@ export function createEnvironment(
       const invalidLocal: string | undefined = environmentFrameError(local, `${path}.placement`);
       if (invalidLocal !== undefined)
         return refuse(`${path}.placement`, local, invalidLocal);
-      const frame: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+      const frame: IAutoMovieTransform = AutoMovieCoreTransform.compose(
         parent,
         local,
       );

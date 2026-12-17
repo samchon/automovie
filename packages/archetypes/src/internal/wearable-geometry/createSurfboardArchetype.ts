@@ -1,13 +1,7 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSurfboard } from "../../sport/equipment/AutoMovieArchetypeSurfboard";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import type { ISurfboardModel } from "./ISurfboardModel";
 import { SURFBOARD_BANDS } from "./SURFBOARD_BANDS";
 import { SURFBOARD_MODELS } from "./SURFBOARD_MODELS";
 import { SURFBOARD_UNITS } from "./SURFBOARD_UNITS";
@@ -23,128 +17,120 @@ export function createSurfboardArchetype(
   AutoMovieArchetypeSurfboard.Affordance,
   AutoMovieArchetypeSurfboard.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSurfboard.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSurfboard.Dimension>(
-      "surfboard",
-      SURFBOARD_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const model: ISurfboardModel =
-    draw.model<AutoMovieArchetypeSurfboard.Model>(
-      "model",
-      params.model,
-      SURFBOARD_MODELS,
-    );
-  const d: Partial<Record<AutoMovieArchetypeSurfboard.Dimension, number>> = {
-    ...draw.dimensions(SURFBOARD_BANDS),
-    ...model.figures,
-  };
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSurfboard.Affordance,
-    AutoMovieArchetypeSurfboard.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "plastic",
-    id: params.id,
-    name: `surfboard ${model.name}`,
-    draw,
-  });
-  const length: number = d.length!;
-  const width: number = d.width!;
-  const thickness: number = d.thickness!;
-  builder.box(
-    "board",
-    AutoMovieCoreVector3.create(width, thickness, length),
-    AutoMovieCoreVector3.create(0, thickness / 2, 0),
-    {
-      color: "#f4f1e8",
-      density: 0.15,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeSurfboard.Dimension,
+    { model: AutoMovieArchetypeSurfboard.Model }
+  >({
+    family: "surfboard",
+    units: SURFBOARD_UNITS,
+    seed,
+    fixed: params,
+    bands: SURFBOARD_BANDS,
+    choices: {
+      model: {
+        value: params.model,
+        options: {
+          "5'10": { figures: SURFBOARD_MODELS["5'10"] },
+          "6'0": { figures: SURFBOARD_MODELS["6'0"] },
+          "6'2": { figures: SURFBOARD_MODELS["6'2"] },
+        },
+      },
     },
-  );
-  builder.affordance({
-    id: "deck",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, thickness, 0),
-    ),
-    extent: null,
-    width,
-    depth: length,
   });
-  builder.affordance({
-    id: "prone",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, thickness, length / 12),
-    ),
-    extent: null,
-    width,
-    depth: length / 3,
+  if (!dimensions.success) return dimensions;
+  const { width, thickness, length, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeSurfboard.Dimension, number>>;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: `surfboard ${dimensions.value.choices.model}`,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "board",
+        shape: { type: "box", width, height: thickness, depth: length },
+        color: "#f4f1e8",
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "board", align: { y: "min" } } },
+    ],
+    sites: [
+      ...(
+        [
+          { id: "deck", offset: {}, width, depth: length },
+          {
+            id: "prone",
+            offset: { z: length / 12 },
+            width,
+            depth: length / 3,
+          },
+          // The palms press inside the rails, ahead of the prone hips.
+          {
+            id: "leftPalm",
+            offset: { x: -width / 3, z: -length / 6 },
+            width: width / 3,
+            depth: length / 6,
+          },
+          {
+            id: "rightPalm",
+            offset: { x: width / 3, z: -length / 6 },
+            width: width / 3,
+            depth: length / 6,
+          },
+          {
+            id: "frontStance",
+            offset: { z: -length / 5 },
+            width,
+            depth: length / 5,
+          },
+          {
+            id: "rearStance",
+            offset: { z: length / 5 },
+            width,
+            depth: length / 5,
+          },
+        ] as const
+      ).map(
+        ({ offset, ...patch }) =>
+          ({
+            ...patch,
+            kind: "surface",
+            at: { part: "board", align: { y: "max" }, offset },
+          }) as const,
+      ),
+      {
+        id: "rail",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "board",
+          align: { x: "max" },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "power",
+        aperture: thickness,
+      },
+      {
+        id: "leftRail",
+        kind: "ledge",
+        at: {
+          part: "board",
+          align: { x: "max", y: "min" },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+        },
+        length,
+      },
+      {
+        id: "rightRail",
+        kind: "ledge",
+        at: {
+          part: "board",
+          align: { x: "min", y: "min" },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        length,
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "plastic" },
   });
-  // The two palm patches sit inside the material rails, ahead of the prone hips.
-  for (const [id, sign] of [
-    ["leftPalm", -1],
-    ["rightPalm", 1],
-  ] as const)
-    builder.affordance({
-      id,
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(
-          (sign * width) / 3,
-          thickness,
-          -length / 6,
-        ),
-      ),
-      extent: null,
-      width: width / 3,
-      depth: length / 6,
-    });
-  builder.affordance({
-    id: "rail",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(width / 2, thickness / 2, 0),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: thickness,
-  });
-  for (const [id, sign] of [
-    ["frontStance", -1],
-    ["rearStance", 1],
-  ] as const)
-    builder.affordance({
-      id,
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(0, thickness, (sign * length) / 5),
-      ),
-      extent: null,
-      width,
-      depth: length / 5,
-    });
-  for (const [id, sign] of [
-    ["leftRail", 1],
-    ["rightRail", -1],
-  ] as const)
-    builder.affordance({
-      id,
-      kind: "ledge",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create((sign * width) / 2, 0, 0),
-        AutoMovieCoreVector3.create(0, 1, 0),
-        AutoMovieCoreVector3.create(0, 0, -sign),
-      ),
-      extent: null,
-      length,
-    });
-  return { success: true, value: builder.build(d.mass!) };
 }

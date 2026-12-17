@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type { IAutoMovieEnvironmentModule, IAutoMovieModel, IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { environmentModel } from "./environmentModel";
 
 const s: number = Math.SQRT1_2;
@@ -45,7 +45,7 @@ test("stages the model under the occurrence id at the occurrence frame", (): voi
 
 test("composes each local anchor with the occurrence frame", (): void => {
   const result = requireArchetypeFixture(environmentModel({ model: MODEL, anchors: { door: DOOR } })(CONTEXT));
-  assert.deepEqual(result.anchors?.door, AutoMovieArchetypeFrame.compose(CONTEXT.frame, DOOR));
+  assert.deepEqual(result.anchors?.door, AutoMovieCoreTransform.compose(CONTEXT.frame, DOOR));
   // A quarter turn about +Y carries local (0, 0, 1.5) to (1.5, 0, 0).
   const at = result.anchors?.door?.translation;
   assert.ok(at && Math.abs(at.x - 5.5) <= 1e-12 && Math.abs(at.z - 1) <= 1e-12, JSON.stringify(at));

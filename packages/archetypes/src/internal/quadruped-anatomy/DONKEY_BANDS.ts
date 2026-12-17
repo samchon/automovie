@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 import { DONKEY_VERACRUZ_SOURCE } from "./DONKEY_VERACRUZ_SOURCE";
 
@@ -10,7 +11,7 @@ import { DONKEY_VERACRUZ_SOURCE } from "./DONKEY_VERACRUZ_SOURCE";
  * not the donkey's size.
  */
 export const DONKEY_BANDS: Readonly<
-  Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>
+  Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieModelBand>>
 > = {
   withersHeight: AutoMovieArchetypeBand.metres(
     0.93,

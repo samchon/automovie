@@ -1,10 +1,10 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import { MACHINE_UNITS } from "../../internal/cabinet-and-appliance/MACHINE_UNITS";
 import { SERVICE_CABINET_BANDS } from "../../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
 import { SERVICE_CABINET_MODELS } from "../../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
-import { createMachineArchetype } from "../../internal/mounted-fixtures/createMachineArchetype";
-import { fixtureDrawMachine } from "../../internal/mounted-fixtures/fixtureDrawMachine";
+import { createMachineArchetype } from "../../internal/cabinet-and-appliance/createMachineArchetype";
 import { AutoMovieArchetypeAtm } from "../structure/AutoMovieArchetypeAtm";
 import { AutoMovieArchetypePayStation } from "../structure/AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
@@ -19,7 +19,6 @@ export namespace AutoMovieArchetypeMachine {
    * @param seed The seed used by the selected producer under the original draw
    *   key.
    * @returns The admitted fixture or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeMachine.IParams,
@@ -73,9 +72,8 @@ export namespace AutoMovieArchetypeMachine {
   export type Dimension = "width" | "height" | "depth" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = fixtureDrawMachine;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MACHINE_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -139,7 +137,7 @@ export namespace AutoMovieArchetypeMachine {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SERVICE_CABINET_BANDS;
 
   /** The fixed producer of each saved kind. */

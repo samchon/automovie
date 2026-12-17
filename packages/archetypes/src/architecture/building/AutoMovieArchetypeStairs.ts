@@ -1,10 +1,10 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { STAIRS_BANDS } from "../../internal/building-access/STAIRS_BANDS";
 import { STAIRS_CLEARANCE } from "../../internal/building-access/STAIRS_CLEARANCE";
 import { STAIRS_EXTENSION } from "../../internal/building-access/STAIRS_EXTENSION";
@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeStairs {
 
   /** Metres for flight and rail lengths, kilograms per riser for `mass`. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = STAIRS_UNITS;
 
   /**

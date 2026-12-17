@@ -85,13 +85,21 @@ export namespace PlaygroundConstraintRefusal {
     result: IAutoMovieResult<T, E, F>,
     subject: string,
   ): IAutoMovieResult<T, E, F> {
-    const place = (error: E): E => ({
-      ...error,
-      location: { ...error.location, subject: error.location?.subject ?? subject },
-    });
-    const warnings = result.warnings?.map(place);
+    const warnings = result.warnings?.map((warning) => placed(warning, subject));
     return result.success
       ? { ...result, ...(warnings === undefined ? {} : { warnings }) }
-      : { ...result, errors: result.errors.map(place), ...(warnings === undefined ? {} : { warnings }) };
+      : {
+          ...result,
+          errors: result.errors.map((error) => placed(error, subject)),
+          ...(warnings === undefined ? {} : { warnings }),
+        };
+  }
+
+  /** Add the placed subject to one finding that names none. */
+  export function placed<E extends IAutoMovieError>(error: E, subject: string): E {
+    return {
+      ...error,
+      location: { ...error.location, subject: error.location?.subject ?? subject },
+    };
   }
 }

@@ -1,13 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeHammer } from "../../props/tool/AutoMovieArchetypeHammer";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHammer } from "../../props/tool/AutoMovieArchetypeHammer";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-import { handleHandToolDraw } from "./handleHandToolDraw";
-import { prepareHandToolDraw } from "./prepareHandToolDraw";
+import { declareToolHandle } from "./declareToolHandle";
+import { drawHandTool } from "./drawHandTool";
 
-/** Build a hammer with its shaft along model `+Y`. */
+/** A hammer, its shaft along `+Y` and a steel head across the shaft's top. */
 export function createHammerArchetype(
   params: Pick<
     IHandToolDrawParams,
@@ -18,35 +17,48 @@ export function createHammerArchetype(
   AutoMovieArchetypeHammer.Affordance,
   AutoMovieArchetypeHammer.Dimension
 > {
-  const admitted = prepareHandToolDraw<"hammer", AutoMovieArchetypeHammer.Affordance>(
-    "hammer",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawHandTool("hammer", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length;
-  const radius: number = d.gripDiameter / 2;
-
-  const handle: number = length - 0.03;
-  handleHandToolDraw(builder, handle, radius, { atButt: true });
-
-  builder.box(
-    "head",
-    AutoMovieCoreVector3.create(0.028, 0.03, 0.11),
-    AutoMovieCoreVector3.create(0, length - 0.015, 0),
-    { color: "#55595f", density: 11 },
-  );
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, length - 0.015, 0.055),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
+  if (!dimensions.success) return dimensions;
+  const { length, gripDiameter, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeHammer.Dimension, number>
+  >;
+  const handle = declareToolHandle(length - 0.03, gripDiameter / 2, {
+    atButt: true,
   });
-  return { success: true, value: builder.build(d.mass) };
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "hammer",
+    dimensions: dimensions.value,
+    parts: [
+      handle.part,
+      {
+        id: "head",
+        shape: { type: "box", width: 0.028, height: 0.03, depth: 0.11 },
+        color: "#55595f",
+        density: 11,
+      },
+    ],
+    connections: [
+      {
+        parent: { part: "handle", align: { y: "max" } },
+        child: { part: "head", align: { y: "min" } },
+      },
+    ],
+    sites: [
+      handle.site,
+      {
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: "head",
+          align: { z: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "metal" },
+  });
 }

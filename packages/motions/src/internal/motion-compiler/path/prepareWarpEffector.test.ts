@@ -99,6 +99,15 @@ describe("prepareWarpEffector", () => {
     assert.equal(finding.axis, "operands[0].props.time");
   });
 
+  test("a weight outside none to all of the warp is refused where it stands", async () => {
+    const context = raised(await BODY);
+    for (const y of [-0.1, 1.5, NaN])
+      assert.equal(readMotionFinding(prepareWarpEffector(context, clock(context), {
+        ...aimedAt({ x: 0, y: 1, z: 0.3 }),
+        mask: { translation: { x: 1, y, z: 1 } },
+      }, "operands[0]")).axis, "operands[0].props.mask.translation.y");
+  });
+
   test("the landing wrist and the track beneath share one delayed sample", async () => {
     type SiteReader = ReturnType<
       NonNullable<IAutoMovieMotionHumanPropReader["prepareSite"]>

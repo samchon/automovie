@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeInsect } from "../../animals/wildlife/AutoMovieArchetypeInsect";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /**
  * The worker honey bee's (Apis mellifera) body length and fresh mass.
  */
 export const INSECT_BANDS: Readonly<
-  Record<AutoMovieArchetypeInsect.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeInsect.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     0.01,

@@ -54,14 +54,20 @@ function kindOf(
             model: {
               value: params.model,
               options: Object.fromEntries(
-                Object.entries(models).map(([name, figures]) => [
-                  name,
-                  modelOf(
-                    name as AutoMovieArchetypeCart.Model,
-                    figures,
-                    params.shaft,
-                  ),
-                ]),
+                Object.entries(models)
+                  .filter(
+                    ([name]) =>
+                      params.model !== undefined ||
+                      isMadeFor(name as AutoMovieArchetypeCart.Model, params),
+                  )
+                  .map(([name, figures]) => [
+                    name,
+                    modelOf(
+                      name as AutoMovieArchetypeCart.Model,
+                      figures,
+                      params.shaft,
+                    ),
+                  ]),
               ),
             },
           }),
@@ -70,6 +76,19 @@ function kindOf(
         : { castor: { value: params.castor, options: optionsOf(castors) } }),
     },
   };
+}
+
+/** Whether the author's values lie in a read model's stated ranges. */
+function isMadeFor(
+  model: AutoMovieArchetypeCart.Model,
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
+): boolean {
+  return Object.entries(AutoMovieArchetypeCart.MODELS.ranges[model] ?? {}).every(
+    ([dimension, { minimum, maximum }]) => {
+      const given: number | undefined = params[dimension as Dimension];
+      return given === undefined || (minimum <= given && given <= maximum);
+    },
+  );
 }
 
 function modelOf(

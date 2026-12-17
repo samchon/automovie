@@ -1,63 +1,37 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanGroup,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-
 /**
- * Time a stadium wave: when each seated member rises, peaks and sits.
+ * Pass a wave over every member's seat, at 12 m/s and 9 m wide when not stated
+ * (Farkas, Helbing and Vicsek 2002).
  */
 export function groupWave(
   props: IAutoMovieMotionHumanGroup.IWave,
-): IAutoMovieResult<readonly IAutoMovieMotionHumanGroup.IRaised[], IAutoMovieMotionError, null> {
-  const admittedSpeed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "speed",
-    props.speed ?? 12,
-    {
-      kind: "range",
-      minimum: 0,
-      maximum: null,
-      unit: "m/s",
-      open: "minimum",
-    },
-  );
-  if (!admittedSpeed.success) return admittedSpeed;
-  const admittedWidth: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "width",
-    props.width ?? 9,
-    {
-      kind: "range",
-      minimum: 0,
-      maximum: null,
-      unit: "m",
-      open: "minimum",
-    },
-  );
-  if (!admittedWidth.success) return admittedWidth;
-  const speed: number = admittedSpeed.value;
-  const width: number = admittedWidth.value;
-  const duration: number = width / speed;
-  const midpoint: number = duration / 2;
-  const raised: IAutoMovieMotionHumanGroup.IRaised[] = props.ensemble.members.map(
+): readonly IAutoMovieMotionHumanGroup.IRaised[] {
+  const {
+    ensemble,
+    from,
+    direction,
+    time,
+    speed = 12,
+    width = 9,
+  }: IAutoMovieMotionHumanGroup.IWave = props;
+  return ensemble.members.map(
     (
       member: IAutoMovieMotionHumanEnsemble.IMember,
-    ): IAutoMovieMotionHumanGroup.IRaised => {
-      const distance: number = AutoMovieCoreVector3.dot(
-        AutoMovieCoreVector3.subtract(member.place.at, props.from),
-        props.direction,
-      );
-      const rise: number = props.time + Math.max(0, distance) / speed;
-      return {
-        member: member.index,
-        rise,
-        peak: rise + midpoint,
-        down: rise + duration,
-      };
-    },
+    ): IAutoMovieMotionHumanGroup.IRaised => ({
+      member: member.index,
+      passing: {
+        type: "passing",
+        at: { type: "root", entity: member.subject },
+        from,
+        direction,
+        time,
+        speed,
+        width,
+      },
+    }),
   );
-  return { success: true, value: raised };
 }

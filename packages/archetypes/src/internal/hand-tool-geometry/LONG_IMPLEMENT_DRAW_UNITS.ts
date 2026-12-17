@@ -1,11 +1,12 @@
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**
  * Each dimension's unit, which its band and any model's figure for it share.
  */
 export const LONG_IMPLEMENT_DRAW_UNITS: Readonly<
-  Record<LongImplementDrawDimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<LongImplementDrawDimension, AutoMovieModelUnit>
 > = {
   length: "m",
   shaftDiameter: "m",
@@ -17,6 +18,5 @@ export const LONG_IMPLEMENT_DRAW_UNITS: Readonly<
   width: "m",
   spurSetback: "m",
   gripSetback: "m",
-  launchSpeed: "m/s",
   mass: "kg",
 };

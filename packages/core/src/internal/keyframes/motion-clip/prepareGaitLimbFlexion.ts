@@ -1,7 +1,7 @@
 import type { IAutoMovieGaitLimb } from "@automovie/interface";
 
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { prepareGaitPhaseEase } from "./prepareGaitPhaseEase";
-import { wrap01 } from "./wrap01";
 
 /**
  * Prepare one gait row's clinical-axis angle in degrees by cycle time in
@@ -29,7 +29,7 @@ export function prepareGaitLimbFlexion(
     limb.swingBezier,
   );
   return (t: number): number => {
-    const u: number = wrap01(t / period + phase);
+    const u: number = positiveModulo(t / period + phase, 1);
     return (
       neutral +
       (u < duty

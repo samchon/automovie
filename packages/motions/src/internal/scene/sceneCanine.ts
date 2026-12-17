@@ -10,10 +10,9 @@ import { AutoMovieMotionHumanGait } from "../../templates/locomotion/walking/Aut
 /**
  * A human partner's half of a cued dog beat.
  *
- *   The dog's own travel, attention
- *   (`AutoMovieArchetypeCanineAttention.layer`) and settle run on the dog's
- *   ride; the partner answers the shared cue at its own position and tempo,
- *   approaching the dog's named site and optionally touching it.
+ * The dog moves, attends (`AutoMovieMotionQuadruped.face`) and settles on its
+ * own. The partner answers the shared cue at its own position and tempo,
+ * approaching the dog's named site and optionally touching it.
  *
  * @param chain The partner's chain.
  * @param partner The dog, cue, site, hand and whether to touch.

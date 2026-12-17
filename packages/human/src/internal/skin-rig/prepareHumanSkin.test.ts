@@ -51,9 +51,10 @@ function targetDelta(
 }
 
 /**
- * Build a synthetic closed-form multi-owner mesh with bilateral mirrors,
- * cross-owner seam duplicates at every major junction, and distinct upper/lower
- * lip vertices.
+ * The dense tube scaled by `scale`, with one forward-facing patch of each lip.
+ *
+ * The upper lip's lowest vertex is the mesh's sixth from the end and the lower
+ * lip's highest the third, either side of the oral fissure at the midline.
  */
 function syntheticMesh(
   scale: number = 1,

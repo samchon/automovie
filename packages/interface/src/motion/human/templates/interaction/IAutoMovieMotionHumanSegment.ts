@@ -219,8 +219,8 @@ export namespace IAutoMovieMotionHumanSegment {
 
   /** A layer and the film seconds it runs in. */
   export interface ILayered {
-    /** The layer. */
-    layer: IAutoMovieMotionHumanLayer;
+    /** The layer's name, such as `breath` or `affect`. */
+    name: string;
 
     /** The second it starts; minus infinity for the whole film. */
     start: number;

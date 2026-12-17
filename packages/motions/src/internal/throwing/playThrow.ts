@@ -40,6 +40,8 @@ export interface IThrowDelivery {
   implement?: IAutoMovieMotionHumanThrowObjectLever.IImplement;
 }
 
+type Instant = "start" | "deliver" | "release" | "end";
+
 /** Wind up, release the held prop toward the target and recover. */
 export function playThrow(
   context: IAutoMovieMotionHumanActionContext,
@@ -49,13 +51,11 @@ export function playThrow(
   const style: IThrowStyle = THROW_STYLES[delivery.style];
   const name: string = `throwObject.${delivery.style}`;
   function byHand(
-    act: (
-      side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanOperand<"start" | "release" | "end">,
-  ): IAutoMovieMotionHumanOperand<"start" | "release" | "end"> {
+    act: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand<Instant>,
+  ): IAutoMovieMotionHumanOperand<Instant> {
     return typeof side === "string" ? act(side) : actBySide(side, act);
   }
-  return performLayered(context, {
+  return performLayered<Instant>(context, {
     decisive: "release",
     interrupts: THROW_CUTS,
     timing: {
@@ -142,7 +142,7 @@ export function playThrow(
       implement === undefined
         ? [
             byHand((hand) =>
-              AutoMovieMotionHumanHand.shape({
+              AutoMovieMotionHumanHand.shape<Instant>({
                 side: hand,
                 shape: "flat",
                 start: "release",

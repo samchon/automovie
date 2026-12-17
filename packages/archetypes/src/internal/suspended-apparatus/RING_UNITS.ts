@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeRing } from "../../gym/AutoMovieArchetypeRing";
 
 /** Each ring dimension's unit. */
 export const RING_UNITS: Readonly<
-  Record<AutoMovieArchetypeRing.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeRing.Dimension, AutoMovieModelUnit>
 > = {
   size: "m",
   platform: "m",

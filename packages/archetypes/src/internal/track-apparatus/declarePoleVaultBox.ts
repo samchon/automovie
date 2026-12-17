@@ -46,15 +46,12 @@ export function declarePoleVaultBox(
       id,
       color: "#4a4d52",
       shape: {
-        type: "strut",
-        section: {
-          width: (boxWidth + boxEnd) / 2,
-          depth: AutoMovieArchetypeHighJump.PLATE,
-          across: { x: 1, y: 0, z: 0 },
-          align: { z: "min" },
-        },
+        type: "plate",
+        width: (boxWidth + boxEnd) / 2,
+        thickness: AutoMovieArchetypeHighJump.PLATE,
         from,
         to,
+        lies: "below",
       },
     };
   }

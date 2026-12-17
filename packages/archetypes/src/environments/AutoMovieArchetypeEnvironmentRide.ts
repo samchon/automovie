@@ -1,19 +1,17 @@
 import type {
-  IAutoMovieArchetypeError,
   IAutoMovieEnvironmentItem,
-  IAutoMovieGeometryError,
-  IAutoMovieModel,
-  IAutoMovieResult,
-  IAutoMovieTrackPath,
   IAutoMovieTrackedRide,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { coasterCarEnvironmentRideArchetype } from "../internal/track-construction/coasterCarEnvironmentRideArchetype";
-import { createTrackedPath } from "../internal/track-construction/createTrackedPath";
 import { createTrackedRide } from "../internal/track-construction/createTrackedRide";
 
-/** Public operations for Auto Movie Environment Ride. */
+/** An amusement ride on a banked track: its car, rails and waiting platforms. */
 export namespace AutoMovieArchetypeEnvironmentRide {
+  /** The car's seat, facing +Z, and its level threshold on +X. */
+  export type CarAffordance = "seat" | "boarding";
+
   /**
    * Make a coarse single-seat amusement ride car with a level side threshold.
    *
@@ -27,33 +25,16 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    */
   export function coasterCar(
     id: string | undefined = undefined,
-  ): IAutoMovieModel {
+  ): AutoMovieArchetype<CarAffordance, never, null> {
     return coasterCarEnvironmentRideArchetype(id);
   }
 
   /**
-   * Prepare a reusable banked path through XYZ waypoints.
-   *
-   * @param input Local waypoints, closure and optional bank and lateral input.
-   * @returns Approximate arc stations and their shared rigid frame sampler, or
-   *   the geometry or bank finding that prevented preparation.
-   */
-  export function trackedPath(
-    input: IAutoMovieTrackPath.IInput,
-  ): IAutoMovieResult<
-    IAutoMovieTrackPath.IPrepared,
-    IAutoMovieArchetypeError | IAutoMovieGeometryError,
-    null
-  > {
-    return createTrackedPath(input);
-  }
-
-  /**
-   * Place a path, its car and its waiting platforms as one module.
+   * Place a track, its car and its waiting platforms as one module.
    *
    * The car stands at its rest distance, and the carrier anchors are its
    * contacts there. Each stop's anchor is the boarding threshold of a car held
-   * at the stop. Motions carries the car along the path.
+   * at the stop. Motions carries the car along the same path.
    *
    * @param input Path, rigid car with a named threshold and rider contact, rest
    *   distance and named stops.

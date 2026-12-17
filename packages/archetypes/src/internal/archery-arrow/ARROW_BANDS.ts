@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeArrow } from "../../archery/AutoMovieArchetypeArrow";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { PROJECTILE_ARROW_SOURCE } from "../projectile-geometry/PROJECTILE_ARROW_SOURCE";
 
 /**
@@ -8,7 +9,7 @@ import { PROJECTILE_ARROW_SOURCE } from "../projectile-geometry/PROJECTILE_ARROW
  * Mary Rose shafts 715 to 854 mm long and 11 to 13 mm across at the shoulder.
  */
 export const ARROW_BANDS: Readonly<
-  Partial<Record<AutoMovieArchetypeArrow.Dimension, IAutoMovieArchetypeBand>>
+  Partial<Record<AutoMovieArchetypeArrow.Dimension, IAutoMovieModelBand>>
 > = {
   length: AutoMovieArchetypeBand.metres(0.715, 0.854, PROJECTILE_ARROW_SOURCE),
   diameter: AutoMovieArchetypeBand.metres(

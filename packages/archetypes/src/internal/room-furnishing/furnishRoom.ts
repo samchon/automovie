@@ -1,4 +1,9 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreText } from "@automovie/core";
+import {
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreText,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   AutoMovieFurnishingWall,
   IAutoMovieArchetypeError,
@@ -12,7 +17,6 @@ import type {
   IAutoMovieWallMount,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { FURNISH_ROOM_WALL_FACES } from "./FURNISH_ROOM_WALL_FACES";
 import type { IFurnishRoomGroupPart } from "./IFurnishRoomGroupPart";
@@ -73,13 +77,9 @@ export function furnishRoom(
   const uses: Map<IAutoMovieModel, ReturnType<typeof createEnvironmentProp>> = new Map();
   for (const [role, placement] of [...related.placed, ...gridPlaced]) {
     const p: IFurnishingRectPlacement = related.placed.get(role) ?? placement;
-    const frame: IAutoMovieTransform = AutoMovieArchetypeFrame.move(
+    const frame: IAutoMovieTransform = AutoMovieCoreTransform.compose(
       context.frame,
-      {
-        translation: { x: p.x, y: p.y, z: p.z },
-        rotation: p.rotation,
-        scale: AutoMovieArchetypeFrame.UNIT,
-      },
+      AutoMovieCoreTransform.of({ x: p.x, y: p.y, z: p.z }, p.rotation),
     );
     let use = uses.get(p.model);
     if (use === undefined) {
@@ -107,7 +107,10 @@ export function furnishRoom(
       mounts.push({
         node: `${context.id}/${role}`,
         wall: `${context.id}/walls/${wall}`,
-        point: AutoMovieArchetypeFrame.point(context.frame, point),
+        point: AutoMovieCoreRigidTransform.preparePoint({
+          position: context.frame.translation,
+          rotation: context.frame.rotation,
+        })(point),
         normal: AutoMovieCoreQuaternion.rotateVector(
           context.frame.rotation,
           normal,

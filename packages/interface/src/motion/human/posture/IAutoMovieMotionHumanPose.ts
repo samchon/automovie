@@ -3,6 +3,7 @@ import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidB
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 import type { IAutoMovieMotionHumanBase } from "../authoring/IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
 import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
@@ -156,23 +157,6 @@ export namespace IAutoMovieMotionHumanPose {
   }
 
   /**
-   * A posture rested on a level support.
-   */
-  export interface IRest {
-    /**
-     * The posture, in the world: its joints and attitude decide what touches; its X
-     * and Z place it, and its root height and limb goals are ignored.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-
-    /**
-     * The level surface it rests on, read at the action's start: the `surface` under
-     * the body for a floor, a prop's site for a bed or a table.
-     */
-    support: IAutoMovieMotionFrameTarget;
-  }
-
-  /**
    * Angles added over the posture before them through a window: a startle's neck
    * flexion, a fist's curl, a stage's clinical angles over a fall.
    *
@@ -200,8 +184,74 @@ export namespace IAutoMovieMotionHumanPose {
     Record<AutoMovieHumanoidBone, readonly [Angle, Angle, Angle]>
   >;
 
-  /** One clinical angle: degrees, or a skill range in degrees (`unit: "degrees"`). */
-  export type Angle = number | IAutoMovieMotionHumanVariation.IRange;
+  /**
+   * One clinical angle: degrees, a number the compiler settles in degrees, a skill
+   * range in degrees (`unit: "degrees"`), or a share of the joint's own range.
+   */
+  export type Angle =
+    | number
+    | IAutoMovieMotionHumanQuantity
+    | IAutoMovieMotionHumanVariation.IRange
+    | IRangeShare;
+
+  /**
+   * A whole-body shape that fits the performer's own joints. What it leaves out
+   * follows from what bears the body.
+   */
+  export interface IBodyShape {
+    /** Forward tilt, degrees. */
+    pitch?: number | IAutoMovieMotionHumanQuantity;
+
+    /** Tilt toward the right, degrees. */
+    roll?: number | IAutoMovieMotionHumanQuantity;
+
+    /** Turn about the vertical from the entered heading, degrees. */
+    yaw?: number | IAutoMovieMotionHumanQuantity;
+
+    /**
+     * A bone that keeps its upright standing attitude while the joints below it
+     * bend, such as the chest over an arched back; none when absent.
+     */
+    upright?: AutoMovieHumanoidBone;
+
+    /**
+     * The share of its own range that no unstated angle exceeds; the whole range
+     * when absent.
+     */
+    within?: number | IAutoMovieMotionHumanQuantity;
+
+    /** Clinical joint angles, all three of a joint or only those that matter. */
+    joints: Partial<
+      Record<AutoMovieHumanoidBone, readonly [Angle, Angle, Angle] | IJointShape>
+    >;
+  }
+
+  /** The clinical angles of one joint that a shape states. */
+  export interface IJointShape {
+    /** Flexion. */
+    flexion?: Angle;
+
+    /** Abduction, or the bend toward the right for the spine, neck and head. */
+    abduction?: Angle;
+
+    /** Outward rotation, or the turn toward the left for the spine, neck and head. */
+    twist?: Angle;
+  }
+
+  /** An angle that fits the performer's own joint. */
+  export interface IRangeShare {
+    /** The variant. */
+    type: "jointRange";
+
+    /**
+     * The share of the angle's positive limit on this joint; a negative share goes
+     * toward the negative one.
+     */
+    share: number | IAutoMovieMotionHumanQuantity;
+
+    /** The limit a positive share goes toward; `maximum` when absent. */
+    toward?: "maximum" | "minimum";
+  }
 
   /** Where a supported posture puts the centre of mass: a sprinter's weight behind the line. */
   export interface IFitCentre {

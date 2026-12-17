@@ -1,5 +1,6 @@
 import type {
   AutoMovieExternalModelIngestProfile,
+  AutoMovieHumanoidBone,
   IAutoMovieExternalModelInspection,
   IAutoMovieExternalModelResource,
   IAutoMovieExternalMotionInspection,
@@ -28,6 +29,7 @@ import { positiveInteger } from "./properties/positiveInteger";
 import { requiredArray } from "./properties/requiredArray";
 import { uniqueStrings } from "./properties/uniqueStrings";
 import type { IHumanoidSlot } from "./rig/IHumanoidSlot";
+import { admitVrmHumanoid } from "./rig/admitVrmHumanoid";
 import { gltfHumanoidBones } from "./rig/gltfHumanoidBones";
 import { validateHumanoidSkinning } from "./rig/validateHumanoidSkinning";
 import { vrmHumanoidBones } from "./rig/vrmHumanoidBones";
@@ -66,10 +68,13 @@ import { inspectExternalMotion } from "./scene/inspectExternalMotion";
  * @param props.resolveResource Returns a sidecar's bytes for a URI, or `null`
  *   when unavailable; it is called once per external buffer and image URI
  *   entry, with caller-owned cost and effects.
+ * @param container The already decoded container of `props.bytes`, when the
+ *   caller chose it by content instead of by suffix.
  * @returns New facts that hold no reference to the input bytes.
  */
 export function inspectExternalModelBytes(
   props: IAutoMovieExternalModelInspection.IProps,
+  container?: IParsedContainer,
 ): IAutoMovieExternalModelInspection {
   if (isExternalModelProfile(props.profile) === false)
     throw new Error(
@@ -77,15 +82,7 @@ export function inspectExternalModelBytes(
     );
   const profile: AutoMovieExternalModelIngestProfile =
     props.profile as AutoMovieExternalModelIngestProfile;
-  const extension: string = fileExtension(props.path);
-  if (extension !== ".gltf" && extension !== ".glb" && extension !== ".vrm")
-    throw new Error(
-      `External model "${props.path}" must end in .gltf, .glb, or .vrm.`,
-    );
-  const parsed: IParsedContainer =
-    extension === ".gltf"
-      ? { json: decodeJson(props.bytes), format: "gltf", bin: null }
-      : decodeGlb(props.bytes, extension === ".vrm");
+  const parsed: IParsedContainer = container ?? readNamedContainer(props);
   const document: Record<string, unknown> = object(parsed.json, "glTF root");
   const asset: Record<string, unknown> = object(document.asset, "glTF asset");
   if (asset.version !== "2.0")
@@ -279,12 +276,19 @@ export function inspectExternalModelBytes(
     );
   if (profile !== "gltf-motion-v1" && meshes.length === 0)
     throw new Error("External model has no mesh to render or review.");
-  const humanoidMapping: IHumanoidSlot[] =
+  const claims: Map<AutoMovieHumanoidBone, number[]> =
     profile === "gltf-humanoid-v1"
-      ? gltfHumanoidBones(nodes, skins)
-      : profile === "vrm-humanoid-v1"
-        ? vrmHumanoidBones(document, nodes)
-        : [];
+      ? gltfHumanoidBones(nodes, skins, parentByIndex)
+      : new Map();
+  const humanoidMapping: IHumanoidSlot[] =
+    profile === "vrm-humanoid-v1"
+      ? vrmHumanoidBones(document, nodes)
+      : [...claims].map(
+          ([bone, [node]]: [
+            AutoMovieHumanoidBone,
+            number[],
+          ]): IHumanoidSlot => ({ bone, node: node! }),
+        );
   if (
     profile === "gltf-humanoid-v1" &&
     (skins.length === 0 ||
@@ -314,6 +318,28 @@ export function inspectExternalModelBytes(
     throw new Error(
       'Profile "vrm-humanoid-v1" requires a GLB/VRM container with VRM or VRMC_vrm metadata.',
     );
+  if (profile === "vrm-humanoid-v1")
+    admitVrmHumanoid(humanoidMapping, parentByIndex, "VRM humanoid");
+  const conflicts: IAutoMovieExternalModelInspection.IConflict[] = [...claims]
+    .filter(
+      ([, claimants]: [AutoMovieHumanoidBone, number[]]): boolean =>
+        claimants.length > 1,
+    )
+    .map(
+      ([bone, claimants]: [
+        AutoMovieHumanoidBone,
+        number[],
+      ]): IAutoMovieExternalModelInspection.IConflict => ({
+        bone,
+        nodes: claimants,
+      }),
+    );
+  const mapped: Set<number> = new Set<number>(
+    humanoidMapping.map((slot: IHumanoidSlot): number => slot.node),
+  );
+  const unmapped: number[] = [...weightedNodes]
+    .filter((node: number): boolean => mapped.has(node) === false)
+    .sort((left: number, right: number): number => left - right);
 
   return {
     profile,
@@ -335,6 +361,22 @@ export function inspectExternalModelBytes(
         weighted: weightedNodes.has(slot.node),
       }),
     ),
+    ...(conflicts.length === 0 ? {} : { humanoidConflicts: conflicts }),
+    ...(unmapped.length === 0 ? {} : { unmappedJoints: unmapped }),
     ...(motion === undefined ? {} : { motion }),
   };
+}
+
+/** Decodes the container that the path suffix names. */
+function readNamedContainer(
+  props: IAutoMovieExternalModelInspection.IProps,
+): IParsedContainer {
+  const extension: string = fileExtension(props.path);
+  if (extension !== ".gltf" && extension !== ".glb" && extension !== ".vrm")
+    throw new Error(
+      `External model "${props.path}" must end in .gltf, .glb, or .vrm.`,
+    );
+  return extension === ".gltf"
+    ? { json: decodeJson(props.bytes), format: "gltf", bin: null }
+    : decodeGlb(props.bytes, extension === ".vrm");
 }

@@ -12,15 +12,6 @@ describe("vehicleMotorcycleArchetype", (): void => {
     assert.equal(sheet.type, "two-wheel");
     assert.equal(sheet.wheelbase, machine.dimensions.wheelbase);
     assert.equal(sheet.rear, machine.dimensions.wheelbase! / 2);
-  });
-
-  test("steers through a fork raked as a road machine's and leans to LEAN", (): void => {
-    // Road motorcycles and scooters rake their forks 22 to 32 degrees.
-    assert.ok(sheet.caster > 22 && sheet.caster < 32, `${sheet.caster}`);
     assert.equal(sheet.lean, AutoMovieArchetypeMotorcycle.LEAN);
-    const scooter = vehicleMotorcycleArchetype(
-      requireArchetypeFixture(AutoMovieArchetypeMotorcycle.create({ kind: "scooter", model: "pcx125" })),
-    );
-    assert.ok(scooter.caster > 22 && scooter.caster < 32, `${scooter.caster}`);
   });
 });

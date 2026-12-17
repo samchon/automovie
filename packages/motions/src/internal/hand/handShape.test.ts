@@ -18,7 +18,7 @@ import { preparedMotion } from "../test/motions/preparedMotion";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { handShape } from "./handShape";
 
@@ -52,7 +52,7 @@ describe("handShape", async (): Promise<void> => {
 
   /** The posture the part alone writes over the entry at a second. */
   function read(part: IAutoMovieMotionHumanPreparedPart): (time: number) => IAutoMovieMotionHumanPosture {
-    const sample: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> = AutoMovieMotionHumanEvaluator.prepareRead(
+    const sample: ReturnType<typeof evaluatorPrepareRead> = evaluatorPrepareRead(
       body,
       requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,

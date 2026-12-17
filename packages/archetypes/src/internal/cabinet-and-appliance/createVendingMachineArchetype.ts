@@ -1,7 +1,10 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
+import type { AutoMovieArchetypeMachine } from "../../architecture/interior/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetypeVendingMachine } from "../../architecture/interior/AutoMovieArchetypeVendingMachine";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { beginServiceCabinet } from "./beginServiceCabinet";
-import { facesServiceCabinet } from "./facesServiceCabinet";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { declareServiceCabinet } from "./declareServiceCabinet";
+import { drawMachine } from "./drawMachine";
 
 /**
  * A snack vending machine with the front and right side of its standing cabinet
@@ -14,15 +17,25 @@ export function createVendingMachineArchetype(
   AutoMovieArchetypeVendingMachine.Affordance,
   AutoMovieArchetypeVendingMachine.Dimension
 > {
-  const admitted = beginServiceCabinet<AutoMovieArchetypeVendingMachine.Affordance>(
-    "vendingMachine",
-    "vending machine",
-    "#b3202a",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawMachine("vendingMachine", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const cabinet = admitted.value;
-  facesServiceCabinet(cabinet);
-  return { success: true, value: cabinet.builder.build(cabinet.mass) };
+  if (!dimensions.success) return dimensions;
+  const { values, choices } = dimensions.value;
+  const size = values as Readonly<
+    Record<AutoMovieArchetypeMachine.Dimension, number>
+  >;
+  const cabinet = declareServiceCabinet(size, "#b3202a");
+  return AutoMovieArchetype.compile<
+    AutoMovieArchetypeVendingMachine.Affordance,
+    AutoMovieArchetypeMachine.Dimension
+  >({
+    id: params.id,
+    name: `vending machine ${choices.model}`,
+    dimensions: dimensions.value,
+    parts: [cabinet.part],
+    connections: [cabinet.connection],
+    sites: cabinet.sites,
+    physics: { mass: size.mass, material: "composite", acoustic: "metal" },
+  });
 }

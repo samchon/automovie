@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { INFANT_BANDS } from "../../internal/handheld-accessories/INFANT_BANDS";
 import { INFANT_UNITS } from "../../internal/handheld-accessories/INFANT_UNITS";
 import { createInfantArchetype } from "../../internal/handheld-accessories/createInfantArchetype";
@@ -59,10 +59,10 @@ export namespace AutoMovieArchetypeInfant {
 
   /** Units of each dimension. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = INFANT_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     INFANT_BANDS;
 }

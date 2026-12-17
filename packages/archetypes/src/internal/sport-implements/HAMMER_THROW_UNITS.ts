@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHammerThrow } from "../../sport/equipment/AutoMovieArchetypeHammerThrow";
 
 /** Each hammer dimension's unit. */
 export const HAMMER_THROW_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeHammerThrow.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeHammerThrow.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   diameter: "m",

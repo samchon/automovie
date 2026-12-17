@@ -15,7 +15,6 @@ export namespace AutoMovieArchetypeSpoon {
    * @param seed Numeric seed for omitted band values. Seedless defaults are
    *   0.15 metres long, 0.0095 metres grip diameter and 0.04 kilograms.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: Pick<

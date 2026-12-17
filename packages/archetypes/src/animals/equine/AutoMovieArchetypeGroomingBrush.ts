@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GROOMING_BRUSH_BANDS } from "../../internal/animal-care-props/GROOMING_BRUSH_BANDS";
 import { GROOMING_BRUSH_UNITS } from "../../internal/animal-care-props/GROOMING_BRUSH_UNITS";
 import { createGroomingBrushArchetype } from "../../internal/animal-care-props/createGroomingBrushArchetype";
@@ -25,7 +25,6 @@ export namespace AutoMovieArchetypeGroomingBrush {
    * @param seed The seed that draws each free dimension inside its band;
    *   absent, each takes its band's middle.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeGroomingBrush.IParams | undefined = undefined,
@@ -55,10 +54,9 @@ export namespace AutoMovieArchetypeGroomingBrush {
   }
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = GROOMING_BRUSH_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    GROOMING_BRUSH_UNITS;
 
   /** Each dimension's band, between the two brushes read. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = GROOMING_BRUSH_BANDS;
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> = GROOMING_BRUSH_BANDS;
 }

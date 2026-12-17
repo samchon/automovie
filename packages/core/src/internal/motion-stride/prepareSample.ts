@@ -3,6 +3,7 @@ import type { IAutoMovieMotionStride } from "@automovie/interface";
 import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { AutoMovieCoreMotionSampling } from "../../motion/interpolation/AutoMovieCoreMotionSampling";
 import { prepareMinimumJerk } from "../keyframes/motion-sampling/prepareMinimumJerk";
+import { wrapDegrees } from "../scalar-arithmetic/scalarArithmetic/wrapDegrees";
 import type { IFrame } from "./IFrame";
 
 /**
@@ -27,7 +28,7 @@ export function prepareSample(
             x: next.position.x - stance.position.x,
             y: next.position.y - stance.position.y,
             z: next.position.z - stance.position.z,
-            turn: ((((next.heading - stance.heading) % 360) + 540) % 360) - 180,
+            turn: wrapDegrees(next.heading - stance.heading),
           },
     };
   });

@@ -16,7 +16,6 @@ export namespace AutoMovieArchetypeSqueezeTube {
    * @param seed Numeric seed for omitted values. Without it the model is
    *   `alltub13_5`, 0.0135 metres across and 0.1025 metres long.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeSqueezeTube.IParams | undefined = undefined,

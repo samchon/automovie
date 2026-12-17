@@ -18,17 +18,10 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  * femur row runs from tuber ilium to tuber femoris, not an osteometric femur.
  * Their normalization by the FH withers mean is a construction transfer to an
  * ox, not measured Kathani anatomy or a paired individual scaling law. All
- * other directions and radii are named construction estimates below.
- * @param withersHeight The admitted instance height in metres, used for lateral
- * inset scaling; all proportions remain anchored to the published reference
- * means.
- * @returns Fresh coarse control data, without segment mass shares or foot
- * material.
- * @throws {RangeError} For a nonpositive instance height.
+ * other directions and radii are the construction estimates of
+ * `OX_BODY_CONSTRUCTION`.
  */
-export function buildOxBody(
-  withersHeight: number = OX_BODY_MEASURES.withers,
-): AutoMovieArchetypeQuadrupedBody.IBody {
+export function buildOxBody(): AutoMovieArchetypeQuadrupedBody.IBody {
   const transfer: number = OX_BODY_MEASURES.withers / OX_LIMB_SEGMENTS.withers;
   return buildQuadrupedBodyProfile({
     measures: {
@@ -54,7 +47,6 @@ export function buildOxBody(
       OX_BODY_CONSTRUCTION.distalLength * OX_BODY_MEASURES.withers,
     ],
     construction: OX_BODY_CONSTRUCTION,
-    withersHeight,
     colors: { coat: "#aaa398", tail: "#272320" },
   });
 }

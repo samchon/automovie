@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieActionEvent,
   IAutoMovieCaptureAdmissionError,
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionDiagnostics,
@@ -94,6 +95,9 @@ export namespace IAutoMovieViewerInspectorScene {
 
     /** Subject view names followed by named viewpoints for fitted views. */
     views: string[];
+
+    /** The performers' action events on the subject's clock, in order. */
+    actionEvents: readonly IAutoMovieActionEvent[];
 
     /** Width in pixels of a still of the subject. */
     width: number;

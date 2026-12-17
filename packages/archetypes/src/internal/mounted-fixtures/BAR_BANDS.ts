@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBar } from "../../architecture/structure/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { BAR_ADA } from "./BAR_ADA";
 import { BAR_FIG } from "./BAR_FIG";
 
@@ -9,7 +10,7 @@ export const BAR_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBar.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeBar.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeBar.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

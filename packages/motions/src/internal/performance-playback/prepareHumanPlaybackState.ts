@@ -10,6 +10,7 @@ import type { IInitialHumanPropCustody } from "../human-contact-windows/IInitial
 import { prepareInitialHumanPropCustody } from "../human-contact-windows/prepareInitialHumanPropCustody";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import type { IMotionFilmInput } from "../motion-compiler/film/IMotionFilmInput";
 import type { IMotionScheduleBinding } from "../motion-compiler/trace/IMotionScheduleBinding";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import type { IHumanPerformanceBuildOptions } from "../performance-state/IHumanPerformanceBuildOptions";
@@ -49,15 +50,15 @@ import { prepareHumanPairAlignments } from "./prepareHumanPairAlignments";
  * performers reuse their first-pass placements when reconciled.
  */
 export function prepareHumanPlaybackState(
-  authored: IAutoMovieMotionHumanPerformance.IInput,
+  authored: IMotionFilmInput,
   explanation?: IMotionScheduleBinding,
 ): IHumanPerformanceState {
-  const aligned: ReturnType<typeof prepareHumanPairAlignments> | undefined =
-    authored.pairAlignments?.length
-      ? prepareHumanPairAlignments(authored)
-      : undefined;
-  const input: IAutoMovieMotionHumanPerformance.IInput = aligned?.value ??
-    authored;
+  const aligned:
+    | ReturnType<typeof prepareHumanPairAlignments<IMotionFilmInput>>
+    | undefined = authored.pairAlignments?.length
+    ? prepareHumanPairAlignments(authored)
+    : undefined;
+  const input: IMotionFilmInput = aligned?.value ?? authored;
   let pass: number = 0;
   const rawEntities: readonly IAutoMovieMotionHumanPerformance.IEntity[] =
     input.entities ?? [];

@@ -1,34 +1,29 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { IKeyboardHardwareKindModels } from "../../internal/handheld-electronics/IKeyboardHardwareKindModels";
-import type { IKeyboardHardwareParams } from "../../internal/handheld-electronics/IKeyboardHardwareParams";
-import { KEYBOARD_HARDWARE_BANDS } from "../../internal/handheld-electronics/KEYBOARD_HARDWARE_BANDS";
-import { KEYBOARD_HARDWARE_KINDS } from "../../internal/handheld-electronics/KEYBOARD_HARDWARE_KINDS";
 import { KEYBOARD_HARDWARE_LID } from "../../internal/handheld-electronics/KEYBOARD_HARDWARE_LID";
 import { KEYBOARD_HARDWARE_LID_THICKNESS } from "../../internal/handheld-electronics/KEYBOARD_HARDWARE_LID_THICKNESS";
 import { KEYBOARD_HARDWARE_MARGIN } from "../../internal/handheld-electronics/KEYBOARD_HARDWARE_MARGIN";
 import { KEYBOARD_HARDWARE_MODELS } from "../../internal/handheld-electronics/KEYBOARD_HARDWARE_MODELS";
 import { KEYBOARD_HARDWARE_PITCH } from "../../internal/handheld-electronics/KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_UNITS } from "../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
-import type { KeyboardHardwareAffordance } from "../../internal/handheld-electronics/KeyboardHardwareAffordance";
-import type { KeyboardHardwareDimension } from "../../internal/handheld-electronics/KeyboardHardwareDimension";
-import type { KeyboardHardwareFigures } from "../../internal/handheld-electronics/KeyboardHardwareFigures";
-import type { KeyboardHardwareKind } from "../../internal/handheld-electronics/KeyboardHardwareKind";
-import type { KeyboardHardwareModel } from "../../internal/handheld-electronics/KeyboardHardwareModel";
-import { createKeyboardArchetype } from "../../internal/seeded-parameters/createKeyboardArchetype";
+import { createKeyboardArchetype } from "../../internal/handheld-electronics/createKeyboardArchetype";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 
-/** Public operations for Auto Movie Archetype Keyboard. */
+/** Replays saved desktop keyboards and laptops. */
 export namespace AutoMovieArchetypeKeyboard {
   /**
-   * Reads a saved desktop keyboard or laptop recipe.
+   * Build the desktop keyboard or laptop of a saved recipe. A laptop built here
+   * stands open without a hinge; `AutoMovieArchetypeLaptop` builds one that
+   * closes.
    *
    * @param params The saved kind, model and optional identifier.
-   * @param seed The seed used by the selected producer.
+   * @param seed The seed used to select a model when omitted.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeKeyboard.IParams,
@@ -45,7 +40,7 @@ export namespace AutoMovieArchetypeKeyboard {
    * (`AutoMovieArchetypeDesktopKeyboard`), and `laptop`
    * (`AutoMovieArchetypeLaptop`).
    */
-  export type Kind = KeyboardHardwareKind;
+  export type Kind = "keyboard" | "laptop";
 
   /**
    * The affordance ids across both kinds:
@@ -53,25 +48,52 @@ export namespace AutoMovieArchetypeKeyboard {
    * - `keys`, `homeRow`: the key field and its home row on the deck's top, both
    *   kinds; see `AutoMovieArchetypeDesktopKeyboard.Affordance`.
    * - `screen`, `lid`: a laptop's display face and the lid's top edge; see
-   *   `AutoMovieArchetypeLaptop.Display`. The laptop producer also builds the
-   *   display's `hinge`.
+   *   `AutoMovieArchetypeLaptop.Display`.
    */
-  export type Affordance = KeyboardHardwareAffordance;
+  export type Affordance = "keys" | "homeRow" | "screen" | "lid";
 
-  /** Outside dimensions in metres and mass in kilograms. */
-  export type Dimension = KeyboardHardwareDimension;
+  /** The base's outside dimensions in metres and the whole mass in kilograms. */
+  export type Dimension = "width" | "depth" | "height" | "mass";
 
-  /** The saved kind, manufacturer model, dimensions and optional identifier. */
-  export type IParams = IKeyboardHardwareParams;
+  /** The saved kind, manufacturer model and optional identifier. */
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /**
+   * One kind's parameters, offering only the models that kind reads. A model
+   * fixes every dimension, so a dimension given here is refused.
+   */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
+    /** Which keyboard. */
+    kind: K;
+
+    /** The kind's model; drawn from the seed when absent. */
+    model?: IKindModels[K];
+
+    /** The model's id, unique in a scene; `keyboard` when absent. */
+    id?: string;
+  }
 
   /** The individual figures for one manufacturer model. */
-  export type Figures = KeyboardHardwareFigures;
+  export type Figures = Readonly<Partial<Record<Dimension, number>>>;
+
+  /** The read model names each kind selects from in `MODELS`. */
+  export interface IKindModels {
+    /** Apple's Magic Keyboard with Numeric Keypad, and its Touch ID version. */
+    keyboard: "numericKeypad" | "touchId";
+
+    /** Apple's MacBook Air M4 in its 13 and 15 inch sizes. */
+    laptop: "air13" | "air15";
+  }
 
   /** The manufacturer models shared by the saved kinds. */
-  export type Model = KeyboardHardwareModel;
+  export type Model = IKindModels[Kind];
 
   /** The original saved kind order. */
-  export const KINDS: readonly Kind[] = KEYBOARD_HARDWARE_KINDS;
+  export const KINDS: readonly Kind[] = ["keyboard", "laptop"];
 
   /** Distance between adjacent key centres, in metres. */
   export const PITCH: number = KEYBOARD_HARDWARE_PITCH;
@@ -86,19 +108,18 @@ export namespace AutoMovieArchetypeKeyboard {
   export const LID_THICKNESS: number = KEYBOARD_HARDWARE_LID_THICKNESS;
 
   /** The units of recorded dimensions. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = KEYBOARD_HARDWARE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    KEYBOARD_HARDWARE_UNITS;
 
   /** Manufacturer figures by kind and model. */
   export const MODELS: Readonly<{
-    [K in Kind]: Readonly<Record<IKeyboardHardwareKindModels[K], Figures>>;
+    [K in Kind]: Readonly<Record<IKindModels[K], Figures>>;
   }> = KEYBOARD_HARDWARE_MODELS;
 
-  /** The free dimension bands by kind. */
+  /** The free dimension bands by kind: none, every figure is a model's. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = KEYBOARD_HARDWARE_BANDS;
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = { keyboard: {}, laptop: {} };
 
   /** Each saved selector's named producer. */
   export interface IProducers {

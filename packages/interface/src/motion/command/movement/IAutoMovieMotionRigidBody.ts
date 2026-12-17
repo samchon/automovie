@@ -1,6 +1,7 @@
 import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionPropLaunchAimSpeed } from "../../entity/prop/IAutoMovieMotionPropLaunchAimSpeed";
 import type { IAutoMovieMotionDeparture } from "./IAutoMovieMotionDeparture";
 import type { IAutoMovieMotionRigidShape } from "./IAutoMovieMotionRigidShape";
 
@@ -18,8 +19,18 @@ export interface IAutoMovieMotionRigidBody {
   /** The film second it is let go; a departure's own when it leaves one. */
   readonly start?: number;
 
-  /** World metres per second; at rest or the departure's own when absent. */
-  readonly velocity?: IAutoMovieVector3;
+  /**
+   * World metres per second, or the speed that carries it through a world
+   * point; at rest or the departure's own when absent.
+   */
+  readonly velocity?: IAutoMovieVector3 | IAutoMovieMotionPropLaunchAimSpeed;
+
+  /**
+   * The world velocity of the mount it is let go from, metres per second, added
+   * to `velocity`. A stated speed is then relative to the mount. None when
+   * absent.
+   */
+  readonly carrier?: IAutoMovieVector3;
 
   /**
    * World angular velocity, radians per second. When absent, a round body

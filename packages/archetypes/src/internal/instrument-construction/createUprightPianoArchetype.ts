@@ -1,7 +1,9 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUprightPiano } from "../../music/AutoMovieArchetypeUprightPiano";
-import { uprightPianoKeyboardConstruction } from "../keyboard-mechanisms/uprightPianoKeyboardConstruction";
-import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeUprightPiano } from "../../music/AutoMovieArchetypeUprightPiano";
+import { declareUprightPiano } from "../keyboard-mechanisms/declareUprightPiano";
+import { drawInstrument } from "./drawInstrument";
 
 /** An upright piano with articulating keys, fallboard and damper pedal. */
 export function createUprightPianoArchetype(
@@ -11,11 +13,11 @@ export function createUprightPianoArchetype(
   AutoMovieArchetypeUprightPiano.Affordance,
   AutoMovieArchetypeUprightPiano.Dimension
 > {
-  return instrumentBuildCreate<AutoMovieArchetypeUprightPiano.Affordance>(
-    "uprightPiano",
-    "upright piano",
-    params,
-    seed,
-    uprightPianoKeyboardConstruction,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawInstrument("uprightPiano", params, seed),
+  );
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareUprightPiano(dimensions.value, params.id),
   );
 }

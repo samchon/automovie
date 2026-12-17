@@ -1,5 +1,6 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { HAND_TOOL_DRAW_BANDS } from "../../internal/hand-tool-geometry/HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_BLADE_DEPTH } from "../../internal/hand-tool-geometry/HAND_TOOL_DRAW_BLADE_DEPTH";
 import { HAND_TOOL_DRAW_BOWL } from "../../internal/hand-tool-geometry/HAND_TOOL_DRAW_BOWL";
@@ -98,7 +99,7 @@ export namespace AutoMovieArchetypeTool {
 
   /** The original units for the saved tool recipe. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = HAND_TOOL_DRAW_UNITS;
 
   /** The original iparams for the saved tool recipe. */

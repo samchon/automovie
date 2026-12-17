@@ -1,10 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBellFrame } from "../../architecture/structure/AutoMovieArchetypeBellFrame";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { BELL_FRAME_BELL } from "./BELL_FRAME_BELL";
 
 /** Scene blockout bands for fictional freestanding scenery. */
-export const BELL_FRAME_BANDS: Readonly<Record<AutoMovieArchetypeBellFrame.Dimension, IAutoMovieArchetypeBand>> = {
+export const BELL_FRAME_BANDS: Readonly<Record<AutoMovieArchetypeBellFrame.Dimension, IAutoMovieModelBand>> = {
   width: AutoMovieArchetypeBand.of(
     "m",
     1.3,

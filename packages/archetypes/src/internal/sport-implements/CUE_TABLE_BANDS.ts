@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCueTable } from "../../sport/court/AutoMovieArchetypeCueTable";
 import { CUE_TABLE_WPA_SOURCE } from "./CUE_TABLE_WPA_SOURCE";
 
 /** The band of each cue table dimension. */
 export const CUE_TABLE_BANDS: Readonly<
-  Record<AutoMovieArchetypeCueTable.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeCueTable.Dimension, IAutoMovieModelBand>
 > = {
   width: AutoMovieArchetypeBand.metres(
     50 * AutoMovieArchetypeUnits.INCH,

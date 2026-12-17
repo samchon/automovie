@@ -433,21 +433,21 @@ export namespace SceneBuild {
   /**
    * A costume armour piece (`createArmour`) fitted to its wearer from the
    * start (`IPlaygroundComposition.IWornFitted`): each take builds it to that
-   * take's body and wears it where the wearer's whole fitting binds it
-   * (`AutoMovieArchetypeArmour.assembleCostumeArmour`), so it neither clips
-   * into nor floats off any body.
+   * take's body and seats it on the part its kind covers
+   * (`AutoMovieArchetypeArmour.bone`), so it neither clips into nor floats off
+   * any body.
    *
    * @param piece The piece's id.
    * @param kind Its kind.
    * @param wearer The person who wears it.
-   * @param slot The body part it covers.
+   * @param side The limb a limb piece covers; the left one when absent.
    * @returns The piece.
    */
   export function fitted(
     piece: string,
     kind: AutoMovieArchetypeArmour.Kind,
     wearer: string,
-    slot: AutoMovieArchetypeArmour.IAssemblySlot,
+    side?: "left" | "right",
   ): IPlaygroundComposition.IObject {
     return {
       subject: piece,
@@ -456,7 +456,7 @@ export namespace SceneBuild {
       x: 0,
       z: 0,
       yaw: 0,
-      worn: { subject: wearer, slot },
+      worn: { subject: wearer, ...(side === undefined ? {} : { side }) },
     };
   }
 
@@ -542,6 +542,7 @@ export namespace SceneBuild {
    * @param cues Named cue tracks the actions sync to or read, such as a
    *   trumpet's `charge`; none by default. Each ridden animal adds its own
    *   `<subject>:gaits` track.
+   * @param garments The sewn garments the performers wear; none by default.
    * @returns The record.
    */
   export function scene(
@@ -552,13 +553,15 @@ export namespace SceneBuild {
     mutuals: SceneBuildTypes.AuthoredMutual[] = [],
     forces: NonNullable<IPlaygroundComposition["forces"]> = [],
     cues: NonNullable<IPlaygroundComposition["cues"]> = {},
+    garments: NonNullable<IPlaygroundComposition["garments"]> = [],
   ): IScene {
     const composition: IPlaygroundComposition = {
-      version: forces.length !== 0 ? 3 : objects.length === 0 ? 1 : 2,
+      version: forces.length + garments.length !== 0 ? 3 : objects.length === 0 ? 1 : 2,
       seed,
       performers,
       mutuals,
       ...(objects.length === 0 ? {} : { objects }),
+      ...(garments.length === 0 ? {} : { garments }),
       ...(forces.length === 0 ? {} : { forces }),
       ...(Object.keys(cues).length === 0 ? {} : { cues }),
     };

@@ -5,8 +5,8 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
  * or line takes hold of.
  *
  * The frame starts at the part's local frame and applies, in this order, the
- * starting point (one field from `align` to `farthest`), `offset`, `turn` or
- * `facing`, and `reach`. A leg's place under a table's corner is `{ part:
+ * starting point (one field from `align` to `farthest`), `offset`, one of
+ * `turn`, `facing` and `until`, and `reach`. A leg's place under a table's corner is `{ part:
  * "top", align: { x: "min", y: "min", z: "max" }, offset: { x: 0.05, z: -0.05 }
  * }`; the third of five spokes is `{ part: "hub", turn: { y: 144 }, reach: {
  * x: 0.03 } }`.
@@ -101,12 +101,19 @@ export interface IAutoMovieModelAnchor {
   /** Orientation stated by two directions instead of angles. */
   facing?: IAutoMovieModelAnchor.IFacing;
 
+  /**
+   * Turn after the offset that ends where a point first lies on a plane, as an
+   * oar is lowered until its blade meets the water. Exclusive with `turn` and
+   * `facing`.
+   */
+  until?: IAutoMovieModelAnchor.IUntil;
+
   /** Shift after the turn, metres along the turned axes. */
   reach?: Readonly<Partial<IAutoMovieVector3>>;
 
   /**
-   * The axes `offset`, `turn` and `facing` are read in: the part's own, or the
-   * model's at rest. The part's when absent. The child's anchor of the
+   * The axes `offset`, `turn`, `facing` and `until` are read in: the part's own,
+   * or the model's at rest. The part's when absent. The child's anchor of the
    * connection that places a part takes no `model`, since that connection
    * decides how the part lies.
    */
@@ -131,6 +138,21 @@ export namespace IAutoMovieModelAnchor {
      * from its tip.
      */
     about: IAutoMovieModelAnchor;
+  }
+
+  /** A turn that ends where a point of the frame first lies on a plane. */
+  export interface IUntil {
+    /**
+     * The axis through the frame's origin, in the frame before the turn; any
+     * nonzero length. The turn is counterclockwise seen from its tip.
+     */
+    about: IAutoMovieVector3;
+
+    /** The point, metres in the frame, which turns with it. */
+    point: IAutoMovieVector3;
+
+    /** The plane through this anchor, square to its `+Y`. */
+    plane: IAutoMovieModelAnchor;
   }
 
   /** A place along a part and around its section. */

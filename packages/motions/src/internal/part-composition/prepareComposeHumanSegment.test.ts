@@ -174,7 +174,7 @@ function layer(
 ): IAutoMovieMotionHumanSegment.ILayered {
   const events: readonly IAutoMovieMotionEvent[] = [{ name, time: 1.5 }];
   return {
-    layer: { name, prepare: () => prepareHumanPart({ events }) },
+    name,
     start: 0,
     end: Infinity,
     fade: 0,

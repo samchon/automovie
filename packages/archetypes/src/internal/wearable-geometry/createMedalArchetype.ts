@@ -1,16 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMedal } from "../../props/equipment/AutoMovieArchetypeMedal";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { MEDAL_BANDS } from "./MEDAL_BANDS";
 import { MEDAL_UNITS } from "./MEDAL_UNITS";
 
-/** Build a medal hanging along `-Y` from the ribbon top at the origin. */
+/** A round medal hanging from a ribbon whose top is the origin. */
 export function createMedalArchetype(
   params: AutoMovieArchetypeMedal.IParams = {},
   seed?: number,
@@ -18,64 +13,77 @@ export function createMedalArchetype(
   AutoMovieArchetypeMedal.Affordance,
   AutoMovieArchetypeMedal.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMedal.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMedal.Dimension>(
-      "medal",
-      MEDAL_UNITS,
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeMedal.Dimension>({
+      family: "medal",
+      units: MEDAL_UNITS,
       seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeMedal.Dimension, number> =
-    draw.dimensions(MEDAL_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeMedal.Affordance,
-    AutoMovieArchetypeMedal.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
+      fixed: params,
+      bands: MEDAL_BANDS,
+    });
+  if (!dimensions.success) return dimensions;
+  const { diameter, ribbon, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeMedal.Dimension, number>
+  >;
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "medal",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "ribbon",
+        shape: { type: "box", width: 0.035, height: ribbon, depth: 0.002 },
+        color: "#1f4fa3",
+      },
+      {
+        id: "disc",
+        shape: {
+          type: "strut",
+          radius: diameter / 2,
+          from: {
+            part: "ribbon",
+            align: { y: "min" },
+            offset: { y: -diameter / 2, z: -0.004 },
+          },
+          to: {
+            part: "ribbon",
+            align: { y: "min" },
+            offset: { y: -diameter / 2, z: 0.004 },
+          },
+        },
+        color: "#c9a227",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: "ribbon", align: { y: "max" } },
+      },
+    ],
+    sites: [
+      {
+        id: "hold",
+        kind: "handle",
+        at: {
+          part: "ribbon",
+          align: { y: "min" },
+          offset: { y: 0.02 },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "lateral",
+        aperture: 0.002,
+      },
+      {
+        id: "wear",
+        kind: "socket",
+        at: {
+          part: "disc",
+          align: { y: "min" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+      },
+    ],
+    physics: { mass, material: "steel" },
   });
-  const thick: number = 0.008;
-  builder.box(
-    "ribbon",
-    AutoMovieCoreVector3.create(0.035, d.ribbon, 0.002),
-    AutoMovieCoreVector3.create(0, -d.ribbon / 2, 0),
-    {
-      color: "#1f4fa3",
-    },
-  );
-  builder.rod(
-    "disc",
-    d.diameter / 2,
-    AutoMovieCoreVector3.create(0, -d.ribbon - d.diameter / 2, -thick / 2),
-    AutoMovieCoreVector3.create(0, -d.ribbon - d.diameter / 2, thick / 2),
-    { color: "#c9a227" },
-  );
-  builder.affordance({
-    id: "hold",
-    kind: "handle",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0.02 - d.ribbon, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "lateral",
-    aperture: 0.002,
-  });
-  builder.affordance({
-    id: "wear",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, -d.ribbon - d.diameter / 2, -thick / 2),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

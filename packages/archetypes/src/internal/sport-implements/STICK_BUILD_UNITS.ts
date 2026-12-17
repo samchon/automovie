@@ -1,6 +1,6 @@
 import "@automovie/core";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeStick } from "../../sport/equipment/AutoMovieArchetypeStick";
 
 /*
@@ -10,10 +10,7 @@ import type { AutoMovieArchetypeStick } from "../../sport/equipment/AutoMovieArc
  * The units of the recorded stick dimensions.
  */
 export const STICK_BUILD_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeStick.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeStick.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   head: "m",

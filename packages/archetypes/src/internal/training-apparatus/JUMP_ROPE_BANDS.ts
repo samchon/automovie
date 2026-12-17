@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
 import { JUMP_ROPE_ROGUE_SOURCE } from "./JUMP_ROPE_ROGUE_SOURCE";
 
@@ -8,7 +9,7 @@ import { JUMP_ROPE_ROGUE_SOURCE } from "./JUMP_ROPE_ROGUE_SOURCE";
 export const JUMP_ROPE_BANDS: Readonly<
   Record<
     Exclude<AutoMovieArchetypeJumpRope.Dimension, "length" | "handleLength">,
-    IAutoMovieArchetypeBand
+    IAutoMovieModelBand
   >
 > = {
   gripDiameter: AutoMovieArchetypeBand.metres(

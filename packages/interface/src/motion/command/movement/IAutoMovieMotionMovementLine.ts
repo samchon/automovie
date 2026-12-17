@@ -31,6 +31,14 @@ export interface IAutoMovieMotionMovementLine {
   readonly through: readonly IAutoMovieMotionFrameTarget[];
 
   /**
+   * The whole length from the first place, metres. What the places leave of it
+   * hangs from the last. It ends at the last place when absent.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly length?: number;
+
+  /**
    * Flat sRGB swatch; a mid grey when absent.
    *
    * @pattern ^#[0-9A-Fa-f]{6}$

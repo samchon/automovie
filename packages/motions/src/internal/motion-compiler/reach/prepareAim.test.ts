@@ -157,6 +157,18 @@ describe("prepareAim", () => {
       ["operands[0].props.root", "leftUpperLeg"],
     );
   });
+
+  test("an axis without a direction and a delay into the future refuse", async () => {
+    const context = motionActionContext(await BODY, {});
+    const refused = (props: Partial<Props>): string | undefined =>
+      readMotionFinding(prepareAim(
+        context, clock(context), { ...gaze(), ...props }, "operands[0]",
+      )).axis;
+    for (const z of [0, NaN, Infinity])
+      assert.equal(refused({ axis: { x: 0, y: 0, z } }), "operands[0].props.axis");
+    for (const delay of [-0.1, NaN])
+      assert.equal(refused({ delay }), "operands[0].props.delay");
+  });
 });
 
 /** An aim that holds its whole window, so every second of it is on the mark. */

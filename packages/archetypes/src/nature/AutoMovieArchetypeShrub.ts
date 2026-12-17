@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SHRUB_BANDS } from "../internal/plant-geometry/SHRUB_BANDS";
 import { SHRUB_UNITS } from "../internal/plant-geometry/SHRUB_UNITS";
 import { createShrub } from "../internal/plant-geometry/createShrub";
@@ -49,10 +49,10 @@ export namespace AutoMovieArchetypeShrub {
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SHRUB_UNITS;
 
   /** Common boxwood's bands, with their sources. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SHRUB_BANDS;
 }

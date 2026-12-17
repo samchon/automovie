@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStartingBlock } from "../../sport/field/AutoMovieArchetypeStartingBlock";
 
 /** Each starting block dimension's unit, which its band and any model's figure for it share. */
 export const STARTING_BLOCK_UNITS: Readonly<
-  Record<AutoMovieArchetypeStartingBlock.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeStartingBlock.Dimension, AutoMovieModelUnit>
 > = {
   setback: "m",
   spacing: "m",

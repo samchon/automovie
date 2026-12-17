@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CUE_TABLE_BANDS } from "../../internal/sport-implements/CUE_TABLE_BANDS";
 import { CUE_TABLE_UNITS } from "../../internal/sport-implements/CUE_TABLE_UNITS";
 import { createCueTableArchetype } from "../../internal/sport-implements/createCueTableArchetype";
@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeCueTable {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = CUE_TABLE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -96,6 +96,6 @@ export namespace AutoMovieArchetypeCueTable {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     CUE_TABLE_BANDS;
 }

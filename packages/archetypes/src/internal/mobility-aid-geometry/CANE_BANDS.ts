@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CANE_MASS_SOURCE } from "./CANE_MASS_SOURCE";
 import { CANE_SOURCE } from "./CANE_SOURCE";
 
 /** The band of each of a cane's free dimensions. */
 export const CANE_BANDS: Readonly<
-  Record<"height" | "diameter" | "mass", IAutoMovieArchetypeBand>
+  Record<"height" | "diameter" | "mass", IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     30 * AutoMovieArchetypeUnits.INCH,

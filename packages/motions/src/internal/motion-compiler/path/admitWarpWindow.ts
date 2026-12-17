@@ -6,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IWarpWindow } from "./IWarpWindow";
@@ -58,29 +59,28 @@ export function admitWarpWindow<Instant extends string>(
       fix: "name a landing instant after the opening instant",
     }, context.offset + start);
   const mask: IAutoMovieMotionWarp.IMask | undefined = props.mask;
-  const weights: readonly number[] = [
-    ...(mask?.translation === undefined
-      ? []
-      : [mask.translation.x, mask.translation.y, mask.translation.z]),
-    ...(mask?.rotation === undefined ? [] : [mask.rotation]),
+  const weights: readonly (readonly [string, number | undefined])[] = [
+    ["translation.x", mask?.translation?.x],
+    ["translation.y", mask?.translation?.y],
+    ["translation.z", mask?.translation?.z],
+    ["rotation", mask?.rotation],
   ];
-  if (weights.some((weight: number): boolean => !(0 <= weight && weight <= 1)))
-    return refuseHumanMotion({
-      kind: "parameter",
-      performer: context.subject,
-      axis: `${path}.props.mask`,
-      value: mask,
-      reason: "a mask weighs each axis between none and all of the warp",
-      fix: "give every translation and rotation weight in [0, 1]",
-    }, context.offset + start);
-  if (mask?.rotationRate !== undefined && !(mask.rotationRate >= 1))
-    return refuseHumanMotion({
-      kind: "parameter",
-      performer: context.subject,
-      axis: `${path}.props.mask.rotationRate`,
-      value: mask.rotationRate,
-      reason: "a turn cannot complete after the translation it lands with",
-      fix: "give a rotation rate of 1 or more",
-    }, context.offset + start);
+  for (const [field, weight] of weights) {
+    if (weight === undefined) continue;
+    const weighed: ReturnType<typeof admitHumanNumericRange> =
+      admitHumanNumericRange(`${path}.props.mask.${field}`, weight, {
+        kind: "range", minimum: 0, maximum: 1, unit: "",
+      });
+    if (!weighed.success) return weighed;
+  }
+  if (mask?.rotationRate !== undefined) {
+    const rate: ReturnType<typeof admitHumanNumericRange> =
+      admitHumanNumericRange(
+        `${path}.props.mask.rotationRate`,
+        mask.rotationRate,
+        { kind: "range", minimum: 1, maximum: Number.MAX_VALUE, unit: "" },
+      );
+    if (!rate.success) return rate;
+  }
   return { success: true, value: { start, land, mask } };
 }

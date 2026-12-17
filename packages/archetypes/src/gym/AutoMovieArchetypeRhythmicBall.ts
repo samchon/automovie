@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { RHYTHMIC_BALL_BANDS } from "../internal/training-apparatus/RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "../internal/training-apparatus/RHYTHMIC_BALL_UNITS";
 import { createRhythmicBallArchetype } from "../internal/training-apparatus/createRhythmicBallArchetype";
@@ -51,10 +51,10 @@ export namespace AutoMovieArchetypeRhythmicBall {
 
   /** Units shared by all admitted dimensions and bands. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = RHYTHMIC_BALL_UNITS;
 
   /** Official diameter band and a provisional range just above the minimum mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     RHYTHMIC_BALL_BANDS;
 }

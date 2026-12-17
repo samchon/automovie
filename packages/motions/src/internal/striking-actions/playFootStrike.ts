@@ -132,7 +132,7 @@ export function playFootStrike(
         ? []
         : [
             actBySide(kicking, (side) =>
-              AutoMovieMotionHumanStep.shuffle({
+              AutoMovieMotionHumanStep.shuffle<Instant>({
                 travel: { x: 0, y: 0, z: 0 },
                 pivot: side === "left" ? "right" : "left",
                 free: true,
@@ -143,7 +143,7 @@ export function playFootStrike(
           ]),
       ...(p.jump
         ? [
-            AutoMovieMotionHumanFlight.takeoff({
+            AutoMovieMotionHumanFlight.takeoff<Instant>({
               start: p.spin ? "chamber" : "start",
               time: "hop",
               feet: "both",

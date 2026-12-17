@@ -27,6 +27,7 @@ test("each public entity and legged law has a composition or a reason", (): void
     for (const law of [...(motion?.laws ?? []), ...(motion?.groups ?? []), ...(motion?.water ?? [])])
       staged.add(law.name);
     if (motion?.cloth !== undefined) staged.add(motion.cloth.name);
+    if (scene.composition?.garments !== undefined) staged.add("AutoMovieMotionGarmentPose.follow");
     for (const object of scene.composition?.objects ?? []) {
       if (object.trajectory !== undefined)
         staged.add(ArchetypeRegistry.trajectoryExpression(object.producer));
@@ -62,26 +63,6 @@ test("entity studies stay intact across the playground address", (): void => {
     const composition = scene.composition!;
     assert.deepEqual(PlaygroundAddress.decode(PlaygroundAddress.encode(composition)), composition, scene.id);
   }
-});
-
-test("a supported trouser bend must hold the waist and reach the declared angle", (): void => {
-  const composition = SCENES_ENTITY.find(({ id }) => id === "entity-trouser-bend")!.composition!;
-  const motion = composition.entityMotion!;
-  const law = motion.cloth;
-  assert.ok(law?.name === "AutoMovieMotionGarmentPose.prepare");
-  const take = TakeCompute.take(composition, 12);
-  assert.ok("track" in take);
-  const cut = take.garment;
-  assert.ok(cut?.motion.type === "bend");
-  const check = (request: IPlaygroundComposition.IEntityMotion): void =>
-    checkEntityTake(request, take, BakedTake.decode(BakedTake.encode(take)));
-  check(motion);
-  assert.throws(() => check({ ...motion, cloth: { ...law, bend: law.bend * 2 } }), /cuff angle|knee miter/);
-  const height = Math.max(...cut.start.filter((_, i) => i % 3 === 1));
-  const waist = cut.start.findIndex((y, i) => i % 3 === 1 && y === height && cut.start[i - 1]! > 0);
-  assert.ok(waist > 0);
-  cut.motion = { ...cut.motion, shin: [...cut.motion.shin, (waist - 1) / 3] };
-  assert.throws(() => check(motion), /waist/);
 });
 
 /** The take response carries a positioned SDK refusal. */

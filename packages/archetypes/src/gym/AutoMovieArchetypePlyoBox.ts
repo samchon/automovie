@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { PLYO_BOX_BANDS } from "../internal/training-apparatus/PLYO_BOX_BANDS";
 import { PLYO_BOX_UNITS } from "../internal/training-apparatus/PLYO_BOX_UNITS";
 import { createPlyoBoxArchetype } from "../internal/training-apparatus/createPlyoBoxArchetype";
@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypePlyoBox {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = PLYO_BOX_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -65,6 +65,6 @@ export namespace AutoMovieArchetypePlyoBox {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = PLYO_BOX_BANDS;
 }

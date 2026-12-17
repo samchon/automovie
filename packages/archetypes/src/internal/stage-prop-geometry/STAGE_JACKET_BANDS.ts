@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStageJacket } from "../../props/equipment/AutoMovieArchetypeStageJacket";
 
 /**
  * The bounds of authored coarse garment dimensions in metres.
  */
 export const STAGE_JACKET_BANDS: Readonly<
-  Record<AutoMovieArchetypeStageJacket.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeStageJacket.Dimension, IAutoMovieModelBand>
 > = {
   width: AutoMovieArchetypeBand.metres(
     0.36,

@@ -1,4 +1,8 @@
-import { AutoMovieCoreQuaternion, type AutoMovieCoreMotionKeyCurve } from "@automovie/core";
+import {
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -17,6 +21,7 @@ import type {
 
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { defaultsNumber } from "../../defaults/defaultsNumber";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanChainBetween } from "../../limb-chain-placement/humanChainBetween";
 import { humanInfluenceKeys } from "../../motion-influence/humanInfluenceKeys";
@@ -61,6 +66,23 @@ export function prepareAim<Instant extends string>(
   if (!timed.success) return timed;
   const influence: IAutoMovieMotionInfluence = timed.value;
   const warnings: IAutoMovieMotionError[] = [...(timed.warnings ?? [])];
+  const line: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    `${path}.props.axis`,
+    AutoMovieCoreVector3.length(props.axis),
+    {
+      kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "",
+      open: "minimum",
+    },
+  );
+  if (!line.success) return withContactWarnings(line, { warnings });
+  if (props.delay !== undefined) {
+    const late: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      `${path}.props.delay`,
+      props.delay,
+      { kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "s" },
+    );
+    if (!late.success) return withContactWarnings(late, { warnings });
+  }
   const { effector, root }: typeof props = props;
   const { left, right } = context.entry.holds;
   const carrier: AutoMovieHumanoidBone | null =

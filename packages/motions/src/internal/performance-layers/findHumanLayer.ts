@@ -19,7 +19,7 @@ export function findHumanLayer(
         source,
         cues,
       }: IAutoMovieMotionHumanPerformanceState.ILayerState): boolean =>
-        source.type !== "wholeFilm" &&
+        source.type === "scheduled" &&
         source.anchor === anchor &&
         cues !== undefined,
     );

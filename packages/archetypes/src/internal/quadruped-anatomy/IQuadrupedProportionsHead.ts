@@ -4,17 +4,24 @@ import type { IQuadrupedLipProfile } from "./IQuadrupedLipProfile";
 import type { IQuadrupedNostrilsProfile } from "./IQuadrupedNostrilsProfile";
 import type { IQuadrupedProportionsNose } from "./IQuadrupedProportionsNose";
 import type { IQuadrupedProportionsPoll } from "./IQuadrupedProportionsPoll";
+import type { IQuadrupedProportionsRay } from "./IQuadrupedProportionsRay";
 
 /**
  * The head, fractions of the height at the withers, with its optional
  * authored parts.
  */
 export interface IQuadrupedProportionsHead {
-  /** The poll above the back and ahead of the shoulder joints. */
-  poll: Readonly<IQuadrupedProportionsPoll>;
+  /**
+   * The poll above the back and ahead of the shoulder joints, or the neck's own
+   * length and pitch from its root.
+   */
+  poll: Readonly<IQuadrupedProportionsPoll> | Readonly<IQuadrupedProportionsRay>;
 
-  /** The nose below and ahead of the poll. */
-  nose: Readonly<IQuadrupedProportionsNose>;
+  /**
+   * The nose below and ahead of the poll, or the head bar's own length and
+   * pitch from the poll.
+   */
+  nose: Readonly<IQuadrupedProportionsNose> | Readonly<IQuadrupedProportionsRay>;
 
   /** The head bar's radius. */
   radius: number;

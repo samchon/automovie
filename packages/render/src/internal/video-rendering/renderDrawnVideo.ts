@@ -35,6 +35,7 @@ import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
 import type { ISpeech } from "./ISpeech";
+import { findFrozenFrames } from "./findFrozenFrames";
 import { planVideoAlphaPipeWrap } from "./planVideoAlphaPipeWrap";
 import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
 import { planVideoEncoding } from "./planVideoEncoding";
@@ -54,7 +55,8 @@ import { videoBackendFailure } from "./videoBackendFailure";
  * and diagnostics still follow the clock. The host can observe completed
  * writes and a partial scene audit after interrupted drawing. A partial audit
  * counts only observations on the output grid it actually visited. File
- * retention belongs to the host.
+ * retention belongs to the host. A completed video warns of every picture that
+ * stays unchanged for two seconds or longer.
  */
 export async function renderDrawnVideo(
   props: IAutoMovieRenderDrawnVideoProps,
@@ -525,6 +527,7 @@ export async function renderDrawnVideo(
       errors,
     };
   }
+  warnings.push(...findFrozenFrames(frames));
   return {
     success: true,
     value,

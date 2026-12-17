@@ -20,7 +20,7 @@ export const DONKEY_PROFILE: AutoMovieArchetypeEquine.IProfile = {
     pack: "pack donkey",
   },
   bands: DONKEY_BANDS,
-  girth: (withers: number): number => withers * DONKEY_GIRTH,
+  girth: DONKEY_GIRTH,
   body: {
     ...HORSE_BODY,
     lengths: equineSegmentsLengths(EQUINE_SEGMENTS_BREEDS.mammothJackstock),

@@ -3,16 +3,23 @@ import type {
   IAutoMovieMotionEquine,
   IAutoMovieMotionLeggedBreath,
   IAutoMovieMotionLeggedFigure,
+  IAutoMovieMotionLeggedLameness,
+  IAutoMovieMotionLeggedPull,
+  IAutoMovieMotionMovementDrawn,
   IAutoMovieMotionMovementLegged,
 } from "@automovie/interface";
 
+import { EQUINE_BEARING } from "../../../internal/equine-posture/EQUINE_BEARING";
 import { EQUINE_HITCHES } from "../../../internal/equine-posture/EQUINE_HITCHES";
+import { EQUINE_LAMENESS } from "../../../internal/equine-posture/EQUINE_LAMENESS";
 import { EQUINE_LIMB_LINKS } from "../../../internal/equine-posture/EQUINE_LIMB_LINKS";
 import { EQUINE_STROKES } from "../../../internal/equine-posture/EQUINE_STROKES";
 
 /**
  * What a horse does in its gaits: the `figures` and the `breath` of its legged
- * movement, and the movements of a foal at heel and of a team.
+ * movement, the `pull` it leans into, the `lameness` it shows, and the movements
+ * of a foal at heel, of a horse cutting a cow, of a team and of the plough it
+ * draws.
  *
  * A rein-back is a leg driven in reverse. A horse on the lunge follows turn legs
  * with `lean` and turns in by `AutoMovieMotionEquine.spin`. A horse drawing a
@@ -237,6 +244,114 @@ export namespace AutoMovieMotionEquineRide {
         leader: mare,
         offset: { x: side === "left" ? out : -out, z: -back },
       },
+    };
+  }
+
+  /**
+   * Cut a cow: stay between it and the herd and answer every start, stop and
+   * turn of it.
+   *
+   * The horse stops and turns on its haunches toward the cow, head and shoulders
+   * first as elite horses worked a mechanical flag; average ones moved the
+   * forelegs first ("Making Sense of Movement", Ariel Dynamics). Elite horses
+   * also answered the flag's start and stop faster (Clayton 1989, Am J Vet Res
+   * 50:1418-1422). No opened source gives the seconds, so the caller states them.
+   */
+  export function cut(
+    props: IAutoMovieMotionEquine.ICut,
+  ): IAutoMovieMotionMovementLegged {
+    const { cow, offset, delay, watch, ...horse } = props;
+    return {
+      ...horse,
+      type: "legged",
+      trajectory: {
+        type: "beside",
+        leader: cow,
+        offset,
+        frame: "world",
+        delay,
+        reversal: {
+          about: ["leftHind", "rightHind"],
+          leads: ["head", "neck", "trunk"],
+        },
+      },
+      attention: [{ ...watch, links: ["neck", "head"] }],
+    };
+  }
+
+  /**
+   * Lean into the collar: the horse pushes the load by its weight, its centre of
+   * gravity brought forward by the slope of the planted legs and by lowering the
+   * head and neck (Hayes, "Points of the Horse", ch. IX, "Mechanism of
+   * Draught"). At a steady walk the lean is small: the fore feet still give up
+   * load to the hind feet as the pull grows (Ortiz-Laurel and Cowell 2007, CIGR
+   * Ejournal IX, PM 07 001). The measured pulls end at 18 % of the body's weight,
+   * so a load broken loose and a pulling contest are not covered.
+   *
+   * The trot keeps its pattern under a pull of 34 kg (Johnston et al. 1999,
+   * Equine Vet J Suppl 30:249-253). A horse keeps up a draught of 12 to 14 % of
+   * its weight, rising about 20 degrees to a breastband (Inns, FAO World Animal
+   * Review, W0613T).
+   */
+  export function draw(
+    props: Omit<IAutoMovieMotionLeggedPull, "bearing" | "links">,
+  ): IAutoMovieMotionLeggedPull {
+    return { ...props, bearing: EQUINE_BEARING, links: ["neck", "head"] };
+  }
+
+  /**
+   * Limp at the walk or trot, sparing one limb: the `lameness` of its legged
+   * movement.
+   *
+   * Subtle lameness stands at the thresholds of a clinical examination, 6 mm of
+   * difference between the head's two lowest points and 3 mm between the
+   * pelvis's. The withers move 0.55 mm the other way for each millimetre of the
+   * pelvis's (Rhodin et al. 2018, Equine Vet J 50:818,
+   * https://pmc.ncbi.nlm.nih.gov/articles/PMC6175082/). Mild doubles them and
+   * moderate takes four times as much; both multiples are authored.
+   */
+  export function lame(
+    props: IAutoMovieMotionEquine.ILame,
+  ): IAutoMovieMotionLeggedLameness {
+    const { limb, degree, nod } = props;
+    const { head, pelvis } = EQUINE_LAMENESS[degree];
+    const fore: boolean = limb === "leftFore" || limb === "rightFore";
+    return {
+      limb,
+      head: fore ? head : nod === true ? EQUINE_LAMENESS.subtle.head : 0,
+      pelvis: fore ? 0 : pelvis,
+      withers: -0.55,
+    };
+  }
+
+  /**
+   * Draw a walking plough, its furrows cut and its headlands crossed with the
+   * share out of the ground.
+   *
+   * The share cuts from the furrow's start and the plough levels out after a
+   * couple of feet. At the end the ploughman presses the handles down and it
+   * comes out (Castle, "Learning to Plough", Small Farmer's Journal 43-1). It is
+   * then laid over to the right and rides on the share and the right handle
+   * through the turn (Rice, "How to Plow with Draft Horses", Rural Heritage).
+   *
+   * A match asks its horse class for at least 0.13 m of depth (Newbury and
+   * District Agricultural Society, ploughing match schedule 2025, rule 6e), and
+   * Castle calls 0.064 to 0.076 m shallow.
+   */
+  export function plough(
+    props: IAutoMovieMotionEquine.IPlough,
+  ): IAutoMovieMotionMovementDrawn {
+    const { furrows, ...drawn } = props;
+    return {
+      type: "drawn",
+      ...drawn,
+      coupling: "coupling",
+      rests: ["share", "rightHandle"],
+      works: furrows.map((furrow) => ({
+        ...furrow,
+        site: "share",
+        entry: 2 * 0.3048,
+      })),
     };
   }
 

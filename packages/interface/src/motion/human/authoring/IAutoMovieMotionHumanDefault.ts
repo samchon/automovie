@@ -198,7 +198,6 @@ export namespace IAutoMovieMotionHumanDefault {
     | "stretch.overheadShoulder"
     | "stretch.overheadElbow"
     | "selfAction.yawn"
-    | "selfAction.yawnRise"
     | "handstand.entry"
     | "handstand.fold"
     | "ride.leanShare"
@@ -217,8 +216,8 @@ export namespace IAutoMovieMotionHumanDefault {
 
   /**
    * The unit a default's value is stated in: metres, metres per second,
-   * metres per second squared, seconds, seconds per degree, degrees, hertz,
-   * kilograms, or empty for a share, a ratio or a ladder.
+   * metres per second squared, seconds, seconds per degree, degrees, degrees
+   * per second, hertz, kilograms, or empty for a share, a ratio or a ladder.
    */
   export type Unit =
     | "m"
@@ -227,6 +226,7 @@ export namespace IAutoMovieMotionHumanDefault {
     | "s"
     | "s/degree"
     | "degrees"
+    | "degrees/s"
     | "Hz"
     | "kg"
     | "";

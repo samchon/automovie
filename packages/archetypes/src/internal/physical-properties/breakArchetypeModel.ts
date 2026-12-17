@@ -16,7 +16,8 @@ export function breakArchetypeModel<
   AutoMovieArchetypeFracture.IPieces<Id, Dimension> | null
 > {
   const split = AutoMovieCoreCompiledModel.split<Id, Dimension>(rest, hit);
-  if (!split.success || split.value === null) return split;
+  if (!split.success) return split;
+  if (split.value === null) return { ...split, value: null };
   // Only a model with mass breaks, and each of its pieces has mass.
   const piece = (
     model: IAutoMovieCompiledModel<Id, Dimension>,
@@ -27,11 +28,12 @@ export function breakArchetypeModel<
     value: {
       remainder:
         split.value.remainder === null ? null : piece(split.value.remainder),
-      fragments: split.value.fragments.map(({ id, model, velocity }) => ({
+      fragments: split.value.fragments.map(({ id, model }) => ({
         id,
         archetype: piece(model),
-        velocity,
       })),
+      velocity: split.value.velocity,
+      angularVelocity: split.value.angularVelocity,
     },
   };
 }

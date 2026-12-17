@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BENCH_BANDS } from "../internal/load-models/BENCH_BANDS";
 import { BENCH_INSET } from "../internal/load-models/BENCH_INSET";
 import { BENCH_LEG } from "../internal/load-models/BENCH_LEG";
@@ -80,7 +80,7 @@ export namespace AutoMovieArchetypeBench {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = BENCH_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -94,6 +94,6 @@ export namespace AutoMovieArchetypeBench {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BENCH_BANDS;
 }

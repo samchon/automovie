@@ -11,6 +11,7 @@ import {
   prepareAxisAngle,
   rotateVector,
 } from "../../rotation/quaternion";
+import { nearestCycle } from "../../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import { fittedSinusoid } from "../../swivel-arcs/fittedSinusoid";
 import { sinusoidRoots } from "../../swivel-arcs/sinusoidRoots";
 import {
@@ -151,9 +152,7 @@ export function prepareDistalTwistSwivelRange(
           if (A1 + B1 * Math.cos(r) + C1 * Math.sin(r) <= 0) continue;
 
           // The alias of the twist nearest the range's middle.
-          const degrees: number = r / DEG2RAD;
-          const twist: number =
-            degrees - 360 * Math.round((degrees - middle) / 360);
+          const twist: number = nearestCycle(r / DEG2RAD, middle, 360);
           if (twist >= props.range[0] && twist <= props.range[1]) return true;
         }
         return false;

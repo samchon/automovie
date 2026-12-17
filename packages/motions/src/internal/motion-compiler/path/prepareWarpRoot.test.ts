@@ -29,6 +29,7 @@ import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHu
 import { readHumanPostureRootFrame } from "../../reference-frames/readHumanPostureRootFrame";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { prepareWarpRoot } from "./prepareWarpRoot";
 
@@ -120,10 +121,38 @@ describe("prepareWarpRoot", () => {
     }, "operands[0]"));
     near(bone(context, part, LAND, "rightHand").worldPosition, still, 1e-3);
   });
+
+  test("a turn slower than the travel it lands with is refused", async () => {
+    const context = gliding(await BODY);
+    for (const rotationRate of [0.5, NaN, Infinity])
+      assert.equal(readMotionFinding(prepareWarpRoot(context, clock(context), {
+        ...landingOn({ x: 0, y: 1, z: 0.3 }, 0),
+        mask: { rotationRate },
+      }, "operands[0]")).axis, "operands[0].props.mask.rotationRate");
+  });
+
+  test("a skewed body waits where the authored body waits", async () => {
+    const context = gliding(await BODY, 0.5);
+    const landing = root(context, undefined, LAND);
+    const part = requireMotionValue(prepareWarpRoot(context, clock(context), {
+      ...landingOn(
+        AutoMovieCoreVector3.add(landing.position, { x: 0.2, y: 0, z: 0 }), 0,
+      ),
+      mode: "skew",
+      mask: { rotation: 0 },
+    }, "operands[0]"));
+    // Every metre of the way is gone by 0.5 s, so the correction is too.
+    near(
+      root(context, part, 0.6).position, root(context, part, LAND).position, 1e-3,
+    );
+  });
 });
 
-/** A body carried 0.1 m ahead over the clock's second. */
-function gliding(body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanActionContext {
+/** A body carried 0.1 m ahead over the clock's second, or until it waits. */
+function gliding(
+  body: IAutoMovieMotionHumanBody,
+  wait: number = 1,
+): IAutoMovieMotionHumanActionContext {
   const context = motionActionContext(body, {});
   const { position, rotation } = readHumanPostureRootFrame(context.entry.posture);
   return {
@@ -131,10 +160,12 @@ function gliding(body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanActionCo
     beneath: [prepareHumanPart({ tracks: [prepareHumanRootTrack({
       start: 0,
       end: 1,
-      position: [0, 1].map((time: number) => ({
+      position: [...new Set([0, wait, 1])].map((time: number) => ({
         type: "stop" as const,
         time,
-        value: AutoMovieCoreVector3.add(position, { x: 0, y: 0, z: 0.1 * time }),
+        value: AutoMovieCoreVector3.add(position, {
+          x: 0, y: 0, z: 0.1 * Math.min(1, time / wait),
+        }),
       })),
       rotation: [{ type: "stop", time: 0, value: rotation }],
     })] })],

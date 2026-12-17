@@ -2,9 +2,9 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { createStageWeaponPropArchetype } from "./createStageWeaponPropArchetype";
@@ -25,7 +25,7 @@ describe("createStageWeaponPropArchetype", (): void => {
       assert.ok(nclose(vertical.low, 0) && nclose(vertical.high, HEIGHT), kind);
       assert.equal(grip.kind, "handle");
       assert.ok(grip.length != null && grip.frame.translation.y - grip.length / 2 > shaft.low && grip.frame.translation.y + grip.length / 2 < shaft.high, kind);
-      assert.ok(nclose(AutoMovieArchetypeFrame.axis(grip.frame, "x").y, 1) && nclose(AutoMovieArchetypeFrame.axis(grip.frame, "y").z, -1), kind);
+      assert.ok(nclose(AutoMovieCoreTransform.axis(grip.frame, "x").y, 1) && nclose(AutoMovieCoreTransform.axis(grip.frame, "y").z, -1), kind);
     }
   });
 

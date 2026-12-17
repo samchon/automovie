@@ -1,9 +1,5 @@
 import assert from "node:assert/strict";
-import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
-import type {
-  IAutoMovieBodyMeasure,
-  IAutoMovieMotionHumanProp,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { MotionInventory } from "../../motions/package/MotionInventory";
@@ -60,11 +56,10 @@ describe("PlaygroundObjects", (): void => {
    * Scenarios:
    *
    * 1. A helmet and a cuirass fitted to a 1.86 m man, and a cuirass fitted to
-   *    a 1.70 m woman, each ride the bone of the slot they cover on their own
-   *    wearer.
-   * 2. Each piece's record names the wearer's own measure as its fit.
-   * 3. The two cuirasses hang differently, since their wearers differ.
-   * 4. Two fitted pieces on one slot of one wearer are refused.
+   *    a 1.70 m woman, each ride the bone they cover on their own wearer.
+   * 2. The two cuirasses differ in size and hang differently, since their
+   *    wearers differ.
+   * 3. A second fitted piece on one bone of one wearer is refused.
    */
   test("fits each costume piece to its own wearer", (): void => {
     const performers: IPlaygroundComposition.IPerformer[] = [
@@ -72,9 +67,9 @@ describe("PlaygroundObjects", (): void => {
       SceneBuild.person("ada", "f1", 0, 2, 180, []),
     ];
     const objects: IPlaygroundComposition.IObject[] = [
-      SceneBuild.fitted("ser-helmet", "closedHelmet", "ser", "head"),
-      SceneBuild.fitted("ser-cuirass", "cuirass", "ser", "chest"),
-      SceneBuild.fitted("ada-cuirass", "cuirass", "ada", "chest"),
+      SceneBuild.fitted("ser-helmet", "closedHelmet", "ser"),
+      SceneBuild.fitted("ser-cuirass", "cuirass", "ser"),
+      SceneBuild.fitted("ada-cuirass", "cuirass", "ada"),
     ];
     const staged = PlaygroundObjects.props(
       objects,
@@ -83,28 +78,20 @@ describe("PlaygroundObjects", (): void => {
     assert(staged.success && staged.value.props !== undefined);
     const props: IAutoMovieMotionHumanProp[] = staged.value.props;
     const expected = [
-      { wearer: "ser", bone: "head", body: "m2" },
-      { wearer: "ser", bone: "chest", body: "m2" },
-      { wearer: "ada", bone: "chest", body: "f1" },
+      { wearer: "ser", bone: "head" },
+      { wearer: "ser", bone: "chest" },
+      { wearer: "ada", bone: "chest" },
     ];
     expected.forEach(
-      ({ wearer, bone, body }, i: number): void => {
+      ({ wearer, bone }, i: number): void => {
         assert.equal(props[i]!.worn?.subject, wearer, `${objects[i]!.subject} wearer`);
         assert.equal(props[i]!.worn?.bone, bone, `${objects[i]!.subject} bone`);
-        const measure: IAutoMovieBodyMeasure =
-          PlaygroundBodies.get(body).body.measure;
-        const record: AutoMovieArchetypeArmour.IRecord = SceneArchetype.model(
-          objects[i]!,
-          measure,
-        ).record as AutoMovieArchetypeArmour.IRecord;
-        assert.notEqual(record.fitted, null, `${objects[i]!.subject} fitted`);
-        for (const [field, value] of Object.entries(record.fitted!))
-          assert.equal(
-            value,
-            measure[field as keyof IAutoMovieBodyMeasure],
-            `${objects[i]!.subject} ${field}`,
-          );
       },
+    );
+    assert.notDeepEqual(
+      staged.value.models.get("ser-cuirass")?.dimensions,
+      staged.value.models.get("ada-cuirass")?.dimensions,
+      "each cuirass is built to its own body",
     );
     assert.notDeepEqual(
       props[1]!.worn?.offset,
@@ -113,15 +100,16 @@ describe("PlaygroundObjects", (): void => {
     );
 
     const duplicate = PlaygroundObjects.props(
-      [...objects, SceneBuild.fitted("ser-mail", "mail", "ser", "chest")],
+      [...objects, SceneBuild.fitted("ser-mail", "mail", "ser")],
       performers,
     );
     assert(!duplicate.success);
-    assert.deepEqual(duplicate.value.props?.map(({ subject }) => subject), ["ada-cuirass"]);
-    assert.deepEqual([...duplicate.value.models.keys()], ["ada-cuirass"]);
+    const admitted: string[] = objects.map(({ subject }) => subject);
+    assert.deepEqual(duplicate.value.props?.map(({ subject }) => subject), admitted);
+    assert.deepEqual([...duplicate.value.models.keys()], admitted);
     const [finding] = duplicate.errors;
     assert(finding);
-    assert.equal(finding.path, "worn.slot");
+    assert.equal(finding.path, "worn");
     assert.equal(finding.location?.subject, "ser-mail");
     assert.match(finding.reason, /two fitted pieces on chest/);
   });
@@ -132,8 +120,8 @@ describe("PlaygroundObjects", (): void => {
    *
    * Scenarios:
    *
-   * 1. `SceneArchetype.drawn` builds a fitted helmet to the measure recorded
-   *    on its wearer's figure.
+   * 1. `SceneArchetype.drawn` builds one fitted helmet in two sizes for two
+   *    wearers' recorded measures.
    * 2. With no measure recorded for the wearer, building it is refused.
    */
   test("draws a fitted piece to its take's recorded measure", (): void => {
@@ -141,16 +129,12 @@ describe("PlaygroundObjects", (): void => {
       "ser-helmet",
       "closedHelmet",
       "ser",
-      "head",
     );
-    const measure: IAutoMovieBodyMeasure =
-      PlaygroundBodies.get("m1").body.measure;
-    const record: AutoMovieArchetypeArmour.IRecord = SceneArchetype.drawn(
+    const [larger, smaller] = ["m2", "f1"].map((body) => SceneArchetype.drawn(
       helmet,
-      [{ subject: "ser", measure }],
-    ).record as AutoMovieArchetypeArmour.IRecord;
-    for (const [field, value] of Object.entries(record.fitted!))
-      assert.equal(value, measure[field as keyof IAutoMovieBodyMeasure], field);
+      [{ subject: "ser", measure: PlaygroundBodies.get(body).body.measure }],
+    ).dimensions);
+    assert.notDeepEqual(larger, smaller);
     assert.throws(
       (): unknown => SceneArchetype.drawn(helmet, [{ subject: "ser" }]),
       /whose body measure was not given/,
@@ -162,7 +146,6 @@ describe("PlaygroundObjects", (): void => {
       "cuirass",
       "cuirass",
       "ser",
-      "chest",
     );
     const composition: IPlaygroundComposition = {
       version: 2,
@@ -198,7 +181,7 @@ describe("PlaygroundObjects", (): void => {
     assert.equal(unknown.refusal.value, "retiredCuirass");
     assert.ok(unknown.refusal.alternatives.includes("cuirass"));
 
-    const helmet = SceneBuild.fitted("helmet", "closedHelmet", "ser", "head");
+    const helmet = SceneBuild.fitted("helmet", "closedHelmet", "ser");
     const partial = PlaygroundObjects.props(
       [{ ...cuirass, kind: "retiredCuirass" }, helmet],
       composition.performers,
@@ -207,19 +190,6 @@ describe("PlaygroundObjects", (): void => {
     assert.deepEqual([...partial.value.models.keys()], ["helmet"]);
     assert.deepEqual(partial.value.props?.map(({ subject }) => subject), ["helmet"]);
     assert.equal(partial.errors[0]?.location?.subject, "cuirass");
-  });
-
-  test("a static seat retains its support only when a later action needs it", (): void => {
-    const bench = SceneBuild.object("bench", "createBench", "flat", 0, 0);
-    const seat = SceneBuild.seat("bench", "seat");
-    const resolved = PlaygroundObjects.resolve({
-      plain: seat, bearing: { ...seat, retainSupport: true },
-    }, [bench]);
-    assert.ok(resolved.success);
-    assert.equal(Object.hasOwn(resolved.value.plain as object, "carrier"), false);
-    assert.deepEqual(resolved.value.bearing, {
-      ...(resolved.value.plain as object), carrier: "bench", point: "seat",
-    });
   });
 
   test("generated seats and chains share collision-free source bindings", (): void => {
@@ -244,8 +214,7 @@ describe("PlaygroundObjects", (): void => {
     assert.match(code, /const warnings_ = .*AutoMovieArchetypeSeat\.create\(/);
     assert.match(code, /const warnings__ = .*AutoMovieArchetypeSeat\.create\(/);
     assert.match(code, /const readResult_ = AutoMovieMotionHumanChain\.subject\("readResult"\)/);
-    assert.match(code, /const warnings_Seat0Reader = readResult\(AutoMovieMotionHumanObject\.prepareSeat\(warnings_,/);
-    assert.match(code, /const warnings_Seat0 = warnings_Seat0Reader\(warnings_At\)/);
+    assert.match(code, /const warnings_Seat0 = AutoMovieMotionHumanObject\.prepareSeat\(warnings_,/);
     assert.match(code, /seat: warnings_Seat0/);
   });
 

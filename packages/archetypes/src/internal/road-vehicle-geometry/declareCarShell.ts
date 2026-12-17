@@ -88,6 +88,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         carries: ["bonnet-lid"],
+        rides: null,
         travel: l.d.bonnetSwing,
       },
     ],

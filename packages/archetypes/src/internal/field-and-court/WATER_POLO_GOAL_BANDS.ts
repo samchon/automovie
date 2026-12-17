@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { WATER_POLO_GOAL_RULES_SOURCE } from "./WATER_POLO_GOAL_RULES_SOURCE";
 
 /** The band of each water polo goal dimension. */
 export const WATER_POLO_GOAL_BANDS: Readonly<
-  Record<AutoMovieArchetypeWaterPoloGoal.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeWaterPoloGoal.Dimension, IAutoMovieModelBand>
 > = {
   width: AutoMovieArchetypeBand.metres(3, 3, WATER_POLO_GOAL_RULES_SOURCE),
   height: AutoMovieArchetypeBand.metres(0.9, 0.9, WATER_POLO_GOAL_RULES_SOURCE),

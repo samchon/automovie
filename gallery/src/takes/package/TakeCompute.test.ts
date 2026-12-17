@@ -59,8 +59,8 @@ test("baked animal parts follow the same moving links as the live ride", (): voi
     const horse: IPlaygroundComposition.IObject = scene.objects!.find((o) => o.subject === subject)!;
     const ride: ReturnType<typeof playgroundVehicleTrajectory> =
       playgroundVehicleTrajectory(horse, SceneArchetype.model(horse));
-    assert(ride.success && ride.value?.plan);
-    const carried: Set<string> = new Set(ride.value.plan.entity.bodies.flatMap(({ parts }) => parts));
+    assert(ride.success && ride.value);
+    const carried: Set<string> = new Set(ride.value.linkParts);
     const group: number = baked.figures.length + baked.props.indexOf(subject);
     return { subject, carried, group, ride: ride.value, strides: false };
   });

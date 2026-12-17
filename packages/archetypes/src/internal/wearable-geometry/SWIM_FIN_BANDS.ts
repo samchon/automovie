@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSwimFin } from "../../props/equipment/AutoMovieArchetypeSwimFin";
 import { SWIM_FIN_STAGED_SOURCE } from "./SWIM_FIN_STAGED_SOURCE";
 
 /** The band of each free dimension. */
 export const SWIM_FIN_BANDS: Readonly<
-  Record<AutoMovieArchetypeSwimFin.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeSwimFin.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     0.3,

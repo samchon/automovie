@@ -1,18 +1,13 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLure } from "../../props/equipment/AutoMovieArchetypeLure";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { LURE_BANDS } from "./LURE_BANDS";
 import { LURE_UNITS } from "./LURE_UNITS";
 
 /**
- * A small fishing lure: a body the line ties to at its `eye`, cast from a rod's
- * tip and drawn back through the water.
+ * A small fishing lure along `+Z`, centred on the origin: a body a quarter as
+ * thick as it is long, which the line ties to at its nose.
  */
 export function createLureArchetype(
   params: AutoMovieArchetypeLure.IParams = {},
@@ -21,45 +16,45 @@ export function createLureArchetype(
   AutoMovieArchetypeLure.Affordance,
   AutoMovieArchetypeLure.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLure.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLure.Dimension>(
-      "lure",
-      LURE_UNITS,
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeLure.Dimension>({
+      family: "lure",
+      units: LURE_UNITS,
       seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeLure.Dimension, number> = draw.dimensions(
-    LURE_BANDS,
-  );
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeLure.Affordance,
-    AutoMovieArchetypeLure.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "plastic",
+      fixed: params,
+      bands: LURE_BANDS,
+    });
+  if (!dimensions.success) return dimensions;
+  const { length, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeLure.Dimension, number>
+  >;
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "lure",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "body",
+        shape: {
+          type: "box",
+          width: length / 4,
+          height: length / 4,
+          depth: length,
+        },
+        color: "#c0c4c8",
+      },
+    ],
+    sites: [
+      {
+        id: "eye",
+        kind: "socket",
+        at: {
+          part: "body",
+          align: { z: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "plastic" },
   });
-  const width: number = d.length / 4;
-  builder.box(
-    "body",
-    AutoMovieCoreVector3.create(width, width, d.length),
-    AutoMovieCoreVector3.create(0, 0, 0),
-    { color: "#c0c4c8" },
-  );
-  builder.affordance({
-    id: "eye",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, d.length / 2),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

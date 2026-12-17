@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
 import { TENT_UNHCR } from "./TENT_UNHCR";
 
@@ -7,7 +8,7 @@ import { TENT_UNHCR } from "./TENT_UNHCR";
 export const TENT_BANDS: Readonly<
   Record<
     AutoMovieArchetypeTent.Kind,
-    Readonly<Record<AutoMovieArchetypeTent.Dimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypeTent.Dimension, IAutoMovieModelBand>>
   >
 > = {
   reliefFamily: {

@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeVambrace } from "../../weapons/AutoMovieArchetypeCostumeVambrace";
-import { buildCostumeConstruction } from "./buildCostumeConstruction";
-import { limbArmourCells } from "./limbArmourCells";
+import { createWornArmour } from "./createWornArmour";
 
-/** Worn forearm costume. */
+/** Draw and compile a worn vambrace. */
 export function createCostumeVambraceArchetype(
   params: AutoMovieArchetypeCostumeVambrace.IParams = {},
   seed?: number,
@@ -11,5 +10,5 @@ export function createCostumeVambraceArchetype(
   AutoMovieArchetypeCostumeVambrace.Affordance,
   AutoMovieArchetypeCostumeVambrace.Dimension
 > {
-  return buildCostumeConstruction("vambrace", params, seed, limbArmourCells);
+  return createWornArmour(["vambrace"], params, seed);
 }

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCarry,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
   IAutoMovieResult,
@@ -12,6 +13,7 @@ import type {
 import { prepareHumanCarryTurn } from "../../../internal/carrying/prepareHumanCarryTurn";
 import { prepareHumanCarryWalk } from "../../../internal/carrying/prepareHumanCarryWalk";
 import { prepareHumanHangingCarry } from "../../../internal/carrying/prepareHumanHangingCarry";
+import { prepareHumanLoadedWalk } from "../../../internal/carrying/prepareHumanLoadedWalk";
 import { prepareHumanTabletopMove } from "../../../internal/carrying/prepareHumanTabletopMove";
 import type { AutoMovieMotionHumanLocomotion } from "../../locomotion/walking/AutoMovieMotionHumanLocomotion";
 
@@ -137,14 +139,30 @@ export namespace AutoMovieMotionHumanCarrying {
       Pick<IParams, "prop" | "leftSite" | "rightSite">,
       Omit<AutoMovieMotionHumanLocomotion.ITurnInPlace, "wait"> {}
 
-  /** The loads hanging from the hands and the carry's seconds. */
-  export interface IHang {
-    /** The prop the left hand holds; that arm is left to the act beneath when absent. */
-    left?: string;
+  /**
+   * The loads hanging from one hand or both, and the carry's seconds. An arm
+   * without a load is left to the act beneath.
+   */
+  export type IHang = IHangTime &
+    (
+      | {
+          /** The prop the left hand holds. */
+          left: string;
 
-    /** The prop the right hand holds; that arm is left to the act beneath when absent. */
-    right?: string;
+          /** The prop the right hand holds. */
+          right?: string;
+        }
+      | {
+          /** The prop the left hand holds. */
+          left?: string;
 
+          /** The prop the right hand holds. */
+          right: string;
+        }
+    );
+
+  /** How long loads hang. */
+  export interface IHangTime {
     /**
      * Seconds the carry lasts, longer than the arms take to let the loads
      * down. No measured length of a carry backs a default.
@@ -248,6 +266,29 @@ export namespace AutoMovieMotionHumanCarrying {
     IAutoMovieMotionHumanPrepared | null
   > {
     return prepareHumanCarryWalk(context, context.params.type);
+  }
+
+  /**
+   * Walk to a floor point with a bag in one hand, a box before the body, a child
+   * on the hip or a pushed cart.
+   *
+   * Enter with the hands on the load, which they keep after the walk. It is where
+   * it is carried at `held`. The trunk leans against a held load and into a push,
+   * and a held load slows the walk as Middleton et al. 2022 measured. A cut to
+   * `stand`, `putDown` or `handOver` may begin at `lastFootfall`.
+   *
+   * @param context The load, its hold and mass, the walk's end and its pace.
+   * @returns The prepared walk or its findings.
+   * @mechanics delegated
+   */
+  export function walkWithLoad(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarry.IParams>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
+    return prepareHumanLoadedWalk(context);
   }
 
   /** The prop raised or lowered to a height, without any other change. */

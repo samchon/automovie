@@ -1,8 +1,18 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLantern } from "../../props/equipment/AutoMovieArchetypeLantern";
-import { lanternPracticalLightConstruction } from "./lanternPracticalLightConstruction";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** Build a hurricane lantern standing at model Y zero with its bail raised. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLantern } from "../../props/equipment/AutoMovieArchetypeLantern";
+import { LIGHT_GLOBE_TOP } from "./LIGHT_GLOBE_TOP";
+import { LIGHT_LANTERN_ESTIMATES } from "./LIGHT_LANTERN_ESTIMATES";
+import { drawLight } from "./drawLight";
+
+/** The painted tin of the fount and the cap. */
+const TIN: string = "#9c2a22";
+
+/** The bail's wire. */
+const WIRE: string = "#4a4d50";
+
+/** A hurricane lantern standing on its fount with its bail raised along X. */
 export function createLanternArchetype(
   params: AutoMovieArchetypeLantern.IParams = {},
   seed?: number,
@@ -10,5 +20,102 @@ export function createLanternArchetype(
   AutoMovieArchetypeLantern.Affordance,
   AutoMovieArchetypeLantern.Dimension
 > {
-  return lanternPracticalLightConstruction(params, seed);
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawLight("lantern", params, seed),
+  );
+  if (!dimensions.success) return dimensions;
+  const { overall, bail, base, height, shade, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeLantern.Dimension, number>>;
+  const { fount, wire, globe } = LIGHT_LANTERN_ESTIMATES;
+  const crown: number = fount + height;
+  const side: number = base / 2;
+  // The raised height is read at the top of the wire.
+  const hang: number = bail - wire / 2;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "lantern",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "fount",
+        shape: {
+          type: "strut",
+          radius: side,
+          from: { part: null },
+          to: { part: null, offset: { y: fount } },
+        },
+        color: TIN,
+      },
+      {
+        id: "globe",
+        shape: {
+          type: "strut",
+          radius: shade / 2,
+          from: { part: null, offset: { y: fount } },
+          to: { part: null, offset: { y: crown } },
+        },
+        color: "#e8eef0",
+        opacity: globe,
+      },
+      {
+        id: "cap",
+        shape: {
+          type: "strut",
+          radius: LIGHT_GLOBE_TOP / 2,
+          from: { part: null, offset: { y: crown } },
+          to: { part: null, offset: { y: overall } },
+        },
+        color: TIN,
+      },
+      {
+        id: "bailLeft",
+        shape: {
+          type: "strut",
+          radius: wire / 2,
+          from: { part: null, offset: { x: side, y: fount } },
+          to: { part: null, offset: { x: side, y: hang } },
+        },
+        color: WIRE,
+      },
+      {
+        id: "bailRight",
+        shape: {
+          type: "strut",
+          radius: wire / 2,
+          from: { part: null, offset: { x: -side, y: fount } },
+          to: { part: null, offset: { x: -side, y: hang } },
+        },
+        color: WIRE,
+      },
+      {
+        id: "bail",
+        shape: {
+          type: "strut",
+          radius: wire / 2,
+          from: { part: null, offset: { x: -side, y: hang } },
+          to: { part: null, offset: { x: side, y: hang } },
+        },
+        color: WIRE,
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: { part: null, offset: { y: hang } },
+        grip: "hook",
+        aperture: wire,
+        length: base,
+      },
+      { id: "hook", kind: "hook", at: { part: null, offset: { y: hang } } },
+      {
+        id: "light",
+        kind: "socket",
+        direction: "along",
+        at: { part: null, offset: { y: fount } },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "metal" },
+  });
 }

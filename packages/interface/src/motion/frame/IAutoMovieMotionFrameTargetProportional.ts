@@ -54,8 +54,7 @@ export interface IAutoMovieMotionFrameTargetProportional {
 
   /**
    * Where the resulting frame's +Z and +Y point, as directions in `axes`, for a
-   * thing held in free space at a slant. +Y is made square to +Z. The frame
-   * keeps `axes` when absent.
+   * thing held in free space at a slant. The frame keeps `axes` when absent.
    */
   facing?: IAutoMovieMotionFrameTargetProportional.IFacing;
 
@@ -89,10 +88,10 @@ export namespace IAutoMovieMotionFrameTargetProportional {
     metres?: number;
 
     /**
-     * A factor on the shares, radii and metres, drawn once per key at the
-     * performer's skill; none when absent.
+     * A factor on the shares, radii and metres, settled once per key; none when
+     * absent.
      */
-    factor?: IAutoMovieMotionHumanVariation.IRange;
+    factor?: IAutoMovieMotionHumanVariation.IRange | IAutoMovieMotionHumanQuantity;
   }
 
   /** Two directions that state an attitude; neither needs unit length. */
@@ -100,8 +99,14 @@ export namespace IAutoMovieMotionFrameTargetProportional {
     /** Where +Z points. */
     z: IAutoMovieVector3;
 
-    /** Where +Y points, as far as +Z allows. */
+    /** Where +Y points. */
     y: IAutoMovieVector3;
+
+    /**
+     * The direction kept as stated when the two are not square; the other one
+     * comes as near as it allows. `z` when absent.
+     */
+    exact?: "y" | "z";
   }
 
   /**
@@ -123,6 +128,9 @@ export namespace IAutoMovieMotionFrameTargetProportional {
     joint: AutoMovieHumanoidBone;
 
     /** The share of that twist; a negative share turns inward. */
-    share: number | IAutoMovieMotionHumanVariation.IRange;
+    share:
+      | number
+      | IAutoMovieMotionHumanVariation.IRange
+      | IAutoMovieMotionHumanQuantity;
   }
 }

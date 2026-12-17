@@ -1,11 +1,13 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBroom } from "../../props/tool/AutoMovieArchetypeBroom";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBroom } from "../../props/tool/AutoMovieArchetypeBroom";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "./LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
-import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";
-import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
+import { declareGroundTool } from "./declareGroundTool";
+import { drawLongImplement } from "./drawLongImplement";
 
-/** Broom with a low brushing head and a two-hand shaft. */
+/** A broom standing on its bristles, with a shaft for two hands. */
 export function createBroomArchetype(
   params: Pick<
     ILongImplementDrawParams,
@@ -16,25 +18,28 @@ export function createBroomArchetype(
   AutoMovieArchetypeBroom.Affordance,
   AutoMovieArchetypeBroom.Dimension
 > {
-  const admitted = prepareLongImplementDraw<"broom", AutoMovieArchetypeBroom.Affordance>(
-    "broom",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawLongImplement("broom", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const radius: number = d.shaftDiameter / 2;
-
-  groundToolLongImplementDraw(
-    builder,
-    {
-      width: LONG_IMPLEMENT_DRAW_HEAD_WIDTH,
-      height: 0.08,
-      depth: 0.05,
-      color: "#c9a24a",
-      density: 1,
-    },
-    { radius, top: d.length },
-  );
-  return { success: true, value: builder.build(d.mass) };
+  if (!dimensions.success) return dimensions;
+  const { length, shaftDiameter, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeBroom.Dimension, number>
+  >;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "broom",
+    dimensions: dimensions.value,
+    ...declareGroundTool(
+      {
+        width: LONG_IMPLEMENT_DRAW_HEAD_WIDTH,
+        height: 0.08,
+        depth: 0.05,
+        color: "#c9a24a",
+        density: 1,
+      },
+      shaftDiameter / 2,
+      length,
+    ),
+    physics: { mass, material: "composite", acoustic: "wood" },
+  });
 }

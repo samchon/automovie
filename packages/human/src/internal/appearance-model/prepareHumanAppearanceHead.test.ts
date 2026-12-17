@@ -65,17 +65,27 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const hair: IHumanScalpHair = prepareHumanHeadHair(skin, { ...CROP, ...edit })!;
     assert.equal(hair.guides, 1601);
     assert.deepEqual(
-      prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.create("cards").positions,
-      hair.create("cards").positions,
+      prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.create().positions,
+      hair.create().positions,
     );
-    if (hair.strands === undefined) return;
     const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
-    const { points, starts }: NonNullable<IHumanScalpHair["strands"]> = hair.strands;
+    const { points, starts }: IHumanScalpHair["strands"] = hair.strands;
     let inside: number = 0;
     let steps: number = 0;
     let deepest: number = 0;
+    let folded: number = 0;
     for (let guide: number = 0; guide < hair.guides; ++guide)
       for (let k: number = starts[guide]! + 1; k < starts[guide + 1]!; ++k) {
+        if (k > starts[guide]! + 1) {
+          const last: AutoMovieVector3Tuple = difference(
+            points, k - 1, [points[3 * k - 6]!, points[3 * k - 5]!, points[3 * k - 4]!]);
+          const next: AutoMovieVector3Tuple = difference(
+            points, k, [points[3 * k - 3]!, points[3 * k - 2]!, points[3 * k - 1]!]);
+          const turn: number = (last[0] * next[0] + last[1] * next[1] + last[2] * next[2]) /
+            (Math.hypot(...last) * Math.hypot(...next));
+          // any-hair refuses a card whose guide turns this far at one point.
+          if (turn <= 0.02) ++folded;
+        }
         const ray: AutoMovieVector3Tuple = difference(points, k, cranium.centre);
         const away: number = Math.hypot(...ray);
         const skull: number | null = cranium.radius([ray[0] / away, ray[1] / away, ray[2] / away]);
@@ -88,6 +98,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       inside, 0,
       `${name}: ${inside} of ${steps} points lie inside the head, ${(1000 * deepest).toFixed(3)} mm at most.`,
     );
+    assert.equal(folded, 0, `${name}: guides fold at ${folded} of ${steps} points.`);
   }, 300_000);
 
   test("keeps its archived brows and lashes through blink, wide, squint and wink", (): void => {
@@ -160,6 +171,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.deepEqual(before.model.parts.slice(own), added);
     assert.deepEqual(before.losses, resolved.losses);
     assert.equal(before.model.id, resolved.model.id);
+    assert.deepEqual(before.model.images, resolved.model.images);
     const report: ReturnType<typeof AutoMovieCoreModelValidation.validateModel> =
       AutoMovieCoreModelValidation.validateModel({ model: resolved.model });
     assert.ok(report.success, JSON.stringify(report).slice(0, 2000));

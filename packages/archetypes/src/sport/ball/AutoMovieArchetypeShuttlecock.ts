@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SHUTTLECOCK_BANDS } from "../../internal/racquet-geometry/SHUTTLECOCK_BANDS";
 import { SHUTTLECOCK_FEATHERS } from "../../internal/racquet-geometry/SHUTTLECOCK_FEATHERS";
 import { SHUTTLECOCK_UNITS } from "../../internal/racquet-geometry/SHUTTLECOCK_UNITS";
@@ -36,14 +36,14 @@ export namespace AutoMovieArchetypeShuttlecock {
 
   /** The units of the values a caller fixes or lets the draw choose. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SHUTTLECOCK_UNITS;
 
   /** BWF Law 2.2.1's count of feathers fixed in the base. */
   export const FEATHERS: number = SHUTTLECOCK_FEATHERS;
 
   /** BWF Law 2.2's dimensions and mass limits. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SHUTTLECOCK_BANDS;
 
   /**

@@ -15,7 +15,6 @@ export namespace AutoMovieArchetypeMicrowave {
    *   bands.
    * @param seed Resolves unspecified values.
    * @returns The admitted fixture or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeMicrowave.IParams | undefined = undefined,

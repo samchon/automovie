@@ -20,6 +20,13 @@ import { placeInspectionCube } from "./placeInspectionCube";
 import { select } from "./select";
 
 /**
+ * The draw orders of a finding's fill and outline. Marks seen through surfaces
+ * draw at the greatest safe integer, and a finding stays on top of them.
+ */
+const FINDING_FILL_ORDER: number = 2 * Number.MAX_SAFE_INTEGER;
+const FINDING_ORDER: number = 2 * FINDING_FILL_ORDER;
+
+/**
  * Create a witness-cube overlay that review pictures share.
  *
  * Each picture draws a red outline at each confirmed error and amber at each
@@ -106,15 +113,20 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
             xray: true,
           },
         );
-        for (const child of overlay.object.children)
+        for (const child of overlay.object.children) {
+          child.renderOrder = FINDING_ORDER;
           if (isMesh(child)) {
             if (Array.isArray(child.material)) {
               for (const material of child.material) material.opacity = 0.78;
             } else child.material.opacity = 0.78;
           }
+        }
         const fills: IKeptInspectionOverlay["fills"] =
           fillCount === 0 ? null : createInspectionCubeFills(fillCount);
-        if (fills !== null) overlay.object.add(fills);
+        if (fills !== null) {
+          fills.renderOrder = FINDING_FILL_ORDER;
+          overlay.object.add(fills);
+        }
         active = {
           overlay,
           marks,

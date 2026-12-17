@@ -20,10 +20,10 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { UP } from "../reference-frames/UP";
 import { stagedHangHoldName } from "../suspension-exercise/stagedHangHoldName";
 import type { IMonkeyTraverseEntry } from "./prepare-monkey-traverse-entry/IMonkeyTraverseEntry";
@@ -98,7 +98,7 @@ describe("prepareMonkeyTraverseEntry", () => {
       parts: [],
     }));
 
-    const endPosture = AutoMovieMotionHumanEvaluator.prepareRead(body, hangPrepared)(
+    const endPosture = evaluatorPrepareRead(body, hangPrepared)(
       hangPrepared.end,
       [],
     );

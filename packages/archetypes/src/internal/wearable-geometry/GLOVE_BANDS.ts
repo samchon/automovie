@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeGlove } from "../../sport/equipment/AutoMovieArchetypeGlove";
 import { GLOVE_OBR_SOURCE } from "./GLOVE_OBR_SOURCE";
 
@@ -9,7 +10,7 @@ export const GLOVE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeGlove.Kind,
     Readonly<
-      Record<AutoMovieArchetypeGlove.Dimension, IAutoMovieArchetypeBand>
+      Record<AutoMovieArchetypeGlove.Dimension, IAutoMovieModelBand>
     >
   >
 > = {

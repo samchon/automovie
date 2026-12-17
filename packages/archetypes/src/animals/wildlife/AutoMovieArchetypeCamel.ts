@@ -47,13 +47,10 @@ export namespace AutoMovieArchetypeCamel {
     /** Required authored complete kilograms; no reference row supplies mass. */
     mass: number;
 
-    /**
-     * Fix one whole source vector; seeded omission draws five groups and
-     * equipment must fit the whole unfixed palette.
-     */
+    /** Fix one whole source vector; seeded omission draws among five groups. */
     cohort?: CamelCohortsName;
 
-    /** Authored side pack; its fit is checked against the body. */
+    /** Authored side pack. */
     equipment?: Pick<AutoMovieArchetypeQuadrupedEquipment.IParams, "pack">;
   }
 

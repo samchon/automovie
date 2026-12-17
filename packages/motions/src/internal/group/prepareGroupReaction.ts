@@ -1,123 +1,66 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGroup,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieRandom,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGesture } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { GroupReactionPhase } from "./GroupReactionPhase";
-import { groupReactionSettled } from "./groupReactionSettled";
-import { placeGroupReactionStroke } from "./placeGroupReactionStroke";
-import { prepareGroupLook } from "./prepareGroupLook";
-import { prepareGroupRefusal } from "./prepareGroupRefusal";
-import { prepareGroupUnfocused } from "./prepareGroupUnfocused";
+import { declareHumanTargetFrame } from "../reference-frames/declareHumanTargetFrame";
+import { GROUP_REACTION } from "./GROUP_REACTION";
+import { GROUP_REACTION_GESTURES } from "./GROUP_REACTION_GESTURES";
 
-/** Prepare a cue's staggered gesture against an entered support and live focus. */
+/**
+ * React to a cue a little after it, in a size of one's own, while watching its
+ * focus.
+ */
 export function prepareGroupReaction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroup.IReaction>,
-): IAutoMovieResult<
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPrepared | null
-> {
-  const { reaction, target }: IAutoMovieMotionHumanGroup.IReaction = context.params;
-  const gesture: Record<IAutoMovieMotionHumanGroup.IReaction["reaction"], IAutoMovieMotionHumanGesture.IParams["kind"]> = {
-    cheer: "cheer",
-    deject: "slump",
-    startle: "shrug",
-    brace: "stopPalm",
-    applaud: "clap",
-  };
-  const random: IAutoMovieRandom = context.random("group-reaction");
-  // The staging campaign's provisional reaction stagger, in seconds.
-  const delay: number = 0.06 + 0.22 * random.float(0);
-  const strokeContext: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams> = {
-    ...context,
-    offset: context.offset + delay,
-    params: {
-      kind: gesture[reaction],
-      count: reaction === "applaud" ? 2 : 1,
-      effort: { weight: -0.4 + 0.8 * random.float(1) },
-    },
-  };
-  const gestureStroke: ReturnType<typeof AutoMovieMotionHumanGesture.prepareStroke> =
-    AutoMovieMotionHumanGesture.prepareStroke(
-      strokeContext,
-      strokeContext.params,
-    );
-  if (!gestureStroke.success) return gestureStroke;
-  const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke = gestureStroke.value;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<GroupReactionPhase>> = AutoMovieMotionHumanPhases.sequenceResult(
-    context,
-    {
+): ReturnType<typeof GROUP_REACTION> {
+  const { reaction, target }: IAutoMovieMotionHumanGroup.IReaction =
+    context.params;
+  const { clock, operations }: IAutoMovieMotionHumanGesture.IStroke =
+    AutoMovieMotionHumanGesture.prepareStroke({
+      ...GROUP_REACTION_GESTURES[reaction],
+      manner: { variation: 1 },
+    });
+  return GROUP_REACTION(context, {
+    timing: {
+      ...clock,
       phases: [
-        { name: "waiting", length: delay, fixed: true, event: false },
-        { name: "reaction", length: stroke.phases.end, fixed: true },
-        { name: "reactionSettled", length: 0.35, fixed: true },
+        {
+          name: "waiting",
+          length: {
+            type: "between",
+            key: "groupReaction.delay",
+            minimum: 0.06,
+            maximum: 0.28,
+            source: {
+              type: "provisional",
+              missing: "how people of one group stagger their reactions",
+            },
+          },
+          fixed: true,
+          event: false,
+        },
+        ...clock.phases,
       ],
+      names: { prepare: "reaction", end: "reactionSettled" },
     },
-  );
-  const warnings: IAutoMovieMotionError[] = [
-    ...(gestureStroke.warnings ?? []),
-    ...(clock.warnings ?? []),
-  ];
-  if (!clock.success)
-    return warnings.length === 0 ? clock : { ...clock, warnings };
-  const phases: IAutoMovieMotionHumanPhases<GroupReactionPhase | "start" | "end"> = clock.value;
-  const { base, placed }: ReturnType<typeof placeGroupReactionStroke> = placeGroupReactionStroke(
-    context,
-    {
-      strokeContext,
-      stroke,
-      phases,
-      delay,
-    },
-  );
-  if (!placed.success)
-    return withTimingWarnings(prepareGroupRefusal(context, { clocks: [phases], parts: [base, placed] }));
-  warnings.push(...(placed.warnings ?? []));
-  const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanFrame.of(context, { target });
-  if (!focus.success)
-    return withTimingWarnings(prepareGroupUnfocused(context, {
-      clocks: [phases],
-      parts: [base, placed.value, focus],
-      interrupts: groupReactionSettled(),
-    }));
-  warnings.push(...(focus.warnings ?? []));
-  return withTimingWarnings(
-    prepareGroupLook(context, {
-      clocks: [phases],
-      parts: [base, placed.value],
-      operands: [
+    groups: [
+      [
+        ...operations,
         {
           type: "lookAt",
           props: {
             start: "start",
             end: "end",
-            target: focus.value,
+            target: declareHumanTargetFrame(target),
             recruit: reaction === "deject" ? "head" : "auto",
             track: "live",
             fall: 0,
           },
         },
       ],
-      interrupts: groupReactionSettled(),
-    }),
-  );
-
-  function withTimingWarnings(
-    action: ReturnType<typeof prepareGroupLook>,
-  ): ReturnType<typeof prepareGroupLook> {
-    return withContactWarnings(action, { warnings });
-  }
+    ],
+  });
 }

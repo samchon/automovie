@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDiscus } from "../../sport/equipment/AutoMovieArchetypeDiscus";
 import { DISCUS_RULE_SOURCE } from "./DISCUS_RULE_SOURCE";
 
@@ -7,7 +8,7 @@ import { DISCUS_RULE_SOURCE } from "./DISCUS_RULE_SOURCE";
 export const DISCUS_BANDS: Readonly<
   Record<
     AutoMovieArchetypeDiscus.Kind,
-    Readonly<Record<AutoMovieArchetypeDiscus.Dimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypeDiscus.Dimension, IAutoMovieModelBand>>
   >
 > = {
   men: {

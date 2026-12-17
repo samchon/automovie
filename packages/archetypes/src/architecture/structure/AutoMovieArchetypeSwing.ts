@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SWING_BANDS } from "../../internal/mounted-fixtures/SWING_BANDS";
 import { SWING_UNITS } from "../../internal/mounted-fixtures/SWING_UNITS";
 import { createSwingArchetype } from "../../internal/mounted-fixtures/createSwingArchetype";
@@ -80,11 +80,11 @@ export namespace AutoMovieArchetypeSwing {
 
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SWING_UNITS;
 
   /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SWING_BANDS;
 
   /**

@@ -11,7 +11,6 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    * @param params The manufacturer's model and optional model identifier.
    * @param seed The seed used to select a model when omitted.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeDesktopKeyboard.IParams | undefined = undefined,

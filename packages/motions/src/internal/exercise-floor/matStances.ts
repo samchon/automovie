@@ -1,13 +1,15 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanEnteredRoute,
   IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
 import type { IMatKey } from "./IMatKey";
-import type { IMatSalutationPoses } from "./IMatSalutationPoses";
 import { MAT_POSES } from "./MAT_POSES";
+import { MAT_SALUTATION_POSES } from "./MAT_SALUTATION_POSES";
 import type { MatFamily } from "./MatFamily";
 
 /**
@@ -62,11 +64,19 @@ const HUB: Readonly<Record<MatFamily, "ahead" | "behind">> = {
   seated: "behind",
 };
 
+/** The rests a body may be entered in, each by the parts that bear it. */
+const RESTS: readonly (readonly [MatFamily, readonly Part[]])[] = [
+  ["supine", ["back"]],
+  ["quadruped", ["leftKnee", "rightKnee"]],
+  ["seated", ["seat"]],
+  ["front", ["leftHand", "rightHand"]],
+];
+
 /** One stance, moved into over `MOVE` unless stated. */
 function stance(
   event: string,
   contacts: readonly Contact[],
-  prefer: IAutoMovieMotionHumanLieDown.IPose,
+  prefer: IAutoMovieMotionHumanPose.IBodyShape,
   free?: readonly Part[],
   duration: number = MOVE,
 ): Stance {
@@ -89,37 +99,32 @@ function stance(
  */
 export namespace matStances {
   /**
-   * The family the entry already rests in, or null when it stands.
+   * The ways into the family's rest from each rest the body may be entered in,
+   * and from standing.
    *
-   * @param entry The entry state.
+   * @param target The family the exercise works in.
+   * @param standing The way from standing; down through the crouch when absent.
    */
-  export function family(
-    entry: IAutoMovieMotionHumanEntryState,
-  ): MatFamily | null {
-    const bears = (part: Part): boolean => entry.supports.some(
-      (s) => s.part === part,
-    );
-    if (bears("back")) return "supine";
-    if (bears("leftKnee") && bears("rightKnee")) return "quadruped";
-    if (bears("seat")) return "seated";
-    if (bears("leftHand") && bears("rightHand")) return "front";
-    return null;
+  export function enter(
+    target: MatFamily,
+    standing: readonly Stance[] = route(null, target),
+  ): IAutoMovieMotionHumanEnteredRoute[] {
+    return [
+      ...RESTS.map(([family, from]) => ({
+        from,
+        stances: route(family, target),
+      })),
+      { from: [], stances: standing },
+    ];
   }
 
   /**
-   * Go from the entry's rest into the family's: nothing when it already rests
-   * there; between lying and sitting by propping on the hands (`propped`);
-   * into a support on the action's surface from standing, standing up first
-   * from any other rest; otherwise up to a crouch and down into the family.
-   *
-   * @param entry The entry state.
-   * @param target The family the exercise works in.
+   * Go from one rest into the family's: nothing when it already rests there;
+   * between lying and sitting by propping on the hands (`propped`); into a
+   * support on the action's surface from standing, standing up first from any
+   * other rest; otherwise up to a crouch and down into the family.
    */
-  export function enter(
-    entry: IAutoMovieMotionHumanEntryState,
-    target: MatFamily,
-  ): Stance[] {
-    const from: MatFamily | null = family(entry);
+  function route(from: MatFamily | null, target: MatFamily): Stance[] {
     if (from === target) return [];
     if (target === "incline" || target === "decline")
       return [...(from === null ? [] : leave(from)), ...down(target)];
@@ -261,26 +266,20 @@ export namespace matStances {
    * the arms overhead (`reached`) and they lower (`stood`). Entered already in
    * the front support, it starts lowering.
    *
-   * @param entry The entry state.
-   * @param poses The raised arms, the fold and the two dogs at the
-   *   performer's ranges (`matSalutationPoses`).
    * @param hold Seconds the downward dog is held, none when zero.
    * @param stay Whether to end in the downward dog.
    */
   export function salute(
-    entry: IAutoMovieMotionHumanEntryState,
-    poses: IMatSalutationPoses,
     hold: number,
     stay: boolean,
-  ): Stance[] {
-    return [
-      ...(family(entry) === null
-        ? [
-            stance("raised", FEET, poses.raised),
-            stance("palms", [...FEET, ...HANDS], poses.folded),
-            ...down("front"),
-          ]
-        : enter(entry, "front")),
+  ): Pick<IAutoMovieMotionHumanBase.ISupportStances, "enter" | "stances"> {
+    const poses: typeof MAT_SALUTATION_POSES = MAT_SALUTATION_POSES;
+    const enter: IAutoMovieMotionHumanEnteredRoute[] = matStances.enter("front", [
+      stance("raised", FEET, poses.raised),
+      stance("palms", [...FEET, ...HANDS], poses.folded),
+      ...down("front"),
+    ]);
+    const stances: Stance[] = [
       stance("lowered", FRONT, MAT_POSES.bottom),
       stance("upward", FRONT, poses.upward),
       stance("downward", FRONT, poses.downward),
@@ -296,14 +295,13 @@ export namespace matStances {
             stance("stood", FEET, MAT_POSES.stood),
           ]),
     ];
+    return { enter, stances };
   }
 
   /** The family's rest, by its contacts and posture. */
-  export function rest(
-    target: MatFamily,
-  ): Pick<IMatKey, "contacts" | "prefer"> {
+  export function rest(target: MatFamily): Pick<Stance, "contacts" | "prefer"> {
     const last: Stance = settle(target).at(-1)!;
-    return { contacts: last.contacts, prefer: last.prefer! };
+    return { contacts: last.contacts, prefer: last.prefer };
   }
 
   /**

@@ -1,12 +1,11 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { NECKLACE_BANDS } from "../../internal/handheld-accessories/NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "../../internal/handheld-accessories/NECKLACE_CLASP";
 import { NECKLACE_SIDE } from "../../internal/handheld-accessories/NECKLACE_SIDE";
 import { NECKLACE_UNITS } from "../../internal/handheld-accessories/NECKLACE_UNITS";
 import { createNecklaceArchetype } from "../../internal/handheld-accessories/createNecklaceArchetype";
-import { depthNecklaceArchetype } from "../../internal/handheld-accessories/depthNecklaceArchetype";
 
 /**
  * Constructs a closed chain or ribbon loop with an inside aperture and paired
@@ -25,8 +24,8 @@ export namespace AutoMovieArchetypeNecklace {
    *   by that kind. Omission selects `chain`.
    * @param seed Numeric seed for omitted measurements. Without it, the chain is
    *   0.7112 metres long and 0.21 metres across.
-   * @returns The admitted model or independent authored input findings.aperture and two grips. The default ID is `necklace` for chain and
-   *   `neckMedal` for ribbon.
+   * @returns The admitted model or independent authored input findings. The
+   *   default ID is `necklace` for chain and `neckMedal` for ribbon.
    */
   export function create(
     params: AutoMovieArchetypeNecklace.IParams | undefined = undefined,
@@ -74,7 +73,7 @@ export namespace AutoMovieArchetypeNecklace {
 
   /** Units for the saved loop perimeter, breadth, disc diameter and mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = NECKLACE_UNITS;
 
   /**
@@ -94,21 +93,6 @@ export namespace AutoMovieArchetypeNecklace {
 
   /** Per-kind bands for the nominal perimeter, breadth, disc diameter and mass. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = NECKLACE_BANDS;
-
-  /**
-   * Find the front-to-back half-axis for a circular or deeper ellipse.
-   *
-   * Uses Ramanujan's first perimeter approximation. The public helper keeps the
-   * half-axis at least the supplied half-breadth. The factory uses the shallow
-   * root directly for its short and wide chain recipes.
-   *
-   * @param length Nominal loop perimeter in metres.
-   * @param b Positive half-breadth in metres.
-   * @returns The half-depth in metres, with a minimum of `b`.
-   */
-  export function depth(length: number, b: number): number {
-    return depthNecklaceArchetype(length, b);
-  }
 }

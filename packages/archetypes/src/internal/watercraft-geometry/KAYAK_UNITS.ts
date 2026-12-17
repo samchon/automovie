@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeKayak } from "../../vehicles/water/AutoMovieArchetypeKayak";
 
 /** Units of the fixed hull, cockpit and mass figures. */
 export const KAYAK_UNITS: Readonly<
-  Record<AutoMovieArchetypeKayak.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeKayak.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   beam: "m",

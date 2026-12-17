@@ -41,10 +41,16 @@ export function declareRamp(
         id: "incline",
         color,
         shape: {
-          type: "box",
+          type: "plate",
           width,
-          height: slab,
-          depth: length - slab / slope - 0.001,
+          thickness: slab,
+          from: {
+            part: null,
+            facing: { out: { x: 0, y: run, z: -rise } },
+            reach: { z: slab / slope + 0.001 },
+          },
+          to: { part: "landing", align: { y: "max", z: "min" } },
+          lies: "below",
         },
       },
       {
@@ -67,17 +73,6 @@ export function declareRamp(
       {
         parent: { part: null, offset: { z: run } },
         child: { part: "landing", align: { y: "min", z: "min" } },
-      },
-      {
-        parent: {
-          part: "landing",
-          align: { y: "max", z: "min" },
-          facing: {
-            out: { x: 0, y: run, z: -rise },
-            along: { x: 1, y: 0, z: 0 },
-          },
-        },
-        child: { part: "incline", align: { y: "max", z: "max" } },
       },
       {
         parent: { part: "landing", align: { y: "min", z: "min" } },

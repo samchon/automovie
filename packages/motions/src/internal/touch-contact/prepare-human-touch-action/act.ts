@@ -57,7 +57,6 @@ import { IDENTITY } from "../../reference-frames/IDENTITY";
 import { reportHumanVariations } from "../../seeded-variation/reportHumanVariations";
 import { HUMAN_TOUCH_EFFECTORS } from "../HUMAN_TOUCH_EFFECTORS";
 import { HUMAN_TOUCH_REACH_SHARE } from "../HUMAN_TOUCH_REACH_SHARE";
-import { admitHumanTouchSite } from "../admitHumanTouchSite";
 import { FORMS } from "./FORMS";
 import type { ICarried } from "./ICarried";
 import type { IForm } from "./IForm";
@@ -140,8 +139,7 @@ export function act(
       reason: "a touch cannot dwell a negative time",
       fix: "give a hold of 0 s or more",
     }, context.offset);
-  const placement: IAutoMovieMotionHumanTouchSiteSite | undefined =
-    p.site === undefined ? undefined : admitHumanTouchSite(p.site);
+  const placement: IAutoMovieMotionHumanTouchSiteSite | undefined = p.site;
   const targetReader: ReturnType<typeof prepareSitedFrame> = prepareSitedFrame(
     context,
     placement,

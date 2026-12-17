@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeGlove } from "../../sport/equipment/AutoMovieArchetypeGlove";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const GLOVE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeGlove.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeGlove.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   width: "m",

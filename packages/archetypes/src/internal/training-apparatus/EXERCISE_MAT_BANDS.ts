@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeExerciseMat } from "../../gym/AutoMovieArchetypeExerciseMat";
 import { EXERCISE_MAT_MANDUKA_SOURCE } from "./EXERCISE_MAT_MANDUKA_SOURCE";
 import { EXERCISE_MAT_THICK_SOURCE } from "./EXERCISE_MAT_THICK_SOURCE";
@@ -13,7 +14,7 @@ export const EXERCISE_MAT_BANDS: Readonly<
       Partial<
         Record<
           AutoMovieArchetypeExerciseMat.Dimension,
-          IAutoMovieArchetypeBand
+          IAutoMovieModelBand
         >
       >
     >

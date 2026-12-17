@@ -22,7 +22,6 @@ export namespace AutoMovieArchetypeHighChair {
    * @param seed Numeric seed for omitted dimensions. Without it, the mass
    *   defaults to 3.25 kilograms.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeHighChair.IParams | undefined = undefined,

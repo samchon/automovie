@@ -1,13 +1,15 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeTableKnife } from "../../props/tool/AutoMovieArchetypeTableKnife";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTableKnife } from "../../props/tool/AutoMovieArchetypeTableKnife";
 import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "./HAND_TOOL_DRAW_KNIFE_THICKNESS";
-import { handleHandToolDraw } from "./handleHandToolDraw";
-import { prepareHandToolDraw } from "./prepareHandToolDraw";
+import { declareToolHandle } from "./declareToolHandle";
+import { drawHandTool } from "./drawHandTool";
 
-/** Build a table knife with its butt at the origin and blade toward `+Y`. */
+/**
+ * A table knife, its butt on the origin and its blade toward `+Y`, the spine
+ * toward `-Z` and the edge toward `+Z`.
+ */
 export function createTableKnifeArchetype(
   params: AutoMovieArchetypeTableKnife.IParams = {},
   seed?: number,
@@ -15,42 +17,52 @@ export function createTableKnifeArchetype(
   AutoMovieArchetypeTableKnife.Affordance,
   AutoMovieArchetypeTableKnife.Dimension
 > {
-  const admitted = prepareHandToolDraw<"knife", AutoMovieArchetypeTableKnife.Affordance>(
-    "knife",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawHandTool("knife", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length!;
-  const radius: number = d.gripDiameter / 2;
-
-  const handle: number = length - d.blade!;
-  handleHandToolDraw(builder, handle, radius, { precision: true });
-
-  // The blade beyond the handle, its spine toward -Z and its edge toward +Z.
-  const width: number = d.bladeWidth!;
-  builder.box(
-    "blade",
-    AutoMovieCoreVector3.create(
-      width * HAND_TOOL_DRAW_KNIFE_THICKNESS,
-      d.blade!,
-      width,
-    ),
-    AutoMovieCoreVector3.create(0, handle + d.blade! / 2, 0),
-    { color: "#b9bcc0" },
-  );
-  builder.affordance({
-    id: "face",
-    kind: "ledge",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, handle + d.blade! / 2, width / 2),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    length: d.blade!,
+  if (!dimensions.success) return dimensions;
+  const { length, blade, bladeWidth, gripDiameter, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeTableKnife.Dimension, number>>;
+  const handle = declareToolHandle(length - blade, gripDiameter / 2, {
+    precision: true,
   });
-  return { success: true, value: builder.build(d.mass!) };
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "knife",
+    dimensions: dimensions.value,
+    parts: [
+      handle.part,
+      {
+        id: "blade",
+        shape: {
+          type: "box",
+          width: bladeWidth * HAND_TOOL_DRAW_KNIFE_THICKNESS,
+          height: blade,
+          depth: bladeWidth,
+        },
+        color: "#b9bcc0",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: "handle", align: { y: "max" } },
+        child: { part: "blade", align: { y: "min" } },
+      },
+    ],
+    sites: [
+      handle.site,
+      {
+        id: "face",
+        kind: "ledge",
+        direction: "normal",
+        at: {
+          part: "blade",
+          align: { z: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
+        },
+        length: blade,
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "metal" },
+  });
 }

@@ -1,59 +1,19 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanFingerActs } from "../../templates/interaction/handling/AutoMovieMotionHumanFingerActs";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { REGRASP } from "./REGRASP";
 
-/**
- * Move a held object within or with its hand on the entered base. The move's
- * length is the caller's positive `duration`, refused on that parameter
- * before any phase is laid.
- */
+/** Move a held object within or with its hand over the action's length. */
 export function fingerActsRegrasp(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IRegrasp>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { prop, side, move }: AutoMovieMotionHumanFingerActs.IRegrasp =
-    context.params;
-  const read: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "duration",
-    context.params.duration,
-    {
-      kind: "range",
-      minimum: 0,
-      maximum: null,
-      unit: "s",
-      open: "minimum",
-    },
-  );
-  if (!read.success) return read;
-  const duration: number = read.value;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"regrasp", "regrasped">> = AutoMovieMotionHumanPhases.sequenceResult(
-    context,
-    {
-      phases: [{ name: "regrasp", length: duration, fixed: true, event: false }],
-      names: { end: "regrasped" },
-    },
-  );
-  if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = REGRASP(
-    context,
-    {
-      clocks: [phases],
-      operands: [
-        {
-          type: "custodyRegrip",
-          props: { prop, side, move, start: "start", end: "end" },
-        },
-      ],
-    },
-  );
-  return clock.warnings === undefined
-    ? prepared
-    : {
-        ...prepared,
-        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
-      };
+): ReturnType<typeof REGRASP> {
+  const { prop, side, move }: AutoMovieMotionHumanFingerActs.IRegrasp = context.params;
+  return REGRASP(context, {
+    operands: [
+      {
+        type: "custodyRegrip",
+        props: { prop, side, move, start: "start", end: "end" },
+      },
+    ],
+  });
 }

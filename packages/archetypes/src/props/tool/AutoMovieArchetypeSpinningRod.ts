@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SPINNING_ROD_BANDS } from "../../internal/handheld-accessories/SPINNING_ROD_BANDS";
 import { SPINNING_ROD_UNITS } from "../../internal/handheld-accessories/SPINNING_ROD_UNITS";
 import { createSpinningRodArchetype } from "../../internal/handheld-accessories/createSpinningRodArchetype";
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeSpinningRod {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SPINNING_ROD_UNITS;
 
   /** The dimensions fixed by the author, and an optional scene id. */
@@ -69,6 +69,6 @@ export namespace AutoMovieArchetypeSpinningRod {
   }
 
   /** The sourced bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SPINNING_ROD_BANDS;
 }

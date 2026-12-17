@@ -110,7 +110,7 @@ export function playCloseStrike(
       ...(spinning
         ? [
             actBySide(AutoMovieMotionHumanGuard.stance("lead"), (lead) =>
-              AutoMovieMotionHumanStep.shuffle({
+              AutoMovieMotionHumanStep.shuffle<"start" | "impact">({
                 travel: { x: 0, y: 0, z: 0 },
                 pivot: lead,
                 turn: lead === "right" ? 360 : -360,
@@ -123,7 +123,7 @@ export function playCloseStrike(
         ? []
         : [
             actBySide(AutoMovieMotionHumanGuard.stance("rear"), (rear) =>
-              AutoMovieMotionHumanTrunk.turn({
+              AutoMovieMotionHumanTrunk.turn<"start" | "impact" | "end">({
                 by: { type: "yaw", degrees: rear === "right" ? turn : -turn },
                 start: "start",
                 end: "end",

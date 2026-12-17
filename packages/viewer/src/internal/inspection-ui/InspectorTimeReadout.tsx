@@ -48,8 +48,7 @@ export function InspectorTimeReadout(
       ? seconds
       : AutoMovieRenderFrameGrid.nearest(seconds, durationSeconds, fps, last);
 
-  return (
-    <>
+  const slider: JSX.Element = (
       <input
         type="range"
         aria-label="Second"
@@ -76,6 +75,17 @@ export function InspectorTimeReadout(
           });
         }}
       />
+  );
+  return (
+    <>
+      {props.ticks === null ? (
+        slider
+      ) : (
+        <div style={{ flex: "1 1 auto", display: "flex", flexDirection: "column" }}>
+          {slider}
+          {props.ticks}
+        </div>
+      )}
       <output style={{ fontVariantNumeric: "tabular-nums" }}>
         {seconds.toFixed(2)} / {durationSeconds.toFixed(2)} s
       </output>
@@ -93,6 +103,11 @@ interface IInspectorTimeReadoutProps {
    * The subject's frames per second, so the slider steps from frame to frame of its grid, as a capture's seconds do; null before a subject is ready, when the slider steps freely.
    */
   fps: number | null;
+
+  /**
+   * The event ticks under the slider, or null for a subject without events. The panel creates them, so a playing frame passes the same element on and does not render them again.
+   */
+  ticks: JSX.Element | null;
 
   /**
    * Where the sought second goes.

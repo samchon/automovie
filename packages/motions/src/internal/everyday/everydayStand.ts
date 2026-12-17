@@ -23,7 +23,7 @@ export function everydayStand(
       phases: [
         {
           name: "settling",
-          length: Math.min(STAND_SETTLE, hold),
+          length: { type: "split", of: hold, lead: STAND_SETTLE, take: "lead" },
           fixed: true,
           event: false,
         },

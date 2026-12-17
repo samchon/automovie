@@ -276,7 +276,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           "touch",
           {
             target: at("lea", "shoulderRight"),
-            site: { up: 0.025, out: -0.02 },
+            site: { type: "offset", up: 0.025, out: -0.02 },
             effector: "palm",
             kind: "hold",
             hold: 1.5,

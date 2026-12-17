@@ -1,9 +1,5 @@
-/**
- * The parts that ride the head, which a ride turns with it: the head and the
- * bridle.
- */
+/** The bridle's parts, which ride the head. */
 export const EQUINE_HARNESS_HEAD: readonly string[] = [
-  "head",
   "crown-left",
   "crown-right",
   "cheek-left",

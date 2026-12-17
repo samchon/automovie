@@ -7,6 +7,7 @@ import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSpli
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 
 export function solidTraceLawArc(
   points: readonly AutoMovieVector3Tuple[],
@@ -34,7 +35,7 @@ export function solidTraceLawArc(
     AutoMovieVector3Tuple,
     AutoMovieVector3Tuple,
   ] {
-    const u: number = ((((t / (2 * Math.PI)) % 1) + 1) % 1) * n;
+    const u: number = positiveModulo(t / (2 * Math.PI), 1) * n;
     const i: number = Math.min(n - 1, Math.floor(u));
     const f: number = u - i;
     const k: number = n / (2 * Math.PI);
@@ -58,7 +59,7 @@ export function solidTraceLawArc(
     for (let d: number = 0; d < 4; d++)
       for (let j: number = 0; j < 4; j++) {
         const c: AutoMovieVector3Tuple =
-          control[(((i - 1 + j) % n) + n) % n]!;
+          control[positiveModulo(i - 1 + j, n)]!;
         const s: number = w[d]![j]! * powBinary64(k, d);
         out[d]![0] += s * c[0];
         out[d]![1] += s * c[1];

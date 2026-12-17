@@ -20,6 +20,7 @@ import { locateMovementFindings } from "../locateMovementFindings";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementMove } from "./IMovementMove";
 import type { IMovementTravel } from "./IMovementTravel";
+import { prepareMovementReach } from "./prepareMovementReach";
 import type { IMovementRig } from "./prepareMovementRig";
 
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
@@ -158,20 +159,21 @@ export function prepareSwayTravel(
       const sway = load(declared.branch, rest.position, direction, at);
       if (!sway.success) return sway;
       const { value }: typeof sway = sway;
+      const bent = (t: number): number => {
+        const turn: number = value(t).angle(1) * AutoMovieCoreQuaternion.DEG2RAD;
+        return (
+          Math.atan2(projection * Math.sin(turn), Math.cos(turn)) /
+          AutoMovieCoreQuaternion.DEG2RAD
+        );
+      };
       moves.push({
         link: declared.link,
         path: at,
         start: -Infinity,
         end: Infinity,
         settled: Infinity,
-        range: { minimum: -90, maximum: 90 },
-        at: (t: number): number => {
-          const turn: number = value(t).angle(1) * AutoMovieCoreQuaternion.DEG2RAD;
-          return (
-            Math.atan2(projection * Math.sin(turn), Math.cos(turn)) /
-            AutoMovieCoreQuaternion.DEG2RAD
-          );
-        },
+        at: bent,
+        reach: prepareMovementReach.within(bent, { min: -90, max: 90 }),
       });
       continue;
     }

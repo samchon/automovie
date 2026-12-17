@@ -1,21 +1,23 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
+  IAutoMovieModelConnection,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHandcuffs } from "../../props/equipment/AutoMovieArchetypeHandcuffs";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
 import { HANDCUFFS_CUFF_LENGTH } from "./HANDCUFFS_CUFF_LENGTH";
 import { HANDCUFFS_MODELS } from "./HANDCUFFS_MODELS";
 import { HANDCUFFS_UNITS } from "./HANDCUFFS_UNITS";
 
-/** A pair of chain handcuffs lying flat, both cuffs closed. */
+/**
+ * A pair of chain handcuffs lying flat, both cuffs closed. Each cuff is a lock
+ * box at the chain's end, a fixed double strand round its `-Z` half and a single
+ * strand round its `+Z` half that swings on a pivot opposite the box.
+ */
 export function createHandcuffsArchetype(
   params: AutoMovieArchetypeHandcuffs.IParams = {},
   seed?: number,
@@ -23,178 +25,211 @@ export function createHandcuffsArchetype(
   AutoMovieArchetypeHandcuffs.Affordance,
   AutoMovieArchetypeHandcuffs.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandcuffs.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandcuffs.Dimension>(
-      "handcuffs",
-      HANDCUFFS_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const model: AutoMovieArchetypeDrawSession.IModelEntry<
-    AutoMovieArchetypeHandcuffs.Model,
-    Readonly<Record<"chain" | "mass", number>>
-  > = draw.model("model", params.model, HANDCUFFS_MODELS);
-  const { perimeter }: Record<"perimeter", number> =
-    draw.dimensions(HANDCUFFS_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const { chain, mass }: Readonly<Record<"chain" | "mass", number>> =
-    model.figures;
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeHandcuffs.Dimension,
+    { model: AutoMovieArchetypeHandcuffs.Model }
+  >({
+    family: "handcuffs",
+    units: HANDCUFFS_UNITS,
+    seed,
+    fixed: params,
+    bands: HANDCUFFS_BANDS,
+    choices: {
+      model: {
+        value: params.model,
+        options: {
+          "700C": { figures: HANDCUFFS_MODELS["700C"] },
+          "700C-6X": { figures: HANDCUFFS_MODELS["700C-6X"] },
+        },
+      },
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  const { perimeter, chain, mass } = dimensions.value.values as Readonly<
+    Record<"perimeter" | "chain" | "mass", number>
+  >;
   const bore: number = perimeter / (2 * Math.PI);
-  const centreline: number = bore + CUFF.strand;
-  // The lock box takes what the widest ring leaves of the cuff's length.
-  const box: number =
-    HANDCUFFS_CUFF_LENGTH -
-    2 * (HANDCUFFS_BANDS.perimeter.maximum / (2 * Math.PI) + CUFF.strand);
-  draw.derive("length", chain + 2 * (2 * bore + 2 * CUFF.strand + box));
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeHandcuffs.Affordance,
-    AutoMovieArchetypeHandcuffs.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
+  const cuffs = [
+    {
+      box: "wornBox",
+      double: "wornDouble",
+      single: "wornSingle",
+      swing: "swing",
+      wear: "wear",
+      sign: 1,
+      near: "max",
+      far: "min",
+    },
+    {
+      box: "linkedBox",
+      double: "linkedDouble",
+      single: "linkedSingle",
+      swing: "linkedSwing",
+      wear: "linkedWear",
+      sign: -1,
+      near: "min",
+      far: "max",
+    },
+  ] as const;
+  const half = (
+    id: string,
+    from: number,
+    to: number,
+  ): IAutoMovieModelElement => ({
+    id,
+    shape: {
+      type: "path",
+      points: [
+        {
+          center: { x: 0, y: 0 },
+          radii: { x: bore + STRAND, y: bore + STRAND },
+          from,
+          to,
+          segments: PIECES,
+        },
+      ],
+      radius: STRAND,
+      round: true,
+    },
+    color: NICKEL,
+  });
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "handcuffs",
-    draw,
-  });
-  const height: number = CUFF.boxHeight / 2;
-  for (const [cuff, sign] of [
-    ["worn", 1],
-    ["linked", -1],
-  ] as const) {
-    // The ring's centre, its lock box's outer face at the chain's end; `sign`
-    // points from the centre to the box.
-    const centre: number = -sign * (chain / 2 + bore + box);
-    const at: (angle: number) => IAutoMovieVector3 = (
-      angle: number,
-    ): IAutoMovieVector3 =>
-      AutoMovieCoreVector3.create(
-        centre + sign * centreline * Math.cos(angle),
-        height,
-        centreline * Math.sin(angle),
-      );
-    const step: number = Math.PI / CUFF.pieces;
-    // The double strand on -Z from the pivot round to the lock box.
-    for (let k: number = 0; k < CUFF.pieces; ++k)
-      builder.rod(
-        `${cuff}Double${k}`,
-        CUFF.strand,
-        at(Math.PI + k * step),
-        at(Math.PI + (k + 1) * step),
-        { color: NICKEL, round: true },
-      );
-    // The single strand on +Z from its toothed end in the box to the pivot.
-    const single: string[] = [];
-    for (let k: number = 0; k < CUFF.pieces; ++k) {
-      const id: string = `${cuff}Single${k}`;
-      builder.rod(id, CUFF.strand, at(k * step), at((k + 1) * step), {
+    dimensions: dimensions.value,
+    derived: {
+      length: chain + 2 * (2 * bore + 2 * STRAND + BOX_LENGTH),
+    },
+    parts: cuffs.flatMap(({ box, double, single }) => [
+      half(double, 180, 360),
+      half(single, 0, 180),
+      {
+        id: box,
+        shape: {
+          type: "box",
+          width: BOX_LENGTH,
+          height: BOX_HEIGHT,
+          depth: BOX_WIDTH,
+        },
+        color: "#9ea3a9",
+      },
+    ]),
+    connections: cuffs.flatMap(
+      ({ box, double, single, sign, near, far }): IAutoMovieModelConnection[] => [
+        {
+          parent: { part: null, offset: { x: (-sign * chain) / 2 } },
+          child: { part: box, align: { x: near, y: "min" } },
+        },
+        ...[double, single].map((part) => ({
+          parent: {
+            part: box,
+            align: { x: far },
+            offset: { x: -sign * bore },
+            turn: { x: 90 },
+          },
+          child: { part },
+        })),
+      ],
+    ),
+    joints: cuffs.map(
+      ({
+        box,
+        single,
+        swing,
+        sign,
+        far,
+      }): IAutoMovieModelJoint<AutoMovieArchetypeHandcuffs.Affordance> => ({
+        id: swing,
+        kind: "hinge",
+        // A positive travel swings the toothed end out of the box toward +Z.
+        at: {
+          part: box,
+          align: { x: far },
+          offset: { x: -sign * (2 * bore + STRAND) },
+          facing: {
+            out: { x: 0, y: -sign, z: 0 },
+            along: { x: sign, y: 0, z: 0 },
+          },
+        },
+        travel: OPENING,
+        carries: [single],
+      }),
+    ),
+    sites: [
+      ...cuffs.map(
+        ({
+          box,
+          wear,
+          sign,
+          far,
+        }): IAutoMovieModelSite<AutoMovieArchetypeHandcuffs.Affordance> => ({
+          id: wear,
+          kind: "socket",
+          at: {
+            part: box,
+            align: { x: far },
+            offset: { x: -sign * bore, z: -bore },
+            facing: {
+              out: { x: 0, y: 0, z: 1 },
+              along: { x: sign, y: 0, z: 0 },
+            },
+          },
+        }),
+      ),
+      {
+        id: "hold",
+        kind: "handle",
+        symmetry: "round",
+        at: { part: null, offset: { y: BOX_HEIGHT / 2 } },
+        grip: "power",
+        aperture: 2 * LINK,
+        length: chain,
+      },
+    ],
+    lines: [
+      {
+        id: "chain",
+        from: { part: "wornBox", align: { x: "max" } },
+        to: { part: "linkedBox", align: { x: "min" } },
+        radius: LINK,
+        length: chain,
         color: NICKEL,
-        round: true,
-      });
-      single.push(id);
-    }
-    builder.box(
-      `${cuff}Box`,
-      AutoMovieCoreVector3.create(box, CUFF.boxHeight, CUFF.boxWidth),
-      AutoMovieCoreVector3.create(centre + sign * (bore + box / 2), height, 0),
-      { color: BOX },
-    );
-    builder.affordance({
-      id: cuff === "worn" ? "swing" : "linkedSwing",
-      kind: "hinge",
-      // About the ring's axis at the pivot, turned so a positive travel swings
-      // the strand's toothed end out of the box toward +Z.
-      frame: AutoMovieArchetypeFrame.facing(
-        at(Math.PI),
-        AutoMovieCoreVector3.create(0, -sign, 0),
-        AutoMovieCoreVector3.create(sign, 0, 0),
-      ),
-      extent: null,
-      travel: CUFF.opening,
-      parts: single,
-    });
-    builder.affordance({
-      id: cuff === "worn" ? "wear" : "linkedWear",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(centre, height, -bore),
-        AutoMovieCoreVector3.create(0, 0, 1),
-        AutoMovieCoreVector3.create(sign, 0, 0),
-      ),
-      extent: null,
-    });
-  }
-  builder.span(
-    "chain",
-    builder.anchor(
-      "wornBox",
-      AutoMovieCoreVector3.create(-chain / 2, height, 0),
-    ),
-    builder.anchor(
-      "linkedBox",
-      AutoMovieCoreVector3.create(chain / 2, height, 0),
-    ),
-    CUFF.link,
-    { color: NICKEL },
-    chain,
-  );
-  builder.affordance({
-    id: "hold",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, height, 0),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 2 * CUFF.link,
-    length: chain,
+      },
+    ],
+    physics: { mass, material: "steel" },
   });
-  return { success: true, value: builder.build(mass) };
 }
 
-/** The shape of CUFF. */
-interface ICuff {
-  /** The strands' radius, metres. */
-  strand: number;
+/** The strands' radius, metres: an estimate of strands 7 mm thick. */
+const STRAND: number = 0.0035;
 
-  /** The lock box's height along the ring's axis, metres. */
-  boxHeight: number;
+/** The lock box's height along the ring's axis, metres: an estimate. */
+const BOX_HEIGHT: number = 0.012;
 
-  /** The lock box's width across the pair, metres. */
-  boxWidth: number;
-
-  /** The chain's radius, metres. */
-  link: number;
-
-  /** The straight pieces drawing each strand's half of the ring. */
-  pieces: number;
-
-  /**
-   * The single strand's widest swing out of the box, degrees: laid straight
-   * out from the pivot. The real strand swings on through the double strand,
-   * which the coarse ring does not draw.
-   */
-  opening: number;
-}
+/** The lock box's width across the pair, metres: an estimate. */
+const BOX_WIDTH: number = 0.028;
 
 /**
- * The coarse cuff's estimates, not read at a source: strands 7 mm thick, a
- * lock box 12 mm tall and 28 mm across, and a chain 6 mm across its links.
+ * The lock box's length along the pair, metres: what the widest ring leaves of
+ * the cuff's read length.
  */
-const CUFF: Readonly<ICuff> = {
-  strand: 0.0035,
-  boxHeight: 0.012,
-  boxWidth: 0.028,
-  link: 0.003,
-  pieces: 6,
-  opening: 180,
-};
+const BOX_LENGTH: number =
+  HANDCUFFS_CUFF_LENGTH -
+  HANDCUFFS_BANDS.perimeter.maximum / Math.PI -
+  2 * STRAND;
+
+/** The chain's radius, metres: an estimate of links 6 mm across. */
+const LINK: number = 0.003;
+
+/** The straight pieces that draw each strand. */
+const PIECES: number = 6;
+
+/**
+ * The single strand's widest swing, degrees: laid straight out from the pivot.
+ * The real strand swings on through the double strand, which this one does not
+ * part for.
+ */
+const OPENING: number = 180;
 
 /** The nickel finish. */
 const NICKEL: string = "#c8ccd1";
-
-/** The lock box's darker side plates. */
-const BOX: string = "#9ea3a9";

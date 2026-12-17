@@ -1,9 +1,10 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeMirror } from "../../architecture/interior/AutoMovieArchetypeMirror";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const MIRROR_UNITS: Readonly<
-  Record<AutoMovieArchetypeMirror.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeMirror.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   height: "m",

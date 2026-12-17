@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IHandheldDeviceParams } from "../../internal/handheld-electronics/IHandheldDeviceParams";
 import { createRadioArchetype } from "../../internal/handheld-electronics/createRadioArchetype";
 
 /**
@@ -17,7 +16,6 @@ export namespace AutoMovieArchetypeRadio {
    *   `device`.
    * @param seed Numeric seed for an omitted model. Omit it for `nimh1400`.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeRadio.IParams | undefined = undefined,
@@ -51,7 +49,10 @@ export namespace AutoMovieArchetypeRadio {
   export type Affordance = "grip" | "speaker";
 
   /** Optional scene ID and one CP200d battery configuration. */
-  export interface IParams extends Pick<IHandheldDeviceParams, "id"> {
+  export interface IParams {
+    /** Scene object ID, defaulting to `device`. */
+    id?: string;
+
     /** Selects a complete body and mass. Defaults to `nimh1400` without a seed. */
     model?: Model;
   }

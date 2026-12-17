@@ -12,7 +12,6 @@
  * - `width`: an atlatl's width at its spur end.
  * - `spurSetback`: an atlatl's spur from its far end; `gripSetback`: where its
  *   handle proper begins from the butt.
- * - `launchSpeed`: a thrower's measured projectile speed, metres per second.
  * - `mass`: kilograms.
  */
 export type LongImplementDrawDimension =
@@ -26,5 +25,4 @@ export type LongImplementDrawDimension =
   | "width"
   | "spurSetback"
   | "gripSetback"
-  | "launchSpeed"
   | "mass";

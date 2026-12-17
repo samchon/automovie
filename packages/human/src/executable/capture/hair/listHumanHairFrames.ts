@@ -26,7 +26,6 @@ export function listHumanHairFrames(skeleton: string): IHumanHairFrame[] {
   };
   const absent: IHumanHairFrame = {
     name: "absent",
-    representation: "cards",
     action,
     view: front,
     distance: 0.55,
@@ -74,9 +73,7 @@ export function listHumanHairFrames(skeleton: string): IHumanHairFrame[] {
   )
     frames.push({ ...crop, name: color, appearance: { ...standard, hair: { ...standard.hair, color } } });
   for (const distance of [0.55, 1.1])
-    for (const view of views)
-      for (const representation of ["direct", "cards"] as const)
-        frames.push({ ...crop, representation, view, distance });
+    for (const view of views) frames.push({ ...crop, view, distance });
   for (let i: number = 0; i <= 12; ++i) {
     const t: number = i / 12;
     frames.push({
@@ -104,8 +101,8 @@ export function listHumanHairFrames(skeleton: string): IHumanHairFrame[] {
     });
   }
   frames.push(crop, absent, { ...absent, name: "diffuse 18%", grayCard: true });
-  // Later cells keep the earlier indices comparable. Each changes only the
-  // cut, then only one brow's width and the other's coverage.
+  // Each later cell changes only the cut, then only one brow's width and the
+  // other's coverage.
   const short: typeof standard = {
     ...standard,
     hair: { ...standard.hair, style: "short" },

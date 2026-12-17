@@ -20,6 +20,23 @@ test("scene code unwraps a factory's named result before placing its model", ():
   assert.match(code, /if \(racket === null\) return unavailable\(\);/);
 });
 
+test("scene code hands the performance the garment that follows its wearer", (): void => {
+  const code: string = formatSceneChain({
+    version: 3,
+    seed: "garment-source",
+    performers: [SceneBuild.person("ana", "f1", 0, 0, 0, [])],
+    mutuals: [],
+    garments: [
+      { subject: "trousers", kind: "trousers", wearer: "ana" },
+      { subject: "spare", kind: "trousers", wearer: "missing" },
+    ],
+  }, { rows: {}, mutuals: [], frames: [], formats: [] });
+  assert.match(code, /AutoMovieMotionGarmentPose\.follow\(\{ cloth: trousers, wearer: "ana" \}\)/);
+  assert.match(code, /props: \[\.\.\.garments\]/);
+  assert.match(code, /"garments\.wearer"/);
+  assert.doesNotMatch(code, /cloth: spare/);
+});
+
 test("the generated composition admits each fitted piece independently", (): void => {
   const composition: IPlaygroundComposition = {
     version: 3,
@@ -27,21 +44,20 @@ test("the generated composition admits each fitted piece independently", (): voi
     performers: [SceneBuild.person("ser", "m1", 0, 0, 0, [])],
     mutuals: [],
     objects: [
-      SceneBuild.fitted("piece", "cuirass", "ser", "chest"),
-      SceneBuild.fitted("helmet", "closedHelmet", "ser", "head"),
-      SceneBuild.fitted("other-helmet", "closedHelmet", "missing", "head"),
+      SceneBuild.fitted("cuirass", "cuirass", "ser"),
+      SceneBuild.fitted("helmet", "closedHelmet", "ser"),
+      SceneBuild.fitted("other-helmet", "closedHelmet", "missing"),
     ],
   };
   const code: string = formatSceneChain(composition, {
     rows: {}, mutuals: [], frames: [], formats: [],
   });
-  assert.match(code, /const piece_ = readResult\(archetypes\.AutoMovieArchetypeArmour\.create\(/);
-  assert.match(code, /piece_ === null \? \{\} : \{ chest: piece_ \}/);
-  assert.match(code, /helmet === null \? \{\} : \{ head: helmet \}/);
-  assert.match(code, /readResult\(archetypes\.AutoMovieArchetypeArmour\.assembleCostumeArmour\(.*pieces: serCostumePieces/);
-  assert.match(code, /for \(const piece of serCostume\) if \(!\(piece\.model === piece_ \|\| piece\.model === helmet\)\)/);
-  assert.match(code, /piece_Fitting === undefined \? null :/);
+  assert.match(code, /const cuirass = readResult\(archetypes\.AutoMovieArchetypeArmour\.create\(/);
+  assert.match(code, /const cuirassFitting = cuirass === null \? undefined : readMate\(AutoMovieMotionProp\.wear\(/);
+  assert.match(code, /bone: "chest", height: cuirass\.dimensions\.height!/);
+  assert.match(code, /const helmetFitting = helmet === null \? undefined : readMate\(AutoMovieMotionProp\.wear\(/);
+  assert.match(code, /cuirassFitting === undefined \? null :/);
   assert.match(code, /"worn\.subject"/);
-  assert.match(code, /const other_helmet: archetypes\.AutoMovieArchetypeArmour\.IAssemblyModel \| null = null;/);
+  assert.match(code, /const other_helmet = null;/);
   assert.match(code, /props: props\.filter\(\(prop\): prop is IAutoMovieMotionHumanProp => prop !== null\)/);
 });

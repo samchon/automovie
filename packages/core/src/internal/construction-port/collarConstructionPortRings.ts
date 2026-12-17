@@ -9,6 +9,7 @@ import type {
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
@@ -296,7 +297,7 @@ export function collarConstructionPortRings(
   const rims: AutoMovieVector3Tuple[] = [];
   for (let k: number = 0; k < n; ++k) {
     const c: IColumn = columns[k]!;
-    const o: number = (((n / 2 - k) % n) + n) % n;
+    const o: number = positiveModulo(n / 2 - k, n);
     const middle: AutoMovieVector3Tuple = V.scale(
       V.add(c.rim, columns[o]!.rim),
       0.5,

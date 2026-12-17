@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeFrame, AutoMovieArchetypeGlove } from "@automovie/archetypes";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieArchetypeGlove } from "@automovie/archetypes";
+import { AutoMovieCoreQuaternion, AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanExerciseKey,
@@ -39,7 +39,7 @@ function fielderGlove(): ReturnType<typeof object> {
   const opening = glove.affordance("hand").frame.translation;
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // The canonical left hand has its fingers along +X and its palm toward -Y.
-  const { rotation } = AutoMovieArchetypeFrame.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
+  const { rotation } = AutoMovieCoreTransform.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
   return {
     ...object("fielder-glove", "createGlove", "fielder", 0, 0),
     worn: {
@@ -989,7 +989,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       id: "ball-yard",
       title: "Ball yard",
       summary:
-        "A catcher takes a throw and passes it to a kicker, who catches it and kicks two balls.",
+        "A catcher takes a throw and passes it to a kicker, who lets it down and cheers his second kick.",
       setting: "sport",
       roles: { th: "thrower", ca: "catcher", ki: "kicker" },
       needs: [],
@@ -1049,6 +1049,13 @@ export const SCENES_GAMES: readonly IScene[] = [
           { partner: "by-pass", ball: "handball", intercept: YARD_PASS_SECONDS },
           { catching: { prop: "handball", hands: ["left", "right"] } },
         ),
+        // He lets the caught ball down to the ground beside his way, so his
+        // hands are free to cheer. The aim is the ball's centre as it lands.
+        act("chestPass", {
+          prop: "handball",
+          at: { x: 1.1, y: 0.1, z: 2.3 },
+          flightDuration: 0.5,
+        }),
         act("walk", { to: to(2, 1.3), face: 270 }),
         act("kickLeft", {
           ball: "football2",

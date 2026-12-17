@@ -1,8 +1,8 @@
 import { AutoMovieCoreGravity } from "@automovie/core";
+import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { BOW_EASTON_SOURCE } from "./BOW_EASTON_SOURCE";
 import { BOW_HORSE_BOW_SOURCE } from "./BOW_HORSE_BOW_SOURCE";
@@ -24,7 +24,7 @@ export const BOW_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBow.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeBow.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeBow.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

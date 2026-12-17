@@ -6,9 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IMotionCertificate } from "./IMotionCertificate";
 import type { IMotionHumanPair } from "./IMotionHumanPair";
@@ -43,12 +43,10 @@ export function certifyHumanDigits(
             : [],
         ),
   );
-  const sample: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-    AutoMovieMotionHumanEvaluator.prepareRead(body, {
-      ...prepareHumanPart({ tracks }),
-      end,
-      interrupts: {},
-    });
+  const sample: ReturnType<typeof evaluatorPrepareRead> = evaluatorPrepareRead(
+    body,
+    { ...prepareHumanPart({ tracks }), end, interrupts: {} },
+  );
   const proof: IMotionCertificate = certifyMotionMargins(
     { start, end },
     prepareHumanPairState(

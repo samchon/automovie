@@ -10,17 +10,21 @@ import type {
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
+import { axisAngle } from "../rotation/quaternion/axisAngle";
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
 import { normalize } from "../rotation/quaternion/normalize";
 import { prepareFromEuler } from "../rotation/quaternion/prepareFromEuler";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add } from "../vectors/vector3/add";
+import { length } from "../vectors/vector3/length";
+import { normalize as normalizeVector } from "../vectors/vector3/normalize";
 import type { IModelBounds } from "./IModelBounds";
 import type { IModelContext } from "./IModelContext";
 import type { IModelMember } from "./IModelMember";
 import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
 import { findModelMember, type IModelName } from "./findModelMember";
+import { firstModelTurn } from "./firstModelTurn";
 import { keyModelRise } from "./keyModelRise";
 import { measureModelExtent } from "./measureModelExtent";
 import { orientModelAnchor } from "./orientModelAnchor";
@@ -46,7 +50,7 @@ export interface IModelLocation {
 
 /**
  * Compute an anchor's frame in its own part: the starting point, `offset`,
- * `turn` or `facing`, and `reach`.
+ * one of `turn`, `facing` and `until`, and `reach`.
  *
  * Follows `joint_location` of build123d `fce780c8c0`
  * (`src/build123d/joints.py`, `RigidJoint`), `to_align_offset` and the
@@ -97,6 +101,28 @@ export function locateModelAnchor(
             ),
         ),
       ),
+    );
+  }
+  if (anchor.until !== undefined) {
+    const { about, point, plane } = anchor.until;
+    const axis: IAutoMovieVector3 = normalizeVector(about);
+    if (!(length(axis) > 0))
+      throw new Error("a turn needs a finite axis of nonzero length");
+    if (start.member !== null && start.member.frame === null)
+      throw new Error(
+        `the plane a turn ends at asks how "${start.member.id}" lies, which its connection is computing`,
+      );
+    const end: IAutoMovieRigidTransform = placeModelAnchor(context, plane);
+    const turn: number | null = firstModelTurn(
+      position,
+      rotateVector(rotation, axis),
+      add(position, rotateVector(rotation, point)),
+      start.member === null ? end : prepareRelative(start.member.frame!)(end),
+    );
+    if (turn === null)
+      throw new Error("no turn brings the point onto the plane it should end at");
+    rotation = normalize(
+      multiply(rotation, axisAngle(axis, (turn * 180) / Math.PI)),
     );
   }
   if (anchor.reach !== undefined)

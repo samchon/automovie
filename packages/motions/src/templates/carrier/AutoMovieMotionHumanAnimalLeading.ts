@@ -6,7 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanAnimalLead } from "../../internal/animal-leading/prepareHumanAnimalLead";
+import { CARRIED_HANDS } from "../../internal/carrier/CARRIED_HANDS";
+import { handleGrip } from "../../internal/carrier/handleGrip";
 
 /** Handler motions that read an independently planned digital animal. */
 export namespace AutoMovieMotionHumanAnimalLeading {
@@ -21,9 +22,7 @@ export namespace AutoMovieMotionHumanAnimalLeading {
    * hand starts returning, and the material grasp's closure and opening events.
    *
    * @param context The handler, staged moving animal, lead site and clock.
-   * @returns The single-arm overlay and its non-carrying grip. A failed
-   *   clock or unavailable handle returns no overlay. A failed reach reports
-   *   its findings alongside any usable preparation.
+   * @returns The single-arm overlay and its non-carrying grip.
    * @mechanics delegated
    */
   export function leadAnimal(
@@ -33,6 +32,37 @@ export namespace AutoMovieMotionHumanAnimalLeading {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanAnimalLead(context);
+    const {
+      hand,
+      on,
+      point = "lead",
+      duration,
+      transition,
+    }: IAutoMovieMotionHumanLeadAnimal = context.params;
+    return CARRIED_HANDS(context, {
+      timing: {
+        phases: [
+          { name: "approach", length: transition, fixed: true, event: false },
+          {
+            name: "hold",
+            length: duration - 2 * transition,
+            fixed: true,
+            event: false,
+          },
+          { name: "letGo", length: transition, fixed: true, event: false },
+        ],
+      },
+      groups: [
+        [
+          handleGrip(on, point, hand, {
+            time: "hold",
+            release: "letGo",
+            back: "end",
+            recourse: [],
+          }),
+        ],
+      ],
+      decisive: "grip",
+    });
   }
 }

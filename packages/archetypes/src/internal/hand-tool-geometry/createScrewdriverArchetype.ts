@@ -1,13 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeScrewdriver } from "../../props/tool/AutoMovieArchetypeScrewdriver";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeScrewdriver } from "../../props/tool/AutoMovieArchetypeScrewdriver";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-import { handleHandToolDraw } from "./handleHandToolDraw";
-import { prepareHandToolDraw } from "./prepareHandToolDraw";
+import { declareToolHandle } from "./declareToolHandle";
+import { drawHandTool } from "./drawHandTool";
 
-/** Build a screwdriver with its handle from Y zero and shank along `+Y`. */
+/** A screwdriver, its butt on the origin and its steel shank toward `+Y`. */
 export function createScrewdriverArchetype(
   params: Pick<
     IHandToolDrawParams,
@@ -18,34 +17,44 @@ export function createScrewdriverArchetype(
   AutoMovieArchetypeScrewdriver.Affordance,
   AutoMovieArchetypeScrewdriver.Dimension
 > {
-  const admitted = prepareHandToolDraw<"screwdriver", AutoMovieArchetypeScrewdriver.Affordance>(
-    "screwdriver",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawHandTool("screwdriver", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length;
-  const radius: number = d.gripDiameter / 2;
-
-  const handle: number = length - d.blade;
-  handleHandToolDraw(builder, handle, radius, { round: true });
-
-  builder.rod(
-    "shank",
-    0.003,
-    AutoMovieCoreVector3.create(0, handle, 0),
-    AutoMovieCoreVector3.create(0, length, 0),
-    { color: "#b9bcc0", density: 11 },
-  );
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, length, 0),
-    ),
-    extent: null,
+  if (!dimensions.success) return dimensions;
+  const { length, blade, gripDiameter, mass } = dimensions.value
+    .values as Readonly<
+    Record<AutoMovieArchetypeScrewdriver.Dimension, number>
+  >;
+  const handle = declareToolHandle(length - blade, gripDiameter / 2, {
+    round: true,
   });
-  return { success: true, value: builder.build(d.mass) };
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "screwdriver",
+    dimensions: dimensions.value,
+    parts: [
+      handle.part,
+      {
+        id: "shank",
+        shape: {
+          type: "strut",
+          radius: 0.003,
+          from: { part: "handle", align: { y: "max" } },
+          to: { part: "handle", align: { y: "max" }, offset: { y: blade } },
+        },
+        color: "#b9bcc0",
+        density: 11,
+      },
+    ],
+    sites: [
+      handle.site,
+      {
+        id: "face",
+        kind: "surface",
+        direction: "along",
+        at: { part: "shank", align: { y: "max" } },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "metal" },
+  });
 }

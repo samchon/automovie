@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypePoloMallet } from "../../sport/equipment/AutoMovieArchetypePoloMallet";
 
 /** Each dimension's unit. */
 export const POLO_MALLET_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypePoloMallet.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypePoloMallet.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   headLength: "m",

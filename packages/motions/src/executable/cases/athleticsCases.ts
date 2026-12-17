@@ -9,8 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { SPRINT_FRONT_KNEE } from "../../internal/sprint-start/SPRINT_FRONT_KNEE";
-import { SPRINT_START_CENTRE_OF_MASS_OFFSET } from "../../internal/sprint-start/SPRINT_START_CENTRE_OF_MASS_OFFSET";
 import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
@@ -124,7 +122,7 @@ export function* athleticsCases(
       performance.bones("a");
     const verdicts: IMotionCaptureCase.IVerdict[] = [
       ...everydayVerdicts.standard(performance, "a", body),
-      knee("left", SPRINT_FRONT_KNEE, 10),
+      knee("left", 90, 10),
       knee("right", 117, 11),
     ];
     // The set's bridge hand bears on the thumb's and the index finger's
@@ -160,7 +158,7 @@ export function* athleticsCases(
           return Math.abs(
             body.measure.footLength -
               centre.z -
-              SPRINT_START_CENTRE_OF_MASS_OFFSET[sex],
+              { female: 0.162, male: 0.229 }[sex],
           );
         },
         window,

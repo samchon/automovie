@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SKI_BANDS } from "../../internal/sport-implements/SKI_BANDS";
 import { SKI_LENGTHS } from "../../internal/sport-implements/SKI_LENGTHS";
 import { SKI_UNITS } from "../../internal/sport-implements/SKI_UNITS";
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeSki {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SKI_UNITS;
 
   /** LINE Blend's lengths. */
@@ -89,6 +89,6 @@ export namespace AutoMovieArchetypeSki {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "length">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "length">, IAutoMovieModelBand>
   > = SKI_BANDS;
 }

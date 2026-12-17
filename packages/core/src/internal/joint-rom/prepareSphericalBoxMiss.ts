@@ -1,4 +1,5 @@
 import { DEG2RAD } from "../rotation/quaternion";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IMeridian } from "./IMeridian";
 import { clampUnit } from "./clampUnit";
 
@@ -47,8 +48,10 @@ export function prepareSphericalBoxMiss(
     }),
   );
   return (x: number, y: number, z: number): number => {
-    const turned: number =
-      (((Math.atan2(y, z) / DEG2RAD - start) % 360) + 360) % 360;
+    const turned: number = positiveModulo(
+      Math.atan2(y, z) / DEG2RAD - start,
+      360,
+    );
     if (turned <= width) return bandOf(x);
     let least: number = Infinity;
     for (const meridian of meridians) {

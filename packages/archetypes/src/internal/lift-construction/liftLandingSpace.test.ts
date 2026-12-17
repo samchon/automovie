@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { liftLandingSpace } from "./liftLandingSpace";
 
 /** A sill 3.5 m up at (10, 3.5, 5), its landing facing world +X. */
@@ -12,7 +12,8 @@ const SILL: IAutoMovieTransform = {
   scale: { x: 1, y: 1, z: 1 },
 };
 const [WIDTH, HEIGHT, GAP, DEPTH] = [1.2, 2.1, 0.03, 1.5];
-const local = (x: number, y: number, z: number): IAutoMovieVector3 => AutoMovieArchetypeFrame.point(SILL, { x, y, z });
+const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({ position: SILL.translation, rotation: SILL.rotation });
+const local = (x: number, y: number, z: number): IAutoMovieVector3 => place({ x, y, z });
 const LANDING = liftLandingSpace("deck", "atrium", "atrium/shaft", SILL, WIDTH, HEIGHT, GAP, DEPTH);
 
 /** The most a point stands outside the cell's planes; nonpositive inside. */

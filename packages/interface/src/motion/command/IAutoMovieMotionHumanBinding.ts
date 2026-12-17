@@ -5,6 +5,7 @@ import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMot
 import type { IAutoMovieMotionHumanDefault } from "../human/authoring/IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanPreparedCuts } from "../human/performance/IAutoMovieMotionHumanPreparedCuts";
 import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanChance } from "./IAutoMovieMotionHumanChance";
 import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperand";
 
 /** Inputs supplied when a prepared composition runs for one occurrence. */
@@ -20,6 +21,15 @@ export interface IAutoMovieMotionHumanBinding<
 
   /** The admitted terminal posture, read only by an entry with bindEnds. */
   readonly ends?: IAutoMovieMotionHumanBase;
+
+  /** What the same composition performs instead when a chance falls, such as a misfire. */
+  readonly instead?: {
+    /** The chance. */
+    readonly when: IAutoMovieMotionHumanChance;
+
+    /** The inputs that replace all of these. */
+    readonly play: IAutoMovieMotionHumanBinding<string, string>;
+  };
 
   /** Existing part outcomes in prepared reference order. */
   readonly parts?: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[];

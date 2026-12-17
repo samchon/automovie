@@ -15,7 +15,6 @@ export namespace AutoMovieArchetypeTissue {
    * @param seed Numeric seed for omitted values. Omit it for 0.204 metres along
    *   Z, 0.208 metres across X, 0.0005 metres thick and 0.0015 kilograms.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: Pick<

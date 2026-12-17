@@ -1,8 +1,10 @@
-import type { IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HANDHOLD_BANDS } from "../../internal/building-access/HANDHOLD_BANDS";
 import { HANDHOLD_STRAPS } from "../../internal/building-access/HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "../../internal/building-access/HANDHOLD_UNITS";
@@ -100,7 +102,7 @@ export namespace AutoMovieArchetypeHandhold {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = HANDHOLD_UNITS;
 
   /**
@@ -117,6 +119,6 @@ export namespace AutoMovieArchetypeHandhold {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = HANDHOLD_BANDS;
 }

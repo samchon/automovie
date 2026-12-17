@@ -16,12 +16,12 @@ import type {
 
 import {
   AutoMovieMotionHumanBody,
-  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFloor,
   AutoMovieMotionHumanMat,
 } from "../../index";
 import { m2 } from "../../executable/population/human-parameters/internal/m2";
 import { preparePose } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -45,7 +45,7 @@ describe("prepareDirectFloorSupport mat floor stances", () => {
     const pushPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(
       AutoMovieMotionHumanMat.pushUp(pushCtx),
     );
-    const pushRead = AutoMovieMotionHumanEvaluator.prepareRead(body, pushPlan);
+    const pushRead = evaluatorPrepareRead(body, pushPlan);
     const tPlank: number = eventTime(pushPlan, "plank");
     const tBottom1: number = eventTime(pushPlan, "bottom1");
     const tTop1: number = eventTime(pushPlan, "top1");
@@ -79,7 +79,7 @@ describe("prepareDirectFloorSupport mat floor stances", () => {
     const stdPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(
       AutoMovieMotionHumanMat.pushUp(stdCtx),
     );
-    const stdRead = AutoMovieMotionHumanEvaluator.prepareRead(body, stdPlan);
+    const stdRead = evaluatorPrepareRead(body, stdPlan);
     const stdTopBones: IAutoMovieResolvedBones = display(
       stdRead(eventTime(stdPlan, "plank"), [], undefined, stdCtx.entry.posture),
     ).bones;
@@ -129,7 +129,7 @@ describe("prepareDirectFloorSupport mat floor stances", () => {
       const spPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(
         AutoMovieMotionHumanMat.sidePlank(spCtx),
       );
-      const spRead = AutoMovieMotionHumanEvaluator.prepareRead(body, spPlan);
+      const spRead = evaluatorPrepareRead(body, spPlan);
       const tSided: number = eventTime(spPlan, "sided");
       const tHeld: number = eventTime(spPlan, "held");
       const handBone = side === "right" ? AutoMovieCoreBoneIndex.rightHand : AutoMovieCoreBoneIndex.leftHand;
@@ -178,7 +178,7 @@ describe("prepareDirectFloorSupport mat floor stances", () => {
     const inchPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(
       AutoMovieMotionHumanFloor.inchworm(inchCtx),
     );
-    const inchRead = AutoMovieMotionHumanEvaluator.prepareRead(m2Body, inchPlan);
+    const inchRead = evaluatorPrepareRead(m2Body, inchPlan);
     const tPlank1: number = eventTime(inchPlan, "plank1");
     const tFolded1: number = eventTime(inchPlan, "folded1");
     const forwardPlank1 = { ...inchRead(tPlank1, [], undefined, inchCtx.entry.posture).root };

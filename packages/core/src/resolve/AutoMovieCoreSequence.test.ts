@@ -671,7 +671,7 @@ describe("AutoMovieCoreSequence.prepareSampleClip key search", (): void => {
   });
 });
 
-describe("AutoMovieCoreSequence cubic node clips", (): void => {
+describe("AutoMovieCoreSequence imported node clips", (): void => {
   /** The hips' rest offset in the fixture rig. */
   const HIPS_REST: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
@@ -828,9 +828,9 @@ describe("AutoMovieCoreSequence cubic node clips", (): void => {
   }
 
   /**
-   * Whether the lowered motion stays within a bound of the cubic source at every
+   * Whether the lowered motion stays within a bound of its source at every
    * reference sample: the spine's local rotation, rest times articulation,
-   * against the glTF cubic Hermite value, and the hips translation against its
+   * against the sampled glTF value, and the hips translation against its
    * source less the rest offset.
    */
   function within(
@@ -929,5 +929,61 @@ describe("AutoMovieCoreSequence cubic node clips", (): void => {
         translation: 1e-4,
       }), "the default bound holds at every reference sample");
     assert.deepEqual(times(lower(held(), tight)), [0, 0.5, 1], "a held take needs only its source keys");
+  });
+
+  /**
+   * An imported linear take follows the slerp between its keys.
+   *
+   * Scenarios:
+   *
+   * 1. The spine turns 90 degrees about an axis halfway between flexion and
+   *    abduction. Its source keys alone break the default bound, and the lowered
+   *    motion holds it at every reference sample.
+   * 2. A turn about one clinical axis eases linearly by itself and gains no
+   *    keyframe.
+   */
+  test("imported linear node tracks follow the slerp between their keys", (): void => {
+    function linear(turned: readonly number[]): IAutoMovieClip {
+      const tracks: [string, "rotation" | "translation", number[], number[]][] = [
+        ["pelvis-node", "translation", [0, 1], [0, 1, 0, 2, 1, 0]],
+        ["pelvis-node", "rotation", [0, 1], [0, 0, 0, 1, 0, 0, 0, 1]],
+        ["spine-node", "rotation", [0, 0.5, 1], [0, 0, 0, 1, ...turned, 0, 0, 0, 1]],
+      ];
+      return {
+        ...curved(),
+        tracks: tracks.map(
+          ([node, path, at, values]): IAutoMovieTrack => ({
+            ...cubic(node, path, at, values),
+            interpolation: "linear",
+          }),
+        ),
+      };
+    }
+    const bound: IAutoMovieMotionKeyTolerance = {
+      rotation: 0.01,
+      translation: 1e-4,
+    };
+    const resolvePose = AutoMovieCoreKinematics.prepareResolvePose(
+      SKELETON,
+      AutoMovieCoreHumanoidJointAxes,
+      AutoMovieCoreHumanoidRestFrame,
+      undefined,
+      ["spine"],
+    );
+    const clip: IAutoMovieClip = linear([0.5, 0, 0.5, Math.SQRT1_2]);
+    const source = AutoMovieCoreSequence.prepareSampleClip(clip);
+    const motion: IAutoMovieMotion = lower(clip);
+    assert.ok(keys(motion) && within(source, motion, resolvePose, bound));
+    const keyed: IAutoMovieMotion = {
+      ...motion,
+      keyframes: motion.keyframes.filter(({ time }): boolean =>
+        [0, 0.5, 1].includes(time),
+      ),
+    };
+    assert.ok(!within(source, keyed, resolvePose, bound));
+    assert.deepEqual(
+      times(lower(linear([Math.SQRT1_2, 0, 0, Math.SQRT1_2]))),
+      [0, 0.5, 1],
+    );
   });
 });

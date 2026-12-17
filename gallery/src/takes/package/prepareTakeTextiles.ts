@@ -3,6 +3,7 @@ import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import type { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
+import { playgroundTrousers } from "../../playground/package/playgroundTrousers";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { ITake } from "../structures/ITake";
 
@@ -13,13 +14,15 @@ import type { ITake } from "../structures/ITake";
 export function prepareTakeTextiles(
   built: PlaygroundPerformance.IBuilt,
   objects: readonly IPlaygroundComposition.IObject[],
-): IAutoMovieResult<ITextileSource, IAutoMovieError> {
+  garments: readonly IPlaygroundComposition.IGarment[],
+):IAutoMovieResult<ITextileSource, IAutoMovieError> {
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
   const readers = (built.textiles ?? []).flatMap(({ subject, soft }) => {
     if (soft === undefined) throw new Error(`No soft domain for ${subject}`);
     const staff = objects.find((object) => object.subject === subject)?.soft?.staff;
-    const columns = "lattice" in soft ? soft.lattice.columns : undefined;
+    const sewn: boolean = garments.some((garment) => garment.subject === subject);
+    const columns ="lattice" in soft ? soft.lattice.columns : undefined;
     const cordRadius = columns === 1 ? soft.contact?.thickness : undefined;
     if (columns === 1 && cordRadius === undefined) {
       errors.push(PlaygroundConstraintRefusal.finding(
@@ -42,6 +45,7 @@ export function prepareTakeTextiles(
         topology: { indices: [], uvs: [] },
         status: "solved",
         frames: [],
+        ...(sewn ? { finish: playgroundTrousers.FINISH } : {}),
         ...(staff === undefined ? {} : { staff }),
         ...(cordRadius === undefined ? {} : { cordRadius }),
       };

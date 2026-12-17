@@ -25,7 +25,8 @@ export function selfActionRaise(
   const arms: IAutoMovieMotionHumanPartReachBoth<
     "lift" | "strokeStart" | "recover" | "lower" | "end"
   > = AutoMovieMotionHumanReach.both({ left: arm("left"), right: arm("right") });
-  // A yawn's arms take a quarter of it to rise and again to come down.
+  // A yawn's arms take a quarter of it to rise and again to come down
+  // (provisional), each in two equal sweeps through the level.
   const yawn: IAutoMovieMotionHumanPhases.Length = {
     type: "default",
     key: "selfAction.yawn",

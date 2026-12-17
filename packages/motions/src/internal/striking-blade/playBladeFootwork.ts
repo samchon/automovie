@@ -151,7 +151,7 @@ export function playBladeFootwork(
           }),
     },
     body: [
-      AutoMovieMotionHumanStep.shuffle({
+      AutoMovieMotionHumanStep.shuffle<Phase>({
         travel: {
           type: "stance",
           direction: p.direction,

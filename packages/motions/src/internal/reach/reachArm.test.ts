@@ -29,10 +29,10 @@ import { preparedCurve } from "../test/motions/preparedCurve";
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
 import { prepareHumanReachMeasurement } from "../reach-placement/prepareHumanReachMeasurement";
@@ -88,7 +88,7 @@ describe("reachArm", async () => {
 
   /** The posture a composed act of the part reads at a second. */
   function sampled(part: IAutoMovieMotionHumanPreparedPart): (time: number) => IAutoMovieMotionHumanPosture {
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(
+    const read = evaluatorPrepareRead(
       body,
       requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [part] })),
     );
@@ -306,8 +306,8 @@ describe("reachArm", async () => {
     assert.ok(palm < NEAR, `the palm missed by ${palm} m`);
     const standing: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
     for (const side of ["left", "right"] as const) {
-      const soles: ReturnType<typeof AutoMovieMotionHumanFoot.prepareDisplayedSockets> =
-        AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, side);
+      const soles: ReturnType<typeof prepareHumanFootSockets> =
+        prepareHumanFootSockets(body, side);
       const before: ReturnType<typeof soles> = soles(standing);
       for (const [i, socket] of soles(bones).entries()) {
         const moved: number = AutoMovieCoreVector3.distance(socket.point, before[i]!.point);
@@ -666,7 +666,7 @@ describe("reachArm", async () => {
             ...(beneath === undefined ? {} : { beneath }),
           },
         ));
-        const read = AutoMovieMotionHumanEvaluator.prepareRead(
+        const read = evaluatorPrepareRead(
           body,
           requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: outbound, parts: [fixed] })),
         );

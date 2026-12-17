@@ -13,6 +13,7 @@ import type { MovementResult } from "../MovementResult";
 import { locateMovementFindings } from "../locateMovementFindings";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementTravel } from "./IMovementTravel";
+import { prepareMovementReach } from "./prepareMovementReach";
 import type { IMovementRig } from "./prepareMovementRig";
 
 /** The greatest widening of one pumped half swing the source's model keeps, degrees. */
@@ -78,7 +79,14 @@ export function prepareSwingTravel(
     turns.push(last > 0 ? -wide : wide);
   }
   const end: number = epoch + halves * half;
-  const widest: number = Math.max(...turns.map(Math.abs));
+  const at = (t: number): number => {
+    const passed: number = (t - epoch) / half;
+    if (passed <= 0) return start;
+    if (passed >= halves) return turns[halves]!;
+    const i: number = Math.floor(passed);
+    const share: number = (1 - Math.cos(Math.PI * (passed - i))) / 2;
+    return turns[i]! + (turns[i + 1]! - turns[i]!) * share;
+  };
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = turns
     .slice(1)
     .map((_turn, i) => ({ name: `turn${i + 1}`, time: epoch + (i + 1) * half }));
@@ -108,15 +116,13 @@ export function prepareSwingTravel(
           start: epoch,
           end,
           settled: end,
-          range: { minimum: -widest, maximum: widest },
-          at: (t: number): number => {
-            const passed: number = (t - epoch) / half;
-            if (passed <= 0) return start;
-            if (passed >= halves) return turns[halves]!;
-            const i: number = Math.floor(passed);
-            const share: number = (1 - Math.cos(Math.PI * (passed - i))) / 2;
-            return turns[i]! + (turns[i + 1]! - turns[i]!) * share;
-          },
+          at,
+          reach: prepareMovementReach(
+            at,
+            epoch,
+            end,
+            instants.map(({ time }): number => time),
+          ),
         },
       ],
       instants,

@@ -1,7 +1,8 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSaloonDoor } from "../../architecture/building/AutoMovieArchetypeSaloonDoor";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SALOON_DOOR_DOORS } from "./SALOON_DOOR_DOORS";
 import { SALOON_DOOR_GAP } from "./SALOON_DOOR_GAP";
 
@@ -12,7 +13,7 @@ import { SALOON_DOOR_GAP } from "./SALOON_DOOR_GAP";
 export const SALOON_DOOR_BANDS: Readonly<
   Record<
     Exclude<AutoMovieArchetypeSaloonDoor.Dimension, "opening">,
-    IAutoMovieArchetypeBand
+    IAutoMovieModelBand
   >
 > = {
   height: AutoMovieArchetypeBand.metres(

@@ -1,10 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieModelBand,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { STREET_FIXTURE_BANDS } from "../../internal/street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "../../internal/street-fixtures/STREET_FIXTURE_UNITS";
@@ -164,7 +164,7 @@ export namespace AutoMovieArchetypeStreetFixture {
   }
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = STREET_FIXTURE_BANDS;
   /** The fixed producer of each saved kind. */
   export const PRODUCERS = {

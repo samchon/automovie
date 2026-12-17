@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { locateSpan } from "../sorted-search/locateSpan";
 
 /** Bind an in-place cubic-Hermite bridge interior writer. */
@@ -51,7 +52,7 @@ export function rigSurfaceBridge(
     at: number,
   ): void {
     const total: number = arc[n]!;
-    const d: number = ((distance % total) + total) % total;
+    const d: number = positiveModulo(distance, total);
     const k: number = locateSpan(arc, d);
     const span: number = arc[k + 1]! - arc[k]!;
     const w: number = span > 0 ? (d - arc[k]!) / span : 0;

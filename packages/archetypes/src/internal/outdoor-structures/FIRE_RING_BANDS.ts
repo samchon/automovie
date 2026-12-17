@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
 import { FIRE_RING_RING } from "./FIRE_RING_RING";
 
 /** The band of each free dimension, by kind. */
 export const FIRE_RING_BANDS: Readonly<
-  Record<AutoMovieArchetypeFireRing.Kind, Readonly<Record<AutoMovieArchetypeFireRing.Dimension, IAutoMovieArchetypeBand>>>
+  Record<AutoMovieArchetypeFireRing.Kind, Readonly<Record<AutoMovieArchetypeFireRing.Dimension, IAutoMovieModelBand>>>
 > = {
   campground: {
     diameter: AutoMovieArchetypeBand.metres(

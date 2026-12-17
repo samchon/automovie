@@ -1,9 +1,15 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeLaptop } from "../../props/instrument/AutoMovieArchetypeLaptop";
-import { createLaptop } from "./createLaptop";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** Build a laptop with a fixed keyboard and a moving display. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLaptop } from "../../props/instrument/AutoMovieArchetypeLaptop";
+import { KEYBOARD_HARDWARE_LID } from "./KEYBOARD_HARDWARE_LID";
+import { declareLaptop } from "./declareLaptop";
+import { drawKeyboardHardware } from "./drawKeyboardHardware";
+
+/**
+ * A laptop standing open, whose lid turns on the deck's rear edge until it lies
+ * on the keys.
+ */
 export function createLaptopArchetype(
   params: AutoMovieArchetypeLaptop.IParams = {},
   seed?: number,
@@ -11,15 +17,27 @@ export function createLaptopArchetype(
   AutoMovieArchetypeLaptop.Affordance,
   AutoMovieArchetypeLaptop.Dimension
 > {
-  return createLaptop<"hinge">(params, seed, (builder, pivot, tilt) => {
-    builder.affordance({
-      id: "hinge",
-      kind: "hinge",
-      frame: AutoMovieArchetypeFrame.facing(pivot, { x: 1, y: 0, z: 0 }),
-      extent: null,
-      travel: tilt,
-      parts: ["lid"],
-    });
-    return "hinge";
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawKeyboardHardware("laptop", params, seed),
+  );
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile<
+    AutoMovieArchetypeLaptop.Affordance,
+    AutoMovieArchetypeLaptop.Dimension
+  >({
+    ...declareLaptop(dimensions.value, params.id),
+    joints: [
+      {
+        id: "hinge",
+        kind: "hinge",
+        at: {
+          part: "base",
+          align: { y: "max", z: "min" },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: KEYBOARD_HARDWARE_LID,
+        carries: ["lid"],
+      },
+    ],
   });
 }

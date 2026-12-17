@@ -23,8 +23,9 @@ export interface IAutoMovieHumanSkinAppearance {
   wrinkles: number;
 
   /**
-   * Stable unsigned 32-bit seed for surface marks; omitted, zero. Independent
-   * of identity, ancestry and mesh sampling.
+   * Stable unsigned 32-bit seed for surface marks and for the share of white
+   * strands in gray hair; omitted, zero. Independent of identity, ancestry and
+   * mesh sampling.
    *
    * @type uint32
    */

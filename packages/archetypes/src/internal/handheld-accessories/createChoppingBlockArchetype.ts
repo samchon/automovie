@@ -1,12 +1,7 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeChoppingBlock } from "../../props/equipment/AutoMovieArchetypeChoppingBlock";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CHOPPING_BLOCK_BANDS } from "./CHOPPING_BLOCK_BANDS";
 import { CHOPPING_BLOCK_UNITS } from "./CHOPPING_BLOCK_UNITS";
 
@@ -18,45 +13,41 @@ export function createChoppingBlockArchetype(
   AutoMovieArchetypeChoppingBlock.Affordance,
   AutoMovieArchetypeChoppingBlock.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeChoppingBlock.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "choppingBlock",
-      CHOPPING_BLOCK_UNITS,
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeChoppingBlock.Dimension>({
+      family: "choppingBlock",
+      units: CHOPPING_BLOCK_UNITS,
       seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeChoppingBlock.Dimension, number> =
-    draw.dimensions(CHOPPING_BLOCK_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeChoppingBlock.Affordance,
-    AutoMovieArchetypeChoppingBlock.Dimension
-  > = new AutoMovieArchetypeBuilder({
+      fixed: params,
+      bands: CHOPPING_BLOCK_BANDS,
+    });
+  if (!dimensions.success) return dimensions;
+  const { radius, height, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeChoppingBlock.Dimension, number>
+  >;
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "a chopping block",
-    material: "wood",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "round",
+        shape: { type: "cylinder", radius, height },
+        color: "#8a6a45",
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "round", align: { y: "min" } } },
+    ],
+    sites: [
+      {
+        id: "top",
+        kind: "surface",
+        at: { part: "round", align: { y: "max" } },
+        width: 2 * radius,
+        depth: 2 * radius,
+      },
+    ],
+    physics: { mass, material: "wood" },
   });
-  builder.rod(
-    "round",
-    d.radius,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, d.height, 0),
-    {
-      color: "#8a6a45",
-    },
-  );
-  builder.affordance({
-    id: "top",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, d.height, 0),
-    ),
-    extent: null,
-    width: 2 * d.radius,
-    depth: 2 * d.radius,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

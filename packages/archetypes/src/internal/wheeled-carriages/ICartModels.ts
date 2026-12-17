@@ -1,4 +1,5 @@
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { ICartFigures } from "./ICartFigures";
 
@@ -34,7 +35,7 @@ export interface ICartModels {
         AutoMovieArchetypeCart.Model,
         Readonly<
           Partial<
-            Record<AutoMovieArchetypeCart.Dimension, IAutoMovieArchetypeBand>
+            Record<AutoMovieArchetypeCart.Dimension, IAutoMovieModelBand>
           >
         >
       >

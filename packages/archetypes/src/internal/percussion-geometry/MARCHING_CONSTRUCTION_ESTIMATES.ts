@@ -1,9 +1,5 @@
 import type { IMarchingConstructionEstimates } from "./IMarchingConstructionEstimates";
 
-/*
- * How createInstrument builds the instruments a marching column carries:
- * a side drum and a bugle.
- */
 /**
  * The construction sizes no source read gives, metres, each an estimate no
  * act reads and no band declares: `tube`, a bugle's tube diameter; `flare`,

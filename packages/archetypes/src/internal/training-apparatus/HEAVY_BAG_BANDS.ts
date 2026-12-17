@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHeavyBag } from "../../gym/AutoMovieArchetypeHeavyBag";
 import { HEAVY_BAG_EVERLAST_SOURCE } from "../suspended-apparatus/HEAVY_BAG_EVERLAST_SOURCE";
 
 /** The band of each heavy bag dimension. */
 export const HEAVY_BAG_BANDS: Readonly<
-  Record<AutoMovieArchetypeHeavyBag.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeHeavyBag.Dimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     46 * AutoMovieArchetypeUnits.INCH,

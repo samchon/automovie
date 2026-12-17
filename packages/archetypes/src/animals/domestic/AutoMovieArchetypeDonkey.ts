@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DONKEY_ARCHETYPE } from "../../internal/quadruped-anatomy/DONKEY_ARCHETYPE";
 import { DONKEY_BANDS } from "../../internal/quadruped-anatomy/DONKEY_BANDS";
 import { DONKEY_GIRTH } from "../../internal/quadruped-anatomy/DONKEY_GIRTH";
@@ -25,10 +26,8 @@ export namespace AutoMovieArchetypeDonkey {
    * (`AutoMovieArchetypeEquine.mass`). Its bones are the horse's fractions of
    * the height, each measured one scaled by the American Mammoth Jackstock's
    * surface measure against the Thoroughbred's, the one donkey breed Brooks et
-   * al. 2010 measure in number, standing for the donkey. It rides the horse's
-   * measured gaits scaled to its height
-   * (`AutoMovieArchetypeQuadruped.SPECIES`). Its ears' length and width
-   * transfer a separate male Halari reference through estimated height ratios.
+   * al. 2010 measure in number, standing for the donkey. Its ears' length and
+   * width transfer a separate male Halari reference through estimated height ratios.
    * The ear plates' thickness and diagonal neutral pose are authored coarse
    * geometry, not Veracruz measurements.
    *
@@ -57,11 +56,11 @@ export namespace AutoMovieArchetypeDonkey {
 
   /**
    * The band of each dimension a donkey draws: its height over the weighed
-   * sample's range, and the horse's tack and tempo, which the rider's hand and
-   * foot and the gait's spread set, not the donkey's size.
+   * sample's range, and the horse's tack, which the rider's hand and foot set,
+   * not the donkey's size.
    */
   export const BANDS: Readonly<
-    Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>
+    Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieModelBand>>
   > = DONKEY_BANDS;
 
   /**

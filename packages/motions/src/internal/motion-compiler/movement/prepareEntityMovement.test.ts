@@ -7,7 +7,6 @@ import {
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
-  IAutoMovieJoint,
   IAutoMovieMotionBranch,
   IAutoMovieMotionCourse,
   IAutoMovieMotionMoved,
@@ -18,23 +17,23 @@ import type {
   IAutoMovieMotionTravelSway,
   IAutoMovieMotionTravelTrack,
   IAutoMovieMotionTravelWings,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { fixtureEntities } from "../../test/motions/fixtureEntities";
+import { movementRig } from "../../test/motions/movementRig";
 import type { MovementError } from "./MovementError";
 import type { MovementResult } from "./MovementResult";
 import { prepareEntityMovement } from "./prepareEntityMovement";
 
-const ORIGIN: IAutoMovieRigidTransform = fixtureEntities.ORIGIN;
+const { ORIGIN, bone, continuous, door, entity, lockedDoor, on, prismatic, revolute } =
+  movementRig;
 
 describe("prepareEntityMovement", () => {
   test("a pumped swing widens each half swing and rests at its turning points", () => {
-    const body: Body = only(play(fixtureEntities.swing(), [{
+    const body: Body = only(play(swing(90), [{
       type: "swing",
       link: "hanger",
       length: 2,
@@ -59,7 +58,7 @@ describe("prepareEntityMovement", () => {
 
   test("a released turntable keeps the rate it had", () => {
     const turn = (release: number): MovementResult<IAutoMovieMotionMoved> =>
-      play(fixtureEntities.turntable(), [
+      play(turntable(), [
         { ...track("spindle", 2, 4, 0, 32), release },
       ]);
     const body: Body = only(turn(3));
@@ -71,7 +70,7 @@ describe("prepareEntityMovement", () => {
 
   test("a joint that cannot turn on is not let go", () => {
     assert.equal(
-      finding(play(fixtureEntities.door(), [
+      finding(play(door(), [
         { ...track("leaf", 0, 1, 0, 60), release: 0.5 },
       ])).path,
       "$input.travels[0].link",
@@ -80,7 +79,7 @@ describe("prepareEntityMovement", () => {
 
   test("a link's moves follow each other without a jump", () => {
     const twice = (start: number, from: number): MovementResult<IAutoMovieMotionMoved> =>
-      play(fixtureEntities.door(), [
+      play(door(), [
         track("leaf", 0, 1, 0, 60),
         track("leaf", start, start + 1, from, 0),
       ]);
@@ -94,34 +93,119 @@ describe("prepareEntityMovement", () => {
 
   test("a locked door plays up to the moment its bolt stops it", () => {
     const open = (start: number): MovementResult<IAutoMovieMotionMoved> =>
-      play(fixtureEntities.lockedDoor(), [
+      play(lockedDoor(), [
         track("key", 0, 1, 0, 90),
         track("leaf", start, start + 1, 0, 80),
       ]);
     const unlocked: Body = only(open(1));
     close(unlocked.pose(2).travels.leaf!, 80);
     const early: MovementResult<IAutoMovieMotionMoved> = open(0.1);
-    assert.ok(!early.success && early.value !== null);
-    const stopped: Body = early.value.bodies[0]!;
+    assert.equal(finding(early).path, "$input.travels[1]");
+    const stopped: Body = early.value!.bodies[0]!;
     assert.ok(stopped.pose(9).travels.leaf! < 1);
     assert.ok(stopped.pose(9).travels.key! < 90);
   });
 
+  test("a bolt shot while the door still swings stops both", () => {
+    const refused: MovementResult<IAutoMovieMotionMoved> = play(lockedDoor(), [
+      track("key", 0, 1, 0, 90),
+      track("leaf", 1, 5, 0, 80),
+      track("key", 2, 3, 90, 0),
+    ]);
+    const { filmTime } = finding(refused).location!;
+    // The bolt leaves its free range after a tenth of the key's way back.
+    close(refused.value!.bodies[0]!.pose(filmTime!).travels.key!, 81, 1e-6);
+  });
+
   test("a joint past its limit is refused where it leaves it", () => {
     const refused: MovementResult<IAutoMovieMotionMoved> = play(
-      fixtureEntities.door(),
+      door(),
       [track("leaf", 0, 2, 0, 140)],
     );
     assert.ok(finding(refused).location!.filmTime! > 1);
-    assert.ok(refused.value!.bodies[0]!.pose(9).travels.leaf! <= 110);
+    close(refused.value!.bodies[0]!.pose(9).travels.leaf!, 110);
+  });
+
+  test("a swing's turning point past the limit is refused however briefly it stands there", () => {
+    // The widest turn is 32 degrees, reached only at single instants.
+    const swung = (limit: number): MovementResult<IAutoMovieMotionMoved> =>
+      play(swing(limit), [{
+        type: "swing",
+        link: "hanger",
+        length: 2,
+        start: 31,
+        epoch: 0.37,
+        halves: 41,
+        pumps: 1,
+        increment: 1,
+        limit: 80,
+      }]);
+    only(swung(32));
+    const refused: MovementResult<IAutoMovieMotionMoved> = swung(32 - 1e-9);
+    assert.equal(finding(refused).path, "$input.travels[0]");
+    assert.ok(refused.value!.bodies[0]!.pose(99).travels.hanger! >= -32 + 1e-9);
+  });
+
+  test("a released pendulum past the limit is refused at its far side", () => {
+    const fall = (limit: number): MovementResult<IAutoMovieMotionMoved> =>
+      play(on("bob", { arm: revolute({ x: 1, y: 0, z: 0 }, -41, limit) }), [{
+        type: "track",
+        link: "arm",
+        profile: {
+          type: "pendulum",
+          release: -40,
+          start: 0.123,
+          pendulum: { moment: 1, mass: 1, arm: 1, rest: 0 },
+        },
+      }]);
+    only(fall(40 + 1e-6));
+    assert.equal(finding(fall(40 - 1e-6)).kind, "rom");
+  });
+
+  test("a crank drives its slider to the end of its stroke within its limit", () => {
+    const engine = (least: number): IAutoMovieEntity<string> =>
+      on("engine", {
+        crank: continuous({ x: 1, y: 0, z: 0 }),
+        piston: prismatic({ x: 0, y: 1, z: 0 }, least, 0.001, {
+          coupling: { type: "crankSlider", leader: "crank", crank: 0.04, rod: 0.12 },
+        }),
+      });
+    const run = (least: number): MovementResult<IAutoMovieMotionMoved> =>
+      play(engine(least), [{
+        type: "rate",
+        link: "crank",
+        axis: { x: 1, y: 0, z: 0 },
+        unit: "rpm",
+        keys: [{ at: "start", rate: 1 }],
+      }], { start: 0, end: 40 });
+    only(run(-0.0801));
+    const refused: MovementResult<IAutoMovieMotionMoved> = run(-0.079);
+    assert.equal(finding(refused).path, "$input.travels[0]");
+    assert.ok(finding(refused).location!.filmTime! < 30);
   });
 
   test("a band runs at its speed within its ratings", () => {
-    const { entity, path } = fixtureEntities.escalator();
+    // Level, eight metres up at 30 degrees, level, and back below.
+    const top: IAutoMovieVector3 = { x: 0, y: 4, z: 1.2 + 8 * Math.cos(Math.PI / 6) };
+    const path: IAutoMovieVector3[] = [
+      ORIGIN.position,
+      { x: 0, y: 0, z: 1.2 },
+      top,
+      { ...top, z: top.z + 1.2 },
+      { x: 0, y: top.y - 0.5, z: top.z + 1.2 },
+      { x: 0, y: -0.5, z: 0 },
+    ];
+    const escalator: IAutoMovieEntity<string> = on("escalator", {
+      flight: prismatic(
+        { x: 0, y: 0.5, z: Math.cos(Math.PI / 6) },
+        -Infinity,
+        Infinity,
+      ),
+    });
     const band = (
       change: Partial<IAutoMovieMotionTravelBand>,
     ): MovementResult<IAutoMovieMotionMoved> =>
-      play(entity, [{
+      play(escalator, [{
         type: "band",
         link: "flight",
         path,
@@ -147,12 +231,12 @@ describe("prepareEntityMovement", () => {
     };
     const moved = (release: string): MovementResult<IAutoMovieMotionMoved> =>
       play(
-        fixtureEntities.elevator(),
+        on("elevator", { car: prismatic({ x: 0, y: 1, z: 0 }, 0, 30) }),
         [
           { ...track("car", 2, 4, 0, 10), begin: "grip", finish: "drop" },
           track("car", 5, 6, 10, 3),
         ],
-        { loads: [{ entity: fixtureEntities.door(), placement, holder: "car", take: "grip", release }] },
+        { loads: [{ entity: door(),placement, holder: "car", take: "grip", release }] },
       );
     const { bodies } = value(moved("drop"));
     const crate: Body = bodies[1]!;
@@ -165,11 +249,11 @@ describe("prepareEntityMovement", () => {
   });
 
   test("wheels roll without slip over the ground their slide travels", () => {
-    const cart: IAutoMovieEntity<string> = rig("cart", [
-      ["slide", prismatic({ x: 0, y: 0, z: 1 })],
-      ["right", { type: "continuous", axis: { x: 1, y: 0, z: 0 } }],
-      ["left", { type: "continuous", axis: { x: -1, y: 0, z: 0 } }],
-    ]);
+    const cart: IAutoMovieEntity<string> = on("cart", {
+      slide: prismatic({ x: 0, y: 0, z: 1 }, -10, 10),
+      right: continuous({ x: 1, y: 0, z: 0 }),
+      left: continuous({ x: -1, y: 0, z: 0 }),
+    });
     const body: Body = only(play(cart, [
       { type: "roll", links: ["right", "left"], diameter: 1, along: "slide" },
       track("slide", 0, 2, 0, 3),
@@ -194,7 +278,7 @@ describe("prepareEntityMovement", () => {
     ] as const;
     const spin = (change: number | undefined): Body =>
       only(play(
-        fixtureEntities.turntable(),
+        turntable(),
         [{
           type: "rate",
           link: "spindle",
@@ -217,10 +301,10 @@ describe("prepareEntityMovement", () => {
 
   test("a wing beats evenly on both sides within its hinges", () => {
     const bird = (limit: number): IAutoMovieEntity<string> =>
-      rig("bird", [
-        ["leftWing", revolute({ x: 0, y: 0, z: 1 }, limit)],
-        ["rightWing", revolute({ x: 0, y: 0, z: -1 }, limit)],
-      ]);
+      on("bird", {
+        leftWing: revolute({ x: 0, y: 0, z: 1 }, -limit, limit),
+        rightWing: revolute({ x: 0, y: 0, z: -1 }, -limit, limit),
+      });
     const wings: IAutoMovieMotionTravelWings = {
       type: "wings",
       mode: "flap",
@@ -260,7 +344,7 @@ describe("prepareEntityMovement", () => {
           link,
           hinges[i - 1] ?? "head",
           { x: 0, y: 0, z: -links[i]! },
-          revolute({ x: 0, y: 1, z: 0 }, 90),
+          revolute({ x: 0, y: 1, z: 0 }, -90, 90),
         )),
     ];
     const snake: Body = only(play(entity("snake", bones), [{ ...wave, hinges }]));
@@ -294,7 +378,7 @@ describe("prepareEntityMovement", () => {
     const tree: IAutoMovieEntity<string> = entity("tree", [
       bone("trunk", null, ORIGIN.position, { type: "fixed" }),
       {
-        ...bone("limb", "trunk", ORIGIN.position, revolute({ x: 0, y: 0, z: -1 }, 120)),
+        ...bone("limb", "trunk", ORIGIN.position, revolute({ x: 0, y: 0, z: -1 }, -120, 120)),
         // The limb's +X stands upright.
         rest: {
           translation: ORIGIN.position,
@@ -348,9 +432,9 @@ describe("prepareEntityMovement", () => {
   });
 
   test("a weighted beam turns on its own weight and lets its load go on the way", () => {
-    const engine: IAutoMovieEntity<string> = rig("engine", [
-      ["beam", revolute({ x: -1, y: 0, z: 0 }, 225)],
-    ]);
+    const engine: IAutoMovieEntity<string> = on("engine", {
+      beam: revolute({ x: -1, y: 0, z: 0 }, -225, 225),
+    });
     const fall = (release: number): MovementResult<IAutoMovieMotionMoved> =>
       play(engine, [{
         type: "lever",
@@ -410,7 +494,7 @@ describe("prepareEntityMovement", () => {
     const refused: MovementResult<IAutoMovieMotionMoved> = prepareEntityMovement(
       {
         type: "entity",
-        entity: fixtureEntities.door(),
+        entity: door(),
         course: {
           type: "path",
           path: { points: [ORIGIN.position, { x: 0, y: 0, z: 10 }], join: "straight" },
@@ -511,51 +595,10 @@ function close(actual: number, expected: number, tolerance: number = 1e-9): void
   );
 }
 
-function revolute(axis: IAutoMovieVector3, limit: number): IAutoMovieJoint {
-  return { type: "revolute", axis, limit: { type: "range", min: -limit, max: limit } };
+function swing(limit: number): IAutoMovieEntity<string> {
+  return on("swing", { hanger: revolute({ x: -1, y: 0, z: 0 }, -limit, limit) });
 }
 
-function prismatic(axis: IAutoMovieVector3): IAutoMovieJoint {
-  return { type: "prismatic", axis, limit: { type: "range", min: -10, max: 10 } };
-}
-
-function bone(
-  link: string,
-  parent: string | null,
-  translation: IAutoMovieVector3,
-  joint: IAutoMovieJoint,
-): IAutoMovieArticulatedRig.IBone<string> {
-  const rotation: IAutoMovieQuaternion = { ...ORIGIN.rotation };
-  return {
-    bone: link,
-    parent,
-    rest: { translation, rotation, scale: { x: 1, y: 1, z: 1 } },
-    joint,
-  };
-}
-
-/** Joints that all stand on one fixed frame. */
-function rig(
-  id: string,
-  joints: readonly (readonly [link: string, joint: IAutoMovieJoint])[],
-): IAutoMovieEntity<string> {
-  return entity(id, [
-    bone("frame", null, ORIGIN.position, { type: "fixed" }),
-    ...joints.map(([link, joint]) => bone(link, "frame", ORIGIN.position, joint)),
-  ]);
-}
-
-function entity(
-  id: string,
-  bones: IAutoMovieArticulatedRig.IBone<string>[],
-): IAutoMovieEntity<string> {
-  return {
-    id,
-    profile: null,
-    rig: { id, bones },
-    bodies: [],
-    sites: [],
-    slots: [],
-    effectors: [],
-  };
+function turntable(): IAutoMovieEntity<string> {
+  return on("turntable", { spindle: continuous({ x: 0, y: 1, z: 0 }) });
 }

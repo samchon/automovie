@@ -1,14 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSanitary } from "../../architecture/interior/AutoMovieArchetypeSanitary";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { TAP_BANDS } from "./TAP_BANDS";
 
-/**
- * The bands of a basin's mixer: the basin mixer `createTap` cites.
- */
+/** The bands of a basin's mixer: those of the mixer tap. */
 export const SANITARY_TAP: Readonly<
-  Partial<
-    Record<AutoMovieArchetypeSanitary.Dimension, IAutoMovieArchetypeBand>
-  >
+  Partial<Record<AutoMovieArchetypeSanitary.Dimension, IAutoMovieModelBand>>
 > = {
   tapHeight: TAP_BANDS.height,
   tapReach: TAP_BANDS.reach,

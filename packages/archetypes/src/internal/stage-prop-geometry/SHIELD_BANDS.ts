@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
 import { SHIELD_ROUND_SOURCE } from "./SHIELD_ROUND_SOURCE";
 
 /** The band of each shield's free dimension, by kind. */
 export const SHIELD_BANDS: Readonly<
-  Record<AutoMovieArchetypeShield.Kind, Readonly<Partial<Record<AutoMovieArchetypeShield.Dimension, IAutoMovieArchetypeBand>>>>
+  Record<AutoMovieArchetypeShield.Kind, Readonly<Partial<Record<AutoMovieArchetypeShield.Dimension, IAutoMovieModelBand>>>>
 > = {
   buckler: {},
   round: {

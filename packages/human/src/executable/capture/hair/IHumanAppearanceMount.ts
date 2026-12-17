@@ -17,7 +17,6 @@ export interface IHumanAppearanceMount {
    * sourced shape and are refused. So is a cut that does not fit this head, such
    * as one that reaches the shoulders.
    *
-   * @param representation `direct` stroke triangles or masked `cards`.
    * @param distance Camera distance in metres that thins and widens the hair, or
    *   null to draw all of it, the default.
    * @throws {AggregateError} Of one RangeError per refused field.
@@ -28,7 +27,6 @@ export interface IHumanAppearanceMount {
    */
   apply(
     choice: IHumanAppearanceChoice | undefined,
-    representation: "direct" | "cards",
     distance?: number | null,
   ): void;
 

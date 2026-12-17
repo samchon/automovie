@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCloth } from "../../props/household/AutoMovieArchetypeCloth";
 
 /** The cloth's own dimensions, which every model draws. */
@@ -11,11 +12,11 @@ type Panel = "width" | "length" | "thickness" | "arealMass";
  */
 export const CLOTH_BANDS: {
   readonly [model in Exclude<AutoMovieArchetypeCloth.Model, "flag">]: Readonly<
-    Record<Panel, IAutoMovieArchetypeBand>
+    Record<Panel, IAutoMovieModelBand>
   >;
 } & {
   readonly flag: Readonly<
-    Record<Panel | "staffLength" | "staffDiameter", IAutoMovieArchetypeBand>
+    Record<Panel | "staffLength" | "staffDiameter", IAutoMovieModelBand>
   >;
 } = {
   towel: {

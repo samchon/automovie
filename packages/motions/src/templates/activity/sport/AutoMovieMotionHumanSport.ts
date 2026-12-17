@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBaseball,
@@ -25,28 +24,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSportCrossing } from "../../../internal/action-preparation/prepareSportCrossing";
-import { prepareSportPlan } from "../../../internal/action-preparation/prepareSportPlan";
-import { planForehand } from "../../../internal/ball-sport/forehand/planForehand";
-import { planHeader } from "../../../internal/ball-sport/header/planHeader";
-import { planKickBall } from "../../../internal/ball-sport/kick-ball/planKickBall";
-import { planBallSport } from "../../../internal/ball-sport/planBallSport";
-import { prepareChestTrap } from "../../../internal/ball-sport/prepareChestTrap";
-import { prepareGroundDefense } from "../../../internal/ball-sport/prepareGroundDefense";
-import { prepareThighTrap } from "../../../internal/ball-sport/prepareThighTrap";
-import { prepareBaseballPosition } from "../../../internal/baseball/prepareBaseballPosition";
-import { prepareFosburyFlop } from "../../../internal/field-athletics/prepareFosburyFlop";
-import { prepareHammerTurn } from "../../../internal/field-athletics/prepareHammerTurn";
-import { noHumanMotionValue } from "../../../internal/human-refusal-diagnostics/noHumanMotionValue";
-import type { IComposedHumanActionPlan } from "../../../internal/phase-clock/IComposedHumanActionPlan";
-import { courtStroke } from "../../../internal/racket-stroke/courtStroke";
-import { prepareImplementAddress } from "../../../internal/racket-stroke/prepareImplementAddress";
-import { prepareImplementHit } from "../../../internal/racket-stroke/prepareImplementHit";
-import { prepareRacketSplitStep } from "../../../internal/racket-stroke/prepareRacketSplitStep";
-import { prepareRelayPass } from "../../../internal/relay-pass/prepareRelayPass";
-import { prepareSprintStart } from "../../../internal/sprint-start/prepareSprintStart";
+import { playBallSport } from "../../../internal/ball-sport/playBallSport";
+import { playChestTrap } from "../../../internal/ball-sport/playChestTrap";
+import { playForehand } from "../../../internal/ball-sport/playForehand";
+import { playGroundDefense } from "../../../internal/ball-sport/playGroundDefense";
+import { playHeader } from "../../../internal/ball-sport/playHeader";
+import { playKickBall } from "../../../internal/ball-sport/playKickBall";
+import { playThighTrap } from "../../../internal/ball-sport/playThighTrap";
+import { playBaseballPosition } from "../../../internal/baseball/playBaseballPosition";
+import { playFosburyFlop } from "../../../internal/field-athletics/playFosburyFlop";
+import { playHammerTurn } from "../../../internal/field-athletics/playHammerTurn";
+import { performLayered } from "../../../internal/layered-action/performLayered";
+import { playCourtStroke } from "../../../internal/racket-stroke/playCourtStroke";
+import { playImplementAddress } from "../../../internal/racket-stroke/playImplementAddress";
+import { playImplementHit } from "../../../internal/racket-stroke/playImplementHit";
+import { playSplitStep } from "../../../internal/racket-stroke/playSplitStep";
+import { playRelayPass } from "../../../internal/relay-pass/playRelayPass";
+import { playSprintStart } from "../../../internal/sprint-start/playSprintStart";
 import { AutoMovieMotionHumanCrossing } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing";
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 
 /**
  * The sport vocabulary's base actions: the acts the sport families' scenes
@@ -56,17 +51,12 @@ export namespace AutoMovieMotionHumanSport {
   /**
    * Perform the hammer throw's successive whole turns. The lead leg bears
    * first on the heel and then on the ball, while the other foot leaves and
-   * steps back into the turn. At `release` a held hammer continues at the
-   * carrying grip's speed and spin. The empty hands mime the same release.
+   * steps back into the turn. At `release` a held hammer flies on at the
+   * carrying grip's speed and spin. Empty hands mime the same release.
    *
-   * @param context The turning foot, bearing targets and timed poses.
-   * @returns The prepared turns and the final turn or release cue.
-   *   The result reports a missing plant, nonpositive timing, incomplete
-   *   turn, pivot outside the available supports, implement absent from the
-   *   named hand, handle the other hand cannot grip, or release without
-   *   speed. A refusal after the admitted turns keeps them.
-   * @mechanics local the heel, ball and plant targets refitted to the rigid
-   *   foot from the entered heel (`planHammerTurn`)
+   * @param context The turning foot, bearing targets, timed poses and the held
+   *   hammer.
+   * @returns The turns, decisive at the last turn or the release.
    */
   export function hammerTurn(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHammerTurn>,
@@ -75,7 +65,7 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHammerTurn(context);
+    return playHammerTurn(context);
   }
 
   /** A high jump from one planted foot over a bar to a sprung landing mat. */
@@ -99,7 +89,7 @@ export namespace AutoMovieMotionHumanSport {
     bar: string;
 
     /** The separately movable mat's finite bearing site. */
-    mat: IAutoMovieMotionFrameTargetSite;
+    mat: IAutoMovieMotionFrameTargetSite & { entity: string };
 
     /** Loaded frequency of the receiving mat, hertz. */
     frequency: number;
@@ -114,17 +104,13 @@ export namespace AutoMovieMotionHumanSport {
   /**
    * Clear the high-jump bar from the last planted step and land on the back.
    *
-   * The run-up supplies the supported entry and the author supplies its
-   * measured push and launch. The flight arches and opens one quarter-turn
-   * backward into the named mat. The body must clear the bar's displayed
-   * fixture and the back must reach the finite landing face first. The mat
-   * compresses with the athlete on it and `touchdown` is decisive.
+   * The body arches a quarter turn backward over the bar without touching it and
+   * lands on the back. The mat sinks under it.
    *
-   * @param context The running entry, bar, receiving mat and measured release.
-   * @returns The prepared jump and its mat response.
-   *   If take-off, flight, obstacle clearance or back reception fails,
-   *   the result carries the findings and any usable part of the jump.
-   * @mechanics delegated
+   * Events: `flight` and `touchdown`.
+   *
+   * @param context The take-off foot, the push and launch, the bar and the mat.
+   * @returns The jump, decisive at `touchdown`.
    */
   export function fosburyFlop(
     context: IAutoMovieMotionHumanActionContext<IFosburyFlop>,
@@ -133,7 +119,7 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareFosburyFlop(context);
+    return playFosburyFlop(context);
   }
 
   /** A two-handed drive through a golf ball or baseball, or a level putt. */
@@ -199,16 +185,12 @@ export namespace AutoMovieMotionHumanSport {
   /**
    * Strike a real ball with a two-handed club or bat at the authored second.
    *
-   * The lead hand drives the working face through contact and the supporting
-   * hand follows the implement's own site. The full drives add the authored
-   * trunk wind-up and finish. The putt leaves the ball with a level velocity.
-   * Custody admits tangency of the displayed working face and the actual ball.
+   * The lead hand drives the working face through the ball and the other hand
+   * stays on its own grip. A full drive winds the trunk up and finishes the
+   * turn. The ball leaves with the authored velocity.
    *
-   * @param context The planted athlete, implement, ball and authored stroke.
-   * @returns The prepared stroke and ball launch with `impact` decisive.
-   * Returned findings cover invalid times, missing custody,
-   *   an airborne putt velocity or a refused reach, grip or material contact.
-   * @mechanics delegated
+   * @param context The implement, the ball and the stroke.
+   * @returns The stroke, decisive at `impact`.
    */
   export function implementHit(
     context: IAutoMovieMotionHumanActionContext<ImplementHit>,
@@ -217,7 +199,7 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareImplementHit(context);
+    return playImplementHit(context);
   }
 
   /**
@@ -227,9 +209,8 @@ export namespace AutoMovieMotionHumanSport {
    * `throughLanded` and `vaultStood` mark the supported crossing through to
    * the standing exit beyond the far edge.
    *
-   * @param context The entry and the named fixture surface the vault crosses.
-   * @returns The fitted action with the standing exit as its decisive cue, or the crossing findings.
-   * @mechanics delegated
+   * @param context The top ahead and the bearing hand.
+   * @returns The vault, decisive at the standing exit.
    */
   export function parkourVault(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossingVault>,
@@ -238,44 +219,37 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const crossing: IAutoMovieResult<
-      AutoMovieMotionHumanCrossing.IPreparedVault,
-      IAutoMovieMotionError,
-      AutoMovieMotionHumanCrossing.IPreparedVault | null
-    > = AutoMovieMotionHumanCrossing.prepareVault(context);
-    const vault: AutoMovieMotionHumanCrossing.IPreparedVault | null =
-      crossing.value;
-    if (vault === null) return noHumanMotionValue(crossing);
-    return prepareSportCrossing(
-      context,
-      { ...crossing, value: vault.base },
-      vault.end,
-      { family: "parkourVault", decisive: "vaultStood" },
+    const { clock, operation } = AutoMovieMotionHumanCrossing.prepareVault(
+      context.params,
     );
+    return performLayered<
+      | "start"
+      | "planting"
+      | "palmBearing"
+      | "stepBearing"
+      | "throughLanded"
+      | "end"
+    >(context, {
+      family: "parkourVault",
+      decisive: "vaultStood",
+      timing: { ...clock, names: { end: "vaultStood" } },
+      body: [operation],
+    });
   }
 
   /**
-   * A sprint start from the blocks (`IAutoMovieMotionHumanAthletics.IParams`):
-   * the crouched set, held, and the drive away from the blocks.
+   * Crouch into a sprint start's set, hold it to the gun and drive away.
    *
-   * The front foot (`front`) and the rear foot plant on the blocks (`on`, a
-   * named pair of blocks, or the floor), the hands set behind the line and the
-   * hips rise to the set; the set is held `hold` seconds, and the drive pushes
-   * off for `drive` seconds. Skill and seed vary the set's crouch and the
-   * drive's timing within the measured ranges.
+   * The front foot and then the rear one step back to their blocks, the hands
+   * bear on the start line and the hips rise into the set. With `drive`, the
+   * hands leave one reaction after the gun, then the rear foot, then the front
+   * one.
    *
-   * Events: `sprintStart` at the start.
+   * Events: `onYourMarks`, `set` and `gun`, and with `drive` also `release`,
+   * `rearBlockOff` and `blockExit`.
    *
-   * @param context The occurrence, with the feet, blocks, hold and drive
-   *   bound.
-   * @returns The prepared sprint start or its admitted motion and findings.
-   *   `parameter` on a negative hold, a
-   *   drive that is not positive, or a `front` foot the blocks cannot take;
-   *   `affordance` on `on` when the named blocks cannot support the feet;
-   *   `reach` on `set` when the body cannot reach the set over the blocks;
-   *   `participant` on `sex` for a body that carries no sex, whose centre of
-   *   mass behind the line has no measured stratum.
-   * @mechanics local the set and drive keys (`planSprintStart`)
+   * @param context The front foot, the blocks, the hold and the drive.
+   * @returns The start, decisive at `set`.
    */
   export function athletics(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
@@ -284,51 +258,32 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareSprintStart(context);
+    return playSprintStart(context);
   }
 
   /**
-   * A team ball skill (`IAutoMovieMotionHumanBallSport.IParams`): a dribble,
-   * dig, set, ready stance or throw-in with an implied ball, a court release
-   * (`dribbleRelease`, `chestPass`, `bouncePass`, `setShot`,
-   * `handballThrow`) that publishes the real held ball's flight, a high-hand
-   * contest, or a volleyball serve, spike, block, receive or set.
+   * Perform a team ball skill.
    *
-   * Each is a phrase: into the skill's ready posture, its stroke, the held
-   * end and the return. The feet stay planted, except that a chest or bounce
-   * pass may ride a ground-level `walk` or `run` and be released in stride.
-   * Skill and seed vary the stroke's timing and path within the cited ranges
-   * on the kind's own type.
+   * `dribble`, `dig`, `set`, `ready` and `throwIn` need no ball.
+   * `dribbleRelease`, `chestPass`, `bouncePass`, `setShot` and
+   * `handballThrow` let a held ball go. The others are a high-hand contest
+   * and the volleyball serve, spike, block, receive and set. A chest or bounce
+   * pass may play over a walk or a run.
    *
-   * Events: `ready`, `strokeStart`, `stroke`, `strokeEnd` and `relax`; a
-   * court release adds its release instant.
+   * Events: `ready`, `strokeStart`, `stroke`, `strokeEnd` and `relax`, with
+   * the release of a thrown ball.
    *
-   * @param context The occurrence, with the kind, ball and target bound.
-   * @returns The prepared skill.
-   * Returned findings cover `parameter` on `prop` for a court
-   *   release without a held spherical ball, on `at` for a pass with no
-   *   target, on `count` or `hold` out of range; `base` for a kind other than
-   *   a ground-level pass over a carrier.
-   * @mechanics local the skill's keyed hand places and its court release
-   *   (`planBallSport`, `ballCourt`, `courtStroke`)
+   * @param context The skill, the ball and its target.
+   * @returns The skill, decisive at its stroke or release.
    */
   export function ballSport(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    const result: IAutoMovieResult<
-      IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared,
-      IAutoMovieMotionError,
-      IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared | null
-    > = planBallSport(context);
-    const planned:
-      | IAutoMovieMotionHumanActionPlan
-      | IAutoMovieMotionHumanPrepared
-      | null = result.value;
-    if (planned === null) return noHumanMotionValue(result);
-    // A row of the skill (`setShot`, `volleyDig`) is cut into by its family.
-    if ("interrupts" in planned)
-      return { ...result, value: { ...planned, family: planned.family ?? "ballSport" } };
-    return prepareSportPlan(context, planned, "ballSport", result);
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
+    return playBallSport(context);
   }
 
   /**
@@ -338,29 +293,18 @@ export namespace AutoMovieMotionHumanSport {
    * level line toward the target in 0.1 s (Wesson 2002), runs on over the
    * follow-through and returns to the stance.
    *
-   * The instep meets the ball's sphere at its centre's height and drives
-   * along the line at the foot's peak speed, read at the performer's skill
-   * from 13.60 m/s (youth, Kapidžić et al. 2014) to 20.3 m/s (skilled,
-   * Levanon and Dapena 1998). With `speed` the ball leaves its displayed
-   * place at the contact with the authored velocity; without, the foot only
-   * meets it. The planted support leg bends into the kick (Augustus et al.,
-   * 2017, PMID 26954358). Its dip takes the measured ankle reach deficit.
-   * The arms keep their entry pose. The manner's tempo scales every phase.
+   * The instep meets the ball at its centre's height at the foot's peak speed,
+   * from 13.60 m/s for a youth player (Kapidžić et al. 2014) to 20.3 m/s for a
+   * skilled one (Levanon and Dapena 1998). With `speed` the ball leaves with
+   * the authored velocity; without, the foot only meets it. The planted support
+   * leg bends into the kick (Augustus et al. 2017, PMID 26954358). The arms
+   * keep their entry pose.
    *
    * Events: `ready`, `strokeStart`, `stroke` (contact), `strokeEnd` and
    * `relax`.
    *
-   * @param context The occurrence, with the ball, foot, target, phase lengths
-   *   and launch bound.
-   * @returns The prepared kick with `stroke` decisive.
-   * Returned findings cover `parameter` on `backswing`,
-   *   `followThrough` or `recovery` that is not positive, on `speed` that is
-   *   not positive, on `lift` that is negative or given without `speed`, and
-   *   on `target` over the ball; `affordance` on `ball` for a prop without a
-   *   spherical collider; and whatever the strike refuses for a ball beyond
-   *   the kicking leg's reach.
-   * @mechanics local the contact point behind the ball on the kick's level
-   *   line (`planKickBall`)
+   * @param context The ball, foot, target, phase lengths and launch.
+   * @returns The kick, decisive at `stroke`.
    */
   export function kickBall(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKickBall.IParams>,
@@ -369,7 +313,7 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return planKickBall(context);
+    return playKickBall(context);
   }
 
   /**
@@ -378,25 +322,15 @@ export namespace AutoMovieMotionHumanSport {
    * ball, read where it is at the contact second, along the level line toward
    * the target, then rises back to the stance over the authored recovery.
    *
-   * `AutoMovieMotionHumanTrunk.head` follows the ball through contact. The
-   * spine and neck close the reach after the hinge, bending the knees as
-   * needed. With `speed` the ball leaves the forehead at the
-   * contact with the authored velocity; without, the forehead only meets it.
-   * The feet stay planted and the arms keep their entry pose. The manner's
-   * tempo scales both spans.
+   * The head follows the ball to the contact and the knees bend where the trunk
+   * needs it. With `speed` the ball leaves the forehead with the authored
+   * velocity; without, the forehead only meets it. The feet stay planted and
+   * the arms keep their entry pose.
    *
    * Events: `ready`, `stroke` (contact) and `relax`.
    *
-   * @param context The occurrence, with the ball, target, contact second,
-   *   recovery and launch bound.
-   * @returns The prepared header with `stroke` decisive.
-   * Returned findings cover `parameter` on `impact`,
-   *   `recovery` or `speed` that is not positive, on `lift` that is negative
-   *   or given without `speed`, and on `target` over the ball; `affordance` on
-   *   `ball` for a prop without a spherical collider; and whatever the head
-   *   strike refuses for a ball beyond the trunk's reach.
-   * @mechanics local the contact point behind the ball at the contact second
-   *   on the header's level line (`planHeader`)
+   * @param context The ball, target, contact second, recovery and launch.
+   * @returns The header, decisive at `stroke`.
    */
   export function header(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeader.IParams>,
@@ -405,23 +339,19 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return planHeader(context);
+    return playHeader(context);
   }
 
   /**
    * Cushion an incoming football on the sternum while the feet stay planted.
    *
-   * The trunk hinges to the authored point and unwinds on the same entered
-   * base. The loose ball must meet the displayed surface as it moves into it.
-   * The contact takes away the ball's inward velocity and gravity carries it
-   * down. `trap` is the contact cue and `relax` marks the recovered stance.
+   * The trunk hinges to the authored point and rises again. The contact takes
+   * away the ball's inward velocity and gravity carries it down.
    *
-   * @param context The occurrence, ball, world contact point and action seconds.
-   * @returns The prepared reception with `trap` decisive.
-   * Returned findings cover nonpositive timing, a trunk
-   *   target outside the entered stance, an absent foot plant, or a missing
-   *   or misaligned ball approach.
-   * @mechanics delegated
+   * Events: `prepare`, `trap` (contact) and `relax`.
+   *
+   * @param context The ball, the world contact point and the seconds.
+   * @returns The reception, decisive at `trap`.
    */
   export function chestTrap(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanChestTrap>,
@@ -430,19 +360,17 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareChestTrap(context);
+    return playChestTrap(context);
   }
 
   /**
    * Receive a descending football against the front of the raised thigh.
    * The opposite foot bears as the thigh lifts, yields and returns to the
-   * entered stance. `trap` removes the ball's velocity into the fitted face.
+   * entered stance. `trap` takes away the ball's velocity into the thigh.
    *
-   * @param context The incoming ball, thigh face address and timed body keys.
-   * @returns The prepared one-leg reception, decisive at `trap`.
-   * Returned findings cover invalid timing or contact share,
-   *   an unreachable support or an incoming ball away from the thigh.
-   * @mechanics delegated
+   * @param context The ball, the raised side, the contact's place along the
+   *   thigh and the timed body keys.
+   * @returns The reception, decisive at `trap`.
    */
   export function thighTrap(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThighTrap>,
@@ -451,18 +379,17 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareThighTrap(context);
+    return playThighTrap(context);
   }
 
   /**
    * Push off the ground toward the selected side, fly into the lateral
    * layout, and absorb the remaining horizontal motion on that side.
    *
+   * Events: `flight` and `touchdown`.
+   *
    * @param context The keeper's push, launch, bearing side and ground friction.
-   * @returns The prepared dive with `touchdown` decisive.
-   * Returned findings cover an incompatible launch, a
-   *   missed side landing or a slide that cannot stop during the authored span.
-   * @mechanics delegated
+   * @returns The dive, decisive at `touchdown`.
    */
   export function goalkeeperDive(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.IGoalkeeperDive>,
@@ -471,18 +398,17 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareGroundDefense(context);
+    return playGroundDefense(context);
   }
 
   /**
    * Leave the last plant moving forward, lower the named hip and carry the
    * incoming horizontal motion into a grounded friction slide.
    *
+   * Events: `flight` and `touchdown`.
+   *
    * @param context The launch, hip, authored lean and ground friction.
-   * @returns The prepared tackle with `touchdown` decisive.
-   * Returned findings cover an unavailable push, an invalid
-   *   lean, the wrong first bearing, or a slide that runs past its span.
-   * @mechanics delegated
+   * @returns The tackle, decisive at `touchdown`.
    */
   export function slidingTackle(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.ISlidingTackle>,
@@ -491,7 +417,7 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareGroundDefense(context);
+    return playGroundDefense(context);
   }
 
   /**
@@ -500,30 +426,19 @@ export namespace AutoMovieMotionHumanSport {
    * face swings through the ball at the authored contact second and on, and
    * the racket returns to the stance.
    *
-   * The held racket's face meets the back of the ball, read live, at its
-   * centre's height on the level line toward `target`, and drives along that
-   * line at the racquet head's peak speed, read at the performer's skill from
-   * 31.1 m/s (high-performance youth) to 33.1 m/s (professionals). The forward
-   * swing reaches the contact 0.26 s after it starts and runs on 0.065 s past
-   * it (Landlinger et al. 2010); the backswing fills the time before it. With
-   * `speed` the ball leaves the face at the contact with the authored velocity;
-   * without, the face only meets it. The feet stay planted and the other arm
-   * keeps its entry pose.
+   * The face meets the ball at its centre's height on the level line toward
+   * `target`, at the racquet head's peak speed, from 31.1 m/s for a
+   * high-performance youth player to 33.1 m/s for a professional. The forward
+   * swing takes 0.26 s to the contact and runs on 0.065 s past it (Landlinger
+   * et al. 2010). The backswing fills the time before it. With `speed` the ball
+   * leaves the face with the authored velocity; without, the face only meets
+   * it. The feet stay planted and the other arm keeps its entry pose.
    *
    * Events: `ready`, `strokeStart`, `stroke` and `contact` (both at the
    * contact), `strokeEnd` and `relax`.
    *
-   * @param context The occurrence, with the racket, ball, target, contact
-   *   second, return and launch bound.
-   * @returns The prepared forehand with `stroke` decisive.
-   * Returned findings cover `parameter` on `impact` at or before
-   *   the 0.26 s swing, on `recovery` or `speed` that is not positive, on
-   *   `lift` that is negative or given without `speed`, and on `target` over
-   *   the ball; `affordance` on `tool` when the racket hand does not hold the
-   *   racket and on `ball` for a prop without a spherical collider; and
-   *   whatever the strike refuses for a ball beyond the racket arm's reach.
-   * @mechanics local the contact point behind the live ball on the return's
-   *   level line and its racket roll (`planForehand`)
+   * @param context The racket, ball, target, contact second, return and launch.
+   * @returns The forehand, decisive at `stroke`.
    */
   export function forehand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForehand.IParams>,
@@ -532,35 +447,29 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return planForehand(context);
+    return playForehand(context);
   }
 
   /**
-   * A racket stroke or a sporting address (`IAutoMovieMotionHumanRacket.IParams`): a tennis serve,
-   * forehand, backhand or volley, a badminton lunge or clear, a table-tennis
-   * topspin, a squash drive or a padel glass return, swung with the named
-   * implement in the racket hand (the dominant hand when `hand` is absent).
+   * Play a racket stroke, take a sporting address or hop into a split step.
    *
-   * The feet step to the stroke's base, the racket is drawn back to `ready`,
-   * swung through `stroke` at the stroke's contact point (`contactAt` when
-   * given) and recovered; a flying stroke takes off and lands about the
-   * contact. The beats scale with the square root of stature, and the manner
-   * paces every span but a flight.
+   * The strokes are a tennis serve, forehand, backhand or volley, a badminton
+   * lunge or clear, a table-tennis topspin, a squash drive and a padel glass
+   * return. The feet step to the stroke's base and the racket is drawn back,
+   * swung through the contact point and recovered. A flying stroke takes off
+   * and lands about the contact. The dominant hand swings when `hand` is
+   * absent.
+   *
+   * `readyPosition` and `golfAddress` take the authored footprints and the
+   * implement's authored pose. `splitStep` hops onto the wider stance.
    *
    * Events: `stepStart`, `plant`, `ready`, `strokeStart`, `stroke`,
    * `strokeEnd` and `relax`, with `takeoff` and `landing` for a flying stroke.
-   * `readyPosition` and `golfAddress` instead use the authored feet and
-   * hand or implement targets, with `ready` at the settled address.
-   * A `splitStep` gathers, hops and lands on the authored wider sole frames.
    *
-   * @param context The occurrence, with the stroke, hand, implement and
-   *   contact bound.
-   * @returns The prepared stroke.
-   * Returned findings cover `parameter` on `split` for a missing
-   *   split step, `parameter` on `address` for a missing setup, `affordance` for an
-   *   unavailable held implement, or the footing and reach refusals.
-   * @mechanics local the stroke's keyed racket path, feet and clock
-   *   (`courtStroke`)
+   * @param context The stroke or address, the hand, the implement and the
+   *   contact point.
+   * @returns The stroke, decisive at `stroke`, the address, decisive at
+   *   `ready`, or the split step, decisive at its landing.
    */
   export function racket(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRacket.IParams>,
@@ -570,71 +479,26 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionHumanPrepared | null
   > {
     const p: IAutoMovieMotionHumanRacket.IParams = context.params;
-    if (p.kind === "readyPosition" || p.kind === "golfAddress")
-      return prepareImplementAddress(context, {
-        family: "racket",
-        address: p.address,
-        prop: p.implement,
-        hand: p.hand,
-        hold: p.hold,
-        manner: p.manner,
-      });
-    if (p.kind === "splitStep") return prepareRacketSplitStep(context);
-    const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
-      context,
-      p.hand,
-    );
-    const result: IAutoMovieResult<
-      IComposedHumanActionPlan,
-      IAutoMovieMotionError,
-      IComposedHumanActionPlan | null
-    > = courtStroke(
-      {
-        ...context,
-        params: {
-          side,
-          ...(p.manner === undefined ? {} : { manner: p.manner }),
-        },
-      },
-      p.kind,
-      {
-        ...(p.contactAt === undefined ? {} : { contact: p.contactAt }),
-        ...(p.implement === undefined ? {} : { implement: p.implement }),
-      },
-    );
-    const plan: IComposedHumanActionPlan | null = result.value;
-    if (plan === null) return noHumanMotionValue(result);
-    return prepareSportPlan(context, plan, "racket", result);
+    if ("address" in p)
+      return playImplementAddress(context, { ...p, family: "racket" });
+    if (p.kind === "splitStep") return playSplitStep({ ...context, params: p });
+    return playCourtStroke(context, { ...p, family: "racket" });
   }
 
   /**
-   * One role of a relay baton pass, performed over the run that carries it
-   * (`IAutoMovieMotionHumanRelayPass.IParams`, `AutoMovieMotionHumanChain.over`).
+   * Perform one role of a relay baton pass over the run that carries it.
    *
-   * Both roles name the same film second `time`. The passing arm leaves the
-   * run's swing over its free-movement time (`AutoMovieMotionHumanVariation.transport`
-   * on the hand's measured travel to the pass goal), meets the goal at
-   * `time`, holds the hand-over hold (the defaults key `handover.hold`,
-   * Doehring et al. 2020) and returns to the swing over the same transport.
-   * The outgoing hand opens flat at the authored `palm`, from the pelvis along
-   * the runner's root frame, palm back and fingers down (the upsweep); the
-   * incoming fist meets the outgoing runner's displayed palm, read live,
-   * exactly at `time`. Only the passing arm is claimed: the run keeps the
-   * legs, the trunk and the other arm. The pass is mimed.
+   * Both roles name the same film second `time`. The outgoing hand opens flat
+   * behind the hip, palm back and fingers down (the upsweep), and the incoming
+   * runner pushes the baton, or an empty fist, into that palm at `time`. The run
+   * keeps the legs, the trunk and the other arm.
    *
    * Events: `reach` as the arm leaves the swing, `pass` at `time`, `back` as
-   * it returns, and `end` when it is back.
+   * it returns and `end` when it is back.
    *
-   * @param context The overlaid occurrence, with the role, partner, second,
-   *   palm, hand and zone bound.
-   * @returns The prepared pass with `pass` decisive, or `parameter` findings on `baton` or `end` (a
-   *   worn baton has no public command yet: mime the pass), on `palm` when
-   *   the outgoing role gives none, on `time` before the arm can reach the
-   *   goal from the action's start (with the earliest second), and on `zone`
-   *   when the runner at `time` lies outside it; the reach's refusals.
-   * @mechanics local the takeover zone's check along the lane (`checkZone`),
-   *   and the upsweep palm's attitude, a hand-built half turn in the root
-   *   frame (`UPSWEEP`); a public named hand attitude would take it
+   * @param context The role, the partner, the second, the palm, the baton and
+   *   the takeover zone.
+   * @returns The pass, decisive at `pass`.
    */
   export function relayPass(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams>,
@@ -643,53 +507,27 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareRelayPass(context);
+    return playRelayPass(context);
   }
 
   /**
-   * A baseball fielding or batting position (`IAutoMovieMotionHumanBaseball.IParams`):
-   * the catcher's receiving crouch or fielding a ground ball, entered over the
-   * squat's descent, held the authored `hold` seconds and left over the same
-   * time.
+   * Take a baseball fielding or batting position, hold it and stand again.
    *
-   * - `catcherCrouch`: `AutoMovieMotionHumanEveryday.crouch`'s deep squat on
-   *   raised heels (150 degrees of knee flexion, Escamilla 2001; the trunk
-   *   inclined 32.9 degrees, Endo, Miura and Sakamoto 2020; 1.22 s down at the
-   *   reference hip height, Hannan and King 2022). The glove palm opens toward
-   *   the pitch, fingers up, at the authored `glove`: from the standing pelvis
-   *   along the root frame as the action begins, held there in the world while
-   *   the squat lowers the body. The throwing fist hangs from its shoulder
-   *   clear of the leg (the `hang` place).
-   * - `groundBall`: the parallel squat on flat heels (100 degrees, Escamilla
-   *   2001; the trunk inclined 34.7 degrees, Kasahara et al. 2024; 1.0 s down).
-   *   The glove's middle fingertip, the longest, meets the floor a forearm
-   *   ahead of the feet (the `floor` place), the reach recruiting the trunk as
-   *   the floor needs, and the throwing palm faces the glove palm, read live,
-   *   a baseball's diameter above it (Official Baseball Rules 3.01), reaching
-   *   from the body that lean carries. With `grounder`, the non-throwing hand
-   *   receives the anchored moving ball at `ready` from the fitted crouch.
-   *   An authored `grounder.glove` receives at the worn pocket.
+   * - `catcherCrouch`: the deep squat on raised heels, the glove palm open
+   *   toward the pitch at the authored place and the throwing fist hanging.
+   * - `groundBall`: the parallel squat on flat heels, the glove's fingertips on
+   *   the floor and the throwing palm over it. With `grounder`, the glove
+   *   takes the rolling ball at `ready`.
+   * - `battingStance`: the authored footprints and the bat's authored pose in
+   *   both hands, or the authored hand frames without a bat.
    *
-   * The throwing hand is the performer's dominant one
-   * (`AutoMovieMotionHumanDominance`); the glove is on the other.
+   * The throwing hand is the dominant one and the glove is on the other.
    *
-   * The manner times the moving phases. The trunk keeps the balance over the
-   * feet through the hold. The head is left to overlays.
-   * `battingStance` steps into the authored sole frames and takes the named bat
-   * pose with both hands, or rehearses the authored hand frames without a bat.
+   * Events: `set` at the start, `ready` at the position and `relax` as it
+   * rises.
    *
-   * Events: `set` at the start, `ready` at the position, `relax` as it rises.
-   *
-   * @param context The occurrence, with the kind, hold, glove and manner
-   *   bound.
-   * @returns The prepared position with `ready` decisive.
-   *   Findings include `parameter` on `address` for a
-   *   batting stance with no setup, on `glove` when a catcher's crouch
-   *   gives none, and on `hold` when it is negative; the crouch's and the
-   *   reach's refusals. Live fielding also checks the launch and capture.
-   * @mechanics local the presented glove palm's attitude, a hand-built half
-   *   turn in the root frame (`PRESENTED`); a public named hand attitude would
-   *   take it
+   * @param context The position, the hold, the glove's place and the manner.
+   * @returns The position, decisive at `ready`.
    */
   export function baseball(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>,
@@ -700,14 +538,12 @@ export namespace AutoMovieMotionHumanSport {
   > {
     const params: IAutoMovieMotionHumanBaseball.IParams = context.params;
     if (params.kind === "battingStance")
-      return prepareImplementAddress(context, {
-        family: "baseball",
-        address: params.address,
-        prop: params.bat,
-        hand: undefined,
-        hold: params.hold,
-        manner: params.manner,
-      });
-    return prepareBaseballPosition(context);
+      return playImplementAddress(
+        context,
+        params.bat === undefined
+          ? { ...params, family: "baseball" }
+          : { ...params, family: "baseball", implement: params.bat },
+      );
+    return playBaseballPosition({ ...context, params });
   }
 }

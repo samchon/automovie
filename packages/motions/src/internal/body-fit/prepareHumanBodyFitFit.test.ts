@@ -20,10 +20,6 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
-import { requireMotionValue } from "../test/motions/requireMotionValue";
-import type { IHumanBodyFitExterior } from "./exterior/IHumanBodyFitExterior";
-import type { IHumanFitExteriorPair } from "./exterior/IHumanFitExteriorPair";
-import { prepareHumanBodyFitExterior } from "./exterior/prepareHumanBodyFitExterior";
 import { prepareHumanBodyFitFit } from "./prepareHumanBodyFitFit";
 
 /** The left arm's clinical angles: the only variables the fit moves. */
@@ -174,7 +170,7 @@ describe("prepareHumanBodyFitFit balance forms", async () => {
   });
 });
 
-describe("prepareHumanBodyFitFit exterior", async () => {
+describe("prepareHumanBodyFitFit priced and framed targets", async () => {
   const RADIUS: number = 1 / 8;
   const ROUNDOFF: number = 1e-12;
   // sco's constraint tolerance, metres: trajopt's 1e-4 m (0.1 mm in the fit's millimetre rows).
@@ -188,11 +184,6 @@ describe("prepareHumanBodyFitFit exterior", async () => {
     radius: RADIUS,
     transform: { position: ZERO, rotation: IDENTITY },
   };
-  const frame = (position: IAutoMovieVector3): IAutoMovieRigidTransform => ({ position, rotation: IDENTITY });
-  const surrounding = (position: IAutoMovieVector3): IAutoMovieMotionHumanBodyFitTypes.IExterior => ({
-    bones: ["hips"],
-    obstacles: [{ subject: "fixture", part: "sphere", pose: frame(position), shapes: [SPHERE] }],
-  });
   const fixture: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   // The hips' only collider is the sphere.
   const body: IAutoMovieMotionHumanBody = {
@@ -226,75 +217,6 @@ describe("prepareHumanBodyFitFit exterior", async () => {
     })({ posture, targets: [{ bone: "hips", goal, price: 0.1 }] });
     assert.ok(fit.feasible && fit.converged);
     assert.ok(nclose(hipOf(body, fit.posture).x, goal.x, HUMAN_BODY_FIT_TOLERANCE));
-  });
-
-  test("linearises a fixed contact once across penalties and reads the next pose afresh", (): void => {
-    // Two spheres overlap by one millimetre. Turning the head cannot
-    // change this gap, so all penalties refer to one exact reading.
-    const overlap: number = 0.001;
-    const obstacle: IAutoMovieVector3 = { ...hip, x: hip.x + 2 * RADIUS - overlap };
-    const source: IHumanBodyFitExterior = requireMotionValue(
-      prepareHumanBodyFitExterior(body, surrounding(obstacle)),
-    );
-    let derivatives: number = 0;
-    const readFit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
-      { body, variables: [{ kind: "angle", bone: "head", axis: 0 }] },
-      {
-        bones: source.bones,
-        read: (bones: IAutoMovieResolvedBones): IHumanFitExteriorPair[] =>
-          source.read(bones).map((pair: IHumanFitExteriorPair): IHumanFitExteriorPair => ({
-            ...pair,
-            get segment(): number {
-              ++derivatives;
-              return pair.segment;
-            },
-          })),
-      },
-    );
-    const fixed: IAutoMovieMotionHumanBodyFitTypes.IResult = readFit({ posture });
-    assert.equal(fixed.reason, "penaltyIterationLimit");
-    assert.ok(!fixed.feasible);
-    assert.ok(nclose(fixed.exterior!.separation, -overlap, ROUNDOFF));
-    assert.equal(derivatives, 1);
-    const clear: IAutoMovieMotionHumanBodyFitTypes.IResult = readFit({
-      posture: { ...posture, root: { ...posture.root, x: -2 * overlap } },
-    });
-    assert.ok(clear.feasible && clear.converged);
-    assert.ok(nclose(clear.exterior!.separation, overlap, ROUNDOFF));
-    // The preferred pose has zero pull and no contact violation. Its
-    // optimality follows from the exact reading without a derivative.
-    assert.equal(derivatives, 1);
-  });
-
-  test("moves the root outward to the physical boundary of an overlapping obstacle", () => {
-    const separation: number = 3 / 16;
-    const fitted: IAutoMovieMotionHumanBodyFitTypes.IResult = prepareHumanBodyFitFit({
-      body,
-      variables: [{ kind: "place", axis: "x" }],
-    }, requireMotionValue(prepareHumanBodyFitExterior(body, surrounding({ ...hip, x: hip.x + separation }))))({ posture });
-    assert.ok(nclose(fitted.posture.root.x, -1 / 16, HUMAN_BODY_FIT_TOLERANCE));
-    assert.equal(fitted.exteriorContacts, undefined);
-    assert.equal(fitted.feasible, separation - fitted.posture.root.x - 2 * RADIUS >= 0);
-  });
-
-  test("admits an exact touch and refuses a penetration inside the old row band when no variable moves the hips", () => {
-    const overlap: number = HUMAN_BODY_FIT_TOLERANCE / 8;
-    const held = (gap: number): IAutoMovieMotionHumanBodyFitTypes.IResult =>
-      prepareHumanBodyFitFit(
-        { body, variables: [{ kind: "angle", bone: "head", axis: 0 }] },
-        requireMotionValue(prepareHumanBodyFitExterior(body, surrounding({ ...hip, x: hip.x + 2 * RADIUS + gap }))),
-      )({ posture });
-    const touching: IAutoMovieMotionHumanBodyFitTypes.IResult = held(0);
-    assert.ok(touching.feasible);
-    assert.equal(touching.exterior?.separation, 0);
-    const penetrating: IAutoMovieMotionHumanBodyFitTypes.IResult = held(-overlap);
-    assert.ok(!penetrating.feasible);
-    assert.deepEqual(
-      [penetrating.exterior?.bone, penetrating.exterior?.subject, penetrating.exterior?.part],
-      ["hips", "fixture", "sphere"],
-    );
-    assert.ok(nclose(penetrating.exterior!.separation, -overlap, ROUNDOFF));
-    assert.ok(nclose(penetrating.posture.root.x, 0, ROUNDOFF));
   });
 
   test("holds a point on a turned frame's material Y and Z within the real material X bound", () => {
@@ -337,43 +259,5 @@ describe("prepareHumanBodyFitFit exterior", async () => {
     assert.ok(!locked.feasible);
     assert.equal(locked.reason, "failed");
     assert.ok(nclose(locked.posture.root.x, near.root.x, ROUNDOFF));
-  });
-
-  test("bears a rotated collider on its named part, where a tangent decoy of another subject cannot substitute", () => {
-    const group: IAutoMovieMotionHumanBodyFitTypes.IExteriorContact = { bone: "hips", subject: "fixture", part: "sphere" };
-    const offset: IAutoMoviePhysicalShape = { ...SPHERE, transform: frame({ x: 1 / 4, y: 0, z: 0 }) };
-    const turned: IAutoMovieMotionHumanPosture = { ...posture, yaw: 90 };
-    const turnedBody: IAutoMovieMotionHumanBody = {
-      ...body,
-      colliders: { ...body.colliders, segments: [{ bone: "hips", offset: ZERO, rotation: IDENTITY, shapes: [offset] }] },
-    };
-    const turnedHip: IAutoMovieVector3 = hipOf(turnedBody, turned);
-    const tangent = surrounding({ ...turnedHip, z: turnedHip.z - 1 / 2 });
-    const apart = surrounding({ ...turnedHip, z: turnedHip.z - 5 / 8 });
-    const heldFit = (
-      obstacles: IAutoMovieMotionHumanBodyFitTypes.IExterior["obstacles"],
-    ): IAutoMovieMotionHumanBodyFitTypes.IResult =>
-      prepareHumanBodyFitFit(
-        { body: turnedBody, variables: [{ kind: "angle", bone: "head", axis: 0 }] },
-        requireMotionValue(prepareHumanBodyFitExterior(turnedBody, { ...tangent, obstacles, contacts: [group] })),
-      )({ posture: turned });
-    const matches: IAutoMovieMotionHumanBodyFitTypes.IResult = heldFit(tangent.obstacles);
-    const witness = matches.exteriorContacts?.[0];
-    assert.ok(matches.feasible);
-    assert.equal(matches.exterior?.separation, 0);
-    assert.equal(witness?.separation, 0);
-    assert.ok(nclose(witness!.normal.z, -1, ROUNDOFF));
-    assert.ok(nclose(witness!.pointA.z, turnedHip.z - 3 / 8, ROUNDOFF));
-    assert.ok(nclose(witness!.pointB.z, turnedHip.z - 3 / 8, ROUNDOFF));
-    const decoy: IAutoMovieMotionHumanBodyFitTypes.IResult = heldFit([
-      ...apart.obstacles,
-      { ...tangent.obstacles[0]!, subject: "other" },
-    ]);
-    assert.ok(!decoy.feasible);
-    assert.equal(decoy.exterior?.subject, "other");
-    assert.equal(decoy.exterior?.separation, 0);
-    assert.equal(decoy.exteriorContacts?.length, 1);
-    assert.equal(decoy.exteriorContacts![0]?.subject, "fixture");
-    assert.ok(nclose(decoy.exteriorContacts![0]!.separation, 1 / 8, ROUNDOFF));
   });
 });

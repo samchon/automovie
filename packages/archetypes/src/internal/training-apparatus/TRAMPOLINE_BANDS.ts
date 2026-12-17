@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTrampoline } from "../../gym/AutoMovieArchetypeTrampoline";
 import { TRAMPOLINE_FIG_SOURCE } from "../balance-apparatus/TRAMPOLINE_FIG_SOURCE";
 
 /** The band of each trampoline dimension. */
 export const TRAMPOLINE_BANDS: Readonly<
-  Record<AutoMovieArchetypeTrampoline.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeTrampoline.Dimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     0.6,

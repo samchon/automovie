@@ -1,8 +1,5 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createLaceUpShoeArchetype } from "../../internal/wearable-geometry/createLaceUpShoeArchetype";
-import { readLaceUpShoeEyelets } from "../../internal/wearable-geometry/readLaceUpShoeEyelets";
 
 /** A table prop with open eyelets for a separately authored lace. */
 export namespace AutoMovieArchetypeLaceUpShoe {
@@ -24,21 +21,6 @@ export namespace AutoMovieArchetypeLaceUpShoe {
 
   /** The two rear eyelet apertures beside the tongue. */
   export type Affordance = "laceLeft" | "laceRight";
-
-  /**
-   * Locate both rear lace openings without constructing the shoe.
-   *
-   * @param params Footprint in metres. The model identifier is unused.
-   * @param seed Same draw as {@link create} for omitted dimensions.
-   * @returns Independently owned upper mouth centres in model metres, left
-   *   toward +X, or sizing findings in length then width order.
-   */
-  export function eyelets(
-    params: IParams = {},
-    seed?: number,
-  ): AutoMovieArchetype.IAdmission<Record<Affordance, IAutoMovieVector3>> {
-    return readLaceUpShoeEyelets(params, seed);
-  }
 
   /** Sole footprint dimensions in metres. */
   export type Dimension = "length" | "width";

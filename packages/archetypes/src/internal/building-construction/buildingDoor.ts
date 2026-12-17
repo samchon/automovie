@@ -1,6 +1,8 @@
 import {
   AutoMovieCoreFraming,
   AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreTransform,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
@@ -10,15 +12,15 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieMotionHumanObject,
+  IAutoMoviePhysicalShape,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { createDoorArchetype } from "../building-openings/createDoorArchetype";
-import { prepareArchetypeShapes } from "../path-clearance/prepareArchetypeShapes";
 import type { IBuildingDoorDoor } from "./IBuildingDoorDoor";
 import { refuseBuildingInput } from "./refuseBuildingInput";
 import { relativeToBuildingDoorFrame as relativeToFrame } from "./relativeToBuildingDoorFrame";
@@ -66,10 +68,7 @@ export function buildingDoor(
   const hingeParts: string[] | undefined = hinge.parts;
   if (hingeParts === undefined)
     throw new Error(`door "${id}" has no hinge parts`);
-  const axis: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
-    hinge.frame,
-    "y",
-  );
+  const axis: IAutoMovieVector3 = AutoMovieCoreTransform.axis(hinge.frame, "y");
   // The door hinges on +X for a right hand, where its axis points up.
   const right: boolean = axis.y > 0;
   const leafFrame: IAutoMovieTransform = {
@@ -124,15 +123,16 @@ export function buildingDoor(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => ({
         ...part,
         transform: relativeToFrame(
-          part.transform ??
-            AutoMovieArchetypeFrame.upright(
-              AutoMovieCoreVector3.create(0, 0, 0),
-            ),
+          part.transform ?? AutoMovieCoreTransform.identity(),
           leafFrame,
         ),
       }),
     );
-  const readShapes = prepareArchetypeShapes(leafParts)(leafParts, leafParts);
+  const relative: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
+    AutoMovieCoreRigidTransform.prepareRelative({
+      position: leafFrame.translation,
+      rotation: leafFrame.rotation,
+    });
   const leaf: IAutoMovieModel & IAutoMovieMotionHumanObject.IModel = {
     id,
     name: "door leaf",
@@ -140,7 +140,18 @@ export function buildingDoor(
     acoustic: door.acoustic,
     parts: leafParts,
     // The hand closes on the same leaf and hardware that ride the hinge.
-    shapes: readShapes,
+    shapes: (): IAutoMoviePhysicalShape[] =>
+      door
+        .shapes()
+        .filter((shape: IAutoMoviePhysicalShape): boolean =>
+          moving.includes(shape.id),
+        )
+        .map(
+          (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape => ({
+            ...shape,
+            transform: relative(shape.transform),
+          }),
+        ),
     skeleton: null,
     body: null,
     affordances: mobileAffordances.flatMap(

@@ -18,6 +18,7 @@ import type {
 import { cubicHermiteBasis } from "../../internal/interpolation/interpolation/cubicHermiteBasis";
 import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
 import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupleRing";
+import { positiveModulo } from "../../internal/scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { locateSpan } from "../../internal/sorted-search/locateSpan";
 import { AutoMovieCoreNaturalSpline } from "../curve/AutoMovieCoreNaturalSpline";
 import { AutoMovieCoreSolidVector } from "../solid/AutoMovieCoreSolidVector";
@@ -341,7 +342,7 @@ export namespace AutoMovieCoreMeshExtract {
       );
     /** Wrap a sample index into the loop. */
     function wrap(i: number): number {
-      return ((i % n) + n) % n;
+      return positiveModulo(i, n);
     }
     /** Read the point at a wrapped sample index. */
     function pt(i: number): readonly [number, number] {
@@ -1068,8 +1069,7 @@ export namespace AutoMovieCoreMeshExtract {
         tangent: [number, number];
       } = knots[(first + j) % k]!;
       clocks.push(
-        ((((x.t - t0) % loop.length) + loop.length) % loop.length) /
-          loop.length,
+        positiveModulo(x.t - t0, loop.length) / loop.length,
       );
       points.push([x.point[0], x.point[1]]);
       // d point / d clock = d point / d t * d t / d clock, with t = clock * length.
@@ -1358,7 +1358,7 @@ export namespace AutoMovieCoreMeshExtract {
       // Candidates whose five-knot window holds a, b or the removed gap.
       const after: number = alive.length;
       for (let q: number = best - 3; q <= best + 2; ++q) {
-        if (cyclic) evaluate(((q % after) + after) % after);
+        if (cyclic) evaluate(positiveModulo(q, after));
         else if (q >= 0 && q < after) evaluate(q);
       }
     }
@@ -1503,7 +1503,7 @@ export namespace AutoMovieCoreMeshExtract {
     if (m <= 1) return out;
     /** Wrap an unwrapped sample index into the samples. */
     function wrap(i: number): number {
-      return ((i % n) + n) % n;
+      return positiveModulo(i, n);
     }
     for (let k: number = 0; k < (cyclic ? m : m - 1); ++k) {
       const p: number = runs[k]!.last;

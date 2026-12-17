@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeMotorcycle } from "../../vehicles/land/AutoMovieArchetypeMotorcycle";
 import { MOTORCYCLE_TRIANGLE_SOURCE } from "../road-vehicle-geometry/MOTORCYCLE_TRIANGLE_SOURCE";
 
@@ -12,7 +13,7 @@ export const MOTORCYCLE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeMotorcycle.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

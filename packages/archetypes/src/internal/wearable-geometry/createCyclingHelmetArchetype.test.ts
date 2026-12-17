@@ -262,6 +262,6 @@ function assertClosedSeams(
     band: number,
     sector: number,
   ): IAutoMoviePhysicalShape | undefined {
-    return named.get(`shell-wall-${band}-${sector}`);
+    return named.get(`shell-wall-${12 * band + sector}`);
   }
 }

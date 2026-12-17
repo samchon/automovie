@@ -1,74 +1,42 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBaseballBat } from "../../sport/equipment/AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBaseballBat } from "../../sport/equipment/AutoMovieArchetypeBaseballBat";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
-import { splitTwoHandGrip } from "../sport-implements/splitTwoHandGrip";
-import { CLUB_BUILD_BARREL } from "./CLUB_BUILD_BARREL";
-import { CLUB_BUILD_HANDS } from "./CLUB_BUILD_HANDS";
-import { CLUB_BUILD_KNOB } from "./CLUB_BUILD_KNOB";
-import { CLUB_BUILD_KNOB_LENGTH } from "./CLUB_BUILD_KNOB_LENGTH";
-import { contactsClubBuild } from "./contactsClubBuild";
-import { drawClubBuild } from "./drawClubBuild";
+import { CLUB_BUILD_BANDS } from "./CLUB_BUILD_BANDS";
+import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
+import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
+import { declareBaseballBat } from "./declareBaseballBat";
 
-/** A wooden baseball bat with its own grip and barrel contact. */
+/** Draw and compile one of the four measured baseball bats. */
 export function createBaseballBatArchetype(
-  params: Omit<AutoMovieArchetypeBaseballBat.IParams, "model"> & Pick<AutoMovieArchetypeClub.IParams, "model"> = {},
+  params: Omit<AutoMovieArchetypeBaseballBat.IParams, "model"> &
+    Pick<AutoMovieArchetypeClub.IParams, "model"> = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeBaseballBat.Affordance,
   AutoMovieArchetypeBaseballBat.Dimension
 > {
-  const admitted = drawClubBuild("bat", params, seed, "baseball bat", "wood");
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length!;
-  const thick: number = d.diameter! / 2;
-
-  const wood: string = "#c9a36b";
-  function rod(id: string, radius: number, from: number, to: number): void {
-    builder.rod(
-      id,
-      radius,
-      AutoMovieCoreVector3.create(0, from, 0),
-      AutoMovieCoreVector3.create(0, to, 0),
-      {
-        color: wood,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "club",
+    units: CLUB_BUILD_UNITS,
+    seed,
+    fixed: params,
+    bands: CLUB_BUILD_BANDS.bat,
+    choices: {
+      model: {
+        value: params.model,
+        options: {
+          s154: { figures: CLUB_BUILD_MODELS.bat.s154 },
+          s155: { figures: CLUB_BUILD_MODELS.bat.s155 },
+          t153: { figures: CLUB_BUILD_MODELS.bat.t153 },
+          t156: { figures: CLUB_BUILD_MODELS.bat.t156 },
+        },
       },
-    );
-  }
-
-  const slim: number = d.handleDiameter! / 2;
-  const handle: number = 0.3 * length;
-  const barrel: number = length - CLUB_BUILD_BARREL;
-  const step: number = (barrel - handle) / 3;
-  rod("knob", CLUB_BUILD_KNOB / 2, 0, CLUB_BUILD_KNOB_LENGTH);
-  rod("handle", slim, CLUB_BUILD_KNOB_LENGTH, handle);
-  for (let k: number = 0; k < 3; k++)
-    rod(
-      `taper-${k + 1}`,
-      slim + ((thick - slim) * (k + 1)) / 4,
-      handle + k * step,
-      handle + (k + 1) * step,
-    );
-  rod("barrel", thick, barrel, length);
-
-  // The grasp begins at the top of the knob and ends before the first taper step.
-  const span: number = Math.min(
-    CLUB_BUILD_HANDS,
-    handle - CLUB_BUILD_KNOB_LENGTH,
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareBaseballBat(dimensions.value, params.id),
   );
-  const middle: number = CLUB_BUILD_KNOB_LENGTH + span / 2;
-  contactsClubBuild(
-    builder.affordance.bind(builder),
-    length,
-    thick,
-    slim,
-    middle,
-    span,
-    "two-hand",
-  );
-  for (const grip of splitTwoHandGrip(middle, span, 2 * slim, true))
-    builder.affordance(grip);
-  return { success: true, value: builder.build(d.mass!) };
 }

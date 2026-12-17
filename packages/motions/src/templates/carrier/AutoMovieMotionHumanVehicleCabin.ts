@@ -9,8 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { vehicleCabinDrive } from "../../internal/vehicle-cabin/vehicleCabinDrive";
-import { vehicleCabinPilot } from "../../internal/vehicle-cabin/vehicleCabinPilot";
+import { operateCabin } from "../../internal/vehicle-cabin/operateCabin";
 
 /** Seated performances that combine a live primary control and one lever stroke. */
 export namespace AutoMovieMotionHumanVehicleCabin {
@@ -100,8 +99,6 @@ export namespace AutoMovieMotionHumanVehicleCabin {
    * 8bcb7986fa6b08727bac7d1db32920af445bf508, scene/3d/physics/vehicle_body_3d.cpp).
    * The selector's drive is published on the action clock.
    *
-   * @throws {Error} For an incompatible entry, a
-   *   nonpositive phase, an unreachable contact or unavailable lever travel.
    * @mechanics delegated
    */
   export function drive(
@@ -111,7 +108,14 @@ export namespace AutoMovieMotionHumanVehicleCabin {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return vehicleCabinDrive(context);
+    const { wheel, mirror, selector }: IDrive = context.params;
+    return operateCabin(context, {
+      control: wheel,
+      checked: mirror,
+      lever: selector,
+      scan: "mirrorCheck",
+      stroke: "shiftGear",
+    });
   }
 
   /**
@@ -123,8 +127,6 @@ export namespace AutoMovieMotionHumanVehicleCabin {
    * `adjustThrottle` to `recover`; the primary grip stays through recovery.
    * Supply pedal sites on the aircraft's motion for both feet.
    *
-   * @throws {Error} For an incompatible entry, a
-   *   nonpositive phase, an unreachable contact or unavailable lever travel.
    * @mechanics delegated
    */
   export function pilot(
@@ -134,6 +136,13 @@ export namespace AutoMovieMotionHumanVehicleCabin {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return vehicleCabinPilot(context);
+    const { yoke, instrument, throttle }: IPilot = context.params;
+    return operateCabin(context, {
+      control: yoke,
+      checked: instrument,
+      lever: throttle,
+      scan: "instrumentScan",
+      stroke: "adjustThrottle",
+    });
   }
 }

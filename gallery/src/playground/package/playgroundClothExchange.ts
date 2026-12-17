@@ -12,6 +12,7 @@ import type {
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionCloth } from "@automovie/motions";
@@ -43,7 +44,9 @@ export function playgroundClothExchange(
       "The cloth exchange needs a stock towel panel.",
       "Place a createCloth towel as the cloth subject.",
     );
-  const record = textile.model.record as AutoMovieArchetypeCloth.IRecord;
+  const { width, length, arealMass } = textile.model
+    .dimensions as Readonly<Record<AutoMovieArchetypeCloth.Dimension, number>>;
+  const panel: IAutoMovieTransform = textile.model.parts.find(({ id }) => id === "panel")!.transform!;
   const model = fixture.model;
   const tip = model.parts.find((part) => part.id === "ornament");
   if (tip?.geometry.type !== "primitive" || tip.geometry.shape.type !== "capsule" ||
@@ -75,7 +78,7 @@ export function playgroundClothExchange(
   };
   const fabric: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
     playgroundEntityLaw.placement(cloth),
-  )({ position: record.panel.translation, rotation: record.panel.rotation });
+  )({ position: panel.translation, rotation: panel.rotation });
   const place = AutoMovieCoreRigidTransform.preparePoint(fabric);
   const columns: number = 9;
   const rows: number = 11;
@@ -87,7 +90,7 @@ export function playgroundClothExchange(
       const u: number = column / (columns - 1);
       const v: number = row / (rows - 1);
       const point: IAutoMovieVector3 = place({
-        x: (u - 0.5) * record.width, y: 0, z: (v - 0.5) * record.length,
+        x: (u - 0.5) * width, y: 0, z: (v - 0.5) * length,
       });
       rest.push(point.x, point.y, point.z);
       uvs.push(u, v);
@@ -100,7 +103,7 @@ export function playgroundClothExchange(
   const domain: IAutoMovieIndexedSoftCloth = {
     type: "indexed-cloth", version: 1, id: cloth.subject, units: "meter",
     rest, indices, uvs,
-    mass: new Array<number>(rows * columns).fill(record.width * record.length * record.arealMass / (rows * columns)),
+    mass: new Array<number>(rows * columns).fill(width * length * arealMass / (rows * columns)),
     anchors: [], states: [], colliders: [], wind: null, selfCollision: false,
     solver: {
       fixedStepDuration, maxSteps, iterations: 6, referenceSpeed: 1.2,

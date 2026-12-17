@@ -1,13 +1,14 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCue } from "../../sport/equipment/AutoMovieArchetypeCue";
 import { CUE_LENGTH_SOURCE } from "./CUE_LENGTH_SOURCE";
 import { CUE_WEIGHT_SOURCE } from "./CUE_WEIGHT_SOURCE";
 
 /** The band of each cue dimension no butt or shaft gives. */
 export const CUE_BANDS: Readonly<
-  Record<Exclude<AutoMovieArchetypeCue.Dimension, "butt" | "tip">, IAutoMovieArchetypeBand>
+  Record<Exclude<AutoMovieArchetypeCue.Dimension, "butt" | "tip">, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     58 * AutoMovieArchetypeUnits.INCH,

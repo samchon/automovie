@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDinghy } from "../../vehicles/water/AutoMovieArchetypeDinghy";
 
 /** Units of fixed reference dimensions. */
 export const DINGHY_UNITS: Readonly<
-  Record<AutoMovieArchetypeDinghy.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeDinghy.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   beam: "m",

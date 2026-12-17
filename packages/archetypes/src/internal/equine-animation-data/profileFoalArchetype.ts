@@ -20,7 +20,6 @@ export function profileFoalArchetype(
   ): readonly [number, number, number, number] {
     return [bones[0], bones[1], bones[2] * distal, bones[3] * distal];
   }
-  const girth: number = withers * FOAL_GIRTH_RATIO;
   return {
     archetype: HORSE_PROFILE.archetype,
     names: { saddle: "foal", harness: "foal", both: "foal", pack: "foal" },
@@ -29,8 +28,8 @@ export function profileFoalArchetype(
       stirrupWidth: HORSE_BANDS.stirrupWidth,
       breechingDrop: HORSE_BANDS.breechingDrop,
     },
-    figures: { withersHeight: withers, girth },
-    girth: (): number => girth,
+    figures: { withersHeight: withers },
+    girth: FOAL_GIRTH_RATIO,
     body: {
       ...HORSE_BODY,
       lengths: {

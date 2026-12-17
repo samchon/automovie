@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeFrame, AutoMovieArchetypePuttingGreen } from "@automovie/archetypes";
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieArchetypePuttingGreen } from "@automovie/archetypes";
+import { AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanPropFlight, IAutoMovieVector3 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
@@ -106,7 +106,7 @@ function contact(
   assert(diameter !== undefined && diameter > 0, `${flight.prop} has no diameter`);
   const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     working.translation,
-    AutoMovieArchetypeFrame.axis(working, "y"),
+    AutoMovieCoreTransform.axis(working, "y"),
     diameter / 2,
   );
   const gap: number = AutoMovieCoreVector3.distance(tangent, ball.pose.translation);

@@ -2,6 +2,7 @@ import type { IAutoMoviePeriodicCubic } from "@automovie/interface";
 
 import type { IOutwardInterval } from "../outward-interval/IOutwardInterval";
 import { encloseOutwardInterval } from "../outward-interval/encloseOutwardInterval";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { enclosePeriodicCubicSpan } from "./enclosePeriodicCubicSpan";
 import { periodicCubicCell } from "./periodicCubicCell";
 
@@ -16,7 +17,7 @@ export function createPeriodicCubic(
   const h: number = (2 * Math.PI) / m;
   /** Read value `j`, wrapped periodically. */
   function y(j: number): number {
-    return values[((j % m) + m) % m]!;
+    return values[positiveModulo(j, m)]!;
   }
   const right: number[] = values.map(
     (_: number, j: number): number =>
@@ -31,7 +32,7 @@ export function createPeriodicCubic(
 
   /** Read the value at a phase, through its rounded phase cell. */
   function at(psi: number): number {
-    const x: number = ((psi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    const x: number = positiveModulo(psi, 2 * Math.PI);
     const j: number = Math.min(m - 1, Math.floor(x / h));
     const t: number = x - j * h;
     const [a, b]: [number, number] = [M[j]!, M[(j + 1) % m]!];

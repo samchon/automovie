@@ -23,8 +23,10 @@ export function declareEverydayBalance<Instant extends string>(
         by: by ?? action.by,
         ...(weight === undefined ? {} : { weight }),
         ...(ramp === undefined ? {} : { ramp }),
-        start: from ?? action.start,
-        end: to ?? action.end,
+        start: action.start,
+        end: action.end,
+        ...(from === undefined ? {} : { from }),
+        ...(to === undefined ? {} : { to }),
       },
     },
   ];

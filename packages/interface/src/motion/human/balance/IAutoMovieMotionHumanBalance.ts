@@ -81,10 +81,14 @@ export namespace IAutoMovieMotionHumanBalance {
     weight?: number;
     /** The blends inside the window; the phases' default ramps when absent. */
     ramp?: IRamp;
-    /** The instant the balance is first kept, or the author's bound. */
-    start: Instant | IAutoMovieMotionHumanBalance.IBound;
-    /** The instant it is last kept, or the author's bound. */
-    end: Instant | IAutoMovieMotionHumanBalance.IBound;
+    /** The instant the balance is first kept. */
+    start: Instant;
+    /** The instant it is last kept. */
+    end: Instant;
+    /** The author's bound in place of `start`; none when absent. */
+    from?: IBound;
+    /** The author's bound in place of `end`; none when absent. */
+    to?: IBound;
   }
 
   /** A force leaned into. */

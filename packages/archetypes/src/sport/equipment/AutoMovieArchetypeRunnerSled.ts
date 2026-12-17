@@ -1,5 +1,6 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { RUNNER_SLED_BAR } from "../../internal/sport-implements/RUNNER_SLED_BAR";
 import { RUNNER_SLED_DECK } from "../../internal/sport-implements/RUNNER_SLED_DECK";
 import { RUNNER_SLED_INSET } from "../../internal/sport-implements/RUNNER_SLED_INSET";
@@ -80,7 +81,7 @@ export namespace AutoMovieArchetypeRunnerSled {
 
   /** Each dimension's unit, which any model's figure for it shares. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = RUNNER_SLED_UNITS;
 
   /**

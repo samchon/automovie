@@ -1,11 +1,13 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+
 export function unionArcs(
   arcs: readonly IAutoMovieSwivelArcs.IArc[],
 ): IAutoMovieSwivelArcs.IArc[] | "all" {
   const pieces: IAutoMovieSwivelArcs.IArc[] = [];
   for (const arc of arcs) {
-    const from: number = arc.from - 360 * Math.floor(arc.from / 360);
+    const from: number = positiveModulo(arc.from, 360);
     for (const turn of [-360, 0, 360])
       pieces.push({
         from: from + turn,

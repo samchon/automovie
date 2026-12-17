@@ -1,6 +1,5 @@
-import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
-  IAutoMovieArticulatedRigReader,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionInterval,
@@ -11,13 +10,14 @@ import type {
 import type { IMovementRoot } from "../IMovementRoot";
 import type { MovementError } from "../MovementError";
 import type { MovementResult } from "../MovementResult";
-import { locateMovementFindings } from "../locateMovementFindings";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementMove } from "./IMovementMove";
 import type { IMovementTravel } from "./IMovementTravel";
 import { prepareBandTravel } from "./prepareBandTravel";
 import { prepareCarriedTravel } from "./prepareCarriedTravel";
 import { prepareDriveTravel } from "./prepareDriveTravel";
+import { prepareMovementReach } from "./prepareMovementReach";
+import { type IMovementReader, prepareMovementReader } from "./prepareMovementReader";
 import { type IMovementRig, prepareMovementRig } from "./prepareMovementRig";
 import { prepareRateTravel } from "./prepareRateTravel";
 import { prepareRollTravel } from "./prepareRollTravel";
@@ -27,15 +27,7 @@ import { prepareSwingTravel } from "./prepareSwingTravel";
 import { prepareTrailTravel } from "./prepareTrailTravel";
 import { prepareWaveTravel } from "./prepareWaveTravel";
 import { prepareWingsTravel } from "./prepareWingsTravel";
-
-/**
- * How closely a joint's next move must begin at the value its last one left.
- * Every profile lands on its end value to rounding.
- */
-const JOIN: number = 1e-9;
-
-/** Poses read between consecutive ends of the moves. */
-const GRID: number = 32;
+import { type IMovementJointsRefusal, proveMovementJoints } from "./proveMovementJoints";
 
 /** Every joint an entity drives, and what its travels publish. */
 export interface IMovementTravels {
@@ -62,10 +54,9 @@ export interface IMovementTravels {
  * Prepare every joint an entity drives.
  *
  * Each declared travel has its own service. The joints are then read together,
- * because a rig's limits, couplings and interlocks bind the whole pose. A joint
- * whose values stay within its limit needs no reading. Otherwise the rig reads
- * the pose between the moves' ends, and a pose it refuses leaves the motion up to
- * the last pose it admitted.
+ * because a rig's limits, couplings and interlocks bind the whole pose
+ * (`proveMovementJoints`). A rig that cannot play them all keeps the motion up to
+ * the last second it is proven at.
  *
  * @param movement The moved entity and its travels.
  * @param root The root's prepared motion.
@@ -108,11 +99,10 @@ export function prepareMovementTravels(
     };
 
   instants.sort((a, b): number => a.time - b.time);
-  const moves: IMovementMove[] = [...lists.values()].flat();
-  for (const move of moves)
+  for (const move of [...lists.values()].flat())
     if (move.start !== -Infinity || move.end !== Infinity) spans.push(move);
-  const readers: ReadonlyMap<string, (t: number) => number> = new Map(
-    [...lists].map(([link, list]) => [link, prepareReader(list)]),
+  const readers: ReadonlyMap<string, IMovementReader> = new Map(
+    [...lists].map(([link, list]) => [link, prepareMovementReader(list)]),
   );
   const joined: IMovementTravels = {
     span:
@@ -127,16 +117,19 @@ export function prepareMovementTravels(
     lead,
     parts,
     values: (t: number): Readonly<Record<string, number>> =>
-      Object.fromEntries([...readers].map(([link, read]) => [link, read(t)])),
+      Object.fromEntries([...readers].map(([link, { at }]) => [link, at(t)])),
   };
-  const checked: ReturnType<typeof check> = check();
+  const checked: IMovementJointsRefusal | undefined =
+    entity === undefined || readers.size === 0
+      ? undefined
+      : proveMovementJoints(entity, rig, lists, readers, joined.span?.start ?? start);
   if (checked === undefined)
     return {
       success: true,
       value: joined,
       ...(warnings.length === 0 ? {} : { warnings }),
     };
-  const { until, findings }: NonNullable<ReturnType<typeof check>> = checked;
+  const { until, findings }: IMovementJointsRefusal = checked;
   return {
     success: false,
     errors: findings,
@@ -170,17 +163,8 @@ export function prepareMovementTravels(
         return prepareDriveTravel(travel, path, rig, instants);
       case "rate":
         return prepareRateTravel(travel, path, rig, root, span);
-      case "roll": {
-        const list: readonly IMovementMove[] = lists.get(travel.along) ?? [];
-        return prepareRollTravel(
-          travel,
-          path,
-          rig,
-          instants,
-          list,
-          list.length === 0 ? (): number => 0 : prepareReader(list),
-        );
-      }
+      case "roll":
+        return prepareRollTravel(travel, path, rig, instants, lists.get(travel.along) ?? []);
       case "stride":
         return prepareStrideTravel(travel, path, rig);
       case "sway":
@@ -201,9 +185,10 @@ export function prepareMovementTravels(
     const path: string = "$input.course.boom";
     const joint = rig.joint(link, ["revolute", "continuous"], path);
     if (!joint.success) return joint;
-    const { boom }: IMovementRoot = root;
-    const still: boolean = root.span === null;
-    const angle: number = -boom!(start);
+    const { boom, span: turn }: IMovementRoot = root;
+    const at = (t: number): number => -boom!(t);
+    const begin: number = turn?.start ?? -Infinity;
+    const end: number = turn?.end ?? Infinity;
     return {
       success: true,
       value: {
@@ -211,14 +196,19 @@ export function prepareMovementTravels(
           {
             link,
             path,
-            start: root.span?.start ?? -Infinity,
-            end: root.span?.end ?? Infinity,
-            settled: root.span?.end ?? Infinity,
-            // While it crosses, its angle is known only to be one.
-            range: still
-              ? { minimum: angle, maximum: angle }
-              : { minimum: -180, maximum: 180 },
-            at: (t: number): number => -boom!(t),
+            start: begin,
+            end,
+            settled: end,
+            at,
+            // It swings in to the centreline and out again on the other side.
+            reach: prepareMovementReach(
+              at,
+              begin,
+              end,
+              root.instants
+                .filter(({ name }): boolean => name === "boom crosses")
+                .map(({ time }): number => time),
+            ),
           },
         ],
       },
@@ -271,13 +261,23 @@ export function prepareMovementTravels(
       ).errors[0];
     const left: number = last.at(last.end);
     const first: number = next.at(next.start);
-    if (Math.abs(first - left) > JOIN * Math.max(1, Math.abs(left)))
+    const slides: boolean = rig.bones.get(link)!.joint.type === "prismatic";
+    // A smaller step is finer than a frame resolves.
+    const step: number = slides
+      ? AutoMovieCoreFilmTolerance.REFINEMENT
+      : AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
+    if (!(Math.abs(first - left) <= step))
       return refuseMovement(
         {
           kind: "range",
           path,
           value: first,
-          feasible: { kind: "range", minimum: left, maximum: left, unit: "" },
+          feasible: {
+            kind: "range",
+            minimum: left - step,
+            maximum: left + step,
+            unit: slides ? "m" : "deg",
+          },
           expected: "the value the link's last move ends at",
           reason: `${link} would jump from ${left} to ${first}.`,
           fix: "Begin each move at the value the one before it ends at.",
@@ -287,98 +287,4 @@ export function prepareMovementTravels(
       ).errors[0];
     return undefined;
   }
-
-  /** Read the whole rig where no move proves its own range. */
-  function check():
-    | { readonly until: number | undefined; readonly findings: readonly MovementError[] }
-    | undefined {
-    const { reader }: IMovementRig = rig;
-    if (reader === undefined || moves.length === 0) return undefined;
-    let proven: boolean = true;
-    for (const { joint } of rig.bones.values())
-      if (
-        joint.type !== "fixed" &&
-        joint.type !== "spherical" &&
-        (joint.coupling !== undefined || joint.interlock !== undefined)
-      )
-        proven = false;
-    for (const { link, path, start, end, range } of moves) {
-      const joint = rig.bones.get(link)!.joint;
-      if (range === null || !(joint.type === "revolute" || joint.type === "prismatic"))
-        continue;
-      const { min, max } = joint.limit;
-      if (range.minimum >= min && range.maximum <= max) continue;
-      proven = false;
-      // A move without a clock passes through its whole range.
-      if (start === -Infinity && end === Infinity)
-        return {
-          until: undefined,
-          findings: refuseMovement(
-            {
-              kind: "rom",
-              path,
-              value: range.minimum < min ? range.minimum : range.maximum,
-              feasible: {
-                kind: "range",
-                minimum: min,
-                maximum: max,
-                unit: joint.type === "revolute" ? "deg" : "m",
-              },
-              expected: "values within the joint's limit",
-              reason: `The travel leaves the range of ${link}.`,
-              fix: "Keep the travel within the joint's limit.",
-              location,
-            },
-            null,
-          ).errors,
-        };
-    }
-    const order: number[] = reader.bones.flatMap((bone, at): number[] =>
-      readers.has(bone) ? [at] : [],
-    );
-    const demand: IAutoMovieArticulatedRigReader.IDemand = reader.demand([]);
-    const opening: number = joined.span?.start ?? start;
-    const ends: number[] = [
-      ...new Set(
-        proven
-          ? [opening]
-          : [opening, ...moves.flatMap(({ start, settled }): number[] => [start, settled])],
-      ),
-    ]
-      .filter(Number.isFinite)
-      .sort((a, b): number => a - b);
-    let until: number | undefined;
-    for (const [k, from] of ends.entries()) {
-      const to: number = ends[k + 1] ?? from;
-      const pieces: number = to > from ? GRID : 1;
-      for (let step: number = 0; step < pieces; ++step) {
-        const t: number = from + ((to - from) * step) / pieces;
-        const read: IAutoMovieArticulatedRigReader.IScalarResult =
-          locateMovementFindings(
-            demand.read(
-              undefined,
-              undefined,
-              reader.bones.map((bone): number | undefined => readers.get(bone)?.(t)),
-              order,
-            ),
-            "$input",
-            { ...location, filmTime: t },
-          );
-        if (!read.success) return { until, findings: read.errors };
-        until = t;
-      }
-    }
-    return undefined;
-  }
-}
-
-/** Read the move a joint is on: the last that has begun, or its first. */
-function prepareReader(list: readonly IMovementMove[]): (t: number) => number {
-  const first: IMovementMove = list[0]!;
-  if (list.length === 1) return first.at;
-  const after: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
-    list.length,
-    (i: number): number => list[i]!.start,
-  );
-  return (t: number): number => (list[after(t) - 1] ?? first).at(t);
 }

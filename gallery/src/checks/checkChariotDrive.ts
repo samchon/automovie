@@ -4,7 +4,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
+import { AutoMovieMotionHumanSignature, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import { SCENE_CHARIOT_DRIVE } from "../scenes/data/SCENE_CHARIOT_DRIVE";
@@ -23,9 +23,9 @@ export const checkChariotDrive: checkSceneTakes.IReader = {
       performance.performers.find(({ subject }) => subject === "driver");
     assert(driver);
     const pose: ReturnType<typeof performance.bones> = performance.bones("driver");
-    const sockets: ReturnType<typeof AutoMovieMotionHumanFoot.prepareDisplayedSockets>[] =
+    const sockets: ReturnType<typeof AutoMovieMotionHumanSignature.prepareFootSockets>[] =
       (["left", "right"] as const).map((side) =>
-        AutoMovieMotionHumanFoot.prepareDisplayedSockets(driver.body, side),
+        AutoMovieMotionHumanSignature.prepareFootSockets(driver.body, side),
       );
     const horses: ReturnType<typeof performance.prop>[] =
       ["near", "off"].map((id: string) => performance.prop(id));

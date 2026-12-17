@@ -48,6 +48,29 @@ test("a step too short to reach the gap points straight out, and a clear one is 
   assert.equal(clearHumanHairStep(SPHERE, place(0.107, 0), free, LENGTH, GAP), free);
 });
 
+test("an end between its least distance and its gap stays, and a nearer one moves out to the gap", (): void => {
+  const gap: number = 0.0032;
+  const least: number = 0.0028;
+  const from: AutoMovieVector3Tuple = place(0.104, 0);
+  /** A step that ends at one clearance over the skin. */
+  function ended(clearance: number): AutoMovieVector3Tuple {
+    const away: number = RADIUS + clearance;
+    const height: number = (0.104 * 0.104 + away * away - LENGTH * LENGTH) / (2 * 0.104);
+    return place(height, Math.sqrt(away * away - height * height));
+  }
+  for (const clearance of [0.003, 0.00281]) {
+    const to: AutoMovieVector3Tuple = ended(clearance);
+    assert.equal(clearHumanHairStep(SPHERE, from, to, LENGTH, gap, least), to);
+    // Without a lower limit the same end moves.
+    assert.ok(Vector.distance(clearHumanHairStep(SPHERE, from, to, LENGTH, gap), to) > 1e-4);
+  }
+  for (const clearance of [0.00279, 0.001]) {
+    const end: AutoMovieVector3Tuple = clearHumanHairStep(SPHERE, from, ended(clearance), LENGTH, gap, least);
+    assert.ok(Math.abs(Vector.distance(end, CENTRE) - RADIUS - gap) < 1e-12);
+    assert.ok(Math.abs(Vector.distance(end, from) - LENGTH) < 1e-12);
+  }
+});
+
 test("skin that stands farther out along the turned end is cleared too", (): void => {
   // The head widens by a tenth of the sideways reach, as a brow or an ear root does.
   const widening: ICranium = {

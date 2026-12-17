@@ -2,13 +2,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanTouchSite,
-  IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { strikeTarget } from "../striking-actions/strikeTarget";
-import { admitHumanTouchSite } from "./admitHumanTouchSite";
 
 /** Name the place on the target that one hand lands on. */
 export function locateTouch(
@@ -18,16 +16,15 @@ export function locateTouch(
 ): IAutoMovieMotionFrameTarget {
   const of: IAutoMovieMotionFrameTarget = strikeTarget(target);
   if (site === undefined) return of;
-  const placed: IAutoMovieMotionHumanTouchSiteSite = admitHumanTouchSite(site);
-  switch (placed.type) {
+  switch (site.type) {
     case "along":
-      return of.type === "site" ? { ...of, along: placed.along } : of;
+      return of.type === "site" ? { ...of, along: site.along } : of;
     case "draw":
       // Each component of a point drawn evenly over a disc deviates by half its radius.
       return AutoMovieMotionHumanVariation.offset(of, {
         key: "touch.site",
-        deviation: placed.draw / 2,
-        bound: placed.draw,
+        deviation: site.draw / 2,
+        bound: site.draw,
         dimensions: 2,
       });
     case "reach":
@@ -36,7 +33,7 @@ export function locateTouch(
         of,
         placement: {
           type: "nearest",
-          radius: placed.within,
+          radius: site.within,
           toward: { type: "link", link: `${side}UpperArm` },
         },
       };
@@ -46,8 +43,8 @@ export function locateTouch(
         of,
         placement: {
           type: "offset",
-          up: placed.up ?? 0,
-          out: placed.out ?? 0,
+          up: site.up ?? 0,
+          out: site.out ?? 0,
         },
       };
   }

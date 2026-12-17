@@ -1,10 +1,8 @@
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { UMBRELLA_RUNNER_OPEN } from "../../internal/handheld-accessories/UMBRELLA_RUNNER_OPEN";
 import { UMBRELLA_RUNNER_RIBS } from "../../internal/handheld-accessories/UMBRELLA_RUNNER_RIBS";
 import { UMBRELLA_RUNNER_STEP } from "../../internal/handheld-accessories/UMBRELLA_RUNNER_STEP";
 import { UMBRELLA_RUNNER_STRETCHER } from "../../internal/handheld-accessories/UMBRELLA_RUNNER_STRETCHER";
 import { UMBRELLA_RUNNER_STRETCHER_AT } from "../../internal/handheld-accessories/UMBRELLA_RUNNER_STRETCHER_AT";
-import { furlUmbrellaRunnerArchetype } from "../../internal/handheld-accessories/furlUmbrellaRunnerArchetype";
 
 /**
  * A stick umbrella's opening mechanism: the runner sliding up the shaft and the
@@ -12,11 +10,9 @@ import { furlUmbrellaRunnerArchetype } from "../../internal/handheld-accessories
  *
  * Each rib hangs from the top notch at the shaft's top; a stretcher joins a
  * point `STRETCHER_AT` of the way down the rib to the runner. With the rib at
- * `phi` from hanging straight down, the runner stands `a cos(phi) + sqrt(k^2 -
- * a^2 sin^2(phi))` below the notch, by the triangle of rib, stretcher and shaft
- * (`a` the rib's joint, `k` the stretcher), so pushing the runner up the shaft
- * swings every rib out together. A rib's opening follows the runner's travel
- * through that relation, tabled every `STEP` degrees. Open, the ribs stand
+ * `phi` from hanging straight down, the triangle of rib, stretcher and shaft
+ * fixes the runner's place, so pushing it up the shaft swings every rib out
+ * together, tabled every `STEP` degrees. Open, the ribs stand
  * `OPEN` degrees from hanging, and their length makes the canopy's span the
  * model's open diameter, so the canopy's size follows the runner: its radius is
  * the rib's length times `sin(phi)`.
@@ -61,19 +57,4 @@ export namespace AutoMovieArchetypeUmbrellaRunner {
    *   degrees, so every rib opens together as the runner rises.
    */
   export type Affordance = "runner" | Rib;
-
-  /**
-   * Add the runner and the furled ribs to a closed umbrella.
-   *
-   * @param builder The umbrella's builder.
-   * @param length The closed length: the notch stands at the shaft's top.
-   * @param canopy The open canopy's diameter, metres.
-   */
-  export function furl<Id extends string, D extends string>(
-    builder: AutoMovieArchetypeBuilder<Affordance | Id, D>,
-    length: number,
-    canopy: number,
-  ): void {
-    return furlUmbrellaRunnerArchetype<Id, D>(builder, length, canopy);
-  }
 }

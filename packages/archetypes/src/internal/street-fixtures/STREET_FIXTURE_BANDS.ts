@@ -1,7 +1,8 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { STREET_FIXTURE_BOLLARD } from "./STREET_FIXTURE_BOLLARD";
 import { STREET_FIXTURE_BRIMAR } from "./STREET_FIXTURE_BRIMAR";
 import { STREET_FIXTURE_DARLING } from "./STREET_FIXTURE_DARLING";
@@ -23,7 +24,7 @@ export const STREET_FIXTURE_BANDS: Readonly<
       Partial<
         Record<
           AutoMovieArchetypeStreetFixture.Dimension,
-          IAutoMovieArchetypeBand
+          IAutoMovieModelBand
         >
       >
     >

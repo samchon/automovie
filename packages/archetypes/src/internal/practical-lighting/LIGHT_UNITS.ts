@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
 
 /** Common units for the saved practical-light measurement tables. */
 export const LIGHT_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeLight.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeLight.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   diameter: "m",

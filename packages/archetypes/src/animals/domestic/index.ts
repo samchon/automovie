@@ -6,8 +6,5 @@ export * from "./AutoMovieArchetypeOx";
 export * from "./AutoMovieArchetypeQuadruped";
 export * from "./AutoMovieArchetypeQuadrupedBody";
 export * from "./AutoMovieArchetypeQuadrupedEars";
-export * from "./AutoMovieArchetypeQuadrupedEntity";
 export * from "./AutoMovieArchetypeQuadrupedEquipment";
-export * from "./AutoMovieArchetypeQuadrupedHeadAttachment";
 export * from "./AutoMovieArchetypeQuadrupedLead";
-export * from "./AutoMovieArchetypeQuadrupedSkeleton";

@@ -14,7 +14,7 @@ export function readHumanLayerAnchors(
           source,
           cues,
         }: IAutoMovieMotionHumanPerformanceState.ILayerState): string[] =>
-          source.type === "wholeFilm" ||
+          source.type !== "scheduled" ||
           source.anchor === undefined ||
           cues === undefined ||
           (placed && cues.length === 0)

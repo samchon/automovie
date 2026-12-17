@@ -12,8 +12,11 @@ import type { IAutoMoviePhysicalShape } from "../../../../physics/IAutoMoviePhys
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieIndexedSoftCloth } from "../../../../soft/IAutoMovieIndexedSoftCloth";
 import type { IAutoMovieSoftBodyDomain } from "../../../../soft/IAutoMovieSoftBodyDomain";
+import type { IAutoMovieMotionMovement } from "../../../command/movement/IAutoMovieMotionMovement";
 import type { IAutoMovieMotionHumanObject } from "../../performance/IAutoMovieMotionHumanObject";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
+import type { IAutoMovieMotionHumanSoftCord } from "./IAutoMovieMotionHumanSoftCord";
+import type { IAutoMovieMotionHumanSoftTextile } from "./IAutoMovieMotionHumanSoftTextile";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
 
 /**
@@ -45,6 +48,20 @@ export interface IAutoMovieMotionHumanProp {
    * hand on its wheel) is carried with it.
    */
   motion?: IAutoMovieMotionHumanProp.IMotion;
+
+  /**
+   * The object the prop shows. Its sites, joints, spans and colliders follow
+   * the movement and the performance's articulation state. A prop without one
+   * has only what it lists here.
+   */
+  readonly model?: IAutoMovieMotionHumanObject.IModel;
+
+  /**
+   * The movement that carries the prop and turns its joints, such as a drive, a
+   * gait or a swinging door. No grip carries it meanwhile, and what bears on it
+   * goes with it. It moves by no movement of its own when absent.
+   */
+  readonly movement?: IAutoMovieMotionMovement;
 
   /**
    * A named point in the world at a film second, for a prop whose parts move
@@ -245,8 +262,15 @@ export namespace IAutoMovieMotionHumanProp {
     readonly aidReady?: number;
   }
 
-  /** A grid cloth, model cord or sewn panel solved with a performer's display. */
-  export type ISoftDomain = IAutoMovieSoftBodyDomain | IIndexedSoftCloth;
+  /**
+   * A textile or cord laid from a model, a grid cloth given particle by
+   * particle, or a sewn panel, solved with the performers' display.
+   */
+  export type ISoftDomain =
+    | IAutoMovieMotionHumanSoftTextile
+    | IAutoMovieMotionHumanSoftCord
+    | IAutoMovieSoftBodyDomain
+    | IIndexedSoftCloth;
 
   /** A sewn panel whose boundary cycles can be named by physical vertex. */
   export interface IIndexedSoftCloth extends IAutoMovieIndexedSoftCloth {

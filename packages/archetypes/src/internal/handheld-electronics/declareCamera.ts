@@ -1,0 +1,146 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeCamera } from "../../props/instrument/AutoMovieArchetypeCamera";
+import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
+
+/** How far the lens barrel stands before the body, metres. */
+const BARREL: number = 0.02;
+
+/**
+ * A body with a round grip bar of its own thickness down the photographer's
+ * right, at `-X`, and the lens barrel on its front, 70% of its height across.
+ */
+export function declareCamera(
+  dimensions: IAutoMovieModelDimensions<
+    AutoMovieArchetypeDevice.Dimension,
+    object
+  >,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeCamera.Affordance,
+  AutoMovieArchetypeDevice.Dimension
+> {
+  const { width, height, thickness, mass } = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeDevice.Dimension, number>
+  >;
+  const grip: number = thickness / 2;
+  return {
+    id,
+    name: "compact camera",
+    dimensions,
+    parts: [
+      {
+        id: "body",
+        shape: {
+          type: "box",
+          width: width - 2 * grip,
+          height,
+          depth: thickness,
+        },
+        color: "#2c2f33",
+      },
+      {
+        id: "grip",
+        shape: {
+          type: "strut",
+          radius: grip,
+          from: {
+            part: "body",
+            align: { x: "min", y: "min" },
+            offset: { x: -grip },
+          },
+          to: {
+            part: "body",
+            align: { x: "min", y: "max" },
+            offset: { x: -grip },
+          },
+        },
+        color: "#2c2f33",
+      },
+      {
+        id: "lens",
+        shape: {
+          type: "strut",
+          radius: height * 0.35,
+          from: { part: "body", align: { z: "max" } },
+          to: { part: "body", align: { z: "max" }, offset: { z: BARREL } },
+        },
+        color: "#55595f",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { x: grip } },
+        child: { part: "body", align: { y: "min" } },
+      },
+    ],
+    joints: [
+      {
+        id: "button",
+        kind: "button",
+        at: { part: "grip", align: { y: "max" } },
+        carries: [],
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "grip",
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        aperture: thickness,
+        length: height,
+      },
+      // The thumb on the left side and the index finger underneath brace the
+      // lower outer edge (https://in.canon/en/support/8000009200). The approach
+      // is vertical, so the case's height is the aperture and the frame stands
+      // at mid height. The front half of the edge leaves room for the hand ahead
+      // of the photographer's face.
+      {
+        id: "support",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "body",
+          align: { x: "max" },
+          offset: { z: grip / 2 },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "precision",
+        aperture: height,
+        length: grip,
+      },
+      {
+        id: "lens",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: "lens",
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+      },
+      {
+        id: "screen",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: "body",
+          align: { z: "min" },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
+        },
+        width: width * 0.6,
+        depth: height * 0.8,
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "plastic" },
+  };
+}

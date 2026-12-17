@@ -49,13 +49,18 @@ export function declareRestArm(
                   type: "site",
                   site: side === "left" ? "hipLeft" : "hipRight",
                 },
+                // One habit for both hands, and each hand its own trial of it.
                 yaw:
                   side === "left"
-                    ? AKIMBO_TURN
+                    ? { type: "range", range: AKIMBO_TURN, repeat: 0 }
                     : {
-                        ...AKIMBO_TURN,
-                        novice: -AKIMBO_TURN.novice,
-                        elite: -AKIMBO_TURN.elite,
+                        type: "range",
+                        range: {
+                          ...AKIMBO_TURN,
+                          novice: -AKIMBO_TURN.novice,
+                          elite: -AKIMBO_TURN.elite,
+                        },
+                        repeat: 1,
                       },
               },
               align: "contact",

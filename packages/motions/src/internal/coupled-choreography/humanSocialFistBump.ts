@@ -3,20 +3,16 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouch } from "../../templates/interaction/touch/AutoMovieMotionHumanTouch";
+import { playHighFive } from "../partner-contact/playHighFive";
 
-/**
- * A fist bump, one role of it. The fists stay together 0.1 s, then return in
- * the reach's time (`highFive.REBOUND`, provisional); a friendly greeting
- * between peers.
- */
+/** A fist bump, one role of it; a friendly greeting between peers. */
 export function humanSocialFistBump(
   context: IAutoMovieMotionHumanActionContext<
     IAutoMovieMotionHumanLexiconParams["social"]["fistBump"]
   >,
-): ReturnType<typeof AutoMovieMotionHumanTouch.highFive> {
-  return AutoMovieMotionHumanTouch.highFive({
-    ...context,
-    params: { ...context.params, kind: "fist" },
-  });
+): ReturnType<typeof playHighFive> {
+  return playHighFive(
+    { ...context, params: { ...context.params, kind: "fist" } },
+    "fistBump",
+  );
 }

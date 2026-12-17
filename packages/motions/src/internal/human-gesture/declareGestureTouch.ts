@@ -29,6 +29,7 @@ export function declareGestureTouch(
     type: "reachArm",
     props: {
       side,
+      start: "prepare",
       shape: "flat",
       stages: [
         { type: "goal", goal: first, start: "strokeStart" },

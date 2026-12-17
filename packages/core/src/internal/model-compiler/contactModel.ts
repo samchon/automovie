@@ -15,9 +15,11 @@ import type { IModelContext } from "./IModelContext";
 import type { IModelMember } from "./IModelMember";
 import { attemptModel } from "./attemptModel";
 import { checkModelReferences } from "./checkModelReferences";
+import { coupleModelJoints } from "./couplings/coupleModelJoints";
 import { createModelBall } from "./createModelBall";
 import { findModelMember } from "./findModelMember";
 import { hostModelAnchor } from "./hostModelAnchor";
+import { limitModelJoint } from "./limitModelJoint";
 import { nestModelAffordances } from "./nestModelAffordances";
 import { placeModelAnchor } from "./placeModelAnchor";
 import { completeModelSite } from "./properties/completeModelSite";
@@ -106,11 +108,25 @@ export function contactModel(
         });
         return;
       }
-      const { at: _, carries: __, rides: ___, ...rest } = joint;
+      const {
+        at: _,
+        carries: __,
+        rides: ___,
+        follows: ____,
+        travel: _____,
+        ...rest
+      } = joint;
+      const travel: number | undefined = limitModelJoint(
+        context,
+        { carriers, groups, hosts },
+        joint,
+        frame,
+      );
       own.push(
         publish(
           {
             ...rest,
+            ...(travel === undefined ? {} : { travel }),
             extent: null,
             ...(carried.length === 0 ? {} : { parts: carried }),
           },
@@ -155,6 +171,7 @@ export function contactModel(
           ),
   );
   const affordances: IAutoMovieAffordance[] = [...own, ...nested, ...sites];
+  coupleModelJoints(context, { carriers, groups, hosts }, [...own, ...nested]);
   const joints: ReadonlySet<string> = new Set([
     ...spherical,
     ...affordances

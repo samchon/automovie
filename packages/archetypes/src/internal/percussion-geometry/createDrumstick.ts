@@ -1,9 +1,6 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 
 /**
@@ -14,70 +11,75 @@ import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetyp
  * estimates. `face` is the bead's tangent point on +Z. The grip frame is offset
  * by the same amount, so the line to the face follows the stick and the shaft
  * clears the head when the bead lands.
- *
- * @param params The scene id.
- * @returns A rigid wooden stick with `grip` and `face` contacts.
  */
 export function createDrumstick(
   params: AutoMovieArchetypeInstrument.ICreateDrumstickParams = {},
-): AutoMovieArchetype<"grip" | "face", never> {
+): AutoMovieArchetype.IConstruction<"grip" | "face", never> {
+  const dimensions = AutoMovieCoreModelCompiler.draw<never>({
+    family: "drumstick",
+    units: {},
+  });
+  if (!dimensions.success) return dimensions;
   const length: number = 0.4064;
-  const shaftRadius: number = 0.014351 / 2;
-  const beadRadius: number = 0.009;
-  const bead: number = length - beadRadius;
-  const shoulder: number = 0.8 * length;
+  const diameter: number = 0.014351;
+  const bead: number = 0.009;
   const color: string = "#c58b54";
-  const builder: AutoMovieArchetypeBuilder<"grip" | "face", never> =
-    new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: "drumstick",
-      material: "wood",
-      draw: new AutoMovieArchetypeDrawSession<never>(
-        "drumstick",
-        {},
-        undefined,
-      ),
-    });
-  builder.rod(
-    "shaft",
-    shaftRadius,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, shoulder, 0),
-    { color },
-  );
-  builder.rod(
-    "neck",
-    shaftRadius * 0.55,
-    AutoMovieCoreVector3.create(0, shoulder, 0),
-    AutoMovieCoreVector3.create(0, bead, 0),
-    {
-      color,
-    },
-  );
-  builder.ball("bead", beadRadius, AutoMovieCoreVector3.create(0, bead, 0), {
-    color,
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "drumstick",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "shaft",
+        shape: {
+          type: "strut",
+          radius: diameter / 2,
+          from: { part: null },
+          to: { part: null, offset: { y: 0.8 * length } },
+        },
+        color,
+      },
+      {
+        id: "neck",
+        shape: {
+          type: "strut",
+          radius: (diameter / 2) * 0.55,
+          from: { part: "shaft", align: { y: "max" } },
+          to: { part: "bead" },
+        },
+        color,
+      },
+      { id: "bead", shape: { type: "sphere", radius: bead }, color },
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: length } },
+        child: { part: "bead", align: { y: "max" } },
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        at: {
+          part: "shaft",
+          align: { y: "min" },
+          offset: { y: 0.105, z: bead },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
+        },
+        grip: "power",
+        aperture: diameter,
+      },
+      {
+        id: "face",
+        kind: "surface",
+        at: {
+          part: "bead",
+          align: { z: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
+        },
+      },
+    ],
+    physics: { mass: 0.05, material: "wood" },
   });
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0.105, beadRadius),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 2 * shaftRadius,
-  });
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, bead, beadRadius),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-  });
-  return builder.build(0.05);
 }

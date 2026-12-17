@@ -1,8 +1,10 @@
-import type { IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GATE_BANDS } from "../../internal/building-openings/GATE_BANDS";
 import { GATE_PASSAGES } from "../../internal/building-openings/GATE_PASSAGES";
 import { GATE_UNITS } from "../../internal/building-openings/GATE_UNITS";
@@ -69,7 +71,7 @@ export namespace AutoMovieArchetypeGate {
 
   /** Metres for physical gate dimensions and kilograms for mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = GATE_UNITS;
 
   /**
@@ -94,6 +96,6 @@ export namespace AutoMovieArchetypeGate {
    * selection.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = GATE_BANDS;
 }

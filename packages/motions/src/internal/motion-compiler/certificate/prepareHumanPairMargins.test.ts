@@ -14,9 +14,9 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
-import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -390,7 +390,7 @@ describe("prepareHumanPairMargins", () => {
     pairs: readonly IMotionHumanPair[],
   ): (time: number) => IHumanPairState {
     const { entry } = motionActionContext(body, {});
-    const sample = AutoMovieMotionHumanEvaluator.prepareRead(body, {
+    const sample = evaluatorPrepareRead(body, {
       ...prepareHumanPart({ tracks }),
       end: 1,
       interrupts: {},

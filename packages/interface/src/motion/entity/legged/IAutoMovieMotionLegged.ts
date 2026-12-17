@@ -2,6 +2,7 @@ import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionCycle } from "../../schedule/IAutoMovieMotionCycle";
 import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGround";
 import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
@@ -466,6 +467,15 @@ export namespace IAutoMovieMotionLegged {
 
     /** The feet that step to their turned places, in order. */
     steps: readonly Effector[];
+
+    /**
+     * Most degrees one round of `steps` turns. A larger turn is divided into
+     * equal rounds spread evenly over the time from the key before. One round
+     * when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    round?: number;
   }
 
   /** An effector brought to a point in a posture. */
@@ -473,12 +483,16 @@ export namespace IAutoMovieMotionLegged {
     /** The effector, one of the feet or a site such as the muzzle. */
     effector: Effector;
 
-    /** Metres, in `frame`. */
-    point: IAutoMovieVector3;
+    /**
+     * Metres in `frame`, or a site of another entity, such as a horse's
+     * shoulder. The effector meets a moving site where it is at the key's
+     * instant and follows it while the posture is held.
+     */
+    point: IAutoMovieVector3 | IAutoMovieMotionFrameTargetSite;
 
     /**
      * `rest` reads the point from the effector's standing place in the body's
-     * frame, `world` from the world's origin.
+     * frame, `world` from the world's origin. A site is always in the world.
      */
     frame: "rest" | "world";
   }

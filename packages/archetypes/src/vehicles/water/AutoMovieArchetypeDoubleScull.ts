@@ -1,8 +1,10 @@
-import type { IAutoMovieVehicleHull } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieVehicleHull,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DOUBLE_SCULL_BANDS } from "../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
 import { DOUBLE_SCULL_UNITS } from "../../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../../internal/watercraft-geometry/createDoubleScullArchetype";
@@ -78,52 +80,23 @@ export namespace AutoMovieArchetypeDoubleScull {
     id?: string;
   }
 
-  /** Authored distances and seat timing on the shell's stroke. */
-  export interface IRowing {
-    /** Metres travelled per stroke. */
-    stroke: number;
-    /**
-     * Positive clearance below the lower tip of the recovered blade, in metres.
-     *
-     * @exclusiveMinimum 0
-     */
-    bladeClearance: number;
-    /**
-     * Leg-drive completion as a fraction of the drive, in (0, 1].
-     *
-     * @exclusiveMinimum 0
-     * @maximum 1
-     */
-    driveEnd: number;
-    /**
-     * Start of forward seat travel as a fraction of recovery, in [0, 1).
-     *
-     * @minimum 0
-     * @exclusiveMaximum 1
-     */
-    recoveryStart: number;
-  }
-
   /**
-   * The stock rig's hull, four sculls and two seats for `AutoMovieMotionVehicle.drive`.
-   * The dip angles place the blade's upper root edge at working depth and its
-   * lower tip edge at water level and then at the authored clearance.
+   * The stock rig's hull, four sculls and two sliding seats as
+   * `AutoMovieMotionRowing.scull` reads them.
+   *
    * @param hull The model from {@link create}.
-   * @param params The authored stroke and seat timing.
-   * @returns The vehicle sheet in the model's frame with level reference water at `Y = 0`.
-   * The failure reports these input findings. When the requested clearance is outside the stock dip travel or a distance is invalid.
+   * @returns The vehicle sheet in the model's frame with level reference water
+   *   at `Y = 0`.
    */
   export function vehicle(
     hull: AutoMovieArchetype<Affordance, Dimension>,
-    params: IRowing,
-  ): AutoMovieArchetype.IAdmission<IAutoMovieVehicleHull<Affordance>> {
-    return vehicleDoubleScullArchetype(hull, params);
+  ): IAutoMovieVehicleHull<Affordance> {
+    return vehicleDoubleScullArchetype(hull);
   }
   /** Units of the fixed reference dimensions. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = DOUBLE_SCULL_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    DOUBLE_SCULL_UNITS;
   /** Fixed hull and oar dimensions and the mass including four sculls. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     DOUBLE_SCULL_BANDS;
 }

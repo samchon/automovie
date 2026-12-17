@@ -83,6 +83,11 @@ export namespace AutoMovieRenderVideo {
    * observe completed writes and a partial scene audit after interrupted
    * drawing. A partial audit counts only observations on the output grid it
    * actually visited. File retention belongs to the host.
+   *
+   * A completed video carries one warning for each picture that stays unchanged
+   * for two seconds or longer, with its frames and seconds. The cause is
+   * reported as unknown, because a held beat, a subject outside the frame and a
+   * stalled drawing give the same pictures.
    */
   export function renderDrawnVideo(
     props: IAutoMovieRenderDrawnVideoProps,

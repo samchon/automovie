@@ -56,17 +56,8 @@ export interface IHumanSkinPreparationSpec {
   /** Optional registered jaw observations in the realized mouth's figure frame. */
   jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
 
-  /** Skinning blend method, as `IPrepareHumanSkinOptions.method`. */
-  method?: "linear" | "dual-quaternion";
-
-  /** Include shape-scaled joint-driven corrective morph targets. */
-  correctives?: boolean;
-
   /** Bake and resolve skin contact. */
   contact?: boolean;
-
-  /** Transfer SOMA-X's body weights onto its twist helpers. */
-  bodyRig?: boolean;
 
   /**
    * Include the F64 material-coordinate chart in the encoded archive.

@@ -1,129 +1,75 @@
-import {
-  AutoMovieCoreMath,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieModel,
-  IAutoMovieModelPart,
-  IAutoMovieTrackPath,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
+  IAutoMovieModelElement,
+  IAutoMovieModelSite,
+  IAutoMovieTrackedRide,
 } from "@automovie/interface";
 
-/**
- * Sweep two solid rail profiles through the same frames the carrier reads.
- *
- * @param id Scoped static rail model id.
- * @param path Admitted local path with ordered stations.
- * @param gauge Rail midpoint separation, in metres.
- * @returns One generated model with two indexed rail strips.
- */
-export function createTrackedRails(
-  id: string,
-  path: IAutoMovieTrackPath.IPrepared,
-  gauge: number,
-): IAutoMovieModel {
-  const stations: readonly number[] = path.closed
-    ? path.stations.slice(0, -1)
-    : path.stations;
-  const frames: IAutoMovieTransform[] = stations.map(
-    (distance: number): IAutoMovieTransform => path.frame(distance),
-  );
-  const parts: IAutoMovieModelPart[] = [-gauge / 2, gauge / 2].map(
-    (offset: number, rail: number): IAutoMovieModelPart => {
-      const positions: number[] = [];
-      const indices: number[] = [];
-      for (const frame of frames)
-        for (const [x, y] of PROFILE) {
-          const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-            frame.translation,
-            AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
-              x: x + offset,
-              y,
-              z: 0,
-            }),
-          );
-          positions.push(point.x, point.y, point.z);
-        }
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-      const spans: number = path.closed ? frames.length : frames.length - 1;
-      for (let station: number = 0; station < spans; ++station) {
-        const a: number = 4 * station;
-        const b: number = 4 * ((station + 1) % frames.length);
-        for (let corner: number = 0; corner < 4; ++corner) {
-          const next: number = (corner + 1) % 4;
-          indices.push(
-            a + corner,
-            a + next,
-            b + next,
-            a + corner,
-            b + next,
-            b + corner,
-          );
-        }
-      }
-      if (!path.closed) {
-        const tip: number = 4 * (frames.length - 1);
-        indices.push(
-          0,
-          2,
-          1,
-          0,
-          3,
-          2,
-          tip,
-          tip + 1,
-          tip + 2,
-          tip,
-          tip + 2,
-          tip + 3,
-        );
-      }
-      return {
-        id: rail === 0 ? "right" : "left",
-        name: null,
-        attachedBone: null,
-        transform: null,
-        material: "steel",
-        geometry: {
-          type: "mesh",
-          mesh: { positions, indices, normals: null, uvs: null, skin: null },
-        },
-      };
-    },
-  );
-  return {
-    id,
+/** Each coarse rail's width and height, metres, its top at path height. */
+const RAIL = { width: 0.1, height: 0.12 };
+
+/** Two drawn rails along a ride's path, with a site at the car and each stop. */
+export function createTrackedRails({
+  path,
+  rest,
+  stops,
+  gauge = 1.2,
+}: IAutoMovieTrackedRide): AutoMovieArchetype.IAdmission<
+  AutoMovieArchetype<string, "gauge", null>
+> {
+  const dimensions = AutoMovieCoreModelCompiler.draw<"gauge">({
+    family: "tracked-ride",
+    units: { gauge: "m" },
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile<string, "gauge", null>({
     name: "Tracked ride rails",
-    origin: "generated",
-    acoustic: "metal",
-    parts,
-    skeleton: null,
-    body: null,
-    asset: null,
-    materials: [
-      {
-        id: "steel",
-        name: "Scenic rail steel",
-        baseColor: AutoMovieCoreMath.srgbHexToLinearColor("#696f7d"),
-        metallic: 0.55,
+    dimensions: dimensions.value,
+    derived: { gauge },
+    parts: (
+      [
+        ["right", -gauge / 2],
+        ["left", gauge / 2],
+      ] as const
+    ).map(
+      ([id, x]): IAutoMovieModelElement => ({
+        id,
+        shape: {
+          type: "track",
+          path,
+          section: [
+            { x: x - RAIL.width / 2, y: -RAIL.height },
+            { x: x + RAIL.width / 2, y: -RAIL.height },
+            { x: x + RAIL.width / 2, y: 0 },
+            { x: x - RAIL.width / 2, y: 0 },
+          ],
+          segments: 32,
+        },
+        color: "#696f7d",
         roughness: 0.52,
-        opacity: 1,
-        emissive: null,
-        baseColorTexture: null,
-      },
+      }),
+    ),
+    sites: [
+      stationOf("rest", rest),
+      ...Object.entries(stops).map(([name, distance]) =>
+        stationOf(`stops/${name}`, distance),
+      ),
     ],
-  };
+    physics: null,
+  });
 }
 
-/**
- * Each coarse rail is 0.1 m wide and 0.12 m high, with its top at path
- * height.
- */
-const PROFILE: readonly (readonly [number, number])[] = [
-  [-0.05, -0.12],
-  [0.05, -0.12],
-  [0.05, 0],
-  [-0.05, 0],
-];
+/** A car's frame on the path: +Z along it and +Y above the rails. */
+function stationOf(id: string, distance: number): IAutoMovieModelSite {
+  return {
+    id,
+    kind: "socket",
+    at: {
+      part: "right",
+      station: { distance },
+      facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+    },
+  };
+}

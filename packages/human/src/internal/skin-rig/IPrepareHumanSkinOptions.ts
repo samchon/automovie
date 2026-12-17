@@ -24,20 +24,6 @@ export interface IPrepareHumanSkinOptions {
   /** Skeleton id published in `skeleton.id` (default `"human-realistic"`). */
   skeletonId?: string;
 
-  /** Skinning blend method (`"linear"` when `bodyRig` is true, `"dual-quaternion"` otherwise). */
-  method?: "linear" | "dual-quaternion";
-
-  /** Include shape-scaled joint-driven corrective morph targets (default `true`). */
-  correctives?: boolean;
-
-  /**
-   * Transfer SOMA-X's template weights onto its twist helpers, 8 linearly
-   * blended slots per vertex, in place of roll joints and bump shapes.
-   * The skin must enclose the joints and supply trusted matches for inpainting.
-   * Default false.
-   */
-  bodyRig?: boolean;
-
   /** Bake and resolve skin contact by default. */
   contact?: boolean;
 
@@ -49,8 +35,8 @@ export interface IPrepareHumanSkinOptions {
 
   /**
    * Optional bounded sub-stage profiling observer for cold preparation hot
-   * loops (`weights`, `weld`, `bodyTransfer`, `bodyWeights`, `faceBinding`,
-   * `lining`, `faceUnits`, `model`). Emits aggregated sub-stage timings and
+   * loops (`bodyTransfer`, `bodyWeights`, `faceBinding`, `lining`,
+   * `faceUnits`, `model`). Emits aggregated sub-stage timings and
    * repeated-work counters only when supplied; observer work is excluded from
    * parent stage clocks and function-valued options are omitted from content
    * hashing.

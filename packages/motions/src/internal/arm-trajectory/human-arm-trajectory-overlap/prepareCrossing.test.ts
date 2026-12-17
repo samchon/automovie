@@ -2,9 +2,11 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieMotionHumanBody, IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 import { type IPlacedHumanArmColliders, preparePlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
+import type { IHumanArmPartnerFrame } from "../kinematics/IHumanArmPartnerFrame";
 import { armTrajectoryReading as fixture } from "../../test/motions/armTrajectoryReading";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
@@ -231,6 +233,38 @@ describe("prepareCrossing", () => {
     }
   });
 
+  test("a partner's face between the probes is read as a solid", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "right");
+    const part: number = body.tangle.parts.length;
+    // The hand's one probe stands 1/64 m off the face at 1/32 m, while the
+    // hand's sphere sinks 1/64 m into it.
+    const frame: IHumanArmPartnerFrame = fixture.frame(setup, 3 / 64, [0], 1 / 32);
+    const box: Extract<IAutoMoviePhysicalShape, { kind: "box" }> = {
+      ...fixture.sphere(0),
+      kind: "box",
+      halfExtents: { x: 1 / 32, y: 1 / 4, z: 1 / 4 },
+    };
+    frame.shapes = [{
+      bone: "chest", part,
+      pose: { position: fixture.point(0), rotation: AutoMovieCoreQuaternion.identity() },
+      shape: box, radius: Math.hypot(1 / 32, 1 / 4, 1 / 4), centre: fixture.point(0),
+    }];
+    const placed = preparePlaceHumanArm(setup)(frame)(fixture.rest(setup));
+    const context = fixture.context([setup], [[frame]], [0], true);
+    const [probe] = humanArmTrajectoryPairsPrepareDeepest(context, 0)(0)(placed);
+    assert.ok(nclose(probe!.short, -1000 / 64, GAP_ROUNDING_MM));
+    const [hit] = prepareEmbedded(context, 0)(0)(placed);
+    assert.equal(hit?.bone, "chest");
+    assert.ok(nclose(hit.short, 1000 * (1 / 64 - HUMAN_ARM_TRAJECTORY_DEPTH), 1e-6));
+    assert.ok(nclose(hit.direction!.x, 1, 1e-9));
+
+    // A displayed pair that must not compress keeps the whole depth.
+    frame.uncompressed = new Map([[part, new Set([setup.bones.hand])]]);
+    const [strict] = prepareEmbedded(context, 0)(0)(placed);
+    assert.ok(nclose(strict!.short, 1000 / 64, 1e-6));
+  });
+
   test("keeps one signed depth per directed pair, less each direction's allowances", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const left: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(
@@ -241,7 +275,10 @@ describe("prepareCrossing", () => {
       body,
       "right",
     );
-    const external: number = body.tangle.parts.length;
+    // An own-body part keeps its corners apart from its solid reference.
+    const external: number = body.tangle.parts.findIndex(
+      (part) => part.bone === "hips",
+    );
     const first: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(
       left,
       0,

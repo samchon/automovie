@@ -50,10 +50,40 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  */
 export namespace IAutoMovieMotionHumanBallSport {
   /** Parameters. */
-  export interface IParams {
-    /** The skill. */
-    kind: IAutoMovieMotionHumanBallSport.Kind;
+  export type IParams = ISkill | IDribbleRelease | IAimedRelease;
 
+  /** A skill that needs no held ball. */
+  export interface ISkill extends IBase {
+    /** The skill. */
+    kind: Exclude<
+      IAutoMovieMotionHumanBallSport.Kind,
+      IDribbleRelease["kind"] | IAimedRelease["kind"]
+    >;
+  }
+
+  /** A held ball pushed down once. */
+  export interface IDribbleRelease extends IBase {
+    /** The release. */
+    kind: "dribbleRelease";
+
+    /** The held ball. */
+    prop: string;
+  }
+
+  /** A held ball released at a point. */
+  export interface IAimedRelease extends IBase {
+    /** The release. */
+    kind: "chestPass" | "bouncePass" | "setShot" | "handballThrow";
+
+    /** The held ball. */
+    prop: string;
+
+    /** Where it goes, world metres. */
+    at: IAutoMovieVector3;
+  }
+
+  /** What every skill accepts. */
+  export interface IBase {
     /** Dribbling or throwing hand; the performer's dominant hand when absent. */
     hand?: "left" | "right";
 

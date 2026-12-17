@@ -51,7 +51,7 @@ export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
     },
     {
       name: "layer",
-      carriedBy: "IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanLayer.IScheduled",
+      carriedBy: "IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanLayerScheduled",
       says: "what runs under everything the person does",
     },
     {

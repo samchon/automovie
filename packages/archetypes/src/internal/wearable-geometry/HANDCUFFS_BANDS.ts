@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /**
  * The band of the closed cuff's inside perimeter: the Peerless 700C's ratchet
@@ -8,7 +9,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
  * listing, so provisional.
  */
 export const HANDCUFFS_BANDS: Readonly<
-  Record<"perimeter", IAutoMovieArchetypeBand>
+  Record<"perimeter", IAutoMovieModelBand>
 > = {
   perimeter: AutoMovieArchetypeBand.metres(
     5.9 * AutoMovieArchetypeUnits.INCH,

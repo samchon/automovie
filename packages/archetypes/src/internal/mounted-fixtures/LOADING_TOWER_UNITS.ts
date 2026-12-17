@@ -1,8 +1,11 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLoadingTower } from "../../architecture/structure/AutoMovieArchetypeLoadingTower";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Model lengths are metres and mass is kilograms. */
-export const LOADING_TOWER_UNITS: Readonly<Record<AutoMovieArchetypeLoadingTower.Dimension, AutoMovieArchetypeDrawSession.Unit>> = {
+export const LOADING_TOWER_UNITS: Readonly<
+  Record<AutoMovieArchetypeLoadingTower.Dimension, AutoMovieModelUnit>
+> = {
   width: "m",
   depth: "m",
   platformHeight: "m",

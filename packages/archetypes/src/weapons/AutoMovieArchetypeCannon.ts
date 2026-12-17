@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CANNON_BANDS } from "../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_MODELS } from "../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_UNITS } from "../internal/stage-mechanisms/CANNON_UNITS";
@@ -194,7 +194,7 @@ export namespace AutoMovieArchetypeCannon {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = CANNON_UNITS;
 
   /** The parameters: the kind, and any dimension fixed to its value. */
@@ -221,6 +221,6 @@ export namespace AutoMovieArchetypeCannon {
    * provisional ones marked with their reason.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = CANNON_BANDS;
 }

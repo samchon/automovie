@@ -3,6 +3,9 @@ import type { IAutoMovieMotionHumanHandToFaceRows } from "@automovie/interface";
 /** Private rows selected by the daily habit templates. */
 export const HABIT_ROWS: Readonly<
   Record<
+    | "checkWatch"
+    | "rubEyes"
+    | "fanSelf"
     | "photograph"
     | "selfie"
     | "smoke"
@@ -13,6 +16,42 @@ export const HABIT_ROWS: Readonly<
     IAutoMovieMotionHumanHandToFaceRows.IRow
   >
 > = {
+  checkWatch: {
+    region: null,
+    // The watch face lies on the back of the wrist.
+    effector: {
+      surface: "wrist",
+      shape: "relaxed",
+      facing: "-palm",
+      along: "fingers",
+    },
+    kind: "hold",
+    count: 1,
+    hold: 1.5,
+    tangent: "across",
+    head: 20,
+    at: "atWatch",
+  },
+  rubEyes: {
+    region: "noseBridge",
+    effector: { surface: "indexTip", shape: "point" },
+    kind: "rub",
+    count: 2,
+    hold: 0.2,
+    tangent: "across",
+    head: 10,
+    at: "atEyes",
+  },
+  fanSelf: {
+    region: "cheekRight",
+    effector: { surface: "grip", shape: "relaxed" },
+    kind: "rub",
+    count: 6,
+    hold: 0,
+    tangent: "up",
+    head: 0,
+    at: "atFan",
+  },
   photograph: {
     region: "noseBridge",
     effector: { surface: "grip", shape: "fist" },

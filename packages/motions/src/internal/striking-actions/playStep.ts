@@ -37,7 +37,7 @@ export function playStep(
   function shuffle(
     pivot?: "left" | "right",
   ): IAutoMovieMotionHumanOperand<Instant> {
-    return AutoMovieMotionHumanStep.shuffle({
+    return AutoMovieMotionHumanStep.shuffle<Instant>({
       travel: inPlace
         ? { x: 0, y: 0, z: 0 }
         : {

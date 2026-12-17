@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GOAL_BUILD_NAMES } from "../../internal/field-and-court/GOAL_BUILD_NAMES";
 import { GOAL_BUILD_NETS } from "../../internal/field-and-court/GOAL_BUILD_NETS";
 import { GOAL_BUILD_UNITS } from "../../internal/field-and-court/GOAL_BUILD_UNITS";
@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeGoal {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = GOAL_BUILD_UNITS;
 
   /**
@@ -201,7 +201,7 @@ export namespace AutoMovieArchetypeGoal {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = GOAL_BANDS;
 
   /** Each saved selector's named producer. */

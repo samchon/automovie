@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CLIMBING_ROPE_BANDS } from "../internal/suspended-apparatus/CLIMBING_ROPE_BANDS";
 import { CLIMBING_ROPE_UNITS } from "../internal/suspended-apparatus/CLIMBING_ROPE_UNITS";
 import { createClimbingRope } from "../internal/suspended-apparatus/createClimbingRope";
@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeClimbingRope {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = CLIMBING_ROPE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -60,6 +60,6 @@ export namespace AutoMovieArchetypeClimbingRope {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     CLIMBING_ROPE_BANDS;
 }

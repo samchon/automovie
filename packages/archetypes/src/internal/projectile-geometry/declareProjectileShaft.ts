@@ -119,7 +119,7 @@ export function declareProjectileShaft(
       material: "composite",
       acoustic: "metal",
       rests: "wood",
-      ...projectileFlight(kind, undefined, diameter / 2),
+      ...projectileFlight(kind, diameter / 2),
     },
   };
 }

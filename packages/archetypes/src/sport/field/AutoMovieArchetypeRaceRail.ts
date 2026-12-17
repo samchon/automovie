@@ -1,7 +1,7 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { RACE_RAIL_ESTIMATE_SOURCE } from "../../internal/field-and-court/RACE_RAIL_ESTIMATE_SOURCE";
 import { createRaceRailArchetype } from "../../internal/track-apparatus/createRaceRailArchetype";
 
@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeRaceRail {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = {
     radius: "m",
     height: "m",
@@ -72,7 +72,7 @@ export namespace AutoMovieArchetypeRaceRail {
   }
 
   /** The band of each free dimension, every one an estimate. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> = {
     radius: AutoMovieArchetypeBand.metres(
       140,
       160,

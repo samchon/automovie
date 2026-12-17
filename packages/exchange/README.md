@@ -1,6 +1,6 @@
 # `@automovie/exchange`
 
-Decode glTF, GLB and VRM models, WAVE audio, PPM images and TrueType fonts. Export generated models, selections or scenes to glTF or GLB with supported rigs, morphs and bound animation. A hard-cut production yields one document per selected shot occurrence and a timeline. Your application owns file and network access.
+Decode glTF, GLB and VRM models, GLB, VRMA and BVH motion, WAVE audio, PPM images and TrueType fonts. Export generated models, selections or scenes to glTF or GLB with supported rigs, morphs and bound animation. A hard-cut production yields one document per selected shot occurrence and a timeline. Your application owns file and network access.
 
 ## Install
 
@@ -22,6 +22,33 @@ export function decodeRain(bytes: Uint8Array) {
   });
 }
 ```
+
+## Import motion
+
+Read a take, confirm its bones, then convert it once for every figure that performs it. `readGltf` and `readVrma` need no options. A BVH file states neither its unit nor its facing, so `readBvh` asks for both.
+
+```ts
+import { AutoMovieIngestMotion } from "@automovie/exchange";
+import type { IAutoMovieMotionImport } from "@automovie/interface";
+
+export function readTake(
+  bytes: Uint8Array,
+  confirm: (
+    proposed: IAutoMovieMotionImport["mapping"],
+  ) => IAutoMovieMotionImport["mapping"],
+): IAutoMovieMotionImport.IPrepared {
+  const source: IAutoMovieMotionImport = AutoMovieIngestMotion.readGltf(bytes);
+  return AutoMovieIngestMotion.prepare({
+    source,
+    take: source.takes[0]!.id,
+    mapping: confirm(source.mapping),
+    skeleton: "performer",
+    motionId: "walk",
+  });
+}
+```
+
+`confirm` receives the proposed bones and returns the ones to use. The source's rest must hold a T-pose, with any local axes. Pass the returned `source` and `motion` to `AutoMovieCoreMotionRetargeting.retargetHumanoidMotion` with each target figure. `omitted` lists every track the motion leaves out. Convert FBX to GLB first, for example with Blender.
 
 ## Write an asset
 

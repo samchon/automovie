@@ -1,4 +1,3 @@
-import { AutoMovieCoreSolidVector as Vector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanScalpHair,
@@ -16,18 +15,19 @@ import type { IHumanScalpHair } from "./IHumanScalpHair";
 import type { IHumanScalpSite } from "./IHumanScalpSite";
 import { combHumanHair } from "./combHumanHair";
 import { curlHumanHair } from "./curlHumanHair";
-import { emitHumanHairRibbons } from "./emitHumanHairRibbons";
-import { orientHumanShortCut } from "./orientHumanShortCut";
+import { emitHumanHairCards } from "./emitHumanHairCards";
 import { phaseHumanHairLock } from "./phaseHumanHairLock";
+import { prepareHumanBobComb } from "./prepareHumanBobComb";
+import { shareHumanHairLength } from "./shareHumanHairLength";
 import { visitHumanScalpSites } from "./visitHumanScalpSites";
 
 /**
- * Drape one cut whose hair bends over the head and hangs.
+ * Comb one cut over the head.
  *
- * A crop keeps the authored length everywhere and a short cut tapers it to a
- * third, measured along the hair and straightening its curl. A bob instead ends
- * every guide at one level, the authored length below the vertex, so its guides
- * are as long as their way to that level.
+ * A crop keeps the authored length everywhere and a short cut tapers it toward
+ * the sides and the back, measured along the hair and straightening its curl. A
+ * bob instead ends every guide at one level, the authored length below the
+ * vertex, so its guides are as long as their way to that level.
  *
  * Every guide ends above the neck's base joint. A longer one would lie on
  * shoulders that move apart from the head, which this cut cannot follow.
@@ -35,7 +35,7 @@ import { visitHumanScalpSites } from "./visitHumanScalpSites";
  * @param surface Skin sampled once per root.
  * @param cranium Head the guides stay outside.
  * @param hair Cut with a curl class that has a helix.
- * @param layout Number of roots, azimuth cells, hairline and ribbon width.
+ * @param layout Number of roots, azimuth cells, hairline and card width.
  * @throws {RangeError} When the cut reaches the shoulders, or when a bob's
  *   level leaves roots uncut or cannot be reached.
  */
@@ -53,30 +53,25 @@ export function prepareHumanDrapedHair(
   const helix: IHumanHairHelix | null | undefined = HUMAN_HAIR_HELICES[hair.curl];
   if (helix === undefined)
     throw new RangeError(`hair.curl ${hair.curl} has no helix.`);
-  const flow: IHumanHairFlow = HUMAN_HAIR_FLOWS[hair.style];
   const metres: number = hair.length / 1000;
-  const bob: boolean = hair.style === "bob";
-  const hem: number | null = bob
+  const hem: number | null = hair.style === "bob"
     ? cranium.centre[1] + cranium.height - metres
     : null;
   const shoulders: string = `hair.length ${hair.length} mm reaches the shoulders.`;
   if (hem !== null && hem < cranium.neck) throw new RangeError(shoulders);
 
   const generation: object = surface.generation;
-  const roots: { readonly position: AutoMovieVector3Tuple; readonly normal: AutoMovieVector3Tuple; readonly share: number; readonly phase: number }[] = [];
+  const roots: IRoot[] = [];
   visitHumanScalpSites(
     surface,
     layout.count,
     layout.sectors,
     layout.boundary,
     (site: IHumanScalpSite): void => {
-      const { position, normal, tangent }: IHumanScalpSite["sample"] = site.sample;
+      const { position, normal }: IHumanScalpSite["sample"] = site.sample;
       roots.push({
         position: [...position],
         normal: [...normal],
-        share: hair.style === "short"
-          ? orientHumanShortCut(site.azimuth, site.radius, site.polar, normal, tangent).factor
-          : 1,
         phase: phaseHumanHairLock(site.azimuth, site.polar),
       });
     },
@@ -88,54 +83,82 @@ export function prepareHumanDrapedHair(
   const slack: number = helix === null
     ? 1
     : helix.pitch / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius);
-  const mean: number = metres * roots.reduce((
-    sum: number,
-    root: (typeof roots)[number],
-  ): number => sum + root.share, 0) /
-    roots.length;
-  const points: number[] = [];
-  const starts: number[] = [0];
-  for (const root of roots) {
-    const length: number = metres * root.share;
-    const axis: number = bob ? length : length * slack;
-    const steps: number = helix === null
+  function count(axis: number): number {
+    return helix === null || helix === undefined
       ? STEPS
       : Math.max(STEPS, Math.ceil(CHORDS * axis / helix.pitch));
-    if (hem !== null && root.position[1] <= hem)
-      throw new RangeError(`hair.length ${hair.length} mm cuts the bob above part of its hairline.`);
-    const combed: number[] | null = combHumanHair(cranium, flow, {
-      position: root.position,
-      normal: root.normal,
-      length: axis,
-      mean: bob ? mean : mean * slack,
-      steps,
-      hem,
-    });
-    if (combed === null)
-      throw new RangeError(`hair.length ${hair.length} mm is a level the bob cannot hang to.`);
-    const guide: number[] = helix === null
+  }
+  const points: number[] = [];
+  const starts: number[] = [0];
+  function lay(root: IRoot, combed: number[], length: number | null): void {
+    const guide: number[] = helix === null || helix === undefined
       ? combed
-      : curlHumanHair(cranium, combed, helix, root.phase, bob ? null : length);
+      : curlHumanHair(cranium, combed, helix, root.phase, length);
     for (let k: number = 1; k < guide.length; k += 3)
       if (guide[k]! < cranium.neck) throw new RangeError(shoulders);
     for (const value of guide) points.push(value);
     starts.push(points.length / 3);
   }
+  if (hem !== null) {
+    if (roots.some((root: IRoot): boolean => root.position[1] <= hem))
+      throw new RangeError(`hair.length ${hair.length} mm cuts the bob above part of its hairline.`);
+    const bob: ReturnType<typeof prepareHumanBobComb> = prepareHumanBobComb(
+      cranium,
+      roots.map((root: IRoot): AutoMovieVector3Tuple => root.position),
+      hem,
+    );
+    for (const root of roots) {
+      const combed: number[] | null = bob.comb(
+        root.position,
+        root.normal,
+        count(bob.length(root.position)),
+      );
+      if (combed === null)
+        throw new RangeError(`hair.length ${hair.length} mm is a level the bob cannot hang to.`);
+      lay(root, combed, null);
+    }
+  } else {
+    const flow: IHumanHairFlow = HUMAN_HAIR_FLOWS[
+      hair.style === "short" ? "short" : hair.length <= BUZZ ? "buzz" : "crop"
+    ];
+    const lengths: number[] = roots.map((root: IRoot): number =>
+      metres * shareHumanHairLength(cranium, flow, root.position));
+    const mean: number = slack *
+      lengths.reduce((sum: number, length: number): number => sum + length, 0) / roots.length;
+    roots.forEach((root: IRoot, index: number): void => {
+      const length: number = lengths[index]!;
+      const axis: number = slack * length;
+      lay(
+        root,
+        combHumanHair(cranium, flow, {
+          position: root.position, normal: root.normal, length: axis, mean, steps: count(axis),
+        }),
+        length,
+      );
+    });
+  }
   const strands: IHumanHairStrands = {
     points: Float64Array.from(points),
     starts: Uint32Array.from(starts),
+    normals: Float64Array.from(roots.flatMap((root: IRoot): AutoMovieVector3Tuple => root.normal)),
   };
-  const centre: AutoMovieVector3Tuple = Vector.scale(cranium.centre, 1);
   return {
     generation,
     guides: roots.length,
     strands,
-    create(representation: "cards" | "direct"): IAutoMovieMesh {
+    create(): IAutoMovieMesh {
       if (surface.generation !== generation)
         throw new Error("Stale scalp generation.");
-      return emitHumanHairRibbons(strands, centre, layout.width, representation);
+      return emitHumanHairCards(strands, layout.width);
     },
   };
+}
+
+/** One sampled root and the turn of its curl. */
+interface IRoot {
+  readonly position: AutoMovieVector3Tuple;
+  readonly normal: AutoMovieVector3Tuple;
+  readonly phase: number;
 }
 
 /** Steps of a guide, the 20 points of CharBaby's length-locked comb. */
@@ -143,3 +166,6 @@ const STEPS: number = 19;
 
 /** Chords per turn, which hold a helix within 1 - cos(pi / 8) of its radius. */
 const CHORDS: number = 8;
+
+/** Longest crop of CharBaby's `cropped_buzz_fade` family, millimetres. */
+const BUZZ: number = 30;

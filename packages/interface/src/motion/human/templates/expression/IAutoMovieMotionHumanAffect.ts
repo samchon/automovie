@@ -1,3 +1,5 @@
+import type { AutoMovieMotionHumanScheduledInstant } from "../interaction/AutoMovieMotionHumanScheduledInstant";
+
 /**
  * Affect displays as an additive layer: laughing, sighing, yawning, coughing,
  * sneezing, shivering, sobbing, weeping and gasping, each a short pattern of
@@ -62,8 +64,8 @@ export namespace IAutoMovieMotionHumanAffect {
     /** The display. */
     kind: IAutoMovieMotionHumanAffect.Kind;
 
-    /** Film second it starts. */
-    time: number;
+    /** When it starts: a film second, or an instant of an action or a cue track. */
+    time: AutoMovieMotionHumanScheduledInstant;
 
     /**
      * How long, seconds, positive; the display's own length when absent

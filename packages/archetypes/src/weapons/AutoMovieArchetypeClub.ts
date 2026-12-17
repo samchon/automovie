@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { createClubArchetype } from "../internal/seeded-parameters/createClubArchetype";
 import { CLUB_BUILD_BANDS } from "../internal/stage-prop-geometry/CLUB_BUILD_BANDS";
 import { CLUB_BUILD_BARREL } from "../internal/stage-prop-geometry/CLUB_BUILD_BARREL";
@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeClub {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = CLUB_BUILD_UNITS;
 
   /**
@@ -161,7 +161,7 @@ export namespace AutoMovieArchetypeClub {
 
   /** The band of each free dimension a kind's model leaves, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = CLUB_BUILD_BANDS;
 
   /** Each saved selector's named producer. */

@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
 import { MICROPHONE_AURAY_SOURCE } from "./MICROPHONE_AURAY_SOURCE";
 import { MICROPHONE_HANDHELD_SOURCE } from "./MICROPHONE_HANDHELD_SOURCE";
@@ -11,7 +12,7 @@ export const MICROPHONE_BANDS: Readonly<
     AutoMovieArchetypeMicrophone.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeMicrophone.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeMicrophone.Dimension, IAutoMovieModelBand>
       >
     >
   >

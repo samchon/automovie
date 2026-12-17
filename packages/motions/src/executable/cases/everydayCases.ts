@@ -288,25 +288,24 @@ export function* everydayCases(
       yield* everydayGestureCases((): everydayCaseKit.IContext => c, suffix, only);
 
     if (wants("rest")) {
-      const places: [
-        IAutoMovieMotionHumanRest.Place,
-        IAutoMovieMotionHumanRest.Place,
-      ][] = [
-        ["pocket", "pocket"],
-        ["hip", "hip"],
-        ["crossed", "crossed"],
-        ["claspedFront", "claspedFront"],
-        ["claspedBehind", "claspedBehind"],
-        ["behindHead", "behindHead"],
-        ["side", "chinRest"],
+      const places: readonly (IAutoMovieMotionHumanRest.IParams & {
+        right: IAutoMovieMotionHumanRest.Place;
+      })[] = [
+        { left: "pocket", right: "pocket" },
+        { left: "hip", right: "hip" },
+        { left: "crossed", right: "crossed" },
+        { left: "claspedFront", right: "claspedFront" },
+        { left: "claspedBehind", right: "claspedBehind" },
+        { left: "behindHead", right: "behindHead" },
+        { left: "side", right: "chinRest" },
       ];
       let chain: AutoMovieMotionHumanChain =
         AutoMovieMotionHumanChain.subject("a");
-      for (const [left, right] of places)
+      for (const hands of places)
         chain = chain.play({
           name: "rest",
           template: rest,
-          params: { left, right, hold: 1.5 },
+          params: { ...hands, hold: 1.5 },
         });
       const performance: IAutoMovieMotionHumanPerformance.IView = one(chain);
       const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(
@@ -316,7 +315,7 @@ export function* everydayCases(
       );
       const times: IMotionCaptureCase.ITime[] = [];
       performance.segments("a").forEach((segment, i: number): void => {
-        times.push({ time: segment.end - 0.05, label: places[i]![1] });
+        times.push({ time: segment.end - 0.05, label: places[i]!.right });
       });
       yield {
         name: `everyday-rest${suffix}`,

@@ -61,7 +61,7 @@ export function playKnee(
       names: { start: "launch", end: "recovered" },
     },
     body: [
-      AutoMovieMotionHumanTrunk.lean({
+      AutoMovieMotionHumanTrunk.lean<"start" | "impact" | "end">({
         toward: { type: "target", target, away: true },
         angle: 10,
         start: "start",

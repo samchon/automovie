@@ -1,12 +1,12 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { createSanitaryArchetype } from "../../internal/mounted-fixtures/createSanitaryArchetype";
-import { fixtureDrawSanitary } from "../../internal/mounted-fixtures/fixtureDrawSanitary";
 import type { ISanitaryConstructionEstimates } from "../../internal/plumbing-fixtures/ISanitaryConstructionEstimates";
 import { SANITARY_BANDS } from "../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_CONSTRUCTION_ESTIMATES } from "../../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_ESTIMATES";
 import { SANITARY_CONSTRUCTION_LIFT } from "../../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_LIFT";
+import { SANITARY_UNITS } from "../../internal/plumbing-fixtures/SANITARY_UNITS";
+import { createSanitaryArchetype } from "../../internal/plumbing-fixtures/createSanitaryArchetype";
 import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
 import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
@@ -22,7 +22,6 @@ export namespace AutoMovieArchetypeSanitary {
    * @param seed The seed used by the selected producer under the original draw
    *   key.
    * @returns The admitted fixture or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeSanitary.IParams,
@@ -135,9 +134,8 @@ export namespace AutoMovieArchetypeSanitary {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = fixtureDrawSanitary;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SANITARY_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -168,7 +166,7 @@ export namespace AutoMovieArchetypeSanitary {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SANITARY_BANDS;
 
   /** The fixed producer of each saved kind. */

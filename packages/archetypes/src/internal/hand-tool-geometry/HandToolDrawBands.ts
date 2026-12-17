@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { IAutoMovieModelBand } from "@automovie/interface";
 
 /**
  * Each hand-tool kind's bands, keyed by exactly the dimensions that kind
@@ -6,12 +6,12 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
  * draws only its grip; its shape and mass come whole from a model.
  */
 export type HandToolDrawBands = Readonly<{
-  hammer: Readonly<Record<"length" | "gripDiameter" | "mass", IAutoMovieArchetypeBand>>;
-  saw: Readonly<Record<"length" | "blade" | "gripDiameter" | "mass", IAutoMovieArchetypeBand>>;
-  screwdriver: Readonly<Record<"length" | "blade" | "gripDiameter" | "mass", IAutoMovieArchetypeBand>>;
-  spoon: Readonly<Record<"length" | "gripDiameter" | "mass", IAutoMovieArchetypeBand>>;
-  fork: Readonly<Record<"length" | "gripDiameter" | "mass", IAutoMovieArchetypeBand>>;
-  ladle: Readonly<Record<"length" | "bowl" | "gripDiameter" | "mass", IAutoMovieArchetypeBand>>;
-  knife: Readonly<Record<"gripDiameter", IAutoMovieArchetypeBand>>;
-  primingWire: Readonly<Record<"length" | "mass", IAutoMovieArchetypeBand>>;
+  hammer: Readonly<Record<"length" | "gripDiameter" | "mass", IAutoMovieModelBand>>;
+  saw: Readonly<Record<"length" | "blade" | "gripDiameter" | "mass", IAutoMovieModelBand>>;
+  screwdriver: Readonly<Record<"length" | "blade" | "gripDiameter" | "mass", IAutoMovieModelBand>>;
+  spoon: Readonly<Record<"length" | "gripDiameter" | "mass", IAutoMovieModelBand>>;
+  fork: Readonly<Record<"length" | "gripDiameter" | "mass", IAutoMovieModelBand>>;
+  ladle: Readonly<Record<"length" | "bowl" | "gripDiameter" | "mass", IAutoMovieModelBand>>;
+  knife: Readonly<Record<"gripDiameter", IAutoMovieModelBand>>;
+  primingWire: Readonly<Record<"length" | "mass", IAutoMovieModelBand>>;
 }>;

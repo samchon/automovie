@@ -1,12 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
-import { EquineNodding } from "../../internal/equine-body-placement/EquineNodding";
-import type { IQuadrupedProportionsStance } from "../../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 import { QUADRUPED_KINDS } from "../../internal/quadruped-anatomy/QUADRUPED_KINDS";
-import { QUADRUPED_SPECIES } from "../../internal/quadruped-anatomy/QUADRUPED_SPECIES";
 import { createQuadrupedArchetype } from "../../internal/quadruped-anatomy/createQuadrupedArchetype";
-import { speciesQuadrupedArchetype } from "../../internal/quadruped-anatomy/speciesQuadrupedArchetype";
-import { QuadrupedRecord } from "../../internal/quadruped-placement/QuadrupedRecord";
+import type { CreateCohortQuadrupedAffordance } from "../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeHorse } from "../equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypePony } from "../equine/AutoMovieArchetypePony";
@@ -18,7 +13,6 @@ import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
 
 /** Four-legged animals of every kind, over one shared body. */
 export namespace AutoMovieArchetypeQuadruped {
@@ -80,14 +74,14 @@ export namespace AutoMovieArchetypeQuadruped {
   ];
 
   /**
-   * The affordance ids of every kind, each kind building its own subset: the
-   * equids' tack contacts, documented on `AutoMovieArchetypeEquine.Affordance`,
-   * and the other kinds' equipment contacts, documented on
-   * `AutoMovieArchetypeQuadrupedEquipment.Affordance`.
+   * The joint and site ids of every kind, each kind building its own subset:
+   * the joints under their bones' ids, the equids' tack contacts, documented on
+   * `AutoMovieArchetypeEquine.Affordance`, and the other kinds' equipment
+   * contacts, documented on `AutoMovieArchetypeQuadrupedEquipment.Affordance`.
    */
   export type Affordance =
     | AutoMovieArchetypeEquine.Affordance
-    | AutoMovieArchetypeQuadrupedEquipment.Affordance;
+    | CreateCohortQuadrupedAffordance;
 
   /**
    * The free dimensions of every kind: each kind's own, as its producer lists
@@ -186,117 +180,6 @@ export namespace AutoMovieArchetypeQuadruped {
     deer: AutoMovieArchetypeDeer.create,
   };
 
-  /** A species: what the shared body reads for an animal of its kind. */
-  export interface ISpecies {
-    /**
-     * The producer's name, which the animal's `archetype` carries and refusals
-     * name.
-     */
-    archetype: string;
-
-    /** Neutral standing directions of the limbs, degrees. */
-    stance: Readonly<IQuadrupedProportionsStance>;
-
-    /**
-     * What each foot stands on, the kind of its effector in the animal's entity
-     * (`AutoMovieArchetypeQuadrupedEntity.of`): `hoof` for an ungulate walking
-     * on its hooves, `paw` for an animal walking on its digits' pads.
-     */
-    foot: "hoof" | "paw";
-
-    /**
-     * The part ids the common neck nod carries, the neck and head themselves
-     * among them, and tack that need not exist on every animal; only the parts
-     * an animal has are carried.
-     */
-    nodding: readonly string[];
-
-    /**
-     * The nodding part ids the head itself carries, such as ears, horns,
-     * antlers and a bridle: where the head turns on the neck (a rest's fold,
-     * an expression, attention), they turn with the head, and the other
-     * nodding accessories, such as a collar, a lead or a yoke, stay on the
-     * neck. Every id must also be nodding; none when absent.
-     */
-    headed?: readonly string[];
-
-    /**
-     * The part ids the hindquarters carry, such as an equid harness's crupper,
-     * breeching and hip straps: where the hindquarters turn on the trunk, they
-     * turn with them. They need not exist on every animal. None may be a bone
-     * or nodding; none when absent.
-     */
-    quartered?: readonly string[];
-
-    /**
-     * The contact ids the common neck nod carries; they need not exist on every
-     * animal. A contact left out keeps the trunk's carriage, as an equid's held
-     * reins do.
-     */
-    noddingContacts?: readonly string[];
-
-    /**
-     * The nodding contact ids the head itself carries, such as a roper's head
-     * and horns targets: where the head turns on the neck, they turn with the
-     * head, and the other nodding contacts, such as a lead's or a yoke's, stay
-     * on the neck. Every id must also be a nodding contact; none when absent.
-     */
-    headedContacts?: readonly string[];
-  }
-
-  /**
-   * Equid head-carried vocabulary: neck, head, bridle and the optional
-   * nostrils. The ear plates, the jaw and the upper lip are bones of their own,
-   * hung from the head (`AutoMovieArchetypeQuadrupedBody.FACE`).
-   */
-  export const BRIDLED: readonly string[] = EquineNodding;
-
-  /**
-   * Each kind's species. Every equid stands at the horse's angles
-   * (`AutoMovieArchetypeHorse.STANCE`); no pony's, donkey's or mule's were
-   * found.
-   */
-  export const SPECIES: Readonly<Record<Kind, ISpecies>> =
-    QUADRUPED_SPECIES;
-
-  /**
-   * What a quadruped's producer publishes with it
-   * (`AutoMovieArchetype.record`): its species, and its barrel, which its trunk
-   * and hindquarters are generated from.
-   */
-  export interface IRecord {
-    /** The record's kind. */
-    kind: "quadruped";
-
-    /** The animal's own species: its stance and carriage vocabulary. */
-    species: ISpecies;
-
-    /** The barrel its trunk and hindquarters are generated from, at rest. */
-    barrel: AutoMovieArchetypeQuadrupedBody.IBarrel;
-  }
-
-  /**
-   * The record a quadruped's producer published with it.
-   *
-   * @param animal The animal, at rest or posed.
-   * @returns Its record.
-   * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's.
-   */
-  export function record(animal: ISpeciesAnimal): IRecord {
-    return QuadrupedRecord(animal);
-  }
-
-  /**
-   * The species of an animal, as its producer published it.
-   *
-   * @param animal The animal.
-   * @returns Its species.
-   * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's.
-   */
-  export function species(animal: ISpeciesAnimal): ISpecies {
-    return speciesQuadrupedArchetype(animal);
-  }
-
   /** Each kind's `create` function, the shape of `PRODUCERS`. */
   export interface IProducers {
     /** The horse's producer. */
@@ -349,7 +232,7 @@ export namespace AutoMovieArchetypeQuadruped {
       params?: AutoMovieArchetypeCat.IParams,
       seed?: number,
     ) => AutoMovieArchetype.IConstruction<
-      AutoMovieArchetypeQuadrupedEquipment.Affordance,
+      AutoMovieArchetypeQuadrupedBody.Bone,
       AutoMovieArchetypeQuadrupedBody.Dimension
     >;
 
@@ -358,7 +241,7 @@ export namespace AutoMovieArchetypeQuadruped {
       params: AutoMovieArchetypeOx.IParams,
       seed?: number,
     ) => AutoMovieArchetype.IConstruction<
-      AutoMovieArchetypeQuadrupedEquipment.Affordance,
+      CreateCohortQuadrupedAffordance,
       AutoMovieArchetypeQuadrupedBody.Dimension
     >;
 
@@ -367,7 +250,7 @@ export namespace AutoMovieArchetypeQuadruped {
       params: AutoMovieArchetypeCamel.IParams,
       seed?: number,
     ) => AutoMovieArchetype.IConstruction<
-      AutoMovieArchetypeQuadrupedEquipment.Affordance,
+      CreateCohortQuadrupedAffordance,
       AutoMovieArchetypeQuadrupedBody.Dimension
     >;
 
@@ -376,17 +259,8 @@ export namespace AutoMovieArchetypeQuadruped {
       params?: AutoMovieArchetypeDeer.IParams,
       seed?: number,
     ) => AutoMovieArchetype.IConstruction<
-      AutoMovieArchetypeQuadrupedEquipment.Affordance,
+      CreateCohortQuadrupedAffordance,
       AutoMovieArchetypeQuadrupedBody.Dimension
     >;
-  }
-
-  /** The `animal` argument of `record` and `species`. */
-  export interface ISpeciesAnimal {
-    /** The producer's name the animal carries. */
-    archetype: string;
-
-    /** The record its producer published, a quadruped's for a quadruped. */
-    record?: IAutoMovieArchetypeRecord;
   }
 }

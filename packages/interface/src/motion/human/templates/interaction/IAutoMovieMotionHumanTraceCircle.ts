@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionFrameTargetProportional } from "../../../frame/IAutoMovieMotionFrameTargetProportional";
+import type { IAutoMovieMotionHumanPhasesDefault } from "../../timing/IAutoMovieMotionHumanPhasesDefault";
 import type { IAutoMovieMotionHumanTrace } from "./IAutoMovieMotionHumanTrace";
 
 /** A circle in the frame's XZ plane, about its origin. */
@@ -5,21 +7,25 @@ export interface IAutoMovieMotionHumanTraceCircle {
   /** The variant's tag: `circle`. */
   type: "circle";
   /**
-   * The radius, metres, or half a site's aperture read at the path's start
-   * (a pot's rim).
+   * The radius, metres, half a site's aperture read at the path's start
+   * (a pot's rim), or a length in proportion to the performer's body.
    */
-  radius: number | IAutoMovieMotionHumanTrace.IRadius;
+  radius:
+    | number
+    | IAutoMovieMotionHumanTrace.IRadius
+    | Omit<IAutoMovieMotionFrameTargetProportional.IDistance, "from">;
   /**
    * Where the circle starts: the point nearest the performer, or an angle in
    * degrees from the frame's +X toward +Z; `near` when absent.
    */
   start?: "near" | number;
   /**
-   * How many times the circle is gone round, a whole number of at least 1
-   * (circles wiped on a table, a pot stirred); once when absent.
+   * How many times the circle is gone round, a whole number of at least 1, or
+   * a default the compiler reads (circles wiped on a table, a pot stirred);
+   * once when absent.
    *
    * @minimum 1
    * @multipleOf 1
    */
-  turns?: number;
+  turns?: number | IAutoMovieMotionHumanPhasesDefault;
 }

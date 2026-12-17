@@ -1,7 +1,7 @@
 import {
   AutoMovieCoreMath,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreTransform,
 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
@@ -13,81 +13,69 @@ import type {
 } from "@automovie/interface";
 
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
-import { TRACKED_RIDE_LEVEL_TOLERANCE } from "./TRACKED_RIDE_LEVEL_TOLERANCE";
-import { TRACKED_RIDE_PLATFORM_WIDTH } from "./TRACKED_RIDE_PLATFORM_WIDTH";
+
+/** Usable waiting width beside the car, metres. */
+const WIDTH: number = 1.5;
+
+/** Least platform length along the track, metres. */
+const LENGTH: number = 3;
+
+/** The components of +Y off vertical that the engine's unit rotations allow. */
+const LEVEL: number = 1e-6;
 
 /**
- * Place a visible walkable platform directly alongside its level threshold.
+ * A level waiting platform alongside a stopped car's boarding threshold.
  *
- * @param id The platform surface's id.
- * @param root The car's placed frame at the stop.
- * @param threshold The boarding surface's placed frame at the stop.
+ * @param id The surface's id.
+ * @param car The stopped car's world frame.
  * @param boarding The car's boarding surface.
- * @param width The boarding surface's positive width, metres.
- * @returns A level platform at the threshold height or the stop's measured
- *   boarding-frame refusal.
+ * @param side The side of the car it is on: 1 for +X, -1 for -X.
+ * @returns The platform at the threshold's height, or a refusal of a tilted
+ *   stop.
  */
 export function createTrackedRidePlatform(
   id: string,
-  root: IAutoMovieTransform,
-  threshold: IAutoMovieTransform,
+  car: IAutoMovieTransform,
   boarding: IAutoMovieAffordance,
-  width: number,
+  side: number,
 ): IAutoMovieResult<IAutoMovieSurface, IAutoMovieArchetypeError, null> {
-  const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    threshold.rotation,
-    { x: 1, y: 0, z: 0 },
+  const threshold: IAutoMovieTransform = AutoMovieCoreTransform.compose(
+    car,
+    boarding.frame,
   );
-  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    threshold.rotation,
-    { x: 0, y: 0, z: 1 },
-  );
-  const carSide: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    root.rotation,
-    { x: 1, y: 0, z: 0 },
-  );
-  const alignment: number = AutoMovieCoreVector3.dot(lateral, carSide);
-  if (
-    AutoMovieCoreVector3.cross(lateral, forward).y >= 0 ||
-    Math.abs(lateral.y) > TRACKED_RIDE_LEVEL_TOLERANCE ||
-    Math.abs(forward.y) > TRACKED_RIDE_LEVEL_TOLERANCE ||
-    Math.abs(alignment) < 1 - TRACKED_RIDE_LEVEL_TOLERANCE
-  )
+  const up: IAutoMovieVector3 = AutoMovieCoreTransform.axis(threshold, "y");
+  if (up.y <= 0 || Math.abs(up.x) > LEVEL || Math.abs(up.z) > LEVEL)
     return refuseArchetypeOperation({
-      kind: "site", archetype: id, axis: "boarding", value: threshold,
-      reason: `Tracked ride stop "${id}" boarding surface must be level, upward and side-aligned`,
-      fix: "Stop on level rail and align the threshold with the car's side.",
+      kind: "site",
+      archetype: id,
+      axis: "boarding",
+      value: threshold,
+      reason: `Tracked ride stop "${id}" boarding surface must be level and upward`,
+      fix: "Stop on level rail.",
       location: { point: threshold.translation },
     });
-
-  const side: number = Math.sign(alignment * boarding.frame.translation.x);
-  const near: number = (side * width) / 2;
-  const far: number = near + side * TRACKED_RIDE_PLATFORM_WIDTH;
-  const halfDepth: number = Math.max(1.5, (boarding.depth ?? 0) / 2);
-  const corners: readonly (readonly [number, number])[] = [
-    [near, -halfDepth],
-    [far, -halfDepth],
-    [far, halfDepth],
-    [near, halfDepth],
-  ];
-  const polygon: IAutoMovieVector3[] = corners.map(
-    ([x, z]: readonly [number, number]): IAutoMovieVector3 => {
-      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-        threshold.translation,
-        AutoMovieCoreVector3.add(
-          AutoMovieCoreVector3.scale(lateral, x),
-          AutoMovieCoreVector3.scale(forward, z),
-        ),
-      );
-      return { ...point, y: 0 };
-    },
-  );
+  const { x, y, z } = boarding.frame.translation;
+  const near: number = x + (side * (boarding.width ?? 0)) / 2;
+  const half: number = Math.max(LENGTH, boarding.depth ?? 0) / 2;
+  const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    AutoMovieCoreRigidTransform.preparePoint({
+      position: car.translation,
+      rotation: car.rotation,
+    });
   return {
     success: true,
     value: {
       id,
       kind: "platform",
-      polygon,
+      polygon: [
+        { x: near, y, z: z - half },
+        { x: near + side * WIDTH, y, z: z - half },
+        { x: near + side * WIDTH, y, z: z + half },
+        { x: near, y, z: z + half },
+      ].map((corner) => ({
+        ...place(corner),
+        y: 0,
+      })),
       height: { kind: "constant", value: threshold.translation.y },
       color: AutoMovieCoreMath.srgbHexToLinearColor("#b9b4a9"),
     },

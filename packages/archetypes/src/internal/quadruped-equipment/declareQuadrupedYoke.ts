@@ -1,9 +1,6 @@
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
-import { sizeQuadrupedBody } from "../quadruped-anatomy/sizeQuadrupedBody";
 import { declareBars } from "../vehicle-structures/declareBars";
-import type { IDeclareQuadrupedEquipmentProps } from "./IDeclareQuadrupedEquipmentProps";
 import { QUADRUPED_EQUIPMENT_WOOD } from "./QUADRUPED_EQUIPMENT_WOOD";
 import { declareQuadrupedHook } from "./declareQuadrupedHook";
 
@@ -12,77 +9,65 @@ import { declareQuadrupedHook } from "./declareQuadrupedHook";
  * the crest.
  *
  * The rail lies on the neck. The beam and the hook keep the authored clearance
- * from the neck under the hook's front and from the back.
+ * from the neck and from the trunk.
  */
 export function declareQuadrupedYoke(
-  { body, withers, girth }: IDeclareQuadrupedEquipmentProps,
   yoke: Readonly<AutoMovieArchetypeQuadrupedEquipment.IYoke>,
 ): IQuadrupedFragment<AutoMovieArchetypeQuadrupedEquipment.Affordance> {
-  const { back, neck, neckRadius } = sizeQuadrupedBody({
-    body,
-    withers,
-    girth,
+  const { radius, neckAt, hook } = yoke;
+  const color = QUADRUPED_EQUIPMENT_WOOD;
+  const crestAt = (y: number) =>
+    ({
+      part: "neck",
+      align: { y: "min", z: "min" },
+      offset: { y, z: -radius },
+    }) as const;
+  const hitch = declareQuadrupedHook("yoke-hitch", "hitch", hook, "yoke-beam", {
+    z: radius + hook.opening / 2 + 2 * hook.radius,
   });
-  const { radius, clearance, neckAt, hook } = yoke;
-  const { poll } = body.head;
-  // The neck's own slope and length, from its root to the poll.
-  const slope: number =
-    "length" in poll
-      ? poll.pitch * AutoMovieArchetypeUnits.DEGREE
-      : Math.atan2(poll.rise + body.neck.root, poll.ahead);
-  const length: number =
-    withers *
-    ("length" in poll
-      ? poll.length
-      : Math.hypot(poll.rise + body.neck.root, poll.ahead));
-  const front: number = radius + hook.opening + 4 * hook.radius;
-  const lift: number =
-    (neckRadius + clearance + Math.abs(Math.sin(slope)) * front) /
-      Math.cos(slope) +
-    radius;
-  const y: number = Math.max(
-    neck.y + neckAt * Math.sin(slope) + lift,
-    back + radius + clearance,
-  );
-  const z: number = neck.z + neckAt * Math.cos(slope);
-  const crest = { z: -neckRadius - radius };
-  const bars = declareBars(
-    [
-      {
-        id: "yoke-beam",
-        from: { part: null, offset: { x: -yoke.width / 2, y, z } },
-        to: { part: null, offset: { x: yoke.width / 2, y, z } },
-      },
+  const parts: IQuadrupedFragment["parts"] = [
+    {
+      id: "yoke-beam",
+      color,
+      shape: { type: "cylinder", radius, height: yoke.width },
+    },
+    ...declareBars([
       {
         id: "yoke-bearing",
-        from: {
-          part: "neck",
-          align: { y: "min" },
-          offset: { ...crest, y: Math.max(0, neckAt - radius) },
-        },
-        to: {
-          part: "neck",
-          align: { y: "min" },
-          offset: { ...crest, y: Math.min(length, neckAt + radius) },
-        },
+        radius,
+        color,
+        from: crestAt(neckAt - radius),
+        to: crestAt(neckAt + radius),
       },
       {
         id: "yoke-bearing-link",
+        radius,
+        color,
         from: { part: "yoke-bearing" },
         to: { part: "yoke-beam" },
       },
-    ].map((bar) => ({ ...bar, radius, color: QUADRUPED_EQUIPMENT_WOOD })),
-  );
-  const hitch = declareQuadrupedHook(
-    "yoke-hitch",
-    "hitch",
-    hook,
-    { part: "yoke-beam" },
-    { x: 0, y, z: z + radius + hook.opening / 2 + 2 * hook.radius },
-  );
-  const parts = [...bars, ...hitch.parts];
+    ]),
+    ...hitch.parts,
+  ];
   return {
     parts,
+    connections: [
+      {
+        parent: {
+          part: "neck",
+          align: { y: "min" },
+          offset: { y: neckAt },
+          turn: { z: -90 },
+        },
+        child: { part: "yoke-beam" },
+        clear: {
+          parts: ["neck", "trunk"],
+          toward: { x: 0, y: 1, z: 0 },
+          gap: yoke.clearance,
+          with: hitch.parts.map(({ id }) => id),
+        },
+      },
+    ],
     sites: hitch.sites,
     carried: { neck: parts.map(({ id }) => id) },
   };

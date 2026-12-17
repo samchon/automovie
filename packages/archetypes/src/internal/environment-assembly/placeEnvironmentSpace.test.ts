@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type { IAutoMovieHeightRule, IAutoMovieSpace, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { placeEnvironmentSpace } from "./placeEnvironmentSpace";
 
@@ -23,6 +23,7 @@ const FRAME: IAutoMovieTransform = {
   rotation: { x: 0, y: Math.sin(Math.PI / 12), z: 0, w: Math.cos(Math.PI / 12) },
   scale: { x: 1, y: 1, z: 1 },
 };
+const place: (local: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({ position: FRAME.translation, rotation: FRAME.rotation });
 
 const plane = (rule: IAutoMovieHeightRule, x: number, z: number): number => {
   assert.equal(rule.kind, "plane");
@@ -34,7 +35,7 @@ test("keeps a plane's height at every point it carries, raised by the frame", ()
   const [placed] = requireArchetypeFixture(placeEnvironmentSpace("set", space(local), FRAME)).surfaces;
   assert.ok(placed?.height);
   for (const p of [...SQUARE, { x: 0.7, y: 0, z: 1.3 }]) {
-    const at: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(FRAME, p);
+    const at: IAutoMovieVector3 = place(p);
     const expected: number = plane(local, p.x, p.z) + 0.3;
     assert.ok(Math.abs(plane(placed.height, at.x, at.z) - expected) <= 1e-12, `${JSON.stringify(p)}`);
   }
@@ -51,7 +52,7 @@ test("carries the polygon flat on the floor and the anchor in full, under scoped
   top.polygon.forEach((vertex, i): void => {
     const local = SQUARE[i];
     assert.ok(local);
-    const at = AutoMovieArchetypeFrame.point(FRAME, local);
+    const at = place(local);
     assert.deepEqual(vertex, { x: at.x, y: 0, z: at.z });
   });
 });
@@ -67,7 +68,7 @@ test("carries each hole through the frame with its surface", (): void => {
   const [top] = requireArchetypeFixture(placeEnvironmentSpace("set", holed, FRAME)).surfaces;
   assert.equal(top?.holes?.length, 1);
   top!.holes![0]!.forEach((vertex, i): void => {
-    const at = AutoMovieArchetypeFrame.point(FRAME, hole[i]!);
+    const at = place(hole[i]!);
     assert.ok(Math.hypot(vertex.x - at.x, vertex.z - at.z) <= 1e-12 && vertex.y === 0, JSON.stringify(vertex));
   });
 });
@@ -79,8 +80,8 @@ test("carries a ramp's anchor and far end in full", (): void => {
     walkable: ["slope"],
   };
   const [slope] = requireArchetypeFixture(placeEnvironmentSpace("set", ramp, FRAME)).surfaces;
-  assert.deepEqual(slope?.anchor, AutoMovieArchetypeFrame.point(FRAME, { x: 0, y: 0, z: 1 }));
-  assert.deepEqual(slope?.rampTo, AutoMovieArchetypeFrame.point(FRAME, { x: 2, y: 0.4, z: 1 }));
+  assert.deepEqual(slope?.anchor, place({ x: 0, y: 0, z: 1 }));
+  assert.deepEqual(slope?.rampTo, place({ x: 2, y: 0.4, z: 1 }));
   assert.equal(slope && "height" in slope, false);
 });
 

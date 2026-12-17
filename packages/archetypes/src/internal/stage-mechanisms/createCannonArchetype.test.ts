@@ -1,10 +1,9 @@
-import { AutoMovieCoreModelValidation } from "@automovie/core";
+import { AutoMovieCoreModelValidation, AutoMovieCoreTransform } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -63,7 +62,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     const lean: number = (80 * Math.PI) / 180;
     near(vent.frame.translation.y, (43.1 + 10.3 / 2) * INCH, "on the breech's top");
     near(vent.frame.translation.z, (34.91 - 0.5 - 57.5 + 3.67 / 4 - (10.3 / 2 - 3.67 / 2) / Math.tan(lean)) * INCH, "orifice");
-    const out: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(vent.frame, "y");
+    const out: IAutoMovieVector3 = AutoMovieCoreTransform.axis(vent.frame, "y");
     near(out.y, Math.sin(lean), "leans up");
     near(out.z, -Math.cos(lean), "leans to the rear");
   });

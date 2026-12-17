@@ -1,9 +1,7 @@
 import {
   type AutoMovieArchetype,
-  AutoMovieArchetypeBird,
   AutoMovieArchetypeCar,
   AutoMovieArchetypeFish,
-  AutoMovieArchetypeQuadrupedEntity,
   AutoMovieArchetypeSnake,
 } from "@automovie/archetypes";
 import {
@@ -125,11 +123,7 @@ export function playgroundEntityLaw(
       const { trajectory, ...input } = law.params;
       const road = AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory);
       if (!road.success || road.value === null) return drawResult({ ...road, value: null });
-      const bird = model as Parameters<typeof AutoMovieArchetypeBird.entity>[0];
-      const entity: IAutoMovieEntity = {
-        ...AutoMovieArchetypeBird.entity(bird),
-        id: object.subject,
-      };
+      const entity: IAutoMovieEntity = shape();
       const prepared: IAutoMovieEntity.IPrepared = AutoMovieCoreEntity.prepare(entity);
       const rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
       const knee: number = rest.leftKnee!.position.y;
@@ -281,10 +275,10 @@ export function playgroundEntityLaw(
 }
 
 export namespace playgroundEntityLaw {
-  /** Whether the placed model supplies its native quadruped record and dimensions. */
+  /** Whether the placed model is a four-legged animal's, with its dimensions. */
   export function quadruped(model: SceneArchetype.Model): model is AutoMovieArchetype<string, string> {
-    return SceneArchetype.physical(model) && model.record?.kind === "quadruped" &&
-      model.dimensions.withersHeight !== undefined;
+    return SceneArchetype.physical(model) && model.dimensions.withersHeight !== undefined &&
+      AutoMovieCoreEntity.fromModel(model).profile === "quadruped";
   }
 
   /** Prepare the named display channels of an admitted entity plan. */
@@ -397,7 +391,9 @@ function quadruped(
   declare: (input: IQuadrupedInput) => IAutoMovieMotionMovement,
 ): playgroundEntityLaw.IPlan {
   const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = {
-    ...AutoMovieArchetypeQuadrupedEntity.of(animal, { pelvis: true }),
+    ...(AutoMovieCoreEntity.fromModel(
+      animal,
+    ) as IAutoMovieEntity<AutoMovieQuadrupedLink>),
     id: subject,
   };
   const prepared = AutoMovieCoreEntity.prepare(entity);

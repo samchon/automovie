@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { RACK_BANDS } from "../internal/load-models/RACK_BANDS";
 import { RACK_HOOK } from "../internal/load-models/RACK_HOOK";
 import { RACK_KINDS } from "../internal/load-models/RACK_KINDS";
@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeRack {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = RACK_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -90,6 +90,6 @@ export namespace AutoMovieArchetypeRack {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = RACK_BANDS;
 }

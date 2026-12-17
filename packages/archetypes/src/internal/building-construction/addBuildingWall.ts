@@ -2,6 +2,7 @@ import {
   AutoMovieCoreBuiltEnvironment,
   AutoMovieCoreGeometry,
   AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
@@ -12,7 +13,6 @@ import type {
   IAutoMovieWallOpening,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IBuildingAssembly } from "./IBuildingAssembly";
 import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
 import type { IBuildingWallTrim } from "./IBuildingWallTrim";
@@ -48,7 +48,7 @@ export function addBuildingWall(
       AutoMovieCoreVector3.create(0, 1, 0),
     )(Math.atan2(-dz, dx) / AutoMovieCoreQuaternion.DEG2RAD),
   );
-  const world: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+  const world: IAutoMovieTransform = AutoMovieCoreTransform.compose(
     context.frame,
     local,
   );
@@ -87,7 +87,7 @@ export function addBuildingWall(
     typeof AutoMovieCoreBuiltEnvironment.boundaryWallCut
   > = AutoMovieCoreBuiltEnvironment.boundaryWallCut(assembly.environment, id);
   const solid: number = cut.width - trim.from - trim.to;
-  const center: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+  const center: IAutoMovieTransform = AutoMovieCoreTransform.compose(
     local,
     buildingFrame(
       AutoMovieCoreVector3.create(trim.from + solid / 2, level.height / 2, 0),

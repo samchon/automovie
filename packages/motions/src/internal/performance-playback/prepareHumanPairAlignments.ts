@@ -11,9 +11,12 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /** Place each pair once, before either standing pose or grip is fitted. */
-export function prepareHumanPairAlignments(
-  input: IAutoMovieMotionHumanPerformance.IInput,
-): IAutoMovieResult<IAutoMovieMotionHumanPerformance.IInput, IAutoMovieMotionError> {
+export function prepareHumanPairAlignments<
+  Input extends Pick<
+    IAutoMovieMotionHumanPerformance.IInput,
+    "performers" | "pairAlignments" | "groupContacts"
+  >,
+>(input: Input): IAutoMovieResult<Input, IAutoMovieMotionError> {
   const errors: IAutoMovieMotionError[] = [];
   const performers: IAutoMovieMotionHumanPerformer[] = [...input.performers];
   const index: Map<string, number> = new Map(
@@ -122,7 +125,7 @@ export function prepareHumanPairAlignments(
     performers[a] = one;
     performers[b] = two;
   }
-  const value: IAutoMovieMotionHumanPerformance.IInput = {
+  const value: Input = {
     ...input,
     performers,
   };

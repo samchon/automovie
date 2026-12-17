@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
 
 /** Each shield dimension's unit. */
 export const SHIELD_UNITS: Readonly<
-  Record<AutoMovieArchetypeShield.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeShield.Dimension, AutoMovieModelUnit>
 > = {
   diameter: "m",
   mass: "kg",

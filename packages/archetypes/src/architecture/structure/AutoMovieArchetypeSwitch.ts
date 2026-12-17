@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SWITCH_BANDS } from "../../internal/mounted-fixtures/SWITCH_BANDS";
 import { SWITCH_UNITS } from "../../internal/mounted-fixtures/SWITCH_UNITS";
 import { createSwitchArchetype } from "../../internal/mounted-fixtures/createSwitchArchetype";
@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeSwitch {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SWITCH_UNITS;
 
   /**
@@ -73,6 +73,6 @@ export namespace AutoMovieArchetypeSwitch {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = SWITCH_BANDS;
 }

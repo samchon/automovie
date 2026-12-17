@@ -10,6 +10,7 @@ import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSoli
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { ICreateConstructionSkinCutSample } from "./ICreateConstructionSkinCutSample";
 
 export function createConstructionSkinCut(
@@ -217,7 +218,7 @@ export function createConstructionSkinCut(
   function solve(
     psi: number,
   ): IAutoMovieResult<ICreateConstructionSkinCutSample, IAutoMovieGeometryError, null> {
-    const x: number = (((psi % turn) + turn) % turn) * (m / turn);
+    const x: number = positiveModulo(psi, turn) * (m / turn);
     const k: number = Math.min(m - 1, Math.floor(x));
     const f: number = x - k;
     let u: number = table[k]! * (1 - f) + table[(k + 1) % m]! * f;

@@ -1,58 +1,33 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanVehicleRiding } from "../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
-import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { approachClock } from "./approachClock";
-import { prepareWaterGlide } from "./prepareWaterGlide";
+import { CARRIED_GLIDE } from "./CARRIED_GLIDE";
+import { gripPair } from "./gripPair";
 
-/** Use the same deck law for the three supplied sources of pull. */
+/** Stand on a towed deck and take the control that pulls it in both hands. */
 export function waterGlide(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanVehicleRiding.IWaterGlide>,
-  cue: "boomHeld" | "barHeld" | "towHeld",
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const { approach, duration, feet, grips, pull, crouch }: AutoMovieMotionHumanVehicleRiding.IWaterGlide = context.params;
-  for (const side of ["left", "right"] as const) {
-    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
-      context,
-      { side, axis: `grips.${side}` },
-    );
-    if (!free.success) return free;
-  }
-  const clock: ReturnType<typeof approachClock<typeof cue>> = approachClock(
-    context,
+  held: "boomHeld" | "barHeld" | "towHeld",
+): ReturnType<typeof CARRIED_GLIDE> {
+  const {
     approach,
     duration,
-    cue,
-  );
-  if (!clock.success) return clock;
-  // Each grip judges its reach on the glide beneath it.
-  return prepareWaterGlide(context, {
-    clocks: [clock.value],
+    feet,
+    grips,
+    pull,
+    crouch,
+  }: AutoMovieMotionHumanVehicleRiding.IWaterGlide = context.params;
+  return CARRIED_GLIDE(context, {
+    timing: {
+      phases: [
+        { name: "approach", length: approach, fixed: true },
+        { name: held, length: duration, fixed: true },
+      ],
+    },
     operands: [
-      {
-        type: "glide",
-        timing: clock,
-        props: {
-          on: { type: "deck", feet, pull },
-          ...(crouch === undefined ? {} : { crouch }),
-        },
-      },
-      {
-        type: "gripOn",
-        beneath: true,
-        props: { target: grips.left, side: "left", time: cue, take: false },
-      },
-      {
-        type: "gripOn",
-        beneath: true,
-        props: { target: grips.right, side: "right", time: cue, take: false },
-      },
+      { type: "glide", props: { on: { type: "deck", feet, pull }, crouch } },
     ],
-    decisive: cue,
+    groups: [gripPair(grips, held)],
+    decisive: held,
   });
 }

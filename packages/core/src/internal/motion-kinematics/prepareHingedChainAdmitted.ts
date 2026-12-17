@@ -17,6 +17,7 @@ import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-a
 import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
 import { prepareDistalEndSwivelAdmitted } from "../joint-rom/prepareDistalEndSwivelAdmitted";
 import { prepareDistalEndSwivelNearest } from "../joint-rom/prepareDistalEndSwivelNearest";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import { complementArcs } from "../swivel-arcs/complementArcs";
 import { fittedSinusoid } from "../swivel-arcs/fittedSinusoid";
 import { leastSinusoidSwivel } from "../swivel-arcs/leastSinusoidSwivel";
@@ -163,10 +164,9 @@ export function prepareHingedChainAdmitted(
             shortfall: stop.shortfall,
             pole: desired,
             seeds: swivels
-              .map((swivel: number): number => {
-                const turn: number = swivel - desired;
-                return desired + turn - 360 * Math.round(turn / 360);
-              })
+              .map((swivel: number): number =>
+                nearestCycle(swivel, desired, 360),
+              )
               .sort(
                 (a: number, b: number): number =>
                   Math.abs(a - desired) - Math.abs(b - desired) || a - b,

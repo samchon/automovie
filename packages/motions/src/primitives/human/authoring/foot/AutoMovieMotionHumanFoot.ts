@@ -1,16 +1,13 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPartFootBounce,
   IAutoMovieMotionHumanPartFootPlant,
   IAutoMovieMotionHumanPartFootSlide,
-  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { HUMAN_FOOT_BEARING } from "../../../../internal/foot-support/HUMAN_FOOT_BEARING";
-import { prepareHumanFootSockets } from "../../../../internal/foot-support/prepareHumanFootSockets";
 import { declareFootPattern } from "../../../../internal/foot/declareFootPattern";
 
 /**
@@ -187,20 +184,5 @@ export namespace AutoMovieMotionHumanFoot {
     props: IAutoMovieMotionHumanFoot.IPattern<Instant>,
   ): Pick<IAutoMovieMotionHumanBase.IFootwork<Instant>, "steps" | "lift"> {
     return declareFootPattern(props);
-  }
-
-  /**
-   * Read where a displayed foot's heel, ball and toe sockets are.
-   *
-   * @param body The performer.
-   * @param side The foot.
-   * @returns The reader from displayed bones to the three sockets in world
-   *   metres, heel first.
-   */
-  export function prepareDisplayedSockets(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-  ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanFoot.ISocket[] {
-    return prepareHumanFootSockets(body, side);
   }
 }

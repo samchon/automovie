@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeCuirass } from "../../weapons/AutoMovieArchetypeCostumeCuirass";
-import { buildCostumeConstruction } from "./buildCostumeConstruction";
-import { torsoArmourCells } from "./torsoArmourCells";
+import { createWornArmour } from "./createWornArmour";
 
-/** Worn cuirass costume. */
+/** Draw and compile a worn cuirass. */
 export function createCostumeCuirassArchetype(
   params: AutoMovieArchetypeCostumeCuirass.IParams = {},
   seed?: number,
@@ -11,5 +10,5 @@ export function createCostumeCuirassArchetype(
   AutoMovieArchetypeCostumeCuirass.Affordance,
   AutoMovieArchetypeCostumeCuirass.Dimension
 > {
-  return buildCostumeConstruction("cuirass", params, seed, torsoArmourCells);
+  return createWornArmour(["cuirass"], params, seed);
 }

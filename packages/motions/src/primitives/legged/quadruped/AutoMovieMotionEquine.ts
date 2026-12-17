@@ -2,12 +2,16 @@ import type {
   AutoMovieQuadrupedLimb,
   IAutoMovieMotionEquine,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionMovementHitch,
   IAutoMovieMotionMovementLeggedPose,
+  IAutoMovieMotionMovementRecurring,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { EQUINE_CARRIAGES } from "../../../internal/equine-posture/EQUINE_CARRIAGES";
 import { EQUINE_FOLDS } from "../../../internal/equine-posture/EQUINE_FOLDS";
+import { EQUINE_HABITS } from "../../../internal/equine-posture/EQUINE_HABITS";
+import { EQUINE_STANDING_CHAIN } from "../../../internal/equine-posture/EQUINE_STANDING_CHAIN";
 import { declareEquineAct } from "../../../internal/equine-posture/declareEquineAct";
 import { declareEquineFold } from "../../../internal/equine-posture/declareEquineFold";
 import { declareEquineSteps } from "../../../internal/equine-posture/declareEquineSteps";
@@ -27,13 +31,15 @@ export namespace AutoMovieMotionEquine {
   /**
    * Seconds each idle act of a standing horse lasts, shortest and longest, and
    * the gap between two: authored.
+   *
+   * A doze has no length here: standing drowsiness fills 58 % of a sleep cycle
+   * of 31 min (Oliveira et al. 2026, doi:10.1038/s41598-026-73425-7, table 1),
+   * so its caller gives the window.
    */
   export const HABITS: Readonly<
     Record<
       | "rest"
-      | "doze"
       | "swish"
-      | "twitch"
       | "paw"
       | "stamp"
       | "shake"
@@ -45,9 +51,7 @@ export namespace AutoMovieMotionEquine {
     >
   > = {
     rest: [8, 14],
-    doze: [6, 10],
     swish: [1.5, 3],
-    twitch: [0.5, 1],
     paw: [2, 3.5],
     stamp: [0.6, 0.9],
     shake: [1.5, 2.5],
@@ -644,6 +648,114 @@ export namespace AutoMovieMotionEquine {
         { ...window, links: ["neck"], amplitude: 25 },
         { ...window, links: ["trunk"], amplitude: 6 },
       ],
+    };
+  }
+
+  /**
+   * Twitch the skin under a touch, the whole body standing.
+   *
+   * The twitch is local. Its middle lies 7.7 to 12.8 cm below the touch and from
+   * 6.6 cm ahead of it to 3.1 cm behind (Essig et al. 2013, Am J Vet Res
+   * 74:1428-1432); the middle of both ranges is taken. It is greatest about 0.15 s
+   * after a pinprick in the mouse (Ronzano et al. 2026, PMC13192636, figure 1B).
+   * No opened source gives how far a horse's skin moves or when it lies still
+   * again, so the caller states both. A guinea pig's moves 1.2 mm (Borgens et al.
+   * 2002, J Exp Biol 205:1-12, table 2).
+   */
+  export function twitch(
+    props: IAutoMovieMotionEquine.ITwitch,
+  ): IAutoMovieMotionMovementLeggedPose {
+    const { at, offset, start, rise, duration, amplitude, ...subject } = props;
+    return {
+      type: "leggedPose",
+      ...subject,
+      keys: [
+        { time: start, posture: "stand", stop: true },
+        { time: start + duration, posture: "stand", stop: true },
+      ],
+      twitches: [
+        {
+          at,
+          offset: offset ?? {
+            down: (0.077 + 0.128) / 2,
+            forward: (0.066 - 0.031) / 2,
+          },
+          start,
+          rise: rise ?? 0.15,
+          duration,
+          amplitude,
+        },
+      ],
+    };
+  }
+
+  /**
+   * Stand idle, each habit as often as horses were observed at it.
+   *
+   * Standing, stepping and shifting weight follow one another by their observed
+   * shares: standing follows 90 % of steps and 81 % of shifts (Anderson, thesis,
+   * University of Melbourne, table 2:7). No source gives an order for the rest.
+   */
+  export function idle(
+    props: IAutoMovieMotionEquine.IIdle,
+  ): IAutoMovieMotionMovementRecurring {
+    const { acts, feet, ...window } = props;
+    return {
+      type: "recurring",
+      ...window,
+      chain:
+        feet === undefined
+          ? undefined
+          : EQUINE_STANDING_CHAIN.map((state) => ({
+              ...state,
+              forms: state.id === "stand" ? [] : feet[state.id],
+            })),
+      acts: (Object.keys(acts) as IAutoMovieMotionEquine.Habit[]).flatMap(
+        (habit: IAutoMovieMotionEquine.Habit) => {
+          const forms = acts[habit];
+          return forms === undefined
+            ? []
+            : [{ forms, often: EQUINE_HABITS[habit] }];
+        },
+      ),
+    };
+  }
+
+  /**
+   * Tie the lead with a halter hitch and untie it by its end.
+   *
+   * The end goes through the ring, across the front of both strands and behind
+   * them, which closes a loop. A bight of the end is drawn through the loop and
+   * the end may then lock it (The Ashley Book of Knots, #1804; Animated Knots,
+   * "Halter Hitch", which also gives the ring's height and the length of lead).
+   * A handler's hands follow the rope by operations of their own.
+   *
+   * No source times a hitch in rope. A pass defaults to half of a surgeon's
+   * square knot in suture, 4.65 s for its two throws in practised hands; an
+   * intern takes 7.17 s (Jiang 2018, UC San Diego, eScholarship qt6t83563g).
+   */
+  export function tie(
+    props: IAutoMovieMotionEquine.ITie,
+  ): IAutoMovieMotionMovementHitch {
+    const { start, pass = 4.65 / 2, locked, ...rope } = props;
+    const passes: Pick<
+      IAutoMovieMotionMovementHitch.IPass,
+      "carry" | "past" | "way"
+    >[] = [
+      { carry: "end", past: "anchor", way: "through" },
+      { carry: "end", past: "strands", way: "across" },
+      { carry: "end", past: "strands", way: "behind" },
+      { carry: "bight", past: "loop", way: "through" },
+    ];
+    if (locked) passes.push({ carry: "end", past: "bight", way: "through" });
+    return {
+      type: "hitch",
+      ...rope,
+      passes: passes.map((step, index: number) => ({
+        ...step,
+        start: start + index * pass,
+        end: start + (index + 1) * pass,
+      })),
     };
   }
 }

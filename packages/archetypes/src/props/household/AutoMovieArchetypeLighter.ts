@@ -11,7 +11,6 @@ export namespace AutoMovieArchetypeLighter {
    * @param seed The seed for the recorded recipe. Without a seed, the draw uses
    *   the original defaults.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeLighter.IParams | undefined = undefined,

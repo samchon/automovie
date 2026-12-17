@@ -1,10 +1,17 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionMovement } from "../../command/movement/IAutoMovieMotionMovement";
+import type { IAutoMovieMotionMovementDrawn } from "../../command/movement/IAutoMovieMotionMovementDrawn";
+import type { IAutoMovieMotionMovementHitch } from "../../command/movement/IAutoMovieMotionMovementHitch";
 import type { IAutoMovieMotionMovementLegged } from "../../command/movement/IAutoMovieMotionMovementLegged";
+import type { IAutoMovieMotionMovementRecurring } from "../../command/movement/IAutoMovieMotionMovementRecurring";
+import type { IAutoMovieMotionTrajectoryBeside } from "../../command/movement/IAutoMovieMotionTrajectoryBeside";
 import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
 import type { AutoMovieQuadrupedLimb } from "./AutoMovieQuadrupedLimb";
 import type { IAutoMovieMotionLegged } from "./IAutoMovieMotionLegged";
+import type { IAutoMovieMotionLeggedAttention } from "./IAutoMovieMotionLeggedAttention";
 import type { IAutoMovieMotionLeggedFigure } from "./IAutoMovieMotionLeggedFigure";
+import type { IAutoMovieMotionLeggedLameness } from "./IAutoMovieMotionLeggedLameness";
+import type { IAutoMovieMotionLeggedTwitch } from "./IAutoMovieMotionLeggedTwitch";
 
 /**
  * Parameters of a horse's acts: halted (`AutoMovieMotionEquine`), of its face
@@ -159,14 +166,16 @@ export namespace IAutoMovieMotionEquine {
 
   /** A foreleg strike. The side is the striking foreleg's. */
   export interface IStrike extends ISided {
-    /** Where the hoof lands, world metres. */
-    point: IAutoMovieVector3;
+    /** Where the hoof lands, in the world. */
+    point: IAutoMovieMotionLegged.IPoseReach["point"];
   }
 
   /** A kick with both hind hooves. */
   export interface IKick extends IPhases {
-    /** Where each hoof lands, world metres. */
-    points: Readonly<Record<"left" | "right", IAutoMovieVector3>>;
+    /** Where each hoof lands, in the world. */
+    points: Readonly<
+      Record<"left" | "right", IAutoMovieMotionLegged.IPoseReach["point"]>
+    >;
   }
 
   /** A trained fall onto prepared ground. */
@@ -243,8 +252,8 @@ export namespace IAutoMovieMotionEquine {
 
   /** The muzzle brought to a point. */
   export interface IMuzzle extends IPhases {
-    /** World metres. */
-    point: IAutoMovieVector3;
+    /** Where the muzzle is brought, in the world. */
+    point: IAutoMovieMotionLegged.IPoseReach["point"];
   }
 
   /** The head and ears turned on another horse. */
@@ -431,5 +440,132 @@ export namespace IAutoMovieMotionEquine {
   export interface ILie extends IPhases {
     /** The side it rolls onto; it stays on its chest when absent. */
     side?: "left" | "right";
+  }
+
+  /** A twitch of the skin under a touch. */
+  export interface ITwitch
+    extends ISubject, Omit<IAutoMovieMotionLeggedTwitch, "offset" | "rise"> {
+    /** From the touch to the twitch's middle; the measured middle when absent. */
+    offset?: IAutoMovieMotionLeggedTwitch["offset"];
+
+    /**
+     * Seconds from the touch to the furthest slide; 0.15 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    rise?: number;
+  }
+
+  /** A lead tied to a ring or rail with a halter hitch. */
+  export interface ITie extends Omit<
+    IAutoMovieMotionMovementHitch,
+    "type" | "passes" | "between"
+  > {
+    /**
+     * Metres of lead from the halter to the knot: 0.61 to 0.91 for a horse, less
+     * for a pony, with the ring at the withers or a little above.
+     *
+     * @exclusiveMinimum 0
+     */
+    between: number;
+
+    /** The film second the end goes through the ring. */
+    start: number;
+
+    /**
+     * Seconds each pass takes; a practised handler's when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    pass?: number;
+
+    /** Whether the end is passed through the bight so that no tug frees it. */
+    locked: boolean;
+  }
+
+  /** What a standing horse does by habit. */
+  export interface IIdle extends Omit<
+    IAutoMovieMotionMovementRecurring,
+    "type" | "acts" | "chain"
+  > {
+    /** The forms of each habit it has; a habit left out does not come. */
+    acts: Readonly<
+      Partial<Record<Habit, IAutoMovieMotionMovementRecurring.IAct["forms"]>>
+    >;
+
+    /**
+     * The forms of a step and of a shift of weight; the feet stay where they are
+     * between habits when absent.
+     */
+    feet?: Readonly<
+      Record<
+        "step" | "shift",
+        IAutoMovieMotionMovementRecurring.IState["forms"]
+      >
+    >;
+  }
+
+  /** A habit whose frequency has been observed. */
+  export type Habit =
+    | "rest"
+    | "swish"
+    | "twitch"
+    | "ear"
+    | "headShake"
+    | "stampFore"
+    | "stampHind"
+    | "kick"
+    | "nibble"
+    | "paw"
+    | "yawn";
+
+  /** A horse cutting one cow from a herd. */
+  export interface ICut extends Omit<
+    IAutoMovieMotionMovementLegged,
+    "type" | "trajectory" | "attention"
+  > {
+    /** The cow. */
+    cow: IAutoMovieMotionMovement;
+
+    /**
+     * World metres from the cow to the horse, toward the herd. Elite horses kept
+     * the nose within 1.47 m of the flag through a run and average ones within
+     * 2.18 m.
+     */
+    offset: IAutoMovieMotionTrajectoryBeside["offset"];
+
+    /**
+     * Seconds it answers the cow late.
+     *
+     * @minimum 0
+     */
+    delay: number;
+
+    /** The cow as the horse watches it, through the whole work. */
+    watch: Omit<IAutoMovieMotionLeggedAttention, "links">;
+  }
+
+  /** A limp sparing one limb. */
+  export interface ILame extends Pick<IAutoMovieMotionLeggedLameness, "limb"> {
+    /** How plainly it shows. */
+    degree: "subtle" | "mild" | "moderate";
+
+    /**
+     * Whether the head nods with a lame hind, as if the fore on the same side
+     * were lame. It stays level when absent; a lame fore always nods.
+     */
+    nod?: boolean;
+  }
+
+  /** A walking plough drawn over a field. */
+  export interface IPlough extends Omit<
+    IAutoMovieMotionMovementDrawn,
+    "type" | "coupling" | "rests" | "works"
+  > {
+    /** The furrows, in film order. */
+    furrows: readonly Pick<
+      IAutoMovieMotionMovementDrawn.IWork,
+      "start" | "end" | "depth"
+    >[];
   }
 }

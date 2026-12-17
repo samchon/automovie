@@ -1,10 +1,9 @@
-import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionHumanEnteredRoute } from "../../command/IAutoMovieMotionHumanEnteredRoute";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type {
   IAutoMovieMotionFrameTargetOffset,
@@ -22,7 +21,6 @@ import type {
   IAutoMovieMotionFrameTargetSurface,
 } from "../../frame/IAutoMovieMotionFrameTargetSurface";
 import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionEvent } from "../../schedule/IAutoMovieMotionEvent";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanActionLaw } from "../action/IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanTrunk } from "../body/IAutoMovieMotionHumanTrunk";
@@ -30,7 +28,6 @@ import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPreparedPosture } from "../performance/IAutoMovieMotionHumanPreparedPosture";
 import type { IAutoMovieMotionHumanPose } from "../posture/IAutoMovieMotionHumanPose";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSupport } from "../support/IAutoMovieMotionHumanSupport";
 import type { IAutoMovieMotionHumanExerciseKey } from "../templates/activity/IAutoMovieMotionHumanExerciseKey";
 import type { IAutoMovieMotionHumanSwim } from "../templates/activity/IAutoMovieMotionHumanSwim";
@@ -73,7 +70,6 @@ import type { IAutoMovieMotionHumanBaseClimbHands } from "./IAutoMovieMotionHuma
 import type { IAutoMovieMotionHumanBaseClimbLadder } from "./IAutoMovieMotionHumanBaseClimbLadder";
 import type { IAutoMovieMotionHumanBaseClimbLine } from "./IAutoMovieMotionHumanBaseClimbLine";
 import type { IAutoMovieMotionHumanBaseClimbRope } from "./IAutoMovieMotionHumanBaseClimbRope";
-import type { IAutoMovieMotionHumanBaseClimbed } from "./IAutoMovieMotionHumanBaseClimbed";
 import type { IAutoMovieMotionHumanBaseGlideBody } from "./IAutoMovieMotionHumanBaseGlideBody";
 import type { IAutoMovieMotionHumanBaseGlideDeck } from "./IAutoMovieMotionHumanBaseGlideDeck";
 import type { IAutoMovieMotionHumanBaseGlideEdge } from "./IAutoMovieMotionHumanBaseGlideEdge";
@@ -86,8 +82,7 @@ import type {
 } from "./IAutoMovieMotionHumanBaseSeated";
 import type { IAutoMovieMotionHumanBaseSupportRegion } from "./IAutoMovieMotionHumanBaseSupportRegion";
 import type { IAutoMovieMotionHumanBaseSupportSeat } from "./IAutoMovieMotionHumanBaseSupportSeat";
-import type { IAutoMovieMotionHumanBaseSwum } from "./IAutoMovieMotionHumanBaseSwum";
-import type { IAutoMovieMotionHumanBaseSwung } from "./IAutoMovieMotionHumanBaseSwung";
+import type { IAutoMovieMotionHumanTravelLoad } from "./IAutoMovieMotionHumanTravelLoad";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 
 /**
@@ -132,7 +127,10 @@ export namespace IAutoMovieMotionHumanBase {
    * that holds a prop at the entry, its arm, its digits and its bearing are
    * always left to the prop's custody.
    */
-  export interface IEntered extends IProps<string> {
+  export interface IEntered extends IProps<string>, IEntry {}
+
+  /** What an entered base keeps and what it must be. */
+  export interface IEntry {
     /** Release this arm's entry bearings while retaining grips and strikes. */
     releaseArm?: AutoMovieHumanSide;
 
@@ -168,18 +166,6 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The hand that holds it; either one when absent. */
     side?: AutoMovieHumanSide;
-  }
-
-  /** The window and refusal detail for fixed seat and foot supports. */
-  export interface IStationarySeatAndFeet {
-    /** Seconds from entry over which the three supports must stay still. */
-    duration: number;
-
-    /** The action-specific constraint reported on a refused support. */
-    reason: string;
-
-    /** The action-specific change that would admit the entry. */
-    fix: string;
   }
 
   /** A kneeling transition's clock, base, and optional cues for composition. */
@@ -323,51 +309,6 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The right foot's site. */
     right: IAutoMovieMotionFrameTargetSite;
-  }
-
-  /**
-   * A whole posture reached over a window, in a frame that may move: a body
-   * draped over a saddle, a carried body lifted over its carrier
-   * (`AutoMovieMotionHumanBase.settle`).
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface ISettle<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends IProps<Instant> {
-    /**
-     * The posture to reach, expressed in `frame`. Its root is in the frame's
-     * metres, +Y the frame's outward normal. Its yaw, pitch and roll are
-     * degrees after the frame's rotation; its joints are clinical degrees. Zero
-     * root and angles land the root on the frame's origin, facing its +Z.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-
-    /**
-     * The frame the posture is expressed in, read live at every second, so a
-     * site on a moving entity carries the body with it; the world frame for a
-     * fixed place.
-     */
-    frame: IAutoMovieMotionFrameTarget;
-
-    /**
-     * Points the root passes through on the way, in order, each a frame target
-     * whose origin is read at its own second; the seconds split the window
-     * evenly. A direct minimum-jerk trajectory when absent.
-     */
-    via?: readonly IAutoMovieMotionFrameTarget[];
-
-    /**
-     * The instant the body leaves the posture it had before. An opening at
-     * action time zero keeps the entry's world root velocity.
-     */
-    start: Instant;
-
-    /**
-     * The instant the body holds the posture, later than `start`. From then
-     * on it rides the frame.
-     */
-    end: Instant;
   }
 
   /**
@@ -580,6 +521,26 @@ export namespace IAutoMovieMotionHumanBase {
      */
     track?: IAutoMovieMotionHumanGait.ApproachTrack;
 
+    /**
+     * Seconds the body lags behind a target it paces, its reaction time, 0 or
+     * more. It follows without delay when absent.
+     *
+     * @minimum 0
+     */
+    delay?: number | IAutoMovieMotionHumanQuantity;
+
+    /**
+     * The arm swing as a multiple of the pace's own: 0 holds the arms still, as
+     * for hands on a handle. 1 when absent.
+     *
+     * @minimum 0
+     * @maximum 2
+     */
+    armSwing?: number;
+
+    /** The load held on the way, which can slow the pace; none when absent. */
+    load?: IAutoMovieMotionHumanTravelLoad;
+
     /** The people and floor obstacles passed around; none when absent. */
     avoid?: IAutoMovieMotionHumanTravelAvoidance;
 
@@ -604,11 +565,11 @@ export namespace IAutoMovieMotionHumanBase {
       | IAutoMovieMotionHumanGait.RunPace;
 
     /**
-     * Where the chest faces while walking: along the `path`, toward a frame's
-     * world position read at the route's opening, at a fixed heading, or turned
-     * from a floor point. A heading is `type: "yaw"` in degrees about world +Y, 0
-     * toward +Z. `path` when absent; a run faces along its path. `arrivalFacing`
-     * sets how the gait ends.
+     * Where the chest faces while walking: along the `path`, toward a frame, at
+     * a fixed heading, or turned from a floor point. It stays on a frame that
+     * moves. A heading is `type: "yaw"` in degrees about world +Y, 0 toward +Z.
+     * `path` when absent; a run faces along its path. `arrivalFacing` sets how
+     * the gait ends.
      */
     facing?:
       | "path"
@@ -616,9 +577,8 @@ export namespace IAutoMovieMotionHumanBase {
       | IAutoMovieMotionHumanWalkFacing.IFacing;
 
     /**
-     * The performer's manner the gait law steps in (its pace, tempo and
-     * effort), as `AutoMovieMotionHumanPhases.sequenceResult` takes it; the gait's
-     * own when absent.
+     * The performer's manner of stepping: pace, tempo and effort. The gait's own
+     * when absent.
      */
     manner?: IAutoMovieMotionManner;
 
@@ -1165,19 +1125,6 @@ export namespace IAutoMovieMotionHumanBase {
     standing: Instant;
   }
 
-  /** How long standing up takes (`measureRise`). */
-  export interface IRiseMeasure {
-    /** The rise, seconds. */
-    rise: number;
-
-    /**
-     * The share of the rise at which the seat bones leave, 0 to 1.
-     * @minimum 0
-     * @maximum 1
-     */
-    seatOff: number;
-  }
-
   /** `kneelDown`'s inputs. */
   export interface IKneelDown<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -1258,28 +1205,6 @@ export namespace IAutoMovieMotionHumanBase {
     end: Instant;
   }
 
-  /** `measureKneel`'s inputs. */
-  export interface IMeasureKneel extends IMeasureManner {
-    /** One knee or both. */
-    knees: "one" | "both";
-  }
-
-  /** How long kneeling down takes (`measureKneel`). */
-  export interface IKneelMeasure {
-    /** The descent, seconds. */
-    descent: number;
-
-    /**
-     * The share of the descent at which the leading knee touches, 0 to 1.
-     * @minimum 0
-     * @maximum 1
-     */
-    contact: number;
-
-    /** The share at which the trailing knee touches; 1 for one knee. */
-    second: number;
-  }
-
   /** `scoot`'s inputs. */
   export interface IScoot<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -1292,33 +1217,6 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The side the shift runs toward; the right when absent. */
     side?: AutoMovieHumanSide;
-  }
-
-  /** `measureScoot`'s inputs. */
-  export interface IMeasureScoot {
-    /** Metres along the seat. */
-    by: number;
-  }
-
-  /** A scoot's natural slide: `measureScoot`'s result. */
-  export interface IScootMeasure {
-    /** The slide, seconds. */
-    slide: number;
-
-    /**
-     * The share of the slide by which the seat bones have unweighted, the
-     * instant `seatOff` names, 0 to 1.
-     * @minimum 0
-     * @maximum 1
-     */
-    seatOff: number;
-
-    /**
-     * The share at which they bear fully again (`seatContact`), 0 to 1.
-     * @minimum 0
-     * @maximum 1
-     */
-    seatContact: number;
   }
 
   /** `scoot`'s instants. */
@@ -1353,26 +1251,6 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The pad's surface affordance id. */
     site: string;
-  }
-
-  /** `lower`'s inputs. */
-  export interface ILower<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends IProps<Instant> {
-    /** The act's instants. */
-    times: IDescentAt<Instant>;
-
-    /** The hand's target. */
-    goal: IAutoMovieMotionFrameTarget;
-
-    /** The reaching hand; the right when absent. */
-    hand?: AutoMovieHumanSide;
-
-    /** The strategy; `auto` when absent. */
-    strategy?: "auto" | "stoop" | "semiSquat" | "squat";
-
-    /** The free hand that braces on its thigh; none when absent. */
-    brace?: AutoMovieHumanSide;
   }
 
   /** The instants of a descent and its return. */
@@ -1548,82 +1426,6 @@ export namespace IAutoMovieMotionHumanBase {
     partner: string;
   }
 
-  /** `nestle`'s inputs. */
-  export interface INestle<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends IProps<Instant> {
-    /** The partner's subject. */
-    partner: string;
-
-    /** This body's region brought to the partner. */
-    region: AutoMovieHumanoidRegion;
-
-    /** The partner's region it lies against. */
-    partnerRegion: AutoMovieHumanoidRegion;
-
-    /** The gap left, metres; the skin's contact when absent. */
-    gap?: number;
-
-    /** The slide starts. */
-    start: Instant;
-
-    /** The body rests against the partner. */
-    end: Instant;
-  }
-
-  /** The crab walk's timing and shape (`AutoMovieMotionHumanBase.crab()`). */
-  export interface ICrab {
-    /** Seconds the body takes to settle onto its four supports. */
-    readonly SETTLE: number;
-
-    /** A stride's length, in statures. */
-    readonly STRIDE: number;
-
-    /** One stride cycle, seconds. */
-    readonly CYCLE: number;
-
-    /** How far above the floor a planted palm's surface lies, metres. */
-    readonly SKIN: number;
-
-    /** How high a swinging hand or foot lifts, metres. */
-    readonly LIFT: number;
-
-    /** The trunk over the supports: `plain` and in a full `backbend`. */
-    readonly SHAPES: Readonly<Record<"plain" | "backbend", ICrabShape>>;
-  }
-
-  /** One way of holding the trunk over a crab walk's four supports. */
-  export interface ICrabShape {
-    /** The whole body's pitch, degrees; negative tips it onto its back. */
-    readonly pitch: number;
-
-    /** The trunk's whole extension, degrees, shared among its bones. */
-    readonly arch: number;
-
-    /**
-     * The neck's flexion, degrees: positive looks toward the feet, negative
-     * hangs the head back.
-     */
-    readonly neck: number;
-  }
-
-  /** The floor roll's tuck and timing (`AutoMovieMotionHumanBase.rollTuck()`). */
-  export interface IRollTuck {
-    /** The tuck's joint angles, clinical degrees by bone. */
-    readonly TUCK: Readonly<
-      Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
-    >;
-
-    /** Seconds to crouch into the tuck and to rise from it. */
-    readonly CROUCH: number;
-
-    /** Seconds the turn takes. */
-    readonly TURN: number;
-
-    /** How many samples of the turn the root's travel is integrated over. */
-    readonly SAMPLES: number;
-  }
-
   /**
    * A body borne on any of its parts (`AutoMovieMotionHumanBase.support`).
    *
@@ -1762,6 +1564,13 @@ export namespace IAutoMovieMotionHumanBase {
       | IAutoMovieMotionHumanBaseSupportSeat;
 
     /**
+     * The instant whose posture decides how far ahead of or behind the target
+     * the part lands, along the entered heading: a foot stepping back lands
+     * where the coming stance needs it. It lands on the target when absent.
+     */
+    strideFor?: Instant;
+
+    /**
      * `grip` closes a hand; `bear` presses; `pivot` turns a foot about a
      * fixed heel or ball. `bear` when absent.
      */
@@ -1820,14 +1629,15 @@ export namespace IAutoMovieMotionHumanBase {
 
   /** A support sequence whose stances and transfer times determine the keys. */
   export interface ISupportStances extends IAutoMovieMotionHumanSupport.IParams {
+    /**
+     * The ways into the first stance, by the rest the performer is entered in.
+     * The body goes straight to the first stance when absent or when no route
+     * matches.
+     */
+    enter?: readonly IAutoMovieMotionHumanEnteredRoute[];
+
     /** The base the final stance enters. */
     ends?: IAutoMovieMotionHumanBase;
-
-    /** Extend the solved events using the position of each stance's keys. */
-    eventsOf?(
-      events: readonly IAutoMovieMotionEvent[],
-      stances: readonly ISupportStanceEvents[],
-    ): IAutoMovieMotionEvent[];
   }
 
   /** Event positions of a stance's final key and its optional set-down key. */
@@ -1858,11 +1668,19 @@ export namespace IAutoMovieMotionHumanBase {
     /**
      * The body's tilt and turn and its joint angles, degrees. Joints it leaves
      * out follow from the supports. A lying body that turns over keeps its head
-     * end where it lies.
+     * end where it lies. `entered` is the posture the action was entered in.
      */
     posture:
       | IAutoMovieMotionHumanExerciseKey.IKey
-      | IAutoMovieMotionHumanExerciseKey.IShape;
+      | IAutoMovieMotionHumanExerciseKey.IShape
+      | IAutoMovieMotionHumanPose.IBodyShape
+      | "entered";
+
+    /**
+     * A frame whose heading the body faces there, such as the seat it turns its
+     * back to. `posture` gives the turn when absent.
+     */
+    facing?: IAutoMovieMotionFrameTarget;
 
     /** Included angles between displayed landmarks fitted at this instant, degrees. */
     angles?: readonly IAutoMovieMotionHumanFitGoals.IAngle[];
@@ -2161,36 +1979,6 @@ export namespace IAutoMovieMotionHumanBase {
     end: Instant;
   }
 
-  /**
-   * A seated rider pumping a swing (`AutoMovieMotionHumanBase.pump`).
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface IPump<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends IProps<Instant> {
-    /** The swing's seat site; its prop publishes the `swing` cycle. */
-    seat: IAutoMovieMotionFrameTargetSite;
-
-    /** Each chain or rope site already gripped at entry. */
-    hands?: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite>
-    >;
-
-    /**
-     * Trunk lean at each turning point, degrees, 0 to 45; 30 when absent.
-     * @minimum 0
-     * @maximum 45
-     */
-    lean?: number;
-
-    /** The pumping starts. */
-    start: Instant;
-
-    /** The pumping stops. */
-    end: Instant;
-  }
-
   /** A swing from a bar, as `AutoMovieMotionHumanBase.measureSwing` takes it. */
   export interface IMeasureSwing {
     /**
@@ -2216,9 +2004,6 @@ export namespace IAutoMovieMotionHumanBase {
      */
     pivot?: IAutoMovieMotionFrameTarget;
   }
-
-  /** `measureSwing`'s result. */
-  export type ISwingMeasure = IAutoMovieResult<IAutoMovieMotionHumanBaseSwung, IAutoMovieMotionError, null>;
 
   /**
    * A swing from a bar, rings or a trapeze (`AutoMovieMotionHumanBase.swing`).
@@ -2262,15 +2047,6 @@ export namespace IAutoMovieMotionHumanBase {
     hands?: readonly AutoMovieHumanSide[];
   }
 
-  /** Constant horizontal prop motion prepared by `Base.ropeTranslation`. */
-  export interface IRopeTranslation {
-    /** The anchor's world frame at film second zero. Its rotation stays fixed. */
-    frame: IAutoMovieRigidTransform;
-
-    /** Constant world velocity, metres per second, with a zero Y component. */
-    velocity: IAutoMovieVector3;
-  }
-
   /** A climbing route. */
   export type IClimbRoute =
     | IAutoMovieMotionHumanBaseClimbLadder
@@ -2278,9 +2054,6 @@ export namespace IAutoMovieMotionHumanBase {
     | IAutoMovieMotionHumanBaseClimbHands
     | IAutoMovieMotionHumanBaseClimbLine
     | IAutoMovieMotionHumanBaseClimbRope;
-
-  /** `measureClimb`'s result. */
-  export type IClimbMeasure = IAutoMovieResult<IAutoMovieMotionHumanBaseClimbed, IAutoMovieMotionError, IAutoMovieMotionHumanBaseClimbed | null>;
 
   /**
    * A climb along a route (`AutoMovieMotionHumanBase.climb`).
@@ -2319,9 +2092,6 @@ export namespace IAutoMovieMotionHumanBase {
     /** The water surface's world height, metres; the scene's when absent. */
     water?: number;
   }
-
-  /** `measureSwim`'s result. */
-  export type ISwimMeasure = IAutoMovieResult<IAutoMovieMotionHumanBaseSwum, IAutoMovieMotionError, null>;
 
   /**
    * A swim (`AutoMovieMotionHumanBase.swim`).

@@ -16,7 +16,7 @@ import type { IAutoMovieScheduleContext } from "../../schedule/IAutoMovieSchedul
 import type { IAutoMovieScheduleCue } from "../../schedule/IAutoMovieScheduleCue";
 import type { IAutoMovieMotionHumanForce } from "../contact/IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanBlast } from "../templates/interaction/IAutoMovieMotionHumanBlast";
-import type { IAutoMovieMotionHumanLayerSource } from "../templates/interaction/IAutoMovieMotionHumanLayerSource";
+import type { IAutoMovieMotionHumanLayer } from "../templates/interaction/IAutoMovieMotionHumanLayer";
 import type { IAutoMovieMotionHumanPerformer } from "../templates/interaction/IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanProp } from "../templates/interaction/IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanSegment } from "../templates/interaction/IAutoMovieMotionHumanSegment";
@@ -399,7 +399,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
   /** A declared layer. */
   export interface ILayerState {
     /** The layer, with its window. */
-    readonly source: IAutoMovieMotionHumanLayerSource;
+    readonly source: IAutoMovieMotionHumanLayer.IInput;
 
     /**
      * An anchored layer's instants: empty until its window is placed; none for

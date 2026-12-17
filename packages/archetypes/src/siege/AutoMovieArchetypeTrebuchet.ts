@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SIEGE_BANDS } from "../internal/siege-geometry/SIEGE_BANDS";
 import { createSiegeEngineArchetype } from "../internal/siege-geometry/createSiegeEngineArchetype";
 import { SIEGE_ENGINE_UNITS } from "../internal/stage-mechanisms/SIEGE_ENGINE_UNITS";
@@ -52,12 +52,12 @@ export namespace AutoMovieArchetypeTrebuchet {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SIEGE_ENGINE_UNITS;
 
   /** The band of each dimension. */
   export const BANDS: Readonly<
-    Partial<Record<Dimension, IAutoMovieArchetypeBand>>
+    Partial<Record<Dimension, IAutoMovieModelBand>>
   > = SIEGE_BANDS.trebuchet;
 
   /** The model's id, and any dimension fixed to a value inside its band. */

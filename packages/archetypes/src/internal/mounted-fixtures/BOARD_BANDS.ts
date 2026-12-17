@@ -1,7 +1,8 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBoard } from "../../architecture/structure/AutoMovieArchetypeBoard";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { BOARD_DIMENSIONS_CLARIDGE } from "./BOARD_DIMENSIONS_CLARIDGE";
 import { BOARD_DIMENSIONS_GHENT_059 } from "./BOARD_DIMENSIONS_GHENT_059";
 import { BOARD_DIMENSIONS_GHENT_M1 } from "./BOARD_DIMENSIONS_GHENT_M1";
@@ -12,7 +13,7 @@ export const BOARD_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBoard.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeBoard.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeBoard.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

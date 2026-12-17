@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { FLOWER_BANDS } from "../internal/plant-geometry/FLOWER_BANDS";
 import { FLOWER_UNITS } from "../internal/plant-geometry/FLOWER_UNITS";
 import { createFlower } from "../internal/plant-geometry/createFlower";
@@ -52,10 +52,10 @@ export namespace AutoMovieArchetypeFlower {
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = FLOWER_UNITS;
 
   /** The oxeye daisy's bands, with their sources. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     FLOWER_BANDS;
 }

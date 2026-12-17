@@ -86,6 +86,7 @@ export function declareCarSeats(l: ICarLayout): ICarGroup {
               facing: { out: { x: -1, y: 0, z: 0 }, along: UP },
             },
             carries: [`backrest-${name}`],
+            rides: null,
             travel: l.d.recline,
           }))
         : [],
@@ -170,6 +171,7 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         kind: "wheel",
         at: rim,
         carries: ["steering-rim", "steering-spoke"],
+        rides: null,
         grip: "power",
         aperture: 0.03,
         radius,
@@ -180,6 +182,7 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         kind: "pedal",
         at: { part: "pedal-accelerator", align: { y: "max" } },
         carries: ["pedal-accelerator"],
+        rides: null,
         width: 0.05,
         depth: 0.08,
         travel: pedalTravel,

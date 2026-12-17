@@ -1,7 +1,6 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { LADDER_BANDS } from "../../internal/building-access/LADDER_BANDS";
 import { LADDER_RUNGS } from "../../internal/building-access/LADDER_RUNGS";
 import { LADDER_UNITS } from "../../internal/building-access/LADDER_UNITS";
@@ -72,7 +71,7 @@ export namespace AutoMovieArchetypeLadder {
    * `mass`.
    */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = LADDER_UNITS;
 
   /**

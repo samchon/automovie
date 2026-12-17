@@ -1,8 +1,10 @@
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DECK_BANDS } from "../../internal/vehicle-structures/DECK_BANDS";
 import { DECK_UNITS } from "../../internal/vehicle-structures/DECK_UNITS";
 import { createDeckArchetype } from "../../internal/vehicle-structures/createDeckArchetype";
@@ -122,6 +124,6 @@ export namespace AutoMovieArchetypeDeck {
    * limit.
    */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "mass">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "mass">, IAutoMovieModelBand>
   > = DECK_BANDS;
 }

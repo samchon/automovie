@@ -1,85 +1,86 @@
 import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieMotionHumanAffect,
   IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPulses,
+  IAutoMovieRandom,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareHumanJointTrack } from "../../../prepared-tracks/prepareHumanJointTrack";
-import { AFFECT_FORMS } from "./AFFECT_FORMS";
-import type { IAffectBone } from "./IAffectBone";
-import type { IAffectForm } from "./IAffectForm";
 import type { IAffectKey } from "./IAffectKey";
-import type { IAffectPulse } from "./IAffectPulse";
+import { admitAffectPulses } from "./admitAffectPulses";
+import { repeatAffectBeat } from "./repeatAffectBeat";
 
 /**
- * Prepare one shown affect as joint tracks added over the body.
+ * Prepare one display as joint tracks added over the body.
  *
  * Each pulse is keyed where it turns, at rest there, so every span is a
- * minimum-jerk quintic, and the pulses add. Amplitudes and timings are
- * provisional except where a display cites a measurement.
+ * minimum-jerk quintic, and the pulses add.
  *
  * @param shown The display.
  * @param start The film second it starts at.
- * @returns The tracks, or the finding on a length that cannot hold it.
+ * @returns The tracks, or the findings on what cannot be keyed.
  */
 export function prepareAffectDisplay(
-  shown: IAutoMovieMotionHumanAffect.IDisplay,
+  shown: IAutoMovieMotionHumanPulses,
   start: number,
 ): IAutoMovieResult<
   readonly IAutoMovieMotionHumanPreparedJoint[],
   IAutoMovieMotionError,
   null
 > {
-  const form: IAffectForm = AFFECT_FORMS[shown.kind];
-  const length: number = shown.duration ?? form.length;
-  const amplitude: number = shown.amplitude ?? 1;
-  for (const admitted of [
-    admitHumanNumericRange("duration", length, {
-      kind: "range",
-      minimum: form.least,
-      maximum: null,
-      unit: "s",
-      open: "minimum",
-    }),
-    admitHumanNumericRange("amplitude", amplitude, {
-      kind: "range",
-      minimum: null,
-      maximum: null,
-      unit: "",
-    }),
-  ])
-    if (!admitted.success)
-      return {
-        ...admitted,
-        errors: admitted.errors.map(
-          (error: IAutoMovieMotionError): IAutoMovieMotionError => ({
-            ...error,
-            location: { ...error.location, filmTime: start },
-          }),
-        ),
-      };
-  const pulses: readonly IAffectPulse[] = form.pulses({
-    length,
-    amplitude,
-    random: AutoMovieCoreRandom.createRandom(
-      AutoMovieCoreRandom.deriveSeed(
-        "affect",
-        shown.seed ?? `${shown.kind}@${start}`,
+  const errors: readonly IAutoMovieMotionError[] = admitAffectPulses(shown);
+  if (errors.length !== 0)
+    return {
+      success: false,
+      value: null,
+      errors: errors.map(
+        (error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+          ...error,
+          location: { ...error.location, filmTime: start },
+        }),
       ),
+    };
+  const { duration, amplitude }: IAutoMovieMotionHumanPulses = shown;
+  const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(
+    AutoMovieCoreRandom.deriveSeed(
+      "affect",
+      shown.seed ?? `${shown.name}@${start}`,
     ),
-  });
+  );
   return {
     success: true,
-    value: pulses.flatMap(
-      ({ angles, keys }: IAffectPulse): IAutoMovieMotionHumanPreparedJoint[] =>
-        angles.map(
-          ([bone, [x, y, z]]: IAffectBone): IAutoMovieMotionHumanPreparedJoint =>
+    value: shown.pulses.flatMap(
+      ({
+        angles,
+        pattern,
+      }: IAutoMovieMotionHumanPulses.IPulse): IAutoMovieMotionHumanPreparedJoint[] => {
+        const keys: readonly IAffectKey[] =
+          pattern.type === "keys"
+            ? pattern.keys.map(
+                ({
+                  share = 0,
+                  seconds = 0,
+                  value,
+                }: IAutoMovieMotionHumanPulses.IKey): IAffectKey => [
+                  share * duration + seconds,
+                  value,
+                ],
+              )
+            : repeatAffectBeat(pattern, duration, amplitude, random);
+        // A display too short for one beat shows none.
+        if (keys.length === 0) return [];
+        return angles.map(
+          ({
+            bone,
+            x = 0,
+            y = 0,
+            z = 0,
+          }: IAutoMovieMotionHumanPulses.IBone): IAutoMovieMotionHumanPreparedJoint =>
             prepareHumanJointTrack({
               start,
-              end: start + length,
+              end: start + duration,
               bone,
               blend: "add",
               angles: keys.map(([time, value]: IAffectKey) => ({
@@ -92,7 +93,8 @@ export function prepareAffectDisplay(
                 },
               })),
             }),
-        ),
+        );
+      },
     ),
   };
 }

@@ -4,7 +4,10 @@ import type {
   IAutoMovieMotionHumanLayerAffect,
   IAutoMovieMotionHumanLayerBreath,
   IAutoMovieMotionHumanPartFollow,
+  IAutoMovieMotionHumanPulses,
 } from "@automovie/interface";
+
+import { AFFECT_DISPLAYS } from "../../../../internal/affect-displays/AFFECT_DISPLAYS";
 
 /**
  * Declares motion that follows from what the body already does: a limp limb
@@ -58,6 +61,24 @@ export namespace AutoMovieMotionHumanSecondary {
   export function affect(
     displays: readonly IAutoMovieMotionHumanAffect.IDisplay[],
   ): IAutoMovieMotionHumanLayerAffect {
-    return { type: "affect", displays };
+    return {
+      type: "affect",
+      displays: displays.map(
+        ({
+          kind,
+          time,
+          duration = AFFECT_DISPLAYS[kind].duration,
+          amplitude = 1,
+          seed,
+        }: IAutoMovieMotionHumanAffect.IDisplay): IAutoMovieMotionHumanPulses => ({
+          name: kind,
+          time,
+          duration,
+          amplitude,
+          ...(seed === undefined ? {} : { seed }),
+          pulses: AFFECT_DISPLAYS[kind].pulses,
+        }),
+      ),
+    };
   }
 }

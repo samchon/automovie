@@ -18,8 +18,9 @@ export namespace IAutoMovieMotionHumanThrowObjectForm {
     /** 22 degrees, 0.24 s; an American football snap. */
     | "gridironSnap"
     /**
-     * 2 degrees, 3.24 s at any skill; a softball windmill pitch, the arm swung
-     * through one whole circle to an underhand release.
+     * 2 degrees, 2.13 s at any skill; a softball windmill pitch. The arm swings
+     * through one whole circle to an underhand release as the foot opposite it
+     * strides 0.89 of the stature forward.
      */
     | "windmill"
     /** -4 degrees, 0.42 s; a cricket bowl, released below the horizontal. */

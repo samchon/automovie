@@ -10,7 +10,10 @@ import type {
 import type { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
 import { BIRD_BANDS } from "./BIRD_BANDS";
 
-/** A standing pigeon with its wings spread level on four hinges. */
+/**
+ * A standing pigeon with its wings spread level on four hinges. Each leg has
+ * three free ball joints and a sole under the base of its toes.
+ */
 export function declareBird(
   dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeBird.Dimension>,
   id: string | undefined,
@@ -108,6 +111,9 @@ export function declareBird(
     },
   ];
   const joints: IAutoMovieModelJoint<AutoMovieArchetypeBird.Affordance>[] = [];
+  const effectors: NonNullable<
+    IAutoMovieModelDeclaration["entity"]
+  >["effectors"][number][] = [];
 
   for (const [side, x, inner, outer] of SIDES) {
     const tibia: string = `${side}-tibiotarsus`;
@@ -161,37 +167,43 @@ export function declareBird(
       parent: { part: null, offset: { x: footprint } },
       child: { part: toes, align: { y: "min", z: "min" } },
     });
-    const sagittal = {
-      axes: "model",
-      facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-    } as const;
+    const lateral = { x: 1, y: 0, z: 0 } as const;
     joints.push(
       {
         id: `${side}Knee`,
-        kind: "hinge",
-        at: { part: tibia, align: { y: "min" }, ...sagittal },
+        kind: "ball",
+        at: { part: tibia, align: { y: "min" } },
+        lateral,
         rides: null,
-        travel: STROKE,
-        reverse: STROKE,
         carries: [tibia],
       },
       {
         id: `${side}Hock`,
-        kind: "hinge",
-        at: { part: tibia, align: { y: "max" }, ...sagittal },
-        travel: STROKE,
-        reverse: STROKE,
+        kind: "ball",
+        at: { part: tibia, align: { y: "max" } },
+        lateral,
         carries: [shank],
       },
       {
         id: `${side}Foot`,
-        kind: "hinge",
-        at: { part: shank, align: { y: "min" }, ...sagittal },
-        travel: STROKE,
-        reverse: STROKE,
+        kind: "ball",
+        at: { part: shank, align: { y: "min" } },
+        lateral,
         carries: [toes],
       },
     );
+    effectors.push({
+      id: `${side}Foot`,
+      kind: "foot",
+      side,
+      at: {
+        part: toes,
+        align: { y: "min", z: "min" },
+        axes: "model",
+        facing: { out: { x: 0, y: 1, z: 0 }, along: lateral },
+      },
+      chain: [`${side}Knee`, `${side}Hock`, `${side}Foot`],
+    });
 
     const armWing: string = `${side}-arm-wing`;
     const handWing: string = `${side}-hand-wing`;
@@ -275,6 +287,7 @@ export function declareBird(
     parts,
     connections,
     joints,
+    entity: { effectors },
     physics: { mass, material: "skin", acoustic: "soft" },
   };
 }

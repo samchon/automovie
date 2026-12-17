@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeTap } from "../../architecture/interior/AutoMovieArchetypeTap";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-/** Each dimension's unit, which its band and any model's figure for it share. */
+import type { AutoMovieArchetypeTap } from "../../architecture/interior/AutoMovieArchetypeTap";
+
+/** Each dimension's unit, which its band shares. */
 export const TAP_UNITS: Readonly<
-  Record<AutoMovieArchetypeTap.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeTap.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
   diameter: "m",

@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionProfile } from "@automovie/interface";
 
 import { AutoMovieCoreEllipticFunctions } from "../../../math/calculus/AutoMovieCoreEllipticFunctions";
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 
 /**
@@ -28,8 +29,7 @@ export function prepareMotionPendulumSample(
   return (t: number): IAutoMovieMotionProfile.IState => {
     if (t === 0)
       return { value: amplitude, rate: 0, acceleration: releaseAcceleration };
-    let u: number = omega * t;
-    u -= period * Math.floor(u / period);
+    let u: number = positiveModulo(omega * t, period);
     // Half a period on, cd and sd change sign.
     let sign: number = 1;
     if (u >= half) {

@@ -11,8 +11,7 @@ import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanP
 /**
  * A prepared motion: what an action template returns. It is data, and the
  * functions of time a motion that is no curve of keys reads, so no reader can
- * plan or search again; `AutoMovieMotionHumanEvaluator.sample` reads it at any
- * second.
+ * plan or search again. The compiled film reads it at any second.
  */
 export interface IAutoMovieMotionHumanPrepared
   extends IAutoMovieMotionHumanPreparedPart {

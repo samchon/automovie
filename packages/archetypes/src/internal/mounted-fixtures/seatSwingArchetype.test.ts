@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { seatSwingArchetype } from "./seatSwingArchetype";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, message: string): void {
@@ -20,7 +20,7 @@ test("hangs the seat its pivot height less its ground clearance below the pivot"
   // The seat contact sits at the middle of its front edge, +Z the way the sitter faces.
   const frame = seat.affordance("seat").frame;
   near(frame.translation, { x: 0, y: -2, z: 0.085 }, "seat");
-  near(AutoMovieArchetypeFrame.axis(frame, "z"), { x: 0, y: 0, z: 1 }, "seat facing");
+  near(AutoMovieCoreTransform.axis(frame, "z"), { x: 0, y: 0, z: 1 }, "seat facing");
   assert.equal(seat.affordance("seat").width, 0.45);
   assert.equal(seat.affordance("seat").depth, 0.17);
 });

@@ -1,46 +1,26 @@
-import type { IAutoMovieEnvironmentModule } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentModule,
+  IAutoMovieModelDimensions,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";
+import type { ILiftStop } from "./ILiftStop";
 
-/*
- * The lift assembly's geometry input and portable result contracts.
- */
-/**
- * The placed lift and the resolved dimensions shared by its staged members.
- * The context supplies the rigid world frame. The car supplies its aperture
- * and contacts at the original scale, and the stops give the sill
- * elevations.
- */
-export interface IBuildLiftEnvironmentProps {
-  /**
-   * The upright module instance layout and ownership.
-   */
+/** What a lift's record is written from. */
+export interface IBuildLiftEnvironmentProps extends Pick<
+  AutoMovieArchetypeEnvironment.ILiftProps,
+  "gap" | "landingDepth" | "rest"
+> {
+  /** The lift's scoped id and upright world frame. */
   context: IAutoMovieEnvironmentModule.IContext;
 
-  /**
-   * The chosen car and its resolved aperture affordances.
-   */
-  car: NonNullable<ReturnType<typeof AutoMovieArchetypeElevator.create>["value"]>;
+  /** The lift's own decided dimensions. */
+  dimensions: IAutoMovieModelDimensions;
 
-  /**
-   * Clear sill gap, metres.
-   */
-  gap: number;
+  /** The car's dimensions. */
+  car: Readonly<Record<AutoMovieArchetypeElevator.Dimension, number>>;
 
-  /**
-   * Fixed landing depth beyond the gap, metres.
-   */
-  landingDepth: number;
-
-  /**
-   * Local stop names and strictly increasing sill elevations.
-   */
-  stops: readonly ILiftStopHeightsStop[];
-
-  /**
-   * The stop the cab stands at and its door state.
-   */
-  rest: AutoMovieArchetypeEnvironment.ILiftRest;
+  /** The stops from the lowest up. */
+  stops: readonly ILiftStop[];
 }

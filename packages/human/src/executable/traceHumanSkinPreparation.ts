@@ -62,11 +62,7 @@ export function traceHumanSkinPreparation(
   }
 
   function stage(entry: IAutoMovieHumanSkinPreparationStage): void {
-    if (
-      (entry.stage === "skeleton" &&
-      spec.bodyRig) ||
-      entry.stage === "coordinates"
-    )
+    if (entry.stage === "skeleton" || entry.stage === "coordinates")
       trace?.lap(entry.stage, "body");
     else if (entry.stage === "eyes" || entry.stage === "mouth")
       trace?.lap(entry.stage, entry.stage);

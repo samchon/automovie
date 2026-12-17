@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { LONG_CANE_BANDS } from "../../internal/handheld-accessories/LONG_CANE_BANDS";
 import { LONG_CANE_GRIP } from "../../internal/handheld-accessories/LONG_CANE_GRIP";
 import { LONG_CANE_UNITS } from "../../internal/handheld-accessories/LONG_CANE_UNITS";
@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeLongCane {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = LONG_CANE_UNITS;
 
   /** The dimensions fixed by the author, and an optional scene id. */
@@ -64,6 +64,6 @@ export namespace AutoMovieArchetypeLongCane {
   }
 
   /** The sourced bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     LONG_CANE_BANDS;
 }

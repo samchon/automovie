@@ -12,18 +12,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { courtRimHand } from "../../../internal/court-ball/courtRimHand";
-import { holdsCourtBall } from "../../../internal/court-ball/holdsCourtBall";
-import { prepareCourtChestPass } from "../../../internal/court-ball/prepareCourtChestPass";
-import { prepareCourtDribble } from "../../../internal/court-ball/prepareCourtDribble";
-import { prepareCourtStageCatch } from "../../../internal/court-ball/prepareCourtStageCatch";
-import { prepareHighHandContest } from "../../../internal/court-ball/prepareHighHandContest";
-import { prepareHumanCourtGuard } from "../../../internal/court-ball/prepareHumanCourtGuard";
-import { prepareCourtBoxOut } from "../../../internal/court-basketball/prepareCourtBoxOut";
-import { prepareCourtJumpShot } from "../../../internal/court-basketball/prepareCourtJumpShot";
-import { prepareCourtLayup } from "../../../internal/court-basketball/prepareCourtLayup";
-import { prepareCourtReady } from "../../../internal/court-basketball/prepareCourtReady";
-import { prepareCourtRebound } from "../../../internal/court-basketball/prepareCourtRebound";
+import { aerialCourse } from "../../../internal/aerial/aerialCourse";
+import { BASKETBALL_BOXOUT_CUTS } from "../../../internal/court-basketball/BASKETBALL_BOXOUT_CUTS";
+import { BASKETBALL_BOXOUT_KEYS } from "../../../internal/court-basketball/BASKETBALL_BOXOUT_KEYS";
+import { BASKETBALL_CHEST_PASS_KEYS } from "../../../internal/court-basketball/BASKETBALL_CHEST_PASS_KEYS";
+import { BASKETBALL_JUMP_SHOT_KEYS } from "../../../internal/court-basketball/BASKETBALL_JUMP_SHOT_KEYS";
+import { BASKETBALL_LAYUP_KEYS } from "../../../internal/court-basketball/BASKETBALL_LAYUP_KEYS";
+import { BASKETBALL_READY_INTERRUPTS } from "../../../internal/court-basketball/BASKETBALL_READY_INTERRUPTS";
+import { BASKETBALL_READY_KEYS } from "../../../internal/court-basketball/BASKETBALL_READY_KEYS";
+import { ballHand, openHand } from "../../../internal/court-basketball/courtHand";
+import { holdCourtStance } from "../../../internal/court-basketball/holdCourtStance";
+import { playCourtGuard } from "../../../internal/court-basketball/playCourtGuard";
+import { playCourtRebound } from "../../../internal/court-basketball/playCourtRebound";
+import { playCourtRelease } from "../../../internal/court-basketball/playCourtRelease";
+import { playCourtShot } from "../../../internal/court-basketball/playCourtShot";
+import { playDribble } from "../../../internal/court-basketball/playDribble";
+import { playHighHandContest } from "../../../internal/court-basketball/playHighHandContest";
+import { playStageCatch } from "../../../internal/court-basketball/playStageCatch";
+import { floorPoint } from "../../../internal/locomotion/floorPoint";
+import { SIDES } from "../../../internal/reference-frames/SIDES";
 
 /**
  * Court action templates and basketball possession and rim targets.
@@ -63,11 +70,8 @@ export namespace AutoMovieMotionHumanCourt {
    * defending an active ball-handler or cutter.
    * The guarded line must have room for the requested gap throughout the action.
    *
-   * @param context The defender, target, spacing and duration.
-   * @returns A prepared stepping action and its realized footfalls.
-   * Returned findings explain when a distance or duration is outside
-   *   its range, the defended line has insufficient space or the route cannot
-   *   be stepped from the entry.
+   * @param context The defender, attacker, defended point, spacing and duration.
+   * @returns The guarding walk.
    * @mechanics delegated
    */
   export function guard(
@@ -77,7 +81,7 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanCourtGuard(context);
+    return playCourtGuard(context);
   }
 
   /** A planted chest pass with a held ball and a world-space arrival. */
@@ -108,22 +112,16 @@ export namespace AutoMovieMotionHumanCourt {
    * locomotion or {@link ready} so the passer stays athletic after release.
    *
    * The hands that enter with the ball carry its centre through `ready` and
-   * release it at `stroke`, 0.76 arm lengths ahead of the displayed
-   * shoulders' midpoint. The palms face each other through the push, and a
-   * free hand joins without taking custody. The palms turn during the
-   * follow-through to `strokeEnd`, stay out through `relax` and return by
-   * `end`. The neutral events are at 0.37 s (`ready` and
-   * `strokeStart`), 0.61 s (`stroke`), 0.83 s (`strokeEnd`) and 1.68 s
-   * (`relax`), ending at 2.02 s. The head's look adds `gazeOn` and
-   * `settled`. Manner scales the action spans. Playback aims from the
-   * displayed ball centre at release, with target and flight seconds
-   * independent of pace and the seed.
+   * release it at `stroke`, 0.76 arm lengths ahead of the shoulders. The palms
+   * face each other through the push, and a free hand joins without taking the
+   * ball. They turn in the follow-through to `strokeEnd`, stay out through
+   * `relax` and return by `end`. At a neutral manner `ready` is at 0.37 s,
+   * `stroke` at 0.61 s, `strokeEnd` at 0.83 s, `relax` at 1.68 s and the end at
+   * 2.02 s. The flight's target and seconds do not follow the pace.
    *
-   * @param context The standing performer, ball in one or both hands and aim.
-   * @returns The prepared delivery with `stroke` decisive and one launch.
-   * Returned findings explain an overlay or unsupported base,
-   *   an occupied supporting hand, an unsuitable ball, a nonpositive flight
-   *   duration, or a delivery pose the arms cannot reach.
+   * @param context The standing performer, the ball in one or both hands and
+   *   the aim.
+   * @returns The pass, `stroke` decisive.
    * @see https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-level-manuals-level-1-eng.pdf#page=188
    * @see https://github.com/samchon/automovie/blob/4a1f3b0dff4de81455e0301ab6e64f818a33db6d/packages/motions/src/sport/internal/ballCourt.ts
    * @mechanics delegated
@@ -135,7 +133,29 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCourtChestPass(context);
+    const { prop, at, flightDuration, manner }: IChestPass = context.params;
+    const target: IAutoMovieMotionFrameTarget = floorPoint(at);
+    return playCourtRelease(context, {
+      ball: prop,
+      hands: "both",
+      prepare: 0.37,
+      attack: 0.24,
+      depth: 0.025,
+      lean: 6,
+      goal: (side, key, held) =>
+        held && key !== "strokeEnd"
+          ? ballHand(side, prop, BASKETBALL_CHEST_PASS_KEYS[side][key])
+          : openHand(side, BASKETBALL_CHEST_PASS_KEYS[side][key], prop),
+      elbow: { type: "preset", preset: "akimbo" },
+      watch: target,
+      aim: {
+        type: "target",
+        target,
+        duration: flightDuration ?? 0.42,
+        tolerance: 0,
+      },
+      manner,
+    });
   }
 
   /**
@@ -150,37 +170,24 @@ export namespace AutoMovieMotionHumanCourt {
    * A pass, a shot, a running {@link layup} or another dribble follows from `held`.
    *
    * The hand that holds the ball, palm down, takes it at the authored `palm`
-   * (a place from the pelvis along the performer's root frame, the rig
-   * origin's frame lifted to where the pelvis stands over it at rest, so a
-   * carrier's run carries it). It
-   * rides the ball down `stroke` metres over `contact` seconds and lets it go.
-   * The floor bounces the ball back into the hand at `palm` `period` seconds
-   * after the push began, and it pushes again. The first push follows a gather
-   * of one bounce's time (`period - contact`), and the hand holds the last
-   * rebound for `contact` seconds before the act ends. Each push's velocity is
-   * solved by `AutoMovieMotionHumanCustody.launch`'s `rebound` aim from where
-   * the hand stands at the next catch on the composed body and from the ball's
-   * restitution. The authored seconds are kept as given (`fixed`), so the
-   * manner does not retime them.
+   * beside the hip, which a walk or a run beneath carries along. It rides the
+   * ball down `stroke` metres over `contact` seconds and lets it go. The floor
+   * bounces the ball back into the hand at `palm` `period` seconds after the
+   * push began, and it pushes again. The first push follows a gather of one
+   * bounce's time (`period - contact`), and the hand holds the last rebound for
+   * `contact` seconds before the act ends. The manner does not change the
+   * authored seconds. The ball must declare its restitution.
    *
    * No source gives a dribble's cadence, the hand's time on the ball, its
    * place beside the hip or the push's travel, so all four are the author's.
    * Skill and seed change nothing; vary the parameters between dribbles.
    *
    * Events: `push1`, `release1`, then `push` and `release` of each later
-   * bounce, then `held`. The decisive instant is `release1`.
+   * bounce, then `held`.
    *
    * @param context The ball, hand, count, period, contact, palm place and
    *   stroke.
-   * @returns The prepared dribble.
-   * Returned findings include `base` on `over` for a carrier that
-   *   stands on a prop, and on `base` for a dribble entered other than
-   *   standing with no carrier. `affordance` on `ball` when the dribbling hand
-   *   does not hold the ball. `parameter` on `hand` when both hands hold it, on
-   *   `count` (a whole number of at least 1), `period` (positive), `contact`
-   *   (strictly between 0 and `period`) and `stroke` (at least 0). Also the
-   *   arm's `reach` refusals for a palm place out of reach, and the launch's
-   *   refusals for a ball without restitution or a palm below the floor.
+   * @returns The dribble, `release1` decisive.
    * @mechanics delegated
    */
   export function dribble(
@@ -190,7 +197,7 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCourtDribble(context);
+    return playDribble(context);
   }
 
   /** A reception of an anchored sports-ball flight. */
@@ -237,22 +244,16 @@ export namespace AutoMovieMotionHumanCourt {
    * Stand with both feet planted, or play over a placed action that carries
    * the receiver and yields the catching arm and hand.
    *
-   * `prepare` falls 0.1 s before the pinned `contact`. The original launch
-   * must still carry the ball at `contact`. The hand takes custody there, and
-   * `secured` marks the turn of the give that absorbs the incoming motion.
-   * At neutral tempo the plan lasts another 1.15 s after contact. A paired
-   * catch also marks `reach` and `held`, when the ball settles at the chest.
-   * Stand, walk and a new throw or pass can cut in from `secured`.
+   * The hand takes the ball at `contact`, and `secured` marks where the give
+   * has absorbed the incoming motion. At a neutral tempo the action lasts
+   * 1.15 s after the contact. Stand, walk and a new throw or pass can cut in
+   * from `secured`.
    *
    * Play it with a `catching` reservation for the ball and the selected hands
    * while the performance lays out the incoming flight.
    *
    * @param context The receiver, launch anchor, ball, hand and flight time.
-   * @returns The prepared reception with `contact` decisive and a captured hold per hand.
-   *   The result reports an unsupported base or grip,
-   *   a missing or ambiguous launch, an interception too early to prepare,
-   *   or a flight that the selected hand cannot take at that time. A ball
-   *   beyond arm reach is a `reach` refusal on `partner`.
+   * @returns The reception, `contact` decisive.
    * @see https://github.com/samchon/automovie/blob/4a1f3b0dff4de81455e0301ab6e64f818a33db6d/packages/motions/src/throwing/internal/stageCatch.ts
    * @mechanics delegated
    */
@@ -263,16 +264,13 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCourtStageCatch(context);
+    return playStageCatch(context);
   }
 
   /**
-   * Test whether the performer holds a portable rigid ball at entry.
+   * Test whether the performer holds a ball at entry.
    *
-   * A ball has one sphere collider. A missing subject, a loose ball, or a
-   * held prop of another shape answers false.
-   *
-   * @param context The occurrence's prop and custody readers.
+   * @param context The performer's occurrence.
    * @param ball The ball's prop subject.
    * @returns Whether the performer holds that ball at the action's start.
    */
@@ -280,7 +278,7 @@ export namespace AutoMovieMotionHumanCourt {
     context: IAutoMovieMotionHumanActionContext,
     ball: string,
   ): boolean {
-    return holdsCourtBall(context, ball);
+    return Object.values(context.entry.holds).includes(ball);
   }
 
   /**
@@ -288,8 +286,8 @@ export namespace AutoMovieMotionHumanCourt {
    *
    * The opening's +Z points toward the court. A lone palm meets the front
    * edge. Paired palms meet the edges 45 degrees either side, as on the
-   * stock hoop. The performer's left faces the hoop's negative X. The frame
-   * follows `rimOpening` at the second the reach samples it.
+   * stock hoop. The performer's left faces the hoop's negative X. The goal
+   * follows a moving rim.
    *
    * @param hoop The hoop's subject with a `rimOpening` site.
    * @param radius The radius in metres of the circle the hand targets.
@@ -304,7 +302,16 @@ export namespace AutoMovieMotionHumanCourt {
     side: AutoMovieHumanSide,
     hands: 1 | 2,
   ): IAutoMovieMotionHumanEffectorGoal {
-    return courtRimHand(hoop, radius, side, hands);
+    return {
+      effector: { type: "hand", side },
+      target: {
+        type: "ring",
+        of: { type: "site", entity: hoop, site: "rimOpening" },
+        radius,
+        share: hands === 1 ? 0.25 : side === "left" ? 0.375 : 0.125,
+      },
+      track: "live",
+    };
   }
 
   /**
@@ -317,20 +324,15 @@ export namespace AutoMovieMotionHumanCourt {
    * 1.11 and 1.35 s on the action clock, and the action ends at 1.69 s.
    * Manner scales the moving phases and the held finish.
    *
-   * The palm goals follow the displayed shoulders at their keys, with palms
-   * facing chest-forward and fingers pointing chest-up. Each goal is 0.10 arm
-   * lengths out. At `ready` the palms are 0.34 arm lengths above the shoulders
-   * and 0.175 forward, with the elbows hanging below the palms. The held finish
-   * is 0.73 above and 0.21 forward. These proportions and the clock are
-   * provisional staging values. With `at`, the head looks toward that world
-   * point.
-   * `stand`, `walk` and `ballSport` can cut in from `relax`. A staged catch
-   * can cut in from `stroke`.
+   * The palms face forward with the fingers up, 0.10 arm lengths out from the
+   * shoulders. At `ready` they are 0.34 arm lengths above the shoulders and
+   * 0.175 ahead, with the elbows below them. The held finish is 0.73 above and
+   * 0.21 ahead. These proportions and the seconds are provisional. With `at`,
+   * the head looks toward that world point. Any action can cut in from `relax`
+   * and a staged catch from `stroke`.
    *
    * @param context The entering defender, optional aim point and manner.
-   * @returns The contest's prepared motion, decisive at `stroke`.
-   * Returned findings explain inadmissible manner or why an
-   *   arm cannot fit the palm targets with the entry footing.
+   * @returns The contest, `stroke` decisive.
    * @see https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-level-2-eng.pdf#page=89
    * @mechanics delegated
    */
@@ -343,7 +345,7 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHighHandContest(context);
+    return playHighHandContest(context);
   }
 
   /** A two-foot basketball jump shot with apex release and follow-through. */
@@ -417,17 +419,16 @@ export namespace AutoMovieMotionHumanCourt {
    * cut directly into {@link ready}, {@link boxOut}, {@link rebound}, or
    * locomotion so the shooter stays in active court posture.
    *
-   * Composes a two-foot countermovement takeoff, ballistic flight, optional
-   * cushioned landing, two-hand gather and shooting-hand flick follow-through,
-   * target gaze and zero-scatter spherical launch at `release` (FIBA WABC Level 1
-   * pp. 166–170; Tran and Silverberg 2008).
+   * The shooter dips and gathers the ball in both hands, looks at the target,
+   * flicks it off the shooting hand in the air and keeps the arm up (FIBA WABC
+   * Level 1 pp. 166–170; Tran and Silverberg 2008). The ball passes exactly
+   * through `at`.
    *
-   * Events: `gather`, `takeoff`, `release` (decisive), `follow`, `touchdown`,
-   * and `stood` when `recover` is positive.
+   * Events: `gather`, `takeoff`, `release`, `follow`, `touchdown`, and `stood`
+   * when `recover` is positive.
    *
    * @param context The standing shooter holding the basketball and shot parameters.
-   * @returns The prepared jump shot with one ball launch at `release`, or findings
-   *   on entry footing, custody, numeric bounds, reach or flight feasibility.
+   * @returns The jump shot, `release` decisive.
    * @mechanics delegated
    */
   export function jumpShot(
@@ -437,7 +438,31 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCourtJumpShot(context);
+    const p: IJumpShot = context.params;
+    return playCourtShot(context, {
+      ball: p.prop,
+      at: p.at,
+      hand: p.hand,
+      aim:
+        p.flightDuration === undefined
+          ? { type: "angle", elevation: p.elevation ?? 52 }
+          : { type: "target", duration: p.flightDuration },
+      jump: {
+        launch: aerialCourse({
+          apex: p.apex ?? 0.32,
+          ...(p.to === undefined ? {} : { to: p.to }),
+        }),
+        feet: "both",
+        depth: p.depth ?? 55,
+      },
+      push: p.push ?? 0.36,
+      ground: [0.45, 0.55],
+      air: [0.45, 0.27, 0.28],
+      recover: p.recover ?? 0.32,
+      keys: BASKETBALL_JUMP_SHOT_KEYS,
+      family: "jumpShot",
+      manner: p.manner,
+    });
   }
 
   /** A running one-foot or jump-stop two-foot basketball layup. */
@@ -528,12 +553,11 @@ export namespace AutoMovieMotionHumanCourt {
    * toward the rim/backboard while the off-hand protects, and launches the held
    * basketball at `release` (FIBA WABC Level 1 pp. 201–202).
    *
-   * Events: `gather`, `takeoff`, `release` (decisive), `follow`, `touchdown`,
-   * and `stood` when `recover` is positive.
+   * Events: `gather`, `takeoff`, `release`, `follow`, `touchdown`, and `stood`
+   * when `recover` is positive.
    *
    * @param context The entering driver holding the basketball and layup parameters.
-   * @returns The prepared layup with one ball launch at `release`, or findings
-   *   on entry footing, custody, numeric bounds, reach or flight feasibility.
+   * @returns The layup, `release` decisive.
    * @mechanics delegated
    */
   export function layup(
@@ -543,7 +567,41 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCourtLayup(context);
+    const p: ILayup = context.params;
+    const planted: readonly AutoMovieHumanSide[] = SIDES.filter(
+      (side) => context.entry.feet[side].planted,
+    );
+    const feet: "both" | AutoMovieHumanSide =
+      p.feet ?? (planted.length === 1 ? planted[0]! : "both");
+    const running: boolean = feet !== "both";
+    const apex: number = p.apex ?? 0.3;
+    return playCourtShot(context, {
+      ball: p.prop,
+      at: p.at,
+      hand: p.hand,
+      aim:
+        p.flightDuration === undefined && p.elevation !== undefined
+          ? { type: "angle", elevation: p.elevation }
+          : { type: "target", duration: p.flightDuration ?? 0.35 },
+      jump: {
+        launch:
+          running && p.to === undefined
+            ? { type: "course", apex, start: "support", travel: "entered" }
+            : aerialCourse({ apex, ...(p.to === undefined ? {} : { to: p.to }) }),
+        feet,
+        depth: p.depth ?? (running ? 48 : 55),
+      },
+      push: p.push ?? (running ? 0.24 : 0.34),
+      ground: [0.4, 0.6],
+      air: [0.48, 0.24, 0.28],
+      recover: p.recover ?? (running ? 0 : 0.32),
+      keys: {
+        shoot: BASKETBALL_LAYUP_KEYS.finish,
+        guide: BASKETBALL_LAYUP_KEYS.guard,
+      },
+      family: "jump",
+      manner: p.manner,
+    });
   }
 
   /** A two-foot basketball rebound jump with overhead grab and chin secure. */
@@ -609,15 +667,15 @@ export namespace AutoMovieMotionHumanCourt {
    * holds the chin-secure pose through `end` and cuts smoothly into `walk`,
    * `run`, `chestPass`, or {@link ready} from `touchdown`.
    *
-   * Composes a two-foot takeoff, ballistic arc, cushioned landing, target gaze,
-   * and bilateral overhead grab into a chest-level chin-the-ball secure (FIBA WABC
-   * Level 1 pp. 235–238). Use `arms: "yield"` with `AutoMovieMotionHumanChain.over`
-   * and `stageCatch` to capture a live launched basketball at the apex.
+   * Both hands grab overhead while the eyes follow the ball, and bring it under
+   * the chin (FIBA WABC Level 1 pp. 235–238). Use `arms: "yield"` with
+   * `AutoMovieMotionHumanChain.over` and `stageCatch` to capture a live launched
+   * basketball at the apex.
    *
-   * Events: `gather`, `takeoff`, `grab` (decisive), `touchdown`, `secure`, and `stood`.
+   * Events: `gather`, `takeoff`, `grab`, `touchdown`, `secure`, and `stood`.
    *
    * @param context The standing rebounder and rebound parameters.
-   * @returns The prepared rebound jump, or findings on footing, numeric bounds or reach.
+   * @returns The rebound jump, `grab` decisive.
    * @mechanics delegated
    */
   export function rebound(
@@ -627,7 +685,7 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCourtRebound(context);
+    return playCourtRebound(context);
   }
 
   /** A planted low-post box-out seal stance with wide bar arms. */
@@ -641,9 +699,6 @@ export namespace AutoMovieMotionHumanCourt {
 
     /** Optional world-space point (for example rim or ball) watched while sealing. */
     at?: IAutoMovieVector3;
-
-    /** Optional opponent subject id validated as a distinct placed performer. */
-    opponent?: string;
 
     /**
      * Crouch depth as a share of stature in (0, 0.2]; 0.095 when absent.
@@ -688,11 +743,10 @@ export namespace AutoMovieMotionHumanCourt {
    * and raising both forearms wide outside the torso to hold rebounding position
    * legally before rising or cutting into `rebound` (FIBA WABC Level 1 pp. 235–237).
    *
-   * Events: `ready` (decisive) and `relax`.
+   * Events: `ready` and `relax`.
    *
    * @param context The standing player and box-out parameters.
-   * @returns The prepared box-out seal, or findings on footing, opponent binding,
-   *   numeric bounds or arm reach.
+   * @returns The box-out seal, `ready` decisive.
    * @mechanics delegated
    */
   export function boxOut(
@@ -702,7 +756,21 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCourtBoxOut(context);
+    const { hold, at, depth, pitch, relax, manner }: IBoxOut = context.params;
+    return holdCourtStance(context, {
+      set: 0.32,
+      hold,
+      relax: relax ?? 0.34,
+      depth: depth ?? 0.095,
+      pitch: pitch ?? 14,
+      hands: BASKETBALL_BOXOUT_KEYS,
+      ...(at === undefined
+        ? {}
+        : { watch: { target: floorPoint(at), track: "frozen" } }),
+      family: "boxOut",
+      interrupts: BASKETBALL_BOXOUT_CUTS,
+      manner,
+    });
   }
 
   /** A planted athletic court ready stance with crouched knees and active hands. */
@@ -717,10 +785,7 @@ export namespace AutoMovieMotionHumanCourt {
     /** Optional world-space point (for example ball or rim) watched while ready. */
     at?: IAutoMovieVector3;
 
-    /**
-     * Optional opponent subject id watched live when `at` is absent, or
-     * validated as a distinct placed performer alongside `at`.
-     */
+    /** The opponent watched as they move, when `at` is absent. */
     opponent?: string;
 
     /**
@@ -773,11 +838,10 @@ export namespace AutoMovieMotionHumanCourt {
    * `AutoMovieMotionHumanEveryday.look` can layer over it via
    * `AutoMovieMotionHumanChain.over`.
    *
-   * Events: `ready` (decisive) and `relax`.
+   * Events: `ready` and `relax`.
    *
    * @param context The standing athlete and ready-stance parameters.
-   * @returns The prepared athletic ready stance, or findings on footing,
-   *   opponent binding, numeric bounds or arm reach.
+   * @returns The ready stance, `ready` decisive.
    * @mechanics delegated
    */
   export function ready(
@@ -787,6 +851,27 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCourtReady(context);
+    const p: IReady = context.params;
+    return holdCourtStance(context, {
+      set: p.set ?? 0.28,
+      hold: p.hold,
+      relax: p.relax ?? 0,
+      depth: p.depth ?? 0.1,
+      pitch: p.pitch ?? 16,
+      hands: BASKETBALL_READY_KEYS,
+      ...(p.at !== undefined
+        ? { watch: { target: floorPoint(p.at), track: "frozen" } }
+        : p.opponent !== undefined
+          ? {
+              watch: {
+                target: { type: "site", entity: p.opponent, site: "sternum" },
+                track: "live",
+              },
+            }
+          : {}),
+      family: "ready",
+      interrupts: BASKETBALL_READY_INTERRUPTS,
+      manner: p.manner,
+    });
   }
 }

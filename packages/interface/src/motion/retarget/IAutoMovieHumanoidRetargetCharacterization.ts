@@ -17,7 +17,7 @@ export interface IAutoMovieHumanoidRetargetCharacterization {
   /** Target rig the clip now plays on. */
   target: IAutoMovieHumanoidRigCharacterization;
 
-  /** Root translation multiplier (`target.height / source.height` by default). */
+  /** Root translation multiplier, by default the ratio of rest hips heights. */
   rootScale: number;
 
   /** Root facing convention: authored root rotations remain unchanged. */

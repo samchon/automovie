@@ -1,13 +1,9 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { ESCALATOR_BANDS } from "../../internal/passenger-conveyance/ESCALATOR_BANDS";
 import { ESCALATOR_UNITS } from "../../internal/passenger-conveyance/ESCALATOR_UNITS";
 import { createEscalatorArchetype } from "../../internal/passenger-conveyance/createEscalatorArchetype";
-import { profileEscalatorArchetype } from "../../internal/passenger-conveyance/profileEscalatorArchetype";
-import { stationEscalatorArchetype } from "../../internal/passenger-conveyance/stationEscalatorArchetype";
 import { treadEscalatorArchetype } from "../../internal/passenger-conveyance/treadEscalatorArchetype";
 
 /**
@@ -24,15 +20,15 @@ export namespace AutoMovieArchetypeEscalator {
    * The lower comb line lies across `x` at `z = 0` and the step band rises
    * toward `+Z`. The model draws the fixed structure: landing plates, the step
    * band's coarse top surface and the two handrails. The steps that move are a
-   * separate rigid model, `AutoMovieArchetypeEscalator.tread`, which rests
-   * along the step band at `AutoMovieArchetypeEscalator.station`.
+   * separate rigid model, `AutoMovieArchetypeEscalator.tread`, which
+   * `AutoMovieMotionFixture.conveyor` carries along the step band.
    *
-   * The rated speed and inclination are KONE's offered values. EN 115-1 allows
-   * 35 degrees only up to a 6 m rise at 0.5 m/s, and a speed above 0.5 m/s only
-   * up to 30 degrees. The speed and rise set the number of horizontal steps and
-   * the transition radii by EN 115-1 as KONE states it.
+   * The inclination and the speed rating are KONE's offered values. EN 115-1
+   * allows 35 degrees only up to a 6 m rise at 0.5 m/s, and a rating above 0.5
+   * m/s only up to 30 degrees. The rating and the rise set the number of
+   * horizontal steps and the transition radii by EN 115-1 as KONE states it.
    *
-   * @param params Fixed dimensions, the inclination and the rated speed.
+   * @param params Fixed dimensions, the inclination and the speed rating.
    * @param seed The seed for any unfixed dimension.
    * @returns The admitted model or findings about the authored inputs.
    */
@@ -46,7 +42,6 @@ export namespace AutoMovieArchetypeEscalator {
     return createEscalatorArchetype(params, seed);
   }
 
-  /* The escalator's dimensions, rated speed, step-band profile and moving tread. */
   /**
    * The affordance ids. The steps rise toward `+Z` from the lower comb at `Z =
    * 0`:
@@ -73,13 +68,13 @@ export namespace AutoMovieArchetypeEscalator {
   export type Drawn = "rise" | "width" | "handrail" | "mass";
 
   /**
-   * All recorded dimensions: the drawn ones and those derived from the rated
-   * speed and inclination.
+   * All recorded dimensions: the drawn ones, the `incline` in degrees, and those
+   * the speed rating and the rise decide: the horizontal steps at each landing
+   * (`level`) and the two transition radii in metres.
    */
   export type Dimension =
     | Drawn
     | "incline"
-    | "speed"
     | "level"
     | "upperRadius"
     | "lowerRadius";
@@ -115,92 +110,24 @@ export namespace AutoMovieArchetypeEscalator {
     /** Inclination in degrees; 30 when absent. */
     incline?: Incline;
 
-    /** Rated step band speed in m/s; 0.5 when absent. */
+    /**
+     * The step band speed in m/s the escalator is built for, which decides its
+     * transitions; 0.5 when absent.
+     */
     speed?: Speed;
   }
 
   /** Units recorded in the model's draw provenance. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ESCALATOR_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    ESCALATOR_UNITS;
 
   /** The drawn dimensions' bands. */
-  export const BANDS: Readonly<Record<Drawn, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Drawn, IAutoMovieModelBand>> =
     ESCALATOR_BANDS;
 
   /**
-   * The step band in the escalator's frame: metres along the band from the
-   * lower comb to each transition and to the upper comb.
-   */
-  export interface IProfile {
-    /** Step pitch along the band, metres. */
-    pitch: number;
-
-    /** Inclination, radians. */
-    angle: number;
-
-    /** Horizontal run at each landing, metres. */
-    flat: number;
-
-    /** Lower transition radius, metres. */
-    lower: number;
-
-    /** Upper transition radius, metres. */
-    upper: number;
-
-    /** Straight inclined run, metres. */
-    straight: number;
-
-    /** Band length from comb to comb, metres. */
-    length: number;
-
-    /** Rise between the landings, metres. */
-    rise: number;
-
-    /** Rated step band speed, m/s. */
-    speed: number;
-
-    /** Handrail height above the step nose line, metres. */
-    handrail: number;
-
-    /**
-     * Lateral distance of each handrail centre from the band's centreline,
-     * metres.
-     */
-    rail: number;
-  }
-
-  /**
-   * Derive the step band from an escalator's recorded dimensions.
-   *
-   * @param escalator The escalator, or its recorded dimensions.
-   * @returns The band's lengths in metres.
-   * The failure reports these input findings. When the rise is too low for both
-   *   transitions.
-   */
-  export function profile(
-    escalator: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
-  ): AutoMovieArchetype.IAdmission<IProfile> {
-    return profileEscalatorArchetype(escalator);
-  }
-
-  /**
-   * The tread centre at a station along the band, in the escalator's frame. A
-   * tread stays level. A step that passes either comb turns down under the
-   * landing toward its return run: the model takes it straight down below the
-   * comb, so no tread surface lies on a landing.
-   *
-   * @param band The step band.
-   * @param s Metres along the band from the lower comb.
-   * @returns The tread's top centre, metres.
-   */
-  export function station(band: IProfile, s: number): IAutoMovieVector3 {
-    return stationEscalatorArchetype(band, s);
-  }
-
-  /**
    * One moving step as its own rigid model: a tread one pitch deep whose
-   * `tread` surface lies at its local origin, the point `station` places, with
+   * `tread` surface lies at its local origin, which the step band carries, with
    * the handrail grip point above it on each side. The handrail moves with the
    * steps, so the grip keeps this offset; along the transition curves the real
    * handrail runs at its own radius, which this coarse offset does not follow.

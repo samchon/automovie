@@ -1,3 +1,4 @@
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -38,7 +39,18 @@ export function declareRock(
         shape:
           form === "ball"
             ? { type: "sphere", radius: diameter / 2 }
-            : { type: "stone", diameter, seed },
+            : {
+                type: "stone",
+                diameter,
+                seed: AutoMovieCoreRandom.deriveSeed(
+                  AutoMovieCoreRandom.deriveSeed(
+                    String(seed),
+                    "archetype",
+                    "rock",
+                  ),
+                  "form",
+                ),
+              },
       },
     ],
     connections: [

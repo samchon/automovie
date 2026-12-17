@@ -1,107 +1,108 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeChopsticks } from "../../props/household/AutoMovieArchetypeChopsticks";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeChopsticks } from "../../props/household/AutoMovieArchetypeChopsticks";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { CHOPSTICKS_SIZE } from "./CHOPSTICKS_SIZE";
 
-/** Build two equal wooden sticks around the fixed lower stick's `+Z` axis. */
+const WOOD: string = "#a0743c";
+
+/**
+ * Two equal wooden sticks, the lower along `+Z` and the upper turned half the
+ * spread above it.
+ *
+ * Both are held a third of the way along. The closed tips meet at the end of
+ * the sticks' rounded stems, one radius inside their length.
+ */
 export function createChopsticksArchetype(
   params: AutoMovieArchetypeChopsticks.IParams = {},
 ): AutoMovieArchetype<
   AutoMovieArchetypeChopsticks.Affordance,
   AutoMovieArchetypeChopsticks.Dimension
 > {
-  const r: number = CHOPSTICKS_SIZE.diameter / 2;
-  const fulcrum: number = CHOPSTICKS_SIZE.length / 3;
-  const angle: number = (CHOPSTICKS_SIZE.spread * Math.PI) / 360;
-  const openAxis: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    Math.sin(angle),
-    Math.cos(angle),
+  const { length, diameter, spread, mass } = CHOPSTICKS_SIZE;
+  const radius: number = diameter / 2;
+  const fulcrum: number = length / 3;
+  const tip: number = length - radius;
+  const pivot: number = fulcrum - length / 2;
+  return readArchetypeOperation(
+    AutoMovieArchetype.compile({
+      id: params.id,
+      name: "chopsticks",
+      dimensions: {
+        family: "chopsticks",
+        values: { length, diameter, mass },
+        choices: {},
+        bands: {},
+        figures: {},
+        units: { length: "m", diameter: "m", mass: "kg" },
+      },
+      parts: [
+        {
+          id: "lower",
+          shape: {
+            type: "strut",
+            radius,
+            from: { part: null },
+            to: { part: null, offset: { z: length } },
+          },
+          color: WOOD,
+        },
+        {
+          id: "upper",
+          shape: { type: "cylinder", radius, height: length },
+          color: WOOD,
+        },
+      ],
+      connections: [
+        {
+          // Back from the closed tips to the fulcrum, then open to rest.
+          parent: {
+            part: null,
+            offset: { x: diameter, z: tip },
+            turn: { x: spread / 2 },
+            reach: { z: fulcrum - tip },
+          },
+          child: {
+            part: "upper",
+            offset: { y: pivot },
+            turn: { x: spread - 90 },
+          },
+        },
+      ],
+      joints: [
+        {
+          id: "pinch",
+          kind: "hinge",
+          at: {
+            part: "upper",
+            offset: { y: pivot },
+            facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
+          },
+          travel: spread,
+          carries: ["upper"],
+          rides: null,
+        },
+      ],
+      sites: [
+        {
+          id: "grip",
+          kind: "handle",
+          symmetry: "none",
+          at: {
+            part: null,
+            offset: { y: radius, z: fulcrum },
+            facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          },
+          grip: "precision",
+          aperture: 3 * diameter,
+          length: 0.06,
+        },
+        {
+          id: "tips",
+          kind: "socket",
+          at: { part: null, offset: { x: radius, z: tip } },
+        },
+      ],
+      physics: { mass, material: "wood" },
+    }),
   );
-  // Put the closed contact at the end of both rounded collider stems.
-  const tip: number = CHOPSTICKS_SIZE.length - r;
-  const reach: number = tip - fulcrum;
-  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    CHOPSTICKS_SIZE.diameter,
-    reach * openAxis.y,
-    tip - reach * openAxis.z,
-  );
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeChopsticks.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "chopsticks",
-      { length: "m", diameter: "m", mass: "kg" },
-      undefined,
-    );
-  draw.derive("length", CHOPSTICKS_SIZE.length);
-  draw.derive("diameter", CHOPSTICKS_SIZE.diameter);
-  draw.derive("mass", CHOPSTICKS_SIZE.mass);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeChopsticks.Affordance,
-    AutoMovieArchetypeChopsticks.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id ?? "chopsticks",
-    name: "chopsticks",
-    material: "wood",
-    draw,
-  });
-  builder.rod(
-    "lower",
-    r,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, 0, CHOPSTICKS_SIZE.length),
-    {
-      color: "#a0743c",
-    },
-  );
-  builder.rod(
-    "upper",
-    r,
-    AutoMovieCoreVector3.addScaled(pivot, openAxis, -fulcrum),
-    AutoMovieCoreVector3.addScaled(
-      pivot,
-      openAxis,
-      CHOPSTICKS_SIZE.length - fulcrum,
-    ),
-    { color: "#a0743c" },
-  );
-  builder.affordance({
-    id: "pinch",
-    kind: "hinge",
-    extent: null,
-    travel: CHOPSTICKS_SIZE.spread,
-    parts: ["upper"],
-    frame: AutoMovieArchetypeFrame.facing(
-      pivot,
-      AutoMovieCoreVector3.create(1, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-  });
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, r, fulcrum),
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: 3 * CHOPSTICKS_SIZE.diameter,
-    length: 0.06,
-  });
-  builder.affordance({
-    id: "tips",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(r, 0, tip),
-    ),
-    extent: null,
-  });
-  return builder.build(CHOPSTICKS_SIZE.mass);
 }

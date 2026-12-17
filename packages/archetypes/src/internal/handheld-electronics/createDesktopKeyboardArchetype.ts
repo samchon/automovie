@@ -1,18 +1,29 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDesktopKeyboard } from "../../props/instrument/AutoMovieArchetypeDesktopKeyboard";
-import type { AutoMovieArchetypeKeyboard } from "../../props/instrument/AutoMovieArchetypeKeyboard";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDesktopKeyboard } from "../../props/instrument/AutoMovieArchetypeDesktopKeyboard";
+import { KEYBOARD_HARDWARE_COLOR } from "./KEYBOARD_HARDWARE_COLOR";
+import { declareKeyboard } from "./declareKeyboard";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
 
 /** A full-size desktop keyboard with a level key field and a marked home row. */
 export function createDesktopKeyboardArchetype(
-  params: Omit<AutoMovieArchetypeDesktopKeyboard.IParams, "model"> & Pick<AutoMovieArchetypeKeyboard.IParams, "model"> = {},
+  params: AutoMovieArchetypeDesktopKeyboard.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeDesktopKeyboard.Affordance,
   AutoMovieArchetypeDesktopKeyboard.Dimension
 > {
-  const admitted = drawKeyboardHardware<never>("keyboard", params, seed);
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  return { success: true, value: builder.build(d.mass) };
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawKeyboardHardware("keyboard", params, seed),
+  );
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareKeyboard(
+      dimensions.value,
+      params.id,
+      "keyboard",
+      KEYBOARD_HARDWARE_COLOR,
+    ),
+  );
 }

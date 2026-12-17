@@ -1,10 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieModelBand,
   IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { MOTORCYCLE_BANDS } from "../../internal/vehicle-structures/MOTORCYCLE_BANDS";
 import { MOTORCYCLE_FORK } from "../../internal/vehicle-structures/MOTORCYCLE_FORK";
 import { MOTORCYCLE_LEAN } from "../../internal/vehicle-structures/MOTORCYCLE_LEAN";
@@ -171,7 +171,7 @@ export namespace AutoMovieArchetypeMotorcycle {
    * are the read model's (`MODELS`).
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = MOTORCYCLE_BANDS;
 
   /**

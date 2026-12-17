@@ -1,8 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFireTorch } from "../../props/equipment/AutoMovieArchetypeFireTorch";
-import { wickPracticalLightConstruction } from "./wickPracticalLightConstruction";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** Build a decorative period torch upright along model `+Y`. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFireTorch } from "../../props/equipment/AutoMovieArchetypeFireTorch";
+import { drawLight } from "./drawLight";
+
+/** A period torch standing upright, its wick head round the shaft's top. */
 export function createFireTorchArchetype(
   params: AutoMovieArchetypeFireTorch.IParams = {},
   seed?: number,
@@ -10,5 +12,61 @@ export function createFireTorchArchetype(
   AutoMovieArchetypeFireTorch.Affordance,
   AutoMovieArchetypeFireTorch.Dimension
 > {
-  return wickPracticalLightConstruction("fireTorch", params, seed);
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawLight("fireTorch", params, seed),
+  );
+  if (!dimensions.success) return dimensions;
+  const { length, diameter, headDiameter, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeFireTorch.Dimension, number>>;
+  // The wick head is as tall as it is wide.
+  const held: number = length - headDiameter;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "fire torch",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "shaft",
+        shape: {
+          type: "strut",
+          radius: diameter / 2,
+          from: { part: null },
+          to: { part: null, offset: { y: length } },
+        },
+        color: "#6b4a2b",
+      },
+      {
+        id: "head",
+        shape: {
+          type: "strut",
+          radius: headDiameter / 2,
+          from: { part: null, offset: { y: held } },
+          to: { part: null, offset: { y: length } },
+        },
+        color: "#3a3330",
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: null,
+          offset: { y: length / 2 },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        aperture: diameter,
+        length: held,
+      },
+      {
+        id: "light",
+        kind: "socket",
+        direction: "along",
+        at: { part: null, offset: { y: length } },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "wood" },
+  });
 }

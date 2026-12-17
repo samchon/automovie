@@ -1,12 +1,7 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeScubaSet } from "../../props/equipment/AutoMovieArchetypeScubaSet";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SCUBA_SET_BANDS } from "./SCUBA_SET_BANDS";
 import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
 
@@ -18,67 +13,69 @@ export function createScubaSetArchetype(
   AutoMovieArchetypeScubaSet.Affordance,
   AutoMovieArchetypeScubaSet.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeScubaSet.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "scubaSet",
-      SCUBA_SET_UNITS,
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeScubaSet.Dimension>({
+      family: "scubaSet",
+      units: SCUBA_SET_UNITS,
       seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeScubaSet.Dimension, number> =
-    draw.dimensions(SCUBA_SET_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeScubaSet.Affordance,
-    AutoMovieArchetypeScubaSet.Dimension
-  > = new AutoMovieArchetypeBuilder({
+      fixed: params,
+      bands: SCUBA_SET_BANDS,
+    });
+  if (!dimensions.success) return dimensions;
+  const { length, diameter, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeScubaSet.Dimension, number>
+  >;
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "a scuba set",
-    material: "steel",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "cylinder",
+        shape: { type: "cylinder", radius: diameter / 2, height: length },
+        color: "#c8cdd1",
+      },
+      {
+        id: "jacket",
+        shape: { type: "box", width: 0.36, height: 0.5, depth: 0.06 },
+        color: "#1f2a36",
+      },
+      {
+        id: "first-stage",
+        shape: { type: "sphere", radius: 0.035 },
+        color: "#6b7177",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: "jacket", align: { z: "max" } },
+      },
+      {
+        parent: { part: "jacket", align: { z: "max" }, offset: { z: 0.02 } },
+        child: { part: "cylinder", align: { z: "min" } },
+      },
+      {
+        parent: { part: "cylinder", align: { y: "max" }, offset: { y: 0.03 } },
+        child: { part: "first-stage" },
+      },
+    ],
+    sites: [
+      {
+        id: "wear",
+        kind: "socket",
+        at: {
+          part: "jacket",
+          align: { z: "min" },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+      },
+      {
+        id: "regulator",
+        kind: "socket",
+        at: { part: null, offset: { x: 0.1, y: length / 2 + 0.05, z: -0.15 } },
+      },
+    ],
+    physics: { mass, material: "steel" },
   });
-  builder.rod(
-    "cylinder",
-    d.diameter / 2,
-    AutoMovieCoreVector3.create(0, -d.length / 2, 0.02 + d.diameter / 2),
-    AutoMovieCoreVector3.create(0, d.length / 2, 0.02 + d.diameter / 2),
-    { color: "#c8cdd1" },
-  );
-  builder.box(
-    "jacket",
-    AutoMovieCoreVector3.create(0.36, 0.5, 0.06),
-    AutoMovieCoreVector3.create(0, 0, -0.03),
-    {
-      color: "#1f2a36",
-    },
-  );
-  builder.ball(
-    "first-stage",
-    0.035,
-    AutoMovieCoreVector3.create(0, d.length / 2 + 0.03, 0.02 + d.diameter / 2),
-    {
-      color: "#6b7177",
-    },
-  );
-  builder.affordance({
-    id: "wear",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, -0.06),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "regulator",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0.1, d.length / 2 + 0.05, -0.15),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

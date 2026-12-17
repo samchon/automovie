@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDeck } from "../../vehicles/water/AutoMovieArchetypeDeck";
 import { DECK_ISO_5480_SOURCE } from "../watercraft-geometry/DECK_ISO_5480_SOURCE";
 
@@ -8,7 +9,7 @@ import { DECK_ISO_5480_SOURCE } from "../watercraft-geometry/DECK_ISO_5480_SOURC
  * limit.
  */
 export const DECK_BANDS: Readonly<
-  Record<Exclude<AutoMovieArchetypeDeck.Dimension, "mass">, IAutoMovieArchetypeBand>
+  Record<Exclude<AutoMovieArchetypeDeck.Dimension, "mass">, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     1,

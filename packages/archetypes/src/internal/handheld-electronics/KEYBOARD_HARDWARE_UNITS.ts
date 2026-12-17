@@ -1,11 +1,10 @@
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { KeyboardHardwareDimension } from "./KeyboardHardwareDimension";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-/**
- * Each dimension's unit, which its band and any model's figure for it share.
- */
+import type { AutoMovieArchetypeKeyboard } from "../../props/instrument/AutoMovieArchetypeKeyboard";
+
+/** Each dimension's unit, which any model's figure for it shares. */
 export const KEYBOARD_HARDWARE_UNITS: Readonly<
-  Record<KeyboardHardwareDimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeKeyboard.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   depth: "m",

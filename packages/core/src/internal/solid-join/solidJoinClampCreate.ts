@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
@@ -93,7 +94,7 @@ export function solidJoinClampCreate(
       const cut: number[] = new Array<number>(n).fill(1);
       for (const f of faults)
         for (let k: number = -reach; k <= reach; ++k) {
-          const at: number = (((f + k) % n) + n) % n;
+          const at: number = positiveModulo(f + k, n);
           const weight: number =
             (1 + Math.cos((Math.PI * k) / (reach + 1))) / 2;
           cut[at] = Math.min(

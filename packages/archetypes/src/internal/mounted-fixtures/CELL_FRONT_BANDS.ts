@@ -1,13 +1,14 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCellFront } from "../../architecture/building/AutoMovieArchetypeCellFront";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CELL_FRONT_CEILING } from "../building-openings/CELL_FRONT_CEILING";
 import { CELL_FRONT_GRILLE } from "../building-openings/CELL_FRONT_GRILLE";
 
 /** The band of each free dimension. */
 export const CELL_FRONT_BANDS: Readonly<
-  Record<AutoMovieArchetypeCellFront.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeCellFront.Dimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     8 * AutoMovieArchetypeUnits.FOOT,

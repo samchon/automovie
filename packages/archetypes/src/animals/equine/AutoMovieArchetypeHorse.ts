@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HORSE_BANDS } from "../../internal/equine-animation-data/HORSE_BANDS";
 import { createHorseArchetype } from "../../internal/equine-animation-data/createHorseArchetype";
 import { HORSE_BACK } from "../../internal/quadruped-anatomy/HORSE_BACK";
@@ -15,7 +16,7 @@ import type { IQuadrupedProportionsStance } from "../../internal/quadruped-anato
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
-/** Public operations for Auto Movie Archetype Horse. */
+/** The horse and its tack, with the proportions every other equid starts from. */
 export namespace AutoMovieArchetypeHorse {
   /**
    * A horse with its tack: a coarse body of one bar per bone, under a riding
@@ -28,8 +29,8 @@ export namespace AutoMovieArchetypeHorse {
    * `BODY`: its parts are its bones, named by
    * `AutoMovieArchetypeQuadrupedBody.Bone`, a trunk, the hindquarters behind
    * it, a neck, a head and a tail, and four bones down each limb. Each bone is
-   * a bar from joint to joint, so the horse is posed by moving joints;
-   * `AutoMovieArchetypeEquine.rig` gives the joints at rest. Bone lengths are fixed fractions of the height at the withers and each bone's
+   * a bar from joint to joint, so the horse is posed by moving joints. Bone
+   * lengths are fixed fractions of the height at the withers and each bone's
    * share of the body's mass is the measured one. The trunk runs Kubo's
    * shoulder to hip; the hindquarters carry the body on from the hip joint to
    * the point of buttock, which Jensen et al. place behind the point of
@@ -162,8 +163,8 @@ export namespace AutoMovieArchetypeHorse {
    * radius up and back from the hindquarters' rounded end's centre, the limb
    * bones' radii 0.055 of the withers height for the humerus and the femur,
    * 0.035 for the radius and the tibia, and 0.022 for the cannon and the
-   * pastern alike, and each limb 0.08 m inside the barrel's side. The feet are
-   * hooves, shod.
+   * pastern alike. The barrel's oval and the limbs' distance from the median
+   * plane are measured. The feet are hooves, shod.
    */
   export const BODY: AutoMovieArchetypeQuadrupedBody.IBody = HORSE_BODY;
 
@@ -171,7 +172,7 @@ export namespace AutoMovieArchetypeHorse {
   export const BANDS: Readonly<
     Record<
       Exclude<AutoMovieArchetypeEquine.Free, "croupClearance">,
-      IAutoMovieArchetypeBand
+      IAutoMovieModelBand
     >
   > = HORSE_BANDS;
 

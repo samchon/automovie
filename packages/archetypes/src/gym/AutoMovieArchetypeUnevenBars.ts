@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { UNEVEN_BARS_BANDS } from "../internal/suspended-apparatus/UNEVEN_BARS_BANDS";
 import { UNEVEN_BARS_UNITS } from "../internal/suspended-apparatus/UNEVEN_BARS_UNITS";
 import { createUnevenBarsArchetype } from "../internal/suspended-apparatus/createUnevenBarsArchetype";
@@ -62,10 +62,10 @@ export namespace AutoMovieArchetypeUnevenBars {
 
   /** Metres for geometry and kilograms for model mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = UNEVEN_BARS_UNITS;
 
   /** The standard-height competition setup and a provisional model mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     UNEVEN_BARS_BANDS;
 }

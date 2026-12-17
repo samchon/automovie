@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HATCH_BANDS } from "../../internal/building-openings/HATCH_BANDS";
 import { HATCH_UNITS } from "../../internal/building-openings/HATCH_UNITS";
 import { createHatchArchetype } from "../../internal/building-openings/createHatchArchetype";
@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeHatch {
 
   /** Kilograms for the hatch's mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = HATCH_UNITS;
 
   /** Optional scene ID and finite mass in the hatch band. */
@@ -50,6 +50,6 @@ export namespace AutoMovieArchetypeHatch {
   }
 
   /** The admitted 50 to 83 kilogram range for the fixed roof hatch. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     HATCH_BANDS;
 }

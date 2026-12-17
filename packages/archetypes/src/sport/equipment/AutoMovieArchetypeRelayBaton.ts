@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { RELAY_BATON_BANDS } from "../../internal/sport-implements/RELAY_BATON_BANDS";
 import { RELAY_BATON_UNITS } from "../../internal/sport-implements/RELAY_BATON_UNITS";
 import { createRelayBatonArchetype } from "../../internal/sport-implements/createRelayBatonArchetype";
@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeRelayBaton {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = RELAY_BATON_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -60,6 +60,6 @@ export namespace AutoMovieArchetypeRelayBaton {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     RELAY_BATON_BANDS;
 }

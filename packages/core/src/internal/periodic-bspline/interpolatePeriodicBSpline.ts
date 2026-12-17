@@ -1,3 +1,4 @@
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { PERIODIC_BSPLINE_KNOT_FILTER } from "./PERIODIC_BSPLINE_KNOT_FILTER";
 
 /**
@@ -18,7 +19,7 @@ export function interpolatePeriodicBSpline(
     const p: readonly [number, number] = samples[m]!;
     const px: number = p[0];
     const py: number = p[1];
-    let j: number = (((m - half) % n) + n) % n;
+    let j: number = positiveModulo(m - half, n);
     for (let k: number = half; k > 0; --k) {
       const w: number = filter[k]!;
       out[j]! += w * px;

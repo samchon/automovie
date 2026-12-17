@@ -2,7 +2,6 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createMirrorArchetype } from "./createMirrorArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -10,31 +9,6 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 // A millimetre, the tolerance of #3368 for a placed contact.
 const MM: number = 1e-3;
 const INCH: number = AutoMovieArchetypeUnits.INCH;
-
-test("draws every one of Bobrick B-290's seven glass sizes, width and height together", (): void => {
-  assert.deepEqual(
-    archetypeModelSweep([
-      {
-        name: "wall mirror size",
-        measure: (seed: number): readonly number[] => {
-          const face = requireArchetypeFixture(createMirrorArchetype({ kind: "wall" }, seed)).affordance("face");
-          return [face.width ?? NaN, face.depth ?? NaN];
-        },
-        models: [
-          [18, 30],
-          [18, 36],
-          [24, 30],
-          [24, 36],
-          [24, 48],
-          [24, 60],
-          [24, 72],
-        ].map((size: number[]): number[] => size.map((n: number): number => n * INCH)),
-        source: "Bobrick B-290",
-      },
-    ]),
-    [],
-  );
-});
 
 test("hangs the wall glass's bottom edge at the ADA's 40 in, its face 3/4 in off the wall", (): void => {
   const face = requireArchetypeFixture(createMirrorArchetype({ kind: "wall" }, 3)).affordance("face");

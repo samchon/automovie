@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
 import { UNEVEN_BARS_NORMS_SOURCE } from "./UNEVEN_BARS_NORMS_SOURCE";
 
 /** The uneven bars' standard-height competition setup and a provisional model mass. */
 export const UNEVEN_BARS_BANDS: Readonly<
-  Record<AutoMovieArchetypeUnevenBars.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeUnevenBars.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(2.39, 2.41, UNEVEN_BARS_NORMS_SOURCE),
   diameter: AutoMovieArchetypeBand.metres(

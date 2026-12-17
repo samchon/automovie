@@ -260,26 +260,6 @@ export namespace IAutoMovieMotionHumanFoot {
   }
 
   /**
-   * Where the ankle goes, and how far the toes extend, when a planted foot reaches a
-   * rotation other than the one asked for: the foot turns about its contact, which
-   * stays where the goal put it, and the toes take back the pitch the foot lost, so
-   * they stay on the floor. When the shank leans past the ankle's dorsal range, this is
-   * the heel-off of the terminal stance rocker (Perry and Burnfield): the heel rises
-   * about the ball and the toes dorsiflex at the metatarsophalangeal joints. The ankle
-   * point and the toes' added flexion, degrees, positive lifting them.
-   */
-  export interface IHeelOffResult {
-    /**
-     * Ankle position in world metres after lifting the heel about the toe support.
-     */
-    ankle: IAutoMovieVector3;
-    /**
-     * ADDED toe-joint flexion in clinical degrees, positive lifting the toes; added to
-     * existing flexion to keep the sole contact.
-     */
-    toes: number;
-  }
-  /**
    * A point of a foot's sole: the `heel`, the `ball`, the `toe`, the middle of heel and
    * ball (`sole`), or the toes' joint (`mtp`), the forefoot rocker's axis.
    */
@@ -357,66 +337,6 @@ export namespace IAutoMovieMotionHumanFoot {
 
     /** The sole part that bears; `sole` when absent. */
     part?: "sole" | "ball" | "heel";
-  }
-
-  /**
-   * Which sole point `point` reads, on which placed foot.
-   */
-  export interface IPointProps {
-    /** The foot. */
-    side: AutoMovieHumanSide;
-
-    /** The sole point. */
-    point: Point;
-
-    /** The foot's placement: its ankle and its world rotation from rest. */
-    foot: IPlacement;
-
-    /** The toes' flexion, degrees, positive lifting them; 0 when absent. */
-    toes?: number;
-  }
-
-  /**
-   * A foot placed about a sole point.
-   */
-  export interface IPlacementProps {
-    /** The foot. */
-    side: AutoMovieHumanSide;
-
-    /** The sole point kept on `at`, or an ankle-local offset. */
-    pivot: IPivotPoint;
-
-    /** Where the pivot lies, world metres. */
-    at: IAutoMovieVector3;
-
-    /** The foot's heading, degrees about +Y. */
-    heading: number;
-
-    /** The foot's pitch, degrees, positive toes up. */
-    pitch: number;
-
-    /** The toes' flexion, degrees, positive lifting them; 0 when absent. */
-    toes?: number;
-
-    /**
-     * The roll about the foot's forward axis, degrees, positive lifting its outer
-     * border; 0 when absent.
-     */
-    roll?: number;
-  }
-
-  /**
-   * A foot's heading, pitch and roll, degrees.
-   */
-  export interface IAttitude {
-    /** Degrees about +Y; 0 faces world +Z. */
-    heading: number;
-
-    /** Degrees, positive toes up. */
-    pitch: number;
-
-    /** Degrees about the forward axis, positive lifting the outer border. */
-    roll: number;
   }
 
   /**

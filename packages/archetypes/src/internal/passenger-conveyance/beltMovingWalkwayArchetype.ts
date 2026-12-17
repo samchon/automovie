@@ -1,54 +1,60 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/building/AutoMovieArchetypeMovingWalkway";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
+import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { MOVING_WALKWAY_PLATE } from "./MOVING_WALKWAY_PLATE";
 
-/**
- * The moving pallet band as its own rigid model, the size of the walkway's
- * band, whose `band` surface lies at the same local point as the walkway's, so
- * at rest the two coincide.
- */
+/** A walkway's moving pallet band as its own rigid model. */
 export function beltMovingWalkwayArchetype(
-  walkway: Pick<AutoMovieArchetype<AutoMovieArchetypeMovingWalkway.Affordance, AutoMovieArchetypeMovingWalkway.Dimension>, "dimensions">,
+  walkway: Pick<
+    AutoMovieArchetype<
+      AutoMovieArchetypeMovingWalkway.Affordance,
+      AutoMovieArchetypeMovingWalkway.Dimension
+    >,
+    "dimensions"
+  >,
 ): AutoMovieArchetype<"band", AutoMovieArchetypeMovingWalkway.BeltDimension> {
-  const length: number = walkway.dimensions.length!;
-  const width: number = walkway.dimensions.width!;
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMovingWalkway.BeltDimension> =
-    new AutoMovieArchetypeDrawSession(
-      "walkwayBelt",
-      { width: "m", length: "m", mass: "kg" },
-      undefined,
-      {},
-    );
-  draw.derive("width", width);
-  draw.derive("length", length);
+  const { length, width } = walkway.dimensions as Readonly<
+    Record<AutoMovieArchetypeMovingWalkway.Dimension, number>
+  >;
   // 40 kg a metre of band: a provisional construction estimate.
-  const mass: number = draw.derive("mass", 40 * length);
-  const builder: AutoMovieArchetypeBuilder<"band", AutoMovieArchetypeMovingWalkway.BeltDimension> =
-    new AutoMovieArchetypeBuilder({
+  const mass: number = 40 * length;
+  return readArchetypeOperation(
+    AutoMovieArchetype.compile<
+      "band",
+      AutoMovieArchetypeMovingWalkway.BeltDimension
+    >({
       name: "walkway belt",
-      material: "aluminium",
-      draw,
-    });
-  builder.box(
-    "band",
-    AutoMovieCoreVector3.create(width, MOVING_WALKWAY_PLATE, length),
-    AutoMovieCoreVector3.create(0, -MOVING_WALKWAY_PLATE / 2, length / 2),
-    { color: "#3a3f46" },
+      dimensions: readArchetypeOperation(
+        AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeMovingWalkway.BeltDimension>(
+          {
+            family: "walkwayBelt",
+            units: { width: "m", length: "m", mass: "kg" },
+          },
+        ),
+      ),
+      derived: { width, length, mass },
+      ...declareBoxes([
+        {
+          id: "band",
+          size: [width, MOVING_WALKWAY_PLATE, length],
+          on: { part: null },
+          by: { y: "max", z: "min" },
+          color: "#3a3f46",
+        },
+      ]),
+      sites: [
+        {
+          id: "band",
+          kind: "surface",
+          at: { part: "band", align: { y: "max" } },
+          width,
+          depth: length,
+        },
+      ],
+      physics: { mass, material: "aluminium" },
+    }),
   );
-  builder.affordance({
-    id: "band",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, length / 2),
-    ),
-    extent: null,
-    width,
-    depth: length,
-  });
-  return builder.build(mass);
 }

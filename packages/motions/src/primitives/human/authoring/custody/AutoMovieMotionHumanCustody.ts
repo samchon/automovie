@@ -186,11 +186,12 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Open the hand on a launcher it holds back, such as a drawn bowstring.
+   * Loose a prop from a launcher, such as an arrow from a drawn bowstring or a
+   * bullet out of a muzzle.
    *
-   * @param props The loosed prop, its line from tail to tip, the hand and the
-   *   speed in metres per second.
-   * @returns The release and the flight along the prop's own line.
+   * @param props The loosed prop, the line it leaves along, its speed in metres
+   *   per second and the hand that opens, if one does.
+   * @returns The release and the flight along that line.
    */
   export function loose<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanCustody.ILoose<Instant>, "phases">,

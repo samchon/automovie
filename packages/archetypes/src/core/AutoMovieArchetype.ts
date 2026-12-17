@@ -1,6 +1,7 @@
 import {
   AutoMovieCoreCompiledModel,
   AutoMovieCoreModelCompiler,
+  AutoMovieCoreTransform,
 } from "@automovie/core";
 import type {
   AutoMovieAcousticMaterial,
@@ -12,6 +13,7 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMovieCompiledModelPose,
   IAutoMovieCompiledModelReader,
+  IAutoMovieEntity,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
@@ -30,16 +32,14 @@ import { breakArchetypeModel } from "../internal/physical-properties/breakArchet
 import { resolveModelPartFriction } from "../internal/physical-properties/resolveModelPartFriction";
 import { readArchetypeOperation } from "../internal/seeded-parameters/readArchetypeOperation";
 import type { AutoMovieArchetypeFracture } from "./AutoMovieArchetypeFracture";
-import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
-import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
 
 /**
  * What a producer returns: a model of one thing people hold, use, sit on, ride
  * or fight with, with typed access to what a person's act reads from it.
  *
  * An archetype is an `IAutoMovieModel`: its own enumerable members are exactly
- * a rigid generated model's (`id`, `name`, `origin`, `parts`, `skeleton`,
+ * a generated model's (`id`, `name`, `origin`, `parts`, `skeleton`, `entity`,
  * `body`, `affordances`, `materials`, `asset`), so it goes wherever a model
  * goes, serialises as one, and two archetypes from the same parameters and seed
  * serialise to the same text. Everything else is reached through accessors that
@@ -98,6 +98,13 @@ export class AutoMovieArchetype<
   public readonly skeleton: null = null;
 
   /**
+   * The ball joints, effectors, sites and link masses at rest, the same at
+   * every articulation state; undefined for a model whose affordances tell all
+   * of it.
+   */
+  public readonly entity: IAutoMovieEntity | undefined;
+
+  /**
    * Rest mass, centre and contact coefficients, or null for a visual-only
    * model.
    */
@@ -152,6 +159,7 @@ export class AutoMovieArchetype<
     this.id = props.id;
     this.name = props.name;
     this.parts = this.#pose.parts;
+    this.entity = props.entity ?? undefined;
     this.body = createArchetypeBody<Physical>(props);
     this.affordances = this.#pose.affordances;
     this.materials = props.materials;
@@ -226,15 +234,6 @@ export class AutoMovieArchetype<
    */
   public get masses(): Readonly<Record<string, number>> {
     return this.#rest.masses;
-  }
-
-  /**
-   * What the producer built the model from (`IAutoMovieArchetypeRecord`), kept
-   * through every pose and articulation; undefined for a producer that
-   * publishes none.
-   */
-  public get record(): IAutoMovieArchetypeRecord | undefined {
-    return this.#rest.record;
   }
 
   /** The convex cells by part id. */
@@ -359,10 +358,7 @@ export class AutoMovieArchetype<
    * @throws {IAutoMovieArchetypeError} For an unknown id.
    */
   public placed(id: Id, placement: IAutoMovieTransform): IAutoMovieTransform {
-    return AutoMovieArchetypeFrame.compose(
-      placement,
-      this.affordance(id).frame,
-    );
+    return AutoMovieCoreTransform.compose(placement, this.affordance(id).frame);
   }
 
   /**
@@ -425,7 +421,6 @@ export class AutoMovieArchetype<
     return new AutoMovieArchetype<Id, Dimension, Physical>({
       ...this.#reader.carry(parts, frames),
       properties: this.#rest.properties,
-      record: this.#rest.record,
     });
   }
 
@@ -488,12 +483,24 @@ export class AutoMovieArchetype<
   }
 
   /**
+   * The moment of inertia, about a turning joint's axis, of all it carries at
+   * rest, the parts on joints that ride it too.
+   *
+   * @param id The joint's id.
+   * @returns The moment in kg m squared, or the finding on the joint or on its
+   *   masses.
+   */
+  public jointMoment(id: Id): AutoMovieArchetype.IAdmission<number> {
+    return AutoMovieCoreCompiledModel.jointMoment(this.#rest, id);
+  }
+
+  /**
    * What a hit leaves of this archetype at rest: its remainder and its
    * fragments, each an archetype, or null when it does not break.
    *
-   * @param hit The hit's energy and momentum.
-   * @returns The remainder, null when every part breaks off, and each fragment
-   *   with its velocity; null when no fracture sets or no calibrated
+   * @param hit The hit's energy and momentum, and the point it strikes.
+   * @returns The remainder, null when every part breaks off, each fragment and
+   *   the motion they all leave with; null when no fracture sets or no calibrated
    *   `contact.fracture` threshold are declared, or the hit is below that
    *   threshold. An invalid hit or fragment carries its findings and a null value.
    */

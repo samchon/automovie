@@ -1,19 +1,12 @@
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-
-import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
+import { createEquidArchetype } from "../equine-equipment/createEquidArchetype";
 import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
 import { shapeEquineGaitedProfileArchetype } from "./shapeEquineGaitedProfileArchetype";
 import { shapeEquineIcelandicProfile } from "./shapeEquineIcelandicProfile";
 
-/**
- * A horse with its tack: a coarse body of one bar per bone, under a riding
- * saddle with stirrups, reins and a lead rope, in a driving harness, under a
- * pack saddle with a lead rope, or without tack.
- */
+/** A horse of a cohort with its tack; the warmblood when no breed is given. */
 export function createHorseArchetype(
   params: AutoMovieArchetypeHorse.IParams = {},
   seed?: number,
@@ -21,34 +14,27 @@ export function createHorseArchetype(
   AutoMovieArchetypeEquine.Affordance,
   AutoMovieArchetypeEquine.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      HORSE_PROFILE.archetype,
-      AutoMovieArchetypeEquine.UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const breed: AutoMovieArchetypeEquine.Breed | undefined =
-    params.breed === undefined
-      ? undefined
-      : draw.model("breed", params.breed, {
-          warmblood: {},
-          icelandic: {},
-          walking: {},
-          racking: {},
-          foxTrotter: {},
-          peruvian: {},
-          pasoFino: {},
-        }).name;
-  const profile: AutoMovieArchetypeEquine.IProfile | undefined =
-    breed === "icelandic"
-      ? shapeEquineIcelandicProfile(HORSE_PROFILE)
-      : breed === "warmblood" || params.breed === undefined
-        ? HORSE_PROFILE
-        : breed === undefined
-          ? undefined
-          : shapeEquineGaitedProfileArchetype(HORSE_PROFILE);
-  return equidEquineArchetype(profile, params, draw, errors);
+  const gaited: AutoMovieArchetypeEquine.IProfile =
+    shapeEquineGaitedProfileArchetype(HORSE_PROFILE);
+  return createEquidArchetype(
+    {
+      archetype: HORSE_PROFILE.archetype,
+      axis: "breed",
+      value: params.breed ?? "warmblood",
+      profiles: {
+        warmblood: HORSE_PROFILE,
+        icelandic: shapeEquineIcelandicProfile(HORSE_PROFILE),
+        walking: gaited,
+        racking: gaited,
+        foxTrotter: gaited,
+        peruvian: gaited,
+        pasoFino: gaited,
+      } satisfies Record<
+        AutoMovieArchetypeEquine.Breed,
+        AutoMovieArchetypeEquine.IProfile
+      >,
+    },
+    params,
+    seed,
+  );
 }

@@ -92,6 +92,7 @@ import type { IAutoMovieMotionHumanPartStanceSupport } from "./IAutoMovieMotionH
 import type { IAutoMovieMotionHumanPartStand } from "./IAutoMovieMotionHumanPartStand";
 import type { IAutoMovieMotionHumanPartStandUp } from "./IAutoMovieMotionHumanPartStandUp";
 import type { IAutoMovieMotionHumanPartStandingEntry } from "./IAutoMovieMotionHumanPartStandingEntry";
+import type { IAutoMovieMotionHumanPartStayBetween } from "./IAutoMovieMotionHumanPartStayBetween";
 import type { IAutoMovieMotionHumanPartStepClimb } from "./IAutoMovieMotionHumanPartStepClimb";
 import type { IAutoMovieMotionHumanPartStepLocomote } from "./IAutoMovieMotionHumanPartStepLocomote";
 import type { IAutoMovieMotionHumanPartStepLunge } from "./IAutoMovieMotionHumanPartStepLunge";
@@ -123,7 +124,7 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartCustodyRegrip<Instant>
   | IAutoMovieMotionHumanPartCustodyJuggle<Instant>
   | IAutoMovieMotionHumanPartGripDriveTool<Instant>
-  | IAutoMovieMotionHumanPartBalanceKeep
+  | IAutoMovieMotionHumanPartBalanceKeep<Instant>
   | IAutoMovieMotionHumanPartBearingBear<Instant>
   | IAutoMovieMotionHumanPartTrunkTurn<Instant>
   | IAutoMovieMotionHumanPartStepOver<Instant>
@@ -223,6 +224,7 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartSeatCycle
   | IAutoMovieMotionHumanPartSeatKeys
   | IAutoMovieMotionHumanPartSided<Instant>
+  | IAutoMovieMotionHumanPartStayBetween<Instant>
   | IAutoMovieMotionHumanPartStrike<Instant>
   | IAutoMovieMotionHumanPartIntercept<Instant>
   | IAutoMovieMotionHumanPartTogether<Instant>

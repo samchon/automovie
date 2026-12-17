@@ -3,6 +3,7 @@ import {
   AutoMovieCoreMotionWing,
 } from "@automovie/core";
 import type {
+  IAutoMovieAngleRange,
   IAutoMovieJoint,
   IAutoMovieMotionCycle,
   IAutoMovieMotionInterval,
@@ -14,6 +15,7 @@ import { locateMovementFindings } from "../locateMovementFindings";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementMove } from "./IMovementMove";
 import type { IMovementTravel } from "./IMovementTravel";
+import { prepareMovementReach } from "./prepareMovementReach";
 import type { IMovementRig } from "./prepareMovementRig";
 
 /**
@@ -76,7 +78,7 @@ export function prepareWingsTravel(
       const opened: MovementResult<undefined> = hinge(
         shoulder,
         `${path}.shoulders.${side}`,
-        { minimum: -extent, maximum: extent },
+        { min: -extent, max: extent },
         (t: number): number => sign * at(local(t))[channel],
       );
       if (!opened.success) return opened;
@@ -106,7 +108,7 @@ export function prepareWingsTravel(
       const tucked: MovementResult<undefined> = hinge(
         link,
         place,
-        { minimum: Math.min(0, folded), maximum: Math.max(0, folded) },
+        { min: Math.min(0, folded), max: Math.max(0, folded) },
         (t: number): number => at(local(t)).fold * folded,
       );
       if (!tucked.success) return tucked;
@@ -134,7 +136,7 @@ export function prepareWingsTravel(
   function hinge(
     link: string,
     place: string,
-    range: NonNullable<IMovementMove["range"]>,
+    range: IAutoMovieAngleRange,
     read: (t: number) => number,
   ): MovementResult<undefined> {
     const joint = rig.joint(link, ["revolute"], place, true);
@@ -157,12 +159,12 @@ export function prepareWingsTravel(
         },
         null,
       );
-    if (range.minimum < min || range.maximum > max)
+    if (range.min < min || range.max > max)
       return refuseMovement(
         {
           kind: "rom",
           path: place,
-          value: range.minimum < min ? range.minimum : range.maximum,
+          value: range.min < min ? range.min : range.max,
           feasible: { kind: "range", minimum: min, maximum: max, unit: "deg" },
           expected: "a stroke within the hinge's range",
           reason: `The stroke leaves the range of ${link}.`,
@@ -171,7 +173,13 @@ export function prepareWingsTravel(
         },
         null,
       );
-    moves.push({ link, path: place, ...settled(), range, at: read });
+    moves.push({
+      link,
+      path: place,
+      ...settled(),
+      at: read,
+      reach: prepareMovementReach.within(read, range),
+    });
     return { success: true, value: undefined };
   }
 

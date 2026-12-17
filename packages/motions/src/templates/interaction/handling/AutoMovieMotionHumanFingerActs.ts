@@ -37,11 +37,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    * decisive. A cut to stand or walk may begin after the last lift.
    *
    * @param context The entered wrists, touchscreen and timed taps.
-   * @returns The entered base with a keyed digit sequence for each thumb.
-   * @throws {Error} A phase refuses negative timing.
-   *   `AutoMovieMotionHumanHand.sequence` refuses a missing thumb's keys,
-   *   coincident keys for one thumb, unreachable goals or a screen contact
-   *   that cannot stay stationary relative to the wrist through release.
+   * @returns The typed taps, with the last one decisive.
    * @see https://doi.org/10.1145/2371574.2371612
    * @mechanics delegated
    */
@@ -69,9 +65,6 @@ export namespace AutoMovieMotionHumanFingerActs {
    *
    * @param context The supported book, operating hand, angle and phase times.
    * @returns The page grip, drive and release, with `pageTurned` decisive.
-   * @throws {Error} Negative phase times or the timed
-   *   grip drive's refusals for unordered boundaries, unreachable wrists or a
-   *   swing outside the page hinge's remaining range.
    * @see https://api.repository.cam.ac.uk/server/api/core/bitstreams/4d1c1392-b98d-4319-b8ce-cb00bee54afa/content
    * @mechanics delegated
    */
@@ -95,8 +88,6 @@ export namespace AutoMovieMotionHumanFingerActs {
    *
    * @param context The entered card grip, fixed destination and phase lengths.
    * @returns The placement and release, with `cardDealt` decisive.
-   * @throws {Error} For absent custody, invalid timing,
-   *   or a destination the card cannot meet within the placement bounds.
    * @see https://github.com/shlomif/PySolFC/blob/0d48f10c96a1040a432f2f3bf6697d1a340e01f4/pysollib/stack.py#L1728-L1740
    * @mechanics delegated
    */
@@ -119,8 +110,6 @@ export namespace AutoMovieMotionHumanFingerActs {
    *
    * @param context The entered grip, fixed destination and phase lengths.
    * @returns The placement and release, with `pieceCounted` decisive.
-   * @throws {Error} For absent custody, invalid timing,
-   *   or a destination the piece cannot meet within the placement bounds.
    * @mechanics delegated
    */
   export function countMoney(
@@ -139,8 +128,9 @@ export namespace AutoMovieMotionHumanFingerActs {
    * `move` names the change. `twist` turns the hand and the object together
    * about one of the object's axes (a key in a lock, a cap). `shift` slides it
    * in the still hand to the grip another of its sites takes (a pen turned into
-   * a writing grip). `roll` walks a round object across the fingers, and `pass`
-   * hands it to the performer's other hand. The digits keep the hand's shape
+   * a writing grip). `roll` walks a round object across the fingers, `stow`
+   * tucks a small one into the palm and leaves the pinch free, and `pass` hands
+   * it to the performer's other hand. The digits keep the hand's shape
    * while the object moves. The forearm's arc bounds a twist at 160 degrees;
    * turn further in several regrasps.
    *
@@ -150,12 +140,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    * A cut to stand or walk may begin at `regrasped`.
    *
    * @param context The held object, its hand, the move and its length.
-   * @returns The entered base with the object's in-hand move.
-   * @throws {Error} `parameter` on `duration` for a
-   *   move of no positive length. `AutoMovieMotionHumanCustody.regrip` refuses
-   *   a hand that does not hold the object, a twist beyond the forearm's arc, a
-   *   site of another entity, a rolled site without a radius, and a move
-   *   without a bounded arm path or pad contact path.
+   * @returns The object's move in the hand, with `regrasped` decisive.
    * @mechanics delegated
    */
   export function regrasp(

@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSledgehammer } from "../../props/equipment/AutoMovieArchetypeSledgehammer";
 import { SLEDGEHAMMER_STAGED_SOURCE } from "./SLEDGEHAMMER_STAGED_SOURCE";
 
 /** The sledgehammer's staged bands. */
 export const SLEDGEHAMMER_BANDS: Readonly<
-  Record<AutoMovieArchetypeSledgehammer.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeSledgehammer.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     0.8,

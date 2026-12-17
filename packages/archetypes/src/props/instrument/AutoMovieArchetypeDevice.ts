@@ -1,18 +1,13 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HANDHELD_DEVICE_BANDS } from "../../internal/handheld-electronics/HANDHELD_DEVICE_BANDS";
-import { HANDHELD_DEVICE_KINDS } from "../../internal/handheld-electronics/HANDHELD_DEVICE_KINDS";
 import { HANDHELD_DEVICE_MODELS } from "../../internal/handheld-electronics/HANDHELD_DEVICE_MODELS";
 import { HANDHELD_DEVICE_UNITS } from "../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
-import type { HandheldDeviceAffordance } from "../../internal/handheld-electronics/HandheldDeviceAffordance";
-import type { HandheldDeviceDimension } from "../../internal/handheld-electronics/HandheldDeviceDimension";
-import type { HandheldDeviceFigures } from "../../internal/handheld-electronics/HandheldDeviceFigures";
-import type { HandheldDeviceKind } from "../../internal/handheld-electronics/HandheldDeviceKind";
-import type { HandheldDeviceModel } from "../../internal/handheld-electronics/HandheldDeviceModel";
-import type { IHandheldDeviceKindModels } from "../../internal/handheld-electronics/IHandheldDeviceKindModels";
-import type { IHandheldDeviceParams } from "../../internal/handheld-electronics/IHandheldDeviceParams";
-import { createDeviceArchetype } from "../../internal/seeded-parameters/createDeviceArchetype";
+import { createDeviceArchetype } from "../../internal/handheld-electronics/createDeviceArchetype";
 import { AutoMovieArchetypeCamera } from "./AutoMovieArchetypeCamera";
 import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
@@ -29,8 +24,7 @@ export namespace AutoMovieArchetypeDevice {
    *   ignore the field and use their bands.
    * @param seed Numeric seed for omitted dimensions or model. Without it, bands
    *   use midpoints and catalogues use their first entry.
-   * @returns The admitted model or independent authored input findings.local contact frames.
-
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeDevice.IParams,
@@ -49,17 +43,24 @@ export namespace AutoMovieArchetypeDevice {
    * (`AutoMovieArchetypeRemote`), `tablet` (`AutoMovieArchetypeTablet`) and
    * `walkieTalkie`, a two-way radio (`AutoMovieArchetypeRadio`).
    */
-  export type Kind = HandheldDeviceKind;
+  export type Kind = "phone" | "camera" | "remote" | "tablet" | "walkieTalkie";
 
   /** Saved device selectors in their catalogue order. */
-  export const KINDS: readonly Kind[] = HANDHELD_DEVICE_KINDS;
+  export const KINDS: readonly Kind[] = [
+    "phone",
+    "camera",
+    "remote",
+    "tablet",
+    "walkieTalkie",
+  ];
 
   /**
    * The affordance ids across the kinds; each kind builds the subset its own
    * producer lists:
    *
-   * - `grip`: the hand's power grip on the case's back, across its thickness;
-   *   every kind.
+   * - `grip`: the hand's power grip on the case's back, across its `thickness`:
+   *   over the lower 60% of a phone's or remote's height, the full height of a
+   *   tablet or radio, or a camera's grip bar.
    * - `pinch`: a lateral pinch across the case 2 cm above its bottom; a phone and
    *   a remote.
    * - `support`: the lower outer edge braced from below; a camera.
@@ -69,40 +70,86 @@ export namespace AutoMovieArchetypeDevice {
    * - `button`: a remote's front button or a camera's shutter button.
    * - `speaker`: a walkie-talkie's front speaker grille.
    */
-  export type Affordance = HandheldDeviceAffordance;
+  export type Affordance =
+    | "grip"
+    | "pinch"
+    | "support"
+    | "screen"
+    | "lens"
+    | "button"
+    | "speaker";
 
   /**
-   * Case width, height and thickness in metres and body mass in kilograms.
-   * Camera thickness excludes its forward lens projection.
+   * Case width along X, height along Y and thickness along Z in metres, and body
+   * mass in kilograms. Camera thickness excludes its forward lens projection.
    */
-  export type Dimension = HandheldDeviceDimension;
+  export type Dimension = "width" | "height" | "thickness" | "mass";
 
   /** Units shared by the device bands and catalogue figures. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = HANDHELD_DEVICE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    HANDHELD_DEVICE_UNITS;
 
   /**
    * Saved kind, optional ID and applicable fixed dimensions or catalogue model.
    * Saved phone and remote recipes ignore a recorded model field.
    */
-  export type IParams = IHandheldDeviceParams;
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
+    /** Selects the producer and its bands or catalogue. */
+    kind: K;
+
+    /**
+     * Catalogue choice for camera, tablet or radio. Saved phone and remote
+     * recipes ignore this field. Their named inputs require its omission.
+     */
+    model?: IKindModels[K];
+
+    /** Scene object ID, defaulting to `device`. */
+    id?: string;
+  }
 
   /** Dimensions of one catalogue entry, in metres and kilograms. */
-  export type Figures = HandheldDeviceFigures;
+  export type Figures = Readonly<Partial<Record<Dimension, number>>>;
+
+  /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    /** A phone takes its dimensions from bands. */
+    phone: never;
+
+    /** Ricoh's GR III and Fujifilm's X100VI. */
+    camera: "grIII" | "x100vi";
+
+    /** A remote takes its dimensions from bands. */
+    remote: never;
+
+    /** Apple's 10th-generation iPad without and with a cellular radio. */
+    tablet: "wifi" | "cellular";
+
+    /** The batteries of Motorola's CP200d. */
+    walkieTalkie: "nimh1400" | "liIon1600" | "liIon2250" | "liIon2900";
+  }
 
   /**
    * Model labels for the compact cameras, tablet configurations and radio
    * battery configurations.
    */
-  export type Model = HandheldDeviceModel;
+  export type Model = IKindModels[Kind];
 
   /**
    * Catalogue dimensions and mass by device kind and model. Each row keeps its
    * correlated figures.
    */
   export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<IHandheldDeviceKindModels[K], Figures>>;
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
   }> = HANDHELD_DEVICE_MODELS;
 
   /**
@@ -110,7 +157,7 @@ export namespace AutoMovieArchetypeDevice {
    * entire size and mass.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = HANDHELD_DEVICE_BANDS;
 
   /** Named device factories by saved selector. */

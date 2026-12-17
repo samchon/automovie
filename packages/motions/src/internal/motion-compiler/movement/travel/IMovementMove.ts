@@ -1,3 +1,5 @@
+import type { MovementReach } from "./MovementReach";
+
 /** One joint's prepared values over its share of a movement. */
 export interface IMovementMove {
   /** The moved link. */
@@ -12,21 +14,15 @@ export interface IMovementMove {
   /** The film second it settles; infinity for one that never does. */
   readonly end: number;
 
-  /** The second after which it rests or repeats, where its range is checked. */
+  /** The second after which it rests, repeats or runs on as it does then. */
   readonly settled: number;
 
-  /**
-   * The values it passes through, in the joint's unit. Null when its own service
-   * has admitted the joint or the joint turns without bound.
-   */
-  readonly range: {
-    /** The least value. */
-    readonly minimum: number;
+  /** Seconds between its start and its settling at which its law changes. */
+  readonly breaks?: readonly number[];
 
-    /** The greatest value. */
-    readonly maximum: number;
-  } | null;
-
-  /** The joint's value at a film second. */
+  /** The joint's value at a film second, in its unit. */
   readonly at: (t: number) => number;
+
+  /** The values it passes through. */
+  readonly reach: MovementReach;
 }

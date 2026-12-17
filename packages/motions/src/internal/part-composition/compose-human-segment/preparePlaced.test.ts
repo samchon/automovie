@@ -8,8 +8,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { narrowHumanBody } from "../../body-kinematics/narrowHumanBody";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanBody } from "../../../primitives/human/body/AutoMovieMotionHumanBody";
 import { preparePlaced } from "./preparePlaced";
 
 describe("preparePlaced", () => {
@@ -72,7 +72,7 @@ describe("preparePlaced", () => {
   });
 
   test("writes nothing on a body narrowed from the action's own", () => {
-    const narrowed = AutoMovieMotionHumanBody.narrow(body, {
+    const narrowed = narrowHumanBody(body, {
       head: {
         flexion: { minimum: -10, maximum: 10 },
         abduction: { minimum: -10, maximum: 10 },

@@ -1,20 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeSwitch } from "../../architecture/structure/AutoMovieArchetypeSwitch";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SWITCH_BANDS } from "./SWITCH_BANDS";
 import { SWITCH_UNITS } from "./SWITCH_UNITS";
+import { declareSwitch } from "./declareSwitch";
 
-/**
- * A wall control pressed with a finger: a rocker light switch or a round call
- * button.
- */
+/** Draw and compile a rocker light switch or a round call button. */
 export function createSwitchArchetype(
   params: AutoMovieArchetypeSwitch.IParams,
   seed?: number,
@@ -22,63 +14,24 @@ export function createSwitchArchetype(
   AutoMovieArchetypeSwitch.Affordance,
   AutoMovieArchetypeSwitch.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwitch.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwitch.Dimension>(
-      "switch",
-      SWITCH_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeSwitch.Kind = params.kind;
-  if (!Object.hasOwn(SWITCH_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, SWITCH_BANDS);
-  const d: Record<AutoMovieArchetypeSwitch.Dimension, number> =
-    draw.dimensions(SWITCH_BANDS[kind], SWITCH_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSwitch.Affordance,
-    AutoMovieArchetypeSwitch.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "plastic",
-    id: params.id,
-    name: kind === "rocker" ? "light switch" : "call button",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeSwitch.Dimension,
+    { kind: AutoMovieArchetypeSwitch.Kind }
+  >({
+    family: "switch",
+    units: SWITCH_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          rocker: { bands: SWITCH_BANDS.rocker },
+          button: { bands: SWITCH_BANDS.button },
+        },
+      },
+    },
   });
-  builder.box(
-    "plate",
-    AutoMovieCoreVector3.create(d.width + 0.03, d.size + 0.03, 0.004),
-    AutoMovieCoreVector3.create(0, d.height, 0.002),
-    { color: "#e9e6df" },
-  );
-  if (kind === "rocker")
-    builder.box(
-      "face",
-      AutoMovieCoreVector3.create(d.width, d.size, 0.006),
-      AutoMovieCoreVector3.create(0, d.height, 0.007),
-      { color: "#f7f5f0" },
-    );
-  else
-    builder.rod(
-      "face",
-      d.size / 2,
-      AutoMovieCoreVector3.create(0, d.height, 0.004),
-      AutoMovieCoreVector3.create(0, d.height, 0.01),
-      { color: "#c9ccd1" },
-    );
-  builder.affordance({
-    id: "press",
-    kind: "button",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, d.height, 0.01),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    travel: d.travel,
-    parts: ["face"],
-  });
-  return { success: true, value: builder.build(d.mass) };
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declareSwitch(dimensions.value, params.id));
 }

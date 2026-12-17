@@ -1,30 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCord } from "../../props/equipment/AutoMovieArchetypeCord";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { UP } from "../world-axes/UP";
 import { CORD_BANDS } from "./CORD_BANDS";
 import { CORD_UNITS } from "./CORD_UNITS";
 
-/**
- * Build a rope or a lace straight on the floor with a grip at each end, and
- * publish its rest centreline.
- *
- * @param params The model and any fixed dimension.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The line.
- * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
- */
+/** A rope or a lace straight on the floor along X, held at either end. */
 export function createCord(
   params: AutoMovieArchetypeCord.IParams,
   seed?: number,
@@ -32,75 +13,72 @@ export function createCord(
   AutoMovieArchetypeCord.Affordance,
   AutoMovieArchetypeCord.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCord.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCord.Dimension>(
-      "cord",
-      CORD_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  if (!Object.hasOwn(CORD_BANDS, params.model))
-    return refuseArchetypeVariant(draw.archetype, "model", params.model, CORD_BANDS);
-  const d: Record<AutoMovieArchetypeCord.Dimension, number> = draw.dimensions(
-    CORD_BANDS[params.model],
-    CORD_BANDS,
-  );
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const radius: number = d.diameter / 2;
-  const first: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    d.length / 2,
-    radius,
-    0,
-  );
-  const second: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    -d.length / 2,
-    radius,
-    0,
-  );
-  const builder: AutoMovieArchetypeBuilder<
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeCord.Dimension,
+    { model: AutoMovieArchetypeCord.Model }
+  >({
+    family: "cord",
+    units: CORD_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      model: {
+        value: params.model,
+        options: {
+          rope: { bands: CORD_BANDS.rope },
+          lace: { bands: CORD_BANDS.lace },
+        },
+      },
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  const { length, diameter, linearMass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeCord.Dimension, number>
+  >;
+  const rope: boolean = params.model === "rope";
+  const first = { x: length / 2, y: diameter / 2 } as const;
+  const second = { x: -length / 2, y: diameter / 2 } as const;
+  return AutoMovieArchetype.compile<
     AutoMovieArchetypeCord.Affordance,
     AutoMovieArchetypeCord.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "fabric",
+  >({
     id: params.id ?? params.model,
     name: params.model,
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "line",
+        shape: {
+          type: "strut",
+          radius: diameter / 2,
+          from: { part: null, offset: second },
+          to: { part: null, offset: first },
+        },
+        color: rope ? "#c9a96e" : "#f1f1ee",
+      },
+    ],
+    sites: [
+      {
+        id: "firstEnd",
+        kind: "handle",
+        symmetry: "round",
+        at: { part: null, offset: first },
+        grip: rope ? "power" : "precision",
+        aperture: diameter,
+      },
+      {
+        id: "secondEnd",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: null,
+          offset: second,
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
+        },
+        grip: rope ? "power" : "precision",
+        aperture: diameter,
+      },
+    ],
+    physics: { mass: linearMass * length, material: "fabric" },
   });
-  builder.rod("line", radius, second, first, {
-    color: params.model === "rope" ? ROPE : LACE,
-  });
-  // Each end held on the line's last stretch, round its diameter, from above.
-  for (const [id, end, out] of [
-    ["firstEnd", first, 1],
-    ["secondEnd", second, -1],
-  ] as const)
-    builder.affordance({
-      id,
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        end,
-        UP,
-        AutoMovieCoreVector3.create(out, 0, 0),
-      ),
-      extent: null,
-      grip: params.model === "rope" ? "power" : "precision",
-      aperture: d.diameter,
-    });
-  builder.publish({
-    kind: "cord",
-    model: params.model,
-    ends: { from: first, to: second },
-    diameter: d.diameter,
-    linearMass: d.linearMass,
-  });
-  return { success: true, value: builder.build(d.linearMass * d.length) };
 }
-
-/** Colours: a manila rope and a white lace. */
-const ROPE: string = "#c9a96e";
-
-/** See `ROPE`. */
-const LACE: string = "#f1f1ee";

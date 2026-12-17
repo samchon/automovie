@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSnorkel } from "../../props/equipment/AutoMovieArchetypeSnorkel";
 
 /** Units for the tube's vertical rise and mass. */
 export const SNORKEL_UNITS: Readonly<
-  Record<AutoMovieArchetypeSnorkel.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeSnorkel.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   mass: "kg",

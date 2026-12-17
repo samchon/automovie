@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
 import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
 
@@ -25,7 +26,7 @@ export function constructionSplitRealizeFanLoop(
   const turn: number = 2 * Math.PI;
   const step: number = turn / count;
   return (clock: number): ReturnType<IAutoMovieConstructionBandEdge.Loop> => {
-    const x: number = (((clock % turn) + turn) % turn) / step;
+    const x: number = positiveModulo(clock, turn) / step;
     let k: number = 0;
     for (const [i, s] of stretches.entries()) {
       if (x < k + s.columns || i === stretches.length - 1) {

@@ -45,7 +45,6 @@ export async function comparePreparedCaptures(): Promise<void> {
       spec.chord !== 0.001 || spec.piecesChord !== 0.001 ||
       spec.grid !== undefined || spec.chords !== undefined ||
       spec.eyeGrid !== undefined || spec.mouthLod !== undefined ||
-      !spec.bodyRig || spec.method !== "linear" || !spec.correctives ||
       !spec.contact || spec.includeCoordinates === false
     ) throw new Error("Expected the full capture at native resolution");
   }

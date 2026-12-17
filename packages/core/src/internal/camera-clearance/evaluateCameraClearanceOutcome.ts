@@ -11,6 +11,7 @@ import {
 } from "@automovie/interface";
 
 import { prepareWindowSampleTimes } from "../keyframes/motionSampling";
+import { segmentIntersectsBox } from "../segment-geometry/segmentIntersectsBox";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { admitObstacles } from "./admitObstacles";
 import { clearanceFinding } from "./clearanceFinding";
@@ -18,7 +19,6 @@ import { inflateBox } from "./inflateBox";
 import { isFiniteClearanceBox } from "./isFiniteClearanceBox";
 import { isFiniteClearancePoint } from "./isFiniteClearancePoint";
 import { rotationArcMargin } from "./rotationArcMargin";
-import { segmentIntersectsBox } from "./segmentIntersectsBox";
 import { sphereCenter } from "./sphereCenter";
 import { unionBoxes } from "./unionBoxes";
 

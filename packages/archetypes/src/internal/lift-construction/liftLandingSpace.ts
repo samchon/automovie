@@ -1,10 +1,13 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { ILiftLandingSpaceResult } from "./ILiftLandingSpaceResult";
 
 /**
@@ -24,17 +27,19 @@ export function liftLandingSpace(
 ): ILiftLandingSpaceResult {
   const half: number = width / 2;
   const end: number = gap + depth;
+  const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    AutoMovieCoreRigidTransform.preparePoint({
+      position: sill.translation,
+      rotation: sill.rotation,
+    });
   function world(x: number, y: number, z: number): IAutoMovieVector3 {
-    return AutoMovieArchetypeFrame.point(
-      sill,
-      AutoMovieCoreVector3.create(x, y, z),
-    );
+    return place(AutoMovieCoreVector3.create(x, y, z));
   }
   const center: IAutoMovieVector3 = world(0, height / 2, end / 2);
   const limits: Array<[IAutoMovieVector3, number]> = [
-    [AutoMovieArchetypeFrame.axis(sill, "x"), half],
-    [AutoMovieArchetypeFrame.axis(sill, "y"), height / 2],
-    [AutoMovieArchetypeFrame.axis(sill, "z"), end / 2],
+    [AutoMovieCoreTransform.axis(sill, "x"), half],
+    [AutoMovieCoreTransform.axis(sill, "y"), height / 2],
+    [AutoMovieCoreTransform.axis(sill, "z"), end / 2],
   ];
   return {
     space: {

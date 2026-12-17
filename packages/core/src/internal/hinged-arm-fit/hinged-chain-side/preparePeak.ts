@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { ICircle } from "./ICircle";
 import { prepareRead } from "./prepareRead";
 
@@ -18,6 +19,6 @@ export function preparePeak(
   ) => ICircle | null = prepareRead(side);
   return (offset: (swivel: number) => IAutoMovieVector3): number | null => {
     const circle: ICircle | null = read(offset);
-    return circle === null ? null : ((circle.phase % 360) + 360) % 360;
+    return circle === null ? null : positiveModulo(circle.phase, 360);
   };
 }

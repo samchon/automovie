@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createCatArchetype } from "../../internal/quadruped-anatomy/createCatArchetype";
-import type { CreateCohortQuadrupedAffordance } from "../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /** A bare adult domestic cat. */
@@ -17,7 +16,7 @@ export namespace AutoMovieArchetypeCat {
     params: AutoMovieArchetypeCat.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype.IConstruction<
-    CreateCohortQuadrupedAffordance,
+    AutoMovieArchetypeQuadrupedBody.Bone,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
     return createCatArchetype(params, seed);

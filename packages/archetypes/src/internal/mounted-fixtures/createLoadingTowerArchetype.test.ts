@@ -1,11 +1,11 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import type { AutoMovieArchetypeLoadingTower } from "../../architecture/structure/AutoMovieArchetypeLoadingTower";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createLoadingTowerArchetype } from "./createLoadingTowerArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
@@ -27,8 +27,8 @@ test("lays each walking surface level on its own slab's top face", (): void => {
     near(at.y, y.high);
     near(at.z - depth / 2, z.low);
     near(at.z + depth / 2, z.high);
-    const up = AutoMovieArchetypeFrame.axis(surface.frame, "y");
-    const across = AutoMovieArchetypeFrame.axis(surface.frame, "x");
+    const up = AutoMovieCoreTransform.axis(surface.frame, "y");
+    const across = AutoMovieCoreTransform.axis(surface.frame, "x");
     near(up.y, 1);
     near(across.x, 1);
   }
@@ -51,7 +51,7 @@ test("fits the door aperture to the clear opening between the jambs and under th
   near(archetypeExtent(SHAPES, "y", ["door-lintel"]).low, threshold.y + (door.height ?? NaN));
   near(threshold.y, archetypeExtent(SHAPES, "y", ["platform"]).high);
   near(threshold.z, archetypeExtent(SHAPES, "z", ["gangway"]).low);
-  near(AutoMovieArchetypeFrame.axis(door.frame, "z").z, 1);
+  near(AutoMovieCoreTransform.axis(door.frame, "z").z, 1);
 });
 
 test("stands its wheels on the ground", (): void => {

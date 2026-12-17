@@ -10,6 +10,7 @@ import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import { prepareHumanCaptureCamera } from "../prepareHumanCaptureCamera";
 import { prepareHumanCaptureSamples } from "../prepareHumanCaptureSamples";
+import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { requireHumanCaptureJoint } from "../requireHumanCaptureJoint";
 import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import type { IHumanAppearanceMount } from "./IHumanAppearanceMount";
@@ -20,6 +21,7 @@ import { prepareHumanAppearanceMount } from "./prepareHumanAppearanceMount";
 /** Compare one immutable prepared shape with its own private render template. */
 export function buildHumanCaptureHairMatrix(
   input: IHumanVisemeScene,
+  readSource: ReturnType<typeof prepareHumanDrawSource> = prepareHumanDrawSource(),
 ): IHumanCaptureActionScene {
   const { prepared, instance, root, scene, camera }: IHumanVisemeScene = input;
   const head: THREE.Object3D = requireHumanCaptureJoint(
@@ -46,11 +48,12 @@ export function buildHumanCaptureHairMatrix(
   const appearance: IHumanAppearanceMount = prepareHumanAppearanceMount(
     prepared,
     instance,
+    readSource,
   );
   const fps: number = 10;
   let placed: IHumanCaptureAction | undefined;
   let reference: THREE.Mesh<THREE.SphereGeometry, THREE.MeshLambertMaterial> | undefined;
-  let applied: [IHumanHairFrame["appearance"], IHumanHairFrame["representation"], number | null] | undefined;
+  let applied: [IHumanHairFrame["appearance"], number | null] | undefined;
   return {
     scene, camera, frames, samples, fps,
     width: input.raster, height: input.raster,
@@ -60,12 +63,12 @@ export function buildHumanCaptureHairMatrix(
       index: number,
     ): IAutoMovieCaptureInstant => ({
       seconds: index / fps,
-      label: [frame.name, frame.representation, frame.action.name, frame.view.name, frame.distance].join(" | "),
+      label: [frame.name, frame.action.name, frame.view.name, frame.distance].join(" | "),
     })),
     marks: (): readonly IAutoMovieMark[] => [],
     seek: async (seconds: number): Promise<void> => {
       const index: number = Math.max(0, Math.min(frames.length - 1, Math.round(seconds * fps)));
-      const { appearance: choice, representation, action, view, distance, grayCard, thinned }: IHumanHairFrame = frames[index]!;
+      const { appearance: choice, action, view, distance, grayCard, thinned }: IHumanHairFrame = frames[index]!;
       const detail: number | null = thinned ? distance : null;
       // A sphere supplies the front normal at its centre and the full
       // range of visible incidence angles under the same exposure.
@@ -79,13 +82,12 @@ export function buildHumanCaptureHairMatrix(
       }
       root.visible = !grayCard;
       if (reference !== undefined) reference.visible = !!grayCard;
-      if (applied === undefined || applied[0] !== choice || applied[1] !== representation ||
-          applied[2] !== detail) {
+      if (applied === undefined || applied[0] !== choice || applied[1] !== detail) {
         const start: number = performance.now();
-        appearance.apply(choice, representation, detail);
-        applied = [choice, representation, detail];
+        appearance.apply(choice, detail);
+        applied = [choice, detail];
         console.info("human.appearance.stage " + JSON.stringify({
-          frame: index, representation, detail,
+          frame: index, detail,
           hair: choice?.hair === undefined ? null : [choice.hair.style, choice.hair.length, choice.hair.color],
           ...appearance.profile.hair,
           brow: appearance.profile.brow,

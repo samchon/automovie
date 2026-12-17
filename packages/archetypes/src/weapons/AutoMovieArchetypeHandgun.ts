@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { HANDGUN_BANDS } from "../internal/firearm-geometry/HANDGUN_BANDS";
 import { HANDGUN_MODELS } from "../internal/firearm-geometry/HANDGUN_MODELS";
 import { HANDGUN_AMMUNITION } from "../internal/stage-mechanisms/HANDGUN_AMMUNITION";
@@ -147,7 +147,7 @@ export namespace AutoMovieArchetypeHandgun {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = HANDGUN_UNITS;
 
   /**
@@ -265,6 +265,6 @@ export namespace AutoMovieArchetypeHandgun {
 
   /** The band of each free dimension a model leaves, by frame. */
   export const BANDS: Readonly<
-    Record<Frame, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Frame, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = HANDGUN_BANDS;
 }

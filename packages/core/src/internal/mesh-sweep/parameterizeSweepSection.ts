@@ -6,6 +6,7 @@ import type {
 
 import { powBinary64 } from "../binary64/binary64Operations";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 
 /** Parameterize a retained section curve on the wrapped interval `[0, 1)` . */
 export function parameterizeSweepSection(
@@ -53,7 +54,7 @@ export function parameterizeSweepSection(
   const points: IAutoMovieSweepSection.IPoint[] = section.points;
   const m: number = points.length;
   function at(k: number): IAutoMovieSweepSection.IPoint {
-    return points[((k % m) + m) % m]!;
+    return points[positiveModulo(k, m)]!;
   }
   if (section.type === "polygon") {
     if (m < 3) throw new Error("polygon section needs at least three points");

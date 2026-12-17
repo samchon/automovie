@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanRepeatAim } from "./IAutoMovieMotionHumanRepeatAim";
@@ -16,7 +17,11 @@ import type { IAutoMovieMotionHumanRepeatTwist } from "./IAutoMovieMotionHumanRe
  * hammer, a saw, a stir, a screwdriver's twist, a handshake's pump.
  */
 export namespace IAutoMovieMotionHumanRepeat {
-  /** One cycle's movement. */
+  /**
+   * One cycle's movement at the action's full size. In free space, the manner
+   * of the clock it plays on scales its excursion by the extent of
+   * {@link IAutoMovieMotionManner}. A stroke on a solid place keeps its size.
+   */
   export type IStroke =
     | IAutoMovieMotionHumanRepeatBetween
     | IAutoMovieMotionHumanRepeatTrace

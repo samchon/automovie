@@ -104,8 +104,12 @@ export namespace AutoMovieMotionFixture {
    * Swing a pumped playground swing.
    *
    * A pumped half swing ends one increment wider than it began, up to 59
-   * degrees; the rest keep their amplitude. It publishes the `swing` cycle
-   * and a `turn<k>` cue at each turning point after the first.
+   * degrees; the rest keep their amplitude. Seated pumping adds a fixed angle
+   * every half swing (Wirkus, Rand and Ruina, "How to pump a swing", College
+   * Math. J. 29:266, 1998). It publishes the `swing` cycle and a `turn<k>` cue
+   * at each turning point after the first.
+   *
+   * @see {@link https://www.maa.org/pubs/CMJ_September98.html | College Mathematics Journal, September 1998}
    */
   export function swing<Link extends string>(
     props: IAutoMovieMotionFixture.ISwingProps<Link>,
@@ -186,21 +190,27 @@ export namespace AutoMovieMotionFixture {
    * Ride an elevator through its trips.
    *
    * Each trip shuts the doors, rides the car to its landing within the rated
-   * limits and opens them again. The k-th trip publishes `shut<k>`,
+   * limits and opens the doors there. The car's doors move at every stop and a
+   * landing's doors only at their own. The k-th trip publishes `shut<k>`,
    * `depart<k>`, `arrive<k>` and `open<k>`.
    */
   export function elevator<Link extends string>(
     props: IAutoMovieMotionFixture.IElevatorProps<Link>,
   ): IAutoMovieMotionMovementEntity {
     const { car, landings, rated, trips, doorDuration } = props;
-    const doors: readonly IAutoMovieMotionFixture.IDoor<Link>[] = props.doors ?? [];
+    function doorsAt(stop: number): readonly IAutoMovieMotionFixture.IDoor<Link>[] {
+      return (props.doors ?? []).filter(
+        ({ landing = stop }: IAutoMovieMotionFixture.IDoor<Link>): boolean =>
+          landing === stop,
+      );
+    }
     return {
       type: "entity",
       entity: props.entity,
       course: { type: "placement", placement: props.placement },
       travels: trips.flatMap(
         (trip: IAutoMovieMotionFixture.ITrip, index: number): IAutoMovieMotionTravelTrack[] => [
-          ...doors.map(
+          ...doorsAt(trips[index - 1]?.to ?? props.landing).map(
             ({ link, open }: IAutoMovieMotionFixture.IDoor<Link>): IAutoMovieMotionTravelTrack => ({
               type: "track",
               link,
@@ -231,7 +241,7 @@ export namespace AutoMovieMotionFixture {
             begin: `depart${index + 1}`,
             finish: `arrive${index + 1}`,
           },
-          ...doors.map(
+          ...doorsAt(trip.to).map(
             ({ link, open }: IAutoMovieMotionFixture.IDoor<Link>): IAutoMovieMotionTravelTrack => ({
               type: "track",
               link,

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 import { vclose } from "@automovie/config";
+import { AutoMovieCoreTransform } from "@automovie/core";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { createTransitBusArchetype } from "./createTransitBusArchetype";
 
@@ -46,7 +46,7 @@ describe("createTransitBusArchetype", (): void => {
     const aisle: IAutoMovieAffordance = bus.affordance("aisle");
     const seat: IAutoMovieAffordance = bus.affordance("seat");
     assert.ok(seat.frame.translation.x - seat.width! / 2 >= aisle.width! / 2 - 1e-6, "outside the aisle");
-    same(AutoMovieArchetypeFrame.axis(seat.frame, "z"), { x: 0, y: 0, z: 1 }, "seat faces forward");
+    same(AutoMovieCoreTransform.axis(seat.frame, "z"), { x: 0, y: 0, z: 1 }, "seat faces forward");
   });
 
   test("boards ahead of the front axle and alights between the axles, over a floor that reaches the doorway", (): void => {
@@ -58,7 +58,7 @@ describe("createTransitBusArchetype", (): void => {
       const doorway: IAutoMovieAffordance = bus.affordance(`${door}Doorway`);
       const threshold: IAutoMovieAffordance = bus.affordance(`${door}Threshold`);
       const edge = box(bus, door === "front" ? "deck-edge-fore--1" : "deck-edge-mid--1");
-      same(AutoMovieArchetypeFrame.axis(doorway.frame, "z"), { x: -1, y: 0, z: 0 }, `${door} doorway faces the curb`);
+      same(AutoMovieCoreTransform.axis(doorway.frame, "z"), { x: -1, y: 0, z: 0 }, `${door} doorway faces the curb`);
       near(edge.x + edge.width / 2, -box(bus, "deck").width / 2, `${door} edge meets the deck`);
       near(edge.y + edge.height / 2, threshold.frame.translation.y, `${door} edge top`);
       assert.ok(Math.abs(edge.z - doorway.frame.translation.z) + doorway.width! / 2 < edge.depth / 2, `${door} edge under the doorway`);
@@ -71,7 +71,7 @@ describe("createTransitBusArchetype", (): void => {
       const doorway: IAutoMovieAffordance = bus.affordance(`${door}Doorway`);
       assert.ok(-rail.frame.translation.x - rail.aperture! / 2 > bus.affordance("aisle").width! / 2, `${door} pole clears the aisle`);
       assert.ok(Math.abs(rail.frame.translation.z - doorway.frame.translation.z) - rail.aperture! / 2 > doorway.width! / 2, `${door} pole clears the doorway`);
-      same(AutoMovieArchetypeFrame.axis(rail.frame, "x"), { x: 0, y: 1, z: 0 }, `${door} pole upright`);
+      same(AutoMovieCoreTransform.axis(rail.frame, "x"), { x: 0, y: 1, z: 0 }, `${door} pole upright`);
     }
   });
 

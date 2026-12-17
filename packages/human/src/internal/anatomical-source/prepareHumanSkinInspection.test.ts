@@ -28,7 +28,7 @@ import { digestSkinArgument } from "../skin-rig/archive/digestSkinArgument";
 import { prepareHumanSkinInspection } from "./prepareHumanSkinInspection";
 
 const options: Skin.IPrepareOptions = {
-  ...createHumanSkinTubeFace(), contact: false, correctives: false,
+  ...createHumanSkinTubeFace(), contact: false,
 };
 
 test("the directed skin corners recover the actual source declaration only in the live invocation", async (): Promise<void> => {

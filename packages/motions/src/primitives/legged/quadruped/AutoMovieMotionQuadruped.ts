@@ -1,5 +1,7 @@
 import type {
   IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedAttention,
+  IAutoMovieMotionMovementLegged,
   IAutoMovieMotionMovementLeggedPose,
 } from "@automovie/interface";
 
@@ -63,6 +65,86 @@ export namespace AutoMovieMotionQuadruped {
 
     /** Film second to complete a sit, after `focused`, using a pelvis effector. */
     seated?: number;
+  }
+
+  /** A rest on the chest, with an optional roll onto a side or the back. */
+  export interface ILie<
+    Gait extends string,
+    Effector extends string,
+    Link extends string,
+  > extends ISubject<Gait, Effector, Link> {
+    /** Film second of the initial square stand. */
+    start: number;
+
+    /** Film second the chest bears, after `start`. */
+    down: number;
+
+    /** A roll from the chest and back to it, within the rest; none when absent. */
+    roll?: {
+      /** The side or the back it rolls onto. */
+      posture: "lieLeft" | "lieRight" | "supine";
+
+      /** Film second the roll starts, not before `down`. */
+      start: number;
+
+      /** Film second it lies in the rolled posture. */
+      reached: number;
+
+      /** Film second it starts back. */
+      leave: number;
+
+      /** Film second it lies on the chest again, not after `up`. */
+      end: number;
+    };
+
+    /** Film second the rise starts, not before `down`. */
+    up: number;
+
+    /** Film second it stands square again, after `up`. */
+    end: number;
+  }
+
+  /**
+   * Lie down on the chest, optionally roll over, and rise to a square stand.
+   *
+   * Rest on the chest and on a side are distinct observed postures (PMC13491436).
+   */
+  export function lie<
+    Gait extends string,
+    Effector extends string,
+    Link extends string,
+  >(props: ILie<Gait, Effector, Link>): IAutoMovieMotionMovementLeggedPose {
+    const { start, down, roll, up, end, ...subject } = props;
+    return {
+      type: "leggedPose",
+      ...subject,
+      keys: [
+        { time: start, posture: "stand", stop: true },
+        { time: down, posture: "lie", stop: true },
+        ...(roll === undefined
+          ? []
+          : [
+              { time: roll.start, posture: "lie" as const, stop: true },
+              { time: roll.reached, posture: roll.posture, stop: true },
+              { time: roll.leave, posture: roll.posture, stop: true },
+              { time: roll.end, posture: "lie" as const, stop: true },
+            ]),
+        { time: up, posture: "lie", stop: true },
+        { time: end, posture: "stand", stop: true },
+      ],
+    };
+  }
+
+  /** Turn the neck and head to targets over a gait, a sit, a rest or a stand. */
+  export function face<
+    Movement extends
+      | IAutoMovieMotionMovementLegged
+      | IAutoMovieMotionMovementLeggedPose,
+  >(
+    movement: Movement,
+    attention: readonly IAutoMovieMotionLeggedAttention[],
+  ): Movement {
+    return { ...movement, attention };
   }
 
   /** Lower a square-standing animal to its haunches. */

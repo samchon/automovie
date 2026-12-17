@@ -50,7 +50,6 @@ interface IFigure {
 interface IRecord {
   paint?: IHumanSkinPaint;
   choice?: IHumanAppearanceChoice;
-  representation?: "direct" | "cards";
   hair?: THREE.Mesh<THREE.BoxGeometry, THREE.MeshPhysicalMaterial>;
   /** The lash pair and representation applied. */
   lashes?: [IAutoMovieHumanAppearance["lashPair"] | undefined, "tube" | "ribbon"];
@@ -80,7 +79,7 @@ const HAIR: number = 0x3b2a20;
 const PIECES: readonly string[] = ["underwear.bra", "underwear.boxerBriefs"];
 
 const PROFILE: IHumanAppearanceProfile = {
-  hair: { cuts: 0, buffers: 0, bytes: 0, guides: 0, atlasBytes: 0, coverageBuilds: 0, materials: 0 },
+  hair: { cuts: 0, bytes: 0, guides: 0, atlasBytes: 0, coverageBuilds: 0, materials: 0 },
   brow: { margins: 0, ridges: 0, fields: 0, masks: 0 },
 };
 
@@ -229,9 +228,8 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
       hair.name = "scalp.cards";
       record.hair = hair;
       return {
-        apply(choice: IHumanAppearanceChoice | undefined, representation: "direct" | "cards"): void {
+        apply(choice: IHumanAppearanceChoice | undefined): void {
           record.choice = choice;
-          record.representation = representation;
           brow.apply([{
             bodyMesh: prepared.bodyMesh, side: "left", color: "black",
             vertices: Uint32Array.of(BROW), coverage: Float32Array.of(1),
@@ -320,7 +318,6 @@ test("dressing composes pigment, brows, hair and lashes in order, keeps each lay
     }), subject.centre, subject.size, mounts(record, root));
     assert.equal(root.visible, false);
     assert.deepEqual(record.mounted, ["paint", "appearance", "lashes", "garment"]);
-    assert.equal(record.representation, "cards");
     assert.ok(record.choice?.hair !== undefined && record.choice.browPair !== undefined);
     // Both lids carry lashes, unposed until the first placement.
     const [pair, representation]: NonNullable<IRecord["lashes"]> = record.lashes!;

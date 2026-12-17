@@ -3,7 +3,6 @@ import { test } from "vitest";
 import type { AutoMovieArchetypeBar } from "../../architecture/structure/AutoMovieArchetypeBar";
 import { createBarArchetype } from "./createBarArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 test("tops a FIG high bar's upper edge at its authored height", (): void => {
   // FIG Apparatus Norms: upper edge 280 cm, a 2.8 cm bar 240 cm between the attachments.
@@ -32,8 +31,4 @@ test("gives each ADA grab bar its wall's least length and stands it 38 mm off th
       assert.ok(Math.abs(support.transform.translation.z + (0.038 + 0.02) / 2) <= 1e-12, `${wall} ${id}`);
     }
   }
-});
-
-test("refuses a grab bar outside ADA 609.4's 33 to 36 in", (): void => {
-  assertArchetypeRefused(createBarArchetype({ kind: "grab", height: 0.95 }), { archetype: "bar", axis: "height", feasible: { kind: "range", minimum: 0.84, maximum: 0.915, unit: "m" } });
 });

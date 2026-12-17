@@ -1,11 +1,11 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-/** Resolve a screenplay point against the acting performer's moving frame. */
+/** Name a screenplay point as a frame that follows the acting performer. */
 export function resolveRelativeHumanReferencePoint(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionTarget,
@@ -28,19 +28,22 @@ export function resolveRelativeHumanReferencePoint(
               rotation: AutoMovieCoreQuaternion.identity(),
             },
           }
-        : {
-            type: "offset",
-            of: { type: "root" },
-            transform: {
-              position: target.frame === "performer"
-                ? target.at
-                : AutoMovieCoreVector3.scale(
-                    target.at,
-                    context.body.measure.stature,
-                  ),
-              rotation: AutoMovieCoreQuaternion.identity(),
-            },
-          };
+        : target.frame === "performer"
+          ? {
+              type: "offset",
+              of: { type: "root" },
+              transform: {
+                position: target.at,
+                rotation: AutoMovieCoreQuaternion.identity(),
+              },
+            }
+          : {
+              type: "proportional",
+              of: { type: "root" },
+              x: { shares: { stature: target.at.x } },
+              y: { shares: { stature: target.at.y } },
+              z: { shares: { stature: target.at.z } },
+            };
     case "none":
       return { type: "place", name: "ahead" };
   }

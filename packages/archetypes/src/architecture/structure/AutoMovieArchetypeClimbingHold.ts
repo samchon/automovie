@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CLIMBING_HOLD_BANDS } from "../../internal/mounted-fixtures/CLIMBING_HOLD_BANDS";
 import { CLIMBING_HOLD_UNITS } from "../../internal/mounted-fixtures/CLIMBING_HOLD_UNITS";
 import { createClimbingHoldArchetype } from "../../internal/mounted-fixtures/createClimbingHoldArchetype";
@@ -60,10 +60,10 @@ export namespace AutoMovieArchetypeClimbingHold {
 
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = CLIMBING_HOLD_UNITS;
 
   /** Authored size limits for the coarse set geometry. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     CLIMBING_HOLD_BANDS;
 }

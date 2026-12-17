@@ -751,14 +751,6 @@ export const HUMAN_DEFAULT_ENTRIES: Readonly<
       ),
     ),
     entry(
-      "selfAction.yawnRise",
-      0.25,
-      "",
-      provisional(
-        "the share of a yawn's stretch its arms take to rise overhead, and again to come down",
-      ),
-    ),
-    entry(
       "handstand.entry",
       1.5,
       "s",

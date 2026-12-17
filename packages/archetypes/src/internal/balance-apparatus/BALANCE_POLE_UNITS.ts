@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBalancePole } from "../../gym/AutoMovieArchetypeBalancePole";
 
 /** Each dimension's unit. */
 export const BALANCE_POLE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeBalancePole.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeBalancePole.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   diameter: "m",

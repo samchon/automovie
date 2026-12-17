@@ -17,7 +17,7 @@ export interface IAutoMovieHumanoidRigCharacterization {
   /** Humanoid slot -> concrete target node id. */
   boneMap: Partial<Record<AutoMovieHumanoidBone, string>>;
 
-  /** Rest-pose vertical extent in model units, used for root-motion scale. */
+  /** Rest-pose vertical extent in model units. */
   height: number;
 
   /** Clinical-axis remap to pass to `resolvePose` / viewer playback. */

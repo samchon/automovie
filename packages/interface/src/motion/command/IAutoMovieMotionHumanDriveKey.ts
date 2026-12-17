@@ -7,9 +7,10 @@ export interface IAutoMovieMotionHumanDriveKey<
 
   /**
    * How far it has moved from where it rests as the action is entered: degrees
-   * of a turn, counted past a full one, or metres of a slide.
+   * of a turn, counted past a full one, or metres of a slide. `rest` is back at
+   * the articulation's own zero.
    */
-  readonly travel: number;
+  readonly travel: number | "rest";
 
   /** Whether it stops there. It passes the key without slowing when absent. */
   readonly stop?: boolean;

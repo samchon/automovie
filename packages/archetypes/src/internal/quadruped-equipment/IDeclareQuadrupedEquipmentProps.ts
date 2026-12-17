@@ -9,15 +9,6 @@ export interface IDeclareQuadrupedEquipmentProps extends Pick<
   /** The authored yoke and pack frame. */
   params: AutoMovieArchetypeQuadrupedEquipment.IParams;
 
-  /** A camel's hump on the median plane, which a pack's crossbars pass over. */
-  hump?: Readonly<{
-    /** Its centre above the floor, metres. */
-    y: number;
-
-    /** Its centre ahead of the trunk's middle, metres. */
-    z: number;
-
-    /** Its radius, metres. */
-    radius: number;
-  }>;
+  /** Id of a camel's hump, which a pack's crossbars pass over. */
+  hump?: string;
 }

@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
   AutoMovieCoreTransform,
 } from "@automovie/core";
 import type {
@@ -11,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeContactPointRigidContactFrames } from "../articulated-placement/placeContactPointRigidContactFrames";
 import type { IBuildingPlansStair } from "./IBuildingPlansStair";
 import { createPassage } from "./createPassage";
 
@@ -64,8 +64,11 @@ export function emitBuildingStair(
     });
   }
   // Place a building-local tread or connector coordinate in the scene frame.
-  const toWorld = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    placeContactPointRigidContactFrames(buildingFrame, point);
+  const toWorld: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+    AutoMovieCoreRigidTransform.preparePoint({
+      position: buildingFrame.translation,
+      rotation: buildingFrame.rotation,
+    });
   for (const space of localSpan.spaces ?? [])
     for (const surface of space.surfaces) {
       if (surface.anchor === undefined)

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createHospitalBedArchetype } from "./createHospitalBedArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
@@ -34,7 +34,7 @@ describe("createHospitalBedArchetype", (): void => {
       const rail = bed.affordance(id);
       near(rail.frame.translation.y, 0.65 + 0.22, `${id} top`);
       near(rail.frame.translation.x, (sign * (1.016 + 0.91)) / 4, `${id} x`);
-      near(AutoMovieArchetypeFrame.axis(rail.frame, "y").x, sign, `${id} faces out`);
+      near(AutoMovieCoreTransform.axis(rail.frame, "y").x, sign, `${id} faces out`);
       assert.equal(rail.length, 2.13);
     }
     near(archetypeExtent(bed, "x", ["rail-left", "rail-right"]).size, 1.016, "rails span the overall width");

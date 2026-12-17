@@ -1,17 +1,10 @@
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-
-import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
+import { createEquidArchetype } from "../equine-equipment/createEquidArchetype";
 import { DONKEY_ARCHETYPE } from "./DONKEY_ARCHETYPE";
 import { DONKEY_PROFILE } from "./DONKEY_PROFILE";
 
-/**
- * A donkey with its tack: the horse's build (`AutoMovieArchetypeEquine.equid`)
- * at a donkey's size and proportions, under a riding saddle, in a driving
- * harness or under a pack saddle, with the horse's contacts.
- */
+/** A donkey with its tack. */
 export function createDonkeyArchetype(
   params: AutoMovieArchetypeEquine.IParams = {},
   seed?: number,
@@ -19,17 +12,13 @@ export function createDonkeyArchetype(
   AutoMovieArchetypeEquine.Affordance,
   AutoMovieArchetypeEquine.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  return equidEquineArchetype(
-    DONKEY_PROFILE,
+  return createEquidArchetype(
+    {
+      archetype: DONKEY_ARCHETYPE,
+      axis: "breed",
+      profiles: { donkey: DONKEY_PROFILE },
+    },
     params,
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-      DONKEY_ARCHETYPE,
-      AutoMovieArchetypeEquine.UNITS,
-      seed,
-      params,
-      errors,
-    ),
-    errors,
+    seed,
   );
 }

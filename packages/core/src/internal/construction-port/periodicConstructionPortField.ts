@@ -1,6 +1,7 @@
 import type { IAutoMovieConstructionPortField } from "@automovie/interface";
 
 import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 
 export function periodicConstructionPortField(
   values: readonly number[],
@@ -20,7 +21,7 @@ export function periodicConstructionPortField(
     minimum = Math.min(minimum, value);
     maximum = Math.max(maximum, value);
     const [c0, c1, c2, c3]: number[] = [-1, 0, 1, 2].map(
-      (o: number): number => own[(((i + o) % m) + m) % m]!,
+      (o: number): number => own[positiveModulo(i + o, m)]!,
     );
 
     // The span's derivative in its parameter f, C + B f + A f^2, from the cubic weights' derivatives (`AutoMovieCoreSplineCurve.jet`).
@@ -52,7 +53,7 @@ export function periodicConstructionPortField(
       let least: number = Infinity;
       let most: number = -Infinity;
       for (let j: number = first - 1; j <= last + 2; ++j) {
-        const control: number = own[((j % m) + m) % m]!;
+        const control: number = own[positiveModulo(j, m)]!;
         least = Math.min(least, control);
         most = Math.max(most, control);
       }

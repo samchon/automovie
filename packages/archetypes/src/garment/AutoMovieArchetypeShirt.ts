@@ -1,17 +1,17 @@
+import { AutoMovieCoreGarmentCompiler } from "@automovie/core";
 import type {
-  IAutoMovieError,
-  IAutoMovieGarmentClosure,
-  IAutoMovieGarmentPattern,
-  IAutoMovieGarmentSeam,
-  IAutoMovieGarmentTopology,
+  IAutoMovieArchetypeError,
+  IAutoMovieGarmentCut,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { draftShirt } from "../internal/garment-shirt/draftShirt";
-import { prepareShirt } from "../internal/garment-shirt/prepareShirt";
+import { declareShirt } from "../internal/garment-shirt/declareShirt";
 
-/** Open-front shirt with set-in sleeves. All lengths are in metres. */
+/**
+ * Open-front shirt with set-in sleeves, drafted as `designs/simon` on
+ * `designs/brian` of FreeSewing (MIT), https://github.com/freesewing/freesewing.
+ * All lengths are in metres.
+ */
 export namespace AutoMovieArchetypeShirt {
   /**
    * Arcs from centre front or centre back to the side, one per body
@@ -51,14 +51,22 @@ export namespace AutoMovieArchetypeShirt {
     readonly shoulder: number;
     /** Measured upper arm circumference. */
     readonly arm: number;
-    /** Additional circumference at the biceps. */
+    /**
+     * Additional circumference at the biceps. Fitting the cap to its armhole
+     * moves the finished girth a little off the arm with this ease.
+     */
     readonly ease: number;
     /** Shoulder tip to cuff end along the outer seam. */
     readonly length: number;
     /** Finished cuff circumference. */
     readonly cuff: number;
-    /** Circumference of the largest circular section that must clear the cuff chords. */
+    /** Circumference of the largest circular section that must clear the cuff. */
     readonly passage: number;
+    /**
+     * Degrees the arm hangs below level in the pose the shirt is put on in. Zero,
+     * the default, is a level arm.
+     */
+    readonly lowered?: number;
   }
 
   /** Positive cut dimensions. The right side defaults to a mirror of the left. */
@@ -75,91 +83,74 @@ export namespace AutoMovieArchetypeShirt {
     readonly hipEase: IQuarters;
     /**
      * Sections between the chest and the hem in increasing drop, such as the
-     * waist. The side seam runs straight between consecutive levels.
+     * waist. The side seam curves in to the narrowest of them, and a shirt that is
+     * too narrow at another is refused.
      */
     readonly levels: readonly ILevel[];
     readonly allowance: IAllowance;
-    /** World height of the hem, independent of the cut. */
-    readonly hemHeight: number;
-    /** Mass per square metre of the fabric.
+    /**
+     * Mass per square metre of the fabric.
      *
      * @exclusiveMinimum 0
      */
     readonly density: number;
-    /** Hem to shoulder. */
+    /** Hem to shoulder tip. */
     readonly torso: number;
-    /** Vertical distance from shoulder to armpit. */
+    /**
+     * Vertical distance from shoulder tip to armpit. With the shoulder and the
+     * chest it also shapes the armhole's hollow.
+     */
     readonly depth: number;
-    /** Horizontal inset of the armhole control from its chord midpoint. */
-    readonly scoop: number;
+    /**
+     * Degrees the shoulder falls from the neck to its tip, below 90.
+     *
+     * @default 13
+     */
+    readonly slope?: number;
     readonly halfNeck: number;
+    /** Neck depth at centre front, below the shoulder's tip. */
     readonly frontDrop: number;
+    /** Neck depth at centre back, below the shoulder's tip. */
     readonly backDrop: number;
     /** Width of each facing from centre to the front panel. */
     readonly placket: number;
     /** Cuff band depth, included in sleeve length. */
     readonly band: number;
-    /** Increasing heights above the hem, strictly inside the facing. */
+    /** Button heights above the hem, increasing, strictly inside the facing. */
     readonly stations: readonly number[];
-    /** Number of line segments per quadratic.
+    /**
+     * Straight pieces each curve and each half cuff is drawn with.
      *
      * @type uint32
      * @minimum 2
      * @maximum 4096
      */
     readonly segments: number;
-  }
-
-  export interface IDraft {
-    readonly pattern: IAutoMovieGarmentPattern;
-    readonly seams: readonly IAutoMovieGarmentSeam[];
-    readonly closures: readonly IAutoMovieGarmentClosure[];
-  }
-
-  /** Directions from shoulder to elbow and elbow to wrist, in world axes. */
-  export interface IArm {
-    readonly upper: IAutoMovieVector3;
-    readonly lower: IAutoMovieVector3;
-    /** Distance from shoulder to elbow. */
-    readonly elbow: number;
-  }
-
-  export interface IPose {
-    readonly left: IArm;
-    readonly right: IArm;
-  }
-
-  export interface IPrepared extends IDraft {
-    readonly topology: IAutoMovieGarmentTopology;
-    /** Initial XYZ triples in physical particle order, +Y up and +Z forward. */
-    readonly positions: Float64Array;
-    /** Kinematic starting placement for contact and drape, without collision resolution. */
-    readonly pose: (
-      arms: IPose,
-    ) => IAutoMovieResult<Float64Array, IAutoMovieError, null>;
+    /**
+     * Widest step between neighbouring vertices along the sewn outlines, metres.
+     * A shirt to be worn needs one fine enough to fold. Absent, the pieces keep
+     * only the vertices of their outlines.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly spacing?: number;
   }
 
   /**
-   * Draft the open garment in material space, without joining the front edges.
-   * Each torso quarter takes its own chest, level and hem arcs. The side seam
-   * sits at the chest quadrant boundary and moves at each lower level so
-   * both faces share one run between consecutive levels. The two sleeve halves split the biceps so each cap matches
-   * its own armhole and the sleeve seam runs agree.
+   * Cut the open shirt, its buttons named as closures but not fastened.
+   *
+   * Each quarter of the torso takes its own chest, and both faces of a side move
+   * alike from there to the waist and the hem. The two halves of a sleeve have
+   * one cap between them, as long as the armhole it is set in.
+   *
+   * A support places the shirt by the point midway between its shoulder tips.
+   *
+   * @param params The wearer's measures with the shirt's signed ease.
+   * @returns The cut, ready for a support, or every finding on the measures.
    */
   export function draft(
     params: IParams,
-  ): IAutoMovieResult<IDraft, IAutoMovieError, null> {
-    const drafted = draftShirt(params);
-    if (!drafted.success) return drafted;
-    const { pattern, seams, closures } = drafted.value;
-    return { success: true, value: { pattern, seams, closures } };
-  }
-
-  /** Sew and place the shirt for one pair of arm poses. */
-  export function prepare(
-    params: IParams,
-    arms: IPose,
-  ): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
-    return prepareShirt(params, arms);
+  ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
+    return AutoMovieCoreGarmentCompiler.cut(declareShirt(params));
   }
 }

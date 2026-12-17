@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const TENT_UNITS: Readonly<
-  Record<AutoMovieArchetypeTent.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeTent.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   ridge: "m",

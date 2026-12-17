@@ -13,7 +13,6 @@ import type { IModelContext } from "../IModelContext";
 import { createModelContext } from "../createModelContext";
 import { placeModelAnchor } from "../placeModelAnchor";
 import { placeModelMembers } from "../placeModelMembers";
-import { stationModelLimb } from "../shapes/stationModelLimb";
 import { completeModelSite } from "./completeModelSite";
 import { placeModelSite } from "./placeModelSite";
 
@@ -179,15 +178,11 @@ describe("completeModelSite", () => {
         ...declared,
       });
     const { length, aperture } = grip({});
-    // As long as the opening, and as wide as the limb itself is measured.
+    // As long as the opening, and 30 by 40 mm through: 140 mm round.
     assert.ok(nclose(length!, 0.14, 1e-12));
-    assert.equal(
-      aperture,
-      stationModelLimb(
-        frame.shape as Parameters<typeof stationModelLimb>[0],
-        { hole: 0, side: "x-min", face: "z-max" },
-      ).aperture,
-    );
+    assert.ok(nclose(Math.PI * aperture!, 0.14, 1e-12));
+    assert.throws(() => grip({ grip: "precision" }), /aperture/);
+    assert.equal(grip({ grip: "precision", aperture: 0.03 }).aperture, 0.03);
     const stated = grip({ length: 0.09, aperture: 0.03 });
     assert.equal(stated.length, 0.09);
     assert.equal(stated.aperture, 0.03);

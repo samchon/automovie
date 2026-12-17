@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoodenDummy";
 import { WOODEN_DUMMY_LISTINGS_SOURCE } from "./WOODEN_DUMMY_LISTINGS_SOURCE";
 
 /** The band of each wooden dummy dimension. */
 export const WOODEN_DUMMY_BANDS: Readonly<
-  Record<AutoMovieArchetypeWoodenDummy.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeWoodenDummy.Dimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     55 * AutoMovieArchetypeUnits.INCH,

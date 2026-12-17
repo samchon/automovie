@@ -6,5 +6,5 @@ export interface IAutoMovieMotionHumanPartEnteredStanding {
   readonly type: "enteredStanding";
 
   /** Arguments bound to the enclosing composition's clock. */
-  readonly props: Omit<IAutoMovieMotionHumanBase.IEntered, "phases">;
+  readonly props: IAutoMovieMotionHumanBase.IEntry;
 }

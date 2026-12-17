@@ -1,15 +1,17 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeShovel } from "../../props/tool/AutoMovieArchetypeShovel";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeShovel } from "../../props/tool/AutoMovieArchetypeShovel";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_BLADE_WIDTH } from "./LONG_IMPLEMENT_DRAW_BLADE_WIDTH";
 import { LONG_IMPLEMENT_DRAW_D_GRIP } from "./LONG_IMPLEMENT_DRAW_D_GRIP";
-import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";
-import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
+import { declareGroundTool } from "./declareGroundTool";
+import { drawLongImplement } from "./drawLongImplement";
 
-/** Shovel resting on its blade edge with a two-hand shaft and top D grip. */
+/**
+ * A shovel standing on its blade's edge. A yoke on the shaft's end carries the
+ * cross bar of the D grip, which is held from above.
+ */
 export function createShovelArchetype(
   params: Pick<
     ILongImplementDrawParams,
@@ -20,19 +22,16 @@ export function createShovelArchetype(
   AutoMovieArchetypeShovel.Affordance,
   AutoMovieArchetypeShovel.Dimension
 > {
-  const admitted = prepareLongImplementDraw<"shovel", AutoMovieArchetypeShovel.Affordance>(
-    "shovel",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawLongImplement("shovel", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const radius: number = d.shaftDiameter / 2;
-  const length: number = d.length;
-  const top: number = length - 0.1;
-
-  groundToolLongImplementDraw(
-    builder,
+  if (!dimensions.success) return dimensions;
+  const { length, shaftDiameter, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeShovel.Dimension, number>
+  >;
+  const radius: number = shaftDiameter / 2;
+  const bar: number = length - radius;
+  const tool = declareGroundTool(
     {
       width: LONG_IMPLEMENT_DRAW_BLADE_WIDTH,
       height: 0.29,
@@ -40,42 +39,66 @@ export function createShovelArchetype(
       color: "#6c7076",
       density: 8,
     },
-    { radius, top },
-  );
-
-  // The D grip: a cross bar held from above, joined to the shaft by its yoke.
-  builder.rod(
-    "grip",
     radius,
-    AutoMovieCoreVector3.create(
-      -LONG_IMPLEMENT_DRAW_D_GRIP / 2,
-      length - radius,
-      0,
-    ),
-    AutoMovieCoreVector3.create(
-      LONG_IMPLEMENT_DRAW_D_GRIP / 2,
-      length - radius,
-      0,
-    ),
-    { color: "#b98d5b" },
+    length - 0.1,
   );
-  builder.box(
-    "yoke",
-    AutoMovieCoreVector3.create(0.12, 0.1 - 2 * radius, 0.01),
-    AutoMovieCoreVector3.create(0, top + (0.1 - 2 * radius) / 2, 0),
-    { color: "#b98d5b", density: 0.2 },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, length - radius, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 2 * radius,
-    length: LONG_IMPLEMENT_DRAW_D_GRIP,
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "shovel",
+    dimensions: dimensions.value,
+    parts: [
+      ...tool.parts,
+      {
+        id: "grip",
+        shape: {
+          type: "strut",
+          radius,
+          from: {
+            part: null,
+            offset: { x: -LONG_IMPLEMENT_DRAW_D_GRIP / 2, y: bar },
+          },
+          to: {
+            part: null,
+            offset: { x: LONG_IMPLEMENT_DRAW_D_GRIP / 2, y: bar },
+          },
+        },
+        color: "#b98d5b",
+      },
+      {
+        id: "yoke",
+        shape: {
+          type: "box",
+          width: 0.12,
+          height: 0.1 - shaftDiameter,
+          depth: 0.01,
+        },
+        color: "#b98d5b",
+        density: 0.2,
+      },
+    ],
+    connections: [
+      ...tool.connections,
+      {
+        parent: { part: "shaft", align: { y: "max" } },
+        child: { part: "yoke", align: { y: "min" } },
+      },
+    ],
+    sites: [
+      ...tool.sites,
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "grip",
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
+        },
+        grip: "power",
+        aperture: shaftDiameter,
+        length: LONG_IMPLEMENT_DRAW_D_GRIP,
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "wood" },
   });
-  return { success: true, value: builder.build(d.mass) };
 }

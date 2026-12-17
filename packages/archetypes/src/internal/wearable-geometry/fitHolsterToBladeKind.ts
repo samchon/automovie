@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { SWORD_BANDS } from "../blade-geometry/SWORD_BANDS";
@@ -16,11 +17,11 @@ export function fitHolsterToBladeKind(
 ): AutoMovieArchetypeHolster.Fitted {
   const blade: Readonly<
     Partial<
-      Record<AutoMovieArchetypeSword.Dimension, IAutoMovieArchetypeBand>
+      Record<AutoMovieArchetypeSword.Dimension, IAutoMovieModelBand>
     >
   > = SWORD_BANDS[kind];
-  const length: IAutoMovieArchetypeBand = blade.bladeLength!;
-  const width: IAutoMovieArchetypeBand = blade.bladeWidth!;
+  const length: IAutoMovieModelBand = blade.bladeLength!;
+  const width: IAutoMovieModelBand = blade.bladeWidth!;
   return {
     length: AutoMovieArchetypeBand.metres(
       length.minimum + HOLSTER_BLADE_FIT.length,

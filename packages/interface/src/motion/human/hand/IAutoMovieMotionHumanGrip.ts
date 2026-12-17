@@ -363,7 +363,7 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The contact riding the driven angular joint. */
-    target: Required<IAutoMovieMotionFrameTargetSite>;
+    target: IAutoMovieMotionFrameTargetSite & { entity: string };
     /** The entered tool and the material site that mates with the contact. */
     tool: { prop: string; site: string };
     /** The holding hand. */

@@ -13,7 +13,9 @@ import type {
 import type { IMovementRoot } from "../IMovementRoot";
 import type { MovementResult } from "../MovementResult";
 import { locateMovementFindings } from "../locateMovementFindings";
+import type { IMovementMove } from "./IMovementMove";
 import type { IMovementTravel } from "./IMovementTravel";
+import { prepareMovementReach } from "./prepareMovementReach";
 import type { IMovementRig } from "./prepareMovementRig";
 
 type Wave = IAutoMovieCoreMotionChainHinges<string>["wave"];
@@ -87,15 +89,19 @@ export function prepareWaveTravel(
     ...prepared,
     value: {
       lead: (t: number): IAutoMovieRigidTransform => at(t).root,
-      moves: hinges.map((link, i) => ({
-        link,
-        path: `${path}.hinges[${i}]`,
-        start: -Infinity,
-        end: Infinity,
-        settled: Infinity,
-        range: travels[i]!,
-        at: (t: number): number => at(t).travels[link]!,
-      })),
+      moves: hinges.map((link, i): IMovementMove => {
+        const turn = (t: number): number => at(t).travels[link]!;
+        const { minimum, maximum }: (typeof travels)[number] = travels[i]!;
+        return {
+          link,
+          path: `${path}.hinges[${i}]`,
+          start: -Infinity,
+          end: Infinity,
+          settled: Infinity,
+          at: turn,
+          reach: prepareMovementReach.within(turn, { min: minimum, max: maximum }),
+        };
+      }),
     },
   };
 }

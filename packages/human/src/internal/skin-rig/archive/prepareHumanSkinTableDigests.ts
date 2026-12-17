@@ -65,7 +65,6 @@ export function prepareHumanSkinTableDigests(): (
           tongueContact: true,
           contact: true,
           eyes: true,
-          bodyRig: true,
         }),
         ...[
           HUMAN_CROWN_SAMPLES,
@@ -88,12 +87,7 @@ export function prepareHumanSkinTableDigests(): (
           HUMAN_MOUTH_PRIOR_UPPER,
         ].map(digestSkinArgument),
       ]);
-    if (
-      selection.tongueContact &&
-      selection.contact &&
-      selection.eyes &&
-      selection.bodyRig
-    ) {
+    if (selection.tongueContact && selection.contact && selection.eyes) {
       return (allDigests ??= [
         ...readHeadDigests(),
         readMouthClosedDigest(),
@@ -109,7 +103,7 @@ export function prepareHumanSkinTableDigests(): (
       ...(selection.contact ? [readContactRefinementDigest()] : []),
       ...readSpeechAndEyeDigests(),
       ...(selection.eyes ? readLidDigests() : []),
-      ...(selection.bodyRig ? readBodyRigDigests() : []),
+      ...readBodyRigDigests(),
     ];
   }
 

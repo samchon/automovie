@@ -1,5 +1,6 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { ILongImplementDrawKindModels } from "../../internal/hand-tool-geometry/ILongImplementDrawKindModels";
 import type { ILongImplementDrawParams } from "../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_BANDS";
@@ -104,7 +105,7 @@ export namespace AutoMovieArchetypeLongTool {
 
   /** The original units for the saved long implement recipe. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = LONG_IMPLEMENT_DRAW_UNITS;
 
   /** The original iparams for the saved long implement recipe. */

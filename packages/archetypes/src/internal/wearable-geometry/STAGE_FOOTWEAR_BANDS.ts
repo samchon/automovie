@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStageFootwear } from "../../props/equipment/AutoMovieArchetypeStageFootwear";
 
 /**
  * Authored internal coarse footwear sizes in metres.
  */
 export const STAGE_FOOTWEAR_BANDS: Readonly<
-  Record<AutoMovieArchetypeStageFootwear.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeStageFootwear.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     0.21,

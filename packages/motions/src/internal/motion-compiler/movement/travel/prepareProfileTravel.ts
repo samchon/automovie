@@ -3,6 +3,7 @@ import {
   AutoMovieCoreMotionProfile,
 } from "@automovie/core";
 import type {
+  IAutoMovieAngleRange,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionProfile,
@@ -13,6 +14,7 @@ import { locateMovementFindings } from "../locateMovementFindings";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementMove } from "./IMovementMove";
 import type { IMovementTravel } from "./IMovementTravel";
+import { prepareMovementReach } from "./prepareMovementReach";
 import type { IMovementRig } from "./prepareMovementRig";
 import { readProfilePassing } from "./readProfilePassing";
 
@@ -125,19 +127,16 @@ export function prepareProfileTravel(
     start,
     end: release === undefined ? end : Infinity,
     settled: release ?? settled,
-    range:
-      release !== undefined
-        ? null
-        : profile.type === "pendulum"
-          ? reach(profile.pendulum.rest, profile.release - profile.pendulum.rest)
-          : {
-              minimum: Math.min(profile.from, profile.to),
-              maximum: Math.max(profile.from, profile.to),
-            },
     at: (t: number): number =>
-      free === undefined || t < release!
-        ? plan.at(t - offset).value
-        : free.value + free.rate * (t - release!),
+      free === undefined || t < release! ? plan.at(t - offset).value : turnOn(t),
+    reach: (from: number, to: number): IAutoMovieAngleRange =>
+      release === undefined || to <= release
+        ? driven(from, to)
+        : prepareMovementReach.hull([
+            turnOn(Math.max(from, release)),
+            turnOn(to),
+            ...(from < release ? Object.values(driven(from, release)) : []),
+          ]),
   };
 
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
@@ -182,9 +181,29 @@ export function prepareProfileTravel(
   }
   return { ...prepared, value: { moves: [move], instants, cycles } };
 
-  /** A libration stays within its release angle on both sides of rest. */
-  function reach(rest: number, amplitude: number): IMovementMove["range"] {
-    const widest: number = Math.abs(amplitude);
-    return { minimum: rest - widest, maximum: rest + widest };
+  /** The free turn after the release; a still joint stays. */
+  function turnOn(t: number): number {
+    return free!.rate === 0 ? free!.value : free!.value + free!.rate * (t - release!);
+  }
+
+  /**
+   * The values the drive passes through. Every profile moves one way, and a
+   * libration turns back after each half period.
+   */
+  function driven(from: number, to: number): IAutoMovieAngleRange {
+    const at = (t: number): number => plan.at(t - offset).value;
+    if (period === undefined) return prepareMovementReach(at, start, settled)(from, to);
+    const first: number = Math.max(from, start);
+    const last: number = Math.max(to, start);
+    const turns: number[] = [];
+    // A whole period passes both turns.
+    const opening: number =
+      last - first >= period ? 0 : Math.ceil((2 * (first - start)) / period);
+    const closing: number =
+      last - first >= period ? 1 : Math.floor((2 * (last - start)) / period);
+    for (let k: number = opening; k <= closing; ++k) turns.push(start + (k * period) / 2);
+    return prepareMovementReach.hull(
+      [...(last - first >= period ? [] : [first, last]), ...turns].map(at),
+    );
   }
 }

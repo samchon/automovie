@@ -49,9 +49,6 @@ export namespace SceneBuildTypes {
 
     /** Seat affordance id when the object has several. */
     id?: string;
-
-    /** Preserve the seat as a named support for the next action. */
-    retainSupport?: boolean;
   }
 
   /** An object's opening, resolved by the playground adapter before planning. */

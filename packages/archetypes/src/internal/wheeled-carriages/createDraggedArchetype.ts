@@ -1,5 +1,6 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieModelBand,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -10,7 +11,6 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDragged } from "../../vehicles/land/AutoMovieArchetypeDragged";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -87,7 +87,7 @@ function sizesOf(
           ),
         ];
       }),
-    ) as Record<Dimension, IAutoMovieArchetypeBand>,
+    ) as Record<Dimension, IAutoMovieModelBand>,
   };
 }
 

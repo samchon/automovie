@@ -7,7 +7,7 @@ import type { IAutoMovieMotionHumanObject } from "../../performance/IAutoMovieMo
 
 /**
  * A staged breakaway prop uses the contact already observed in a performance.
- * The author supplies the energy and momentum budget for the visual fragments.
+ * The author supplies the energy and momentum budget for the whole model.
  * A model supplies its own split and keeps its concrete type in the result.
  */
 export namespace IAutoMovieMotionHumanPropFracture {
@@ -33,15 +33,20 @@ export namespace IAutoMovieMotionHumanPropFracture {
         fragments: readonly {
           id: string;
           archetype: Piece;
-          /** Launch velocity in the model frame, in metres per second. */
-          velocity: IAutoMovieVector3;
         }[];
+
+        /**
+         * The one velocity every piece leaves with, in the model frame, in
+         * metres per second. The budget goes through the centre of mass, so no
+         * piece turns.
+         */
+        velocity: IAutoMovieVector3;
       } | null, IAutoMovieArchetypeError>;
     };
 
     /**
-     * Authored energy in joules and fragment momentum in kg m/s in the model's
-     * frame.
+     * Authored energy in joules and momentum in kg m/s of the whole model, in
+     * the model's frame.
      */
     budget: IRequestBudget;
   }
@@ -75,7 +80,10 @@ export namespace IAutoMovieMotionHumanPropFracture {
     /** Authored fracture energy, in joules. */
     energy: number;
 
-    /** Authored fragment momentum in the model's frame, in kg m/s. */
+    /**
+     * Authored momentum through the whole model's centre of mass, in the model's
+     * frame, in kg m/s.
+     */
     momentum: IAutoMovieVector3;
   }
 }

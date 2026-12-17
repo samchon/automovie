@@ -122,6 +122,7 @@ function declareRailCarriage(
               facing: { out: UP, along: { x: 0, y: 0, z: along } },
             },
             carries: [`${leaf}-lower`, `${leaf}-glass`, `${leaf}-cap`],
+            rides: null,
             travel: LEAF,
             ...(along === 1
               ? {}

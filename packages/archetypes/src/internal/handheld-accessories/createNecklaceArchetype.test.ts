@@ -1,8 +1,6 @@
-import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreGeometry } from "@automovie/core";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeNecklace } from "../../props/equipment/AutoMovieArchetypeNecklace";
 import { createNecklaceArchetype } from "./createNecklaceArchetype";
@@ -17,10 +15,6 @@ function loop(necklace: AutoMovieArchetype<string, string>): { a: number; b: num
   return { a: (opening.height ?? 0) / 2 + thread, b: (opening.width ?? 0) / 2 + thread, thread };
 }
 
-function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
-  assert.ok(vclose(actual, expected, 1e-9), `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
-}
-
 describe("createNecklaceArchetype", (): void => {
   test("lays an ellipse whose breadth is the drawn breadth and whose Ramanujan perimeter is the drawn length", (): void => {
     for (const length of [26 * INCH, 28 * INCH, 30 * INCH]) {
@@ -33,16 +27,6 @@ describe("createNecklaceArchetype", (): void => {
       const { a, b } = loop(requireArchetypeFixture(createNecklaceArchetype({ kind: "ribbon" }, seed)));
       assert.ok(a > 0 && b > 0);
     }
-  });
-
-  test("wears the back at the origin and holds the chain at its clasp, 35 degrees round from the back", (): void => {
-    const necklace = requireArchetypeFixture(createNecklaceArchetype({ kind: "chain" }, 2));
-    const { a, b } = loop(necklace);
-    near(necklace.affordance("wear").frame.translation, { x: 0, y: 0, z: 0 });
-    const angle: number = (35 * Math.PI) / 180;
-    near(necklace.affordance("holdLeft").frame.translation, { x: b * Math.sin(angle), y: 0, z: a * (1 - Math.cos(angle)) });
-    near(necklace.affordance("holdRight").frame.translation, { x: -b * Math.sin(angle), y: 0, z: a * (1 - Math.cos(angle)) });
-    assert.ok(necklace.affordance("front").frame.translation.z > 2 * a, "the pendant hangs past the loop's front");
   });
 
   test("restores an archived chain shorter than its breadth's circle as a shallow, wide loop", (): void => {

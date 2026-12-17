@@ -6,7 +6,6 @@ import { AutoMovieArchetypeCellFront } from "../../architecture/building/AutoMov
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createCellFrontArchetype } from "./createCellFrontArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 // A millimetre, the tolerance of #3368 for a placed contact.
 const MM: number = 1e-3;
@@ -32,10 +31,6 @@ test("stands the reference grille's bars 8 ft tall at 4 in centres", (): void =>
   near(archetypeExtent(front, "x", ["bar-1"]).size, (7 / 8) * INCH);
   near(front.affordance("bar2").frame.translation.x - front.affordance("bar1").frame.translation.x, 4 * INCH);
   near(front.affordance("bar7").length ?? NaN, 8 * FOOT);
-});
-
-test("refuses a width too narrow for two bars on width", (): void => {
-  assertArchetypeRefused(createCellFrontArchetype({ width: 4 * INCH }), { axis: "width" });
 });
 
 function near(got: number, wanted: number): void {

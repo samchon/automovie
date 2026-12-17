@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionHumanBearing } from "./IAutoMovieMotionHumanBearing";
 
 /**
- * The lift into a carry and the set-down out of it, shared by both roles of a
- * named carry (`borne` and `bearing`), so their clocks agree. Over the first `lift` seconds the carried body leaves the
- * posture it was entered in for the carry's, rising above where it will ride
- * before it crosses onto the carrier, while the carrier's hands reach their
- * holds; over the last `setDown` seconds it comes down to stand in its own
- * entry posture where the carrier has brought it, while the hands let go
- * (`AutoMovieMotionHumanBearing.couple`, `reach` and `back`).
+ * The lift into a carry and the set-down out of it. Give both roles of a named
+ * carry (`borne` and `bearing`) the same values.
+ *
+ * Over the first `lift` seconds the carried body rises from its entry posture
+ * into the carry's while the carrier's hands reach their holds. Over the last
+ * `setDown` seconds it comes down where the carrier has brought it, and the hands
+ * let go.
  */
 export namespace IAutoMovieMotionHumanCarriedLift {
   /** The two phases' lengths. */

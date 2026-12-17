@@ -1,10 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /** The adult rainbow trout's (Oncorhynchus mykiss) total length. */
 export const FISH_BANDS: Readonly<
-  Record<AutoMovieArchetypeFish.DrawnDimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeFish.DrawnDimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     0.254,

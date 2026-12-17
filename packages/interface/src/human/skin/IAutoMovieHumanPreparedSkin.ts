@@ -12,7 +12,6 @@ import type { IAutoMovieHumanMaterialCoordinate } from "./IAutoMovieHumanMateria
 import type { IAutoMovieHumanPreparedSkinEye } from "./IAutoMovieHumanPreparedSkinEye";
 import type { IAutoMovieHumanPreparedSkinJaw } from "./IAutoMovieHumanPreparedSkinJaw";
 import type { IAutoMovieHumanPreparedSkinMouthPart } from "./IAutoMovieHumanPreparedSkinMouthPart";
-import type { IAutoMovieHumanSkinDiscardSummary } from "./IAutoMovieHumanSkinDiscardSummary";
 import type { IAutoMovieHumanSkinInstance } from "./IAutoMovieHumanSkinInstance";
 import type { IAutoMovieHumanSkinPoint } from "./IAutoMovieHumanSkinPoint";
 import type { IAutoMovieHumanSkinPreparationStage } from "./IAutoMovieHumanSkinPreparationStage";
@@ -21,11 +20,10 @@ import type { IAutoMovieHumanSkinPreparationStage } from "./IAutoMovieHumanSkinP
  * Immutable prepared realistic Human shape ready for zero-regeneration posing
  * across any number of independent runtime instances.
  *
- * Follows the glTF / MPFB2 / Anny standard: the rest skin is realized once per
- * shape, joints and inverse binds are derived from its anatomical frames,
- * shape-invariant weights are sampled from normalized material coordinates
- * with at most four normalized influences per vertex, and twist helpers plus
- * joint-driven morph targets handle deformation.
+ * The rest skin is realized once per shape and its joints and inverse binds are
+ * derived from its anatomical frames. The body carries SOMA-X's template
+ * weights, at most eight normalized influences per vertex, on the skeleton's
+ * bones and segment twist helpers.
  */
 export interface IAutoMovieHumanPreparedSkin {
   /** Shape input revision identifier keying this prepared immutable shape. */
@@ -53,7 +51,7 @@ export interface IAutoMovieHumanPreparedSkin {
    */
   readonly model: IAutoMovieModel;
 
-  /** Skinned neutral body mesh with weights, roll helpers and corrective targets. */
+  /** Skinned neutral body mesh with weights and driven morph targets. */
   readonly bodyMesh: IAutoMovieMesh;
 
   /** Independent eye globe meshes attached to `leftEye` and `rightEye`. */
@@ -97,11 +95,6 @@ export interface IAutoMovieHumanPreparedSkin {
 
   /** Wall-clock time of each preparation stage, in the order they ran. */
   readonly stages: readonly IAutoMovieHumanSkinPreparationStage[];
-
-  /** Per-owner four-influence weight truncation summary recorded at bind time. */
-  readonly discardedWeightStats: Readonly<
-    Record<string, IAutoMovieHumanSkinDiscardSummary>
-  >;
 
   /**
    * The oral anatomy the skin was opened along, retained so a loaded skin

@@ -7,7 +7,7 @@ export interface IAutoMovieMotionHumanPartStandingEntry {
   readonly type: "standingEntry";
 
   /** Live inputs read when this operation is reached. */
-  readonly props: Omit<IAutoMovieMotionHumanBase.IEntered, "phases">;
+  readonly props: IAutoMovieMotionHumanBase.IEntry;
 
   /** Clock findings attached before continuing into any later layers. */
   readonly timing?: { readonly warnings?: readonly IAutoMovieMotionError[] };

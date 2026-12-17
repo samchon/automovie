@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { ISmokingPropDrawKindModels } from "../../internal/handheld-accessories/ISmokingPropDrawKindModels";
 import type { ISmokingPropDrawParams } from "../../internal/handheld-accessories/ISmokingPropDrawParams";
 import { SMOKING_PROP_DRAW_BANDS } from "../../internal/handheld-accessories/SMOKING_PROP_DRAW_BANDS";
@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeSmoking {
 
   /** The original units for the saved smoking prop recipe. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SMOKING_PROP_DRAW_UNITS;
 
   /** The original iparams for the saved smoking prop recipe. */
@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeSmoking {
 
   /** The original bands for the saved smoking prop recipe. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SMOKING_PROP_DRAW_BANDS;
 
   /** The named producer selected by each saved kind. */

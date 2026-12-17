@@ -86,6 +86,7 @@ function boot(l: ICarLayout): ICarGroup {
           facing: { out: LEFT, along: sedan ? AFT : DOWN },
         },
         carries: ["boot-lid"],
+        rides: null,
         travel: l.d.bootSwing,
       },
     ],
@@ -232,6 +233,7 @@ function van(l: ICarLayout): ICarGroup {
         `${grips[index]!.id}-right`,
         `${grips[index]!.id}-left`,
       ],
+      rides: null,
       travel: CAR_RECIPE_CARGO_DOORS,
     })),
     sites: [
@@ -320,6 +322,7 @@ function bed(l: ICarLayout): ICarGroup {
           facing: { out: RIGHT, along: UP },
         },
         carries: ["tailgate"],
+        rides: null,
         travel: CAR_RECIPE_TAILGATE,
       },
     ],

@@ -1,13 +1,23 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypePaper } from "../../props/equipment/AutoMovieArchetypePaper";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypePaper } from "../../props/equipment/AutoMovieArchetypePaper";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { addPanelContactsStationeryDraw } from "./addPanelContactsStationeryDraw";
-import { prepareStationeryDraw } from "./prepareStationeryDraw";
+import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
+import { drawStationery } from "./drawStationery";
 
-/** Build the selected paper format. */
+/** The saved stationery kind of each format. */
+const KINDS = { sheet: "paper", foldedMap: "map" } as const;
+
+/** How far inside the near edge a loose sheet is pinched, metres. */
+const INSET: number = 0.02;
+
+/**
+ * A loose sheet or a folded map lying flat, its head toward `-Z`.
+ *
+ * The map is two equal layers. The upper one turns about the crease between
+ * them at `+X`, so both rest on one plane when it is unfolded.
+ */
 export function createPaperArchetype(
   params: AutoMovieArchetypePaper.IParams = {},
   seed?: number,
@@ -15,88 +25,112 @@ export function createPaperArchetype(
   AutoMovieArchetypePaper.Affordance,
   AutoMovieArchetypePaper.Dimension
 > {
-  const format: AutoMovieArchetypePaper.Format =
-    params.format === undefined ? "sheet" : params.format;
-  if (!AutoMovieArchetypePaper.FORMATS.includes(format))
-    return refuseArchetypeVariant(
-      "stationery",
-      "format",
-      format,
-      Object.fromEntries(AutoMovieArchetypePaper.FORMATS.map((name) => [name, true])),
-    );
-
-  const admitted = prepareStationeryDraw<
-    "grip" | "face" | "fold" | "fold-edge" | "support-grip"
-  >(format === "sheet" ? "paper" : "map", params, seed);
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const width: number = d.width!;
-  const length: number = d.length!;
-  const thick: number = d.thickness!;
+  const format: AutoMovieArchetypePaper.Format = params.format ?? "sheet";
+  if (!Object.hasOwn(KINDS, format))
+    return refuseArchetypeVariant("stationery", "format", format, KINDS);
+  const kind = KINDS[format];
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawStationery(kind, params, seed),
+  );
+  if (!dimensions.success) return dimensions;
+  const { width, length, thickness, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypePaper.Dimension, number>>;
   const folded: boolean = format === "foldedMap";
-  const baseThickness: number = folded ? thick / 2 : thick;
-
-  builder.box(
-    folded ? "map" : "sheet",
-    AutoMovieCoreVector3.create(width, baseThickness, length),
-    AutoMovieCoreVector3.create(0, baseThickness / 2, 0),
-    { color: "#f4f2ec" },
-  );
-  if (folded) {
-    // The crease runs between the folded layers, so both rest on the same plane when unfolded.
-    const panelHeight: number = baseThickness * 1.5;
-    builder.box(
-      "panel",
-      AutoMovieCoreVector3.create(width, baseThickness, length),
-      AutoMovieCoreVector3.create(0, panelHeight, 0),
-      { color: "#e4e2cd" },
-    );
-    builder.affordance({
-      id: "fold",
-      kind: "hinge",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(width / 2, baseThickness, 0),
-        AutoMovieCoreVector3.create(0, 0, -1),
-        AutoMovieCoreVector3.create(-1, 0, 0),
-      ),
-      extent: null,
-      travel: 180,
-      parts: ["panel"],
-    });
-    builder.affordance({
-      id: "support-grip",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, baseThickness / 2, length / 2),
-        AutoMovieCoreVector3.create(0, 1, 0),
-        AutoMovieCoreVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "precision",
-      aperture: baseThickness,
-      length: width,
-    });
-    builder.affordance({
-      id: "fold-edge",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(-width / 2, panelHeight, 0),
-        AutoMovieCoreVector3.create(0, 1, 0),
-        AutoMovieCoreVector3.create(0, 0, 1),
-      ),
-      extent: null,
-      grip: "precision",
-      aperture: baseThickness,
-      rides: "fold",
-    });
-  }
-  addPanelContactsStationeryDraw(
-    builder,
-    { width, length, thick },
-    folded ? 0 : 0.02,
-    folded ? "fold" : undefined,
-  );
-  return { success: true, value: builder.build(d.mass!) };
+  const base: string = folded ? "map" : "sheet";
+  const layer = {
+    type: "box",
+    width,
+    height: folded ? thickness / 2 : thickness,
+    depth: length,
+  } as const;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: STATIONERY_DRAW_NAMES[kind],
+    dimensions: dimensions.value,
+    parts: [
+      { id: base, shape: layer, color: "#f4f2ec" },
+      ...(folded ? [{ id: "panel", shape: layer, color: "#e4e2cd" }] : []),
+    ],
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: base, align: { y: "min" as const } },
+      },
+      ...(folded
+        ? [
+            {
+              parent: { part: base, align: { y: "max" as const } },
+              child: { part: "panel", align: { y: "min" as const } },
+            },
+          ]
+        : []),
+    ],
+    joints: folded
+      ? [
+          {
+            id: "fold",
+            kind: "hinge",
+            at: {
+              part: base,
+              align: { x: "max", y: "max" },
+              facing: {
+                out: { x: 0, y: 0, z: -1 },
+                along: { x: -1, y: 0, z: 0 },
+              },
+            },
+            travel: 180,
+            carries: ["panel"],
+          },
+        ]
+      : [],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: null,
+          offset: { y: thickness / 2, z: length / 2 - (folded ? 0 : INSET) },
+        },
+        grip: "precision",
+        aperture: thickness,
+        length: width,
+      },
+      {
+        // On the map's panel, which its fold turns.
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: { part: folded ? "panel" : base, align: { y: "max" } },
+        width,
+        depth: length,
+      },
+      ...(folded
+        ? ([
+            {
+              id: "support-grip",
+              kind: "handle",
+              symmetry: "none",
+              at: { part: base, align: { z: "max" } },
+              grip: "precision",
+              aperture: layer.height,
+              length: width,
+            },
+            {
+              id: "fold-edge",
+              kind: "handle",
+              symmetry: "none",
+              at: {
+                part: "panel",
+                align: { x: "min" },
+                facing: { out: { x: 0, y: 1, z: 0 }, along: "z" },
+              },
+              grip: "precision",
+              aperture: layer.height,
+            },
+          ] as const)
+        : []),
+    ],
+    physics: { mass, material: "paper", acoustic: "soft" },
+  });
 }

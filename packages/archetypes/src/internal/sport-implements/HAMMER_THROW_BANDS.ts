@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHammerThrow } from "../../sport/equipment/AutoMovieArchetypeHammerThrow";
 import { HAMMER_THROW_RULE_SOURCE } from "./HAMMER_THROW_RULE_SOURCE";
 
@@ -8,7 +9,7 @@ export const HAMMER_THROW_BANDS: Readonly<
   Record<
     AutoMovieArchetypeHammerThrow.Kind,
     Readonly<
-      Record<AutoMovieArchetypeHammerThrow.Dimension, IAutoMovieArchetypeBand>
+      Record<AutoMovieArchetypeHammerThrow.Dimension, IAutoMovieModelBand>
     >
   >
 > = {

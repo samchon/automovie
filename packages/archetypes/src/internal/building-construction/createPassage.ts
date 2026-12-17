@@ -1,6 +1,7 @@
 import {
   AutoMovieCoreGeometry,
   AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
   AutoMovieCoreTransform,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -19,7 +20,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import { placeContactPointRigidContactFrames } from "../articulated-placement/placeContactPointRigidContactFrames";
 import { STAIRS_STEPS } from "../building-access/STAIRS_STEPS";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { IPassageLeg } from "./IPassageLeg";
@@ -196,6 +196,8 @@ export function createPassage(
       translation: begin,
       rotation,
     };
+    const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+      AutoMovieCoreRigidTransform.preparePoint({ position: begin, rotation });
     const models: IAutoMovieModel[] = [];
     const set: IAutoMovieStageSetPiece[] = [];
     const surfaces: IAutoMovieSurface[] = [];
@@ -239,8 +241,7 @@ export function createPassage(
       );
       set.push({ node: id, model: id, position: pose.translation, rotation });
       const polygon: IAutoMovieVector3[] = top.map(
-        (corner: IAutoMovieVector3): IAutoMovieVector3 =>
-          placeContactPointRigidContactFrames(pose, corner),
+        (corner: IAutoMovieVector3): IAutoMovieVector3 => place(corner),
       );
       surfaces.push({
         id,

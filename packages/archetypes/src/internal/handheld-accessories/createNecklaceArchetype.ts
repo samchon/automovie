@@ -1,26 +1,41 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import {
+  AutoMovieCoreGeometry,
+  AutoMovieCoreModelCompiler,
+} from "@automovie/core";
+import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeNecklace } from "../../props/equipment/AutoMovieArchetypeNecklace";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
 import { NECKLACE_PIECES } from "./NECKLACE_PIECES";
 import { NECKLACE_SIDE } from "./NECKLACE_SIDE";
 import { NECKLACE_UNITS } from "./NECKLACE_UNITS";
-import { depthNecklaceArchetype } from "./depthNecklaceArchetype";
+
+/** The look of each kind, the thread's radius in metres and its hold's angle. */
+const LOOKS = {
+  chain: {
+    name: "necklace",
+    thread: 0.0015,
+    color: "#d4af37",
+    material: "steel",
+    hold: (NECKLACE_CLASP * 180) / Math.PI,
+  },
+  ribbon: {
+    name: "neck medal",
+    thread: 0.004,
+    color: "#1f4fa3",
+    material: "composite",
+    hold: (NECKLACE_SIDE * 180) / Math.PI,
+  },
+} as const;
 
 /**
- * Build a rigid elliptical necklace lying in model XZ with its back at the
- * origin and its pendant toward `+Z`.
+ * A rigid elliptical necklace lying in model XZ with its back at the origin and
+ * its pendant toward `+Z`.
+ *
+ * The drawn length is the ellipse's perimeter and the drawn breadth its width
+ * across the neck.
  */
 export function createNecklaceArchetype(
   params: AutoMovieArchetypeNecklace.IParams = {},
@@ -29,127 +44,118 @@ export function createNecklaceArchetype(
   AutoMovieArchetypeNecklace.Affordance,
   AutoMovieArchetypeNecklace.Dimension
 > {
-  const kind: AutoMovieArchetypeNecklace.Kind = params.kind ?? "chain";
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeNecklace.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeNecklace.Dimension>(
-      kind === "chain" ? "necklace" : "neckMedal",
-      NECKLACE_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  if (!Object.hasOwn(NECKLACE_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, NECKLACE_BANDS);
-  const d: Record<AutoMovieArchetypeNecklace.Dimension, number> =
-    draw.dimensions(NECKLACE_BANDS[kind]);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeNecklace.Affordance,
-    AutoMovieArchetypeNecklace.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: kind === "chain" ? "steel" : "composite",
-    acoustic: "metal",
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeNecklace.Dimension,
+    { kind: AutoMovieArchetypeNecklace.Kind }
+  >({
+    family: params.kind === "ribbon" ? "neckMedal" : "necklace",
+    units: NECKLACE_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind ?? "chain",
+        options: {
+          chain: { bands: NECKLACE_BANDS.chain },
+          ribbon: { bands: NECKLACE_BANDS.ribbon },
+        },
+      },
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  const { kind } = dimensions.value.choices;
+  const { length, breadth, disc, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeNecklace.Dimension, number>
+  >;
+  const { name, thread, color, material, hold } = LOOKS[kind];
+  const depth: number =
+    2 * AutoMovieCoreGeometry.ellipseSemiAxisRamanujan1(length, breadth / 2);
+  /** A point of the loop, degrees round it from the back centre toward `+X`. */
+  const round = (degrees: number): IAutoMovieModelAnchor => ({
+    part: "loop",
+    station: { arc: 0, angle: degrees - 90 },
+  });
+  return AutoMovieArchetype.compile({
     id: params.id,
-    name: kind === "chain" ? "necklace" : "neck medal",
-    draw,
+    name,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "loop",
+        shape: {
+          type: "path",
+          radius: thread,
+          closed: true,
+          points: [
+            {
+              center: { x: 0, y: 0 },
+              radii: { x: breadth / 2, y: depth / 2 },
+              from: -90,
+              to: 270,
+              segments: NECKLACE_PIECES,
+            },
+          ],
+        },
+        color,
+      },
+      {
+        id: "pendant",
+        shape: { type: "cylinder", radius: disc / 2, height: 0.004 },
+        color: "#c9a227",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, facing: { out: { x: 0, y: 0, z: -1 } } },
+        child: round(0),
+      },
+      {
+        // The disc lies in the loop's plane, its rim on the loop's front.
+        parent: { ...round(180), reach: { y: disc / 2 } },
+        child: { part: "pendant", turn: { x: 90 } },
+      },
+    ],
+    sites: [
+      {
+        id: "wear",
+        kind: "socket",
+        at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
+      },
+      {
+        id: "front",
+        kind: "socket",
+        at: {
+          part: "pendant",
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+      },
+      {
+        id: "opening",
+        kind: "aperture",
+        at: {
+          part: null,
+          offset: { z: thread },
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+        width: breadth - 2 * thread,
+        height: depth - 2 * thread,
+      },
+      {
+        id: "holdLeft",
+        kind: "handle",
+        at: round(hold),
+        grip: "lateral",
+        aperture: 2 * thread,
+      },
+      {
+        id: "holdRight",
+        kind: "handle",
+        at: round(-hold),
+        grip: "lateral",
+        aperture: 2 * thread,
+      },
+    ],
+    physics: { mass, material, acoustic: "metal" },
   });
-  const b: number = d.breadth / 2;
-  const scaledPerimeter: number = d.length / (Math.PI * b);
-  // Short, wide chains use the shallow root of the same ellipse perimeter.
-  const a: number =
-    scaledPerimeter >= 2
-      ? depthNecklaceArchetype(d.length, b)
-      : (b *
-          (3 * scaledPerimeter -
-            4 +
-            Math.sqrt(
-              3 * scaledPerimeter ** 2 + 12 * scaledPerimeter - 20,
-            ))) /
-        6;
-  function point(theta: number): IAutoMovieVector3 {
-    return AutoMovieCoreVector3.create(
-      b * Math.sin(theta),
-      0,
-      a * (1 - Math.cos(theta)),
-    );
-  }
-  const thread: number = kind === "chain" ? 0.0015 : 0.004;
-  const color: string = kind === "chain" ? "#d4af37" : "#1f4fa3";
-  for (let k: number = 0; k < NECKLACE_PIECES; ++k)
-    builder.rod(
-      `loop${k}`,
-      thread,
-      point((2 * Math.PI * k) / NECKLACE_PIECES),
-      point((2 * Math.PI * (k + 1)) / NECKLACE_PIECES),
-      { color },
-    );
-
-  // The pendant or the disc at the front, lying in the loop's plane.
-  const front: IAutoMovieVector3 = point(Math.PI);
-  const disc: number = kind === "chain" ? 0.012 : d.disc;
-  builder.rod(
-    "pendant",
-    disc / 2,
-    AutoMovieCoreVector3.create(front.x, -0.002, front.z + disc / 2),
-    AutoMovieCoreVector3.create(front.x, 0.002, front.z + disc / 2),
-    { color: "#c9a227" },
-  );
-  builder.affordance({
-    id: "wear",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "front",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(front.x, 0, front.z + disc / 2),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "opening",
-    kind: "aperture",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, thread),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    width: 2 * (b - thread),
-    height: 2 * (a - thread),
-  });
-  const at: number =
-    kind === "chain" ? NECKLACE_CLASP : NECKLACE_SIDE;
-  for (const [id, theta] of [
-    ["holdLeft", at],
-    ["holdRight", -at],
-  ] as const) {
-    const p: IAutoMovieVector3 = point(theta);
-    // Out of the loop at that point, across its tangent.
-    const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.create(b * Math.cos(theta), 0, a * Math.sin(theta)),
-    );
-    builder.affordance({
-      id,
-      kind: "handle",
-      frame: AutoMovieArchetypeFrame.facing(
-        p,
-        AutoMovieCoreVector3.create(tangent.z, 0, -tangent.x),
-        tangent,
-      ),
-      extent: null,
-      grip: "lateral",
-      aperture: 2 * thread,
-    });
-  }
-  return { success: true, value: builder.build(d.mass) };
 }

@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieVehicle } from "./IAutoMovieVehicle";
+import type { IAutoMovieVehicleRower } from "./IAutoMovieVehicleRower";
 
 /** A displacement hull. */
 export interface IAutoMovieVehicleHull<Link extends string = string> {
@@ -15,6 +15,6 @@ export interface IAutoMovieVehicleHull<Link extends string = string> {
    */
   samples: IAutoMovieVector3[];
 
-  /** The oars, when it is rowed; none when absent. */
-  oars?: IAutoMovieVehicle.IOars<Link>;
+  /** The rowers' places with their oars, when it is rowed; none when absent. */
+  rowers?: readonly IAutoMovieVehicleRower<Link>[];
 }

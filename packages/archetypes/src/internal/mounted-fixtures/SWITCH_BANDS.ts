@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSwitch } from "../../architecture/structure/AutoMovieArchetypeSwitch";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { SWITCH_TRAVEL } from "./SWITCH_TRAVEL";
 
 /** The band of each free dimension, by kind. */
 export const SWITCH_BANDS: Readonly<
-  Record<AutoMovieArchetypeSwitch.Kind, Readonly<Record<AutoMovieArchetypeSwitch.Dimension, IAutoMovieArchetypeBand>>>
+  Record<AutoMovieArchetypeSwitch.Kind, Readonly<Record<AutoMovieArchetypeSwitch.Dimension, IAutoMovieModelBand>>>
 > = {
   rocker: {
     height: AutoMovieArchetypeBand.metres(

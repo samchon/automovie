@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
 import { LONG_GUN_BEAD } from "./LONG_GUN_BEAD";
 import { LONG_GUN_CARBINE_SOURCE } from "./LONG_GUN_CARBINE_SOURCE";
@@ -20,7 +21,7 @@ export const LONG_GUN_BANDS: Readonly<
     AutoMovieArchetypeLongGun.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeLongGun.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeLongGun.Dimension, IAutoMovieModelBand>
       >
     >
   >

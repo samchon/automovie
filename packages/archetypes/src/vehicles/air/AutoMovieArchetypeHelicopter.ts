@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HELICOPTER_BANDS } from "../../internal/helicopter-geometry/HELICOPTER_BANDS";
 import { HELICOPTER_UNITS } from "../../internal/helicopter-geometry/HELICOPTER_UNITS";
 import { createHelicopter } from "../../internal/helicopter-geometry/createHelicopter";
@@ -65,6 +67,6 @@ export namespace AutoMovieArchetypeHelicopter {
     HELICOPTER_UNITS;
 
   /** The R44 II's dimensions and mass band, with their sources. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     HELICOPTER_BANDS;
 }

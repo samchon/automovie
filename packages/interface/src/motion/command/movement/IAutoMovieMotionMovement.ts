@@ -1,11 +1,14 @@
 import type { IAutoMovieMotionMovementClothFollow } from "./IAutoMovieMotionMovementClothFollow";
+import type { IAutoMovieMotionMovementDrawn } from "./IAutoMovieMotionMovementDrawn";
 import type { IAutoMovieMotionMovementEntity } from "./IAutoMovieMotionMovementEntity";
 import type { IAutoMovieMotionMovementFluid } from "./IAutoMovieMotionMovementFluid";
 import type { IAutoMovieMotionMovementGroup } from "./IAutoMovieMotionMovementGroup";
+import type { IAutoMovieMotionMovementHitch } from "./IAutoMovieMotionMovementHitch";
 import type { IAutoMovieMotionMovementLegged } from "./IAutoMovieMotionMovementLegged";
 import type { IAutoMovieMotionMovementLeggedPose } from "./IAutoMovieMotionMovementLeggedPose";
 import type { IAutoMovieMotionMovementLine } from "./IAutoMovieMotionMovementLine";
 import type { IAutoMovieMotionMovementMate } from "./IAutoMovieMotionMovementMate";
+import type { IAutoMovieMotionMovementRecurring } from "./IAutoMovieMotionMovementRecurring";
 import type { IAutoMovieMotionMovementRigid } from "./IAutoMovieMotionMovementRigid";
 import type { IAutoMovieMotionMovementSurface } from "./IAutoMovieMotionMovementSurface";
 import type { IAutoMovieMotionMovementVehicle } from "./IAutoMovieMotionMovementVehicle";
@@ -16,13 +19,16 @@ import type { IAutoMovieMotionMovementVehicle } from "./IAutoMovieMotionMovement
  */
 export type IAutoMovieMotionMovement =
   | IAutoMovieMotionMovementClothFollow
+  | IAutoMovieMotionMovementDrawn
   | IAutoMovieMotionMovementEntity
   | IAutoMovieMotionMovementFluid
   | IAutoMovieMotionMovementGroup
+  | IAutoMovieMotionMovementHitch
   | IAutoMovieMotionMovementLegged
   | IAutoMovieMotionMovementLeggedPose
   | IAutoMovieMotionMovementLine
   | IAutoMovieMotionMovementMate
+  | IAutoMovieMotionMovementRecurring
   | IAutoMovieMotionMovementRigid
   | IAutoMovieMotionMovementSurface
   | IAutoMovieMotionMovementVehicle;

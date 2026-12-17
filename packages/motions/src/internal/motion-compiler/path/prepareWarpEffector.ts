@@ -33,6 +33,7 @@ import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { TOLERANCE } from "../../limb-chain-placement/refine-human-limb-socket-contact/TOLERANCE";
 import { prepareLayPreparedLimb } from "../../prepared-track-sampling/prepareLayPreparedLimb";
 import type { HumanFittedKeyProbe } from "../../prepared-tracks/HumanFittedKeyProbe";
 import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
@@ -45,7 +46,6 @@ import { prepareHumanBeneathProjection } from "../../reference-frames/prepareHum
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import type { IWarpSample } from "./IWarpSample";
 import type { IWarpWindow } from "./IWarpWindow";
-import { WARP_FIT } from "./WARP_FIT";
 import { admitWarpWindow } from "./admitWarpWindow";
 import { prepareWarpLimbKey } from "./prepareWarpLimbKey";
 import { prepareWarpMovement } from "./prepareWarpMovement";
@@ -252,7 +252,7 @@ export function prepareWarpEffector<Instant extends string>(
       under,
       moved,
       // Half the film tolerance is left to the curve between the keys.
-      t === land ? WARP_FIT.tolerance : AutoMovieCoreFilmTolerance.REFINEMENT / 2,
+      t === land ? TOLERANCE : AutoMovieCoreFilmTolerance.REFINEMENT / 2,
       t === end || (rests && t === start) ? "stop" : "pass",
     );
   }

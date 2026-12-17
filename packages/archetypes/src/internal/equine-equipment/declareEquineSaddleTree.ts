@@ -1,0 +1,186 @@
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelElement,
+  IAutoMovieModelPoint,
+} from "@automovie/interface";
+
+import { declareBars } from "../vehicle-structures/declareBars";
+import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
+import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
+import { EQUINE_SADDLE_TREE_CHANNEL } from "./EQUINE_SADDLE_TREE_CHANNEL";
+import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
+import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
+import { EQUINE_SADDLE_WEIGHT } from "./EQUINE_SADDLE_WEIGHT";
+import type { IEquineTackForm } from "./IEquineTackForm";
+import type { IEquineTackProps } from "./IEquineTackProps";
+
+/**
+ * One coarse connected riding saddle.
+ *
+ * A flat deck bears the sit bones and meets a narrowing forward twist and
+ * raised ends (EP2275382A2, description of the saddle tree). L'Arçonnerie
+ * Française's jumping and dressage trees both publish 260 mm broad and 125 mm
+ * twist widths; Stübben publishes a 50 mm jumping panel gap. Half of the shell's
+ * thickness forms the deck and the other half clears the spine between the
+ * panels, whose undersides lie flat against the barrel.
+ *
+ * @param bar The stirrup bars ahead of the trunk's middle, metres.
+ * @param trick Whether the pommel is as wide as a trick saddle's outer grips.
+ */
+export function declareEquineSaddleTree(
+  { d, back, saddle }: IEquineTackProps,
+  bar: number,
+  trick: boolean,
+): IEquineTackForm {
+  const { deck, gripRadius, gripHalf, gripRise } = EQUINE_SADDLE_TREE_STOCK;
+  const top: number = back + deck;
+  const bottom: number = top - deck / 2;
+  const rear: number = saddle - d.seatSize / 2;
+  const front: number = saddle + d.seatSize / 2;
+  const ramp: number = gripRise + gripRadius;
+  const broad: number = EQUINE_SADDLE_TREE_WIDTHS.broad / 2;
+  const waist: number = EQUINE_SADDLE_TREE_WIDTHS.twist / 2;
+  const panBack: ISection = { z: rear + ramp, half: broad, top };
+  const panFront: ISection = { z: bar - ramp, half: broad, top };
+  const twist: ISection = { z: bar, half: waist, top };
+  const pommel: ISection = { z: front - ramp, half: waist, top };
+  const leather = { color: "#4a3324" } as const;
+
+  const cornersOf = ({ z, half, top: y }: ISection): IAutoMovieModelPoint[] =>
+    [-half, half].flatMap((x) => [
+      { x, y: bottom, z },
+      { x, y, z },
+    ]);
+  const join = (
+    id: string,
+    a: ISection,
+    b: ISection,
+  ): IAutoMovieModelElement => ({
+    id,
+    ...leather,
+    share: 0,
+    shape: { type: "convex", points: [...cornersOf(a), ...cornersOf(b)] },
+  });
+
+  // A panel's underside is the plane that touches the barrel straight under the
+  // middle of the twist's panel.
+  const inner: number = EQUINE_SADDLE_TREE_CHANNEL / 2;
+  const middle: number = (inner + waist) / 2;
+  const panel = (
+    id: string,
+    a: ISection,
+    b: ISection,
+  ): IAutoMovieModelElement[] =>
+    EQUINE_HARNESS_SIDES.map(([side, sign]) => ({
+      id: `saddle-panel-${id}-${side}`,
+      ...leather,
+      share: 0,
+      shape: {
+        type: "convex",
+        points: [a, b].flatMap(({ z, half }) => {
+          const under = (x: number): IAutoMovieModelAnchor => ({
+            part: null,
+            offset: { x: sign * x, y: bottom, z },
+          });
+          const toward = { x: 0, y: -1, z: 0 };
+          const plane: IAutoMovieModelAnchor = {
+            part: "trunk",
+            cast: { from: under(middle), toward },
+          };
+          return [inner, half].flatMap((x): IAutoMovieModelPoint[] => [
+            under(x),
+            {
+              part: null,
+              cast: { from: under(x), toward, stop: { plane } },
+            },
+          ]);
+        }),
+      },
+    }));
+
+  const grips = [
+    ["pommel", front],
+    ["cantle", rear],
+  ] as const;
+  return {
+    parts: [
+      {
+        id: "saddle",
+        ...leather,
+        mass: EQUINE_SADDLE_WEIGHT,
+        shape: {
+          type: "box",
+          width: 2 * broad,
+          height: top - bottom,
+          depth: panFront.z - panBack.z,
+        },
+      },
+      join("saddle-twist", panFront, twist),
+      join("saddle-waist", twist, pommel),
+      join("saddle-pommel", pommel, {
+        z: front,
+        half: trick ? EQUINE_SADDLE_SEAT_WIDTH / 2 : waist,
+        top: top + gripRise,
+      }),
+      join(
+        "saddle-cantle",
+        { z: rear, half: gripHalf, top: top + gripRise },
+        panBack,
+      ),
+      ...panel("pan", panBack, panFront),
+      ...panel("waist", panFront, twist),
+      ...declareBars(
+        grips.map(([id, z]) => ({
+          id,
+          ...leather,
+          share: 0,
+          radius: gripRadius,
+          from: { part: null, offset: { x: -gripHalf, y: top + gripRise, z } },
+          to: { part: null, offset: { x: gripHalf, y: top + gripRise, z } },
+        })),
+      ),
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: top, z: panBack.z } },
+        child: { part: "saddle", align: { y: "max", z: "min" } },
+      },
+    ],
+    sites: [
+      {
+        id: "seat",
+        kind: "seat",
+        at: { part: "saddle", align: { y: "max", z: "max" } },
+        depth: panFront.z - panBack.z,
+        width: 2 * broad,
+        astride: true,
+        mount: "left",
+        footrests: { left: "leftStirrup", right: "rightStirrup" },
+      },
+      ...grips.map(
+        ([id, z]) =>
+          ({
+            id,
+            kind: "handle",
+            symmetry: "none",
+            at: { part: null, offset: { y: top + gripRise, z } },
+            grip: "power",
+            aperture: 2 * gripRadius,
+            length: 2 * gripHalf,
+          }) as const,
+      ),
+    ],
+  };
+}
+
+/** One cross-section of the shell, metres. */
+interface ISection {
+  /** Ahead of the trunk's middle. */
+  z: number;
+
+  /** Half its width. */
+  half: number;
+
+  /** Height of its top. */
+  top: number;
+}

@@ -212,7 +212,6 @@ describe("prepared skin archive", (): void => {
     assert.deepEqual(copy.restBones, prepared.restBones);
     assert.deepEqual(copy.jaw, prepared.jaw);
     assert.deepEqual(copy.tongueMotions, prepared.tongueMotions);
-    assert.deepEqual(copy.discardedWeightStats, prepared.discardedWeightStats);
     assert.deepEqual(copy.mouth, prepared.mouth);
     assert.deepEqual(copy.constructionDiagnostics, prepared.constructionDiagnostics);
     assert.deepEqual(copy.pieceDiagnostics, prepared.pieceDiagnostics);
@@ -346,12 +345,9 @@ describe("prepared skin archive", (): void => {
     moved.get("eye")!.origin[0] += 1;
     assert.notEqual(Skin.identity(mesh, moved, options), identity);
     for (const change of [
-      { method: "linear" as const },
       { revision: "changed" },
       { skeletonId: "another" },
-      { correctives: false },
       { contact: false },
-      { bodyRig: true },
       { mouth: { ...options.mouth, width: options.mouth.width + 1 } },
       {
         mouth: {

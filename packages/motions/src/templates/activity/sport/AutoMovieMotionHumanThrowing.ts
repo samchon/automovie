@@ -146,14 +146,16 @@ export namespace AutoMovieMotionHumanThrowing {
 
   /**
    * Throw what the hand holds, or a prop from the working point of a held
-   * implement, at a target from planted feet.
+   * implement, at a target.
    *
    * The style sets where the hand releases, the release angle and the time to
    * release, each varied by the thrower's skill and the take. The release speed
    * follows from the target, so a farther target is a faster throw. With
    * `implement`, the hand keeps the implement and the separate `prop` leaves
-   * from its point. An empty hand mimes the throw. The `windmill` style swings
-   * the arm through one whole circle first, at one pace for every thrower.
+   * from its point. An empty hand mimes the throw. Both feet stay planted, except
+   * in the `windmill` style. There the arm swings through one whole circle while
+   * the thrower strides forward and drags the other foot after, at one pace for
+   * every thrower.
    *
    * @param context The thrower, the target and the throw's options.
    * @returns The throw, `release` decisive.

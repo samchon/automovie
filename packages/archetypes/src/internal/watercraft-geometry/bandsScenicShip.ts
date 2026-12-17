@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeScenicShip } from "../../vehicles/water/AutoMovieArchetypeScenicShip";
 import type { IScenicShipProfile } from "./IScenicShipProfile";
 
@@ -9,7 +10,7 @@ import type { IScenicShipProfile } from "./IScenicShipProfile";
  */
 export function bandsScenicShip(
   profile: IScenicShipProfile,
-): Record<AutoMovieArchetypeScenicShip.Dimension, IAutoMovieArchetypeBand> {
+): Record<AutoMovieArchetypeScenicShip.Dimension, IAutoMovieModelBand> {
   const [length, beam, draft, freeboard, mass]: (typeof profile)["dimensions"] =
     profile.dimensions;
   return {

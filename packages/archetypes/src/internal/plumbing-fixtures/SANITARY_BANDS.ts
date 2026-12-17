@@ -1,8 +1,8 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSanitary } from "../../architecture/interior/AutoMovieArchetypeSanitary";
-import "../../architecture/interior/AutoMovieArchetypeTap";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SANITARY_ADA } from "./SANITARY_ADA";
 import { SANITARY_BATH } from "./SANITARY_BATH";
 import { SANITARY_HIGHLINE } from "./SANITARY_HIGHLINE";
@@ -10,16 +10,12 @@ import { SANITARY_KINGSTON } from "./SANITARY_KINGSTON";
 import { SANITARY_PRINCETON } from "./SANITARY_PRINCETON";
 import { SANITARY_TAP } from "./SANITARY_TAP";
 
-/**
- * The band of each free dimension of createSanitary, by kind.
- */
+/** The band of each free dimension, by kind. */
 export const SANITARY_BANDS: Readonly<
   Record<
     AutoMovieArchetypeSanitary.Kind,
     Readonly<
-      Partial<
-        Record<AutoMovieArchetypeSanitary.Dimension, IAutoMovieArchetypeBand>
-      >
+      Partial<Record<AutoMovieArchetypeSanitary.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

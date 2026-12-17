@@ -50,10 +50,7 @@ export namespace AutoMovieArchetypeDeer {
    * complete mass.
    */
   export interface IParams extends IcreateCohortQuadrupedParams {
-    /**
-     * Fix male4+ or female2+; seeded omission draws adults and equipment must
-     * fit the whole unfixed palette.
-     */
+    /** Fix male4+ or female2+; seeded omission draws between them. */
     cohort?: DeerCohortsName;
 
     /** Optional complete kilograms; the bare cohort mean when absent. */

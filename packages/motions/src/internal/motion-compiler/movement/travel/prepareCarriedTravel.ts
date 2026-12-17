@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieAngleRange,
   IAutoMovieMotionTravelHeld,
   IAutoMovieMotionTravelPlanted,
   IAutoMovieMotionTravelRotors,
@@ -9,6 +10,7 @@ import type { MovementResult } from "../MovementResult";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementMove } from "./IMovementMove";
 import type { IMovementTravel } from "./IMovementTravel";
+import { prepareMovementReach } from "./prepareMovementReach";
 import type { IMovementRig } from "./prepareMovementRig";
 
 /**
@@ -50,8 +52,8 @@ export function prepareCarriedTravel(
         ...span,
         link,
         path,
-        range: { minimum: value, maximum: value },
         at: (): number => value,
+        reach: (): IAutoMovieAngleRange => ({ min: value, max: value }),
       });
     }
     case "planted": {
@@ -64,8 +66,11 @@ export function prepareCarriedTravel(
         ...span,
         link,
         path,
-        range: { minimum: 0, maximum: compression.greatest },
         at: compression.at,
+        reach: prepareMovementReach.within(compression.at, {
+          min: 0,
+          max: compression.greatest,
+        }),
       });
     }
     case "rotors": {
@@ -76,13 +81,13 @@ export function prepareCarriedTravel(
         const at: string = `${path}.rotors[${i}].link`;
         const sign = rig.sign(link, { x: 0, y: 1, z: 0 }, at);
         if (!sign.success) return sign;
-        const { value }: typeof sign = sign;
+        const turn = (t: number): number => sign.value * blades(t)[i]!;
         moves.push({
           ...span,
           link,
           path: at,
-          range: null,
-          at: (t: number): number => value * blades(t)[i]!,
+          at: turn,
+          reach: prepareMovementReach.within(turn, { min: -Infinity, max: Infinity }),
         });
       }
       return { success: true, value: { moves } };

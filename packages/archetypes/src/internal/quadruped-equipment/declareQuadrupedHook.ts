@@ -13,29 +13,30 @@ import { QUADRUPED_EQUIPMENT_METAL } from "./QUADRUPED_EQUIPMENT_METAL";
  * @param name Prefix of the bars' ids.
  * @param id The contact's id.
  * @param hook The hook's authored dimensions.
- * @param from The frame's bar the link leaves.
- * @param at Middle of the hook's lower bar, metres in the model's axes.
+ * @param from The frame's bar the link leaves, from its middle.
+ * @param at Middle of the hook's lower bar from there, metres in the model's
+ *   axes.
  */
 export function declareQuadrupedHook(
   name: string,
   id: AutoMovieArchetypeQuadrupedEquipment.Affordance,
   hook: Readonly<AutoMovieArchetypeQuadrupedEquipment.IHook>,
-  from: IAutoMovieModelAnchor,
-  at: Readonly<{ x: number; y: number; z: number }>,
+  from: string,
+  at: Readonly<{ x?: number; z?: number }>,
 ): IQuadrupedFragment<AutoMovieArchetypeQuadrupedEquipment.Affordance> {
   const { radius } = hook;
   const half: number = hook.opening / 2 + radius;
   const look = { radius, color: QUADRUPED_EQUIPMENT_METAL };
   const base: string = `${name}-base`;
+  const endOf = (z: number): IAutoMovieModelAnchor => ({
+    part: from,
+    axes: "model",
+    offset: { ...at, z: (at.z ?? 0) + z },
+  });
   return {
     parts: declareBars([
-      { ...look, id: `${name}-link`, from, to: { part: base } },
-      {
-        ...look,
-        id: base,
-        from: { part: null, offset: { ...at, z: at.z - half } },
-        to: { part: null, offset: { ...at, z: at.z + half } },
-      },
+      { ...look, id: `${name}-link`, from: { part: from }, to: { part: base } },
+      { ...look, id: base, from: endOf(-half), to: endOf(half) },
       ...([-1, 1] as const).map((end) => {
         const foot: IAutoMovieModelAnchor = {
           part: base,

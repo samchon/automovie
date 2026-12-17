@@ -79,7 +79,6 @@ export function buildHumanDressedMatrix(
     layers.push(appearance);
     appearance.apply(
       author === undefined ? pilot!.choice : author.appearance,
-      "cards",
     );
     const lashes: IHumanLashMount = mounts.lashes(
       prepared,

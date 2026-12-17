@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTargetProportional } from "../../frame/IAutoMovieMotionFrameTargetProportional";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
+import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
@@ -88,12 +89,13 @@ export namespace IAutoMovieMotionHumanTrunk {
 
     /**
      * The stated lean at the influence's full weight, degrees; positive; with
-     * `toward`. Absent with `toward` and `shift`, the hips travel along `toward`
-     * with the trunk upright, a weight shift over planted feet.
+     * `toward`. A quantity is read at the performer's skill. Absent with `toward`
+     * and `shift`, the hips travel along `toward` with the trunk upright, a weight
+     * shift over planted feet.
      *
      * @exclusiveMinimum 0
      */
-    angle?: number | IForceAngle;
+    angle?: number | IForceAngle | IAutoMovieMotionHumanQuantity;
 
     /**
      * Goals the lean keeps within reach: a hand within its margin of the arm's
@@ -111,10 +113,12 @@ export namespace IAutoMovieMotionHumanTrunk {
 
     /**
      * How far the hips travel over the floor along the lean's direction at the
-     * influence's full weight, metres; negative travels against it. None when
-     * absent.
+     * influence's full weight, metres or shares of the performer's measures;
+     * negative travels against it. None when absent.
      */
-    shift?: number;
+    shift?:
+      | number
+      | Omit<IAutoMovieMotionFrameTargetProportional.IDistance, "from">;
 
     /**
      * The instant the movement this lean prepares opens (a reach, a throw, a
@@ -215,6 +219,12 @@ export namespace IAutoMovieMotionHumanTrunk {
 
     /** How far the trunk turns. */
     by: IAutoMovieMotionHumanTrunk.ITurnAmount;
+
+    /**
+     * What turns: the spine alone, or the whole body above the hip joints over
+     * the planted feet (`hips`). `spine` when absent.
+     */
+    share?: "spine" | "hips";
 
     /**
      * Whether the neck and head take back the turn within their ranges, half

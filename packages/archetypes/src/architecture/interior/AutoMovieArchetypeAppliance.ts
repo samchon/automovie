@@ -1,9 +1,9 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { APPLIANCE_BANDS } from "../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
-import { createApplianceArchetype } from "../../internal/mounted-fixtures/createApplianceArchetype";
-import { fixtureDrawAppliance } from "../../internal/mounted-fixtures/fixtureDrawAppliance";
+import { APPLIANCE_UNITS } from "../../internal/cabinet-and-appliance/APPLIANCE_UNITS";
+import { createApplianceArchetype } from "../../internal/cabinet-and-appliance/createApplianceArchetype";
 import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
 import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
@@ -19,7 +19,6 @@ export namespace AutoMovieArchetypeAppliance {
    * @param seed The seed used by the selected producer under the original draw
    *   key.
    * @returns The admitted fixture or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeAppliance.IParams,
@@ -100,9 +99,8 @@ export namespace AutoMovieArchetypeAppliance {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = fixtureDrawAppliance;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    APPLIANCE_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -118,7 +116,7 @@ export namespace AutoMovieArchetypeAppliance {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = APPLIANCE_BANDS;
 
   /** The fixed producer of each saved kind. */

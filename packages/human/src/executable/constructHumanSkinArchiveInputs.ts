@@ -144,12 +144,7 @@ export function constructHumanSkinArchiveInputs(
       revision: spec.revision,
       ...(spec.jaw === undefined ? {} : { jaw: spec.jaw }),
       ...(spec.skeletonId === undefined ? {} : { skeletonId: spec.skeletonId }),
-      ...(spec.method === undefined ? {} : { method: spec.method }),
-      ...(spec.correctives === undefined
-        ? {}
-        : { correctives: spec.correctives }),
       ...(spec.contact === undefined ? {} : { contact: spec.contact }),
-      ...(spec.bodyRig === undefined ? {} : { bodyRig: spec.bodyRig }),
       ...(phase === undefined
         ? {}
         : { onContactProgress: (part: string): void => phase(`contact.${part}`) }),

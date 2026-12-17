@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { prepareThroughRoot } from "./prepareThroughRoot";
 
 /**
@@ -103,7 +104,7 @@ export function prepareHingedTwistStart(
       const m12: number = x.w * y.w + alongX * alongY;
       if (Math.hypot(2 * m12, m11 - m22) <= 1e-12) return null;
       const half: number = Math.atan2(2 * m12, m11 - m22) / 2;
-      return ((((2 * half * 180) / Math.PI) % 360) + 360) % 360;
+      return positiveModulo((2 * half * 180) / Math.PI, 360);
     };
   };
 }

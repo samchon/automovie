@@ -6,6 +6,7 @@ import type {
 import { add } from "../../curve/engineCurveMath64/add";
 import { scale } from "../../curve/engineCurveMath64/scale";
 import { sub } from "../../curve/engineCurveMath64/sub";
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { locateSpan } from "../../sorted-search/locateSpan";
 
 /**
@@ -17,7 +18,7 @@ export function at(
   c: IAutoMovieContourLoftCurves64.ICurve,
   phase: number,
 ): AutoMovieVector3Tuple {
-  const target: number = (((phase % 1) + 1) % 1) * c.length;
+  const target: number = positiveModulo(phase, 1) * c.length;
   const lo: number = locateSpan(c.cumulative, target, c.points.length);
   const width: number = c.cumulative[lo + 1] - c.cumulative[lo];
   const t: number = width > 0 ? (target - c.cumulative[lo]) / width : 0;

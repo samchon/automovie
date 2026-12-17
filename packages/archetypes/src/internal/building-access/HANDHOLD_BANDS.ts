@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHandhold } from "../../architecture/structure/AutoMovieArchetypeHandhold";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HANDHOLD_SHARED } from "./HANDHOLD_SHARED";
 
 /** The band of each free dimension, by kind. */
@@ -8,7 +9,7 @@ export const HANDHOLD_BANDS: Readonly<
   Record<
     AutoMovieArchetypeHandhold.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeHandhold.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeHandhold.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

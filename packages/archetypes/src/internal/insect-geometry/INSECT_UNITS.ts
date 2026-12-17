@@ -1,9 +1,10 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeInsect } from "../../animals/wildlife/AutoMovieArchetypeInsect";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** The unit of each insect dimension. */
 export const INSECT_UNITS: Readonly<
-  Record<AutoMovieArchetypeInsect.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeInsect.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   mass: "kg",

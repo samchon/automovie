@@ -166,9 +166,9 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   /** A held wrench driving another prop's hinge. */
   export interface IFastenerTurn extends IWheelStroke {
     /** The held tool and its mating site. */
-    wrench: Required<IAutoMovieMotionFrameTargetSite>;
+    wrench: IAutoMovieMotionFrameTargetSite & { entity: string };
     /** The driven fastener's contact. */
-    fastener: Required<IAutoMovieMotionFrameTargetSite>;
+    fastener: IAutoMovieMotionFrameTargetSite & { entity: string };
     /** The hand holding the wrench. */
     side: AutoMovieHumanSide;
     /** Straight clearance outside the fastener's contact, metres. */
@@ -178,7 +178,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   /** A free hand moving the jack's live handle. */
   export interface IJackCrank extends IWheelStroke {
     /** The handle that rides the jack's hinge. */
-    handle: Required<IAutoMovieMotionFrameTargetSite>;
+    handle: IAutoMovieMotionFrameTargetSite & { entity: string };
     /** The free hand. */
     side: AutoMovieHumanSide;
   }
@@ -186,9 +186,9 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   /** One bilateral withdrawal and installation of a wheel. */
   export interface IWheelReseat {
     /** The hub's receiving site, with +Y along the outward axle. */
-    hub: Required<IAutoMovieMotionFrameTargetSite>;
+    hub: IAutoMovieMotionFrameTargetSite & { entity: string };
     /** The wheel's mating site, held by the lead hand as the act begins. */
-    wheel: Required<IAutoMovieMotionFrameTargetSite>;
+    wheel: IAutoMovieMotionFrameTargetSite & { entity: string };
     /** The hand that keeps custody while the wheel travels. */
     lead: AutoMovieHumanSide;
     /** The wheel's site held by the other hand. */
@@ -232,9 +232,9 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     /** The wrench's mating site and pickup grip. */
     wrench: IWheelServiceWrench;
     /** The fastener's hinge-mounted contact. */
-    fastener: Required<IAutoMovieMotionFrameTargetSite>;
+    fastener: IAutoMovieMotionFrameTargetSite & { entity: string };
     /** The handle that works the jack. */
-    jack: Required<IAutoMovieMotionFrameTargetSite>;
+    jack: IAutoMovieMotionFrameTargetSite & { entity: string };
     /** Staged kneeling base, retained for the work. */
     kneel: Omit<IAutoMovieMotionHumanKneel.IParams, "rise">;
     /** Authored arrivals when the jack and wheel need separate kneeling stations. */
@@ -803,7 +803,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
 
   /** The held wrench, its bite site and its storage place. */
   interface IWheelServiceWrench {
-    site: Required<IAutoMovieMotionFrameTargetSite>;
+    site: IAutoMovieMotionFrameTargetSite & { entity: string };
     grip: string;
     rest: Omit<IAutoMovieMotionHumanPutDownWorld, "type" | "prop" | "hand">;
   }

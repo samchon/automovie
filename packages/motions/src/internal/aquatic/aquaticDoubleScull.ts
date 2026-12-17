@@ -11,7 +11,7 @@ export function aquaticDoubleScull<Instant extends string>(
     crew: AutoMovieMotionHumanAquaticCrew.prepareScull(props),
     cues: [
       { label: "catch", of: hull, event: "catch", index: stroke },
-      { label: "extraction", of: hull, event: "extraction", index: stroke },
+      { label: "extraction", of: hull, event: "extract", index: stroke },
       { label: "nextCatch", of: hull, event: "catch", index: stroke + 1 },
     ],
   };

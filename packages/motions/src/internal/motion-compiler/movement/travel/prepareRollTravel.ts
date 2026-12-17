@@ -1,5 +1,6 @@
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  IAutoMovieAngleRange,
   IAutoMovieJoint,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionTravelRoll,
@@ -10,6 +11,8 @@ import type { MovementResult } from "../MovementResult";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementMove } from "./IMovementMove";
 import type { IMovementTravel } from "./IMovementTravel";
+import { prepareMovementReach } from "./prepareMovementReach";
+import { type IMovementReader, prepareMovementReader } from "./prepareMovementReader";
 import type { IMovementRig } from "./prepareMovementRig";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -25,7 +28,6 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * @param rig The moved entity's joints.
  * @param instants The cues published by the other travels.
  * @param slides The prepared moves of the slide, in film order.
- * @param value The slide's value at a film second.
  * @returns The wheels' moves, or a finding for a slide that never moves, a wheel
  *   that cannot turn along it or a cue no travel publishes.
  */
@@ -35,8 +37,7 @@ export function prepareRollTravel(
   rig: IMovementRig,
   instants: readonly IAutoMovieMotionEntityPlan.IInstant[],
   slides: readonly IMovementMove[],
-  value: (t: number) => number,
-): MovementResult<IMovementTravel> {
+):MovementResult<IMovementTravel> {
   const { links, diameter, along, start }: IAutoMovieMotionTravelRoll = travel;
   const slide = rig.joint(along, ["prismatic"], `${path}.along`);
   if (!slide.success) return slide;
@@ -77,14 +78,8 @@ export function prepareRollTravel(
       null,
     );
   const way: IAutoMovieVector3 = axis(along, slide.value.axis);
+  const { at: value, reach }: IMovementReader = prepareMovementReader(slides);
   const opening: number = value(begin);
-  /** Metres the slide can stand from where the wheels begin. */
-  const reach: IMovementMove["range"] = slides.some(({ range }) => range === null)
-    ? null
-    : {
-        minimum: Math.min(...slides.map(({ range }) => range!.minimum)) - opening,
-        maximum: Math.max(...slides.map(({ range }) => range!.maximum)) - opening,
-      };
   const moves: IMovementMove[] = [];
   for (const [i, link] of links.entries()) {
     const place: string = `${path}.links[${i}]`;
@@ -118,13 +113,17 @@ export function prepareRollTravel(
       start: begin,
       end: Math.max(begin, last.end),
       settled: Math.max(begin, last.settled),
-      range: reach === null
-        ? null
-        : {
-            minimum: Math.min(0, turn * reach.minimum, turn * reach.maximum),
-            maximum: Math.max(0, turn * reach.minimum, turn * reach.maximum),
-          },
       at: (t: number): number => (t <= begin ? 0 : turn * (value(t) - opening)),
+      reach: (from: number, to: number): IAutoMovieAngleRange => {
+        const { min, max }: IAutoMovieAngleRange = reach(
+          Math.max(from, begin),
+          Math.max(to, begin),
+        );
+        // A wheel square to the slide never turns, however far that runs.
+        return turn === 0
+          ? { min: 0, max: 0 }
+          : prepareMovementReach.hull([turn * (min - opening), turn * (max - opening)]);
+      },
     });
   }
   return { success: true, value: { moves } };

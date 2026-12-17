@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
 
 /** Each dimension's unit. */
 export const SIEGE_ENGINE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeSiegeEngine.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeSiegeEngine.Dimension, AutoMovieModelUnit>
 > = {
   armLength: "m",
   shortArm: "m",

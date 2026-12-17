@@ -4,9 +4,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
 
-import { sourced } from "./source-human-layers/sourced";
-
-/** Tag authored whole-film, value, and factory layers in declaration order. */
+/** List each performer's declared layers in declaration order. */
 export function sourceHumanLayers(
   layers: IAutoMovieMotionHumanPerformance.IInput["layers"],
 ): IAutoMovieMotionHumanPerformanceState.ILayersOf[] {
@@ -18,10 +16,8 @@ export function sourceHumanLayers(
       subject,
       layers: given.map(
         (
-          input: IAutoMovieMotionHumanLayer.IInput,
-        ): IAutoMovieMotionHumanPerformanceState.ILayerState => ({
-          source: sourced(input),
-        }),
+          source: IAutoMovieMotionHumanLayer.IInput,
+        ): IAutoMovieMotionHumanPerformanceState.ILayerState => ({ source }),
       ),
     }),
   );

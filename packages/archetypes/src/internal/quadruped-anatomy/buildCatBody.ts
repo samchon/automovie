@@ -45,7 +45,8 @@ export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IBody {
         tailRadius: 0.04,
         tailDock: 0.55,
         inset: 0.32,
-        forePitch: [-23, 11, -10, 8],
+        // The shoulder joint this stance reaches lies inside the trunk.
+        forePitch: [-31.134, 18.731, -10, 8],
         hindPitch: [38, -38, 13, 8],
         barRadii: [0.072, 0.05, 0.036, 0.047],
       },
@@ -54,6 +55,7 @@ export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IBody {
   );
   return {
     ...body,
+    neck: { ...body.neck, blend: 0.028 / height },
     head: {
       ...body.head,
       ears: {

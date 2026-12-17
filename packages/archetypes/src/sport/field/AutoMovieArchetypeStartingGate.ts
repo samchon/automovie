@@ -1,8 +1,7 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { STARTING_GATE_ESTIMATE_SOURCE } from "../../internal/field-and-court/STARTING_GATE_ESTIMATE_SOURCE";
 import { createStartingGateArchetype } from "../../internal/track-apparatus/createStartingGateArchetype";
 
@@ -86,7 +85,7 @@ export namespace AutoMovieArchetypeStartingGate {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = {
     stalls: "",
     pitch: "m",

@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeShot } from "../../sport/equipment/AutoMovieArchetypeShot";
 import { SHOT_RULE_SOURCE } from "./SHOT_RULE_SOURCE";
 
@@ -7,7 +8,7 @@ import { SHOT_RULE_SOURCE } from "./SHOT_RULE_SOURCE";
 export const SHOT_BANDS: Readonly<
   Record<
     AutoMovieArchetypeShot.Kind,
-    Readonly<Record<AutoMovieArchetypeShot.Dimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypeShot.Dimension, IAutoMovieModelBand>>
   >
 > = {
   men: {

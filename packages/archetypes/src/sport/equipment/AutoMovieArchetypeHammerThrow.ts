@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HAMMER_THROW_BANDS } from "../../internal/sport-implements/HAMMER_THROW_BANDS";
 import { HAMMER_THROW_HANDLE } from "../../internal/sport-implements/HAMMER_THROW_HANDLE";
 import { HAMMER_THROW_HANDLE_WIDTH } from "../../internal/sport-implements/HAMMER_THROW_HANDLE_WIDTH";
@@ -61,12 +61,12 @@ export namespace AutoMovieArchetypeHammerThrow {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = HAMMER_THROW_UNITS;
 
   /** The band of each free dimension, by category. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = HAMMER_THROW_BANDS;
 
   /**

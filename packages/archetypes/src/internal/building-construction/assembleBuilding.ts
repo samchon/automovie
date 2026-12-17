@@ -1,10 +1,12 @@
-import { AutoMovieCoreBuiltEnvironmentWorkflow } from "@automovie/core";
+import {
+  AutoMovieCoreBuiltEnvironmentWorkflow,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BUILDING_ROOT } from "./BUILDING_ROOT";
 import type { IBuildingAssembly } from "./IBuildingAssembly";
 import type { IBuildingPlansPlan } from "./IBuildingPlansPlan";
@@ -122,12 +124,12 @@ export function assembleBuilding(
       warnings.push(...(placed.warnings ?? []));
       if (!placed.success) return { ...placed, warnings };
       assembly.anchors[`stairs/${stair.id}/from`] =
-        AutoMovieArchetypeFrame.compose(
+        AutoMovieCoreTransform.compose(
           context.frame,
           buildingFrame(stair.endpoints[0]),
         );
       assembly.anchors[`stairs/${stair.id}/to`] =
-        AutoMovieArchetypeFrame.compose(
+        AutoMovieCoreTransform.compose(
           context.frame,
           buildingFrame(stair.endpoints[1]),
         );

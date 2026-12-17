@@ -47,6 +47,7 @@ export type * from "./IAutoMovieMotionHumanQuantityChoice";
 export type * from "./IAutoMovieMotionHumanQuantityFault";
 export type * from "./IAutoMovieMotionHumanQuantityReaction";
 export type * from "./IAutoMovieMotionHumanQuantityScattered";
+export type * from "./IAutoMovieMotionHumanTravelLoad";
 export type * from "./IAutoMovieMotionHumanVariation";
 export type * from "./IAutoMovieMotionHumanVariationPlace";
 export type * from "./IAutoMovieMotionHumanVariationProfile";

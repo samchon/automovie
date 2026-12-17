@@ -1,8 +1,6 @@
 /** Why a public operation has no standalone entity take. */
 export const UNSTAGED_ENTITY_LAWS: Readonly<Record<string, string>> = {
-  "AutoMovieMotionArcheryFlight.prepare": "Binds closed-form ballistic arrow flight and target-hit embedding to an explicit release velocity and target geometry.",
-  "AutoMovieMotionArcheryFlight.prepareTrajectory": "Prepares the unbound closed-form ballistic arrow trajectory reader consumed by AutoMovieMotionArcheryFlight.prepare.",
-  "AutoMovieMotionArcheryFlight.solveAim": "Solves a single launch velocity and flight time vector for a moving-mount ballistic shot without moving an entity.",
+  "AutoMovieMotionArcheryFlight.prepare": "Needs the release of an archer's shot and the target it strikes.",
   "AutoMovieMotionCannon.recoil": "Runs a fired gun's carriage back and up to battery again, from the mass and speed of its shot.",
   "AutoMovieMotionCannon.shot": "Sends a round shot out of a gun that AutoMovieMotionCannon.recoil moves, bounding over level ground.",
   "AutoMovieMotionCompiler.compile": "Builds the reusable program that the ox-cart study binds to its animals and carts. The draft law supplies the movement.",
@@ -37,8 +35,6 @@ export const UNSTAGED_ENTITY_LAWS: Readonly<Record<string, string>> = {
   "AutoMovieMotionCrab.alternatingTetrapod": "There is no stock crab with leg bindings.",
   "AutoMovieMotionCrab.metachronal": "There is no stock crab with leg bindings.",
   "AutoMovieMotionFrog.hop": "There is no stock frog with jump and landing effectors.",
-  "AutoMovieMotionGarmentClosures.prepare": "Binding the fasteners produces no motion. Operating them needs hand and brace contacts on paired panel vertices, which the rigid stage jacket lacks.",
-  "AutoMovieMotionGarmentDressing.prepare": "Checks custody and cuff passage on an existing material trajectory. The rigid jacket study has no sewn cuff particles or material velocities.",
   "AutoMovieMotionInvertebrate.insectTripod": "The stock bee has wing hinges but has no leg effectors for the stride clock.",
   "AutoMovieMotionInvertebrate.myriapodTravel": "There is no stock myriapod with a segmented body and leg bindings.",
   "AutoMovieMotionInvertebrate.spiderTetrapod": "There is no stock spider with leg bindings.",

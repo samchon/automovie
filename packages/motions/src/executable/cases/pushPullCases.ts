@@ -1,11 +1,9 @@
-import {
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeSled,
-} from "@automovie/archetypes";
+import { AutoMovieArchetypeSled } from "@automovie/archetypes";
 import {
   AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
   AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
@@ -245,7 +243,7 @@ function apparatus(
     aperture: 2 * radius,
     length: AutoMovieArchetypeSled.HAND,
     extent: null,
-    frame: AutoMovieArchetypeFrame.facing(
+    frame: AutoMovieCoreTransform.facing(
       { x: (side === "left" ? 1 : -1) * measure.shoulderHalfWidth, y, z: 0 },
       { x: 0, y: 0, z: -direction },
       { x: 0, y: 1, z: 0 },

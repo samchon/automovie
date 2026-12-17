@@ -264,6 +264,7 @@ function declareWheelchair(
           kind: "knob",
           at: { part: `wheel-${side}`, ...AXLE },
           carries: [`wheel-${side}`, `spoke-${side}`],
+          rides: null,
           travel: 360,
         },
         ...(selfPropelled

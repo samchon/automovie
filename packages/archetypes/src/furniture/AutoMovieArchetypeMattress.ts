@@ -12,7 +12,6 @@ export namespace AutoMovieArchetypeMattress {
    * @param seed Numeric seed for an omitted catalogue size and band values.
    *   Omit it for the 0.90 by 1.90 metre single and 0.20 metre thickness.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeMattress.IParams | undefined = undefined,

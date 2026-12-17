@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 import { CLUB_BATON_SOURCE } from "./CLUB_BATON_SOURCE";
 import { CLUB_RULE_SOURCE } from "./CLUB_RULE_SOURCE";
@@ -13,7 +14,7 @@ export const CLUB_BUILD_BANDS: Readonly<
     AutoMovieArchetypeClub.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeClub.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeClub.Dimension, IAutoMovieModelBand>
       >
     >
   >

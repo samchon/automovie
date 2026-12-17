@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { SolidClipDisposition } from "./SolidClipDisposition";
 import { solidClipClip } from "./solidClipClip";
 import { solidClipClipPair } from "./solidClipClipPair";
@@ -27,11 +28,7 @@ export function solidClipTrim(
     return {
       face: blend,
       from: [0, a.phase],
-      to: [
-        0,
-        b.phase +
-          2 * Math.PI * Math.round((a.phase - b.phase) / (2 * Math.PI)),
-      ],
+      to: [0, nearestCycle(b.phase, a.phase, 2 * Math.PI)],
     };
   }
 

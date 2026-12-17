@@ -13,34 +13,29 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStagger } from "../../../internal/human-reaction/balance/stagger/prepareStagger";
-import { flinch as flinchImplementation } from "../../../internal/human-reaction/contact-response/flinch";
-import { give as giveImplementation } from "../../../internal/human-reaction/contact-response/give";
-import { preparePerturb } from "../../../internal/human-reaction/contact-response/perturb/preparePerturb";
-import { slipOnIce as slipOnIceImplementation } from "../../../internal/human-reaction/environment/slipOnIce";
-import {
-  balanceRecovery as balanceRecoveryImplementation,
-  knockdown as knockdownImplementation,
-} from "../../../internal/human-reaction/reactionTemplates";
+import { balanceRecovery as declareBalanceRecovery } from "../../../internal/human-reaction/balance/balanceRecovery";
+import { knockdown as declareKnockdown } from "../../../internal/human-reaction/balance/knockdown";
+import { perturb as declarePerturb } from "../../../internal/human-reaction/balance/perturb";
+import { stagger as declareStagger } from "../../../internal/human-reaction/balance/stagger";
+import { flinch as declareFlinch } from "../../../internal/human-reaction/contact-response/flinch";
+import { give as declareGive } from "../../../internal/human-reaction/contact-response/give";
+import { slipOnIce as declareSlipOnIce } from "../../../internal/human-reaction/environment/slipOnIce";
 import { AutoMovieMotionHumanStrike } from "../../activity/striking/AutoMovieMotionHumanStrike";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 
 /**
- * The reaction templates: what a body does when struck, pushed, grabbed,
- * threatened or brought down, and how it gets out of a threat's way. Each
- * returns its prepared motion.
+ * Reactions of a body that is struck, pushed, grabbed or threatened.
  *
- * Preserving combat guard and grip across reactions:
- * - {@link balanceRecovery}, {@link perturb} (absorb and step outcomes),
- *   {@link stagger}, and {@link give} preserve the combatant's entered arm
- *   guard and held weapon grip rather than resetting arms to neutral attention.
- * - {@link flinch} and {@link startle} keep every weapon-holding hand in its
- *   entered grip and cover only with free hands.
- * - To flow straight from a reaction into a counter-attack or guard reset
- *   without waiting through passive recovery, cut from the reaction's decisive
- *   event (`stroke` on `flinch`/`give`/`stagger`, `disturbed` on
- *   `balanceRecovery`) while keeping the grip intact.
+ * - `flinch` and `startle` shrink from a threat, `give` yields at a contact.
+ * - `stagger`, `perturb` and `balanceRecovery` answer a push on the feet, and
+ *   `slipOnIce` a lost foothold.
+ * - `knockdown` takes the body to the floor.
+ * - `duck`, `dodge` and `diveForCover` get out of the way.
+ *
+ * Reactions on the feet keep the arms and the grips the performer entered with.
+ * Sync a reaction's start to the contact it answers. To counter without waiting
+ * for the recovery, cut from its decisive event.
  */
 export namespace AutoMovieMotionHumanReaction {
   /** A startle's inputs: the threat; the startle is always at full size. */
@@ -78,17 +73,15 @@ export namespace AutoMovieMotionHumanReaction {
 
   /**
    * Lose traction at one heel on level ground and recover over both feet.
-   * The entered heel bears while it slides forward. The trunk leans back
-   * until `caught` replants that heel, then returns upright by `recovered`.
-   * The other foot stays planted across the action. All travel, angle and
-   * timing come from the authored incident.
+   *
+   * The heel bears while it slides forward and the trunk leans back until the
+   * heel is planted again. The other foot stays planted.
+   *
+   * Events: `slipped` (decisive), `caught` and `recovered`.
    *
    * @param context The entered standing performer and the slip's staging.
-   * @returns The prepared foot travel and balancing lean, decisive at `slipped`.
-   * Reports unsupported feet, invalid timing
-   *   or travel, a heel above the surface, or a destination outside leg reach.
-   * @see AutoMovieMotionHumanFoot.slide
-   * @see AutoMovieMotionHumanTrunk.lean
+   * @returns The prepared slip, or findings for the entry, the travel or the
+   *   leg's reach.
    * @mechanics delegated
    */
   export function slipOnIce(
@@ -98,21 +91,19 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return slipOnIceImplementation(context);
+    return declareSlipOnIce(context);
   }
 
   /**
-   * Regain balance on the feet after a bump or sudden movement underfoot.
+   * Regain balance on the feet after a bump or a sudden movement underfoot.
    *
-   * Enter standing on both feet. The base holds through `disturbed`.
-   * The capture command keeps the original footing for an absorbed impulse,
-   * or publishes `capture1` and subsequent plants for the recovery steps.
-   * The authored wait and recovery remain fixed under manner.
+   * The body sways over its footing or steps, as the impulse needs. The authored
+   * seconds stay as given.
    *
-   * @param context The performer, impulse and the two staging intervals.
-   * @returns The standing response or the original entry, timing or impulse
-   *   findings with any prepared standing and recovery interval.
-   * @see AutoMovieMotionHumanStep.capture
+   * Events: `disturbed` (decisive) and each recovery step's landing.
+   *
+   * @param context The performer, the impulse and the two staging intervals.
+   * @returns The prepared response, or findings for the entry or the impulse.
    * @mechanics delegated
    */
   export function balanceRecovery(
@@ -122,30 +113,22 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return balanceRecoveryImplementation(context);
+    return declareBalanceRecovery(context);
   }
 
   /**
-   * Flinch from a threat: a reflex rise to the startle's peak and the return.
+   * Flinch from a threat and come back.
    *
-   * The trunk tilts and the hips carry away from the `target` (straight back
-   * when absent), the neck ducks, and each free hand closes into a fist with
-   * its palm before the face, a hand that holds a prop keeping its grip; every
-   * part is back by the end. Being borne off may cut it at any time. The rise
-   * is the startle's 0.2 s to its peak (Brown et al. 1991), which the manner
-   * never stretches; the return takes 0.4 s, and the tilt (11.25° at full
-   * intensity), the hips' travel (0.018 of the stature) and the neck's duck
-   * (a quarter of its flexion) scale with `intensity` (provisional, missing: a
-   * measured startle posture and its recovery).
+   * The trunk leans and the hips shift away from the `target` (straight back
+   * when absent), the neck ducks, and each free hand closes into a fist before
+   * the face. A hand that holds a prop keeps its grip. The rise takes the
+   * startle's 0.2 s (Brown et al. 1991), which no manner stretches.
    *
-   * Events: `strokeStart` at the start, and `stroke`, the decisive peak, where
-   * `relax` opens the return.
+   * Events: `strokeStart`, `stroke` at the peak (decisive) and `relax`.
    *
-   * @param context The occurrence, with the threat `target`, the `intensity`
-   *   (the manner's, or 1, when absent) and the `manner`.
-   * @returns The prepared motion.
-   * @throws {Error} `parameter` (axis `intensity`) for
-   *   an intensity outside (0, 1]; give a share above 0 and at most 1.
+   * @param context The occurrence, with the threat, the `intensity` (the
+   *   manner's, or 1, when absent) and the manner.
+   * @returns The prepared flinch.
    * @mechanics delegated
    */
   export function flinch(
@@ -155,30 +138,20 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return flinchImplementation(context);
+    return declareFlinch(context);
   }
 
   /**
-   * Go down backward when the legs give way: sit onto the floor, fall back to
-   * lie supine, and stay down.
+   * Go down backward as the legs give way: onto the seat, then the back.
    *
-   * The collapse is a buckle, not a dive: the knees and hips fold while the
-   * pelvis goes back and down behind the feet (as in the stepping-response
-   * failures of Maki and McIlroy 1997, where a push too large for one step ends
-   * in a fall). The seat meets the floor about 0.45 s after the blow and the
-   * back about 0.65 s later, physical times the manner never stretches, each
-   * scattered per fall (provisional, missing: a measured knockdown seat-contact
-   * time and a measured time from a seated landing to lying). The way down is
-   * `AutoMovieMotionHumanBase.lieDown` through `sit` to `supine`. From a
-   * standing entry, the seat's floor witness is at `seated`, where both feet
-   * finish their pivot windows. The body then lies `hold` seconds (1 when
-   * absent) for the next action.
+   * The body buckles rather than dives (the stepping failures of Maki and
+   * McIlroy 1997). The way down keeps its physical time at every manner. The
+   * body then lies for `hold` seconds, 1 when absent.
    *
-   * Events: `seated` (also `stroke`), the decisive instant, and `down` (also
-   * `relax`).
+   * Events: `seated` (also `stroke`, decisive) and `down` (also `relax`).
    *
-   * @param context The occurrence, with the `hold`.
-   * @returns The prepared motion or findings for the descent and its hold.
+   * @param context The occurrence, with the `hold` and the manner.
+   * @returns The prepared fall, or findings for the floor it lands on.
    * @mechanics delegated
    */
   export function knockdown(
@@ -188,31 +161,19 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return knockdownImplementation(context);
+    return declareKnockdown(context);
   }
 
   /**
-   * Answer the impulses on the body just before the start, and the
-   * acceleration of a support it stands on: sway over the planted feet, catch
-   * the push with a step, or fall, as the balance the push leaves allows, or
-   * the authored `outcome` when the push admits it.
+   * Answer the forces on the body as it enters, or the acceleration of the
+   * support it stands on.
    *
-   * The impulse is the sum of the context's impulses within one pendulum time
-   * constant before the start. `absorb` carries the hips along the push and
-   * back as a critically damped pendulum at the body's own frequency; `step`
-   * is the stagger's capture step from the push's side (Hof, Gazendam and
-   * Sinke 2005); `fall` is a knockdown, or a collapse forward or sideways, the
-   * way the push goes. A body on a moving prop reads the push relative to the
-   * prop's frame and feels its onset acceleration as an inertial load, so a
-   * braking support perturbs a standing passenger. `resist`, `yield` and
-   * `thrown` answer a partner's force through the two-body response
-   * (`IAutoMovieMotionHumanPerturb`).
+   * The body sways, steps or falls, as the forces decide or as `outcome` asks.
+   * `resist`, `yield` and `thrown` answer a partner's grip.
    *
-   * @param context The occurrence, with its forces, the outcome and the
-   *   manner.
-   * @returns The prepared response or the measured balance and outcome
-   *   findings that prevented it. An infeasible authored outcome reports
-   *   the impulse range that could produce it.
+   * @param context The occurrence, with its forces, the outcome and the manner.
+   * @returns The prepared answer. An outcome that the forces cannot produce
+   *   reports the range that could.
    * @mechanics delegated
    */
   export function perturb(
@@ -222,32 +183,23 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return preparePerturb(context);
+    return declarePerturb(context);
   }
 
   /**
-   * Catch a push with recovery steps: the body leaves its stance at the
-   * stated `speed`, away from `target` (a place ahead when absent), and steps
-   * out of it.
+   * Catch a push with recovery steps.
    *
-   * The steps, their sides and their times are the body's own dynamics for
-   * that speed: the fewest of up to four steps that catch the extrapolated
-   * centre of mass (Hof 2008), crossover steps for a push from the side, each
-   * about 0.18 to 0.24 s and 0.38 to 0.59 of the stature long; the stance then
-   * closes and the body returns over its feet. The response is physical. It
-   * cuts in on any action as a reflex; a guard may take over from `stroke`,
-   * and a knockdown at any time. The manner's tempo scales only the trunk's
-   * righting after the last step.
+   * The body leaves its stance at `speed`, away from `target` (a place ahead
+   * when absent), takes the fewest steps that catch it and comes upright. The
+   * manner's tempo scales only the righting after the first landing.
    *
-   * Events: `tipped`, halfway through the first step's swing, and `caught`
-   * (also `stroke` and `relax`), the first step's landing.
+   * Events: `tipped` in the first swing, and `caught` (also `stroke` and
+   * `relax`, decisive) at its landing.
    *
    * @param context The occurrence, with the push's source, its speed and the
    *   manner.
-   * @returns The recovery or a `parameter` finding (axis `speed`) for a
-   *   speed that is not positive, or a push no four steps catch, with the
-   *   fastest push this body catches from this entry and direction (none from
-   *   a one-foot entry); a manner out of its range.
+   * @returns The prepared recovery. A push no steps catch reports the fastest
+   *   one they would.
    * @mechanics delegated
    */
   export function stagger(
@@ -257,18 +209,17 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareStagger(context);
+    return declareStagger(context);
   }
 
   /**
-   * Be shoved: the shoving hand (`target`) sends the body back at 0.8 m/s
-   * (provisional, missing: a measured stage shove's push speed), and it steps
-   * out of it, a row of `stagger`. Sync its start to the shove's contact.
+   * Be shoved by the hand at `target` and step out of it.
    *
-   * Events: the stagger's.
+   * It is a `stagger` at 0.8 m/s (provisional, missing: a measured stage
+   * shove's push speed).
    *
    * @param context The occurrence, with the shoving hand as `target`.
-   * @returns The recovery or the findings from `stagger`.
+   * @returns The prepared recovery.
    * @mechanics delegated
    */
   export function shoved(
@@ -280,31 +231,24 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareStagger({
+    return declareStagger({
       ...context,
       params: { ...context.params, speed: 0.8 },
     });
   }
 
   /**
-   * Give way at a contact: the head turns and rolls, or the trunk tilts and
-   * shifts, away from the contact's source (a slap, a push) or toward it (a
-   * pull), peaks, holds and comes back, the feet kept.
+   * Give way at a contact with the feet kept, and come back.
    *
-   * The rise, hold and return are the give's provisional ranges (`give.RISE`
-   * 0.12 s, `give.HOLD` 0.15 s, `give.RETURN` 0.45 s), read at the
-   * performer's skill and varied by seed; `intensity` scales the size and not
-   * the time (`IAutoMovieMotionHumanGive`). Sync its start to the contact.
+   * The head turns and tilts, or the trunk leans and shifts, away from the
+   * contact (a slap, a push) or toward it (a pull). `intensity` scales the size
+   * and not the time.
    *
-   * Events: `strokeStart` at the start (decisive), `stroke` at the peak and
-   * `relax` as the return opens. A stagger or a knockdown may cut in at any
-   * time, any action from `stroke`.
+   * Events: `strokeStart` (decisive), `stroke` at the peak and `relax`.
    *
-   * @param context The occurrence, with the contact's source, the part, the
-   *   way and the intensity.
+   * @param context The occurrence, with the contact's source, the part, the way
+   *   and the intensity.
    * @returns The prepared give.
-   * @throws {Error} `parameter` (axis `intensity`) for
-   *   an intensity outside (0, 1].
    * @mechanics delegated
    */
   export function give(
@@ -314,16 +258,14 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return giveImplementation(context);
+    return declareGive(context);
   }
 
   /**
-   * Sell a slap: the head turned away from the striking hand (`target`), a
-   * row of `give` on the head, away.
+   * Sell a slap: `give` with the head, away from the striking hand.
    *
    * @param context The occurrence, with the striking hand as `target`.
    * @returns The prepared reaction.
-   * @throws {Error} Each refusal of `give`.
    * @mechanics delegated
    */
   export function slapped(
@@ -335,19 +277,17 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return giveImplementation({
+    return declareGive({
       ...context,
       params: { ...context.params, part: "head", way: "away" },
     });
   }
 
   /**
-   * Be grabbed: the trunk led toward the grabbing hand (`target`), a row of
-   * `give` on the trunk, toward.
+   * Be grabbed: `give` with the trunk, toward the grabbing hand.
    *
    * @param context The occurrence, with the grabbing hand as `target`.
    * @returns The prepared reaction.
-   * @throws {Error} Each refusal of `give`.
    * @mechanics delegated
    */
   export function grabbed(
@@ -359,19 +299,17 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return giveImplementation({
+    return declareGive({
       ...context,
       params: { ...context.params, part: "trunk", way: "toward" },
     });
   }
 
   /**
-   * Lean back out of a threat's line (`target`), the feet kept: a row of
-   * `give` on the trunk, away, sized by `intensity`.
+   * Lean out of a threat's line with the feet kept: `give` with the trunk, away.
    *
    * @param context The occurrence, with the threat as `target`.
    * @returns The prepared lean.
-   * @throws {Error} Each refusal of `give`.
    * @mechanics delegated
    */
   export function leanBack(
@@ -383,18 +321,15 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return giveImplementation({
+    return declareGive({
       ...context,
       params: { ...context.params, part: "trunk", way: "away" },
     });
   }
 
   /**
-   * Startle at a threat (`target`, straight back when absent): `flinch` at
-   * full intensity, the startle reflex's own size (Brown et al. 1991), which
-   * the manner's intensity never shrinks.
-   *
-   * Events: the flinch's.
+   * Startle at a threat: `flinch` at the reflex's own size, which no manner
+   * shrinks (Brown et al. 1991).
    *
    * @param context The occurrence, with the threat as `target`.
    * @returns The prepared startle.
@@ -407,24 +342,19 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return flinchImplementation({
+    return declareFlinch({
       ...context,
       params: { ...context.params, intensity: 1 },
     });
   }
 
   /**
-   * Duck under a threat with no strike to answer: a short partial crouch, a
-   * row of `AutoMovieMotionHumanEveryday.crouch` at `partial` depth held 0.3 s
-   * (provisional).
+   * Duck under a threat: a partial crouch held 0.3 s (provisional).
    *
-   * Events: the crouch's `descend` at the start, `lowest` and `ascend`.
+   * Events: the crouch's `descend`, `lowest` and `ascend`.
    *
-   * @param context The occurrence, with the crouch's optional heels, balance
-   *   and manner.
+   * @param context The occurrence, with the crouch's heels, balance and manner.
    * @returns The prepared duck.
-   * @throws {Error} Each refusal of
-   *   `AutoMovieMotionHumanEveryday.crouch`.
    * @mechanics delegated
    */
   export function duck(
@@ -443,17 +373,13 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /**
-   * Dive for cover: down onto the floor, prone, and stay there three seconds
-   * (provisional), a row of `AutoMovieMotionHumanFloor.lieDown` face down.
+   * Dive for cover onto the floor, face down, and stay three seconds
+   * (provisional).
    *
-   * Events: the lie-down's prone route, `getDown` at the start, then
-   * `kneeContact` from a standing entry, `handsDown`, `prone` and `settled`.
+   * Events: those of `AutoMovieMotionHumanFloor.lieDown` to `prone`.
    *
-   * @param context The occurrence, with the lie-down's optional position and
-   *   manner.
+   * @param context The occurrence, with the lie-down's position and manner.
    * @returns The prepared dive.
-   * @throws {Error} Each refusal of
-   *   `AutoMovieMotionHumanFloor.lieDown`.
    * @mechanics delegated
    */
   export function diveForCover(
@@ -472,15 +398,12 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /**
-   * Dodge out of a threat's line with no strike to answer: one guard step to
-   * the right (`AutoMovieMotionHumanStrike.step`, `right`, one step), both
-   * hands keeping the guard.
+   * Dodge out of a threat's line: one guard step to the right.
    *
-   * Events: the step's.
+   * Events: those of `AutoMovieMotionHumanStrike.step`.
    *
-   * @param context The occurrence, with the step's optional length, turn and
-   *   guard.
-   * @returns The step result, including any retained stance and findings.
+   * @param context The occurrence, with the step's length, turn and guard.
+   * @returns The prepared step.
    * @mechanics delegated
    */
   export function dodge(

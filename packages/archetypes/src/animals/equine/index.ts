@@ -1,7 +1,4 @@
 export * from "./AutoMovieArchetypeEquine";
-export * from "./AutoMovieArchetypeEquineCare";
-export * from "./AutoMovieArchetypeEquineGoniometry";
-export * from "./AutoMovieArchetypeEquineJointLimits";
 export * from "./AutoMovieArchetypeEquinePackLoad";
 export * from "./AutoMovieArchetypeFoal";
 export * from "./AutoMovieArchetypeGroomingBrush";

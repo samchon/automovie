@@ -1,0 +1,80 @@
+import type { IAutoMovieModelEntity } from "@automovie/interface";
+
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
+import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
+
+/**
+ * What a four-legged animal touches the world with:
+ *
+ * - Each limb's sole, under the limb's id: the lowest point of the digit's flat
+ *   end, placed by the limb from its shoulder blade or femur down. The cannon
+ *   folds forward at the carpus and backward at the tarsus.
+ * - `haunches`: the first point of the hindquarters to reach the floor when the
+ *   animal turns back about its planted forelegs' roots. Packard and Alvarez's
+ *   Canid Ethogram defines a sit by that contact.
+ * - `muzzle`: the end of the nose.
+ */
+export function declareQuadrupedEntity(
+  body: Readonly<AutoMovieArchetypeQuadrupedBody.IBody>,
+  foot: "hoof" | "paw",
+  headRadius: number,
+): IAutoMovieModelEntity {
+  return {
+    profile: "quadruped",
+    root: "trunk",
+    effectors: [
+      ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
+        (limb: AutoMovieArchetypeQuadrupedBody.Limb) => {
+          const bones = AutoMovieArchetypeQuadrupedBody.BONES[limb];
+          const fore: boolean = limb === "leftFore" || limb === "rightFore";
+          const slope: number = body.stance[fore ? "fore" : "hind"][3];
+          return {
+            id: limb,
+            kind: foot,
+            side: limb.startsWith("left") ? "left" : "right",
+            at: {
+              ...soleQuadrupedLimb(bones[3], slope),
+              axes: "model",
+              facing: {
+                out: { x: 0, y: -1, z: 0 },
+                along: { x: -1, y: 0, z: 0 },
+              },
+            },
+            chain:
+              limb === "leftFore" || limb === "rightFore"
+                ? [QUADRUPED_SCAPULA_BONES[limb], ...bones]
+                : bones,
+            swingFold: { link: bones[2], direction: fore ? 1 : -1 },
+          } as const;
+        },
+      ),
+      {
+        id: "haunches",
+        kind: "pelvis",
+        at: {
+          part: "hindquarters",
+          touch: {
+            about: {
+              part: QUADRUPED_SCAPULA_BONES.leftFore,
+              align: { y: "min" },
+              axes: "model",
+              turn: { y: 180 },
+            },
+          },
+        },
+        chain: [],
+      },
+      {
+        id: "muzzle",
+        kind: "mouth",
+        at: {
+          part: "head",
+          align: { y: "max" },
+          reach: { y: headRadius },
+        },
+        chain: ["neck", "head"],
+      },
+    ],
+  };
+}

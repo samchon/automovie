@@ -1,37 +1,61 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelElement,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBeerTap } from "../../architecture/interior/AutoMovieArchetypeBeerTap";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { BEER_TAP_BANDS } from "./BEER_TAP_BANDS";
-import { BEER_TAP_ESTIMATES as ESTIMATES } from "./BEER_TAP_ESTIMATES";
-import { BEER_TAP_FAUCET as FAUCET } from "./BEER_TAP_FAUCET";
-import { BEER_TAP_TOWER as TOWER } from "./BEER_TAP_TOWER";
 import { BEER_TAP_UNITS } from "./BEER_TAP_UNITS";
 
+const INCH: number = AutoMovieArchetypeUnits.INCH;
+const MILLIMETRE: number = AutoMovieArchetypeUnits.MILLIMETRE;
+const CHROME: string = "#c9ccd1";
+
 /**
- * A two-faucet beer tower on a bar counter: a column on a round base under a
- * tee head, a standard faucet out of each side of the head's front.
- *
- * The counter is the `XZ` plane, the tower's base centred on the origin, the
- * faucets facing the bartender at `+Z`, spaced along `X`. Each faucet's shank
- * leaves the head's front face at the head's middle height; its spout hangs the
- * maker's drop under the shank and its lever stud rises over the spout.
- * `leftSpout` and `rightSpout` are the spouts' tips, sockets facing down, under
- * which a glass is held; `leftTap` and `rightTap` are the lever studs' tops,
- * where a tap handle screws on and a hand pulls it. The tap handle itself is
- * not built, and the levers state no travel: no source read gives a handle's
- * length or throw.
- *
- * @param params Any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The tower.
- * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
+ * The tower's sizes, metres, from Perlick's air-cooled tee tower EA2110 sheet:
+ * `height`, the counter to the top of the head, 12 15/16 in; `column`, 4 5/8 in
+ * across; `base`, 6 in across; `head`, the tee head's depth, 6 7/16 in; and
+ * `spacing`, the faucets' centres 5-1/2 in apart on a two-faucet tower
+ * (https://api.perlick.com/Data/PDFFiles//EA2110-6Bfba2768c662b1c0d5b52433686318804b7918c83_Z2459_Air_Cooled_Tee_Towers_Spec_Rev_07_12_24.pdf).
+ * The base's thickness, `plate`, is an estimate.
+ */
+const TOWER = {
+  height: (12 + 15 / 16) * INCH,
+  column: (4 + 5 / 8) * INCH,
+  base: 6 * INCH,
+  head: (6 + 7 / 16) * INCH,
+  spacing: 5.5 * INCH,
+  plate: 0.01,
+} as const;
+
+/**
+ * A faucet's sizes, metres, from Micro Matic's 4933 standard faucet drawing:
+ * `length`, 62.67 mm from the shank's face; `spout`, the spout 44.03 mm out from
+ * the shank's face; `drop`, the spout's tip 42.15 mm under the shank's centre;
+ * and `stud`, the lever stud's top 97.64 mm over the spout's tip
+ * (https://res.katom.com/products/711/711-4933BR/711-4933BR.pdf). The diameters
+ * of its body and stud, `bodyWidth` and `studWidth`, are estimates.
+ */
+const FAUCET = {
+  length: 62.67 * MILLIMETRE,
+  spout: 44.03 * MILLIMETRE,
+  drop: 42.15 * MILLIMETRE,
+  stud: 97.64 * MILLIMETRE,
+  bodyWidth: 0.025,
+  studWidth: 0.01,
+} as const;
+const SIDES = [
+  { side: "left", spout: "leftSpout", tap: "leftTap", x: TOWER.spacing / 2 },
+  { side: "right", spout: "rightSpout", tap: "rightTap", x: -TOWER.spacing / 2 },
+] as const;
+
+/**
+ * A two-faucet beer tower on a bar counter: a column on a round base under a tee
+ * head, a standard faucet out of each side of the head's front.
  */
 export function createBeerTap(
   params: AutoMovieArchetypeBeerTap.IParams = {},
@@ -40,114 +64,127 @@ export function createBeerTap(
   AutoMovieArchetypeBeerTap.Affordance,
   AutoMovieArchetypeBeerTap.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension>(
-      "beerTap",
-      BEER_TAP_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeBeerTap.Dimension, number> =
-    draw.dimensions(BEER_TAP_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeBeerTap.Affordance,
-    AutoMovieArchetypeBeerTap.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "metal",
-    id: params.id,
-    name: "beer tower",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeBeerTap.Dimension,
+    object
+  >({
+    family: "beerTap",
+    units: BEER_TAP_UNITS,
+    seed,
+    fixed: params,
+    bands: BEER_TAP_BANDS,
   });
-  const chrome: string = "#c9ccd1";
+  if (!dimensions.success) return dimensions;
+  const { mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeBeerTap.Dimension, number>
+  >;
   const middle: number = TOWER.height - TOWER.head / 2;
   const half: number = (TOWER.spacing + TOWER.head) / 2;
-  builder.rod(
-    "base",
-    TOWER.base / 2,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, ESTIMATES.plate, 0),
-    {
-      color: chrome,
-    },
-  );
-  builder.rod(
-    "column",
-    TOWER.column / 2,
-    AutoMovieCoreVector3.create(0, ESTIMATES.plate, 0),
-    AutoMovieCoreVector3.create(0, middle, 0),
-    {
-      color: chrome,
-    },
-  );
-  builder.rod(
-    "head",
-    TOWER.head / 2,
-    AutoMovieCoreVector3.create(-half, middle, 0),
-    AutoMovieCoreVector3.create(half, middle, 0),
-    {
-      color: chrome,
-    },
-  );
-  const face: number = TOWER.head / 2;
-  for (const [side, sign] of [
-    ["left", 1],
-    ["right", -1],
-  ] satisfies ["left" | "right", number][]) {
-    const x: number = (sign * TOWER.spacing) / 2;
-    const spout: number = face + FAUCET.spout;
-    const tip: number = middle - FAUCET.drop;
-    const top: number = tip + FAUCET.stud;
-    builder.rod(
-      `${side}-body`,
-      ESTIMATES.body / 2,
-      AutoMovieCoreVector3.create(x, middle, face),
-      AutoMovieCoreVector3.create(x, middle, face + FAUCET.length),
-      { color: chrome },
-    );
-    builder.rod(
-      `${side}-spout`,
-      ESTIMATES.body / 2,
-      AutoMovieCoreVector3.create(x, tip, spout),
-      AutoMovieCoreVector3.create(x, middle, spout),
+
+  /** A place on a faucet, up from its shank's centre and out from its face. */
+  const shank = (x: number, y: number, out: number): IAutoMovieModelAnchor => ({
+    part: null,
+    offset: { x, y: middle + y, z: TOWER.head / 2 + out },
+  });
+  return AutoMovieArchetype.compile<
+    AutoMovieArchetypeBeerTap.Affordance,
+    AutoMovieArchetypeBeerTap.Dimension
+  >({
+    id: params.id,
+    name: "beer tower",
+    dimensions: dimensions.value,
+    parts: [
       {
-        color: chrome,
+        id: "base",
+        shape: {
+          type: "cylinder",
+          radius: TOWER.base / 2,
+          height: TOWER.plate,
+        },
+        color: CHROME,
       },
-    );
-    builder.rod(
-      `${side}-stud`,
-      ESTIMATES.stud / 2,
-      AutoMovieCoreVector3.create(x, middle, spout),
-      AutoMovieCoreVector3.create(x, top, spout),
       {
-        color: chrome,
+        id: "column",
+        shape: {
+          type: "strut",
+          radius: TOWER.column / 2,
+          from: { part: null, offset: { y: TOWER.plate } },
+          to: { part: null, offset: { y: middle } },
+        },
+        color: CHROME,
       },
-    );
-    builder.affordance({
-      id: side === "left" ? "leftSpout" : "rightSpout",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(x, tip, spout),
-        AutoMovieCoreVector3.create(0, -1, 0),
-        AutoMovieCoreVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: side === "left" ? "leftTap" : "rightTap",
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(x, top, spout),
-        AutoMovieCoreVector3.create(0, 0, 1),
-        AutoMovieCoreVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "power",
-    });
-  }
-  return { success: true, value: builder.build(d.mass) };
+      {
+        id: "head",
+        shape: {
+          type: "strut",
+          radius: TOWER.head / 2,
+          from: { part: null, offset: { x: -half, y: middle } },
+          to: { part: null, offset: { x: half, y: middle } },
+        },
+        color: CHROME,
+      },
+      ...SIDES.flatMap(({ side, x }): readonly IAutoMovieModelElement[] => [
+        {
+          id: `${side}-body`,
+          shape: {
+            type: "strut",
+            radius: FAUCET.bodyWidth / 2,
+            from: shank(x, 0, 0),
+            to: shank(x, 0, FAUCET.length),
+          },
+          color: CHROME,
+        },
+        {
+          id: `${side}-spout`,
+          shape: {
+            type: "strut",
+            radius: FAUCET.bodyWidth / 2,
+            from: shank(x, -FAUCET.drop, FAUCET.spout),
+            to: shank(x, 0, FAUCET.spout),
+          },
+          color: CHROME,
+        },
+        {
+          id: `${side}-stud`,
+          shape: {
+            type: "strut",
+            radius: FAUCET.studWidth / 2,
+            from: shank(x, 0, FAUCET.spout),
+            to: shank(x, FAUCET.stud - FAUCET.drop, FAUCET.spout),
+          },
+          color: CHROME,
+        },
+      ]),
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
+    ],
+    sites: SIDES.flatMap(
+      ({
+        spout,
+        tap,
+        x,
+      }): readonly IAutoMovieModelSite<AutoMovieArchetypeBeerTap.Affordance>[] => [
+        {
+          id: spout,
+          kind: "socket",
+          at: {
+            ...shank(x, -FAUCET.drop, FAUCET.spout),
+            facing: { out: { x: 0, y: -1, z: 0 } },
+          },
+        },
+        {
+          id: tap,
+          kind: "handle",
+          symmetry: "round",
+          at: {
+            ...shank(x, FAUCET.stud - FAUCET.drop, FAUCET.spout),
+            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+          },
+          grip: "power",
+        },
+      ],
+    ),
+    physics: { mass, material: "composite", acoustic: "metal" },
+  });
 }

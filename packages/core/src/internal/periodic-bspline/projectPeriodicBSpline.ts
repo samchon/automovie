@@ -1,3 +1,4 @@
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IPeriodicBSplineTurns } from "./IPeriodicBSplineTurns";
 import { periodicBSplineWeights } from "./periodicBSplineWeights";
 import { preparePeriodicBSplineTurns } from "./preparePeriodicBSplineTurns";
@@ -28,7 +29,7 @@ export function projectPeriodicBSpline(
     const i: number = Math.floor(u);
     const w: number[] = periodicBSplineWeights(u - i);
     for (let a: number = 0; a < 4; a++) {
-      const ja: number = (((i - 1 + a) % count) + count) % count;
+      const ja: number = positiveModulo(i - 1 + a, count);
       rx[ja]! += w[a]! * p[0];
       rz[ja]! += w[a]! * p[1];
 
@@ -36,7 +37,7 @@ export function projectPeriodicBSpline(
       // span's samples, accumulated by offset, give the circulant row.
       if (i === 0)
         for (let b: number = 0; b < 4; b++)
-          g[(((b - a) % count) + count) % count]! += w[a]! * w[b]!;
+          g[positiveModulo(b - a, count)]! += w[a]! * w[b]!;
     }
   });
 

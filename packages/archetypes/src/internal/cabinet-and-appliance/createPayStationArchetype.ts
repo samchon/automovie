@@ -1,11 +1,19 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
+import type { AutoMovieArchetypeMachine } from "../../architecture/interior/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetypePayStation } from "../../architecture/structure/AutoMovieArchetypePayStation";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IServiceCabinetCabinet } from "./IServiceCabinetCabinet";
-import { PAY_STATION_HEAD as HEAD } from "./PAY_STATION_HEAD";
-import { beginServiceCabinet } from "./beginServiceCabinet";
-import { facesServiceCabinet } from "./facesServiceCabinet";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { declareServiceCabinet } from "./declareServiceCabinet";
+import { drawMachine } from "./drawMachine";
+
+const BLUE: string = "#2b5797";
+
+/**
+ * The head on the body, metres: the StradaPAL's 90 mm spacer and its 475 x 226 x
+ * 379 mm top.
+ */
+const SPACER: number = 0.09;
+const HEAD = { width: 0.475, height: 0.226, depth: 0.379 } as const;
 
 /**
  * A parking pay station with a raised control head, a front contact and a side
@@ -18,34 +26,47 @@ export function createPayStationArchetype(
   AutoMovieArchetypePayStation.Affordance,
   AutoMovieArchetypePayStation.Dimension
 > {
-  const admitted = beginServiceCabinet<AutoMovieArchetypePayStation.Affordance>(
-    "payStation",
-    "pay station",
-    "#2b5797",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawMachine("payStation", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const cabinet = admitted.value;
-  const {
-    builder,
-    width,
-    height,
-    depth,
-  }: IServiceCabinetCabinet<AutoMovieArchetypePayStation.Affordance> =
-    cabinet;
-  builder.box(
-    "spacer",
-    AutoMovieCoreVector3.create(width, HEAD.spacer, depth),
-    AutoMovieCoreVector3.create(0, height + HEAD.spacer / 2, 0),
-    { color: "#2b5797" },
-  );
-  builder.box(
-    "head",
-    AutoMovieCoreVector3.create(HEAD.width, HEAD.height, HEAD.depth),
-    AutoMovieCoreVector3.create(0, height + HEAD.spacer + HEAD.height / 2, 0),
-    { color: "#2b5797" },
-  );
-  facesServiceCabinet(cabinet);
-  return { success: true, value: cabinet.builder.build(cabinet.mass) };
+  if (!dimensions.success) return dimensions;
+  const size = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeMachine.Dimension, number>
+  >;
+  const cabinet = declareServiceCabinet(size, BLUE);
+  return AutoMovieArchetype.compile<
+    AutoMovieArchetypePayStation.Affordance,
+    AutoMovieArchetypeMachine.Dimension
+  >({
+    id: params.id,
+    name: "pay station",
+    dimensions: dimensions.value,
+    parts: [
+      cabinet.part,
+      {
+        id: "spacer",
+        shape: {
+          type: "box",
+          width: size.width,
+          height: SPACER,
+          depth: size.depth,
+        },
+        color: BLUE,
+      },
+      { id: "head", shape: { type: "box", ...HEAD }, color: BLUE },
+    ],
+    connections: [
+      cabinet.connection,
+      {
+        parent: { part: "cabinet", align: { y: "max" } },
+        child: { part: "spacer", align: { y: "min" } },
+      },
+      {
+        parent: { part: "spacer", align: { y: "max" } },
+        child: { part: "head", align: { y: "min" } },
+      },
+    ],
+    sites: cabinet.sites,
+    physics: { mass: size.mass, material: "composite", acoustic: "metal" },
+  });
 }

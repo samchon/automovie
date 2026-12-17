@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
 
 /** Metres for the uneven bars' geometry and kilograms for the model's mass. */
 export const UNEVEN_BARS_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeUnevenBars.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeUnevenBars.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   diameter: "m",

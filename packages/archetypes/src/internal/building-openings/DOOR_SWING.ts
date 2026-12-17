@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DOOR_ADA } from "./DOOR_ADA";
 
 /**
  * The bands of a hinged door's swing.
  */
-export const DOOR_SWING: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.of(
+export const DOOR_SWING: IAutoMovieModelBand = AutoMovieArchetypeBand.of(
   "degrees",
   90,
   90,

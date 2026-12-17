@@ -4,8 +4,6 @@ import type { IAutoMovieMotionHumanBody } from "../body/IAutoMovieMotionHumanBod
 import type { IAutoMovieMotionHumanAttribute } from "../law/IAutoMovieMotionHumanAttribute";
 import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
 import type { AutoMovieMotionHumanEnsembleRoleRank } from "./AutoMovieMotionHumanEnsembleRoleRank";
-import type { IAutoMovieMotionHumanEnsemblePlaceRule } from "./IAutoMovieMotionHumanEnsemblePlaceRule";
-import type { IAutoMovieMotionHumanEnsemblePlaces } from "./IAutoMovieMotionHumanEnsemblePlaces";
 import type { IAutoMovieMotionHumanEnsemblePreset } from "./IAutoMovieMotionHumanEnsemblePreset";
 import type { IAutoMovieMotionHumanEnsembleRolePick } from "./IAutoMovieMotionHumanEnsembleRolePick";
 
@@ -90,32 +88,15 @@ export namespace IAutoMovieMotionHumanEnsemble {
     /** The formation the members stand in, member `i` in slot `i`. */
     formation?: IAutoMovieMotionHumanFormation;
 
-    /**
-     * Each member's starting place, by index or as a rule, when there is no
-     * formation.
-     */
-    places?: IAutoMovieMotionHumanEnsemble.IPlacesInput;
+    /** Each member's starting place, by index, when there is no formation. */
+    places?: readonly IAutoMovieMotionHumanEnsemble.IPlace[];
 
     /**
-     * How much of each member is performed, by member: `full` performs it,
-     * `instanced` displays a template member's pose moved to its place,
-     * `population` hands it to the instanced population layer
-     * (`HumanPopulation`) and leaves it out of the performance. Declared by the
-     * author, never by a camera; `full` when absent.
+     * How much of some members is performed. The first row that fits a member
+     * decides. A member that no row fits is performed in full.
      */
-    detail?: (
-      member: IAutoMovieMotionHumanEnsemble.IMemberRef,
-    ) => IAutoMovieMotionHumanEnsemble.Detail;
+    detail?: readonly IAutoMovieMotionHumanEnsemble.IDetail[];
   }
-
-  /**
-   * The members' starting places as authored: tagged, a list by index, or a
-   * rule.
-   */
-  export type IPlacesInput =
-    | IAutoMovieMotionHumanEnsemblePlaces
-    | readonly IPlace[]
-    | IAutoMovieMotionHumanEnsemblePlaceRule;
 
   /** One resolved member of an ensemble. */
   export interface IMember {
@@ -150,8 +131,10 @@ export namespace IAutoMovieMotionHumanEnsemble {
     /** Its proficiency: the drawn `p`, with discipline on the axes it replaces. */
     proficiency: IAutoMovieProficiency;
 
-    /** Its starting place. */
-    place: IAutoMovieMotionHumanEnsemble.IPlace;
+    /** Its starting place: the one given, or its slot in the formation. */
+    place:
+      | IAutoMovieMotionHumanEnsemble.IPlace
+      | IAutoMovieMotionHumanFormation.IStation;
 
     /** Its slot in the formation's own frame, or null without a formation. */
     slot: IAutoMovieMotionHumanFormation.ILocal | null;
@@ -168,7 +151,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
     prop(name: string): string;
   }
 
-  /** A slot as a starting place. A starting place. */
+  /** A starting place. */
   export interface IPlace {
     /** The floor point, world metres. */
     at: IAutoMovieVector3;
@@ -177,7 +160,11 @@ export namespace IAutoMovieMotionHumanEnsemble {
     yaw: number;
   }
 
-  /** How much of a member is performed. */
+  /**
+   * How much of a member is performed: `full` performs it, `instanced` shows a
+   * template member's pose moved to its place, and `population` hands it to the
+   * instanced population and leaves it out of the performance.
+   */
   export type Detail = "full" | "instanced" | "population";
 
   /** A sub-ensemble that walks together. */
@@ -225,24 +212,29 @@ export namespace IAutoMovieMotionHumanEnsemble {
     | AutoMovieMotionHumanEnsembleRoleRank
     | readonly number[];
 
-  /** What a detail rule reads of a member. */
-  export interface IMemberRef {
-    /** The member's index. */
-    index: number;
+  /** The members performed in one amount. A field that is absent fits everyone. */
+  export interface IDetail {
+    /** How much of them is performed. */
+    detail: Detail;
 
-    /** Its role, or null. */
-    role: string | null;
-
-    /** Its block in the formation, or null without one. */
-    block: number | null;
+    /** The members' role. */
+    role?: string;
 
     /**
-     * Its rank in its block, from 0 at the front, or null without a formation.
+     * The members' block in the formation, from 0.
      *
      * @minimum 0
      * @multipleOf 1
      */
-    rank: number | null;
+    block?: number;
+
+    /**
+     * The members' rank in their block, from 0 at the front.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    rank?: number;
   }
 
   /**

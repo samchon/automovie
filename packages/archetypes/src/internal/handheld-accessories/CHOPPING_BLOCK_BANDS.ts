@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeChoppingBlock } from "../../props/equipment/AutoMovieArchetypeChoppingBlock";
 import { CHOPPING_BLOCK_STAGED_SOURCE } from "../hand-tool-geometry/CHOPPING_BLOCK_STAGED_SOURCE";
 
 /** Staged bands. */
 export const CHOPPING_BLOCK_BANDS: Readonly<
-  Record<AutoMovieArchetypeChoppingBlock.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeChoppingBlock.Dimension, IAutoMovieModelBand>
 > = {
   radius: AutoMovieArchetypeBand.metres(
     0.2,

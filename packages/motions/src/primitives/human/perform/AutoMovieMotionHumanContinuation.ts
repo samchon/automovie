@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 
-import { continuationCompile } from "../../../internal/continuation/continuationCompile";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 
 /** Compile replacement motion while preserving the prepared source prefix. */
 export namespace AutoMovieMotionHumanContinuation {
@@ -29,6 +29,10 @@ export namespace AutoMovieMotionHumanContinuation {
     retainedParts: number,
     suffix: IAutoMovieComposition,
   ): IAutoMovieMotionHumanContinuation.Outcome {
-    return continuationCompile(input, sourceTime, retainedParts, suffix);
+    return AutoMovieMotionCompiler.film(input).continue(
+      sourceTime,
+      retainedParts,
+      suffix,
+    );
   }
 }

@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 import { TREE_CROWN } from "./TREE_CROWN";
 import { TREE_FIR_MOISTURE } from "./TREE_FIR_MOISTURE";
@@ -12,7 +13,7 @@ import { TREE_WIND_RIVER } from "./TREE_WIND_RIVER";
 export const TREE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeTree.Kind,
-    Readonly<Record<AutoMovieArchetypeTree.TreeDimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypeTree.TreeDimension, IAutoMovieModelBand>>
   >
 > = {
   whiteOak: {

@@ -1,3 +1,4 @@
+import { AutoMovieCoreQuaternion, AutoMovieCoreTransform } from "@automovie/core";
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
@@ -10,7 +11,6 @@ import { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieA
 import { AutoMovieArchetypeAppliance } from "../../architecture/interior/AutoMovieArchetypeAppliance";
 import { AutoMovieArchetypeSanitary } from "../../architecture/interior/AutoMovieArchetypeSanitary";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeBarrel } from "../../furniture/AutoMovieArchetypeBarrel";
 import { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 import { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
@@ -208,7 +208,10 @@ export function archetypeCaptureCatalog(): Readonly<
       }, {
         // Inspection room ceiling height. The pendant originates at its
         // ceiling hook, above the hanging cord and shade.
-        "light-pendant": AutoMovieArchetypeFrame.upright({ x: 0, y: 2.4, z: 0 }),
+        "light-pendant": AutoMovieCoreTransform.of(
+          { x: 0, y: 2.4, z: 0 },
+          AutoMovieCoreQuaternion.identity(),
+        ),
       }),
     seats: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject(

@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
 import { HANDGUN_GP100_SOURCE } from "./HANDGUN_GP100_SOURCE";
 import { HANDGUN_GRAZ_PISTOL_SOURCE } from "./HANDGUN_GRAZ_PISTOL_SOURCE";
@@ -18,7 +19,7 @@ export const HANDGUN_BANDS: Readonly<
     AutoMovieArchetypeHandgun.Frame,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeHandgun.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeHandgun.Dimension, IAutoMovieModelBand>
       >
     >
   >

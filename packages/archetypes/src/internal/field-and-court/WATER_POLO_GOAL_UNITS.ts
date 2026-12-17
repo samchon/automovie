@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../sport/field/AutoMovieArchetypeWaterPoloGoal";
 
 /** Units of each assembled water polo goal reference figure. */
 export const WATER_POLO_GOAL_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeWaterPoloGoal.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeWaterPoloGoal.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   height: "m",

@@ -1,3 +1,4 @@
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -5,15 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { applyRigidContactMotionRigidContactFrames } from "../internal/articulated-placement/applyRigidContactMotionRigidContactFrames";
-import { chainRigidContactMotionsRigidContactFrames } from "../internal/articulated-placement/chainRigidContactMotionsRigidContactFrames";
-import { composeContactFramesRigidContactFrames } from "../internal/articulated-placement/composeContactFramesRigidContactFrames";
 import { copyContactFrameRigidContactFrames } from "../internal/articulated-placement/copyContactFrameRigidContactFrames";
 import { makeFacingContactFrameRigidContactFrames } from "../internal/articulated-placement/makeFacingContactFrameRigidContactFrames";
 import { makeUprightContactFrameRigidContactFrames } from "../internal/articulated-placement/makeUprightContactFrameRigidContactFrames";
 import { placeContactPointRigidContactFrames } from "../internal/articulated-placement/placeContactPointRigidContactFrames";
-import { prepareContactLineTurnRigidContactFrames } from "../internal/articulated-placement/prepareContactLineTurnRigidContactFrames";
-import { readContactFrameAxisRigidContactFrames } from "../internal/articulated-placement/readContactFrameAxisRigidContactFrames";
-import { turnAboutContactLineRigidContactFrames } from "../internal/articulated-placement/turnAboutContactLineRigidContactFrames";
 
 /**
  * Builds contact frames and composes rigid transforms in archetype space.
@@ -38,12 +34,6 @@ export namespace AutoMovieArchetypeFrame {
 
   /** Unit scale for contact frames. Constructors copy these three components. */
   export const UNIT: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
-
-  /** The identity rotation and zero translation. */
-  export const STILL: IMotion = {
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    translation: { x: 0, y: 0, z: 0 },
-  };
 
   /**
    * Copies a frame's position, orientation and scale into independent records.
@@ -96,7 +86,7 @@ export namespace AutoMovieArchetypeFrame {
     frame: IAutoMovieTransform,
     axis: "x" | "y" | "z",
   ): IAutoMovieVector3 {
-    return readContactFrameAxisRigidContactFrames(frame, axis);
+    return AutoMovieCoreTransform.axis(frame, axis);
   }
 
   /**
@@ -132,8 +122,8 @@ export namespace AutoMovieArchetypeFrame {
   /**
    * Expresses a child contact frame in its parent's space.
    *
-   * Applies the parent's rotation and translation. The result copies the
-   * child's scale.
+   * Applies the parent's rotation and translation. The result keeps the child's
+   * scale.
    *
    * @param parent The parent frame, such as a model's placement in the world.
    * @param child The frame in the parent's coordinates.
@@ -143,42 +133,6 @@ export namespace AutoMovieArchetypeFrame {
     parent: IAutoMovieTransform,
     child: IAutoMovieTransform,
   ): IAutoMovieTransform {
-    return composeContactFramesRigidContactFrames(parent, child);
-  }
-
-  /**
-   * Composes two rigid motions in application order.
-   *
-   * @param after The motion applied second.
-   * @param before The motion applied first.
-   * @returns Their composite.
-   */
-  export function chain(after: IMotion, before: IMotion): IMotion {
-    return chainRigidContactMotionsRigidContactFrames(after, before);
-  }
-
-  /**
-   * Rotates about a line fixed in the frame's parent space.
-   *
-   * @param through A point of the line, metres.
-   * @param direction The line's nonzero direction. Positive angles follow the
-   *   right-hand rule.
-   * @param degrees The angle.
-   * @returns The motion.
-   */
-  export function turn(
-    through: IAutoMovieVector3,
-    direction: IAutoMovieVector3,
-    degrees: number,
-  ): IMotion {
-    return turnAboutContactLineRigidContactFrames(through, direction, degrees);
-  }
-
-  /** Prepare a turn about a fixed parent-space line for reads in degrees. */
-  export function prepareTurn(
-    through: IAutoMovieVector3,
-    direction: IAutoMovieVector3,
-  ): (degrees: number) => IMotion {
-    return prepareContactLineTurnRigidContactFrames(through, direction);
+    return AutoMovieCoreTransform.compose(parent, child);
   }
 }

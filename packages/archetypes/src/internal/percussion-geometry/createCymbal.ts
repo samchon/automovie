@@ -1,9 +1,7 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelElement } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 
@@ -15,86 +13,87 @@ import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetyp
  * (https://usa.yamaha.com/products/musical_instruments/drums/ac_drums/hardware/cymbal_stands/specs.html).
  * The plate thickness, bell and stand proportions and assembly mass are scenic
  * estimates for the rigid prop.
- *
- * @param params The scene id.
- * @returns The mounted cymbal with the upward-facing `edge` on the rim at local
- *   −Z and `bell` at the raised center.
  */
 export function createCymbal(
   params: AutoMovieArchetypeInstrument.ICreateCymbalParams = {},
-): AutoMovieArchetype<"edge" | "bell", never> {
-  const radius: number = 8 * AutoMovieArchetypeUnits.INCH;
-  const edgeHeight: number = 0.85;
-  const plateThickness: number = 0.002;
-  const bellRadius: number = 0.055;
-  const bellRise: number = 0.022;
-  const mastRadius: number = 0.011;
-  const legRadius: number = 0.009;
-  const legSpread: number = 0.25;
-  const legJointHeight: number = 0.18;
-  const mass: number = 3;
+): AutoMovieArchetype.IConstruction<"edge" | "bell", never> {
+  const dimensions = AutoMovieCoreModelCompiler.draw<never>({
+    family: "cymbal",
+    units: {},
+  });
+  if (!dimensions.success) return dimensions;
+  const height: number = 0.85;
+  const thickness: number = 0.002;
+  const joint: number = 0.18;
+  const leg: number = 0.009;
   const bronze: string = "#c89439";
   const steel: string = "#8c969c";
-  const builder: AutoMovieArchetypeBuilder<"edge" | "bell", never> =
-    new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: "mounted cymbal",
-      material: "composite",
-      acoustic: "metal",
-      draw: new AutoMovieArchetypeDrawSession<never>("cymbal", {}, undefined),
-    });
-
-  builder.rod(
-    "plate",
-    radius,
-    AutoMovieCoreVector3.create(0, edgeHeight - plateThickness, 0),
-    AutoMovieCoreVector3.create(0, edgeHeight, 0),
-    { color: bronze },
-  );
-  builder.rod(
-    "bell",
-    bellRadius,
-    AutoMovieCoreVector3.create(0, edgeHeight, 0),
-    AutoMovieCoreVector3.create(0, edgeHeight + bellRise, 0),
-    { color: bronze },
-  );
-  builder.rod(
-    "mast",
-    mastRadius,
-    AutoMovieCoreVector3.create(0, legJointHeight, 0),
-    AutoMovieCoreVector3.create(0, edgeHeight - plateThickness, 0),
-    { color: steel },
-  );
-  for (let leg: number = 0; leg < 3; leg++) {
-    const angle: number = (leg * 2 * Math.PI) / 3;
-    builder.rod(
-      `leg-${leg + 1}`,
-      legRadius,
-      AutoMovieCoreVector3.create(0, legJointHeight, 0),
-      AutoMovieCoreVector3.create(
-        legSpread * Math.sin(angle),
-        legRadius,
-        legSpread * Math.cos(angle),
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "mounted cymbal",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "plate",
+        shape: {
+          type: "strut",
+          radius: 8 * AutoMovieArchetypeUnits.INCH,
+          from: { part: null, offset: { y: height - thickness } },
+          to: { part: null, offset: { y: height } },
+        },
+        color: bronze,
+      },
+      {
+        id: "bell",
+        shape: {
+          type: "strut",
+          radius: 0.055,
+          from: { part: "plate", align: { y: "max" } },
+          to: { part: "plate", align: { y: "max" }, offset: { y: 0.022 } },
+        },
+        color: bronze,
+      },
+      {
+        id: "mast",
+        shape: {
+          type: "strut",
+          radius: 0.011,
+          from: { part: null, offset: { y: joint } },
+          to: { part: "plate", align: { y: "min" } },
+        },
+        color: steel,
+      },
+      ...[0, 120, 240].map(
+        (y, k): IAutoMovieModelElement => ({
+          id: `leg-${k + 1}`,
+          shape: {
+            type: "strut",
+            radius: leg,
+            from: { part: null, offset: { y: joint } },
+            to: {
+              part: null,
+              offset: { y: leg },
+              turn: { y },
+              reach: { z: 0.25 },
+            },
+            round: true,
+          },
+          color: steel,
+        }),
       ),
-      { color: steel, round: true },
-    );
-  }
-
-  builder.affordance({
-    id: "edge",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, edgeHeight, -radius),
-    ),
-    extent: null,
+    ],
+    sites: [
+      {
+        id: "edge",
+        kind: "surface",
+        at: { part: "plate", align: { y: "max", z: "min" } },
+      },
+      {
+        id: "bell",
+        kind: "surface",
+        at: { part: "bell", align: { y: "max" } },
+      },
+    ],
+    physics: { mass: 3, material: "composite", acoustic: "metal" },
   });
-  builder.affordance({
-    id: "bell",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, edgeHeight + bellRise, 0),
-    ),
-    extent: null,
-  });
-  return builder.build(mass);
 }

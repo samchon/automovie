@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeScubaSet } from "../../props/equipment/AutoMovieArchetypeScubaSet";
 import { SCUBA_SET_STAGED_SOURCE } from "./SCUBA_SET_STAGED_SOURCE";
 
 /** The band of each free dimension. */
 export const SCUBA_SET_BANDS: Readonly<
-  Record<AutoMovieArchetypeScubaSet.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeScubaSet.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     0.6,

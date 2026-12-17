@@ -1,14 +1,13 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeCrosstie } from "../../architecture/structure/AutoMovieArchetypeCrosstie";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { beginObstacleDraw } from "./beginObstacleDraw";
-import { ledgeObstacleDraw } from "./ledgeObstacleDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
+import { TIE_SIZES } from "../track-construction/TIE_SIZES";
+import type { ICrosstieChoices } from "./ICrosstieChoices";
+import { declareCrosstie } from "./declareCrosstie";
 
-/**
- * A timber railway crosstie with its upper face and forward edge available to a
- * stepping act.
- */
+/** Draw and compile a timber railway crosstie. */
 export function createCrosstieArchetype(
   params: AutoMovieArchetypeCrosstie.IParams = {},
   seed?: number,
@@ -16,26 +15,38 @@ export function createCrosstieArchetype(
   AutoMovieArchetypeCrosstie.Affordance,
   AutoMovieArchetypeCrosstie.Dimension
 > {
-  const admitted = beginObstacleDraw<AutoMovieArchetypeCrosstie.Affordance>(
-    "crosstie",
-    "railway crosstie",
-    "wood",
-    params,
+  const section = TIE_SIZES.section.crosstie!;
+  const length = TIE_SIZES.length.crosstie!;
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeCrosstie.Dimension,
+    ICrosstieChoices
+  >({
+    family: "obstacle",
+    units: { length: "m", height: "m", width: "m", mass: "kg" },
     seed,
-  );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length!;
-  const height: number = d.height!;
-  const width: number = d.width!;
-  builder.box(
-    "crosstie",
-    AutoMovieCoreVector3.create(length, height, width),
-    AutoMovieCoreVector3.create(0, height / 2, width / 2),
-    {
-      color: "#5b4636",
+    fixed: params,
+    bands: OBSTACLE_BANDS.crosstie,
+    choices: {
+      section: {
+        value: params.section,
+        options: {
+          "7x9in": { figures: section["7x9in"] },
+          "6x8in": { figures: section["6x8in"] },
+          "7x8in": { figures: section["7x8in"] },
+        },
+      },
+      tieLength: {
+        value: params.tieLength,
+        options: {
+          "8ft6in": { figures: length["8ft6in"] },
+          "8ft": { figures: length["8ft"] },
+          "9ft": { figures: length["9ft"] },
+        },
+      },
     },
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareCrosstie(dimensions.value, params.id),
   );
-  ledgeObstacleDraw(builder, height, length, width, width / 2);
-  return { success: true, value: builder.build(d.mass!) };
 }

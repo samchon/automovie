@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ROWING_MACHINE_BANDS } from "../internal/training-apparatus/ROWING_MACHINE_BANDS";
 import { ROWING_MACHINE_GRIP } from "../internal/training-apparatus/ROWING_MACHINE_GRIP";
 import { ROWING_MACHINE_LEGS } from "../internal/training-apparatus/ROWING_MACHINE_LEGS";
@@ -95,7 +95,7 @@ export namespace AutoMovieArchetypeRowingMachine {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = ROWING_MACHINE_UNITS;
 
   /** Concept2's legs. */
@@ -127,7 +127,7 @@ export namespace AutoMovieArchetypeRowingMachine {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "seatHeight" | "mass">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "seatHeight" | "mass">, IAutoMovieModelBand>
   > = ROWING_MACHINE_BANDS;
 
   /** The sliding seat's size, the shape of `SEAT`. */

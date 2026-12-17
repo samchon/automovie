@@ -1,3 +1,5 @@
+import { wrapDegrees } from "../../scalar-arithmetic/scalarArithmetic/wrapDegrees";
+
 /**
  * Blend from `a` toward `b` (degrees) along the shortest angular arc.
  */
@@ -7,6 +9,6 @@ export function prepareFollowPathBlendYaw(
 ): (
   u: number,
 ) => number {
-  const arc: number = ((((b - a) % 360) + 540) % 360) - 180;
+  const arc: number = wrapDegrees(b - a);
   return (u: number): number => a + arc * u;
 }

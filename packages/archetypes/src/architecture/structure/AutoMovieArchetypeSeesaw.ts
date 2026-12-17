@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SEESAW_BANDS } from "../../internal/mounted-fixtures/SEESAW_BANDS";
 import { SEESAW_UNITS } from "../../internal/mounted-fixtures/SEESAW_UNITS";
 import { beamSeesawArchetype } from "../../internal/mounted-fixtures/beamSeesawArchetype";
@@ -77,11 +77,11 @@ export namespace AutoMovieArchetypeSeesaw {
 
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SEESAW_UNITS;
 
   /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SEESAW_BANDS;
 
   /**

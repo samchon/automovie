@@ -1,13 +1,16 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeBook } from "../../props/household/AutoMovieArchetypeBook";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBook } from "../../props/household/AutoMovieArchetypeBook";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
-import { prepareStationeryDraw } from "./prepareStationeryDraw";
+import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
+import { drawStationery } from "./drawStationery";
 
-/** Build a closed book resting on its back at model Y zero. */
+/** One leaf takes the thinnest paper's thickness out of the closed book's. */
+const LEAF: number = STATIONERY_DRAW_BANDS.paper.thickness!.minimum;
+
+/** A closed book resting on its back, its spine at `-X`. */
 export function createBookArchetype(
   params: Pick<
     IStationeryDrawParams,
@@ -18,121 +21,120 @@ export function createBookArchetype(
   AutoMovieArchetypeBook.Affordance,
   AutoMovieArchetypeBook.Dimension
 > {
-  const admitted = prepareStationeryDraw<AutoMovieArchetypeBook.Affordance>(
-    "book",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawStationery("book", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const width: number = d.width!;
-  const length: number = d.length!;
-  const thick: number = d.thickness!;
-
-  // Give one leaf a layer of the closed book's existing thickness.
-  const pageThickness: number = STATIONERY_DRAW_BANDS.paper.thickness!.minimum;
-  const pageHeight: number = (thick + pageThickness) / 2;
-  builder.box(
-    "back",
-    AutoMovieCoreVector3.create(width, thick / 2, length),
-    AutoMovieCoreVector3.create(0, thick / 4, 0),
-    { color: "#7a3b2e" },
-  );
-  builder.box(
-    "front",
-    AutoMovieCoreVector3.create(width, thick / 2 - pageThickness, length),
-    AutoMovieCoreVector3.create(0, (3 * thick) / 4 + pageThickness / 2, 0),
-    { color: "#8d4636" },
-  );
-  builder.box(
-    "leaf",
-    AutoMovieCoreVector3.create(width, pageThickness, length),
-    AutoMovieCoreVector3.create(0, pageHeight, 0),
-    { color: "#f4f2ec" },
-  );
-  builder.affordance({
-    id: "hinge",
-    kind: "hinge",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(-width / 2, thick / 2, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    travel: 180,
-    parts: ["front"],
+  if (!dimensions.success) return dimensions;
+  const { width, length, thickness, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeBook.Dimension, number>>;
+  const spine = {
+    part: "back",
+    align: { x: "min", y: "max" },
+  } as const;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: STATIONERY_DRAW_NAMES.book,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "back",
+        shape: { type: "box", width, height: thickness / 2, depth: length },
+        color: "#7a3b2e",
+      },
+      {
+        id: "front",
+        shape: {
+          type: "box",
+          width,
+          height: thickness / 2 - LEAF,
+          depth: length,
+        },
+        color: "#8d4636",
+      },
+      {
+        id: "leaf",
+        shape: { type: "box", width, height: LEAF, depth: length },
+        color: "#f4f2ec",
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "back", align: { y: "min" } } },
+      {
+        parent: { part: "back", align: { y: "max" } },
+        child: { part: "leaf", align: { y: "min" } },
+      },
+      {
+        parent: { part: "leaf", align: { y: "max" } },
+        child: { part: "front", align: { y: "min" } },
+      },
+    ],
+    joints: [
+      {
+        id: "hinge",
+        kind: "hinge",
+        at: { ...spine, facing: { out: { x: 0, y: 0, z: 1 } } },
+        travel: 180,
+        carries: ["front"],
+      },
+      {
+        id: "page",
+        kind: "hinge",
+        at: {
+          ...spine,
+          offset: { y: LEAF / 2 },
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+        travel: 180,
+        carries: ["leaf"],
+      },
+    ],
+    sites: [
+      {
+        id: "page-edge",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "leaf",
+          align: { x: "max" },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "precision",
+        aperture: LEAF,
+      },
+      {
+        // The spine edge stays where it is when the book opens.
+        id: "grip",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          ...spine,
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "power",
+        aperture: thickness,
+        length,
+      },
+      {
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: { part: "front", align: { y: "max" } },
+        width,
+        depth: length,
+      },
+      {
+        id: "edge",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "front",
+          align: { x: "max" },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "precision",
+        length,
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "plastic" },
   });
-  builder.affordance({
-    id: "page",
-    kind: "hinge",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(-width / 2, pageHeight, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    travel: 180,
-    parts: ["leaf"],
-  });
-  builder.affordance({
-    id: "page-edge",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(width / 2, pageHeight, 0),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: pageThickness,
-    rides: "page",
-  });
-
-  // The closed book is held by its spine, the `-X` edge the hinge lies on, which stays where it is when the book opens.
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(-width / 2, thick / 2, 0),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: thick,
-    length,
-  });
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, thick, 0),
-    ),
-    extent: null,
-    width,
-    depth: length,
-    rides: "hinge",
-  });
-  builder.affordance({
-    id: "edge",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        width / 2,
-        (3 * thick) / 4 + pageThickness / 2,
-        0,
-      ),
-      AutoMovieCoreVector3.create(1, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "precision",
-    length,
-    rides: "hinge",
-  });
-  return { success: true, value: builder.build(d.mass!) };
 }

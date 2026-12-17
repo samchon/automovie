@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeJavelin } from "../../sport/equipment/AutoMovieArchetypeJavelin";
 
 /** Each javelin dimension's unit. */
 export const JAVELIN_UNITS: Readonly<
-  Record<AutoMovieArchetypeJavelin.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeJavelin.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   diameter: "m",

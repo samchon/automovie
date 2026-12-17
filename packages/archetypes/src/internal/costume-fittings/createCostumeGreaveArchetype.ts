@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeGreave } from "../../weapons/AutoMovieArchetypeCostumeGreave";
-import { buildCostumeConstruction } from "./buildCostumeConstruction";
-import { limbArmourCells } from "./limbArmourCells";
+import { createWornArmour } from "./createWornArmour";
 
-/** Worn lower-leg costume. */
+/** Draw and compile a worn greave. */
 export function createCostumeGreaveArchetype(
   params: AutoMovieArchetypeCostumeGreave.IParams = {},
   seed?: number,
@@ -11,5 +10,5 @@ export function createCostumeGreaveArchetype(
   AutoMovieArchetypeCostumeGreave.Affordance,
   AutoMovieArchetypeCostumeGreave.Dimension
 > {
-  return buildCostumeConstruction("greave", params, seed, limbArmourCells);
+  return createWornArmour(["greave"], params, seed);
 }

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanPhasesScaled } from "../../timing/IAutoMovieMotionHumanPhasesScaled";
 import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight";
 
 /**
@@ -24,16 +25,27 @@ export interface IAutoMovieMotionHumanFlightCourse {
   end?: IAutoMovieMotionFrameTarget;
 
   /**
-   * The highest point above `start`, in metres or as a share of the leg length.
-   *
-   * @exclusiveMinimum 0
+   * Keep the level velocity the body is entered with, as a take-off out of a run
+   * with no stated landing spot. Give it without `end`; none when absent.
    */
-  apex?: number | IAutoMovieMotionHumanFlight.ILegApex;
+  travel?: "entered";
 
   /**
-   * Seconds from `start` to `end`.
+   * The highest point above `start`: metres, a share of the leg length, or hip
+   * heights with a share of the level travel.
    *
    * @exclusiveMinimum 0
    */
-  duration?: number;
+  apex?:
+    | number
+    | IAutoMovieMotionHumanFlight.ILegApex
+    | IAutoMovieMotionHumanFlight.ITravelApex;
+
+  /**
+   * Seconds from `start` to `end`, or seconds that scale with the performer's
+   * size.
+   *
+   * @exclusiveMinimum 0
+   */
+  duration?: number | IAutoMovieMotionHumanPhasesScaled;
 }

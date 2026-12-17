@@ -78,7 +78,7 @@ export function declareArrow(
       mass,
       material: "wood",
       rests: "wood",
-      ...projectileFlight("arrow", undefined, diameter / 2),
+      ...projectileFlight("arrow", diameter / 2),
     },
   };
 }

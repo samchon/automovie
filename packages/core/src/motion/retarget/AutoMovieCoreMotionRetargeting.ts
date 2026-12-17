@@ -46,11 +46,11 @@ export namespace AutoMovieCoreMotionRetargeting {
   /**
    * Retarget an admitted clinical clip from one normalized rig to another,
    * scaling root translation by positive explicit scale or target/source rest
-   * height and preserving root rotation. Source, rig/mapping and enabled
-   * static-contact or target-ROM failures return null with located findings.
-   * Dynamic ground callback
-   * failures propagate, and contact residual warnings may accompany a
-   * successful motion.
+   * hips height and preserving root rotation. A chest, upper chest, neck or
+   * shoulder the target lacks passes its rotation to the bones below it. Source,
+   * rig/mapping and enabled static-contact or target-ROM failures return null
+   * with located findings. Dynamic ground callback failures propagate, and
+   * contact residual warnings may accompany a successful motion.
    */
   export function retargetHumanoidMotion(
     props: IAutoMovieHumanoidRetargetProps,

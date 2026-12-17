@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { ELEVATOR_ADA_SOURCE } from "./ELEVATOR_ADA_SOURCE";
 import { ELEVATOR_CALL_SOURCE } from "./ELEVATOR_CALL_SOURCE";
@@ -9,7 +10,7 @@ import { ELEVATOR_CALL_SOURCE } from "./ELEVATOR_CALL_SOURCE";
 export const ELEVATOR_BANDS: Readonly<
   Record<
     Exclude<AutoMovieArchetypeElevator.Dimension, "height" | "doorHeight">,
-    IAutoMovieArchetypeBand
+    IAutoMovieModelBand
   >
 > = {
   width: AutoMovieArchetypeBand.metres(2.03, 2.03, ELEVATOR_ADA_SOURCE),

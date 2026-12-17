@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IHandheldDeviceParams } from "../../internal/handheld-electronics/IHandheldDeviceParams";
 import { createCameraArchetype } from "../../internal/handheld-electronics/createCameraArchetype";
 
 /**
@@ -18,7 +17,6 @@ export namespace AutoMovieArchetypeCamera {
    *   `device`.
    * @param seed Numeric seed for an omitted model. Omit it for `grIII`.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeCamera.IParams | undefined = undefined,
@@ -62,7 +60,10 @@ export namespace AutoMovieArchetypeCamera {
   export type Affordance = "button" | "grip" | "lens" | "screen" | "support";
 
   /** Optional scene ID and a whole compact-camera catalogue entry. */
-  export interface IParams extends Pick<IHandheldDeviceParams, "id"> {
+  export interface IParams {
+    /** Scene object ID, defaulting to `device`. */
+    id?: string;
+
     /**
      * Selects the paired body dimensions and mass. Defaults to `grIII` without
      * a seed.

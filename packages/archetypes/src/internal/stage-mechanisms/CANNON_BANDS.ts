@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { FIELD_GUN_CARRIAGE } from "../firearm-geometry/FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_SERVICE } from "../firearm-geometry/FIELD_GUN_SERVICE";
@@ -13,7 +14,7 @@ import { CANNON_SWIVEL } from "./CANNON_SWIVEL";
 
 /** The band of each dimension a model leaves, by kind. */
 export const CANNON_BANDS: Readonly<
-  Record<AutoMovieArchetypeCannon.Kind, Readonly<Partial<Record<AutoMovieArchetypeCannon.Dimension, IAutoMovieArchetypeBand>>>>
+  Record<AutoMovieArchetypeCannon.Kind, Readonly<Partial<Record<AutoMovieArchetypeCannon.Dimension, IAutoMovieModelBand>>>>
 > = {
   fieldGun: {
     length: AutoMovieArchetypeBand.metres(

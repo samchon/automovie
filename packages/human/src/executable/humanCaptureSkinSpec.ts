@@ -1,5 +1,4 @@
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
-import { humanCaptureSkinOptions } from "./capture/humanCaptureSkinOptions";
 import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { serializeHumanMasterLodProfile } from "./serializeHumanMasterLodProfile";
 
@@ -7,7 +6,9 @@ import { serializeHumanMasterLodProfile } from "./serializeHumanMasterLodProfile
  * Keep posed captures and archive lookups at the reference resolution.
  *
  * The body and eyes use the original one-millimetre chord. Omitting grid
- * and mouth overrides preserves the construction's native sampling.
+ * and mouth overrides preserves the construction's native sampling. Every
+ * pose shares one preparation except that the pre-contact survey disables
+ * contact projection.
  */
 export function humanCaptureSkinSpec(
   revision: string,
@@ -20,7 +21,7 @@ export function humanCaptureSkinSpec(
     ...(detail === "master"
       ? serializeHumanMasterLodProfile(person.masterLod())
       : { construction: person.assembly.params, chord: 0.001, piecesChord: 0.001 }),
-    ...humanCaptureSkinOptions(pose),
+    contact: pose !== "contact-matrix-before",
     specimenDigest: person.assembly.sourceDigest(),
   };
 }

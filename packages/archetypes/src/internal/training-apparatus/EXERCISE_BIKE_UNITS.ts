@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeExerciseBike } from "../../gym/AutoMovieArchetypeExerciseBike";
 
 /** Each exercise bike dimension's unit. */
 export const EXERCISE_BIKE_UNITS: Readonly<
-  Record<AutoMovieArchetypeExerciseBike.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeExerciseBike.Dimension, AutoMovieModelUnit>
 > = {
   saddleHeight: "m",
   handlebarHeight: "m",
