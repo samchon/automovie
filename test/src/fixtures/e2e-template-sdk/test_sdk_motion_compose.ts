@@ -124,10 +124,7 @@ export function test_sdk_motion_compose(): void {
   const started: number = performance.now();
   const beats: ReturnType<typeof AutoMovieMotionHumanCue.beats> =
     AutoMovieMotionHumanCue.beats({ bpm: 90, count: 16 });
-  const breathing: ReturnType<typeof AutoMovieMotionHumanSecondary.breath> =
-    AutoMovieMotionHumanSecondary.breath();
   if (!beats.success) assert.fail(JSON.stringify(beats));
-  if (!breathing.success) assert.fail(JSON.stringify(breathing));
   const take: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       seed: "sdk-compose",
@@ -150,7 +147,7 @@ export function test_sdk_motion_compose(): void {
       composition,
       cues: { score: beats.value },
       layers: {
-        a: [{ type: "wholeFilm", layer: breathing.value }],
+        a: [{ type: "wholeFilm", layer: AutoMovieMotionHumanSecondary.breath() }],
       },
     });
   const prepared: number = performance.now() - started;

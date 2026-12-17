@@ -1,7 +1,15 @@
+import type {
+  IAutoMovieMotionHumanOperationLength,
+} from "../../command/IAutoMovieMotionHumanOperationLength";
+import type {
+  IAutoMovieMotionHumanSequenceTiming,
+} from "../../command/IAutoMovieMotionHumanSequenceTiming";
 import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
+import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanPhasesAimed } from "./IAutoMovieMotionHumanPhasesAimed";
+import type { IAutoMovieMotionHumanPhasesBeat } from "./IAutoMovieMotionHumanPhasesBeat";
 import type { IAutoMovieMotionHumanPhasesCueTrack } from "./IAutoMovieMotionHumanPhasesCueTrack";
 import type { IAutoMovieMotionHumanPhasesRanged } from "./IAutoMovieMotionHumanPhasesRanged";
 import type { IAutoMovieMotionHumanPhasesScaled } from "./IAutoMovieMotionHumanPhasesScaled";
@@ -23,8 +31,7 @@ import type { IAutoMovieMotionHumanPhasesTransport } from "./IAutoMovieMotionHum
  *
  * A length given as an aimed movement is the performer's time for a movement
  * that stops on a target of that size, and a transport the performer's time
- * for a movement in free space, both by Fitts's law at the performer's skill
- * (`AutoMovieMotionHumanVariation.accuracy` and `transport`). The manner then
+ * for a movement in free space, both by Fitts's law at the performer's skill. The manner then
  * scales every moving phase, a timed one included, by its tempo and a `still`
  * phase (a hold) by its hold factor; a cycle span, a pinned phase and a
  * `fixed` one keep their seconds. An `action-tempo` length reads the
@@ -53,16 +60,34 @@ export namespace IAutoMovieMotionHumanPhases {
   export type Instant = "start" | "approach" | "contact" | "release" | "end";
 
   /**
+   * A phase of one reach. `ready` is the wait before it, and the phrase's
+   * `strokeStart`, `stroke`, `strokeEnd` and `relax` open the approach, the
+   * contact and the release.
+   */
+  export type ReachPhase =
+    | "ready"
+    | "strokeStart"
+    | "approach"
+    | "stroke"
+    | "contact"
+    | "strokeEnd"
+    | "relax"
+    | "release";
+
+  /**
    * A phase's length: seconds, a movement the body times (aimed or in free
-   * space, at the performer's skill), a declared skill range, a span of an
-   * entity's published cycle, or the second it ends at.
+   * space, at the performer's skill), the time an operation takes, a default or
+   * a quantity that varies, a span of an entity's published cycle, or the beat
+   * or second it ends at.
    */
   export type Length =
     | IAutoMovieMotionPhases.Length
     | IAutoMovieMotionHumanPhasesAimed
     | IAutoMovieMotionHumanPhasesTransport
-    | IAutoMovieMotionHumanPhasesRanged
+    | IAutoMovieMotionHumanQuantity
+    | IAutoMovieMotionHumanOperationLength
     | IAutoMovieMotionHumanPhasesScaled
+    | IAutoMovieMotionHumanPhasesBeat
     | IActionTempo
     | IParameter;
 
@@ -190,31 +215,6 @@ export namespace IAutoMovieMotionHumanPhases {
     | IAutoMovieMotionHumanPhasesTempo
     | IAutoMovieMotionHumanPhasesCueTrack;
 
-  /** A music clock (`AutoMovieMotionHumanPhases.beats`). */
-  export interface IBeats {
-    /** Where the beats come from. */
-    source: IBeatSource;
-
-    /**
-     * Beats in a bar, at least 1; 4 when absent.
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    meter?: number;
-
-    /** The accented beats of a bar, from 1; the first when absent. */
-    accents?: readonly number[];
-
-    /**
-     * How many beats are read, at least 1.
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    count: number;
-  }
-
   /** A repeating beat window bounded by its silent lead-in and its beat cue. */
   export interface IBeatWindow {
     /** The lead-in opens. */
@@ -224,10 +224,10 @@ export namespace IAutoMovieMotionHumanPhases {
     time: string;
   }
 
-  /** A prepared sequence of beat windows on the action clock. */
+  /** Beat windows and the clock that times them. */
   export interface IBeatSequence {
-    /** The action clock and beat cues. */
-    phases: IAutoMovieMotionHumanPhases<string>;
+    /** The clock to declare, naming every lead-in and beat. */
+    timing: IAutoMovieMotionHumanSequenceTiming<string, string>;
 
     /** The consecutive beat windows. */
     windows: readonly IBeatWindow[];
@@ -325,12 +325,12 @@ export namespace IAutoMovieMotionHumanPhases {
     manner?: IAutoMovieMotionManner;
   }
 
-  /** A repeated phase sequence and its strictly advancing keys. */
+  /** Repeated legs, as a clock and the keys on it. */
   export interface IRepeated<Value> {
-    /** The clock for all departure, arrival and bookend cues. */
-    phases: IAutoMovieMotionHumanPhases<string>;
+    /** The clock to declare, naming every departure, arrival and bookend. */
+    timing: IAutoMovieMotionHumanSequenceTiming<string>;
 
-    /** Keys that advance from their preceding authored instant. */
+    /** Keys in order. A leg without travel adds no key at its arrival. */
     keys: readonly IRepeatedKey<Value>[];
   }
 
@@ -341,14 +341,5 @@ export namespace IAutoMovieMotionHumanPhases {
 
     /** The value at the cue. */
     value: Value;
-  }
-
-  /** A limited opening span and the rest of its nominal duration. */
-  export interface IFittedDuration {
-    /** The opening in seconds, limited by the total. */
-    opening: number;
-
-    /** Seconds after the requested opening, bounded by the minimum. */
-    remaining: number;
   }
 }

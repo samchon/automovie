@@ -5,6 +5,7 @@ import type { IAutoMovieMotionHumanRepeatAimCentered } from "./IAutoMovieMotionH
 import type { IAutoMovieMotionHumanRepeatBetween } from "./IAutoMovieMotionHumanRepeatBetween";
 import type { IAutoMovieMotionHumanRepeatJoint } from "./IAutoMovieMotionHumanRepeatJoint";
 import type { IAutoMovieMotionHumanRepeatMeeting } from "./IAutoMovieMotionHumanRepeatMeeting";
+import type { IAutoMovieMotionHumanRepeatOrbit } from "./IAutoMovieMotionHumanRepeatOrbit";
 import type { IAutoMovieMotionHumanRepeatPivot } from "./IAutoMovieMotionHumanRepeatPivot";
 import type { IAutoMovieMotionHumanRepeatSlide } from "./IAutoMovieMotionHumanRepeatSlide";
 import type { IAutoMovieMotionHumanRepeatTrace } from "./IAutoMovieMotionHumanRepeatTrace";
@@ -25,7 +26,8 @@ export namespace IAutoMovieMotionHumanRepeat {
     | IAutoMovieMotionHumanRepeatPivot
     | IAutoMovieMotionHumanRepeatSlide
     | IAutoMovieMotionHumanRepeatMeeting
-    | IAutoMovieMotionHumanRepeatJoint;
+    | IAutoMovieMotionHumanRepeatJoint
+    | IAutoMovieMotionHumanRepeatOrbit;
 
   /**
    * A stroke repeated a whole number of times over a window.
@@ -62,28 +64,21 @@ export namespace IAutoMovieMotionHumanRepeat {
      * absent.
      */
     events?: string;
-  }
 
-  /** How long a stroke repeated at a pace lasts. */
-  export interface ILength {
-    /** The stroke. */
-    stroke: IStroke;
     /**
-     * The point that strokes, for a pivot, whose arc is swept by it; as
-     * `IOf.effector`.
+     * The pace in metres per second for a phase as long as the strokes; the
+     * default `repeat.speed` when absent.
+     *
+     * @exclusiveMinimum 0
      */
-    effector?: IAutoMovieMotionHumanEffector;
-    /** How many cycles. */
-    count: number;
-    /** The pace, metres per second; the defaults key `repeat.speed` when absent. */
     speed?: number;
-    /** An authored cycle duration in seconds, used in place of the pace. */
-    cycleSeconds?: number;
-  }
 
-  /** Where a stroke starts. */
-  export interface IStart {
-    /** The stroke. */
-    stroke: IStroke;
+    /**
+     * Seconds of one cycle for a phase as long as the strokes, in place of a
+     * pace.
+     *
+     * @exclusiveMinimum 0
+     */
+    cycleSeconds?: number;
   }
 }

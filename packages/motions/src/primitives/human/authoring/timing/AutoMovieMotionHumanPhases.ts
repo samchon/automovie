@@ -7,8 +7,6 @@ import type {
 import { declareHumanBeatSequence } from "../../../../internal/beat-clock/declareHumanBeatSequence";
 import { declareHumanReachPhases } from "../../../../internal/phase-clock/declareHumanReachPhases";
 import { declareRepeatedHumanPhases } from "../../../../internal/phase-clock/declareRepeatedHumanPhases";
-import { fitHumanPhaseDuration } from "../../../../internal/phase-clock/fitHumanPhaseDuration";
-import { partitionHumanPhaseDuration } from "../../../../internal/phase-clock/partitionHumanPhaseDuration";
 import { readHumanPhasePause } from "../../../../internal/phase-clock/readHumanPhasePause";
 
 /**
@@ -20,9 +18,9 @@ import { readHumanPhasePause } from "../../../../internal/phase-clock/readHumanP
  * `sequenceResult` for any other shape.
  *
  * A phase's length may be seconds, a movement the performer times (aimed or in
- * free space), a length scaled by the body, a skill range, a span of another
- * entity's cycle, a beat, a stroke at its pace, or the second the phase must
- * end at. The performer's manner scales the moving phases by its tempo and the
+ * free space), a length scaled by the body, a skill range, the time another
+ * operation takes, a span of another entity's cycle, a beat, or the second the
+ * phase must end at. The performer's manner scales the moving phases by its tempo and the
  * `still` ones by its hold factor. A fixed, cycle, beat or pinned phase keeps
  * its length.
  *
@@ -73,42 +71,6 @@ export namespace AutoMovieMotionHumanPhases {
     props: IAutoMovieMotionHumanPhases.ISequence<Name, Alias>,
   ): IAutoMovieMotionHumanSequenceTiming<Name, Alias> {
     return { type: "sequence", props };
-  }
-
-  /**
-   * Split a stated duration into authored shares before declaring phases.
-   *
-   * Shares are independent and may overlap or extend beyond the duration.
-   *
-   * @param duration The duration in seconds.
-   * @param shares The shares of it.
-   * @returns The seconds of each share.
-   */
-  export function partition<const Shares extends readonly number[]>(
-    duration: number,
-    shares: Shares,
-  ): { -readonly [Index in keyof Shares]: number } {
-    return partitionHumanPhaseDuration<Shares>(duration, shares);
-  }
-
-  /**
-   * Allocate an opening inside a stated total and keep at least the minimum
-   * tail.
-   *
-   * The total clips an opening that exhausts it, after OpenTimelineIO
-   * `TimeRange::clamped` (`363d71e`, `src/opentime/timeRange.h`).
-   *
-   * @param total The total in seconds.
-   * @param opening The opening asked for, in seconds.
-   * @param minimum The least tail in seconds, which may extend the total.
-   * @returns The opening and the tail.
-   */
-  export function fit(
-    total: number,
-    opening: number,
-    minimum: number | undefined = undefined,
-  ): IAutoMovieMotionHumanPhases.IFittedDuration {
-    return fitHumanPhaseDuration(total, opening, minimum);
   }
 
   /**

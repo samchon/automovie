@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanInstrumentStroke,
   IAutoMovieMotionHumanPartReachArm,
@@ -28,13 +28,10 @@ export function declareHumanStickStroke({
     prop: stick,
     site: "face",
   };
-  const raised: IAutoMovieMotionFrameTargetOffset = {
-    type: "offset",
+  const raised: IAutoMovieMotionFrameTargetProportional = {
+    type: "proportional",
     of: surface,
-    transform: {
-      position: { x: 0, y: height, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
+    y: { metres: height },
   };
   const travel: IAutoMovieMotionHumanPhasesTransport = {
     type: "transport",
@@ -46,12 +43,16 @@ export function declareHumanStickStroke({
       effector: face,
     },
   };
+  const fall: IAutoMovieMotionHumanPhasesTransport = {
+    type: "transport",
+    reach: { type: "frames", from: raised, to: surface },
+  };
   return {
     clock: {
       phases: [
         { name: "raise", length: travel, event: false },
-        { name: "ready", length: { type: "transport", reach: height } },
-        { name: "contact1", length: { type: "transport", reach: height } },
+        { name: "ready", length: fall },
+        { name: "contact1", length: fall },
         { name: "recover", length: travel },
       ],
     },

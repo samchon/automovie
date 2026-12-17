@@ -10,8 +10,7 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
    * Beat a metered figure with a baton's tip in the performer's frontal plane.
    *
    * The returned clock names each ictus `beat.1` onward. The tip leaves its
-   * entry, meets every ictus on its beat, rebounds halfway to the next and
-   * returns. A cue track must leave a positive opening, and its last interval
+   * entry, meets every ictus on its beat, rebounds between them and returns. A cue track must leave a positive opening, and its last interval
    * times the recovery. Figure size and rebound are provisional.
    *
    * @param props The baton, the bar's ictuses and the beats.

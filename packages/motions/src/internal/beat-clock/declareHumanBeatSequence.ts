@@ -7,10 +7,13 @@ import type {
 export function declareHumanBeatSequence(
   props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
 ): IAutoMovieMotionHumanPhases.IBeatSequence {
-  const interval: number = 60 / props.bpm;
   const beat: Omit<IAutoMovieMotionHumanPhasesBeat, "index"> = {
     type: "beat",
-    source: props.source ?? { type: "tempo", bpm: props.bpm, offset: interval },
+    source: props.source ?? {
+      type: "tempo",
+      bpm: props.bpm,
+      offset: "interval",
+    },
     count: props.count,
   };
   const windows: readonly IAutoMovieMotionHumanPhases.IBeatWindow[] = Array.from(
@@ -41,7 +44,7 @@ export function declareHumanBeatSequence(
           ),
           {
             name: last,
-            length: { ...beat, index: props.count, closing: interval },
+            length: { ...beat, index: props.count, closing: props.bpm },
             fixed: true,
           },
         ],

@@ -7,6 +7,10 @@ import type { IAutoMovieMotionPhasesAt } from "./IAutoMovieMotionPhasesAt";
 import type {
   IAutoMovieMotionPhasesCycleSpan,
 } from "./IAutoMovieMotionPhasesCycleSpan";
+import type { IAutoMovieMotionPhasesSpan } from "./IAutoMovieMotionPhasesSpan";
+import type {
+  IAutoMovieMotionHumanQuantityFault,
+} from "../human/authoring/IAutoMovieMotionHumanQuantityFault";
 
 /**
  * The phases of any entity's action laid out on one action clock. Every
@@ -185,18 +189,25 @@ export namespace IAutoMovieMotionPhases {
     /** The instant at which the weight is back at 0. */
     end: Instant;
 
-    /** Seconds the weight takes to reach the peak; 0.1 of the window when absent. */
-    rise?: number;
-
-    /** Seconds the weight takes to fall from the peak; 0.1 of the window when absent. */
-    fall?: number;
+    /**
+     * How long the weight takes to reach the peak, in seconds or as long as a
+     * span of the phases; 0.1 of the window when absent.
+     */
+    rise?: number | IAutoMovieMotionPhasesSpan<Instant>;
 
     /**
-     * The weight held between the ramps, in [0, 1]; 1 when absent.
+     * How long the weight takes to fall from the peak, in seconds or as long as
+     * a span of the phases; 0.1 of the window when absent.
+     */
+    fall?: number | IAutoMovieMotionPhasesSpan<Instant>;
+
+    /**
+     * The weight held between the ramps, in [0, 1], or how strongly a person's
+     * fault shows; 1 when absent.
      *
      * @minimum 0
      * @maximum 1
      */
-    peak?: number;
+    peak?: number | IAutoMovieMotionHumanQuantityFault;
   }
 }
